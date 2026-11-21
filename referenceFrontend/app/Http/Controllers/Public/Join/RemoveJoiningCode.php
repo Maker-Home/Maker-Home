@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Services\Purchases\DiscountCodeWords;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,6 +20,8 @@ use Illuminate\Http\Response;
  * browser keeps. The server prices every line again without the code, and the join page draws the total it
  * answered. It acts in place, as Apply does ({@see ShowJoining::PRICE}); a refusal is drawn beside the
  * press in the server's words. A purchase this session did not start is the page that says so.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class RemoveJoiningCode
 {
@@ -48,7 +51,11 @@ final readonly class RemoveJoiningCode
             return $this->joining->notHere();
         }
         $page = JoinSteps::purchasePage($this->urls, $purchaseId);
-        $cleared = $this->api->clearPurchaseDiscountCode($purchaseId, $kept->secret);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'clearPurchaseDiscountCode', ShowJoining::CODE_FORM, $page);
+        }
+        $cleared = $this->api->clearPurchaseDiscountCode($purchaseId, $kept->secret, $etag);
         if ($cleared instanceof Refusal) {
             return $this->outcome->refused($request, $cleared, 'clearPurchaseDiscountCode', ShowJoining::CODE_FORM, $page);
         }

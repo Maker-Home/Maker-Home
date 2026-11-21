@@ -343,7 +343,7 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->api->answer('POST', $this->purchaseApi().'/completion', 200, $this->purchase('completed', [], 0));
 
         $this->get($this->purchasePath())->assertSeeInOrder(['There is nothing to pay.', 'Finish joining</button>'], false)->assertDontSee('data-testid="joinPayForm"', false);
-        $this->post($this->purchasePath().'/completion', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect($this->purchasePath());
+        $this->post($this->purchasePath().'/completion', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16)])->assertRedirect($this->purchasePath());
 
         $this->assertSame(['secret' => self::PURCHASE_SECRET], $this->api->callsTo('POST', $this->purchaseApi().'/completion')[0]['body']);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/checkoutState'));
@@ -367,7 +367,7 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->api->answer('POST', $this->purchaseApi().'/cancellation', 200, $this->purchase('canceled', [], 0));
 
         $this->get($this->purchasePath())->assertOk()->assertSeeInOrder(['action="/join/purchases/'.$this->purchaseId.'/cancellation"', 'Choose another plan</button>'], false);
-        $this->post($this->purchasePath().'/cancellation')->assertStatus(303)->assertRedirect('/join');
+        $this->post($this->purchasePath().'/cancellation', ['etag' => '"rTestTag"'])->assertStatus(303)->assertRedirect('/join');
 
         $this->assertSame(['secret' => self::PURCHASE_SECRET], $this->api->callsTo('POST', $this->purchaseApi().'/cancellation')[0]['body']);
     }
@@ -378,7 +378,7 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->api->answer('POST', $this->purchaseApi().'/cancellation', 409, A::refusal('paymentUnderWay', 'The payment for this is still going through. Wait for it to finish.'));
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [], 0));
 
-        $this->post($this->purchasePath().'/cancellation')->assertRedirect($this->purchasePath());
+        $this->post($this->purchasePath().'/cancellation', ['etag' => '"rTestTag"'])->assertRedirect($this->purchasePath());
 
         $this->get($this->purchasePath())->assertOk()->assertSee('The payment for this is still going through. Wait for it to finish.');
     }
@@ -476,7 +476,7 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->api->answer('POST', $this->purchaseApi().'/cancellation', 200, $this->purchase('canceled'));
         $this->api->answer('GET', '/api/v1/plans/'.$this->planId, 200, $this->plan());
 
-        $this->post($this->purchasePath().'/address')->assertStatus(303)->assertRedirect('/join/plans/'.$this->planId);
+        $this->post($this->purchasePath().'/address', ['etag' => '"rTestTag"'])->assertStatus(303)->assertRedirect('/join/plans/'.$this->planId);
 
         $this->assertSame(['secret' => self::PURCHASE_SECRET], $this->api->callsTo('POST', $this->purchaseApi().'/cancellation')[0]['body']);
         $this->assertSame([], $this->app->make(Session::class)->get(PurchaseSessions::SESSION), 'This browser forgets the joining let go.');

@@ -12,6 +12,7 @@ use App\ApiClient\SettleChargeByHandRequest;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,8 @@ use Illuminate\Http\Request;
  * sends neither, whatever was typed. A choice not made, or a day that is not one, is marked and nothing
  * is sent. The API asks a recent reauthentication, so the dialog may be drawn over the form's page.
  * Back on the charge's page.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class SettleCharge
 {
@@ -56,11 +59,15 @@ final readonly class SettleCharge
         if ($taken && $day === null) {
             return $this->forms->notSent($request, ShowSettleCharge::FORM, $backTo, ['takenOn' => 'Enter the day the payment company charged it.']);
         }
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'settleChargeByHand', ShowSettleCharge::FORM, $backTo);
+        }
         $settled = $this->api->settleChargeByHand($chargeId, new SettleChargeByHandRequest(
             $outcome,
             $taken ? FormInput::text($request, 'companyReference') : Omitted::Field,
             $taken ? $day : Omitted::Field,
-        ), MoneyForms::key($request));
+        ), MoneyForms::key($request), $etag);
         if ($settled instanceof Refusal) {
             return $this->outcome->refused($request, $settled, 'settleChargeByHand', ShowSettleCharge::FORM, $backTo, ['chargeId' => $chargeId]);
         }

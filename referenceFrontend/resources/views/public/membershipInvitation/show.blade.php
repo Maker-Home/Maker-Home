@@ -3,7 +3,8 @@
     MEM-2, D271): who invited the person to which plan, and that the adults on a plan see each other's payments,
     classes and visits. Where the person pays for a membership of their own, it says above Accept, from the read
     alone, that accepting ends it and what of it goes back to the payment method or is kept as their credit, and
-    the form carries the refund it showed; nothing is offered to choose. It asks their date of birth, and offers
+    the form carries the refund it showed, and the invitation's version tag as read (App\Support\Admin\RecordTags);
+    nothing is offered to choose. It asks their date of birth, and offers
     Accept and Decline. After an answer it says what
     became of it. Where the browser holds no token for the invitation, it says to open the link from the message
     again.
@@ -24,6 +25,7 @@
             @php($fault = $faults->fieldFor(ShowMembershipInvitation::FORM, 'dateOfBirth'))
             <form method="post" action="{{ route('membershipInvitation.response', ['membershipInvitationId' => $invitation->id], false) }}" autocomplete="off" data-testid="membershipInvitationForm" data-mh-page>
                 @csrf
+                <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowMembershipInvitation::FORM, $invitation->etag)" />
                 <div class="mb-3">
                     <label class="form-label" for="membershipInvitation-dateOfBirth">Date of birth</label>
                     <input type="date" @class(['form-control', 'is-invalid' => $fault !== null]) id="membershipInvitation-dateOfBirth" name="dateOfBirth"

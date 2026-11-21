@@ -51,6 +51,6 @@ final readonly class ShowSetLineTypeClass
             }
         }
 
-        return $this->forms->page('admin.money.taxes.lineType', ['type' => $type, 'current' => $current, 'classes' => $table->classes]);
+        return $this->forms->page('admin.money.taxes.lineType', ['type' => $type, 'current' => $current, 'classes' => $table->classes, 'tableTag' => $table->etag]);
     }
 }

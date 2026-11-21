@@ -13,6 +13,7 @@ use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\MoneyWords;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -24,6 +25,8 @@ use Illuminate\Http\Response;
  * (docs/design.md PAY-66, PAY-72, setLineTypeTaxClass), with on whose advice. It asks a recent
  * reauthentication, so the first answer may draw the dialog that confirms it is you, and its one answer
  * sends the form again. On to the table; a refusal goes back to the form in the API's words.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class SetLineTypeClass
 {
@@ -54,11 +57,22 @@ final readonly class SetLineTypeClass
         }
         $backTo = $this->urls->route('admin.taxes.lineTypes.edit', ['lineType' => $type->value]);
         $key = FormInput::filled($request, 'taxClassKey');
-        $set = $this->api->setLineTypeTaxClass($type, new SetLineTypeTaxClassRequest($key, TaxForms::advice($request) ?? Omitted::Field));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'setLineTypeTaxClass', ShowSetLineTypeClass::FORM, $backTo);
+        }
+        $set = $this->api->setLineTypeTaxClass($type, new SetLineTypeTaxClassRequest($key, TaxForms::advice($request) ?? Omitted::Field), $etag);
         if ($set instanceof Refusal) {
             return $this->outcome->refused($request, $set, 'setLineTypeTaxClass', ShowSetLineTypeClass::FORM, $backTo, ['lineType' => $type->value]);
         }
 
-        return $this->outcome->done($request, $this->urls->route('admin.taxes.index'), MoneyWords::lineType($type).' lines are '.($set->taxClassKey === null ? 'in no class, so they are not taxed.' : 'taxed as their class is.'));
+        $inClass = false;
+        foreach ($set->lineTypes as $row) {
+            if ($row->lineType === $type) {
+                $inClass = $row->taxClassKey !== null;
+            }
+        }
+
+        return $this->outcome->done($request, $this->urls->route('admin.taxes.index'), MoneyWords::lineType($type).' lines are '.($inClass ? 'taxed as their class is.' : 'in no class, so they are not taxed.'));
     }
 }

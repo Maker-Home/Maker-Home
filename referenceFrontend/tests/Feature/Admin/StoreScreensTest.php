@@ -218,7 +218,7 @@ final class StoreScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::ALL);
         $this->api->answer('POST', '/api/v1/items', 201, S::item('tote', 'Storage tote'));
-        $this->api->answer('PUT', '/api/v1/items/'.A::id('tote').'/taxClass', 200, ['etag' => '"r1f965bbe78dc5d6f489c58ab2cbcf5dc"', 'itemId' => A::id('tote'), 'taxClassKey' => 'goods']);
+        $this->api->answer('PUT', '/api/v1/items/'.A::id('tote').'/taxClass', 200, ['etag' => '"r72645e9dd8e25481f040b7ea78d67c63"', ...S::item('tote', 'Storage tote'), 'taxClassKey' => 'goods']);
 
         $this->post('/admin/store', ['name' => 'Storage tote', 'description' => '', 'donation' => '0', 'numbered' => '1', 'takenBy' => 'membersInGoodStanding',
             'prices' => [['term' => 'monthly', 'amount' => '5'], ['term' => 'yearly', 'amount' => '50'], ['term' => 'once', 'amount' => '']], 'gracePeriodDays' => '14', 'taxClassKey' => 'goods', 'advisedBy' => 'The accountant', 'offered' => '1'])
@@ -227,6 +227,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $this->assertSame(['name' => 'Storage tote', 'prices' => [['term' => 'monthly', 'price' => 500], ['term' => 'yearly', 'price' => 5000]], 'numbered' => true,
             'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 14 * 86400, 'description' => null, 'donation' => false, 'offered' => true], $this->api->callsTo('POST', '/api/v1/items')[0]['body']);
         $this->assertSame(['taxClassKey' => 'goods', 'advisedBy' => 'The accountant'], $this->api->callsTo('PUT', '/api/v1/items/'.A::id('tote').'/taxClass')[0]['body']);
+        $this->assertSame(S::item('tote', 'Storage tote')['etag'], $this->api->callsTo('PUT', '/api/v1/items/'.A::id('tote').'/taxClass')[0]['headers']['If-Match'] ?? null, 'The class is set with the tag the item\'s save answered, and nothing is read again for it.');
         $this->assertSame('Storage tote was added. Add its units next.', session('admin.done'));
     }
 

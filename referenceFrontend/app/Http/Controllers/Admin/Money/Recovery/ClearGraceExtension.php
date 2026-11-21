@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\InvoiceLineType;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,6 +19,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * membership a case of a failed payment is for (docs/design.md PAY-26, clearGraceExtension), so its grace
  * ends when its plan says again. The case is read for its membership. Back on the case's page, where a
  * refusal is drawn in the API's words beside the extension.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class ClearGraceExtension
 {
@@ -50,7 +53,11 @@ final readonly class ClearGraceExtension
         if ($case->type !== InvoiceLineType::MembershipTerm) {
             throw new NotFoundHttpException('Only a case of a membership has grace to extend.');
         }
-        $cleared = $this->api->clearGraceExtension($case->forId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'clearGraceExtension', ShowRecoveryCase::CLEAR_EXTENSION_FORM, $backTo);
+        }
+        $cleared = $this->api->clearGraceExtension($case->forId, $etag);
         if ($cleared instanceof Refusal) {
             return $this->outcome->refused($request, $cleared, 'clearGraceExtension', ShowRecoveryCase::CLEAR_EXTENSION_FORM, $backTo);
         }

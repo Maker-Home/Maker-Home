@@ -104,8 +104,9 @@ final readonly class GiveDonation
         $this->purchases->keep($kept);
         $page = ShowDonation::page($this->urls, $kept->id);
         if ($started->purchase->amountDue->amount === 0) {
-            // The giver's credit covers it: it is completed, with no card, and its page thanks them (PAY-32).
-            $completed = $this->api->completePurchase($kept->id, new CompletePurchaseRequest($started->secret), self::keyFor($key, 'completion'));
+            // The giver's credit covers it: it is completed, with no card, and its page thanks them (PAY-32), from
+            // the purchase as the start answered it, with its version tag.
+            $completed = $this->api->completePurchase($started->purchase->id, new CompletePurchaseRequest($started->secret), $started->purchase->etag, self::keyFor($key, 'completion'));
 
             return $completed instanceof Refusal ? $this->outcome->refused($request, $completed, 'completePurchase', ShowDonate::FORM, $backTo) : new RedirectResponse($page, 303);
         }

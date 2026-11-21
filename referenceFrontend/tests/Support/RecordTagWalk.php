@@ -390,7 +390,9 @@ final class RecordTagWalk
      * Whether an expression is the `etag` of what an earlier call answered for the same record:
      * `$answer->etag`, where the method sets `$answer` from calls that take the tag or make a record alone,
      * each on the same record ({@see isSameRecord()}); or takes it, one by one, from the `items` of such an
-     * answer, and the call names the item by its own `id`.
+     * answer, and the call names the item by its own `id`; or `$answer->record->etag`, a record such an answer
+     * holds (the purchase a start answers beside its secret), where the call names it by its own `id`,
+     * `$answer->record->id`.
      *
      * @param  Expr  $given  The expression.
      * @param  ClassMethod  $method  The method it is in.
@@ -403,6 +405,13 @@ final class RecordTagWalk
             return false;
         }
         $answer = $given->var;
+        if ($answer instanceof PropertyFetch && $answer->name instanceof Identifier && $answer->var instanceof Variable && is_string($answer->var->name)) {
+            $calls = self::answeringCalls($answer->var->name, $method, $answering);
+            $printer = new Standard;
+
+            return $calls !== null && $record instanceof PropertyFetch && $record->name instanceof Identifier && $record->name->toString() === 'id'
+                && $printer->prettyPrintExpr($record->var) === $printer->prettyPrintExpr($answer);
+        }
         if (! $answer instanceof Variable || ! is_string($answer->name)) {
             return false;
         }

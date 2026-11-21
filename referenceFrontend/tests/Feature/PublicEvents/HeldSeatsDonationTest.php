@@ -51,7 +51,7 @@ final class HeldSeatsDonationTest extends PortalTestCase
         $this->api->answer('PUT', $this->purchaseApi().'/donation', 200, $this->purchase(true));
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase(true));
 
-        $answer = $this->call('PUT', $this->path().'/purchases/'.$this->purchaseId.'/donation', ['idempotencyKey' => str_repeat('ab', 16), DonationLine::PRICE_FIELD => A::id('giveFive')], [], [],
+        $answer = $this->call('PUT', $this->path().'/purchases/'.$this->purchaseId.'/donation', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DonationLine::PRICE_FIELD => A::id('giveFive')], [], [],
             InPlace::pressed(NonmemberSide::PART, url($this->path())));
 
         $answer->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($this->path()));
@@ -66,7 +66,7 @@ final class HeldSeatsDonationTest extends PortalTestCase
         $this->api->answer('DELETE', $this->purchaseApi().'/donation', 200, $this->purchase(false));
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase(false));
 
-        $answer = $this->call('DELETE', $this->path().'/purchases/'.$this->purchaseId.'/donation', ['idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(NonmemberSide::PART, url($this->path())));
+        $answer = $this->call('DELETE', $this->path().'/purchases/'.$this->purchaseId.'/donation', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(NonmemberSide::PART, url($this->path())));
 
         $answer->assertNoContent();
         $this->assertSame(self::SECRET, $this->api->callsTo('DELETE', $this->purchaseApi().'/donation')[0]['query']['secret'] ?? null);
@@ -81,7 +81,7 @@ final class HeldSeatsDonationTest extends PortalTestCase
         $this->api->answer('PUT', $this->purchaseApi().'/donation', 422, A::refusal('unknownReference', 'This donation is not offered.'));
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase(false));
 
-        $this->put($this->path().'/purchases/'.$this->purchaseId.'/donation', ['idempotencyKey' => str_repeat('ab', 16), DonationLine::PRICE_FIELD => A::id('giveFive')])->assertRedirect($this->path());
+        $this->put($this->path().'/purchases/'.$this->purchaseId.'/donation', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DonationLine::PRICE_FIELD => A::id('giveFive')])->assertRedirect($this->path());
 
         $side = $this->side();
         $this->assertInOrder($side, [DonationLine::TITLE, 'data-testid="donationLineRefused"', 'This donation is not offered.', '>Pay $35.00</button>']);

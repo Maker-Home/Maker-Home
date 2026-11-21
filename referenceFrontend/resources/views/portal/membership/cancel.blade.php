@@ -25,6 +25,7 @@
         <div class="d-flex flex-wrap gap-2 mt-3">
             <form method="post" action="{{ route('portal.membership.cancel', ['membershipId' => $membership->id]) }}" data-testid="cancelMembershipForm" data-mh-page>
                 @csrf
+                <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Payments\ShowPayments::MEMBERSHIP_FORM, $membership->etag)" />
                 @method('PUT')
                 <button type="submit" class="btn btn-danger">Cancel membership</button>
             </form>

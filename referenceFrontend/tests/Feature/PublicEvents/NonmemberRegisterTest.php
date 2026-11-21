@@ -407,9 +407,29 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->assertStringNotContainsString('This address is right', $side);
         $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion', 200, $this->purchase(['state' => 'completed', 'price' => self::price(0)]));
 
-        $this->post($this->path().'/purchases/'.$this->purchaseId.'/completion', ['idempotencyKey' => str_repeat('c', 32)])->assertStatus(303);
+        $this->post($this->path().'/purchases/'.$this->purchaseId.'/completion', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('c', 32)])->assertStatus(303);
 
         $this->assertSame(['secret' => self::SECRET], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion')[0]['body'], 'Only the secret: the call takes nothing for a tick.');
+    }
+
+    public function test_finishing_sends_the_tag_the_held_side_was_drawn_with_and_a_change_made_since_is_drawn_in_the_side(): void
+    {
+        $changed = 'Someone changed this since you opened it. Open it again and make your change there.';
+        $this->scriptEvent(['prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]);
+        $this->withSession([HeldPurchases::SESSION => [$this->eventId => ['purchaseId' => $this->purchaseId, 'secret' => self::SECRET, 'children' => 0, 'email' => 'visitor@example.org']]]);
+        $this->scriptPurchase(['price' => self::price(0)]);
+        $tag = $this->purchase(['price' => self::price(0)])['etag'];
+        $side = $this->side();
+        $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion', 412, A::refusal('changedSinceRead', $changed));
+
+        $this->post($this->path().'/purchases/'.$this->purchaseId.'/completion', ['etag' => $tag, 'idempotencyKey' => str_repeat('c', 32)])->assertStatus(303);
+        $again = $this->side();
+
+        $hidden = '<input type="hidden" name="etag" value="'.e($tag).'">';
+        $this->assertStringContainsString($hidden, $side);
+        $this->assertSame($tag, $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion')[0]['headers']['If-Match'] ?? null);
+        $this->assertInOrder($again, [$changed, NonmemberSide::FINISH]);
+        $this->assertStringContainsString($hidden, $again, 'The side is drawn again, its forms keeping the tag they were sent with.');
     }
 
     public function test_two_email_addresses_that_differ_are_refused_in_place_and_nothing_is_sent(): void
@@ -481,7 +501,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->withSession([HeldPurchases::SESSION => [$this->eventId => ['purchaseId' => $this->purchaseId, 'secret' => self::SECRET, 'children' => 0, 'email' => 'visitor@example.org']]]);
         $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/cancellation', 200, $this->purchase(['state' => 'canceled', 'canceledAt' => A::MOMENT]));
 
-        $this->post($this->path().'/purchases/'.$this->purchaseId.'/address')->assertRedirect('http://localhost'.$this->path());
+        $this->post($this->path().'/purchases/'.$this->purchaseId.'/address', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost'.$this->path());
 
         $this->assertSame(['secret' => self::SECRET], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/cancellation')[0]['body']);
         $this->assertNull($this->app->make(HeldPurchases::class)->find($this->eventId));
@@ -599,7 +619,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->assertInOrder($side, ['Free', 'Sign it now', e(NonmemberSide::SIGN_LATER_WORDS), 'action="http://localhost/events/'.$this->eventId.'/purchases/'.$this->purchaseId.'/completion"', '>'.NonmemberSide::FINISH.'</button>']);
         $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion', 200, $this->purchase(['state' => 'completed']));
 
-        $this->post($this->path().'/purchases/'.$this->purchaseId.'/completion', ['idempotencyKey' => $this->keyOf($side)])->assertRedirect('http://localhost'.$this->path());
+        $this->post($this->path().'/purchases/'.$this->purchaseId.'/completion', ['etag' => '"rTestTag"', 'idempotencyKey' => $this->keyOf($side)])->assertRedirect('http://localhost'.$this->path());
 
         $this->assertSame(['secret' => self::SECRET], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion')[0]['body']);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/agreementSignatures'));
@@ -637,7 +657,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->hold(0);
         $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion', 409, A::refusal('registrationClosed', 'Registration for this event has closed.'));
 
-        $this->post($this->path().'/purchases/'.$this->purchaseId.'/completion', ['idempotencyKey' => str_repeat('c', 32)])->assertStatus(303);
+        $this->post($this->path().'/purchases/'.$this->purchaseId.'/completion', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('c', 32)])->assertStatus(303);
         $this->scriptPurchase(['agreements' => [self::agreement(0)], 'price' => self::price(0)]);
 
         $this->assertInOrder($this->side(), [NonmemberSide::HELD_TITLE, 'Registration for this event has closed.', NonmemberSide::FINISH]);
@@ -649,7 +669,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->hold(0);
         $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/cancellation', 200, $this->purchase(['state' => 'canceled', 'canceledAt' => A::MOMENT]));
 
-        $this->post($this->path().'/purchases/'.$this->purchaseId.'/cancellation')->assertRedirect('http://localhost'.$this->path());
+        $this->post($this->path().'/purchases/'.$this->purchaseId.'/cancellation', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost'.$this->path());
 
         $this->assertSame(['secret' => self::SECRET], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/cancellation')[0]['body']);
         $this->assertNull($this->app->make(HeldPurchases::class)->find($this->eventId));

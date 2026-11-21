@@ -95,7 +95,8 @@
                                 <button type="submit" class="btn btn-outline-primary btn-sm">Send again</button>
                             </form>
                             <x-confirm-action :id="'removeInvitation'.$invitation->id" testid="removeInvitation" label="Remove" :title="'Remove the invitation to '.$invitation->legalName.'?'" confirm="Remove" small :target="\App\Support\Portal\PlanPeoplePages::PART"
-                                              :action="route($routes.'.invitations.cancel', ['membershipId' => $membership->id, 'membershipInvitationId' => $invitation->id])">
+                                              :action="route($routes.'.invitations.cancel', ['membershipId' => $membership->id, 'membershipInvitationId' => $invitation->id])"
+                                              :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $invitation->etag)">
                                 <p class="text-secondary">Its link stops working, and its place on the plan is free again.</p>
                             </x-confirm-action>
                         </div>

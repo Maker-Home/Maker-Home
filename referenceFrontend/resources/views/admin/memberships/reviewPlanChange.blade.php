@@ -5,7 +5,8 @@
     it can go, one chosen before Confirm: "At the end of the paid term ([day]), no refund", or now with what goes
     back to the payment method that paid and what stays as the payer's credit, each as the preview answers it,
     with a sentence under them. The way now is disabled where it would refund and the admin may not refund
-    payments ($nowDisabled). The form carries the refund the preview showed, which the API checks again.
+    payments ($nowDisabled). The form carries the refund the preview showed, which the API checks again, and
+    the membership's version tag as the page read it (App\Support\Admin\RecordTags).
     Confirm sends it with $changeKey once, and may ask the admin to confirm it is them;
     Cancel leads back with nothing done. Where the API refuses the change, its words stand in place of the
     review and there is no Confirm. The refusal of a press is drawn at the top. The review is a step of the
@@ -44,6 +45,7 @@
             <div class="d-flex flex-wrap gap-2 mt-3">
                 <form method="post" action="{{ route('admin.memberships.changePlan', ['membershipId' => $membership->id]) }}" data-testid="confirmPlanForm" data-mh-page>
                     @csrf
+                    <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowReviewMembershipPlanChange::FORM, $membership->etag)" />
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $changeKey }}">
                     <input type="hidden" name="planId" value="{{ $planId }}">
                     <input type="hidden" name="effectiveOn" value="{{ $preview->effectiveOn }}">

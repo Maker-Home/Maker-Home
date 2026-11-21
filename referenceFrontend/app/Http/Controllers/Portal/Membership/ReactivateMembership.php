@@ -9,6 +9,7 @@ use App\ApiClient\Refusal;
 use App\Http\Controllers\Portal\Payments\ShowPayments;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,6 +19,8 @@ use Illuminate\Http\Request;
  * has passed (docs/design.md MEM-9, `reactivateMembership`). The form is on the membership's card of Billing
  * and on the home's card, and says which with its one field, so the browser goes back to the page it came from, which
  * says it renews again or shows the API's refusal. One not canceled is answered as it stands.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class ReactivateMembership
 {
@@ -47,7 +50,11 @@ final readonly class ReactivateMembership
     public function __invoke(Request $request, string $membershipId): RedirectResponse
     {
         $page = $this->urls->route(FormInput::filled($request, self::FROM_FIELD) === self::FROM_HOME ? 'portal.home' : 'portal.payments');
-        $kept = $this->api->reactivateMembership($membershipId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'reactivateMembership', ShowPayments::MEMBERSHIP_FORM, $page);
+        }
+        $kept = $this->api->reactivateMembership($membershipId, $etag);
         if ($kept instanceof Refusal) {
             return $this->outcome->refused($request, $kept, 'reactivateMembership', ShowPayments::MEMBERSHIP_FORM, $page, ['membershipId' => $membershipId]);
         }

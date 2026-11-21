@@ -255,6 +255,7 @@ final readonly class NonmemberSides
             donation: $donation,
             shown: AmountShown::field($purchase->amountDue),
             challenge: $this->challenge($request, $total->amount > 0),
+            etag: $purchase->etag,
         );
     }
 

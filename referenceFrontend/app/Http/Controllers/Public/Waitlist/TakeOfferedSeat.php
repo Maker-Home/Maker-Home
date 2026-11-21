@@ -94,22 +94,10 @@ final readonly class TakeOfferedSeat
         $eventId = $purchase->subject->id;
         $this->held->keep($eventId, $purchase->id, $started->secret, 0, null);
 
-        return $this->goOn($request, $eventId, $purchase, $started->secret, $key);
-    }
-
-    /**
-     * Straight on from the seat held, as the nonmember's side goes on: to the event's page, whose held
-     * step offers an agreement not signed; else to the checkout page where there is something to pay; else
-     * the purchase completed, and the event's page.
-     *
-     * @param  Request  $request  The press.
-     * @param  string  $eventId  The event.
-     * @param  Purchase  $purchase  The purchase opened.
-     * @param  string  $secret  Its secret.
-     * @param  string  $key  The form's idempotency key.
-     */
-    private function goOn(Request $request, string $eventId, Purchase $purchase, #[\SensitiveParameter] string $secret, string $key): RedirectResponse
-    {
+        // Straight on from the seat held, as the nonmember's side goes on: to the event's page, whose held step
+        // offers an agreement not signed; else to the checkout page where there is something to pay; else the
+        // purchase completed, from the purchase as the offer's taking answered it, with its version tag, and the
+        // event's page.
         $event = $this->urls->route('events.event', ['eventId' => $eventId], false);
         foreach ($purchase->agreements as $agreement) {
             if (! $agreement->signed) {
@@ -118,13 +106,13 @@ final readonly class TakeOfferedSeat
         }
         $api = $this->links->client(null);
         if ($purchase->price->total->amount > 0) {
-            $checkout = $this->checkout($api, $request, $purchase->id, $secret, AmountShown::answered($purchase->price->total), $event, self::keyFor($key, 'checkout'));
+            $checkout = $this->checkout($api, $request, $purchase->id, $started->secret, AmountShown::answered($purchase->price->total), $event, self::keyFor($key, 'checkout'));
 
             return is_string($checkout)
                 ? new RedirectResponse($checkout, 303)
                 : $this->outcome->refused($request, $checkout, 'startPurchaseCheckout', NonmemberSide::HELD_FORM, $event);
         }
-        $completed = $api->completePurchase($purchase->id, new CompletePurchaseRequest($secret), self::keyFor($key, 'completion'));
+        $completed = $api->completePurchase($started->purchase->id, new CompletePurchaseRequest($started->secret), $started->purchase->etag, self::keyFor($key, 'completion'));
         if ($completed instanceof Refusal) {
             return $this->outcome->refused($request, $completed, 'completePurchase', NonmemberSide::HELD_FORM, $event);
         }

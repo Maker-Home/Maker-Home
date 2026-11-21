@@ -4,7 +4,7 @@
     (admin.limits.pauseForm) that opens it in a modal over this page, while no pause holds, and "Resume
     checkout", one press, while one does, each drawn disabled, with the kit's sentence, where $mayManage
     says the person lacks the permission to manage it; the pause's save and Resume redraw the head and the
-    status in place (ShowPublicCheckout::PARTS); then $alerts,
+    status in place (ShowPublicCheckout::PARTS), Resume with the version tag of $state (App\Support\Admin\RecordTags); then $alerts,
     the checkout guard's alerts a page at a time. On a phone the table stacks.
 --}}
 @use('App\ApiClient\CheckoutGuardSource')
@@ -23,6 +23,7 @@
                         <form method="post" action="{{ route('admin.limits.resume') }}" data-mh-target="{{ \App\Http\Controllers\Admin\Limits\ShowPublicCheckout::PARTS }}" data-testid="resumeForm">
                             @csrf
                             @method('DELETE')
+                            <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $state->etag)" />
                             <button type="submit" class="btn btn-primary">Resume checkout</button>
                         </form>
                     </x-permitted-action>

@@ -10,6 +10,7 @@ use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,8 @@ use Illuminate\Http\Request;
  * refund is its own act. The API asks for a recent reauthentication, so the first answer may draw the
  * dialog that confirms it is you over the page, and its one answer sends the kept form again. One the
  * import source is in charge of, and a last day after the end it has, are refused, in the API's words.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class EndMembership
 {
@@ -49,7 +52,11 @@ final readonly class EndMembership
     {
         $backTo = $this->urls->route('admin.memberships.show', ['membershipId' => $membershipId]);
         $lastDay = FormInput::filled($request, 'endsOn');
-        $ended = $this->api->endMembership($membershipId, new EndMembershipRequest(FormInput::text($request, 'reason'), $lastDay ?? Omitted::Field));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'endMembership', self::FORM, $backTo);
+        }
+        $ended = $this->api->endMembership($membershipId, new EndMembershipRequest(FormInput::text($request, 'reason'), $lastDay ?? Omitted::Field), $etag);
         if ($ended instanceof Refusal) {
             return $this->outcome->refused($request, $ended, 'endMembership', self::FORM, $backTo, ['membershipId' => $membershipId]);
         }

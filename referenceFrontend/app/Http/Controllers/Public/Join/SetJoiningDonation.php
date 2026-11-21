@@ -12,6 +12,7 @@ use App\ApiClient\SetPurchaseDonationRequestAmount;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Purchases\DonationLine;
+use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -26,6 +27,8 @@ use Illuminate\Http\Response;
  * lines and the total it answered. It acts in place, redrawing what is paid and the button that pays
  * ({@see ShowJoining::PRICE}). A refusal is drawn under the line in the server's words; an amount that
  * cannot be read is sent to nobody. A purchase this session did not start is the page that says so.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class SetJoiningDonation
 {
@@ -67,7 +70,11 @@ final readonly class SetJoiningDonation
             return new RedirectResponse($page, 303);
         }
         $amount = $chosen['amount'] === null || $chosen['currency'] === null ? Omitted::Field : new SetPurchaseDonationRequestAmount($chosen['amount'], $chosen['currency']);
-        $set = $this->api->setPurchaseDonation($purchaseId, new SetPurchaseDonationRequest($kept->secret, $chosen['priceId'], $amount));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'setPurchaseDonation', ShowJoining::DONATION_FORM, $page);
+        }
+        $set = $this->api->setPurchaseDonation($purchaseId, new SetPurchaseDonationRequest($kept->secret, $chosen['priceId'], $amount), $etag);
         if ($set instanceof Refusal) {
             return $this->outcome->refused($request, $set, 'setPurchaseDonation', ShowJoining::DONATION_FORM, $page);
         }

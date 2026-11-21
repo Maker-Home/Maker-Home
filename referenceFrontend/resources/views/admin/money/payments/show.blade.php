@@ -82,7 +82,8 @@
                         <x-confirm-action id="releaseCredit" testid="releaseForm" label="Keep it as credit" tone="primary"
                                           :title="'Keep '.MoneyWords::money($payment->leftAsCredit).' as credit for '.$payment->payer->name.'?'" confirm="Keep it as credit"
                                           :action="route('admin.payments.release', ['paymentId' => $payment->id])" :open="$faults->refusalFor(ShowPayment::RELEASE_FORM) !== null"
-                                          :target="\App\Http\Controllers\Admin\Money\Payments\ShowPayment::ACTS">
+                                          :target="\App\Http\Controllers\Admin\Money\Payments\ShowPayment::ACTS"
+                                          :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowPayment::RELEASE_FORM, $payment->etag)">
                             <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $releaseKey }}"></x-slot:fields>
                             <p class="text-secondary">The next invoice {{ $payment->payer->name }} owes spends it, and nothing is refunded to the card. You may be asked to confirm it is you.</p>
                             @include('admin.shared.field', ['form' => ShowPayment::RELEASE_FORM, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'value' => ''])
@@ -110,6 +111,7 @@
                         @endif
                         <form method="post" action="{{ route('admin.payments.companyReference', ['paymentId' => $payment->id]) }}" data-testid="companyReferenceForm" data-mh-target="{{ \App\Http\Controllers\Admin\Money\Payments\ShowPayment::ACTS }}">
                             @csrf
+                            <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowPayment::COMPANY_REFERENCE_FORM, $payment->etag)" />
                             @include('admin.shared.field', ['form' => ShowPayment::COMPANY_REFERENCE_FORM, 'field' => 'companyReference', 'name' => 'companyReference', 'label' => 'Charge ID', 'required' => true, 'value' => '', 'noPermission' => ! $mayRefund])
                             <p class="text-secondary">You may be asked to confirm it is you.</p>
                             <x-permitted-action :when="$mayRefund" label="Check this charge" testid="companyReferenceCheck">

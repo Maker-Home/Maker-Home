@@ -11,6 +11,7 @@ use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use App\Support\Payments\AmountShown;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -27,6 +28,8 @@ use Illuminate\Http\Request;
  * credit paid it all, no charge is made, and the browser goes back to the invoice, which says so. The API asks an admin a recent reauthentication,
  * so the dialog may be drawn over the invoice's page; a role that may not charge for this matter is
  * refused in the API's words, beside the box.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class ChargeInvoice
 {
@@ -57,7 +60,11 @@ final readonly class ChargeInvoice
     {
         $backTo = $this->urls->route('admin.invoices.show', ['invoiceId' => $invoiceId]);
         $shown = AmountShown::sent(FormInput::filled($request, self::SHOWN));
-        $paid = $this->api->payInvoiceWithSavedMethod($invoiceId, new PayInvoiceWithSavedMethodRequest($shown ?? Omitted::Field), MoneyForms::key($request));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'payInvoiceWithSavedMethod', ShowInvoice::CHARGE_FORM, $backTo);
+        }
+        $paid = $this->api->payInvoiceWithSavedMethod($invoiceId, new PayInvoiceWithSavedMethodRequest($shown ?? Omitted::Field), MoneyForms::key($request), $etag);
         if ($paid instanceof Refusal) {
             return $this->outcome->refused($request, $paid, 'payInvoiceWithSavedMethod', ShowInvoice::CHARGE_FORM, $backTo, ['invoiceId' => $invoiceId]);
         }

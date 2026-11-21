@@ -41,6 +41,7 @@
                 <p data-testid="membershipCanceled">Your membership is canceled. It ends on {{ MembershipWords::day($membership->endsOn) }}, and you will not be charged again.</p>
                 <form method="post" action="{{ route('portal.membership.keep', ['membershipId' => $membership->id]) }}" data-testid="keepMembershipForm" data-mh-target="{{ \App\Http\Controllers\Portal\Payments\ShowPayments::MEMBERSHIP }}">
                     @csrf
+                    <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Payments\ShowPayments::MEMBERSHIP_FORM, $membership->etag)" />
                     @method('DELETE')
                     <input type="hidden" name="{{ ReactivateMembership::FROM_FIELD }}" value="payments">
                     <button type="submit" class="btn btn-primary">Keep membership</button>

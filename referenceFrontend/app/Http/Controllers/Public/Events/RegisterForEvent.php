@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Public\Events;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CompletePurchaseRequest;
 use App\ApiClient\CurrentToken;
-use App\ApiClient\Money;
 use App\ApiClient\MoneyInput;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
@@ -221,16 +220,32 @@ final readonly class RegisterForEvent
         $this->walkIns->pressed($eventId);
         $this->held->keep($eventId, $purchase->purchase->id, $purchase->secret, count($childIds), null);
         $due = $purchase->purchase->amountDue;
-        if ($walkIn === null) {
-            $set = $this->chosenOn($eventId, $purchase->purchase->id, $purchase->secret);
-            if (is_array($set)) {
-                return $this->refusedChoosing($request, $eventId, $set[0], $set[1], $backTo);
+        // Each call on the purchase goes with the version tag the call before it answered, from the start's on,
+        // so nothing is read again for it: the code and the donation chosen on the panel first, the code first,
+        // then the completion where nothing is left to pay.
+        $etag = $purchase->purchase->etag;
+        $code = $walkIn === null ? $this->choices->code($eventId) : null;
+        if ($code !== null) {
+            $set = $this->api->setPurchaseDiscountCode($purchase->purchase->id, new SetPurchaseDiscountCodeRequest($purchase->secret, $code), $etag);
+            if ($set instanceof Refusal) {
+                return $this->refusedChoosing($request, $eventId, $set, 'setPurchaseDiscountCode', $backTo);
             }
-            $due = $set ?? $due;
+            $due = $set->amountDue;
+            $etag = $set->etag;
+        }
+        $donation = $walkIn === null ? $this->choices->donation($eventId) : null;
+        if ($donation !== null) {
+            $set = $this->api->setPurchaseDonation($purchase->purchase->id, new SetPurchaseDonationRequest($purchase->secret, $donation['priceId'],
+                $donation['amount'] === null || $donation['currency'] === null ? Omitted::Field : new SetPurchaseDonationRequestAmount($donation['amount'], $donation['currency'])), $etag);
+            if ($set instanceof Refusal) {
+                return $this->refusedChoosing($request, $eventId, $set, 'setPurchaseDonation', $backTo);
+            }
+            $due = $set->amountDue;
+            $etag = $set->etag;
         }
         if ($due->amount === 0) {
             // The member's credit covers it: it is completed, with no card (PAY-32).
-            $completed = $this->api->completePurchase($purchase->purchase->id, new CompletePurchaseRequest($purchase->secret), substr(hash('sha256', $key.'completion'), 0, 32));
+            $completed = $this->api->completePurchase($purchase->purchase->id, new CompletePurchaseRequest($purchase->secret), $etag, substr(hash('sha256', $key.'completion'), 0, 32));
 
             if ($completed instanceof Refusal) {
                 return $this->outcome->refused($request, $completed, 'completePurchase', MemberSide::REGISTER_FORM, $backTo);
@@ -246,41 +261,6 @@ final readonly class RegisterForEvent
         $this->choices->forget($eventId);
 
         return new RedirectResponse($started, 303);
-    }
-
-    /**
-     * Set the discount code and the donation chosen on the panel on the purchase just opened for another
-     * card, the code first: what the purchase then charges, its `amountDue` as the last answer gives it,
-     * or null where nothing was set. A refusal of either is the server's, with the operation that refused,
-     * and the checkout is not started.
-     *
-     * @param  string  $eventId  The event.
-     * @param  string  $purchaseId  The purchase.
-     * @param  string  $secret  The purchase's secret.
-     * @return Money|array{0: Refusal, 1: string}|null
-     */
-    private function chosenOn(string $eventId, string $purchaseId, #[\SensitiveParameter] string $secret): Money|array|null
-    {
-        $due = null;
-        $code = $this->choices->code($eventId);
-        if ($code !== null) {
-            $set = $this->api->setPurchaseDiscountCode($purchaseId, new SetPurchaseDiscountCodeRequest($secret, $code));
-            if ($set instanceof Refusal) {
-                return [$set, 'setPurchaseDiscountCode'];
-            }
-            $due = $set->amountDue;
-        }
-        $donation = $this->choices->donation($eventId);
-        if ($donation !== null) {
-            $set = $this->api->setPurchaseDonation($purchaseId, new SetPurchaseDonationRequest($secret, $donation['priceId'],
-                $donation['amount'] === null || $donation['currency'] === null ? Omitted::Field : new SetPurchaseDonationRequestAmount($donation['amount'], $donation['currency'])));
-            if ($set instanceof Refusal) {
-                return [$set, 'setPurchaseDonation'];
-            }
-            $due = $set->amountDue;
-        }
-
-        return $due;
     }
 
     /**

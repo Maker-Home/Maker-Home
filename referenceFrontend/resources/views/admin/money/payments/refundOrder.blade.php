@@ -55,7 +55,8 @@
                     <x-confirm-action id="confirmRefund" testid="confirmRefund" label="Confirm the refund" tone="primary"
                                       :title="'Refund '.$amount.' to '.$order->payer->name.'?'" :confirm="'Refund '.$amount"
                                       :action="route('admin.refundOrders.confirm', ['refundOrderId' => $order->id])" :open="$faults->refusalFor(ShowRefundOrder::CONFIRM_FORM) !== null"
-                                      :target="\App\Http\Controllers\Admin\Money\Payments\ShowRefundOrder::ACTS">
+                                      :target="\App\Http\Controllers\Admin\Money\Payments\ShowRefundOrder::ACTS"
+                                      :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowRefundOrder::CONFIRM_FORM, $order->etag)">
                         <x-slot:fields><input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $confirmKey }}"></x-slot:fields>
                         <p class="text-secondary">The payment company sends the money back to the card the payment came from. It cannot be undone here.</p>
                     </x-confirm-action>

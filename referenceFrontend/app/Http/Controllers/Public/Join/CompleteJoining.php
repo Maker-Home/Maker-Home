@@ -10,6 +10,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,6 +21,8 @@ use Illuminate\Http\Response;
  * to pay (docs/design.md MEM-4, `completePurchase`), sent once under the form's idempotency key. The
  * browser goes back to the purchase's own page, which then says they are a member; a refusal is drawn
  * there in the server's words. A purchase this session did not start is the page that says so.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class CompleteJoining
 {
@@ -49,7 +52,11 @@ final readonly class CompleteJoining
             return $this->joining->notHere();
         }
         $page = JoinSteps::purchasePage($this->urls, $purchaseId);
-        $completed = $this->api->completePurchase($purchaseId, new CompletePurchaseRequest($kept->secret), FormInput::text($request, IdempotencyKeys::FIELD));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'completePurchase', ShowJoining::FORM, $page);
+        }
+        $completed = $this->api->completePurchase($purchaseId, new CompletePurchaseRequest($kept->secret), $etag, FormInput::text($request, IdempotencyKeys::FIELD));
         if ($completed instanceof Refusal) {
             return $this->outcome->refused($request, $completed, 'completePurchase', ShowJoining::FORM, $page);
         }

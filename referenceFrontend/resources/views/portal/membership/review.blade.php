@@ -36,6 +36,7 @@
             <div class="d-flex flex-wrap gap-2 mt-3">
                 <form method="post" action="{{ route('portal.membership.confirmPlan', ['membershipId' => $membership->id]) }}" data-testid="confirmPlanForm" data-mh-page>
                     @csrf
+                    <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Membership\ShowReviewPlanChange::FORM, $membership->etag)" />
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $changeKey }}">
                     <input type="hidden" name="planId" value="{{ $planId }}">
                     <input type="hidden" name="effectiveOn" value="{{ $preview->effectiveOn }}">

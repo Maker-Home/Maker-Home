@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\MembershipWords;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -24,6 +25,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * membership, so the form never names one. On to the case's page; a refusal goes back to the form in the
  * API's words, beside the field it names, with what was typed put back. The operation is a PUT: sent
  * again it sets the same day and reason, so the form carries no idempotency key.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class ExtendGrace
 {
@@ -70,7 +73,11 @@ final readonly class ExtendGrace
         if ($case->type !== InvoiceLineType::MembershipTerm) {
             throw new NotFoundHttpException('Only a case of a membership has grace to extend.');
         }
-        $extended = $this->api->extendGrace($case->forId, new ExtendGraceRequest($until, $reason));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'extendGrace', ShowExtendGrace::FORM, $backTo);
+        }
+        $extended = $this->api->extendGrace($case->forId, new ExtendGraceRequest($until, $reason), $etag);
         if ($extended instanceof Refusal) {
             return $this->outcome->refused($request, $extended, 'extendGrace', ShowExtendGrace::FORM, $backTo);
         }

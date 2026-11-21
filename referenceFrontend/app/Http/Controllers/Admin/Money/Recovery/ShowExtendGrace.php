@@ -6,9 +6,13 @@ namespace App\Http\Controllers\Admin\Money\Recovery;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\InvoiceLineType;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\CurrentPerson;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
@@ -16,7 +20,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * `GET /admin/recoveryCases/{recoveryCaseId}/graceExtension`: the form that extends the grace of the
  * membership a case of a failed payment is for (docs/design.md PAY-26, extendGrace), to a day with a
  * reason, a form's own page that opens in a modal. Where an extension stands, its day and its reason fill
- * the fields. It makes one call, the case, for the membership and the extension.
+ * the fields. It reads the case, for the membership and the extension, and the membership, whose version tag
+ * the form carries ({@see RecordTags}); none where the person may not read it, and the server then asks none.
  */
 final readonly class ShowExtendGrace
 {
@@ -27,21 +32,24 @@ final readonly class ShowExtendGrace
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  Factory  $views  Blade.
+     * @param  CurrentPerson  $access  Whether the person may read the membership.
      */
     public function __construct(
         private ApiClient $api,
         private AdminAnswers $pages,
         private Factory $views,
+        private CurrentPerson $access,
     ) {}
 
     /**
      * The page.
      *
+     * @param  Request  $request  The request, with what the last sending of the form left.
      * @param  string  $recoveryCaseId  The case's id, from the path.
      *
      * @throws NotFoundHttpException For a case that is not of a membership's term, which has no grace.
      */
-    public function __invoke(string $recoveryCaseId): Response
+    public function __invoke(Request $request, string $recoveryCaseId): Response
     {
         $case = $this->api->readRecoveryCase($recoveryCaseId);
         if ($case instanceof Refusal) {
@@ -51,6 +59,11 @@ final readonly class ShowExtendGrace
             throw new NotFoundHttpException('Only a case of a membership has grace to extend.');
         }
 
-        return new Response($this->views->make('admin.money.recovery.extendGrace', ['case' => $case])->render());
+        $membership = $this->access->holds(PermissionKey::MembersMembershipView) ? $this->api->readMembership($case->forId) : null;
+
+        return new Response($this->views->make('admin.money.recovery.extendGrace', [
+            'case' => $case,
+            'etag' => RecordTags::forForm($request, self::FORM, $membership === null || $membership instanceof Refusal ? null : $membership->etag),
+        ])->render());
     }
 }

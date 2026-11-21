@@ -71,7 +71,7 @@ final class HeldSeatsDiscountCodeTest extends PortalTestCase
         $this->api->answer('PUT', $this->purchaseApi().'/discountCode', 200, $this->discounted());
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->discounted());
 
-        $answer = $this->call('PUT', $this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE], [], [], $this->pressed($inPlace));
+        $answer = $this->call('PUT', $this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE], [], [], $this->pressed($inPlace));
 
         $this->assertSame(['secret' => self::SECRET, 'code' => self::CODE], $this->api->callsTo('PUT', $this->purchaseApi().'/discountCode')[0]['body'], 'The code typed, with the secret this browser keeps.');
         $html = $this->drawn($answer, $inPlace);
@@ -90,7 +90,7 @@ final class HeldSeatsDiscountCodeTest extends PortalTestCase
         $this->api->answer('DELETE', $this->purchaseApi().'/discountCode', 200, $this->purchase());
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase());
 
-        $answer = $this->call('DELETE', $this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['idempotencyKey' => str_repeat('ab', 16)], [], [], $this->pressed($inPlace));
+        $answer = $this->call('DELETE', $this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16)], [], [], $this->pressed($inPlace));
 
         $this->assertSame(self::SECRET, $this->api->callsTo('DELETE', $this->purchaseApi().'/discountCode')[0]['query']['secret'] ?? null);
         $html = $this->drawn($answer, $inPlace);
@@ -107,7 +107,7 @@ final class HeldSeatsDiscountCodeTest extends PortalTestCase
         $this->api->answer('PUT', $this->purchaseApi().'/discountCode', 422, A::refusal('codeRefused', 'This code cannot be used.'));
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase());
 
-        $answer = $this->call('PUT', $this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => 'WRONG-GUESS'], [], [], $this->pressed($inPlace));
+        $answer = $this->call('PUT', $this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => 'WRONG-GUESS'], [], [], $this->pressed($inPlace));
 
         $side = InPlace::part($this->drawn($answer, $inPlace, true), NonmemberSide::PART);
         $this->assertInOrder($side, ['name="'.DiscountCodeWords::FIELD.'"', 'value="WRONG-GUESS"', '>Apply</button>', 'data-testid="discountCodeRefused"', 'This code cannot be used.', '>Pay $35.00</button>']);
@@ -121,7 +121,7 @@ final class HeldSeatsDiscountCodeTest extends PortalTestCase
         $this->api->answerWithHeaders('PUT', $this->purchaseApi().'/discountCode', 429, A::refusal('overLimit', 'Too many tries. Wait a minute, then try again.'), ['Retry-After' => '60']);
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase());
 
-        $this->put($this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => 'GUESS'])->assertRedirect($this->path());
+        $this->put($this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => 'GUESS'])->assertRedirect($this->path());
 
         $this->assertInOrder($this->side(), ['value="GUESS"', 'data-testid="discountCodeRefused"', 'Too many tries. Wait a minute, then try again.']);
     }
@@ -132,7 +132,7 @@ final class HeldSeatsDiscountCodeTest extends PortalTestCase
         $this->api->answer('PUT', $this->purchaseApi().'/discountCode', 409, A::refusal('purchaseExpired', 'The time to finish this has run out.'));
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase(['state' => 'expired']));
 
-        $this->put($this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE])->assertRedirect($this->path());
+        $this->put($this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE])->assertRedirect($this->path());
 
         $side = $this->side();
         $this->assertInOrder($side, [NonmemberSide::RAN_OUT, 'data-testid="eventNonmemberRefused"', 'The time to finish this has run out.', 'data-testid="eventPurchaseForm"', NonmemberSide::CONTINUE_PAID]);
@@ -145,7 +145,7 @@ final class HeldSeatsDiscountCodeTest extends PortalTestCase
         $this->api->answer('PUT', $this->purchaseApi().'/discountCode', 409, A::refusal('paymentUnderWay', 'The payment for this is still going through. Wait for it to finish.'));
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase(['paymentUnderWay' => true]));
 
-        $this->put($this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE])->assertRedirect($this->path());
+        $this->put($this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE])->assertRedirect($this->path());
 
         $side = $this->side();
         $this->assertInOrder($side, ['data-testid="eventNonmemberRefused"', 'The payment for this is still going through. Wait for it to finish.']);
@@ -158,7 +158,7 @@ final class HeldSeatsDiscountCodeTest extends PortalTestCase
         $this->api->answer('PUT', $this->purchaseApi().'/discountCode', 503, A::refusal('priceUnavailable', 'The price cannot be worked out just now.'));
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase());
 
-        $this->put($this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE])->assertRedirect($this->path());
+        $this->put($this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DiscountCodeWords::FIELD => self::CODE])->assertRedirect($this->path());
 
         $this->assertInOrder($this->side(), ['value="'.self::CODE.'"', 'data-testid="discountCodeRefused"', 'The price cannot be worked out just now.']);
     }
@@ -169,7 +169,7 @@ final class HeldSeatsDiscountCodeTest extends PortalTestCase
         $this->api->answer('DELETE', $this->purchaseApi().'/discountCode', 503, A::refusal('unavailable', 'This cannot be done just now. Try again later.'));
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase());
 
-        $this->delete($this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['idempotencyKey' => str_repeat('ab', 16)])->assertRedirect($this->path());
+        $this->delete($this->path().'/purchases/'.$this->purchaseId.'/discountCode', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16)])->assertRedirect($this->path());
 
         $side = $this->side();
         $this->assertInOrder($side, ['>Apply</button>', DiscountCodeWords::MAY_HAVE_GONE_THROUGH]);

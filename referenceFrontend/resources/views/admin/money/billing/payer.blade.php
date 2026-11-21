@@ -2,7 +2,8 @@
     The Billing tab of one person's page (App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling, ADM-2,
     PAY-6, PAY-33, MIG-27, R636), under the person's head and tabs: $person and $account as read, the head's
     permissions ($maySuspend, $mayResetSecondFactor, $mayMerge), $currentPerson, what the caller may do, for the tabs, and $holds why each membership's renewal is on hold, by the membership's
-    id, null where it could not be read. The summary gives the billing day and what falls
+    id, null where it could not be read, and $tags each membership's version tag as read, by its id, which its
+    row's presses carry (App\Support\Admin\RecordTags), null where it was not read. The summary gives the billing day and what falls
     due next, and leads to their account. Each thing billed to them is a row: what it is, its term, the
     last day paid for, the next day it falls due, how it is billed and how it stands. A membership
     offers Bill by invoice, one press that the row's other press undoes, or Charge the saved method, an
@@ -66,6 +67,7 @@
                             @php
                                 $isMembership = $thing->type === InvoiceLineType::MembershipTerm;
                                 $reasons = $isMembership ? ($holds[$thing->forId] ?? null) : null;
+                                $rowTag = $isMembership ? \App\Support\Admin\RecordTags::forForm(request(), ShowPayerBilling::formFor($thing->forId), $tags[$thing->forId] ?? null) : '';
                             @endphp
                             <tr data-testid="billedThing">
                                 <td>
@@ -87,7 +89,8 @@
                                                 <x-permitted-action :when="$mayRun" label="Charge the saved method" testid="chargeSavedMethod" small>
                                                     <x-confirm-action :id="'bySaved'.$thing->forId" testid="chargeSavedMethod" label="Charge the saved method" tone="primary" small
                                                                       :title="'Charge '.$thing->words.' to the saved method?'" confirm="Charge the saved method"
-                                                                      :action="route('admin.billing.bySavedMethod', ['personId' => $person->id, 'membershipId' => $thing->forId])" :target="\App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling::BILLED">
+                                                                      :action="route('admin.billing.bySavedMethod', ['personId' => $person->id, 'membershipId' => $thing->forId])" :target="\App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling::BILLED"
+                                                                      :etag="$rowTag">
                                                         <p class="text-secondary">From its next billing day, what falls due is charged to {{ $person->displayName }}'s saved payment method. Nothing is charged now.</p>
                                                     </x-confirm-action>
                                                 </x-permitted-action>
@@ -95,6 +98,7 @@
                                                 <x-permitted-action :when="$mayRun" label="Bill by invoice" testid="billByInvoice" small>
                                                     <form method="post" action="{{ route('admin.billing.byInvoice', ['personId' => $person->id, 'membershipId' => $thing->forId]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling::BILLED }}">
                                                         @csrf
+                                                        <x-record-tag :etag="$rowTag" />
                                                         <button type="submit" class="btn btn-sm btn-outline-primary" data-testid="billByInvoice">Bill by invoice</button>
                                                     </form>
                                                 </x-permitted-action>
@@ -103,7 +107,8 @@
                                                 <x-permitted-action :when="$mayRun" label="Resume renewal" testid="resumeRenewal" small>
                                                     <x-confirm-action :id="'resume'.$thing->forId" testid="resumeRenewal" label="Resume renewal" tone="primary" small
                                                                       :title="'Resume renewal of '.$thing->words.'?'" confirm="Resume renewal"
-                                                                      :action="route('admin.billing.resume', ['personId' => $person->id, 'membershipId' => $thing->forId])" :target="\App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling::BILLED">
+                                                                      :action="route('admin.billing.resume', ['personId' => $person->id, 'membershipId' => $thing->forId])" :target="\App\Http\Controllers\Admin\Money\Billing\ShowPayerBilling::BILLED"
+                                                                      :etag="$rowTag">
                                                         <p class="text-secondary">The next term is invoiced at the next billing run. You may be asked to confirm it is you.</p>
                                                     </x-confirm-action>
                                                 </x-permitted-action>

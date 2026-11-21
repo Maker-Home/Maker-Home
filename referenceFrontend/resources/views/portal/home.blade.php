@@ -95,6 +95,7 @@
                                 @if ($toKeep !== null)
                                     <form method="post" action="{{ route('portal.membership.keep', ['membershipId' => $toKeep->id]) }}" data-testid="standingKeep" data-mh-target="{{ \App\Http\Controllers\Portal\Home\ShowHome::STANDING }}">
                                         @csrf
+                                        <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Payments\ShowPayments::MEMBERSHIP_FORM, $toKeep->etag)" />
                                         @method('DELETE')
                                         <input type="hidden" name="{{ ReactivateMembership::FROM_FIELD }}" value="{{ ReactivateMembership::FROM_HOME }}">
                                         <button type="submit" class="btn btn-primary">Keep membership</button>

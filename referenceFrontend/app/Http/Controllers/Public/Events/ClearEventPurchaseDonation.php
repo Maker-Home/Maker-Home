@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Public\Events;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,8 @@ use Illuminate\Http\Request;
  * browser keeps. The server prices every line again without the donation, and the side draws the total it
  * answered. It acts in place ({@see NonmemberSide::PART}); a refusal is drawn under the line in the
  * server's words. A purchase this browser does not hold sends nothing.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class ClearEventPurchaseDonation
 {
@@ -47,7 +50,11 @@ final readonly class ClearEventPurchaseDonation
         if ($secret === null) {
             return new RedirectResponse($backTo, 303);
         }
-        $cleared = $this->api->clearPurchaseDonation($purchaseId, $secret);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'clearPurchaseDonation', NonmemberSide::DONATION_FORM, $backTo);
+        }
+        $cleared = $this->api->clearPurchaseDonation($purchaseId, $secret, $etag);
         if ($cleared instanceof Refusal) {
             return $this->outcome->refused($request, $cleared, 'clearPurchaseDonation', NonmemberSide::DONATION_FORM, $backTo);
         }

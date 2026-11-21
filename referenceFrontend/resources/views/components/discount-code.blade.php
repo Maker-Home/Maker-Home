@@ -11,13 +11,14 @@
     through, since the parts drawn again show how the price stands. `startAgain`, where given, is the
     page's way to start again, drawn beside a refusal that says the purchase has expired. `done` is what
     the last press did, said as the notice. `fields`, where given, are hidden fields each of its forms
-    carries back, by name, so the page is drawn again for the same people. The part decides nothing: whether a code is good, what it
+    carries back, by name, so the page is drawn again for the same people. `etag`, where given, is the version
+    tag of the purchase as the page read it, which each form carries (App\Support\Admin\RecordTags). The part decides nothing: whether a code is good, what it
     takes off and why one is refused are the server's.
 --}}
 @use('App\ApiClient\RefusalCode')
 @use('App\Services\Purchases\DiscountCodeWords')
 @use('App\Support\Admin\IdempotencyKeys')
-@props(['action', 'applied', 'target', 'key', 'refusal' => null, 'done' => null, 'startAgain' => null, 'fields' => []])
+@props(['action', 'applied', 'target', 'key', 'refusal' => null, 'done' => null, 'startAgain' => null, 'fields' => [], 'etag' => null])
 @php
     $typed = $refusal !== null && ! $applied ? old(DiscountCodeWords::FIELD, '') : '';
     $typed = is_string($typed) ? $typed : '';
@@ -31,6 +32,9 @@
             @csrf
             @method('DELETE')
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
+            @if ($etag !== null)
+                <x-record-tag :etag="$etag" />
+            @endif
             @foreach ($fields as $name => $value)
                 @foreach ((array) $value as $one)
                     <input type="hidden" name="{{ is_array($value) ? $name.'[]' : $name }}" value="{{ $one }}">
@@ -46,6 +50,9 @@
             @csrf
             @method('PUT')
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $key }}">
+            @if ($etag !== null)
+                <x-record-tag :etag="$etag" />
+            @endif
             @foreach ($fields as $name => $value)
                 @foreach ((array) $value as $one)
                     <input type="hidden" name="{{ is_array($value) ? $name.'[]' : $name }}" value="{{ $one }}">

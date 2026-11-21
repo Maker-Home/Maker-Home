@@ -11,17 +11,21 @@
     comes next, with "Done", which forgets the joining in this browser. Expired or canceled: nothing was
     charged, and the way to start again. Unfulfilled: the payment was taken and the membership could not be
     started, in the server's words, then where the money is as the server says it (RefundWords), with "Done". Every press is a plain form and works with script off. The
-    discount code's Apply and Remove, and the donation line's choices and "No donation", act in place: they redraw "What you pay" and the card that pays
-    (ShowJoining::PRICE), so the button's amount follows the server's new total; every other press is a
-    step of joining and loads the page.
+    discount code's Apply and Remove, and the donation line's choices and "No donation", act in place: they redraw "What you pay", the card that pays,
+    and the address's and Choose another plan's forms (ShowJoining::PRICE), so the button's amount follows the server's new total; every other press is a
+    step of joining and loads the page. Every form that changes the joining carries the purchase's version tag as
+    the page read it (App\Support\Admin\RecordTags), and the parts a press in place redraws hold every such
+    form, so the next press sends the tag the change answered.
 --}}
 @use('App\ApiClient\PurchaseState')
 @use('App\ApiClient\RefusalCode')
 @use('App\Services\Purchases\RefundWords')
 @use('App\Http\Controllers\Public\Join\JoinSteps')
+@use('App\Http\Controllers\Public\Join\ShowJoining')
 @use('App\Services\Checkout\PurchaseCheckouts')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\MoneyAmount')
+@use('App\Support\Admin\RecordTags')
 @use('App\Support\Payments\AmountShown')
 @php
     $state = $purchase?->state;
@@ -107,9 +111,11 @@
             <x-credit-off :credit="$purchase->creditApplied" :due="$due" testid="join" class="mb-2" />
             @if ($codeOpen)
                 <x-discount-code :action="$codeAction" :applied="$purchase->discountCodeApplied" :target="\App\Http\Controllers\Public\Join\ShowJoining::PRICE"
-                                 :key="$codeKey" :refusal="$codeRefusal" :done="$codeDone" :start-again="$planPage" />
+                                 :key="$codeKey" :refusal="$codeRefusal" :done="$codeDone" :start-again="$planPage"
+                                 :etag="RecordTags::forForm(request(), ShowJoining::CODE_FORM, $purchase->etag)" />
                 @if ($donation !== null)
-                    <x-donation-line :line="$donation" :target="\App\Http\Controllers\Public\Join\ShowJoining::PRICE" />
+                    <x-donation-line :line="$donation" :target="\App\Http\Controllers\Public\Join\ShowJoining::PRICE"
+                                     :etag="RecordTags::forForm(request(), ShowJoining::DONATION_FORM, $purchase->etag)" />
                 @endif
             @elseif ($codeRefusal !== null)
                 <div class="mt-3" data-testid="discountCodeRefused"><x-refusal :refusal="$codeRefusal" /></div>
@@ -132,21 +138,25 @@
                 </ul>
             </x-card>
         @endif
+        <div id="joinEmail" data-mh-part>
         @if ($showsAddress)
             <x-card title="Your email address" id="joinAddressTitle" testid="joinAddress">
                 <p data-testid="joinAddressShown">We will send your confirmation to <span class="fw-bold">{{ $email }}</span>. It is the only way to reach your new account.</p>
                 <form method="post" action="{{ route('join.address', ['purchaseId' => $purchase->id], false) }}" data-testid="joinChangeAddressForm" data-mh-page>
                     @csrf
+                    <x-record-tag :etag="RecordTags::forForm(request(), ShowJoining::FORM, $purchase->etag)" />
                     <button type="submit" class="btn mh-btn--soft" data-testid="joinChangeAddress">Change it</button>
                 </form>
             </x-card>
         @endif
+        </div>
         <x-card title="{{ $due->amount > 0 ? 'Pay' : 'Finish' }}" id="joinPayTitle" testid="joinPay" part="joinPay">
             @if (! $ready)
                 <p class="mb-0" data-testid="joinSignFirst">Sign each agreement above first. Then you can pay.</p>
             @elseif ($due->amount === 0)
                 <form method="post" action="{{ route('join.completion', ['purchaseId' => $purchase->id], false) }}" data-testid="joinFinishForm" data-mh-page>
                     @csrf
+                    <x-record-tag :etag="RecordTags::forForm(request(), ShowJoining::FORM, $purchase->etag)" />
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                     <p>{{ $purchase->creditApplied->amount > 0 ? 'Your credit covers it, so there is nothing to pay.' : 'There is nothing to pay.' }}</p>
                     <button type="submit" class="btn btn-primary w-100" data-testid="joinFinish">Finish joining</button>
@@ -168,9 +178,12 @@
                 </form>
             @endif
         </x-card>
-        <form method="post" action="{{ route('join.cancellation', ['purchaseId' => $purchase->id], false) }}" class="mt-3" data-testid="joinChooseAnotherForm" data-mh-page>
-            @csrf
-            <button type="submit" class="btn mh-btn--soft w-100" data-testid="joinChooseAnother">Choose another plan</button>
-        </form>
+        <div id="joinAnother" data-mh-part>
+            <form method="post" action="{{ route('join.cancellation', ['purchaseId' => $purchase->id], false) }}" class="mt-3" data-testid="joinChooseAnotherForm" data-mh-page>
+                @csrf
+                <x-record-tag :etag="RecordTags::forForm(request(), ShowJoining::FORM, $purchase->etag)" />
+                <button type="submit" class="btn mh-btn--soft w-100" data-testid="joinChooseAnother">Choose another plan</button>
+            </form>
+        </div>
     @endif
 </x-layouts.public>

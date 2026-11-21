@@ -11,6 +11,7 @@ use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,6 +21,8 @@ use Illuminate\Http\Request;
  * changeDiscountCode): what it is, its uses in all and for each person, a limit left empty lifted, and its
  * days, the last left empty for no end. A field that cannot be sent sends nothing, and the form says which.
  * On to the code's page; a refusal goes back to the form in the API's words.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class EditDiscountCode
 {
@@ -54,6 +57,10 @@ final readonly class EditDiscountCode
         if ($faults !== []) {
             return $this->fields->notSent($request, ShowEditDiscountCode::FORM, $backTo, $faults);
         }
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'changeDiscountCode', ShowEditDiscountCode::FORM, $backTo);
+        }
         $changed = $this->api->changeDiscountCode($discountCodeId, new ChangeDiscountCodeRequest(
             $words,
             Omitted::Field,
@@ -61,7 +68,7 @@ final readonly class EditDiscountCode
             $limits->usesPerPerson,
             $limits->startsOn ?? Omitted::Field,
             $limits->endsOn,
-        ));
+        ), $etag);
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changeDiscountCode', ShowEditDiscountCode::FORM, $backTo);
         }

@@ -216,7 +216,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $from = '/admin/payments/'.A::id('payment');
 
         $again = $this->sendThroughReauthentication('POST', $path, 200, M::payment('payment'), $from, 'POST', $from.'/creditRelease',
-            ['reason' => 'Keep it for the next term.', 'idempotencyKey' => str_repeat('a', 32)], 'releasePaymentCredit', ['paymentId' => A::id('payment')]);
+            ['etag' => '"rTestTag"', 'reason' => 'Keep it for the next term.', 'idempotencyKey' => str_repeat('a', 32)], 'releasePaymentCredit', ['paymentId' => A::id('payment')]);
 
         $again->assertRedirect('http://localhost'.$from);
         $this->assertSame(['reason' => 'Keep it for the next term.'], $this->api->callsTo('POST', $path)[1]['body']);
@@ -328,7 +328,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $from = '/admin/refundOrders/'.A::id('order');
 
         $again = $this->sendThroughReauthentication('POST', $path, 202, M::refundOrder('order', ['state' => 'ordered']), $from, 'POST', $from.'/confirmation',
-            ['idempotencyKey' => str_repeat('d', 32)], 'confirmRefundOrder', ['refundOrderId' => A::id('order')]);
+            ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('d', 32)], 'confirmRefundOrder', ['refundOrderId' => A::id('order')]);
 
         $again->assertRedirect('http://localhost'.$from);
         $this->assertSame('The refund is confirmed. The payment company now refunds the money, and this page says when it has.', session('admin.done'));
@@ -341,7 +341,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', $path, 403, A::refusal('reauthenticationNeeded', 'Confirm it is you first.'));
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
 
-        $this->from('/admin/refundOrders/'.A::id('order'))->post('/admin/refundOrders/'.A::id('order').'/confirmation', ['idempotencyKey' => str_repeat('e', 32)])
+        $this->from('/admin/refundOrders/'.A::id('order'))->post('/admin/refundOrders/'.A::id('order').'/confirmation', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('e', 32)])
             ->assertRedirect('/admin/refundOrders/'.A::id('order'));
 
         $this->assertCount(1, $this->api->callsTo('POST', $path), 'Only the refused call was made.');
@@ -356,7 +356,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order'));
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
 
-        $this->from('/admin/refundOrders/'.A::id('order'))->post('/admin/refundOrders/'.A::id('order').'/confirmation', ['idempotencyKey' => str_repeat('f', 32)]);
+        $this->from('/admin/refundOrders/'.A::id('order'))->post('/admin/refundOrders/'.A::id('order').'/confirmation', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('f', 32)]);
 
         $page = $this->get('/admin/refundOrders/'.A::id('order'))->assertSee('This payment is disputed with the payer\'s bank, so it is not refunded here.');
         $this->assertMatchesRegularExpression('/id="confirmRefund"[^>]*\\sopen\\s*>/', (string) $page->getContent(), 'The box is drawn open, with the refusal in it.');
@@ -387,7 +387,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $path = '/api/v1/refundOrders/'.A::id('order').'/handSettlements';
         $from = '/admin/refundOrders/'.A::id('order').'/settle';
         $this->sendThroughReauthentication('POST', $path, 200, M::refundOrder('order', ['state' => 'succeeded']), $from, 'POST', '/admin/refundOrders/'.A::id('order').'/handSettlement',
-            ['outcome' => 'givenBack', 'companyReference' => 're_123', 'givenBackOn' => '2030-01-14', 'idempotencyKey' => str_repeat('g', 32)], 'settleRefundByHand', ['refundOrderId' => A::id('order')]);
+            ['etag' => '"rTestTag"', 'outcome' => 'givenBack', 'companyReference' => 're_123', 'givenBackOn' => '2030-01-14', 'idempotencyKey' => str_repeat('g', 32)], 'settleRefundByHand', ['refundOrderId' => A::id('order')]);
 
         $this->assertSame(['outcome' => 'givenBack', 'companyReference' => 're_123', 'givenBackOn' => '2030-01-14'], $this->api->callsTo('POST', $path)[1]['body']);
     }
@@ -399,11 +399,11 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', $path, 200, M::refundOrder('order', ['state' => 'failed', 'failureReason' => 'companyFault']));
         $this->api->fallback('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order', ['state' => 'pending']));
 
-        $this->post('/admin/refundOrders/'.A::id('order').'/handSettlement', ['outcome' => 'notGivenBack', 'companyReference' => 'typed anyway', 'givenBackOn' => '2030-01-14'])
+        $this->post('/admin/refundOrders/'.A::id('order').'/handSettlement', ['etag' => '"rTestTag"', 'outcome' => 'notGivenBack', 'companyReference' => 'typed anyway', 'givenBackOn' => '2030-01-14'])
             ->assertRedirect('http://localhost/admin/refundOrders/'.A::id('order'));
         $this->assertSame(['outcome' => 'notGivenBack'], $this->api->callsTo('POST', $path)[0]['body']);
 
-        $this->assertBackWithRefusal($this->post('/admin/refundOrders/'.A::id('order').'/handSettlement', []), '/admin/refundOrders/'.A::id('order').'/settle', 'Nothing was sent. Correct the fields marked.');
+        $this->assertBackWithRefusal($this->post('/admin/refundOrders/'.A::id('order').'/handSettlement', ['etag' => '"rTestTag"']), '/admin/refundOrders/'.A::id('order').'/settle', 'Nothing was sent. Correct the fields marked.');
         $this->assertCount(1, $this->api->callsTo('POST', $path));
     }
 
@@ -442,7 +442,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $from = '/admin/charges/'.A::id('charge').'/settle';
 
         $this->sendThroughReauthentication('POST', $path, 200, M::charge('charge'), $from, 'POST', '/admin/charges/'.A::id('charge').'/handSettlement',
-            ['outcome' => 'taken', 'companyReference' => 'ch_123', 'takenOn' => '2030-01-14', 'idempotencyKey' => str_repeat('i', 32)], 'settleChargeByHand', ['chargeId' => A::id('charge')]);
+            ['etag' => '"rTestTag"', 'outcome' => 'taken', 'companyReference' => 'ch_123', 'takenOn' => '2030-01-14', 'idempotencyKey' => str_repeat('i', 32)], 'settleChargeByHand', ['chargeId' => A::id('charge')]);
 
         $this->assertSame(['outcome' => 'taken', 'companyReference' => 'ch_123', 'takenOn' => '2030-01-14'], $this->api->callsTo('POST', $path)[1]['body']);
         $this->assertSame('The charge is recorded as paid, and its payment is on the ledger.', session('admin.done'));
@@ -456,10 +456,10 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', $path, 409, A::refusal('chargeNotStuck', 'This charge has not waited long enough to settle manually.'));
         $this->api->fallback('GET', '/api/v1/charges/'.A::id('charge'), 200, M::charge('charge', ['state' => 'sending', 'settledAt' => null, 'paymentId' => null]));
 
-        $this->post('/admin/charges/'.A::id('charge').'/handSettlement', ['outcome' => 'notTaken', 'takenOn' => '2030-01-14']);
+        $this->post('/admin/charges/'.A::id('charge').'/handSettlement', ['etag' => '"rTestTag"', 'outcome' => 'notTaken', 'takenOn' => '2030-01-14']);
         $this->assertSame(['outcome' => 'notTaken'], $this->api->callsTo('POST', $path)[0]['body']);
 
-        $this->assertBackWithRefusal($this->post('/admin/charges/'.A::id('charge').'/handSettlement', ['outcome' => 'taken', 'companyReference' => 'ch_1', 'takenOn' => '2030-01-14']),
+        $this->assertBackWithRefusal($this->post('/admin/charges/'.A::id('charge').'/handSettlement', ['etag' => '"rTestTag"', 'outcome' => 'taken', 'companyReference' => 'ch_1', 'takenOn' => '2030-01-14']),
             '/admin/charges/'.A::id('charge').'/settle', 'This charge has not waited long enough to settle manually.');
     }
 
@@ -624,12 +624,12 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $path = '/api/v1/charges/'.A::id('charge').'/handSettlements';
         $this->sendThroughReauthentication('POST', $path, 200, ['etag' => '"rf43ed3e26d435a4361c9ddf98402b606"', ...$charge, 'state' => 'succeeded', 'payer' => A::personSummary('buyer', 'New Buyer'), 'paymentId' => A::id('payment'), 'settledAt' => A::MOMENT],
             '/admin/charges/'.A::id('charge').'/settle', 'POST', '/admin/charges/'.A::id('charge').'/handSettlement',
-            ['outcome' => 'taken', 'companyReference' => 'ch_777', 'takenOn' => '2030-01-14', 'idempotencyKey' => str_repeat('k', 32)], 'settleChargeByHand', ['chargeId' => A::id('charge')]);
+            ['etag' => '"rTestTag"', 'outcome' => 'taken', 'companyReference' => 'ch_777', 'takenOn' => '2030-01-14', 'idempotencyKey' => str_repeat('k', 32)], 'settleChargeByHand', ['chargeId' => A::id('charge')]);
         $this->assertSame(['outcome' => 'taken', 'companyReference' => 'ch_777', 'takenOn' => '2030-01-14'], $this->api->callsTo('POST', $path)[1]['body']);
         $this->assertSame('The charge is recorded as paid, and its payment is on the ledger.', session('admin.done'));
 
         $this->api->answer('POST', $path, 200, ['etag' => '"rf43ed3e26d435a4361c9ddf98402b606"', ...$charge, 'state' => 'failed', 'failureReason' => 'companyFault', 'settledAt' => A::MOMENT]);
-        $this->post('/admin/charges/'.A::id('charge').'/handSettlement', ['outcome' => 'notTaken', 'idempotencyKey' => str_repeat('j', 32)])
+        $this->post('/admin/charges/'.A::id('charge').'/handSettlement', ['etag' => '"rTestTag"', 'outcome' => 'notTaken', 'idempotencyKey' => str_repeat('j', 32)])
             ->assertRedirect('http://localhost/admin/charges/'.A::id('charge'));
         $this->assertSame(['outcome' => 'notTaken'], $this->api->callsTo('POST', $path)[2]['body']);
         $this->assertSame('The charge is recorded as not charged. What it was paying can be paid again.', session('admin.done'));
@@ -665,7 +665,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $from = '/admin/payments/'.A::id('payment');
 
         $again = $this->sendThroughReauthentication('PUT', $path, 200, M::payment('payment', ['broughtByImport' => true, 'companyReference' => 'ch_sampleCharge01']), $from, 'POST', $from.'/companyReference',
-            ['companyReference' => ' ch_sampleCharge01 '], 'setPaymentCompanyReference', ['paymentId' => A::id('payment')]);
+            ['etag' => '"rTestTag"', 'companyReference' => ' ch_sampleCharge01 '], 'setPaymentCompanyReference', ['paymentId' => A::id('payment')]);
 
         $again->assertRedirect('http://localhost'.$from);
         $this->assertSame(['companyReference' => 'ch_sampleCharge01'], $this->api->callsTo('PUT', $path)[1]['body']);
@@ -688,7 +688,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('PUT', '/api/v1/payments/'.A::id('payment').'/companyReference', 422, A::refusal($code, $words, ['companyReference' => $words]));
-        $this->post('/admin/payments/'.A::id('payment').'/companyReference', ['companyReference' => 'ch_another'])->assertRedirect('http://localhost/admin/payments/'.A::id('payment'));
+        $this->post('/admin/payments/'.A::id('payment').'/companyReference', ['etag' => '"rTestTag"', 'companyReference' => 'ch_another'])->assertRedirect('http://localhost/admin/payments/'.A::id('payment'));
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['broughtByImport' => true, 'companyReference' => null]));
 
         $page = $this->get('/admin/payments/'.A::id('payment'));

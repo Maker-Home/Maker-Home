@@ -6,7 +6,7 @@
     drawn disabled, with the kit's sentence, for a person who lacks the permission. Save the plan acts in
     place (public/assets/parts.js): it redraws the form's card, with a refusal and what was typed, the
     header, which names the plan and its price, and the summary (ShowPlan::PLAN), and says its sentence as
-    the notice.
+    the notice. The form carries the plan's version tag as the page read it (App\Support\Admin\RecordTags).
 --}}
 @use('App\Support\Admin\MembershipWords')
 <x-layouts.admin :title="$plan->name">
@@ -27,6 +27,7 @@
             @include('admin.shared.formRefusal', ['form' => 'plan'])
             <form method="post" action="{{ route('admin.plans.change', ['planId' => $plan->id]) }}" data-testid="planForm" data-mh-target="{{ \App\Http\Controllers\Admin\Memberships\ShowPlan::PLAN }}">
                 @csrf
+                <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), 'plan', $plan->etag)" />
                 <fieldset {{ $mayManage ? '' : 'disabled' }}>
                     @include('admin.memberships.planFields', ['form' => 'plan', 'drawn' => true])
                     <x-permitted-action :when="$mayManage" label="Save the plan" testid="savePlan" class="mt-3">

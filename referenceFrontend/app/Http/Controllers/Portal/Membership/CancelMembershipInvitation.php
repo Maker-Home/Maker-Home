@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Portal\Membership;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use App\Support\Portal\PlanPeoplePages;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -15,6 +16,8 @@ use Illuminate\Http\Request;
  * `POST /portal/memberships/{membershipId}/invitations/{membershipInvitationId}/remove`, and the admin's at the same
  * address under `/admin`: Remove beside an invited adult (docs/design.md MEM-2, `cancelMembershipInvitation`). Its
  * link stops working and its place is free again. Back to the page it came from.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class CancelMembershipInvitation
 {
@@ -39,7 +42,11 @@ final readonly class CancelMembershipInvitation
     public function __invoke(Request $request, string $membershipId, string $membershipInvitationId): RedirectResponse
     {
         $backTo = $this->pages->backTo($request, $membershipId);
-        $canceled = $this->api->cancelMembershipInvitation($membershipInvitationId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'cancelMembershipInvitation', PlanPeoplePages::FORM, $backTo);
+        }
+        $canceled = $this->api->cancelMembershipInvitation($membershipInvitationId, $etag);
         if ($canceled instanceof Refusal) {
             return $this->outcome->refused($request, $canceled, 'cancelMembershipInvitation', PlanPeoplePages::FORM, $backTo);
         }

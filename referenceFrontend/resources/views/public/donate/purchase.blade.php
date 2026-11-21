@@ -9,6 +9,7 @@
     the giver's credit covers it all (amountDue is nothing), the button gives it with the credit and no card,
     never "Give $0", and the thanks then say it was paid with their credit; its receipt is sent all the same.
     Every press is a plain form and works with script off, but for the check, which says it needs script.
+    Each carries the purchase's version tag as the page read it (App\Support\Admin\RecordTags).
 --}}
 @use('App\ApiClient\PurchaseState')
 @use('App\Http\Controllers\Public\Donations\ShowDonation')
@@ -66,6 +67,7 @@
             @if ($due->amount === 0)
                 <form method="post" action="{{ route('donate.checkouts', ['purchaseId' => $purchase->id], false) }}" data-testid="donationFinishForm" data-mh-page>
                     @csrf
+                    <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowDonation::FORM, $purchase->etag)" />
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                     <p>Your credit covers this gift, so nothing is charged to a card.</p>
                     <button type="submit" class="btn btn-primary w-100" data-testid="donationFinish">Give with your credit</button>
@@ -77,6 +79,7 @@
             @else
                 <form method="post" action="{{ route('donate.checkouts', ['purchaseId' => $purchase->id], false) }}" autocomplete="off" data-testid="donationPayForm" data-mh-page>
                     @csrf
+                    <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowDonation::FORM, $purchase->etag)" />
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
                     <input type="hidden" name="{{ PurchaseCheckouts::SHOWN }}" value="{{ AmountShown::field($due) }}">
                     @if ($challenge !== null)

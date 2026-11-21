@@ -135,6 +135,7 @@
                                 @php($read = $dues[$invoice->id] ?? null)
                                 <form method="post" action="{{ route('portal.payments.payWithSavedMethod', ['invoiceId' => $invoice->id]) }}" data-testid="payWithSavedMethodForm" data-mh-page>
                                     @csrf
+                                    <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowPayments::savedMethodPayForm($invoice->id), ($read ?? $invoice)->etag)" />
                                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $payKeys[$invoice->id]['savedMethod'] ?? '' }}">
                                     @if ($read !== null)
                                         <input type="hidden" name="{{ PayWithSavedMethod::SHOWN }}" value="{{ AmountShown::field($read->amountDue) }}">

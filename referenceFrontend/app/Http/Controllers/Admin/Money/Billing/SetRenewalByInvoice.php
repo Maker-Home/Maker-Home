@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Money\Billing;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -16,6 +17,8 @@ use Illuminate\Http\Request;
  * invoice (docs/design.md PAY-6, MIG-27, setRenewalByInvoice): from its next billing day on, what falls
  * due for it is invoiced and told to its payer, who pays by hand, and nothing of it is charged to the
  * saved method. Back on the payer's billing page, where a refusal is drawn beside the membership's row.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class SetRenewalByInvoice
 {
@@ -40,7 +43,11 @@ final readonly class SetRenewalByInvoice
     public function __invoke(Request $request, string $personId, string $membershipId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.billing.payer', ['personId' => $personId]);
-        $set = $this->api->setRenewalByInvoice($membershipId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'setRenewalByInvoice', ShowPayerBilling::formFor($membershipId), $backTo);
+        }
+        $set = $this->api->setRenewalByInvoice($membershipId, $etag);
         if ($set instanceof Refusal) {
             return $this->outcome->refused($request, $set, 'setRenewalByInvoice', ShowPayerBilling::formFor($membershipId), $backTo);
         }

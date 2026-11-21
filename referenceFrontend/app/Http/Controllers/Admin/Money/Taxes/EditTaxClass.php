@@ -11,6 +11,7 @@ use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,8 @@ use Illuminate\Http\Request;
  * API refuses a class switched to taxed with no rate, and one taxed with nobody's advice, in its own words.
  * It asks a recent reauthentication, so the first answer may draw the dialog that confirms it is you, and
  * its one answer sends the form again. On to the table; a refusal goes back to the form.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class EditTaxClass
 {
@@ -50,7 +53,11 @@ final readonly class EditTaxClass
         if ($name === '') {
             return $this->fields->notSent($request, ShowEditTaxClass::FORM, $backTo, ['name' => 'Enter the class\'s name.']);
         }
-        $changed = $this->api->changeTaxClass($taxClassKey, new ChangeTaxClassRequest($name, FormInput::ticked($request, 'taxed'), TaxForms::advice($request) ?? Omitted::Field));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'changeTaxClass', ShowEditTaxClass::FORM, $backTo);
+        }
+        $changed = $this->api->changeTaxClass($taxClassKey, new ChangeTaxClassRequest($name, FormInput::ticked($request, 'taxed'), TaxForms::advice($request) ?? Omitted::Field), $etag);
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changeTaxClass', ShowEditTaxClass::FORM, $backTo, ['taxClassKey' => $taxClassKey]);
         }

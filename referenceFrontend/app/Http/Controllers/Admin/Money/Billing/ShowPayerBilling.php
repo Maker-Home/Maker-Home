@@ -71,13 +71,17 @@ final readonly class ShowPayerBilling
         }
         /** @var array<string, ?list<RenewalHoldReason|string>> $holds */
         $holds = [];
+        /** @var array<string, ?string> $tags The version tag of each membership as read, which its row's presses send back. */
+        $tags = [];
         // A membership is read only by someone who may read memberships: the page asks for nothing it
-        // would be refused, and shows no hold reasons to anyone else, as before.
+        // would be refused, and shows no hold reasons to anyone else, as before. Its row's presses then carry
+        // no tag, and the server asks none of a caller not given the membership.
         $mayReadMemberships = $this->access->holds(PermissionKey::MembersMembershipView);
         foreach ($account->things as $thing) {
             if ($thing->type === InvoiceLineType::MembershipTerm && ! array_key_exists($thing->forId, $holds)) {
                 $membership = $mayReadMemberships ? $this->api->readMembership($thing->forId) : null;
                 $holds[$thing->forId] = $membership === null || $membership instanceof Refusal ? null : $membership->renewalHoldReasons;
+                $tags[$thing->forId] = $membership === null || $membership instanceof Refusal ? null : $membership->etag;
             }
         }
 
@@ -85,6 +89,7 @@ final readonly class ShowPayerBilling
             'person' => $person,
             'account' => $account,
             'holds' => $holds,
+            'tags' => $tags,
             'mayRun' => $this->access->holds(PermissionKey::MoneyBillingRun),
             'currentPerson' => $this->access,
             'maySuspend' => $this->access->holds(PermissionKey::MembersPersonSuspend),

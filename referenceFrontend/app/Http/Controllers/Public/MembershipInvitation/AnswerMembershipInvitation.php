@@ -17,6 +17,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Services\Links\LinkApi;
 use App\Services\Links\LinkTokens;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\RedirectResponse;
@@ -34,6 +35,8 @@ use Psr\Clock\ClockInterface;
  * link's token is forgotten. A refusal goes back to the page in plain words with the date typed; one after which
  * the link does not work leads to the page that says so. Where the browser holds no token for the invitation,
  * the page says to open the link again.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class AnswerMembershipInvitation
 {
@@ -73,6 +76,15 @@ final readonly class AnswerMembershipInvitation
         if ($token === null) {
             return new RedirectResponse($page, 303);
         }
+        // The answer goes with the version tag of the invitation as the page showed it, never this read's,
+        // which is for the words said after; a form without it is drawn again, and nothing is sent.
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            $this->feedback->refused($this->refusals->untagged('setMembershipInvitationResponse'), ShowMembershipInvitation::FORM);
+            $request->flashExcept(['_token']);
+
+            return new RedirectResponse($page, 303);
+        }
         $api = $this->links->client($token);
         $invitation = $api->readMembershipInvitation($membershipInvitationId);
         $accept = $request->input('response') === MembershipInvitationResponse::Accepted->value;
@@ -82,7 +94,7 @@ final readonly class AnswerMembershipInvitation
                 $accept ? MembershipInvitationResponse::Accepted : MembershipInvitationResponse::Declined,
                 $accept ? ($born === '' ? null : $born) : Omitted::Field,
                 $accept ? self::refundShown($request) : Omitted::Field,
-            ))
+            ), $etag)
             : $invitation;
         if ($answered instanceof Refusal) {
             if (in_array(RefusalCode::tryFrom($answered->error->code), self::NOT_WORKING, true)) {

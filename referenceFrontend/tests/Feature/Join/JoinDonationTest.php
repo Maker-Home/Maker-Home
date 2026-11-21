@@ -33,7 +33,7 @@ final class JoinDonationTest extends JoinTestCase
         $this->api->answer('PUT', $this->purchaseApi().'/donation', 200, $this->given(true));
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->given(true));
 
-        $answer = $this->call('PUT', $this->purchasePath().'/donation', ['idempotencyKey' => str_repeat('ab', 16), DonationLine::PRICE_FIELD => A::id('giveOther'), DonationLine::AMOUNT_FIELD => '12.50'], [], [],
+        $answer = $this->call('PUT', $this->purchasePath().'/donation', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), DonationLine::PRICE_FIELD => A::id('giveOther'), DonationLine::AMOUNT_FIELD => '12.50'], [], [],
             InPlace::pressed(ShowJoining::PRICE, url($this->purchasePath())));
 
         $answer->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $this->purchasePath());
@@ -48,7 +48,7 @@ final class JoinDonationTest extends JoinTestCase
         $this->api->answer('DELETE', $this->purchaseApi().'/donation', 200, $this->given(false));
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->given(false));
 
-        $answer = $this->call('DELETE', $this->purchasePath().'/donation', ['idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(ShowJoining::PRICE, url($this->purchasePath())));
+        $answer = $this->call('DELETE', $this->purchasePath().'/donation', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(ShowJoining::PRICE, url($this->purchasePath())));
 
         $answer->assertNoContent();
         $this->assertSame(self::PURCHASE_SECRET, $this->api->callsTo('DELETE', $this->purchaseApi().'/donation')[0]['query']['secret'] ?? null);

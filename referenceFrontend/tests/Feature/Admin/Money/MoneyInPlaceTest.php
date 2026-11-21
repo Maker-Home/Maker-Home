@@ -57,7 +57,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->answer('POST', $path, 200, M::payment('payment'));
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['leftAsCredit' => M::money(2000)]));
 
-        $html = $this->pressed('POST', $page.'/creditRelease', ['reason' => 'Keep it for the next term.', 'idempotencyKey' => str_repeat('a', 32)], ShowPayment::ACTS, $page);
+        $html = $this->pressed('POST', $page.'/creditRelease', ['etag' => '"rTestTag"', 'reason' => 'Keep it for the next term.', 'idempotencyKey' => str_repeat('a', 32)], ShowPayment::ACTS, $page);
 
         $this->assertCount(1, $this->api->callsTo('POST', $path), 'The press is sent once.');
         $this->assertSame(str_repeat('a', 32), $this->api->callsTo('POST', $path)[0]['headers']['Idempotency-Key']);
@@ -76,7 +76,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
         $this->api->fallback('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['awaitingDecision' => true, 'leftAsCredit' => M::money(2000)]));
 
-        $this->call('POST', $page.'/creditRelease', ['reason' => 'Keep it.', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowPayment::ACTS, $page))
+        $this->call('POST', $page.'/creditRelease', ['etag' => '"rTestTag"', 'reason' => 'Keep it.', 'idempotencyKey' => str_repeat('b', 32)], [], [], InPlace::pressed(ShowPayment::ACTS, $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, '/admin/payments/'.A::id('payment'));
         $html = (string) $this->get($page, InPlace::read(ShowPayment::ACTS))->assertOk()->getContent();
 
@@ -96,13 +96,13 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->answer('PUT', $path, 422, A::refusal('chargeNotMatched', 'That charge is for $45.00, and this payment is $50.00.'));
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment', ['broughtByImport' => true]));
 
-        $html = $this->pressed('POST', $page.'/companyReference', ['companyReference' => 'ch_sampleCharge01'], ShowPayment::ACTS, $page);
+        $html = $this->pressed('POST', $page.'/companyReference', ['etag' => '"rTestTag"', 'companyReference' => 'ch_sampleCharge01'], ShowPayment::ACTS, $page);
 
         $this->assertStringContainsString('data-testid="companyReferenceMatched"', InPlace::part($html, 'paymentActs'));
         $this->assertStringContainsString('data-testid="refund">Refund</a>', InPlace::part($html, 'paymentHead'));
         $this->assertNotice($html, 'The charge matches this payment, so it can be refunded from here.');
 
-        $refused = $this->call('POST', $page.'/companyReference', ['companyReference' => 'ch_other'], [], [], InPlace::pressed(ShowPayment::ACTS, $page));
+        $refused = $this->call('POST', $page.'/companyReference', ['etag' => '"rTestTag"', 'companyReference' => 'ch_other'], [], [], InPlace::pressed(ShowPayment::ACTS, $page));
         $refused->assertRedirect($page);
         $acts = InPlace::part((string) $this->get($page, InPlace::read(ShowPayment::ACTS))->getContent(), 'paymentActs');
         $this->assertStringContainsString('That charge is for $45.00, and this payment is $50.00.', $acts);
@@ -137,7 +137,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order', ['state' => 'ordered', 'confirmedAt' => A::MOMENT]));
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
 
-        $html = $this->pressed('POST', $page.'/confirmation', ['idempotencyKey' => str_repeat('e', 32)], ShowRefundOrder::ACTS, $page);
+        $html = $this->pressed('POST', $page.'/confirmation', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('e', 32)], ShowRefundOrder::ACTS, $page);
 
         $this->assertCount(1, $this->api->callsTo('POST', $path), 'The press is sent once.');
         $parts = InPlace::parts($html, ShowRefundOrder::ACTS);
@@ -154,7 +154,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/refundOrders/'.A::id('order'), 200, M::refundOrder('order', ['state' => 'failed', 'failureReason' => 'companyFault']));
         $this->api->answer('GET', '/api/v1/payments/'.A::id('payment'), 200, M::payment('payment'));
 
-        $html = $this->savedInModal($refundPage.'/handSettlement', ['outcome' => 'notGivenBack', 'idempotencyKey' => str_repeat('f', 32)], $refundPage, ShowRefundOrder::HEAD);
+        $html = $this->savedInModal($refundPage.'/handSettlement', ['etag' => '"rTestTag"', 'outcome' => 'notGivenBack', 'idempotencyKey' => str_repeat('f', 32)], $refundPage, ShowRefundOrder::HEAD);
 
         $this->assertStringContainsString('data-testid="failure"', InPlace::part($html, 'refundActs'));
         $this->assertStringContainsString('data-mh-notice', $html);
@@ -163,7 +163,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/charges/'.A::id('charge').'/handSettlements', 200, M::charge('charge'));
         $this->api->answer('GET', '/api/v1/charges/'.A::id('charge'), 200, M::charge('charge'));
 
-        $html = $this->savedInModal($chargePage.'/handSettlement', ['outcome' => 'taken', 'companyReference' => 'ch_123', 'takenOn' => '2030-01-14', 'idempotencyKey' => str_repeat('g', 32)], $chargePage, ShowCharge::HEAD);
+        $html = $this->savedInModal($chargePage.'/handSettlement', ['etag' => '"rTestTag"', 'outcome' => 'taken', 'companyReference' => 'ch_123', 'takenOn' => '2030-01-14', 'idempotencyKey' => str_repeat('g', 32)], $chargePage, ShowCharge::HEAD);
 
         $parts = InPlace::parts($html, ShowCharge::HEAD);
         $this->assertStringNotContainsString('data-testid="settleCharge"', $parts['chargeHead']);
@@ -180,11 +180,11 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->answer('POST', $path, 403, A::refusal('permissionMissing', 'Your role charges saved cards for membership only.', permission: 'money.invoice.pay'));
         $this->api->fallback('GET', '/api/v1/invoices/'.A::id('invoice'), 200, M::invoice('invoice'));
 
-        $this->call('POST', $page.'/charge', ['idempotencyKey' => str_repeat('h', 32)], [], [], InPlace::pressed(ShowInvoice::CHARGE, $page))
+        $this->call('POST', $page.'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('h', 32)], [], [], InPlace::pressed(ShowInvoice::CHARGE, $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::HERE.'/admin/charges/'.A::id('charge'));
         $this->assertCount(1, $this->api->callsTo('POST', $path), 'The press is sent once.');
 
-        $this->call('POST', $page.'/charge', ['idempotencyKey' => str_repeat('i', 32)], [], [], InPlace::pressed(ShowInvoice::CHARGE, $page))->assertRedirect($page);
+        $this->call('POST', $page.'/charge', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('i', 32)], [], [], InPlace::pressed(ShowInvoice::CHARGE, $page))->assertRedirect($page);
         $charge = InPlace::part((string) $this->get($page, InPlace::read(ShowInvoice::CHARGE))->getContent(), 'invoiceCharge');
         $this->assertStringContainsString('Your role charges saved cards for membership only.', $charge);
         $this->assertMatchesRegularExpression('/id="chargeInvoice"[^>]*\sopen(=""|\s|>)/', $charge, 'The box stands open beside it.');
@@ -255,18 +255,18 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $page = self::HERE.'/admin/people/'.A::id('payer').'/billing';
         $action = $page.'/memberships/'.A::id('membership').'/byInvoice';
         $path = '/api/v1/memberships/'.A::id('membership').'/renewalByInvoice';
-        $this->api->answer('PUT', $path, 200, ['etag' => '"r974437a837e69436691cef77c67d2f9f"', 'membershipId' => A::id('membership'), 'personId' => A::id('payer'), 'renewsByInvoice' => true]);
+        $this->api->answer('PUT', $path, 200, B::membership());
         $this->api->answer('PUT', $path, 403, A::refusal('permissionMissing', 'You may not run billing. Ask for a role that holds the permission.', permission: 'money.billing.run'));
         $this->scriptPayer([B::billedThing(['renewsByInvoice' => true])]);
 
-        $html = $this->pressed('POST', $action, [], ShowPayerBilling::BILLED, $page);
+        $html = $this->pressed('POST', $action, ['etag' => '"rTestTag"'], ShowPayerBilling::BILLED, $page);
 
         $billed = InPlace::part($html, 'billedList');
         $this->assertStringContainsString('Invoice, paid by hand', $billed);
         $this->assertMatchesRegularExpression('/<details class="mh-confirm-action"[^>]*data-testid="chargeSavedMethod"/', $billed, 'Charging the saved method again keeps its "are you sure".');
         $this->assertNotice($html, 'The membership is billed by invoice from its next billing day.');
 
-        $this->call('POST', $action, [], [], [], InPlace::pressed(ShowPayerBilling::BILLED, $page))->assertRedirect($page);
+        $this->call('POST', $action, ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowPayerBilling::BILLED, $page))->assertRedirect($page);
         $row = InPlace::part((string) $this->get($page, InPlace::read(ShowPayerBilling::BILLED))->getContent(), 'billedList');
         $this->assertMatchesRegularExpression('/data-testid="billedThing".*You may not run billing\. Ask for a role that holds the permission\./s', $row, 'The refusal stands in the row.');
     }
@@ -275,16 +275,16 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $page = self::HERE.'/admin/people/'.A::id('payer').'/billing';
-        $this->api->answer('DELETE', '/api/v1/memberships/'.A::id('membership').'/renewalByInvoice', 200, ['etag' => '"r974437a837e69436691cef77c67d2f9f"', 'membershipId' => A::id('membership'), 'personId' => A::id('payer'), 'renewsByInvoice' => false]);
+        $this->api->answer('DELETE', '/api/v1/memberships/'.A::id('membership').'/renewalByInvoice', 200, B::membership());
         $this->api->answer('DELETE', '/api/v1/memberships/'.A::id('membership').'/renewalHold', 200, B::membership());
         $this->scriptPayer([B::billedThing()]);
 
-        $html = $this->pressed('POST', $page.'/memberships/'.A::id('membership').'/bySavedMethod', [], ShowPayerBilling::BILLED, $page);
+        $html = $this->pressed('POST', $page.'/memberships/'.A::id('membership').'/bySavedMethod', ['etag' => '"rTestTag"'], ShowPayerBilling::BILLED, $page);
         $this->assertStringContainsString('Saved payment method', InPlace::part($html, 'billedList'));
         $this->assertStringContainsString('<button type="submit" class="btn btn-sm btn-outline-primary" data-testid="billByInvoice">Bill by invoice</button>', InPlace::part($html, 'billedList'), 'Bill by invoice acts on the first press.');
         $this->assertNotice($html, 'The membership is charged to the saved payment method from its next billing day.');
 
-        $html = $this->pressed('POST', $page.'/memberships/'.A::id('membership').'/resume', [], ShowPayerBilling::BILLED, $page);
+        $html = $this->pressed('POST', $page.'/memberships/'.A::id('membership').'/resume', ['etag' => '"rTestTag"'], ShowPayerBilling::BILLED, $page);
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/memberships/'.A::id('membership').'/renewalHold'), 'The press is sent once.');
         $this->assertNotice($html, 'Renewal is back on. The next term is billed at the next billing run.');
     }
@@ -299,14 +299,14 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->answer('GET', $path, 200, ['etag' => '"r3a2adc459e2bc2c71ca610d9aaabfe55"', ...B::discountCode('code', ['endedAt' => A::MOMENT]), 'claims' => []]);
         $this->api->answer('GET', $path, 200, ['etag' => '"r6c67224aa28af7ef3f4d8b6ca96df3b9"', ...B::discountCode('code', ['usesAllowed' => null]), 'claims' => []]);
 
-        $html = $this->pressed('POST', $page.'/end', [], ShowDiscountCode::HEAD, $page);
+        $html = $this->pressed('POST', $page.'/end', ['etag' => '"rTestTag"'], ShowDiscountCode::HEAD, $page);
 
         $parts = InPlace::parts($html, ShowDiscountCode::HEAD);
         $this->assertStringNotContainsString('data-testid="endCode"', $parts['codeHead']);
         $this->assertStringContainsString('data-testid="endedAt"', $parts['codeSummary']);
         $this->assertNotice($html, 'The code SAMPLE-CODE is ended. Nobody can use it from now on.');
 
-        $html = $this->savedInModal($page, ['words' => 'Sample discount', 'usesAllowed' => '', 'usesPerPerson' => '1', 'startsOn' => '2000-01-01', 'endsOn' => ''], $page, ShowDiscountCode::HEAD);
+        $html = $this->savedInModal($page, ['etag' => '"rTestTag"', 'words' => 'Sample discount', 'usesAllowed' => '', 'usesPerPerson' => '1', 'startsOn' => '2000-01-01', 'endsOn' => ''], $page, ShowDiscountCode::HEAD);
 
         $this->assertStringContainsString('3 of no limit', InPlace::part($html, 'codeSummary'));
         $this->assertNotice($html, 'The code SAMPLE-CODE is saved.');
@@ -328,7 +328,7 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/discountCodeClaims/'.A::id('claim').'/release', 200, B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT]));
         $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"re74e277e225129d21d8a436c7ea8ce36"', ...B::discountCode('code', ['uses' => 2]), 'claims' => [B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT])]]);
 
-        $html = $this->pressed('POST', $page.'/claims/'.A::id('claim').'/release', [], ShowDiscountCode::CLAIMS, $page);
+        $html = $this->pressed('POST', $page.'/claims/'.A::id('claim').'/release', ['etag' => '"rTestTag"'], ShowDiscountCode::CLAIMS, $page);
 
         $parts = InPlace::parts($html, ShowDiscountCode::CLAIMS);
         $this->assertStringContainsString('Released', $parts['claimsList']);
@@ -346,15 +346,15 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code'), 200, ['etag' => '"r77f07b2b1be54a01401afd32a2269368"', ...B::discountCode('code'), 'claims' => []]);
         $this->api->answer('GET', '/api/v1/discountCodes/'.A::id('code').'/claims', 200, A::list([B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT])]));
 
-        $this->call('POST', $action, [], [], [], InPlace::pressed(ListBar::RESULTS, $claims.'?orderReference=ORDER-1'))
+        $this->call('POST', $action, ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ListBar::RESULTS, $claims.'?orderReference=ORDER-1'))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $claims.'?orderReference=ORDER-1');
         $html = (string) $this->get($claims.'?orderReference=ORDER-1', InPlace::read(ListBar::RESULTS))->assertOk()->getContent();
         $this->assertStringContainsString('Released', InPlace::part($html, ListBar::RESULTS));
         $this->assertNotice($html, 'The use is released. It no longer counts against the code&#039;s limits.');
 
-        $this->call('POST', $action, [], [], [], InPlace::pressed(ListBar::RESULTS, 'http://elsewhere.example/admin/discountCodes/'.A::id('code').'/claims?orderReference=ORDER-1'))
+        $this->call('POST', $action, ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ListBar::RESULTS, 'http://elsewhere.example/admin/discountCodes/'.A::id('code').'/claims?orderReference=ORDER-1'))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::HERE.'/admin/discountCodes/'.A::id('code'));
-        $this->call('POST', $action, [], [], [], InPlace::pressed(ListBar::RESULTS, self::HERE.'/admin/discountCodes/'.A::id('other').'/claims'))
+        $this->call('POST', $action, ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ListBar::RESULTS, self::HERE.'/admin/discountCodes/'.A::id('other').'/claims'))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::HERE.'/admin/discountCodes/'.A::id('code'));
     }
 
@@ -386,13 +386,13 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::workedCase(['included' => ['messages' => A::list([self::message()]), 'notes' => A::list([])]]));
         $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::workedCase(['hold' => self::hold(), 'included' => ['messages' => A::list([]), 'notes' => A::list([])]]));
 
-        $html = $this->pressed('POST', $page.'/reminders', ['idempotencyKey' => str_repeat('p', 32)], ShowRecoveryCase::HEAD, $page);
+        $html = $this->pressed('POST', $page.'/reminders', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('p', 32)], ShowRecoveryCase::HEAD, $page);
 
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/recoveryCases/'.A::id('case').'/reminders'), 'The press is sent once.');
         $this->assertStringContainsString('data-testid="caseMessage"', InPlace::parts($html, ShowRecoveryCase::HEAD)['messagesList']);
         $this->assertNotice($html, 'A reminder is on its way to Sample Payer, with a new link.');
 
-        $this->call('DELETE', $page.'/hold', [], [], [], InPlace::pressed(ShowRecoveryCase::HEAD, $page))->assertRedirect($page);
+        $this->call('DELETE', $page.'/hold', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowRecoveryCase::HEAD, $page))->assertRedirect($page);
         $head = InPlace::part((string) $this->get($page, InPlace::read(ShowRecoveryCase::HEAD))->getContent(), 'caseHead');
         $this->assertStringContainsString('This case is ended, so it has no hold to release.', $head);
     }
@@ -477,18 +477,18 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/items', 200, A::list([B::item('goods')]));
         $this->api->answer('PUT', '/api/v1/taxClasses/goods2', 200, B::taxClass(['key' => 'goods2', 'name' => 'Goods', 'taxes' => []]));
         $this->api->answer('POST', '/api/v1/taxClasses/goods/taxes', 201, ['name' => 'County tax', 'rateMillionths' => 12500, 'startsOn' => '2030-02-01']);
-        $this->api->answer('PUT', '/api/v1/lineTypes/materialsFee/taxClass', 200, ['etag' => '"r3adbd898e3e42ff0d71c3f469a0f9cca"', 'lineType' => 'materialsFee', 'taxClassKey' => null]);
-        $this->api->answer('PUT', '/api/v1/items/'.A::id('item').'/taxClass', 200, ['etag' => '"r94d779003b186f007aaf628148d1e4a8"', 'itemId' => A::id('item'), 'taxClassKey' => 'goods']);
+        $this->api->answer('PUT', '/api/v1/lineTypes/materialsFee/taxClass', 200, B::taxTable());
+        $this->api->answer('PUT', '/api/v1/items/'.A::id('item').'/taxClass', 200, B::item('goods'));
 
-        $html = $this->savedInModal($page.'/classes', ['name' => 'Goods'], $page, ShowTaxTable::TABLE);
+        $html = $this->savedInModal($page.'/classes', ['etag' => '"rTestTag"', 'name' => 'Goods'], $page, ShowTaxTable::TABLE);
         $this->assertStringContainsString('data-testid="taxedNow"', InPlace::part($html, 'taxTable'));
         $this->assertNotice($html, 'The class Goods is added. It is not taxed until it has a rate and you switch it on.');
 
         $html = $this->savedInModal($page.'/classes/goods/rates', ['name' => 'County tax', 'rate' => '1.25%', 'startsOn' => '2030-02-01'], $page, ShowTaxTable::TABLE);
         $this->assertNotice($html, 'County tax at 1.25% is added.');
 
-        $this->savedInModal($page.'/lineTypes/materialsFee', ['taxClassKey' => ''], $page, ShowTaxTable::TABLE);
-        $this->savedInModal($page.'/items/'.A::id('item'), ['taxClassKey' => 'goods', 'advisedBy' => 'The accountant'], $page, ShowTaxTable::TABLE);
+        $this->savedInModal($page.'/lineTypes/materialsFee', ['etag' => '"rTestTag"', 'taxClassKey' => ''], $page, ShowTaxTable::TABLE);
+        $this->savedInModal($page.'/items/'.A::id('item'), ['etag' => '"rTestTag"', 'taxClassKey' => 'goods', 'advisedBy' => 'The accountant'], $page, ShowTaxTable::TABLE);
     }
 
     public function test_a_control_the_person_lacks_the_permission_for_is_drawn_disabled_inside_its_part(): void

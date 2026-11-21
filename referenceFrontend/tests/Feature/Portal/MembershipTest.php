@@ -221,7 +221,7 @@ final class MembershipTest extends PortalTestCase
         $this->signInAsMember([], [self::membershipAnswer('good')]);
         $this->api->answer('PUT', self::cancellation(), 200, self::canceled());
 
-        $this->put('/portal/memberships/'.A::id('membershipgood').'/cancellation')->assertStatus(303)->assertRedirect('/portal/payments');
+        $this->put('/portal/memberships/'.A::id('membershipgood').'/cancellation', ['etag' => '"rTestTag"'])->assertStatus(303)->assertRedirect('/portal/payments');
 
         $this->assertCount(1, $this->api->callsTo('PUT', self::cancellation()));
         $this->signInAsMember([], [self::canceled()]);
@@ -233,7 +233,7 @@ final class MembershipTest extends PortalTestCase
         $this->signInAsMember([], [self::canceled()]);
         $this->api->answer('DELETE', self::cancellation(), 409, A::refusal('membershipEnded', 'This membership has ended, so it can no longer be kept. To come back, join again.'));
 
-        $this->call('DELETE', '/portal/memberships/'.A::id('membershipgood').'/cancellation', ['from' => 'payments'], [], [], InPlace::pressed(ShowPayments::MEMBERSHIP, url('/portal/payments')))
+        $this->call('DELETE', '/portal/memberships/'.A::id('membershipgood').'/cancellation', ['etag' => '"rTestTag"', 'from' => 'payments'], [], [], InPlace::pressed(ShowPayments::MEMBERSHIP, url('/portal/payments')))
             ->assertRedirect('/portal/payments');
 
         $this->assertCount(1, $this->api->callsTo('DELETE', self::cancellation()));
@@ -247,7 +247,7 @@ final class MembershipTest extends PortalTestCase
         $this->signInAsMember([], [self::canceled()]);
         $this->api->answer('DELETE', self::cancellation(), 200, self::membershipAnswer('good'));
 
-        $this->call('DELETE', '/portal/memberships/'.A::id('membershipgood').'/cancellation', ['from' => 'payments'], [], [], InPlace::pressed(ShowPayments::MEMBERSHIP, url('/portal/payments')))
+        $this->call('DELETE', '/portal/memberships/'.A::id('membershipgood').'/cancellation', ['etag' => '"rTestTag"', 'from' => 'payments'], [], [], InPlace::pressed(ShowPayments::MEMBERSHIP, url('/portal/payments')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/payments'));
         $this->drawAfresh();
         $this->signInAsMember([], [self::membershipAnswer('good')]);

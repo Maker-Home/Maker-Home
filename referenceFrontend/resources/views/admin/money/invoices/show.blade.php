@@ -68,7 +68,8 @@
                     <x-confirm-action id="chargeInvoice" testid="chargeForm" :label="$byCredit ? 'Pay with their credit' : 'Charge the saved card'" tone="primary"
                                       :title="$byCredit ? 'Pay this invoice with '.$invoice->payer->name.'\'s credit?' : 'Charge '.MoneyWords::money($due).' to '.$invoice->payer->name.'\'s saved card?'" :confirm="$byCredit ? 'Pay with their credit' : 'Charge '.MoneyWords::money($due)"
                                       :action="route('admin.invoices.charge', ['invoiceId' => $invoice->id])" :open="$faults->refusalFor(ShowInvoice::CHARGE_FORM) !== null"
-                                      :target="\App\Http\Controllers\Admin\Money\Invoices\ShowInvoice::CHARGE">
+                                      :target="\App\Http\Controllers\Admin\Money\Invoices\ShowInvoice::CHARGE"
+                                      :etag="\App\Support\Admin\RecordTags::forForm(request(), ShowInvoice::CHARGE_FORM, $invoice->etag)">
                         <x-slot:fields>
                             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $chargeKey }}">
                             @if ($invoice->amountDue !== null)

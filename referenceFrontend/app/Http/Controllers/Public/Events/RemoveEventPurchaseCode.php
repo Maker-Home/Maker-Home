@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Services\Purchases\DiscountCodeWords;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -19,6 +20,8 @@ use Illuminate\Http\Request;
  * draws the total it answered. It acts in place, as Apply does ({@see NonmemberSide::PART}); a refusal is
  * drawn beside the press in the server's words. A purchase this browser does not hold sends nothing and
  * goes back to the event's page.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class RemoveEventPurchaseCode
 {
@@ -49,7 +52,11 @@ final readonly class RemoveEventPurchaseCode
         if ($secret === null) {
             return new RedirectResponse($backTo, 303);
         }
-        $cleared = $this->api->clearPurchaseDiscountCode($purchaseId, $secret);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'clearPurchaseDiscountCode', NonmemberSide::CODE_FORM, $backTo);
+        }
+        $cleared = $this->api->clearPurchaseDiscountCode($purchaseId, $secret, $etag);
         if ($cleared instanceof Refusal) {
             return $this->outcome->refused($request, $cleared, 'clearPurchaseDiscountCode', NonmemberSide::CODE_FORM, $backTo);
         }

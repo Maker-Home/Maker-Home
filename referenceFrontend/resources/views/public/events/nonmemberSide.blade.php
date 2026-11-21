@@ -46,7 +46,9 @@
 
     Any other refusal of the last press is drawn at the top of the side in the server's words, and what the
     last press did above it. $event is readEvent's answer, $panel its words, $faults what the last press
-    left.
+    left. While seats are held, every form that changes the purchase carries its version tag as the side read
+    it ($side->etag, App\Support\Admin\RecordTags); a press in place redraws the whole side, so the next
+    press carries the tag the change answered.
 --}}
 @use('App\Http\Controllers\Public\Events\NonmemberSide')
 @use('App\Http\Controllers\Public\Events\StartEventPurchase')
@@ -137,6 +139,7 @@
                 <p class="mb-2" data-testid="eventPurchaseAddressShown">{{ $side->addressWords() }}</p>
                 <form method="post" action="{{ route('events.purchaseAddress', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-mh-page data-testid="eventPurchaseChangeAddressForm">
                     @csrf
+                    <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), NonmemberSide::HELD_FORM, $side->etag)" />
                     <button type="submit" class="btn btn-sm mh-btn--soft" data-testid="eventPurchaseChangeAddress">Change it</button>
                 </form>
             </div>
@@ -178,9 +181,11 @@
         @if ($side->code !== null)
             <div class="mb-3">
                 <x-discount-code :action="$side->code->action" :applied="$side->code->applied" :target="\App\Http\Controllers\Public\Events\NonmemberSide::PART"
-                                 :key="$side->code->key" :refusal="$side->code->refusal" :done="$side->code->done" />
+                                 :key="$side->code->key" :refusal="$side->code->refusal" :done="$side->code->done"
+                                 :etag="\App\Support\Admin\RecordTags::forForm(request(), NonmemberSide::CODE_FORM, $side->etag)" />
                 @if ($side->donation !== null)
-                    <x-donation-line :line="$side->donation" :target="\App\Http\Controllers\Public\Events\NonmemberSide::PART" />
+                    <x-donation-line :line="$side->donation" :target="\App\Http\Controllers\Public\Events\NonmemberSide::PART"
+                                     :etag="\App\Support\Admin\RecordTags::forForm(request(), NonmemberSide::DONATION_FORM, $side->etag)" />
                 @endif
             </div>
         @endif
@@ -198,6 +203,7 @@
             @else
                 <form method="post" action="{{ route('events.purchaseCompletion', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" data-mh-page data-testid="eventPurchaseFinish">
                     @csrf
+                    <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), NonmemberSide::HELD_FORM, $side->etag)" />
                     <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $side->key }}">
                     <button type="submit" class="btn btn-primary w-100" data-testid="eventPurchaseFinishButton">{{ NonmemberSide::FINISH }}</button>
                 </form>
@@ -205,6 +211,7 @@
         @endif
         <form method="post" action="{{ route('events.purchaseCancellation', ['eventId' => $event->id, 'purchaseId' => $side->purchaseId]) }}" class="mt-2" data-mh-page data-testid="eventPurchaseLetGo">
             @csrf
+            <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), NonmemberSide::HELD_FORM, $side->etag)" />
             <button type="submit" class="btn btn-link w-100" data-testid="eventPurchaseLetGoButton">{{ NonmemberSide::LET_GO_BUTTON }}</button>
         </form>
     @elseif ($side->state === NonmemberSide::PAYING || $side->state === NonmemberSide::UNKNOWN)

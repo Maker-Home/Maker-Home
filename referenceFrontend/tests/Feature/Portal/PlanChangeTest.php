@@ -201,7 +201,7 @@ final class PlanChangeTest extends PortalTestCase
         $key = str_repeat('ab', 16);
         $this->api->answer('POST', self::api().'/planChanges', 202, self::change('pending', A::id('charge')));
 
-        $this->post('/portal/memberships/'.A::id(self::MEMBERSHIP).'/planChanges', ['idempotencyKey' => $key, 'planId' => A::id('family'), 'effectiveOn' => self::day('+0 days'), 'shownTotal' => '800 USD'])
+        $this->post('/portal/memberships/'.A::id(self::MEMBERSHIP).'/planChanges', ['etag' => '"rTestTag"', 'idempotencyKey' => $key, 'planId' => A::id('family'), 'effectiveOn' => self::day('+0 days'), 'shownTotal' => '800 USD'])
             ->assertStatus(303)->assertRedirect('/portal/membership/charges/'.A::id('charge'));
         $sent = $this->api->callsTo('POST', self::api().'/planChanges')[0];
         $this->assertSame(['planId' => A::id('family'), 'effectiveOn' => self::day('+0 days'), 'expectedTotal' => ['amount' => 800, 'currency' => 'USD']], $sent['body']);
@@ -232,9 +232,9 @@ final class PlanChangeTest extends PortalTestCase
         $this->api->answer('POST', self::api().'/planChanges', 422, A::refusal('noSavedMethod', 'There is no saved payment method to charge.'));
         $send = ['idempotencyKey' => str_repeat('cd', 16), 'planId' => A::id('family'), 'effectiveOn' => self::day('+0 days'), 'shownTotal' => '0 USD'];
 
-        $this->post('/portal/memberships/'.A::id(self::MEMBERSHIP).'/planChanges', $send)->assertRedirect('http://localhost/portal/payments')
+        $this->post('/portal/memberships/'.A::id(self::MEMBERSHIP).'/planChanges', [...$send, 'etag' => '"rTestTag"'])->assertRedirect('http://localhost/portal/payments')
             ->assertSessionHas('admin.done', 'Your plan is now Family.');
-        $this->post('/portal/memberships/'.A::id(self::MEMBERSHIP).'/planChanges', $send)->assertRedirect('http://localhost/portal/membership/plan/'.A::id('family'));
+        $this->post('/portal/memberships/'.A::id(self::MEMBERSHIP).'/planChanges', [...$send, 'etag' => '"rTestTag"'])->assertRedirect('http://localhost/portal/membership/plan/'.A::id('family'));
     }
 
     public function test_a_price_changed_since_the_review_draws_the_review_again_with_the_servers_words_and_a_form_without_the_total_calls_nothing(): void
@@ -245,10 +245,10 @@ final class PlanChangeTest extends PortalTestCase
         $send = ['idempotencyKey' => str_repeat('ef', 16), 'planId' => A::id('family'), 'effectiveOn' => self::day('+0 days')];
         $review = 'http://localhost/portal/membership/plan/'.A::id('family');
 
-        $this->post('/portal/memberships/'.A::id(self::MEMBERSHIP).'/planChanges', $send)->assertRedirect($review);
+        $this->post('/portal/memberships/'.A::id(self::MEMBERSHIP).'/planChanges', [...$send, 'etag' => '"rTestTag"'])->assertRedirect($review);
         $this->assertSame([], $this->api->callsTo('POST', self::api().'/planChanges'), 'A form without the total sends nothing.');
 
-        $this->post('/portal/memberships/'.A::id(self::MEMBERSHIP).'/planChanges', [...$send, 'shownTotal' => '800 USD'])->assertRedirect($review);
+        $this->post('/portal/memberships/'.A::id(self::MEMBERSHIP).'/planChanges', ['etag' => '"rTestTag"', ...$send, 'shownTotal' => '800 USD'])->assertRedirect($review);
         $this->get($review)->assertOk()->assertSeeInOrder(['data-code="priceChanged"', 'This costs $9.00. Check the amount and try again.', 'name="shownTotal" value="800 USD"', 'Confirm'], false);
         $this->assertCount(1, $this->api->callsTo('POST', self::api().'/planChangePreviews'), 'The review is drawn again from a fresh preview.');
     }

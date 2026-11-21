@@ -78,7 +78,7 @@ final class TaxScreensTest extends AdminScreenTestCase
         $this->api->answer('PUT', '/api/v1/taxClasses/goods2', 200, B::taxClass(['key' => 'goods2', 'name' => 'Goods', 'taxes' => []]));
 
         self::assertAdminPage($this->get('/admin/taxes/classes/new'));
-        $this->post('/admin/taxes/classes', ['name' => 'Goods'])->assertRedirect('http://localhost/admin/taxes');
+        $this->post('/admin/taxes/classes', ['etag' => '"rTestTag"', 'name' => 'Goods'])->assertRedirect('http://localhost/admin/taxes');
 
         $this->assertSame(['name' => 'Goods', 'taxed' => false], $this->api->callsTo('PUT', '/api/v1/taxClasses/goods2')[0]['body']);
         $this->assertSame('The class Goods is added. It is not taxed until it has a rate and you switch it on.', session('admin.done'));
@@ -90,7 +90,7 @@ final class TaxScreensTest extends AdminScreenTestCase
         $from = '/admin/taxes/classes/goods/edit';
 
         $again = $this->sendThroughReauthentication('PUT', '/api/v1/taxClasses/goods', 200, B::taxClass(['taxed' => true, 'advisedBy' => 'The accountant']), $from, 'POST', '/admin/taxes/classes/goods',
-            ['name' => 'Goods', 'taxed' => '1', 'advisedBy' => 'The accountant'], 'changeTaxClass', ['taxClassKey' => 'goods']);
+            ['etag' => '"rTestTag"', 'name' => 'Goods', 'taxed' => '1', 'advisedBy' => 'The accountant'], 'changeTaxClass', ['taxClassKey' => 'goods']);
 
         $again->assertRedirect('http://localhost/admin/taxes');
         $this->assertSame(['name' => 'Goods', 'taxed' => true, 'advisedBy' => 'The accountant'], $this->api->callsTo('PUT', '/api/v1/taxClasses/goods')[1]['body']);
@@ -103,7 +103,7 @@ final class TaxScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/taxTable', 200, B::taxTable());
         $this->api->answer('PUT', '/api/v1/taxClasses/goods', 422, A::refusal('taxRateNeeded', 'Add a rate to the class before switching it on.'));
 
-        $this->assertBackWithRefusal($this->from('/admin/taxes/classes/goods/edit')->post('/admin/taxes/classes/goods', ['name' => 'Goods', 'taxed' => '1', 'advisedBy' => 'The accountant']),
+        $this->assertBackWithRefusal($this->from('/admin/taxes/classes/goods/edit')->post('/admin/taxes/classes/goods', ['etag' => '"rTestTag"', 'name' => 'Goods', 'taxed' => '1', 'advisedBy' => 'The accountant']),
             '/admin/taxes/classes/goods/edit', 'Add a rate to the class before switching it on.');
     }
 
@@ -132,15 +132,15 @@ final class TaxScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/taxTable', 200, B::taxTable());
         $path = '/api/v1/lineTypes/materialsFee/taxClass';
-        $this->api->answer('PUT', $path, 200, ['etag' => '"rd2eb4d7db98bc919ac346b020cf59aa0"', 'lineType' => 'materialsFee', 'taxClassKey' => 'goods']);
-        $this->api->answer('PUT', $path, 200, ['etag' => '"rd2eb4d7db98bc919ac346b020cf59aa0"', 'lineType' => 'materialsFee', 'taxClassKey' => null]);
+        $this->api->answer('PUT', $path, 200, B::taxTable());
+        $this->api->answer('PUT', $path, 200, ['etag' => '"rf6113d39143f4dd3b7db343bb21110b4"', ...B::taxTable(), 'lineTypes' => [['lineType' => 'membershipTerm', 'taxClassKey' => null], ['lineType' => 'materialsFee', 'taxClassKey' => null]]]);
 
         $form = $this->get('/admin/taxes/lineTypes/materialsFee/edit');
         self::assertAdminPage($form);
         $form->assertSee('Tax class of materials fee')->assertSee('<option value="goods" selected>', false);
 
-        $this->post('/admin/taxes/lineTypes/materialsFee', ['taxClassKey' => 'goods', 'advisedBy' => 'The accountant'])->assertRedirect('http://localhost/admin/taxes');
-        $this->post('/admin/taxes/lineTypes/materialsFee', ['taxClassKey' => ''])->assertRedirect('http://localhost/admin/taxes');
+        $this->post('/admin/taxes/lineTypes/materialsFee', ['etag' => '"rTestTag"', 'taxClassKey' => 'goods', 'advisedBy' => 'The accountant'])->assertRedirect('http://localhost/admin/taxes');
+        $this->post('/admin/taxes/lineTypes/materialsFee', ['etag' => '"rTestTag"', 'taxClassKey' => ''])->assertRedirect('http://localhost/admin/taxes');
 
         $calls = $this->api->callsTo('PUT', $path);
         $this->assertSame(['taxClassKey' => 'goods', 'advisedBy' => 'The accountant'], $calls[0]['body']);
@@ -154,13 +154,13 @@ final class TaxScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', '/api/v1/taxTable', 200, B::taxTable());
         $this->api->fallback('GET', '/api/v1/items/'.A::id('item'), 200, B::item());
-        $this->api->answer('PUT', '/api/v1/items/'.A::id('item').'/taxClass', 200, ['etag' => '"r641cb91ccfd48dac5df163ae065f9904"', 'itemId' => A::id('item'), 'taxClassKey' => 'goods']);
+        $this->api->answer('PUT', '/api/v1/items/'.A::id('item').'/taxClass', 200, B::item('goods'));
 
         $form = $this->get('/admin/taxes/items/'.A::id('item').'/edit');
         self::assertAdminPage($form);
         $form->assertSee('Tax class of Sample Locker')->assertSee('<option value="" selected>As recurring items</option>', false);
 
-        $this->post('/admin/taxes/items/'.A::id('item'), ['taxClassKey' => 'goods', 'advisedBy' => 'The accountant'])->assertRedirect('http://localhost/admin/taxes');
+        $this->post('/admin/taxes/items/'.A::id('item'), ['etag' => '"rTestTag"', 'taxClassKey' => 'goods', 'advisedBy' => 'The accountant'])->assertRedirect('http://localhost/admin/taxes');
         $this->assertSame(['taxClassKey' => 'goods', 'advisedBy' => 'The accountant'], $this->api->callsTo('PUT', '/api/v1/items/'.A::id('item').'/taxClass')[0]['body']);
         $this->assertSame('The item\'s lines are set apart in their own class.', session('admin.done'));
     }

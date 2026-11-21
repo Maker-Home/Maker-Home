@@ -157,7 +157,7 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         $from = '/admin/discountCodes/'.A::id('code');
 
         $again = $this->sendThroughReauthentication('POST', '/api/v1/discountCodeClaims/'.A::id('claim').'/release', 200, B::claim('claim', ['counts' => false, 'releasedAt' => A::MOMENT]),
-            $from, 'POST', $from.'/claims/'.A::id('claim').'/release', [], 'releaseDiscountCodeClaim', ['discountCodeClaimId' => A::id('claim')]);
+            $from, 'POST', $from.'/claims/'.A::id('claim').'/release', ['etag' => '"rTestTag"'], 'releaseDiscountCodeClaim', ['discountCodeClaimId' => A::id('claim')]);
 
         $again->assertRedirect('http://localhost'.$from);
         $this->assertSame('The use is released. It no longer counts against the code\'s limits.', session('admin.done'));
@@ -209,9 +209,9 @@ final class DiscountCodesScreensTest extends AdminScreenTestCase
         self::assertAdminPage($form);
         $form->assertSee('Edit SAMPLE-CODE')->assertSee('It takes $10.00 off, which never changes.')->assertSee('value="10"', false);
 
-        $this->post('/admin/discountCodes/'.A::id('code'), ['words' => 'Sample discount', 'usesAllowed' => '', 'usesPerPerson' => '1', 'startsOn' => '2000-01-01', 'endsOn' => '2030-12-31'])
+        $this->post('/admin/discountCodes/'.A::id('code'), ['etag' => '"rTestTag"', 'words' => 'Sample discount', 'usesAllowed' => '', 'usesPerPerson' => '1', 'startsOn' => '2000-01-01', 'endsOn' => '2030-12-31'])
             ->assertRedirect('http://localhost/admin/discountCodes/'.A::id('code'));
-        $this->post('/admin/discountCodes/'.A::id('code').'/end')->assertRedirect('http://localhost/admin/discountCodes/'.A::id('code'));
+        $this->post('/admin/discountCodes/'.A::id('code').'/end', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/discountCodes/'.A::id('code'));
 
         $calls = $this->api->callsTo('PATCH', $path);
         $this->assertSame(['words' => 'Sample discount', 'usesAllowed' => null, 'usesPerPerson' => 1, 'startsOn' => '2000-01-01', 'endsOn' => '2030-12-31'], $calls[0]['body']);

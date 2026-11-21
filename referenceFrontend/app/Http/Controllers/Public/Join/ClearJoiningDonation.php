@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Public\Join;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,6 +19,8 @@ use Illuminate\Http\Response;
  * server prices every line again without the donation, and the join page draws the total it answered. It
  * acts in place ({@see ShowJoining::PRICE}); a refusal is drawn under the line in the server's words. A
  * purchase this session did not start is the page that says so.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class ClearJoiningDonation
 {
@@ -47,7 +50,11 @@ final readonly class ClearJoiningDonation
             return $this->joining->notHere();
         }
         $page = JoinSteps::purchasePage($this->urls, $purchaseId);
-        $cleared = $this->api->clearPurchaseDonation($purchaseId, $kept->secret);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'clearPurchaseDonation', ShowJoining::DONATION_FORM, $page);
+        }
+        $cleared = $this->api->clearPurchaseDonation($purchaseId, $kept->secret, $etag);
         if ($cleared instanceof Refusal) {
             return $this->outcome->refused($request, $cleared, 'clearPurchaseDonation', ShowJoining::DONATION_FORM, $page);
         }

@@ -15,6 +15,7 @@ use App\Http\Controllers\Portal\Payments\PaymentForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use App\Support\Payments\AmountShown;
 use App\Support\Portal\PlanChangeWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -33,6 +34,8 @@ use Illuminate\Http\Request;
  * once. Confirm sends what the review showed the change charges, nothing for a move down ({@see AmountShown}).
  * A refusal, `priceChanged` among them, goes back to the review, in the API's words, drawn again with the
  * figures as they now stand.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class ChangeMembershipPlan
 {
@@ -68,7 +71,11 @@ final readonly class ChangeMembershipPlan
         if ($shown === null) {
             return new RedirectResponse($backTo, 303);
         }
-        $changed = $this->api->changeMembershipPlan($membershipId, new ChangeMembershipPlanRequest($planId, $effectiveOn, $shown, $way ?? Omitted::Field, $refund), PaymentForms::keyOf($request, $this->keys));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'changeMembershipPlan', ShowReviewMembershipPlanChange::FORM, $backTo);
+        }
+        $changed = $this->api->changeMembershipPlan($membershipId, new ChangeMembershipPlanRequest($planId, $effectiveOn, $shown, $way ?? Omitted::Field, $refund), PaymentForms::keyOf($request, $this->keys), $etag);
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changeMembershipPlan', ShowReviewMembershipPlanChange::FORM, $backTo, ['membershipId' => $membershipId]);
         }

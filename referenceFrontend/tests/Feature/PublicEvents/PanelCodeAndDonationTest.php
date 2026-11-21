@@ -263,8 +263,8 @@ final class PanelCodeAndDonationTest extends PortalTestCase
         $purchaseId = A::id('purchase');
         $checkoutId = A::id('checkout');
         $purchases = '/api/v1/purchases/'.$purchaseId;
-        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => self::purchase($purchaseId, 16000), 'secret' => self::PURCHASE_SECRET]);
-        $this->api->answer('PUT', $purchases.'/discountCode', 200, self::purchase($purchaseId, 12000, ['discountCodeApplied' => true]));
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, ['purchase' => [...self::purchase($purchaseId, 16000), 'etag' => '"r1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a"'], 'secret' => self::PURCHASE_SECRET]);
+        $this->api->answer('PUT', $purchases.'/discountCode', 200, [...self::purchase($purchaseId, 12000, ['discountCodeApplied' => true]), 'etag' => '"r2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b"']);
         $this->api->answer('PUT', $purchases.'/donation', 200, self::purchase($purchaseId, 12500, ['discountCodeApplied' => true]));
         $this->api->answer('GET', $purchases, 200, self::purchase($purchaseId, 12500, ['discountCodeApplied' => true]));
         $this->api->answer('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'etag' => '"rf7d63ea20eca98c0906b0fab486a43b8"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => false]]]);
@@ -274,6 +274,9 @@ final class PanelCodeAndDonationTest extends PortalTestCase
 
         $this->assertSame(['secret' => self::PURCHASE_SECRET, 'code' => self::CODE], $this->api->callsTo('PUT', $purchases.'/discountCode')[0]['body']);
         $this->assertSame(['secret' => self::PURCHASE_SECRET, 'itemPriceId' => A::id('giveFive')], $this->api->callsTo('PUT', $purchases.'/donation')[0]['body']);
+        $this->assertSame(['"r1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a1a"', '"r2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b2b"'],
+            [$this->api->callsTo('PUT', $purchases.'/discountCode')[0]['headers']['If-Match'] ?? null, $this->api->callsTo('PUT', $purchases.'/donation')[0]['headers']['If-Match'] ?? null],
+            'Each call goes with the tag the call before it answered, from the start\'s on, and nothing is read again for it.');
         $this->assertSame(['secret' => self::PURCHASE_SECRET, 'pluginId' => A::id('plugin'), 'expectedTotal' => ['amount' => 12500, 'currency' => 'USD']],
             CheckoutWayBack::without($this->api->callsTo('POST', $purchases.'/checkouts')[0]['body']), 'The checkout is for what the last answer charges.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations'), 'The saved card is not charged.');

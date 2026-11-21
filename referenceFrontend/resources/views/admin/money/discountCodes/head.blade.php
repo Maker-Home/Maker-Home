@@ -21,7 +21,8 @@
                 @if ($code->endedAt === null)
                     <x-permitted-action :when="$mayManage" label="End now" testid="endCode">
                         <x-confirm-action id="endCode" testid="endCode" label="End now" :title="'End '.$code->code.' now?'" confirm="End now"
-                                          :action="route('admin.discountCodes.end', ['discountCodeId' => $code->id])" :target="\App\Http\Controllers\Admin\Money\DiscountCodes\ShowDiscountCode::HEAD">
+                                          :action="route('admin.discountCodes.end', ['discountCodeId' => $code->id])" :target="\App\Http\Controllers\Admin\Money\DiscountCodes\ShowDiscountCode::HEAD"
+                                          :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Money\DiscountCodes\ShowDiscountCode::END_FORM, $code->etag)">
                             <p class="text-secondary">Nobody can use it from now on, whatever its days say, and it cannot be started again. The uses claimed stand.</p>
                         </x-confirm-action>
                     </x-permitted-action>

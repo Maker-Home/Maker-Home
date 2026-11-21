@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\MembershipWords;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,6 +19,8 @@ use Illuminate\Http\Request;
  * refunded. The API asks an admin for a recent reauthentication, so the first answer may draw the dialog
  * that confirms it is you over the page, and its one answer sends the kept form again. One canceled already
  * is answered as it stands, so the same press made twice is one.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class CancelMembership
 {
@@ -44,7 +47,11 @@ final readonly class CancelMembership
     public function __invoke(Request $request, string $membershipId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.memberships.show', ['membershipId' => $membershipId]);
-        $canceled = $this->api->cancelMembership($membershipId);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'cancelMembership', self::FORM, $backTo);
+        }
+        $canceled = $this->api->cancelMembership($membershipId, $etag);
         if ($canceled instanceof Refusal) {
             return $this->outcome->refused($request, $canceled, 'cancelMembership', self::FORM, $backTo, ['membershipId' => $membershipId]);
         }

@@ -127,7 +127,8 @@
                                 <x-permitted-action :when="$mayWork" label="Remove extension" testid="clearGraceExtension" small>
                                     <x-confirm-action id="clearGraceExtension" testid="clearGraceExtension" label="Remove extension" tone="secondary" method="delete" small
                                                       title="Remove the extension?" confirm="Remove extension"
-                                                      :action="route('admin.recoveryCases.clearGraceExtension', ['recoveryCaseId' => $case->id])" :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD">
+                                                      :action="route('admin.recoveryCases.clearGraceExtension', ['recoveryCaseId' => $case->id])" :target="\App\Http\Controllers\Admin\Money\Recovery\ShowRecoveryCase::HEAD"
+                                                      :etag="$membershipTag">
                                         <p class="text-secondary">Grace ends when the plan says again.</p>
                                     </x-confirm-action>
                                 </x-permitted-action>

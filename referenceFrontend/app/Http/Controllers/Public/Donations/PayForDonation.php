@@ -13,6 +13,7 @@ use App\Services\Checkout\PurchaseCheckouts;
 use App\Services\Purchases\PurchaseSessions;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use App\Support\Payments\AmountShown;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -26,6 +27,8 @@ use Illuminate\Http\Request;
  * whole gift (PAY-32), its `amountDue` is nothing and the press completes it with no card
  * (`completePurchase`), back to the donation's page, which thanks them. A refusal goes back to the donation's
  * page in the server's words. A purchase this session did not start goes to Donate.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class PayForDonation
 {
@@ -63,7 +66,11 @@ final readonly class PayForDonation
         }
         if ($purchase->amountDue->amount === 0) {
             // The credit covers it: completed with no card, as the page offered.
-            $completed = $this->api->completePurchase($kept->id, new CompletePurchaseRequest($kept->secret), FormInput::text($request, IdempotencyKeys::FIELD));
+            $etag = RecordTags::sent($request);
+            if ($etag === null) {
+                return $this->outcome->untagged($request, 'completePurchase', ShowDonation::FORM, $page);
+            }
+            $completed = $this->api->completePurchase($kept->id, new CompletePurchaseRequest($kept->secret), $etag, FormInput::text($request, IdempotencyKeys::FIELD));
 
             return $completed instanceof Refusal ? $this->outcome->refused($request, $completed, 'completePurchase', ShowDonation::FORM, $page) : new RedirectResponse($page, 303);
         }

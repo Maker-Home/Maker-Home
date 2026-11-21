@@ -177,7 +177,7 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/refundOrders/'.A::id('order').'/confirmations', 202, M::refundOrder('order', ['state' => 'ordered']));
         $this->api->answer('GET', self::ITEMS, 200, A::list([]));
 
-        $this->call('POST', '/admin/refundOrders/'.A::id('order').'/confirmation', ['idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::pressed(ShowRefundOrder::ACTS, self::ORDER_FROM_QUEUE))
+        $this->call('POST', '/admin/refundOrders/'.A::id('order').'/confirmation', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::pressed(ShowRefundOrder::ACTS, self::ORDER_FROM_QUEUE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::QUEUE);
 
         $html = (string) $this->get(self::QUEUE)->assertOk()->getContent();
@@ -195,13 +195,13 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
         $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
         $confirm = '/admin/refundOrders/'.A::id('order').'/confirmation';
-        $this->call('POST', $confirm, ['idempotencyKey' => str_repeat('d', 32)], [], [], ['HTTP_REFERER' => self::ORDER_FROM_QUEUE])->assertRedirect(self::ORDER_FROM_QUEUE);
+        $this->call('POST', $confirm, ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('d', 32)], [], [], ['HTTP_REFERER' => self::ORDER_FROM_QUEUE])->assertRedirect(self::ORDER_FROM_QUEUE);
         $dialog = session(Reauthentications::DIALOG_KEY);
         $this->assertIsArray($dialog);
         $state = $dialog['state'];
         $this->assertIsString($state);
 
-        $this->call('POST', $confirm, [Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'], [], [], ['HTTP_REFERER' => self::ORDER_FROM_QUEUE])
+        $this->call('POST', $confirm, ['etag' => '"rTestTag"', Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'], [], [], ['HTTP_REFERER' => self::ORDER_FROM_QUEUE])
             ->assertRedirect(self::QUEUE);
         $this->assertCount(2, $this->api->callsTo('POST', $path));
     }
@@ -211,11 +211,11 @@ final class RefundNotMadeScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::TREASURER);
         $payment = 'http://localhost/admin/payments/'.A::id('failed');
         $this->api->answer('POST', '/api/v1/payments/'.A::id('failed').'/refundOrders', 201, M::refundOrder('order'));
-        $this->call('POST', '/admin/payments/'.A::id('failed').'/refundOrders', ['amount' => '15.00', 'reason' => 'Asked.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('o', 32)], [], [], InPlace::fromModal($payment))
+        $this->call('POST', '/admin/payments/'.A::id('failed').'/refundOrders', ['etag' => '"rTestTag"', 'amount' => '15.00', 'reason' => 'Asked.', 'currency' => 'USD', 'idempotencyKey' => str_repeat('o', 32)], [], [], InPlace::fromModal($payment))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/refundOrders/'.A::id('order'));
         $this->api->answer('POST', '/api/v1/refundOrders/'.A::id('order').'/confirmations', 202, M::refundOrder('order', ['state' => 'ordered']));
 
-        $this->call('POST', '/admin/refundOrders/'.A::id('order').'/confirmation', ['idempotencyKey' => str_repeat('e', 32)], [], [], InPlace::pressed(ShowRefundOrder::ACTS, 'http://localhost/admin/refundOrders/'.A::id('order')))
+        $this->call('POST', '/admin/refundOrders/'.A::id('order').'/confirmation', ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('e', 32)], [], [], InPlace::pressed(ShowRefundOrder::ACTS, 'http://localhost/admin/refundOrders/'.A::id('order')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/refundOrders/'.A::id('order'));
     }
 

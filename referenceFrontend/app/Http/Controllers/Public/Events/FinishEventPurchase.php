@@ -10,6 +10,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,8 @@ use Illuminate\Http\Request;
  * page, which says they are registered. A refusal, the hold run out among them, is drawn on the side in
  * the server's words. Where this browser holds no such purchase for the event, the page is drawn as it
  * stands.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class FinishEventPurchase
 {
@@ -51,7 +54,11 @@ final readonly class FinishEventPurchase
         if ($secret === null) {
             return new RedirectResponse($backTo, 303);
         }
-        $completed = $this->api->completePurchase($purchaseId, new CompletePurchaseRequest($secret), FormInput::text($request, IdempotencyKeys::FIELD));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'completePurchase', NonmemberSide::HELD_FORM, $backTo);
+        }
+        $completed = $this->api->completePurchase($purchaseId, new CompletePurchaseRequest($secret), $etag, FormInput::text($request, IdempotencyKeys::FIELD));
         if ($completed instanceof Refusal) {
             return $this->outcome->refused($request, $completed, 'completePurchase', NonmemberSide::HELD_FORM, $backTo);
         }

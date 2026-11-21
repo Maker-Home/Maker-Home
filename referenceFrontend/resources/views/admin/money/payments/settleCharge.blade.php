@@ -18,7 +18,8 @@
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
     <x-modal-page :title="$title" id="settleCharge" testid="settleChargeForm" save="Record what happened" :back="route('admin.charges.show', ['chargeId' => $charge->id])"
-                  :action="route('admin.charges.handSettlement', ['chargeId' => $charge->id])" :refusal="$faults->refusalFor($form)">
+                  :action="route('admin.charges.handSettlement', ['chargeId' => $charge->id])" :refusal="$faults->refusalFor($form)"
+                  :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $charge->etag)">
         <x-slot:line>Look at the payment company's own records first. Only a charge that has waited past the set time for an answer is settled this way. You will be asked to confirm it is you.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <fieldset class="mb-3">

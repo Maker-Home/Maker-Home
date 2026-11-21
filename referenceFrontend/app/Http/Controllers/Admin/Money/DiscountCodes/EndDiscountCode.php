@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeDiscountCodeRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,6 +18,8 @@ use Illuminate\Http\Request;
  * leaked is stopped (docs/design.md PAY-17, changeDiscountCode with `endNow`): no price or claim takes it
  * from then on, and the uses claimed stand. Back on the code's page, where a refusal is drawn in the API's
  * words.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class EndDiscountCode
 {
@@ -40,7 +43,11 @@ final readonly class EndDiscountCode
     public function __invoke(Request $request, string $discountCodeId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.discountCodes.show', ['discountCodeId' => $discountCodeId]);
-        $ended = $this->api->changeDiscountCode($discountCodeId, new ChangeDiscountCodeRequest(endNow: true));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'changeDiscountCode', ShowDiscountCode::END_FORM, $backTo);
+        }
+        $ended = $this->api->changeDiscountCode($discountCodeId, new ChangeDiscountCodeRequest(endNow: true), $etag);
         if ($ended instanceof Refusal) {
             return $this->outcome->refused($request, $ended, 'changeDiscountCode', ShowDiscountCode::END_FORM, $backTo);
         }

@@ -69,7 +69,8 @@ final readonly class TakeWaitlistSeat
                 ? new RedirectResponse($checkout, 303)
                 : $this->outcome->refused($request, $checkout, 'startPurchaseCheckout', MemberSide::WAITLIST_FORM, $backTo);
         }
-        $completed = $this->api->completePurchase($purchase->id, new CompletePurchaseRequest($started->secret), self::keyFor($key, 'completion'));
+        // Completed from the purchase as the offer's taking answered it, with its version tag.
+        $completed = $this->api->completePurchase($started->purchase->id, new CompletePurchaseRequest($started->secret), $started->purchase->etag, self::keyFor($key, 'completion'));
         if ($completed instanceof Refusal) {
             return $this->outcome->refused($request, $completed, 'completePurchase', MemberSide::WAITLIST_FORM, $backTo);
         }

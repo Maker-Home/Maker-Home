@@ -13,6 +13,7 @@ use App\Services\Admin\FormOutcome;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use App\Support\Payments\AmountShown;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -29,6 +30,8 @@ use Illuminate\Http\Request;
  * says what came of it before the person moves on; where their credit paid it all, no charge is made, and the
  * browser goes back to the Billing page, which says so. The form's key is sent once: a second press, and an
  * invoice a charge is already paying, are answered with that charge and charge nothing more.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class PayWithSavedMethod
 {
@@ -67,7 +70,11 @@ final readonly class PayWithSavedMethod
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', ShowPayments::savedMethodPayForm($invoiceId), $backTo);
         }
         $shown = AmountShown::sent(FormInput::filled($request, self::SHOWN));
-        $paid = $this->api->payInvoiceWithSavedMethod($invoiceId, new PayInvoiceWithSavedMethodRequest($shown ?? Omitted::Field), PaymentForms::keyOf($request, $this->keys));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'payInvoiceWithSavedMethod', ShowPayments::savedMethodPayForm($invoiceId), $backTo);
+        }
+        $paid = $this->api->payInvoiceWithSavedMethod($invoiceId, new PayInvoiceWithSavedMethodRequest($shown ?? Omitted::Field), PaymentForms::keyOf($request, $this->keys), $etag);
         if ($paid instanceof Refusal) {
             return $this->outcome->refused($request, $paid, 'payInvoiceWithSavedMethod', ShowPayments::savedMethodPayForm($invoiceId), $backTo, ['invoiceId' => $invoiceId]);
         }

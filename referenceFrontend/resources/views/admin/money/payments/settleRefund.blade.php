@@ -18,7 +18,8 @@
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
     <x-modal-page :title="$title" id="settleRefund" testid="settleRefundForm" save="Record what happened" :back="route('admin.refundOrders.show', ['refundOrderId' => $order->id])"
-                  :action="route('admin.refundOrders.handSettlement', ['refundOrderId' => $order->id])" :refusal="$faults->refusalFor($form)">
+                  :action="route('admin.refundOrders.handSettlement', ['refundOrderId' => $order->id])" :refusal="$faults->refusalFor($form)"
+                  :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $order->etag)">
         <x-slot:line>Look at the payment company's own records first. Only a refund that has waited past the set time for an answer is settled this way. You will be asked to confirm it is you.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <fieldset class="mb-3">

@@ -9,6 +9,7 @@ use App\ApiClient\CancelPurchaseRequest;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Services\Purchases\PurchaseSessions;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\RedirectResponse;
@@ -21,6 +22,8 @@ use Illuminate\Http\Response;
  * forgets it, and the plan's form is drawn again with the address put back, to be corrected. A refusal, a
  * payment under way among them, is drawn on the purchase's page in the server's words. A purchase this
  * session did not start is the page that says so.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class ChangeJoiningAddress
 {
@@ -54,7 +57,11 @@ final readonly class ChangeJoiningAddress
             return $this->joining->notHere();
         }
         $page = JoinSteps::purchasePage($this->urls, $purchaseId);
-        $canceled = $this->api->cancelPurchase($purchaseId, new CancelPurchaseRequest($kept->secret));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'cancelPurchase', ShowJoining::FORM, $page);
+        }
+        $canceled = $this->api->cancelPurchase($purchaseId, new CancelPurchaseRequest($kept->secret), $etag);
         if ($canceled instanceof Refusal) {
             return $this->outcome->refused($request, $canceled, 'cancelPurchase', ShowJoining::FORM, $page);
         }

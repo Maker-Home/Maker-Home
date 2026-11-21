@@ -104,13 +104,15 @@ final class RecordTagsDeclaredTest extends TestCase
                 public function otherRecord($request): void { $tag = RecordTags::sent($request); $a = $this->api->changePerson($first, $change, $tag); $this->api->setPersonLegalName($second, $name, $a->etag); }
                 public function madeOther($request): void { $made = $this->api->createPerson($body); $this->api->changePerson($personId, $change, $made->etag); }
                 public function heldOther($request): void { $etag = RecordTags::sent($request); $named = $this->api->setPersonLegalName($first, $name, $etag); $etag = $named->etag; $this->api->changePerson($second, $change, $etag); }
+                public function heldInOther($request): void { $made = $this->api->createPerson($body); $this->api->changePerson($personId, $change, $made->person->etag); }
+                public function heldInIdentified($request): void { $p = $this->api->identifyPerson($body); $this->api->changePerson($p->person->id, $change, $p->person->etag); }
             }
             PHP];
         $guarded = ['changePerson' => 2, 'changePersonDateOfBirth' => 2, 'setPersonLegalName' => 2, 'setPersonProfileFields' => 2, 'setSignatureScan' => 2];
 
         $faults = RecordTagWalk::calls($sources, $guarded, ['createPerson', 'recordPaperSignature'])['faults'];
 
-        $this->assertSame(['sample/Answers.php:6', 'sample/Answers.php:7', 'sample/Answers.php:8', 'sample/Answers.php:9', 'sample/Answers.php:10', 'sample/Answers.php:11'], array_map(static fn (string $fault): string => substr($fault, 0, (int) strpos($fault, ': ')), $faults), 'A tag an identification, a preview or a quote answered, or one answered for another record, is a fault.');
+        $this->assertSame(['sample/Answers.php:6', 'sample/Answers.php:7', 'sample/Answers.php:8', 'sample/Answers.php:9', 'sample/Answers.php:10', 'sample/Answers.php:11', 'sample/Answers.php:12', 'sample/Answers.php:13'], array_map(static fn (string $fault): string => substr($fault, 0, (int) strpos($fault, ': ')), $faults), 'A tag an identification, a preview or a quote answered, or one answered for another record, a record held in an answer among them, is a fault.');
 
         $chains = ['sample/Chains.php' => <<<'PHP'
             <?php
@@ -148,11 +150,22 @@ final class RecordTagsDeclaredTest extends TestCase
                     $this->api->changePerson($personId, $change, $named->etag);
                 }
             }
+            final class MadeThenChanged
+            {
+                public function __invoke($request): void
+                {
+                    $made = $this->api->createPerson($body);
+                    $etag = $made->person->etag;
+                    $named = $this->api->setPersonLegalName($made->person->id, $name, $etag);
+                    $etag = $named->etag;
+                    $this->api->changePerson($made->person->id, $change, $etag);
+                }
+            }
             PHP];
 
         $walked = RecordTagWalk::calls($chains, $guarded, ['createPerson', 'recordPaperSignature']);
 
-        $this->assertSame(['sample/Chains.php:32'], array_map(static fn (string $fault): string => substr($fault, 0, (int) strpos($fault, ': ')), $walked['faults']), 'Edit details and a paper signature\'s scan pass; a chain whose first call takes a fresh read is a fault at that call.');
+        $this->assertSame(['sample/Chains.php:32'], array_map(static fn (string $fault): string => substr($fault, 0, (int) strpos($fault, ': ')), $walked['faults']), 'Edit details, a paper signature\'s scan and a chain from a record held in what made it pass; a chain whose first call takes a fresh read is a fault at that call.');
         $this->assertSame(['App\\Sample\\ChainFromAnswer', 'App\\Sample\\EditDetails'], $walked['callers'], 'A chain on a record shown is a caller for its first call, so its form carries the tag; a chain from a record just made is not.');
     }
 

@@ -192,6 +192,7 @@ final readonly class NonmemberSide
      * @param  ?string  $shown  Where the seats are held, the total the server priced them at, as Pay carries it back ({@see AmountShown}); null where none are.
      * @param  ?ShownChallenge  $challenge  Where the side's form pays and public checkout asks a check, the check it draws; null otherwise.
      * @param  ?DonationLinePart  $donation  Where the code is drawn and a donation is offered, the donation line; null where it is not drawn.
+     * @param  ?string  $etag  While seats are held, the purchase's version tag as read, which each form that changes it carries (App\Support\Admin\RecordTags); null otherwise.
      */
     public function __construct(
         public string $state,
@@ -218,6 +219,7 @@ final readonly class NonmemberSide
         public ?string $shown = null,
         public ?ShownChallenge $challenge = null,
         public ?DonationLinePart $donation = null,
+        public ?string $etag = null,
     ) {}
 
     /**

@@ -10,11 +10,12 @@
 
     `line` is App\Services\Purchases\DonationLinePart. Its refusal is the server's refusal of the last
     press, drawn under the line in the server's words, with the amount typed put back in the field it was
-    typed in. The part decides nothing: what a donation costs, and whether it may be given, are the server's.
+    typed in. `etag`, where given, is the version tag of the purchase as the page read it, which each form
+    carries (App\Support\Admin\RecordTags). The part decides nothing: what a donation costs, and whether it may be given, are the server's.
 --}}
 @use('App\Services\Purchases\DonationLine')
 @use('App\Support\Admin\IdempotencyKeys')
-@props(['line', 'target'])
+@props(['line', 'target', 'etag' => null])
 @php
     $pressed = $line->refusal !== null ? old(DonationLine::PRICE_FIELD) : null;
     $typed = $line->refusal !== null ? old(DonationLine::AMOUNT_FIELD, '') : '';
@@ -32,6 +33,9 @@
                             @csrf
                             @method('PUT')
                             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $line->key }}">
+                            @if ($etag !== null)
+                                <x-record-tag :etag="$etag" />
+                            @endif
                             @foreach ($line->fields as $name => $value)
                                 @foreach ((array) $value as $one)
                                     <input type="hidden" name="{{ is_array($value) ? $name.'[]' : $name }}" value="{{ $one }}">
@@ -51,6 +55,9 @@
                         @csrf
                         @method('PUT')
                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $line->key }}">
+                        @if ($etag !== null)
+                            <x-record-tag :etag="$etag" />
+                        @endif
                         @foreach ($line->fields as $name => $value)
                             @foreach ((array) $value as $one)
                                 <input type="hidden" name="{{ is_array($value) ? $name.'[]' : $name }}" value="{{ $one }}">
@@ -73,6 +80,9 @@
             @csrf
             @method('DELETE')
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $line->key }}">
+            @if ($etag !== null)
+                <x-record-tag :etag="$etag" />
+            @endif
             @foreach ($line->fields as $name => $value)
                 @foreach ((array) $value as $one)
                     <input type="hidden" name="{{ is_array($value) ? $name.'[]' : $name }}" value="{{ $one }}">

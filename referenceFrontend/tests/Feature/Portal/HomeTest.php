@@ -159,7 +159,7 @@ final class HomeTest extends PortalTestCase
         $path = '/api/v1/memberships/'.A::id('membershipgood').'/cancellation';
         $this->api->answer('DELETE', $path, 200, self::membershipAnswer('good'));
 
-        $this->delete('/portal/memberships/'.A::id('membershipgood').'/cancellation', ['from' => 'home'])->assertStatus(303)->assertRedirect('/portal');
+        $this->delete('/portal/memberships/'.A::id('membershipgood').'/cancellation', ['etag' => '"rTestTag"', 'from' => 'home'])->assertStatus(303)->assertRedirect('/portal');
 
         $this->assertCount(1, $this->api->callsTo('DELETE', $path));
         $this->get('/portal')->assertSeeText('Your membership is kept. It renews as before.');
@@ -171,7 +171,7 @@ final class HomeTest extends PortalTestCase
         $path = '/api/v1/memberships/'.A::id('membershipgood').'/cancellation';
         $this->api->answer('DELETE', $path, 200, self::membershipAnswer('good'));
 
-        $this->call('DELETE', '/portal/memberships/'.A::id('membershipgood').'/cancellation', ['from' => 'home'], [], [], InPlace::pressed(ShowHome::STANDING, url('/portal')))
+        $this->call('DELETE', '/portal/memberships/'.A::id('membershipgood').'/cancellation', ['etag' => '"rTestTag"', 'from' => 'home'], [], [], InPlace::pressed(ShowHome::STANDING, url('/portal')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal'));
         $this->drawAfresh();
         $this->signInAsMember([], [self::membershipAnswer('good')]);
@@ -215,9 +215,9 @@ final class HomeTest extends PortalTestCase
         $path = '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAcknowledgment';
         $this->api->answer('PUT', $path, 200, self::missedRegistration());
 
-        $this->put('/portal/noShows/'.A::id('missed').'/acknowledgment')->assertStatus(303)->assertRedirect('/portal');
+        $this->put('/portal/noShows/'.A::id('missed').'/acknowledgment', ['etag' => '"rTestTag"'])->assertStatus(303)->assertRedirect('/portal');
         $this->get('/portal')->assertOk()->assertSee('data-testid="done">You acknowledged the missed class.</div>', false);
-        $this->call('PUT', '/portal/noShows/'.A::id('missed').'/acknowledgment', [], [], [], InPlace::pressed(ShowHome::TO_FINISH, url('/portal')))
+        $this->call('PUT', '/portal/noShows/'.A::id('missed').'/acknowledgment', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowHome::TO_FINISH, url('/portal')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal'));
         $html = (string) $this->get('/portal', InPlace::read(ShowHome::TO_FINISH))->assertOk()->getContent();
 
@@ -233,7 +233,7 @@ final class HomeTest extends PortalTestCase
         $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAcknowledgment', 404, A::refusal('notFound', 'There is no such registration.'));
         $this->api->answer('GET', '/api/v1/eventRegistrations/'.A::id('missed'), 404, A::refusal('notFound', 'There is no such registration.'));
 
-        $this->call('PUT', '/portal/noShows/'.A::id('missed').'/acknowledgment', [], [], [], InPlace::pressed(ShowHome::TO_FINISH, url('/portal')))->assertStatus(303)->assertRedirect('/portal');
+        $this->call('PUT', '/portal/noShows/'.A::id('missed').'/acknowledgment', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowHome::TO_FINISH, url('/portal')))->assertStatus(303)->assertRedirect('/portal');
 
         $html = (string) $this->get('/portal', InPlace::read(ShowHome::TO_FINISH))->assertOk()->getContent();
         $this->assertMatchesRegularExpression('#data-testid="toFinish".*?data-testid="noShowWarning".*?There is no such registration\..*?You missed Sample laser class.*?Acknowledge</button>#s', InPlace::part($html, ShowHome::TO_FINISH));

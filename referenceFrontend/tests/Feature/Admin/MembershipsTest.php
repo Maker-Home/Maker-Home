@@ -23,6 +23,9 @@ final class MembershipsTest extends AdminTestCase
 {
     private const string PLAN = 'PlanPlanPlanPlanPlan01';
 
+    /** The version tag of a plan as {@see plan()} gives it, which the plan's form carries. */
+    private const string PLAN_TAG = '"r0024204e8560936eef9b5d4c5f915194"';
+
     private const string MEMBERSHIP = 'MemberMemberMember0001';
 
     /** The header the modal's script sends. */
@@ -267,7 +270,7 @@ final class MembershipsTest extends AdminTestCase
         $entered = ['reason' => 'The second of two.', 'endsOn' => ''];
 
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
-        $this->from('/admin/memberships/'.self::MEMBERSHIP)->post('/admin/memberships/'.self::MEMBERSHIP.'/end', $entered)->assertRedirect('/admin/memberships/'.self::MEMBERSHIP);
+        $this->from('/admin/memberships/'.self::MEMBERSHIP)->post('/admin/memberships/'.self::MEMBERSHIP.'/end', [...$entered, 'etag' => '"rTestTag"'])->assertRedirect('/admin/memberships/'.self::MEMBERSHIP);
         $this->post('/admin/memberships/'.self::MEMBERSHIP.'/end', $this->confirmed())
             ->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)->assertSessionHas('admin.done', 'The membership was ended.');
 
@@ -287,7 +290,7 @@ final class MembershipsTest extends AdminTestCase
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+5 days'), 'assignedWithoutCharge' => true]));
         $this->api->answer('PUT', $path.'/end', 422, self::refusal('endOnlyEarlier', 'An end moves earlier, never later: this membership\'s last day is '.self::on('+5 days').'.'));
 
-        $this->post('/admin/memberships/'.self::MEMBERSHIP.'/end', ['reason' => 'Moved away.', 'endsOn' => self::on('+9 days')])->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP);
+        $this->post('/admin/memberships/'.self::MEMBERSHIP.'/end', ['etag' => '"rTestTag"', 'reason' => 'Moved away.', 'endsOn' => self::on('+9 days')])->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP);
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
 
         $this->assertSame(['reason' => 'Moved away.', 'endsOn' => self::on('+9 days')], $this->api->callsTo('PUT', $path.'/end')[0]['body']);
@@ -538,7 +541,7 @@ final class MembershipsTest extends AdminTestCase
         $this->assertLessThan(strpos($html, 'data-testid="plan"'), strpos($html, 'data-testid="planMemberships"'), 'The action leads, ahead of the plan.');
         $page->assertSee('data-testid="price">$25.00 a year</dd>', false)->assertSee('Every year')->assertSee('3 people')->assertSee('Assigned by an admin');
         self::assertControlDisabled($page, 'savePlan');
-        $this->assertMatchesRegularExpression('/data-testid="planForm" data-mh-target="planEdit planHead planSummary">\s*<input[^>]*name="_token"[^>]*>\s*<fieldset disabled>/', (string) $page->getContent(), 'The plan\'s fields are drawn inside a disabled fieldset.');
+        $this->assertMatchesRegularExpression('/data-testid="planForm" data-mh-target="planEdit planHead planSummary">\s*<input[^>]*name="_token"[^>]*>\s*<input type="hidden" name="etag"[^>]*>\s*<fieldset disabled>/', (string) $page->getContent(), 'The plan\'s fields are drawn inside a disabled fieldset.');
     }
 
     public function test_ending_a_membership_early_is_an_are_you_sure_box_drawn_open_again_after_a_refusal(): void
@@ -549,7 +552,7 @@ final class MembershipsTest extends AdminTestCase
         $this->api->answer('PUT', $path.'/end', 422, self::refusal('endOnlyEarlier', 'An end moves earlier, never later.'));
 
         $closed = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
-        $this->post('/admin/memberships/'.self::MEMBERSHIP.'/end', ['reason' => 'Moved away.', 'endsOn' => self::on('+9 days')]);
+        $this->post('/admin/memberships/'.self::MEMBERSHIP.'/end', ['etag' => '"rTestTag"', 'reason' => 'Moved away.', 'endsOn' => self::on('+9 days')]);
         $open = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
 
         $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="endMembership" data-mh-confirm-action\s+data-testid="endForm"\s*>#', (string) $closed->getContent());
@@ -569,7 +572,7 @@ final class MembershipsTest extends AdminTestCase
         $this->api->answer('DELETE', $path.'/renewalHold', 200, self::membership(self::MEMBERSHIP, ['renewalHoldReasons' => []]));
 
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
-        $this->from('/admin/memberships/'.self::MEMBERSHIP)->post('/admin/memberships/'.self::MEMBERSHIP.'/resumeRenewal')->assertRedirect('/admin/memberships/'.self::MEMBERSHIP);
+        $this->from('/admin/memberships/'.self::MEMBERSHIP)->post('/admin/memberships/'.self::MEMBERSHIP.'/resumeRenewal', ['etag' => '"rTestTag"'])->assertRedirect('/admin/memberships/'.self::MEMBERSHIP);
         $this->post('/admin/memberships/'.self::MEMBERSHIP.'/resumeRenewal', $this->confirmed())
             ->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)->assertSessionHas('admin.done', 'Renewal is back on. The next term is billed at the next billing run.');
 
@@ -607,7 +610,7 @@ final class MembershipsTest extends AdminTestCase
         $this->api->answer('PUT', $path.'/cancellation', 200, self::membership(self::MEMBERSHIP, ['endsOn' => self::on('+20 days'), 'canceledAt' => self::at('-1 minute')]));
 
         $page = $this->get('/admin/memberships/'.self::MEMBERSHIP)->assertOk();
-        $this->from('/admin/memberships/'.self::MEMBERSHIP)->post('/admin/memberships/'.self::MEMBERSHIP.'/cancel')->assertRedirect('/admin/memberships/'.self::MEMBERSHIP);
+        $this->from('/admin/memberships/'.self::MEMBERSHIP)->post('/admin/memberships/'.self::MEMBERSHIP.'/cancel', ['etag' => '"rTestTag"'])->assertRedirect('/admin/memberships/'.self::MEMBERSHIP);
         $this->post('/admin/memberships/'.self::MEMBERSHIP.'/cancel', $this->confirmed())->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)
             ->assertSessionHas('admin.done', 'The membership is canceled. It ends on '.MembershipWords::day(self::on('+20 days')).', and it is not charged again.');
 
@@ -675,7 +678,7 @@ final class MembershipsTest extends AdminTestCase
         $path = '/api/v1/memberships/'.self::MEMBERSHIP;
         $this->api->answer('DELETE', $path.'/cancellation', 200, self::membership(self::MEMBERSHIP));
 
-        $this->post('/admin/memberships/'.self::MEMBERSHIP.'/keep')->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)
+        $this->post('/admin/memberships/'.self::MEMBERSHIP.'/keep', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP)
             ->assertSessionHas('admin.done', 'The membership is kept. It renews as before.');
 
         $this->assertCount(1, $this->api->callsTo('DELETE', $path.'/cancellation'));
@@ -692,7 +695,7 @@ final class MembershipsTest extends AdminTestCase
         $this->api->answer('GET', $path, 200, $canceled);
 
         $before = (string) $this->get($page)->assertOk()->getContent();
-        $this->call('POST', $page.'/cancel', [], [], [], InPlace::pressed(ShowMembership::FROM_HEAD, url($page)))
+        $this->call('POST', $page.'/cancel', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowMembership::FROM_HEAD, url($page)))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($page));
         $html = (string) $this->get($page, InPlace::read(ShowMembership::FROM_HEAD))->assertOk()->getContent();
 
@@ -714,7 +717,7 @@ final class MembershipsTest extends AdminTestCase
         $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP, ['assignedWithoutCharge' => true]));
         $this->api->answer('PUT', $path.'/end', 422, self::refusal('endOnlyEarlier', 'An end moves earlier, never later.'));
 
-        $this->call('POST', $page.'/end', ['reason' => 'Moved away.', 'endsOn' => self::on('+9 days')], [], [], InPlace::pressed(ShowMembership::FROM_HEAD, url($page)))->assertRedirect($page);
+        $this->call('POST', $page.'/end', ['etag' => '"rTestTag"', 'reason' => 'Moved away.', 'endsOn' => self::on('+9 days')], [], [], InPlace::pressed(ShowMembership::FROM_HEAD, url($page)))->assertRedirect($page);
         $html = (string) $this->get($page, InPlace::read(ShowMembership::FROM_HEAD))->assertOk()->getContent();
 
         $head = InPlace::part($html, 'membershipHead');
@@ -731,7 +734,7 @@ final class MembershipsTest extends AdminTestCase
         $this->api->answer('DELETE', $path.'/cancellation', 200, self::membership(self::MEMBERSHIP));
         $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP));
 
-        $this->call('POST', $page.'/keep', [], [], [], InPlace::pressed(ShowMembership::FROM_STATE, url($page)))
+        $this->call('POST', $page.'/keep', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowMembership::FROM_STATE, url($page)))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($page));
         $html = (string) $this->get($page, InPlace::read(ShowMembership::FROM_STATE))->assertOk()->getContent();
 
@@ -753,9 +756,9 @@ final class MembershipsTest extends AdminTestCase
         $this->api->answer('DELETE', $path.'/renewalHold', 200, self::membership(self::MEMBERSHIP, ['renewalHoldReasons' => []]));
         $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP, ['renewalHoldReasons' => []]));
 
-        $this->call('POST', $page.'/resumeRenewal', [], [], [], InPlace::pressed(ShowMembership::FROM_STATE, url($page)))->assertRedirect($page);
+        $this->call('POST', $page.'/resumeRenewal', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowMembership::FROM_STATE, url($page)))->assertRedirect($page);
         $refused = InPlace::part((string) $this->get($page, InPlace::read(ShowMembership::FROM_STATE))->getContent(), 'membershipState');
-        $this->call('POST', $page.'/resumeRenewal', [], [], [], InPlace::pressed(ShowMembership::FROM_STATE, url($page)))
+        $this->call('POST', $page.'/resumeRenewal', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowMembership::FROM_STATE, url($page)))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($page));
         $html = (string) $this->get($page, InPlace::read(ShowMembership::FROM_STATE))->getContent();
 
@@ -772,7 +775,7 @@ final class MembershipsTest extends AdminTestCase
         $this->api->answer('DELETE', $path.'/planChanges/ChangeChangeChange0001', 200, self::membership(self::MEMBERSHIP));
         $this->api->answer('GET', $path, 200, self::membership(self::MEMBERSHIP));
 
-        $this->call('POST', $page.'/planChanges/ChangeChangeChange0001/remove', [], [], [], InPlace::pressed(ShowMembership::FROM_STATE, url($page)))
+        $this->call('POST', $page.'/planChanges/ChangeChangeChange0001/remove', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowMembership::FROM_STATE, url($page)))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($page));
         $html = (string) $this->get($page, InPlace::read(ShowMembership::FROM_STATE))->getContent();
 
@@ -819,7 +822,7 @@ final class MembershipsTest extends AdminTestCase
 
     /**
      * The change form as the plan page draws it for the sample plan, with what was typed in place of some
-     * fields, and the drawn values it carries.
+     * fields, and the drawn values and the plan's version tag it carries.
      *
      * @param  array<string, mixed>  $typed  Fields typed in place of what the page drew.
      * @param  array<string, string>  $drawnInstead  Drawn values in place of the sample plan's.
@@ -831,7 +834,7 @@ final class MembershipsTest extends AdminTestCase
             'name' => 'Sample plan', 'price' => ['amount' => '25.00', 'currency' => 'USD'], 'term' => 'monthly', 'peopleCovered' => '1',
             'gracePeriodDays' => '14', 'needsApproval' => '1', 'publicCanBuy' => '1', ...$drawnInstead,
         ];
-        $form = ['name' => $drawn['name'], 'price' => $drawn['price'], 'term' => $drawn['term'], 'peopleCovered' => $drawn['peopleCovered'], 'gracePeriodDays' => $drawn['gracePeriodDays']];
+        $form = ['etag' => self::PLAN_TAG, 'name' => $drawn['name'], 'price' => $drawn['price'], 'term' => $drawn['term'], 'peopleCovered' => $drawn['peopleCovered'], 'gracePeriodDays' => $drawn['gracePeriodDays']];
         foreach (['needsApproval', 'publicCanBuy'] as $flag) {
             if ($drawn[$flag] === '1') {
                 $form[$flag] = '1';

@@ -137,7 +137,7 @@ final class RecoveryGraceExtensionTest extends AdminScreenTestCase
         $this->api->answer('PUT', self::extensionPath(), 200, self::membership());
         $this->api->answer('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::graceCase(['graceEndsOn' => '2030-02-20', 'graceExtension' => self::extension()]));
 
-        $this->put('/admin/recoveryCases/'.A::id('case').'/graceExtension', ['until' => '2030-02-20', 'reason' => ' Lost their job '])
+        $this->put('/admin/recoveryCases/'.A::id('case').'/graceExtension', ['etag' => '"rTestTag"', 'until' => '2030-02-20', 'reason' => ' Lost their job '])
             ->assertRedirect('http://localhost/admin/recoveryCases/'.A::id('case'));
         $this->assertSame(['until' => '2030-02-20', 'reason' => 'Lost their job'], $this->api->callsTo('PUT', self::extensionPath())[0]['body']);
         $this->assertSame('Grace is extended to 20 Feb 2030.', session('admin.done'));
@@ -152,7 +152,7 @@ final class RecoveryGraceExtensionTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::graceCase());
         $this->api->answer('PUT', self::extensionPath(), 400, A::refusal('malformed', 'Nothing was changed.', ['until' => 'Choose a day no more than 90 days from today, on or before 2030-04-14.']));
 
-        $this->assertBackWithRefusal($this->put('/admin/recoveryCases/'.A::id('case').'/graceExtension', ['until' => '2030-09-01', 'reason' => 'Lost their job']),
+        $this->assertBackWithRefusal($this->put('/admin/recoveryCases/'.A::id('case').'/graceExtension', ['etag' => '"rTestTag"', 'until' => '2030-09-01', 'reason' => 'Lost their job']),
             'http://localhost/admin/recoveryCases/'.A::id('case').'/graceExtension', 'Choose a day no more than 90 days from today, on or before 2030-04-14.', 'extendGrace-until');
     }
 
@@ -166,7 +166,7 @@ final class RecoveryGraceExtensionTest extends AdminScreenTestCase
         $this->assertStringContainsString('action="http://localhost/admin/recoveryCases/'.A::id('case').'/graceExtension" data-mh-target="'.ShowRecoveryCase::HEAD.'"', $page);
         $this->assertStringContainsString('Remove the extension?', $page);
 
-        $this->delete('/admin/recoveryCases/'.A::id('case').'/graceExtension')->assertRedirect('http://localhost/admin/recoveryCases/'.A::id('case'));
+        $this->delete('/admin/recoveryCases/'.A::id('case').'/graceExtension', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/recoveryCases/'.A::id('case'));
         $this->assertCount(1, $this->api->callsTo('DELETE', self::extensionPath()));
         $this->assertSame('The extension is removed. Grace ends when the plan says.', session('admin.done'));
     }
@@ -187,7 +187,7 @@ final class RecoveryGraceExtensionTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/recoveryCases/'.A::id('case'), 200, self::graceCase(['graceExtension' => self::extension()]));
         $this->api->answer('DELETE', self::extensionPath(), 409, A::refusal('noGraceExtension', 'This membership has no extension of its grace to remove.'));
 
-        $this->delete('/admin/recoveryCases/'.A::id('case').'/graceExtension')->assertRedirect('http://localhost/admin/recoveryCases/'.A::id('case'));
+        $this->delete('/admin/recoveryCases/'.A::id('case').'/graceExtension', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/recoveryCases/'.A::id('case'));
         $html = (string) $this->get('/admin/recoveryCases/'.A::id('case'))->getContent();
 
         $refusal = strpos($html, 'This membership has no extension of its grace to remove.');

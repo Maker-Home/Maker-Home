@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Public\Events;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CompletePurchaseRequest;
 use App\ApiClient\Omitted;
-use App\ApiClient\Purchase;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
@@ -132,37 +131,24 @@ final readonly class StartEventPurchase
         $this->held->keep($eventId, $started->purchase->id, $started->secret, count($children), $email);
         $this->walkIns->pressed($eventId);
 
-        return $this->goOn($request, $eventId, $started->purchase, $started->secret, $key, $backTo);
-    }
-
-    /**
-     * Straight on from the seats held: back to the held step where an agreement is not signed, else to
-     * the checkout page where there is something to pay, else the purchase completed. Each call carries
-     * a key of its own made from the form's, so a press sent again starts one checkout or completes once.
-     *
-     * @param  Request  $request  The press.
-     * @param  string  $eventId  The event.
-     * @param  Purchase  $purchase  The purchase opened.
-     * @param  string  $secret  Its secret.
-     * @param  string  $key  The form's idempotency key.
-     * @param  string  $backTo  The event's page.
-     */
-    private function goOn(Request $request, string $eventId, Purchase $purchase, #[\SensitiveParameter] string $secret, string $key, string $backTo): RedirectResponse
-    {
-        foreach ($purchase->agreements as $agreement) {
+        // Straight on from the seats held: back to the held step where an agreement is not signed, else to the
+        // checkout page where there is something to pay, else the purchase completed, from the purchase as the
+        // start answered it, with its version tag. Each call carries a key of its own made from the form's, so a
+        // press sent again starts one checkout or completes once.
+        foreach ($started->purchase->agreements as $agreement) {
             if (! $agreement->signed) {
                 return new RedirectResponse($backTo, 303);
             }
         }
         // What is due once the buyer's credit comes off: above nothing it is paid, and otherwise completed (PAY-32).
-        if ($purchase->amountDue->amount > 0) {
-            $started = $this->pay->pay($request, $purchase->id, $secret, AmountShown::answered($purchase->amountDue), $this->urls->route('events.event', ['eventId' => $eventId], false), self::keyFor($key, 'checkout'));
+        if ($started->purchase->amountDue->amount > 0) {
+            $checkout = $this->pay->pay($request, $started->purchase->id, $started->secret, AmountShown::answered($started->purchase->amountDue), $this->urls->route('events.event', ['eventId' => $eventId], false), self::keyFor($key, 'checkout'));
 
-            return is_string($started)
-                ? new RedirectResponse($started, 303)
-                : $this->outcome->refused($request, $started, 'startPurchaseCheckout', NonmemberSide::HELD_FORM, $backTo);
+            return is_string($checkout)
+                ? new RedirectResponse($checkout, 303)
+                : $this->outcome->refused($request, $checkout, 'startPurchaseCheckout', NonmemberSide::HELD_FORM, $backTo);
         }
-        $completed = $this->api->completePurchase($purchase->id, new CompletePurchaseRequest($secret), self::keyFor($key, 'completion'));
+        $completed = $this->api->completePurchase($started->purchase->id, new CompletePurchaseRequest($started->secret), $started->purchase->etag, self::keyFor($key, 'completion'));
         if ($completed instanceof Refusal) {
             return $this->outcome->refused($request, $completed, 'completePurchase', NonmemberSide::HELD_FORM, $backTo);
         }

@@ -119,9 +119,9 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
     public function test_pausing_sends_the_reason_and_comes_back_to_the_page_saying_so(): void
     {
         $this->signInHolding(['system.checkout.view', 'system.checkout.manage']);
-        $this->api->answer('PUT', '/api/v1/checkoutState/pause', 200, self::pause('Declines from many addresses at once.'));
+        $this->api->answer('PUT', '/api/v1/checkoutState/pause', 200, self::state('paused', A::MOMENT, 'byHand'));
 
-        $this->put('/admin/limits/checkout/pause', ['reason' => 'Declines from many addresses at once.'])
+        $this->put('/admin/limits/checkout/pause', ['etag' => '"rTestTag"', 'reason' => 'Declines from many addresses at once.'])
             ->assertRedirect('/admin/limits/checkout')->assertSessionHas(AdminFeedback::DONE, 'Public checkout is paused. Nobody can pay on the public pages until it is resumed.');
         $this->assertSame(['reason' => 'Declines from many addresses at once.'], $this->api->callsTo('PUT', '/api/v1/checkoutState/pause')[0]['body']);
     }
@@ -131,7 +131,7 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.checkout.view', 'system.checkout.manage']);
         $this->api->answer('PUT', '/api/v1/checkoutState/pause', 400, A::refusal('malformed', 'Say why checkout is paused.', ['reason' => 'Say why.']));
 
-        $refused = $this->from('/admin/limits/checkout/pause')->put('/admin/limits/checkout/pause', ['reason' => ' ']);
+        $refused = $this->from('/admin/limits/checkout/pause')->put('/admin/limits/checkout/pause', ['etag' => '"rTestTag"', 'reason' => ' ']);
 
         $this->assertBackWithRefusal($refused, '/admin/limits/checkout/pause', 'Say why checkout is paused.', 'pauseReason');
     }
@@ -139,11 +139,11 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
     public function test_the_pause_form_in_the_modal_is_one_body_takes_a_reason_as_long_as_the_contract_allows_and_a_pause_closes_it(): void
     {
         $this->signInHolding(['system.checkout.view', 'system.checkout.manage']);
-        $this->api->answer('PUT', '/api/v1/checkoutState/pause', 200, self::pause('Testing'));
+        $this->api->answer('PUT', '/api/v1/checkoutState/pause', 200, self::state('paused', A::MOMENT, 'byHand'));
         $modal = [AnswerModal::HEADER => '1'];
 
         $form = $this->get('/admin/limits/checkout/pause', $modal)->assertOk();
-        $saved = $this->from('/admin/limits/checkout')->put('/admin/limits/checkout/pause', ['reason' => 'Testing'], $modal);
+        $saved = $this->from('/admin/limits/checkout')->put('/admin/limits/checkout/pause', ['etag' => '"rTestTag"', 'reason' => 'Testing'], $modal);
 
         $this->assertSame(1, substr_count((string) $form->getContent(), 'data-mh-modal-body'));
         $form->assertSee('data-mh-modal-title="Pause checkout"', false)->assertSee('>Pause checkout</button>', false)->assertSee('name="_method" value="PUT"', false);
@@ -155,13 +155,13 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
     public function test_resuming_is_one_press_and_a_refusal_is_shown_in_the_apis_words(): void
     {
         $this->signInHolding(['system.checkout.view', 'system.checkout.manage']);
-        $this->api->answer('DELETE', '/api/v1/checkoutState/pause', 204);
+        $this->api->answer('DELETE', '/api/v1/checkoutState/pause', 200, self::state('open'));
         $this->api->answer('DELETE', '/api/v1/checkoutState/pause', 403, A::refusal('permissionMissing', 'You may not resume public checkout.', [], 'system.checkout.manage'));
         $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('open'));
         $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
 
-        $this->delete('/admin/limits/checkout/pause')->assertRedirect('/admin/limits/checkout')->assertSessionHas(AdminFeedback::DONE, 'Public checkout is resumed.');
-        $this->assertBackWithRefusal($this->from('/admin/limits/checkout')->delete('/admin/limits/checkout/pause'), '/admin/limits/checkout', 'You may not resume public checkout.');
+        $this->delete('/admin/limits/checkout/pause', ['etag' => '"rTestTag"'])->assertRedirect('/admin/limits/checkout')->assertSessionHas(AdminFeedback::DONE, 'Public checkout is resumed.');
+        $this->assertBackWithRefusal($this->from('/admin/limits/checkout')->delete('/admin/limits/checkout/pause', ['etag' => '"rTestTag"']), '/admin/limits/checkout', 'You may not resume public checkout.');
         $this->assertCount(2, $this->api->callsTo('DELETE', '/api/v1/checkoutState/pause'));
     }
 
@@ -169,9 +169,9 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.checkout.view', 'system.checkout.manage']);
         $page = 'http://localhost/admin/limits/checkout';
-        $this->api->answer('DELETE', '/api/v1/checkoutState/pause', 204);
+        $this->api->answer('DELETE', '/api/v1/checkoutState/pause', 200, self::state('open'));
 
-        $this->call('DELETE', '/admin/limits/checkout/pause', [], [], [], InPlace::pressed(ShowPublicCheckout::PARTS, $page))
+        $this->call('DELETE', '/admin/limits/checkout/pause', ['etag' => '"rTestTag"'], [], [], InPlace::pressed(ShowPublicCheckout::PARTS, $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/checkoutState/pause'));
         $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('open'));
@@ -189,9 +189,9 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['system.checkout.view', 'system.checkout.manage']);
         $page = 'http://localhost/admin/limits/checkout';
-        $this->api->answer('PUT', '/api/v1/checkoutState/pause', 200, self::pause('Testing'));
+        $this->api->answer('PUT', '/api/v1/checkoutState/pause', 200, self::state('paused', A::MOMENT, 'byHand'));
 
-        $this->call('PUT', '/admin/limits/checkout/pause', ['reason' => 'Testing'], [], [], InPlace::fromModal($page))
+        $this->call('PUT', '/admin/limits/checkout/pause', ['etag' => '"rTestTag"', 'reason' => 'Testing'], [], [], InPlace::fromModal($page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $this->api->answer('GET', '/api/v1/checkoutState', 200, self::state('paused', A::MOMENT, 'byHand'));
         $this->api->answer('GET', '/api/v1/checkoutAlerts', 200, A::list([]));
@@ -225,17 +225,6 @@ final class PublicCheckoutScreensTest extends AdminScreenTestCase
     private static function state(string $state, ?string $pausedAt = null, ?string $pauseCause = null): array
     {
         return ['etag' => '"re187e936001be638fbb6ebaa51421617"', 'state' => $state, 'challenge' => null, 'pausedAt' => $pausedAt, 'pauseCause' => $pauseCause];
-    }
-
-    /**
-     * A pause, as `pausePublicCheckout` answers it.
-     *
-     * @param  string  $reason  Why.
-     * @return array<string, mixed>
-     */
-    private static function pause(string $reason): array
-    {
-        return ['id' => A::id('pause'), 'etag' => '"rd91815226012655204f388256e07529f"', 'cause' => 'byHand', 'reason' => $reason, 'pausedAt' => A::MOMENT];
     }
 
     /**

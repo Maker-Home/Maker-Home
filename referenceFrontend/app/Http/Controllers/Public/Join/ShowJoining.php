@@ -62,8 +62,12 @@ final readonly class ShowJoining
     /** The name of the donation line's forms, as their refusal names them. */
     public const string DONATION_FORM = 'donation';
 
-    /** What the discount code's presses redraw: what is paid, and the card with the button that pays its total. */
-    public const string PRICE = 'joinPrice joinPay';
+    /**
+     * What the discount code's and the donation's presses redraw: what is paid, the card with the button that
+     * pays its total, and the forms of the address and of choosing another plan, so that every form drawn
+     * with the purchase's version tag carries the one the change answered.
+     */
+    public const string PRICE = 'joinPrice joinPay joinEmail joinAnother';
 
     /** How long a joining paid, or paid and not given, is drawn as that from the first time, in seconds. */
     public const int DONE_SECONDS = 1800;

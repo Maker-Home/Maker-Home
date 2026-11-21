@@ -9,6 +9,7 @@ use App\ApiClient\CancelPurchaseRequest;
 use App\ApiClient\PurchaseState;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,6 +21,8 @@ use Illuminate\Http\Request;
  * address put back, to be corrected. A refusal, a payment under way among them, is drawn on the side in
  * the server's words, and the purchase is kept. Where this browser holds no such purchase, or it is no
  * longer open, the page is drawn as it stands.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class ChangeEventPurchaseAddress
 {
@@ -51,7 +54,11 @@ final readonly class ChangeEventPurchaseAddress
         if ($secret === null) {
             return new RedirectResponse($backTo, 303);
         }
-        $canceled = $this->api->cancelPurchase($purchaseId, new CancelPurchaseRequest($secret));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'cancelPurchase', NonmemberSide::HELD_FORM, $backTo);
+        }
+        $canceled = $this->api->cancelPurchase($purchaseId, new CancelPurchaseRequest($secret), $etag);
         if ($canceled instanceof Refusal) {
             return $this->outcome->refused($request, $canceled, 'cancelPurchase', NonmemberSide::HELD_FORM, $backTo);
         }

@@ -172,9 +172,9 @@ final class PlanPeopleTest extends PortalTestCase
         $this->api->answer('DELETE', '/api/v1/membershipInvitations/'.A::id('invitation'), 204, null);
         $base = '/portal/memberships/'.A::id('membershipgood');
 
-        $this->post($base.'/people/'.A::id('child').'/setUpLinks', ['email' => 'robin@example.org'])->assertSessionHas('admin.done', 'The link to set up their sign-in is sent.');
-        $this->post($base.'/people/'.A::id('child').'/remove')->assertSessionHas('admin.done', 'They are no longer on the plan. Today is their last day on it, and they have been told.');
-        $this->post($base.'/invitations/'.A::id('invitation').'/remove')->assertSessionHas('admin.done', 'The invitation is canceled, and its link no longer works.');
+        $this->post($base.'/people/'.A::id('child').'/setUpLinks', ['etag' => '"rTestTag"', 'email' => 'robin@example.org'])->assertSessionHas('admin.done', 'The link to set up their sign-in is sent.');
+        $this->post($base.'/people/'.A::id('child').'/remove', ['etag' => '"rTestTag"'])->assertSessionHas('admin.done', 'They are no longer on the plan. Today is their last day on it, and they have been told.');
+        $this->post($base.'/invitations/'.A::id('invitation').'/remove', ['etag' => '"rTestTag"'])->assertSessionHas('admin.done', 'The invitation is canceled, and its link no longer works.');
 
         $this->assertSame(['email' => 'robin@example.org'], $this->api->callsTo('POST', $person.'/setUpLinks')[0]['body']);
         $this->assertCount(1, $this->api->callsTo('DELETE', $person));
@@ -222,7 +222,7 @@ final class PlanPeopleTest extends PortalTestCase
             $this->api->answer('DELETE', $person, 200, self::family());
             $this->api->answer('DELETE', '/api/v1/membershipInvitations/'.A::id('invitation'), 204, null);
 
-            $this->call('POST', $address, $fields, [], [], InPlace::pressed(PlanPeoplePages::PART, url('/portal/payments')))
+            $this->call('POST', $address, [...$fields, 'etag' => '"rTestTag"'], [], [], InPlace::pressed(PlanPeoplePages::PART, url('/portal/payments')))
                 ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/payments'));
             $this->drawAfresh();
             $this->signInAsMember([], [$press === 'Add a person' ? $added : self::family()]);

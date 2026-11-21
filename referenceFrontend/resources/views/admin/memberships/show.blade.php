@@ -22,7 +22,8 @@
     sentence as the notice. A refusal is drawn beside its press: in the box that was pressed, drawn open, or
     in its line. Each box keeps its "are you sure", and each press may ask the admin to confirm it is them.
     Change plan leads to the plans and their review, pages of their own. The plan's people redraw their own
-    card (portal.membership.people).
+    card (portal.membership.people). Each form that changes the membership carries its version tag as the page
+    read it (App\Support\Admin\RecordTags).
 --}}
 @use('App\ApiClient\RenewalHoldReason')
 @use('App\Http\Controllers\Admin\Memberships\CancelMembership')
@@ -81,6 +82,7 @@
                     <x-permitted-action :when="$mayChange" label="Keep membership" testid="keepForm">
                         <form method="post" action="{{ route('admin.memberships.keep', ['membershipId' => $membership->id]) }}" data-testid="keepForm" data-mh-target="{{ \App\Http\Controllers\Admin\Memberships\ShowMembership::FROM_STATE }}">
                             @csrf
+                            <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), CancelMembership::FORM, $membership->etag)" />
                             <button type="submit" class="btn btn-primary">Keep membership</button>
                         </form>
                     </x-permitted-action>
@@ -95,6 +97,7 @@
                     <x-permitted-action :when="$mayResume" label="Resume renewal" testid="resumeRenewalForm">
                         <form method="post" action="{{ route('admin.memberships.resumeRenewal', ['membershipId' => $membership->id]) }}" data-testid="resumeRenewalForm" data-mh-target="{{ \App\Http\Controllers\Admin\Memberships\ShowMembership::FROM_STATE }}">
                             @csrf
+                            <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ResumeRenewal::FORM, $membership->etag)" />
                             <button type="submit" class="btn btn-primary">Resume renewal</button>
                         </form>
                     </x-permitted-action>

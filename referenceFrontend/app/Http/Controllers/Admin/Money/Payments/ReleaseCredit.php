@@ -10,6 +10,7 @@ use App\ApiClient\ReleasePaymentCreditRequest;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,6 +21,8 @@ use Illuminate\Http\Request;
  * the treasurer's reason, from the "are you sure" box on the payment's page, which names the amount and
  * the person. The next invoice the payer owes spends it, and the payment leaves the queue. The API asks
  * a recent reauthentication, so the dialog may be drawn over the payment's page. Back on that page.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class ReleaseCredit
 {
@@ -43,7 +46,11 @@ final readonly class ReleaseCredit
     public function __invoke(Request $request, string $paymentId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.payments.show', ['paymentId' => $paymentId]);
-        $released = $this->api->releasePaymentCredit($paymentId, new ReleasePaymentCreditRequest(FormInput::text($request, 'reason')), MoneyForms::key($request));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'releasePaymentCredit', ShowPayment::RELEASE_FORM, $backTo);
+        }
+        $released = $this->api->releasePaymentCredit($paymentId, new ReleasePaymentCreditRequest(FormInput::text($request, 'reason')), $etag, MoneyForms::key($request));
         if ($released instanceof Refusal) {
             return $this->outcome->refused($request, $released, 'releasePaymentCredit', ShowPayment::RELEASE_FORM, $backTo, ['paymentId' => $paymentId]);
         }

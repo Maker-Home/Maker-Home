@@ -9,6 +9,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\SetPurchaseDiscountCodeRequest;
 use App\Services\Admin\FormOutcome;
 use App\Services\Purchases\DiscountCodeWords;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,6 +24,8 @@ use Illuminate\Http\Request;
  * server's limit among them, is drawn beside the field in the server's words, with what was typed put
  * back. A purchase this browser does not hold sends nothing and goes back to the event's page, as the
  * other presses of the held step do.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class ApplyEventPurchaseCode
 {
@@ -53,7 +56,11 @@ final readonly class ApplyEventPurchaseCode
         if ($secret === null) {
             return new RedirectResponse($backTo, 303);
         }
-        $set = $this->api->setPurchaseDiscountCode($purchaseId, new SetPurchaseDiscountCodeRequest($secret, DiscountCodeWords::typed($request)));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'setPurchaseDiscountCode', NonmemberSide::CODE_FORM, $backTo);
+        }
+        $set = $this->api->setPurchaseDiscountCode($purchaseId, new SetPurchaseDiscountCodeRequest($secret, DiscountCodeWords::typed($request)), $etag);
         if ($set instanceof Refusal) {
             return $this->outcome->refused($request, $set, 'setPurchaseDiscountCode', NonmemberSide::CODE_FORM, $backTo);
         }

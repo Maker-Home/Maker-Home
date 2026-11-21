@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,6 +22,8 @@ use Illuminate\Http\Request;
  * pressed on the order's page opened from the treasurer's queue, as the request's Referer says, back on
  * the queue, whose items are drawn again ({@see RefundOfItem::backToQueue()}). A refusal is drawn on the
  * order's page as it was opened.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class ConfirmRefundOrder
 {
@@ -45,7 +48,11 @@ final readonly class ConfirmRefundOrder
     {
         $fromQueue = RefundOfItem::backToQueue($request, $this->urls, $refundOrderId);
         $backTo = $this->urls->route('admin.refundOrders.show', $fromQueue ? ['refundOrderId' => $refundOrderId, RefundOfItem::FROM => RefundOfItem::QUEUE] : ['refundOrderId' => $refundOrderId]);
-        $confirmed = $this->api->confirmRefundOrder($refundOrderId, MoneyForms::key($request));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'confirmRefundOrder', ShowRefundOrder::CONFIRM_FORM, $backTo);
+        }
+        $confirmed = $this->api->confirmRefundOrder($refundOrderId, MoneyForms::key($request), $etag);
         if ($confirmed instanceof Refusal) {
             return $this->outcome->refused($request, $confirmed, 'confirmRefundOrder', ShowRefundOrder::CONFIRM_FORM, $backTo, ['refundOrderId' => $refundOrderId]);
         }

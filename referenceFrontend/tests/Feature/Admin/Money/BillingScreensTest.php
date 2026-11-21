@@ -188,14 +188,13 @@ final class BillingScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $path = '/api/v1/memberships/'.A::id('membership').'/renewalByInvoice';
-        $answer = ['etag' => '"r949486cb40da67840a6b0093b8e2fa7f"', 'membershipId' => A::id('membership'), 'personId' => A::id('payer'), 'renewsByInvoice' => true];
-        $this->api->answer('PUT', $path, 200, $answer);
-        $this->api->answer('DELETE', $path, 200, ['etag' => '"r2e1e510c09d356eb29e9aa932938c32a"', ...$answer, 'renewsByInvoice' => false]);
+        $this->api->answer('PUT', $path, 200, B::membership());
+        $this->api->answer('DELETE', $path, 200, B::membership());
         $base = '/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership');
 
-        $this->post($base.'/byInvoice')->assertRedirect('http://localhost/admin/people/'.A::id('payer').'/billing');
+        $this->post($base.'/byInvoice', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/people/'.A::id('payer').'/billing');
         $this->assertSame('The membership is billed by invoice from its next billing day.', session('admin.done'));
-        $this->post($base.'/bySavedMethod')->assertRedirect('http://localhost/admin/people/'.A::id('payer').'/billing');
+        $this->post($base.'/bySavedMethod', ['etag' => '"rTestTag"'])->assertRedirect('http://localhost/admin/people/'.A::id('payer').'/billing');
         $this->assertSame('The membership is charged to the saved payment method from its next billing day.', session('admin.done'));
         $this->assertCount(1, $this->api->callsTo('PUT', $path));
         $this->assertCount(1, $this->api->callsTo('DELETE', $path));
@@ -207,7 +206,7 @@ final class BillingScreensTest extends AdminScreenTestCase
         $this->api->answer('PUT', '/api/v1/memberships/'.A::id('membership').'/renewalByInvoice', 403, A::refusal('permissionMissing', 'You may not run billing. Ask for a role that holds the permission.', permission: 'money.billing.run'));
         $this->scriptPayer([B::billedThing()], []);
 
-        $this->assertBackWithRefusal($this->post('/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership').'/byInvoice'),
+        $this->assertBackWithRefusal($this->post('/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership').'/byInvoice', ['etag' => '"rTestTag"']),
             '/admin/people/'.A::id('payer').'/billing', 'You may not run billing. Ask for a role that holds the permission.');
     }
 
@@ -217,7 +216,7 @@ final class BillingScreensTest extends AdminScreenTestCase
         $from = '/admin/people/'.A::id('payer').'/billing';
         $action = $from.'/memberships/'.A::id('membership').'/resume';
 
-        $again = $this->sendThroughReauthentication('DELETE', '/api/v1/memberships/'.A::id('membership').'/renewalHold', 200, B::membership(), $from, 'POST', $action, [], 'resumeRenewal', ['membershipId' => A::id('membership')]);
+        $again = $this->sendThroughReauthentication('DELETE', '/api/v1/memberships/'.A::id('membership').'/renewalHold', 200, B::membership(), $from, 'POST', $action, ['etag' => '"rTestTag"'], 'resumeRenewal', ['membershipId' => A::id('membership')]);
 
         $again->assertRedirect('http://localhost'.$from);
         $this->assertSame('Renewal is back on. The next term is billed at the next billing run.', session('admin.done'));

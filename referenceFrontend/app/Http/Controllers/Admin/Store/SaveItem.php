@@ -26,7 +26,8 @@ use Illuminate\Http\Request;
  * SVC-3, POR-20, PAY-18, createItem, changeItem), from its form ({@see ItemInput}), with every amount in
  * the organization's currency, and go to the item's page; an item edited from the Store's list goes back to
  * that list as the person had it ({@see RefererPage}), which the modal then redraws in place. Where the form drew the tax class and the class
- * chosen is not the item's, it is set after (setItemTaxClass), with on whose advice. A refusal goes back to
+ * chosen is not the item's, it is set after (setItemTaxClass), with on whose advice, from the item as the save
+ * answered it and its version tag, so nothing is read again for it. A refusal goes back to
  * the form in the API's words, with what was typed put back; a refused tax class goes back to the form of
  * the item as it now stands, which a new one then is.
  */
@@ -75,15 +76,22 @@ final readonly class SaveItem
         $input = new ItemInput($request, $currency);
         if ($itemId === null) {
             $body = $input->toCreate();
-            $saved = $body instanceof Refusal ? $body : $this->api->createItem($body);
+            if ($body instanceof Refusal) {
+                return $this->outcome->refused($request, $body, $operation, self::FORM, $backTo);
+            }
+            $saved = $this->api->createItem($body);
         } else {
             $body = $input->toChange();
-            $saved = $body instanceof Refusal ? $body : $this->api->changeItem($itemId, $body);
+            if ($body instanceof Refusal) {
+                return $this->outcome->refused($request, $body, $operation, self::FORM, $backTo);
+            }
+            $saved = $this->api->changeItem($itemId, $body);
         }
         if ($saved instanceof Refusal) {
             return $this->outcome->refused($request, $saved, $operation, self::FORM, $backTo);
         }
-        $classed = $this->setTaxClass($request, $saved);
+        $taxClass = $this->taxClassToSet($request, $saved);
+        $classed = $taxClass === null ? null : $this->api->setItemTaxClass($saved->id, $taxClass, $saved->etag);
         if ($classed instanceof Refusal) {
             return $this->outcome->refused($request, $classed, 'setItemTaxClass', self::FORM, $this->urls->route('admin.store.edit', ['itemId' => $saved->id]),
                 $itemId === null ? null : ['itemId' => $saved->id]);
@@ -97,13 +105,13 @@ final readonly class SaveItem
     }
 
     /**
-     * Set the item's tax class where the form drew it and the class chosen is not the item's.
+     * The tax class to set where the form drew it and the class chosen is not the item's; null where nothing
+     * is to be set.
      *
      * @param  Request  $request  The form.
      * @param  Item  $item  The item as it was saved.
-     * @return ?Refusal The refusal of setItemTaxClass; null where it was set or nothing was to be set.
      */
-    private function setTaxClass(Request $request, Item $item): ?Refusal
+    private function taxClassToSet(Request $request, Item $item): ?SetItemTaxClassRequest
     {
         if ($item->donation || ! $request->has(self::TAX_CLASS) || ! $this->access->holds(PermissionKey::MoneyTaxTableManage)) {
             return null;
@@ -113,8 +121,7 @@ final readonly class SaveItem
             return null;
         }
         $advisedBy = FormInput::filled($request, self::ADVISED_BY);
-        $set = $this->api->setItemTaxClass($item->id, new SetItemTaxClassRequest($chosen, $advisedBy ?? Omitted::Field));
 
-        return $set instanceof Refusal ? $set : null;
+        return new SetItemTaxClassRequest($chosen, $advisedBy ?? Omitted::Field);
     }
 }

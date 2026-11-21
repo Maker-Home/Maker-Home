@@ -11,6 +11,7 @@ use App\ApiClient\TaxClass;
 use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,6 +23,8 @@ use Illuminate\Http\Response;
  * so a class already kept is never renamed. The API asks a recent reauthentication, so the first answer may
  * draw the dialog that confirms it is you, and its one answer sends the form again. On to the table; a
  * refusal goes back to the form in the API's words.
+ * The press goes with the version tag of the record the form was drawn from ({@see RecordTags}), and a
+ * change made since is refused in the server's words.
  */
 final readonly class AddTaxClass
 {
@@ -57,7 +60,11 @@ final readonly class AddTaxClass
         if ($name === '' || $key === null) {
             return $this->fields->notSent($request, ShowAddTaxClass::FORM, $backTo, ['name' => 'Enter a name that begins with a letter.']);
         }
-        $added = $this->api->changeTaxClass($key, new ChangeTaxClassRequest($name, false));
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'changeTaxClass', ShowAddTaxClass::FORM, $backTo);
+        }
+        $added = $this->api->changeTaxClass($key, new ChangeTaxClassRequest($name, false), $etag);
         if ($added instanceof Refusal) {
             return $this->outcome->refused($request, $added, 'changeTaxClass', ShowAddTaxClass::FORM, $backTo, ['taxClassKey' => $key]);
         }
