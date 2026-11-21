@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 275 of 344. Partly built: 27. Not started: 42.
+In the whole section, built: 271 of 344. Partly built: 31. Not started: 42.
 
 ### Members and plans
 Built: 28 of 34.
@@ -171,7 +171,7 @@ Built: 11 of 13.
 | Regular use counts as a refresher | Later | Useful | question 24 | |
 
 ### Access to tools and areas
-Built: 20 of 34.
+Built: 17 of 34.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -192,10 +192,10 @@ Built: 20 of 34.
 | Out of service: a tool or an area is marked in one step, with a reason. The reader there shows it and refuses every scan | Launch | Useful | ACC-12 | ✓ |
 | Reporting a problem with a tool, from the portal or from Slack | Launch | Hand | ACC-19, SLK-8 | |
 | Hardware is one thing with types: a reader, a check-in tablet, a station, a wall display. Each piece is a record, and nothing is built for readers alone | Launch | Asked | HW-1, HW-2, D38 | Part: the record and its types, with the reader, the check-in tablet and the wall display; no station |
-| A piece of hardware's key has the fixed shape of its type: for a reader, a reader's own work for what it is located at, and nothing else | Launch | Safe | ACC-24, HW-2 | ✓ |
-| A shop steward sets up the tools and the areas inside their own area, and adds and revokes the hardware there; a system admin does the same for an area at the top and for what is in no area | Launch | Asked | ACC-7, ACC-29, HW-3, HW-6 | ✓ |
+| A piece of hardware's key is a regular key made with its type's preset: for a reader, a reader's own work, held to what it is located at | Launch | Safe | ACC-24, HW-2, HW-3 | Part: the preset that a regular key is made with is not built |
+| A shop steward sets up the tools and the areas inside their own area, and adds the hardware there; a system admin does the same for an area at the top and for what is in no area. Setting a piece up and revoking it make and revoke its key, as for any key | Launch | Asked | ACC-7, ACC-29, HW-3, HW-6 | Part: the Hardware page setting up and revoking by the key's own operations is not built |
 | Tools and areas are records, each with its page. An area is the one record for a place that access is controlled to. Areas nest: an area sits inside another or inside none, and one inside none is a building or a site. A tool belongs to an area. Hardware is located at a tool or an area, and moving it never changes its key. Retiring an area asks where what is inside it moves | Launch | Asked | ACC-29, HW-5 | ✓ |
-| A piece of hardware's key is made for it by the system, as it is added and set up with a code that works once. Nobody registers an app or makes a key by hand for hardware | Launch | Asked | HW-3, HW-4 | ✓ |
+| A piece of hardware is set up by the operation that makes any key, with its type's preset and the building's network filled in. The key is shown once, as text and as a QR code the device scans. Which hardware a key belongs to is a link on the key | Launch | Asked | HW-3, HW-4 | Part: the link from a key to its hardware is built; setting up by the operation that makes any key, and the QR code that carries the key, are not built |
 | One Hardware page for all of it, with the status of each piece seen: online or offline, and when it was last seen. A tool's page and an area's page show the hardware located there | Launch | Asked | ADM-16, HW-2 | ✓ |
 | Hardware talks with the server by plain requests alone. Its heartbeat is a call made every so often, and each answer carries what the server wants of it | Launch | Asked | HW-7, D260 | ✓ |
 | A connection that hardware holds open, as a second and optional way to hear the server at once | Future | Asked | HW-8, D260, `design.md` section 22.6 | |
@@ -414,7 +414,7 @@ Built: 23 of 34.
 | The server inside the building, with the website and the API open to the internet from the first day | Launch | Asked | OPS-1, SEC-37 | Part: the install is written; no real host runs it yet |
 | The public comes in through Cloudflare, which filters bad traffic and bots, by a tunnel that the server opens outward and by no other route; the system's own protections are complete with no front at all | Launch | Asked | SEC-52 to SEC-58 | Part: the tunnel is in the install; no real host stands behind it yet |
 | Two domain names: one for the whole frontend (the public pages, the portal and the admin screens), and one for the back end (the API and the server's own sign-in pages) | Launch | Asked | SEC-19 | ✓ |
-| Where a request comes from grants nothing: the same sign-in, permission and second factor inside the building and outside. The one limit by place: a hardware's key and the card system's key work only from the building's own network | Launch | Asked | SEC-44, SEC-60 | Part: built for a hardware's key; the card system has no key yet |
+| Where a request comes from grants nothing: the same sign-in, permission and second factor inside the building and outside. The one limit by place: any API key can be set with the networks that may use it, the building's network, ranges of its own, or both; a key with none set is used from anywhere | Launch | Asked | SEC-44, SEC-60, API-22 | Part: any key's allowed networks are built on the server, with the one check and the building's network; the API keys page has no field for them yet |
 | Signing in with an email address and a password or an emailed link, on the website's own pages, which pass what is typed to the server to check; any other website or app sends the person to the server's own sign-in page and never sees the password | Launch | Asked | API-13, API-14, SEC-20, D199 | ✓ |
 | A password is at least 8 characters, and a page that asks for a new one suggests 15 or more | Launch | Asked | SEC-20 | ✓ |
 | A website or an app receives a person's sign-in by OAuth 2, the standard protocol for it, from an established library and not home-made | Launch | Asked | API-14, API-15 | ✓ |
@@ -446,7 +446,7 @@ Built: 23 of 34.
 | Signing in with a passkey in place of a password | Next | Safe | question 32 | |
 
 ### The integration platform
-Built: 15 of 15.
+Built: 14 of 15.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -464,7 +464,7 @@ Built: 15 of 15.
 | A save made from an older version of a record is refused by the API, so two people on one form never silently undo each other's change. Every record carries a version tag, and a change sends back the tag it was drawn from | Launch | Asked | API-26, D314 | ✓ |
 | App data: an app keeps what it needs to remember about a person, as one JSON object for that app and that person, which the server stores and never reads into. The first use is the website remembering that a person took a guided tour. It is shown on no profile and no admin screen | Launch | Asked | API-27, POR-21 | ✓ |
 | Every integration key, a hardware's included, shows when it last called, and going quiet is announced | Launch | Safe | INT-14, ACC-10 | ✓ |
-| An integration key does whatever its permissions allow, money included, never more than its maker holds, and stands for proving again who it is; it is closed only to making a token or a key. Where an act records who did it, it records the key. A key given the permission registers people for an event, and the registration shows the key as who registered it | Launch | Asked | API-22, PRM-12, PRM-14, EVT-3 | ✓ |
+| An integration key does whatever its permissions allow, money included, never more than its maker holds when it is made, keeps what it was given when its maker leaves, and stands for proving again who it is; it is closed only to making a token or a key. Where an act records who did it, it records the key. A key given the permission registers people for an event, and the registration shows the key as who registered it | Launch | Asked | API-22, PRM-12, PRM-14, EVT-3 | Part: a key keeping what it was given when its maker leaves, is suspended or loses a permission is not built |
 
 ### Leaving Wild Apricot
 Built: 17 of 26.
