@@ -24,4 +24,14 @@ enum HeldType: string
 
     /** A phone with the person's badge that is not revoked. */
     case Phone = 'phone';
+
+    // The events part.
+
+    /** An event not canceled, with a meeting that has not ended, that the person teaches or hosts (EVT-11). */
+    case InstructorDuty = 'instructorDuty';
+
+    // The access cards part.
+
+    /** An access card still assigned to the person (ACC-4). The dates already refuse it at a door; the queue asks that it be taken back. */
+    case AccessCard = 'accessCard';
 }
