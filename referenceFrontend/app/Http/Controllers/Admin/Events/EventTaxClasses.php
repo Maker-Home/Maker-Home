@@ -195,12 +195,12 @@ final readonly class EventTaxClasses
 
     /**
      * The API's refusal with the class at fault named as the form names the line's field, so it is drawn
-     * beside that line's select.
+     * beside that line's select: on this form, and on a course's, which names its fields the same.
      *
      * @param  Refusal  $refusal  The API's refusal.
      * @param  InvoiceLineType  $line  The line refused.
      */
-    private static function onItsField(Refusal $refusal, InvoiceLineType $line): Refusal
+    public static function onItsField(Refusal $refusal, InvoiceLineType $line): Refusal
     {
         $error = $refusal->error;
         $fields = [];

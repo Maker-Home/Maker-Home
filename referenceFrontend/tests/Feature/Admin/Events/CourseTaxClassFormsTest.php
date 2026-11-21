@@ -1,0 +1,243 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin\Events;
+
+use App\ApiClient\PermissionKey;
+use App\Http\Middleware\AnswerModal;
+use App\Support\Kit\NoPermission;
+use Tests\Support\Admin\BillingAnswers as B;
+
+/**
+ * The tax class of the seat and of the materials fee of every class of a course, on the form that changes
+ * the course (docs/design.md PAY-67, setCourseTaxClass), as a general event's form asks its own: drawn only
+ * while a class of the tax table is taxed, disabled for a person who may not set it, chosen as the course
+ * has it, set before the other changes only where the class chosen is not the one drawn, with the tag the
+ * form was drawn with and the advice, and refused beside its field in the server's words. A class's form
+ * draws its course's classes read only.
+ */
+final class CourseTaxClassFormsTest extends EventsScreenTestCase
+{
+    /** The header the modal's script sends. */
+    private const array FROM_MODAL = [AnswerModal::HEADER => '1'];
+
+    /** The course's tag as the change form reads it. */
+    private const string READ_TAG = '"r2d6b0c1e9f8a7b6c5d4e3f2a1b0c9d8e"';
+
+    /** The course's tag as it is read again after its seat's class was set. */
+    private const string CHANGED_TAG = '"r9e8d7c6b5a4f3e2d1c0b9a8f7e6d5c4b"';
+
+    /** The values the change form of the course below is drawn with. */
+    private const array DRAWN = ['name' => 'Sample course', 'description' => '', 'memberPrice' => '20.00', 'nonmemberPrice' => '35.00', 'materialsFee' => '', 'lengthMinutes' => '120', 'seats' => '6',
+        'categoryIds' => '', 'taxClasses' => ['classSeat' => '', 'materialsFee' => 'supplies']];
+
+    /**
+     * The course whose materials fee is set apart in Supplies, as readCourse answers it to a reader of the tax table.
+     *
+     * @param  array<string, mixed>  $fields  Fields over these.
+     * @return array<string, mixed>
+     */
+    private static function taxedCourse(array $fields = []): array
+    {
+        return [...self::course(self::COURSE, 'Sample course'), 'etag' => self::READ_TAG, 'taxClasses' => [['lineType' => 'materialsFee', 'taxClassKey' => 'supplies']], ...$fields];
+    }
+
+    /**
+     * The tax table with Goods, not taxed, and Supplies, taxed; or with Goods alone, not taxed.
+     *
+     * @param  bool  $taxed  Whether a class of it is taxed.
+     * @return array<string, mixed>
+     */
+    private static function table(bool $taxed = true): array
+    {
+        return ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => $taxed ? [B::taxClass(), B::taxClass(['key' => 'supplies', 'name' => 'Supplies', 'taxed' => true])] : [B::taxClass()], 'lineTypes' => []];
+    }
+
+    /**
+     * The change form as the browser sends it, drawn from the course.
+     *
+     * @param  array<string, mixed>  $typed  Fields typed over the values drawn.
+     * @return array<string, mixed>
+     */
+    private static function changeForm(array $typed = []): array
+    {
+        return [...self::DRAWN, 'categoryIds' => [], 'currency' => 'USD', 'drawn' => self::DRAWN, 'etag' => self::READ_TAG, ...$typed];
+    }
+
+    /**
+     * Sign in an admin who reads and manages courses, with the tax table's permission given.
+     *
+     * @param  PermissionKey  $tax  What they may do with the tax table.
+     */
+    private function managing(PermissionKey $tax = PermissionKey::MoneyTaxTableManage): void
+    {
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseManage, $tax);
+        $this->scriptChoices();
+    }
+
+    /**
+     * The course's change form, as the modal asks it.
+     *
+     * @return string Its markup.
+     */
+    private function editForm(): string
+    {
+        return (string) $this->get('/admin/courses/'.self::COURSE.'/edit', self::FROM_MODAL)->assertOk()->getContent();
+    }
+
+    public function test_the_fields_are_drawn_after_the_materials_fee_with_a_taxed_class_and_chosen_as_the_course_has_them(): void
+    {
+        $this->managing();
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse());
+        $this->api->answer('GET', '/api/v1/taxTable', 200, self::table());
+
+        $html = $this->editForm();
+
+        $this->assertMatchesRegularExpression('/Materials fee.*Tax class of the seat.*As class seats.*Goods \(not taxed\).*Supplies.*Tax class of the materials fee.*As materials fees.*Advised by.*For every class of this course\..*Duration of a meeting/s', $html);
+        $this->assertMatchesRegularExpression('/name="taxClasses\[classSeat\]"[^>]*>\s*<option value="" selected>As class seats/', $html);
+        $this->assertMatchesRegularExpression('/name="taxClasses\[materialsFee\]".*?<option value="supplies" selected>Supplies</s', $html);
+        $this->assertStringContainsString('name="drawn[taxClasses][materialsFee]" value="supplies"', $html);
+        $this->assertStringContainsString('name="etag" value="'.e(self::READ_TAG).'"', $html, 'The form carries the course\'s tag as it was read.');
+        $this->assertDoesNotMatchRegularExpression('/<select [^>]*name="taxClasses\[classSeat\]"[^>]*disabled/', $html);
+    }
+
+    public function test_while_no_class_is_taxed_the_form_draws_no_tax_field_nor_does_the_form_that_makes_a_course(): void
+    {
+        $this->managing();
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse());
+        $this->api->answer('GET', '/api/v1/taxTable', 200, self::table(false));
+
+        $html = $this->editForm();
+        $new = (string) $this->get('/admin/courses/new', self::FROM_MODAL)->assertOk()->getContent();
+
+        $this->assertStringContainsString('Materials fee', $html);
+        $this->assertStringNotContainsString('Tax class of the seat', $html);
+        $this->assertStringNotContainsString('name="advisedBy"', $html);
+        $this->assertStringNotContainsString('Tax class of the seat', $new);
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/taxTable'), 'The form that makes a course reads no table.');
+    }
+
+    public function test_a_person_who_may_not_set_the_classes_is_drawn_them_disabled_with_the_kits_words(): void
+    {
+        $this->managing(PermissionKey::MoneyTaxTableView);
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse());
+        $this->api->answer('GET', '/api/v1/taxTable', 200, self::table());
+
+        $html = $this->editForm();
+
+        $this->assertMatchesRegularExpression('/<select [^>]*name="taxClasses\[classSeat\]"[^>]*disabled/', $html);
+        $this->assertMatchesRegularExpression('/<select [^>]*name="taxClasses\[materialsFee\]"[^>]*disabled/', $html);
+        $this->assertMatchesRegularExpression('/<input [^>]*name="advisedBy"[^>]*disabled/', $html);
+        $this->assertStringContainsString(NoPermission::WORDS, $html);
+    }
+
+    public function test_a_save_that_changes_one_line_sets_that_one_first_with_the_tag_the_form_was_drawn_with_and_the_advice(): void
+    {
+        $this->managing();
+        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass', 204, null);
+        $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse());
+
+        $this->patch('/admin/courses/'.self::COURSE, self::changeForm(['name' => 'Typed again', 'taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies'], 'advisedBy' => 'The accountant']))
+            ->assertRedirect('http://localhost/admin/courses/'.self::COURSE)->assertSessionHas('admin.done', 'The course was changed.');
+
+        $calls = $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass');
+        $this->assertCount(1, $calls);
+        $this->assertSame(['taxClassKey' => 'supplies', 'advisedBy' => 'The accountant'], $calls[0]['body']);
+        $this->assertSame(self::READ_TAG, $calls[0]['headers']['If-Match']);
+        $this->assertCount(1, $this->api->callsTo('PATCH', '/api/v1/courses/'.self::COURSE));
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass'));
+    }
+
+    public function test_a_second_line_goes_with_the_tag_read_again(): void
+    {
+        $this->managing();
+        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass', 204, null);
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse(['etag' => self::CHANGED_TAG]));
+        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass', 204, null);
+
+        $this->patch('/admin/courses/'.self::COURSE, self::changeForm(['taxClasses' => ['classSeat' => 'goods', 'materialsFee' => '']]))
+            ->assertSessionHas('admin.done', 'The course was changed.');
+
+        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/courses/'.self::COURSE));
+        $fee = $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass');
+        $this->assertSame(self::READ_TAG, $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass')[0]['headers']['If-Match']);
+        $this->assertSame(['taxClassKey' => null], $fee[0]['body']);
+        $this->assertSame(self::CHANGED_TAG, $fee[0]['headers']['If-Match']);
+    }
+
+    public function test_a_save_that_changes_no_class_sends_none(): void
+    {
+        $this->managing();
+        $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse());
+
+        $this->patch('/admin/courses/'.self::COURSE, self::changeForm(['name' => 'Typed again', 'advisedBy' => 'The accountant']))->assertSessionHas('admin.done', 'The course was changed.');
+        $this->patch('/admin/courses/'.self::COURSE, self::changeForm())->assertSessionHas('admin.done', 'Nothing was changed.');
+
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass'));
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/materialsFee/taxClass'));
+    }
+
+    public function test_a_refused_class_is_drawn_beside_its_field_with_what_was_typed(): void
+    {
+        $this->managing();
+        $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse());
+        $this->api->fallback('GET', '/api/v1/taxTable', 200, self::table());
+        $this->api->answer('PUT', '/api/v1/courses/'.self::COURSE.'/lineTypes/classSeat/taxClass', 400,
+            self::refused('malformed', 'Say who advised a taxed class.', ['taxClassKey' => 'Supplies is taxed: say who advised it.']));
+
+        $this->patch('/admin/courses/'.self::COURSE, self::changeForm(['taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies']]))->assertRedirect('/admin/courses/'.self::COURSE.'/edit');
+
+        $html = (string) $this->get('/admin/courses/'.self::COURSE.'/edit')->assertSee('Say who advised a taxed class.')->assertSee('Supplies is taxed: say who advised it.')->getContent();
+        $this->assertMatchesRegularExpression('/<select class="[^"]*is-invalid[^"]*" id="course-taxClasses-classSeat".*?<option value="supplies" selected>Supplies</s', $html, 'The refusal is beside the seat\'s field, with the class chosen put back.');
+        $this->assertDoesNotMatchRegularExpression('/is-invalid[^"]*" id="course-taxClasses-materialsFee"/', $html);
+        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/courses/'.self::COURSE), 'Nothing else is saved.');
+    }
+
+    public function test_a_classs_form_draws_its_courses_classes_read_only(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage);
+        $this->scriptChoices();
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse());
+        $this->api->answer('GET', '/api/v1/taxTable', 200, self::table());
+
+        $html = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<dt class="col-7">Tax class of the seat</dt><dd class="col-5" data-testid="classTaxClass-classSeat">As class seats</dd>#', $html);
+        $this->assertMatchesRegularExpression('#<dt class="col-7">Tax class of the materials fee</dt><dd class="col-5" data-testid="classTaxClass-materialsFee">Supplies</dd>#', $html);
+        $this->assertStringNotContainsString('name="taxClasses', $html, 'Nothing is set on a class.');
+        $this->assertStringContainsString('Edit them on the course', $html);
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/taxTable'), 'The table is read once, for the name of the class set apart.');
+    }
+
+    public function test_a_classs_form_whose_course_sets_nothing_apart_reads_no_table(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage);
+        $this->scriptChoices();
+        $this->api->answer('GET', '/api/v1/managedEvents/'.self::EVENT, 200, self::managed());
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse(['taxClasses' => []]));
+
+        $plain = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-testid="classTaxClass-materialsFee">As materials fees</dd>', $plain);
+        $this->assertStringContainsString('data-testid="classTaxClass-classSeat">As class seats</dd>', $plain);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/taxTable'), 'A course that sets nothing apart reads no table.');
+    }
+
+    public function test_a_viewers_form_refused_on_another_field_still_shows_the_courses_own_classes(): void
+    {
+        $this->managing(PermissionKey::MoneyTaxTableView);
+        $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::taxedCourse(['taxClasses' => [['lineType' => 'classSeat', 'taxClassKey' => 'goods'], ['lineType' => 'materialsFee', 'taxClassKey' => 'supplies']]]));
+        $this->api->fallback('GET', '/api/v1/taxTable', 200, self::table());
+        $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 400, self::refused('malformed', 'Some of what was entered needs another look.', ['name' => 'Give the course a name.']));
+        $form = self::changeForm(['name' => 'Typed again', 'drawn' => [...self::DRAWN, 'taxClasses' => ['classSeat' => 'goods', 'materialsFee' => 'supplies']]]);
+        unset($form['taxClasses']);
+
+        $this->patch('/admin/courses/'.self::COURSE, $form)->assertRedirect('/admin/courses/'.self::COURSE.'/edit');
+
+        $html = (string) $this->get('/admin/courses/'.self::COURSE.'/edit')->assertSee('Give the course a name.')->getContent();
+        $this->assertMatchesRegularExpression('/name="taxClasses\[classSeat\]"[^>]*disabled.*?<option value="goods" selected>Goods/s', $html);
+        $this->assertMatchesRegularExpression('/name="taxClasses\[materialsFee\]"[^>]*disabled.*?<option value="supplies" selected>Supplies</s', $html);
+    }
+}

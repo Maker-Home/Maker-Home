@@ -5,6 +5,10 @@
     After the fields, its picture (admin.courses.pictureFields), sent as a file: a refusal of the picture
     alone is drawn beside the field and not above the form; $othersSaved says the other changes were
     saved before the picture was refused, and the form is then drawn from the course as it now stands.
+    $taxChoices are the tax classes the lines of every class of it are offered
+    (App\Http\Controllers\Admin\Courses\CourseTaxClasses::choices()), chosen as the course has them; $etag
+    the course's version tag as this view read it (App\Support\Admin\RecordTags), which setting a class
+    sends back.
 --}}
 @use('App\Http\Controllers\Admin\Events\EventPictureInput')
 @use('App\Support\Admin\Events\EventWords')
@@ -21,12 +25,12 @@
     <x-modal-page title="Edit the course" id="courseEdit" testid="courseForm" save="Save the course" method="patch" files
                   :back="route('admin.courses.show', ['courseId' => $course->id])"
                   :action="route('admin.courses.change', ['courseId' => $course->id])"
-                  :refusal="$pictureOnly ? null : $refusal">
+                  :refusal="$pictureOnly ? null : $refusal" :etag="$etag">
         <x-slot:line>{{ $course->name }}. What it is, who can attend, the waiver, its prices, its duration and its seats apply to every class of it. A person already registered keeps their seat and what they paid.</x-slot:line>
         @if ($othersSaved && $pictureOnly)
             <div class="alert alert-info" role="status" data-testid="othersSaved">{{ EventWords::OTHERS_SAVED }}</div>
         @endif
-        @include('admin.courses.fields', ['course' => $course])
+        @include('admin.courses.fields', ['course' => $course, 'taxChoices' => $taxChoices])
         @include('admin.courses.pictureFields', ['course' => $course, 'form' => 'course', 'pictureAddress' => $course->picture === null ? null : route('admin.courses.picture', ['courseId' => $course->id, 'coursePictureId' => $course->picture->id])])
     </x-modal-page>
 </x-layouts.admin>

@@ -22,7 +22,7 @@
                   :refusal="EventPictureInput::isOfThePicture($refusal) ? null : $refusal">
         <x-slot:line>What it is, who can attend, and what every class of it starts from.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-        @include('admin.courses.fields', ['course' => null])
+        @include('admin.courses.fields', ['course' => null, 'taxChoices' => null])
         @include('admin.courses.pictureFields', ['course' => null, 'form' => 'course', 'pictureAddress' => null])
     </x-modal-page>
 </x-layouts.admin>

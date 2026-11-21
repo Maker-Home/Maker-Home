@@ -16,7 +16,9 @@
     course starts on the standard roster, and a course keeps its own type chosen, a key no longer
     declared listed by itself and marked "(not installed)". It is drawn disabled with the kit's sentence,
     and never sent, for an admin who may not manage courses ($mayManage false). Under it, its roster scope
-    and the fields its instructors can edit (admin/courses/rosterScopeFields.blade.php, from $editableFields). Last, what a class's
+    and the fields its instructors can edit (admin/courses/rosterScopeFields.blade.php, from $editableFields). After
+    the prices, on a course's change form, the tax class of the seat and of the materials fee of every class of it
+    (admin/courses/taxClassFields.blade.php, from $taxChoices, null on a new course). Last, what a class's
     registrations open, the usual arrangement every class of it takes when it is made (R392): the one
     partial admin/shared/eventAccessFields.blade.php, offered from $accessChoices, which a new course draws
     as it starts and a course draws as the server answered it, with what it drew so a save sends it only
@@ -188,6 +190,7 @@
         @endforeach
     </div>
 </fieldset>
+@include('admin.courses.taxClassFields')
 <div class="row g-3">
     <div class="col-12 col-md-6">
         @include('admin.shared.field', ['field' => CourseInput::LENGTH, 'apiField' => CourseInput::LENGTH_SENT, 'name' => CourseInput::LENGTH, 'label' => 'Duration of a meeting, in minutes', 'type' => 'number', 'hint' => 'Empty is not set.', 'value' => $drawn[CourseInput::LENGTH] ?? ''])

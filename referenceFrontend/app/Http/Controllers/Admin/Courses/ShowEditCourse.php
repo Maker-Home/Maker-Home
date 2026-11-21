@@ -15,7 +15,9 @@ use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Events\EditableFieldChoices;
 use App\Services\Admin\Events\EventChoices;
 use App\Services\Admin\OrganizationTime;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
@@ -24,7 +26,9 @@ use Illuminate\Http\Response;
  * readCourse, with each field's text kept beside it so that only what is typed otherwise is sent
  * ({@see CourseInput::toChange()}). Its prices are typed in the organization's currency. After the
  * fields stands its picture ({@see CoursePictureInput}): the one it has, the field that sets another, and
- * the tick that removes it.
+ * the tick that removes it. After its prices it asks the tax class of the seat and of the materials fee
+ * of every class of it ({@see CourseTaxClasses}), chosen as the course has them, and it carries the
+ * course's version tag as this view read it ({@see RecordTags}), which setting a class sends back.
  * It opens only for a person whose role reads every course ({@see AdminAnswers::unlessRoleGives()}).
  */
 final readonly class ShowEditCourse
@@ -39,6 +43,7 @@ final readonly class ShowEditCourse
      * @param  EventAccessChoices  $accessChoices  The areas and tools a class's registrations may open.
      * @param  EditableFieldChoices  $editableFields  The fields its instructors can be let edit.
      * @param  AdminFeedback  $feedback  Whether the other changes were saved before the picture was refused.
+     * @param  CourseTaxClasses  $taxClasses  The tax classes the lines of every class of it are offered.
      */
     public function __construct(
         private ApiClient $api,
@@ -50,14 +55,16 @@ final readonly class ShowEditCourse
         private EventAccessChoices $accessChoices,
         private EditableFieldChoices $editableFields,
         private AdminFeedback $feedback,
+        private CourseTaxClasses $taxClasses,
     ) {}
 
     /**
      * The page.
      *
+     * @param  Request  $request  The request, with what the last sending of the form left.
      * @param  string  $courseId  The course's id, from the path.
      */
-    public function __invoke(string $courseId): Response
+    public function __invoke(Request $request, string $courseId): Response
     {
         $unopened = $this->pages->unlessRoleGives(PermissionKey::EventsCourseView, 'Edit the course');
         if ($unopened !== null) {
@@ -79,6 +86,8 @@ final readonly class ShowEditCourse
             'editableFields' => $this->editableFields->offered(),
             'accessChoices' => $this->accessChoices->around($course->access),
             'othersSaved' => EventPictureInput::othersSaved($this->feedback),
+            'taxChoices' => $this->taxClasses->choices(),
+            'etag' => RecordTags::forForm($request, CreateCourse::FORM, $course->etag),
         ])->render());
     }
 }

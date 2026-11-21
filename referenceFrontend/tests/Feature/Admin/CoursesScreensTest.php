@@ -687,7 +687,9 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('name="whoCanCome[ageLines][1][line]" value="withGuardian" checked', $section);
         $this->assertStringContainsString('<input type="hidden" name="whoCanCome[ageLines][1][fromAge]" value="13">', $section);
         $this->assertStringContainsString('name="whoCanComeDrawn" value="members 0:notAtAll 13:withGuardian 18:alone"', $html);
-        $this->assertStringNotContainsString('<select', $html, 'No dropdown.');
+        $withoutTax = (string) preg_replace('#<div data-testid="courseTaxClassFields">.*?data-testid="courseTaxClassesNote">[^<]*</div>\s*</div>#s', '', $html, -1, $cut);
+        $this->assertSame(1, $cut, 'The tax class fields, the only dropdowns, are cut out.');
+        $this->assertStringNotContainsString('<select', $withoutTax, 'No dropdown.');
         $this->assertStringContainsString('name="categoryIds[]" value="'.A::id('sewing').'" checked', $html);
         $this->assertMatchesRegularExpression('#name="categoryIds\[\]" value="'.A::id('woodwork').'"\s*>#', $html, 'A category the course does not name is offered unticked.');
         $this->assertStringContainsString('name="waiverAsked" value="1" checked', $html);

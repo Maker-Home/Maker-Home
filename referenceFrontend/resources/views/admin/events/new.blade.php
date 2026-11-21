@@ -9,7 +9,8 @@
     from a class, it draws the course's facts read only. $hold is Book an area: private and an area are
     chosen. $course is the course Schedule a class chose on a course's page, or null. $classCourse is the
     course of the class started from or scheduled, as readCourse answered it, whose facts, prices and seats
-    are drawn read only and not asked, or a ShownRefusal, or null. $areas, $categories and $courses are what the API gave,
+    are drawn read only and not asked, or a ShownRefusal, or null; $classTaxClasses its tax classes, drawn
+    read only beside them (App\Http\Controllers\Admin\Courses\CourseTaxClasses::forClass()), or null. $areas, $categories and $courses are what the API gave,
     or a ShownRefusal each; $idempotencyKey is the key the form sends, so a second press makes no second
     event. A double booking is shown as a warning at the place and the times, with Save anyway beside
     Save (admin.events.doubleBooking). Last, its picture (EVT-42): the kit's one picture field
@@ -95,7 +96,7 @@
             'class' => $from !== null && $from->event->course !== null ? $from->event : null, 'group' => null,
             'type' => $from !== null && $from->event->course !== null ? EventInput::CLASS_TYPE : '',
             'privateOffered' => true, 'fromLabel' => $fromLabel, 'currency' => $organization->organization()?->currency,
-            'classCourse' => $classCourse, 'ownPrices' => $classCourse === null, 'taxChoices' => null,
+            'classCourse' => $classCourse, 'ownPrices' => $classCourse === null, 'taxChoices' => null, 'classTaxClasses' => $classTaxClasses,
         ])
         @include('admin.events.place', ['form' => $form, 'values' => $values, 'areas' => $areas, 'keptArea' => null, 'leftLabel' => $from !== null ? 'As in the event it starts from' : 'Not yet'])
         @include('admin.events.doubleBooking', ['refusal' => $refusal])

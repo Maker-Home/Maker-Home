@@ -35,7 +35,10 @@
     select of the table's classes with the class of its type as its empty choice, and on whose advice,
     drawn as the Store item's form draws its own: only while at least one class is taxed, disabled with
     the kit's sentence for a person who may not set them, and the table's refusal in their place where it
-    could not be read. A class's form draws none of them: its lines are its course's.
+    could not be read. A class's form draws none of them: its lines are its course's. It draws its course's
+    two classes read only beside its course's prices instead, from $classTaxClasses
+    (App\Http\Controllers\Admin\Courses\CourseTaxClasses::forClass()), null where the course's answer
+    gives none.
 
     Fields that do not fit a choice are marked data-mh-shown-when, which assets/formFits.js reads: with
     script they are hidden, and with script off they show and the frontend sends nothing that does not fit.
@@ -242,7 +245,13 @@
                     <dt class="col-7">Materials fee</dt><dd class="col-5" data-testid="classMaterialsFee">{{ CourseWords::fee($classCourse->materialsFee) }}</dd>
                     <dt class="col-7">Seats</dt><dd class="col-5" data-testid="classSeats">{{ CourseWords::seats($classCourse->seats) }}</dd>
                     <dt class="col-7">Duration of a meeting</dt><dd class="col-5" data-testid="classLength">{{ CourseWords::length($classCourse->lengthSeconds) }}</dd>
+                    @foreach ($classTaxClasses['lines'] ?? [] as [$taxLine, $taxLabel, $taxName])
+                        <dt class="col-7">{{ $taxLabel }}</dt><dd class="col-5" data-testid="classTaxClass-{{ $taxLine }}">{{ $taxName }}</dd>
+                    @endforeach
                 </dl>
+                @if (($classTaxClasses['refusal'] ?? null) !== null)
+                    <x-refusal :refusal="$classTaxClasses['refusal']" />
+                @endif
                 <p class="form-hint mb-0" data-testid="classPricesAndSeats-course">They are set on the course, for every class of it. <a href="{{ route('admin.courses.show', ['courseId' => $classCourse->id]) }}">Edit them on the course</a>.</p>
             @endif
         </div>

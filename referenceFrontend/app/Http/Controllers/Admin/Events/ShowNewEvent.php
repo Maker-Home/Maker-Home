@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Events;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Course;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Courses\CourseTaxClasses;
 use App\Http\Controllers\Admin\Events\Listings\ListingChoices;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\Events\EventChoices;
@@ -46,6 +47,7 @@ final readonly class ShowNewEvent
      * @param  RefusalsForPeople  $refusals  Makes a refusal of the course fit to show.
      * @param  Factory  $views  Blade.
      * @param  ListingChoices  $listings  Where the event is posted when it is published.
+     * @param  CourseTaxClasses  $courseTaxClasses  The tax classes of a class's course, drawn read only.
      */
     public function __construct(
         private ApiClient $api,
@@ -55,6 +57,7 @@ final readonly class ShowNewEvent
         private RefusalsForPeople $refusals,
         private Factory $views,
         private ListingChoices $listings,
+        private CourseTaxClasses $courseTaxClasses,
     ) {}
 
     /**
@@ -80,6 +83,7 @@ final readonly class ShowNewEvent
             'from' => $from,
             'course' => $course,
             'classCourse' => $classCourse,
+            'classTaxClasses' => $this->courseTaxClasses->forClass($classCourse),
             'listingChoices' => $hold ? null : $this->listings->forNew($from, $classCourse !== null),
             'hold' => $hold,
             'areas' => $this->choices->areas(),

@@ -4,7 +4,8 @@
     the value it was drawn with, so only what is typed otherwise is sent. $managed is the event as
     readManagedEvent answered it and $event its calendar part; $categories and $courses what the API gave,
     or a ShownRefusal each; $classCourse a class's course as readCourse answered it, or a ShownRefusal, or
-    null for a general event; $taxChoices the tax classes a general event's lines are offered
+    null for a general event; $classTaxClasses its course's tax classes drawn read only
+    (App\Http\Controllers\Admin\Courses\CourseTaxClasses::forClass()), or null; $taxChoices the tax classes a general event's lines are offered
     (App\Http\Controllers\Admin\Events\EventTaxClasses::choices()), or null for a class, chosen as the
     event has them; $etag the event's version tag as this view read it (App\Support\Admin\RecordTags),
     which setting a class sends back. A class's form asks only what is its own, and draws its course's facts, its
@@ -105,7 +106,7 @@
             'class' => $isClass ? $event : null, 'group' => $isClass ? null : $event->whoCanCome,
             'type' => $isClass ? EventInput::CLASS_TYPE : '',
             'privateOffered' => ! $published, 'fromLabel' => null, 'currency' => $organization->organization()?->currency,
-            'classCourse' => $classCourse, 'ownPrices' => ! $isClass, 'taxChoices' => $taxChoices,
+            'classCourse' => $classCourse, 'ownPrices' => ! $isClass, 'taxChoices' => $taxChoices, 'classTaxClasses' => $classTaxClasses,
         ])
         @include('admin.events.listings.choices', ['form' => $form, 'courses' => $courses, 'leftGeneral' => false, 'drawn' => true])
         @if (! $isClass)
