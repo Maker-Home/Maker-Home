@@ -7,6 +7,7 @@ namespace App\Http\Resources\Reports;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Reports\SavedView as SavedViewRecord;
 use App\Services\Reports\SavedViewAnswers;
+use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
@@ -26,7 +27,7 @@ final readonly class SavedView
      * @param  ?string  $sort  The order of the report's list; null for the list's own, and where it is on a field the caller may not see for everyone.
      * @param  bool  $shared  Whether its maker shares it with everyone who may open the report's list.
      * @param  ?PersonSummary  $madeBy  The person who saved it; null where the caller may not see their name.
-     * @param  SavedViewYours  $yours  What it is to the caller.
+     * @param  SavedViewYours  $yours  What it is to the caller. Derived.
      * @param  \DateTimeInterface  $createdAt  When it was saved.
      * @param  \DateTimeInterface  $updatedAt  When it was last changed.
      */
@@ -39,7 +40,7 @@ final readonly class SavedView
         public ?string $sort,
         public bool $shared,
         public ?PersonSummary $madeBy,
-        public SavedViewYours $yours,
+        #[Derived] public SavedViewYours $yours,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
     ) {}

@@ -151,8 +151,8 @@ final class ReportSchedulesTest extends ReportsTestCase
         $listed = $this->callOperation('GET', '/api/v1/reportSchedules', null, $manager)->assertStatus(200);
         $this->assertAnswersAsDeclared($listed);
         $this->assertContains($schedule->public_id, array_column((array) $listed->json('items'), 'id'));
-        $this->callOperation('DELETE', '/api/v1/reportSchedules/'.$schedule->public_id, null, $manager)->assertStatus(204);
-        $this->callOperation('DELETE', '/api/v1/reportSchedules/'.$schedule->public_id, null, $manager)->assertStatus(404);
+        $this->callOperationFromRead('DELETE', '/api/v1/reportSchedules/'.$schedule->public_id, null, $manager)->assertStatus(204);
+        $this->callOperationFromRead('DELETE', '/api/v1/reportSchedules/'.$schedule->public_id, null, $manager)->assertStatus(404);
     }
 
     public function test_making_a_schedule_asks_a_recent_reauthentication_and_a_key(): void

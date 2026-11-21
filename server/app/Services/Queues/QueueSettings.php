@@ -311,6 +311,20 @@ final readonly class QueueSettings
     }
 
     /**
+     * Hold a queue's record until the transaction ends, as a change of its settings holds it, and give the
+     * queue as it then stands: for the check of a change's `If-Match`, which compares the queue it builds
+     * from what is held. A queue with no record yet holds nothing, and is given as declared.
+     *
+     * @param  QueueDeclaration  $declaration  The queue.
+     */
+    public function lock(QueueDeclaration $declaration): QueueInPath
+    {
+        Queue::query()->where('queue_key', $declaration->key->value)->lockForUpdate()->first();
+
+        return $this->of($declaration);
+    }
+
+    /**
      * The queue's record, made with a mode when it has none.
      *
      * @param  QueueDeclaration  $declaration  The queue.

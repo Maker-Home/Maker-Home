@@ -126,7 +126,7 @@ final class SystemRecordsSearchTest extends SearchedRecordsTestCase
         $plan = $this->callOperation('POST', '/api/v1/plans', $this->planBody('Plan '.$word), $admin)->assertStatus(201)->json('id');
         $this->callOperation('PATCH', '/api/v1/roles/'.$role->public_id, ['name' => 'Role '.$word], $this->withTagOf('/api/v1/roles/'.$role->public_id, $admin))->assertStatus(200);
         $this->callOperation('PATCH', '/api/v1/clients/'.$client->public_id, ['name' => 'Client '.$word], $this->withTagOf('/api/v1/clients/'.$client->public_id, $admin))->assertStatus(200);
-        $this->callOperation('PUT', '/api/v1/plugins/'.$second->id->value.'/state', ['state' => 'off'], $admin)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$second->id->value.'/state', ['state' => 'off'], $admin)->assertStatus(200);
         $this->drain();
 
         foreach ([[SearchGroup::Plans, (string) $plan], [SearchGroup::Roles, $role->public_id], [SearchGroup::Clients, $client->public_id], [SearchGroup::Plugins, $second->id->value]] as [$group, $id]) {

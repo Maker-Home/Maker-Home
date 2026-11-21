@@ -19,7 +19,7 @@ final readonly class RateLimitHit
      * @param  CountedBy|string  $countedBy  What the limit counts.
      * @param  string  $subject  What is limited: an address (an IPv6 one as its /64), or the id of the person, token or key, or a few words naming the target.
      * @param  \DateTimeImmutable  $limitedSince  When it first went over the limit in this wait.
-     * @param  int  $waitSeconds  The seconds until it may call again, from 0.
+     * @param  int  $waitSeconds  The seconds until it may call again, from 0. Derived.
      */
     public function __construct(
         public string $etag,

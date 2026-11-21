@@ -16,6 +16,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\MailingLists\ChangeAddressSubscriptions;
 use App\Http\Controllers\Api\MailingLists\ChangeMailingList;
 use App\Http\Controllers\Api\MailingLists\ChangePersonSubscription;
@@ -38,6 +39,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 $personal = [TokenScope::Everything];
@@ -71,6 +73,7 @@ Route::post('/mailingLists/{mailingListId}/subscriptionRequests', [RequestListSu
     KeepIdempotency::class,
     RequireIdempotencyKey::class,
     AnswerStatus::using(202),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 
 // The presses on the pages the two links open, with the link's token, which reaches its own record alone.
@@ -80,6 +83,7 @@ Route::post('/listSubscriptionConfirmations', [ConfirmListSubscription::class, '
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::ConfirmSubscriptionLink),
     DeclareRefusals::using(RefusalCode::NotFound),
+    RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 Route::get('/addressSubscriptions', [ListAddressSubscriptions::class, '__invoke'])->middleware([
     CheckPermission::ownRecords(Permission::MessagesSubscriptionOwn),
@@ -94,6 +98,7 @@ Route::put('/addressSubscriptions', [ChangeAddressSubscriptions::class, '__invok
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::SubscriptionsLink),
     DeclareRefusals::using(RefusalCode::InChargeElsewhere, RefusalCode::NotFound, RefusalCode::UnknownReference),
+    RequireIfMatch::of('addressSubscriptions'),
 ]);
 // A mail application sends a form and no key; the secret is in the query, which no log writes (LOG-3).
 Route::post('/oneClickUnsubscribes', [UnsubscribeOneClick::class, '__invoke'])->middleware([
@@ -102,6 +107,7 @@ Route::post('/oneClickUnsubscribes', [UnsubscribeOneClick::class, '__invoke'])->
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::LinkRefused),
+    RequireIfMatch::none(NoIfMatch::NamesNoRecord),
 ]);
 
 // A person whose name the caller may not see is answered not found, as an id that names nobody (R129).
@@ -117,6 +123,7 @@ Route::put('/people/{personId}/listSubscriptions/{mailingListId}', [ChangePerson
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(...$personal),
     DeclareRefusals::using(RefusalCode::ChannelNeeded, RefusalCode::InChargeElsewhere),
+    RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 
 Route::post('/mailingLists', [CreateMailingList::class, '__invoke'])->middleware([
@@ -126,11 +133,13 @@ Route::post('/mailingLists', [CreateMailingList::class, '__invoke'])->middleware
     // A record made by an admin's hand is made once, however often the call is sent.
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/mailingLists/{mailingListId}', [ReadMailingList::class, '__invoke'])->middleware($view);
 Route::patch('/mailingLists/{mailingListId}', [ChangeMailingList::class, '__invoke'])->middleware([
     ...$manage,
     DeclareRefusals::using(RefusalCode::InChargeElsewhere),
+    RequireIfMatch::of('mailingListId'),
 ]);
 Route::get('/mailingLists/{mailingListId}/members', [ListMailingListMembers::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesListViewMembers),

@@ -6,6 +6,7 @@ namespace App\Http\Resources\Imports;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Imports\ImportRunState;
+use App\Support\Contract\Derived;
 use App\Support\Contract\ShownWith;
 use App\Support\Imports\ImportRunView;
 use App\Support\PublicId;
@@ -27,14 +28,14 @@ final readonly class ImportRun
      * @param  ?\DateTimeInterface  $startedAt  When it started running; null while it waits.
      * @param  ?\DateTimeInterface  $finishedAt  When it ended; null until it does.
      * @param  list<ImportComparisonRow>  $comparison  Counts and totals on both sides. Empty until the run finishes.
-     * @param  int  $unplacedCount  How many records the run could not place.
-     * @param  int  $possibleDuplicateCount  How many people it brought in look like someone already on record (MEM-14).
+     * @param  int  $unplacedCount  How many records the run could not place. Derived.
+     * @param  int  $possibleDuplicateCount  How many people it brought in look like someone already on record (MEM-14). Derived.
      * @param  ?string  $failure  Why the run failed, for an admin; it names no person. Null unless it failed.
      * @param  int  $madeCount  How many records it made, or a dry run would make.
      * @param  int  $changedCount  How many records it changed, or a dry run would change.
      * @param  int  $unchangedCount  How many records it found as the source has them.
      * @param  int  $refusedCount  How many records it was refused writing, such as a person who signs in here or a membership this system bills.
-     * @param  int  $settledCount  How many of the people's records it could not place an admin has since linked to a person by hand.
+     * @param  int  $settledCount  How many of the people's records it could not place an admin has since linked to a person by hand. Derived.
      * @param  ?PublicId  $startedByIntegrationKeyId  The integration key that started it, where a key did; null where a person did, and for a run on a schedule. Given only to a caller who may see integration keys.
      */
     public function __construct(
@@ -47,14 +48,14 @@ final readonly class ImportRun
         public ?\DateTimeInterface $startedAt,
         public ?\DateTimeInterface $finishedAt,
         public array $comparison,
-        public int $unplacedCount,
-        public int $possibleDuplicateCount,
+        #[Derived] public int $unplacedCount,
+        #[Derived] public int $possibleDuplicateCount,
         public ?string $failure,
         public int $madeCount,
         public int $changedCount,
         public int $unchangedCount,
         public int $refusedCount,
-        public int $settledCount,
+        #[Derived] public int $settledCount,
         #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $startedByIntegrationKeyId,
     ) {}
 

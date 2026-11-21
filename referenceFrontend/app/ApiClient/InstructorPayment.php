@@ -21,7 +21,7 @@ final readonly class InstructorPayment
      * @param  string|null  $reference  The check's number or the transfer's reference; null for cash given none.
      * @param  string  $paidOn  The day it was paid, in the organization's time zone.
      * @param  string|null  $note  A note; null for none.
-     * @param  Money  $amount  The total of its lines, above nothing: a line below nothing is netted against the others.
+     * @param  Money  $amount  The total of its lines, above nothing: a line below nothing is netted against the others. Derived.
      * @param  list<InstructorEarning>  $earnings  The lines it covers, the oldest first.
      * @param  \DateTimeImmutable  $recordedAt  When it was recorded.
      * @param  PersonSummary|null  $recordedBy  The person who recorded it; null where the caller may not see their name, and where a key did.

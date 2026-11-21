@@ -419,13 +419,14 @@ final readonly class QueueItems
     }
 
     /**
-     * Take the item's lock until the transaction ends.
+     * Take the item's lock until the transaction ends, as a take, a give back and the check of either's
+     * `If-Match` take it.
      *
      * @param  QueueItemInPath  $item  The item.
      *
      * @throws \RuntimeException When another holder keeps it past the wait.
      */
-    private function lock(QueueItemInPath $item): void
+    public function lock(QueueItemInPath $item): void
     {
         $name = 'queues.item:'.$item->queue->declaration->key->value.':'.$item->fact->type->value.':'.$item->fact->recordId->value;
         if (! $this->locks->takeForTransaction($name, self::TAKE_WAIT_SECONDS)) {

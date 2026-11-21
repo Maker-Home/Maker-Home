@@ -25,7 +25,7 @@ final class ListWebhookSubscriptionsTest extends HooksTestCase
         [$first] = $this->subscribe($adminId, $as, [HookName::IntegrationQuiet]);
         [$removed] = $this->subscribe($adminId, $as, [HookName::IntegrationQuiet]);
         [$last] = $this->subscribe($adminId, $as, [HookName::IntegrationHeard]);
-        $this->callOperation('DELETE', '/api/v1/webhookSubscriptions/'.$removed, headers: $as)->assertStatus(204);
+        $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$removed, headers: $as)->assertStatus(204);
         $this->announce(HookName::IntegrationQuiet, ['integrationKeyId' => $this->ids->next()->value]);
         $this->workAll();
 

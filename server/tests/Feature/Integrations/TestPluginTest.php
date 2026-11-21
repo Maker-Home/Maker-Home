@@ -21,7 +21,7 @@ final class TestPluginTest extends IntegrationsTestCase
         $this->permissions->reach($adminId, $plugin->id);
 
         $before = $this->callOperation('POST', '/api/v1/plugins/'.$plugin->id->value.'/tests', headers: $as);
-        $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['signingSecret' => 'tested-secret']], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['signingSecret' => 'tested-secret']], $as)->assertStatus(200);
         $after = $this->callOperation('POST', '/api/v1/plugins/'.$plugin->id->value.'/tests', headers: $as);
 
         $before->assertStatus(200)->assertExactJson(['passed' => false, 'detail' => 'No signing secret is set.']);

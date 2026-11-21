@@ -6,6 +6,7 @@ namespace App\Http\Resources\Metrics;
 
 use App\Enums\Contract\StringFormat;
 use App\Enums\Metrics\MetricUnit;
+use App\Support\Contract\Derived;
 use App\Support\Contract\Example;
 use App\Support\Contract\Format;
 use App\Support\Metrics\MetricDefinition;
@@ -23,26 +24,26 @@ final readonly class Metric
      * @param  string  $name  What a person calls it.
      * @param  string  $definition  What is counted.
      * @param  MetricUnit  $unit  How `value` is read.
-     * @param  int  $value  The count, or the amount in minor units.
+     * @param  int  $value  The count, or the amount in minor units. Derived.
      * @param  ?string  $currency  The ISO 4217 code, for money; null for a count.
-     * @param  ?int  $total  The whole that `value` is a part of; null where it is a part of none.
-     * @param  ?int  $previousValue  The value over the whole period before; null where there is no period or none is worked out.
-     * @param  ?string  $from  The first day of the period; null for a number of now.
-     * @param  ?string  $until  The last day of the period; null for a number of now.
-     * @param  bool  $valueIsMore  Whether the counting stopped at its ceiling, so that the real number is more than `value`.
+     * @param  ?int  $total  The whole that `value` is a part of; null where it is a part of none. Derived.
+     * @param  ?int  $previousValue  The value over the whole period before; null where there is no period or none is worked out. Derived.
+     * @param  ?string  $from  The first day of the period; null for a number of now. Derived.
+     * @param  ?string  $until  The last day of the period; null for a number of now. Derived.
+     * @param  bool  $valueIsMore  Whether the counting stopped at its ceiling, so that the real number is more than `value`. Derived.
      */
     public function __construct(
         public string $key,
         public string $name,
         public string $definition,
         public MetricUnit $unit,
-        public int $value,
+        #[Derived] public int $value,
         public ?string $currency,
-        public ?int $total,
-        public ?int $previousValue,
-        #[Format(StringFormat::Date)] public ?string $from,
-        #[Format(StringFormat::Date)] public ?string $until,
-        public bool $valueIsMore,
+        #[Derived] public ?int $total,
+        #[Derived] public ?int $previousValue,
+        #[Format(StringFormat::Date)] #[Derived] public ?string $from,
+        #[Format(StringFormat::Date)] #[Derived] public ?string $until,
+        #[Derived] public bool $valueIsMore,
     ) {}
 
     /**

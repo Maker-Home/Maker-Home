@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Channels;
 
+use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
@@ -20,8 +21,8 @@ final readonly class AutomaticChannel
      * @param  bool  $private  Whether only its members see it, as the chat service gave it.
      * @param  AutomaticChannelPeopleSet  $peopleSet  The set of people it follows.
      * @param  bool  $removesPeople  Whether a person who leaves the set is removed from the channel: false for a set that only grows.
-     * @param  ?\DateTimeInterface  $syncedAt  When its last run finished; null before the first.
-     * @param  ?string  $problem  What stopped its last run, or held part of it over to the next, in a sentence an admin reads; null for nothing.
+     * @param  ?\DateTimeInterface  $syncedAt  When its last run finished; null before the first. Derived.
+     * @param  ?string  $problem  What stopped its last run, or held part of it over to the next, in a sentence an admin reads; null for nothing. Derived.
      * @param  \DateTimeInterface  $createdAt  When it was made automatic.
      */
     public function __construct(
@@ -32,8 +33,8 @@ final readonly class AutomaticChannel
         public bool $private,
         public AutomaticChannelPeopleSet $peopleSet,
         public bool $removesPeople,
-        public ?\DateTimeInterface $syncedAt,
-        public ?string $problem,
+        #[Derived] public ?\DateTimeInterface $syncedAt,
+        #[Derived] public ?string $problem,
         public \DateTimeInterface $createdAt,
     ) {}
 }

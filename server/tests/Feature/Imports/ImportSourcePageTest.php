@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  * source and the section of its runs with the acts the caller may take, and no setting; to one who may
  * view plugins and not imports, the settings alone; to one who may view neither, nothing, as for a plugin
  * that does not exist. How many records the last run left waiting for a person is worked out as it is
- * read, so a record linked by hand leaves the count.
+ * read, so a record linked by hand leaves the count and the page keeps its tag.
  */
 final class ImportSourcePageTest extends ImportsTestCase
 {
@@ -67,6 +67,7 @@ final class ImportSourcePageTest extends ImportsTestCase
             ->assertJsonPath('sections.1.importRuns.mayStartRuns', true)->assertJsonPath('sections.1.importRuns.mayPlaceRecords', true)->assertJsonPath('sections.1.importRuns.mayRefreshPeople', true);
         $after->assertJsonPath('sections.0.facts.lines.2', ['label' => 'Waiting for a person', 'value' => 'None', 'at' => null, 'tone' => null])
             ->assertJsonPath('sections.1.importRuns.waitingForAPerson', 0);
+        $this->assertSame($before->json('etag'), $after->json('etag'), 'The count is worked out as it is read, so the page keeps its tag.');
     }
 
     public function test_the_next_run_is_the_soonest_the_mirror_of_this_source_is_scheduled_for(): void

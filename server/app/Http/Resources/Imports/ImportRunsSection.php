@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Imports;
 
+use App\Support\Contract\Derived;
 use App\Support\PublicId;
 
 /**
@@ -26,6 +27,6 @@ final readonly class ImportRunsSection
         public bool $mayStartRuns,
         public bool $mayPlaceRecords,
         public bool $mayRefreshPeople,
-        public int $waitingForAPerson,
+        #[Derived] public int $waitingForAPerson,
     ) {}
 }

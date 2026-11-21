@@ -19,7 +19,7 @@ final readonly class ChatChannel
      * @param  string  $place  The chat service's own id for the channel, which making it automatic names.
      * @param  string  $name  The channel's name there.
      * @param  bool  $private  Whether only its members see it.
-     * @param  string|null  $automaticChannelId  The automatic channel it is here; null for none.
+     * @param  string|null  $automaticChannelId  The automatic channel it is here; null for none. Derived.
      */
     public function __construct(
         public string $etag,

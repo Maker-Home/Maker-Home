@@ -8,9 +8,13 @@ use App\Contracts\HookAnnouncer;
 use App\Contracts\Hooks\HookListener;
 use App\Contracts\Hooks\HostResolver;
 use App\Contracts\Hooks\OutboundHttp;
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Http\Controllers\Api\Hooks\ReadWebhookSubscription;
+use App\Http\Resources\Hooks\WebhookSubscription as WebhookSubscriptionAnswer;
 use App\Jobs\Hooks\PurgeHookLog;
 use App\Listeners\Hooks\FailDeliveryOfFailedJob;
+use App\Models\Hooks\WebhookSubscription;
 use App\Services\Hooks\CheckedOutboundHttp;
 use App\Services\Hooks\HookFanOut;
 use App\Services\Hooks\HookOutbox;
@@ -22,7 +26,9 @@ use App\Services\Hooks\WebhookSender;
 use App\Services\Hooks\WebhookSigningSecrets;
 use App\Services\Hooks\WebhookSubscriptionPathResolver;
 use App\Services\Hooks\WebhookSubscriptions;
+use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
+use App\Support\Api\ReadPermission;
 use App\Support\Contract\OutgoingWebhooks;
 use App\Support\Hooks\HookDeliveryWebhook;
 use App\Support\Hooks\HookListeners;
@@ -76,8 +82,8 @@ final class HooksServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings of calls out and of the delivery log, resolve the two path ids, register the
-     * signing secrets, declare the delivery for the contract, listen for a delivery's job failing, and
+     * Declare the settings of calls out and of the delivery log, resolve the two path ids and answer a
+     * subscription as its read gives it for the check of a write's `If-Match`, register the signing secrets, declare the delivery for the contract, listen for a delivery's job failing, and
      * schedule the purge.
      */
     public function boot(): void
@@ -102,6 +108,7 @@ final class HooksServiceProvider extends ServiceProvider
         $paths = $this->app->make(PathRecords::class);
         $paths->register('webhookSubscriptionId', fn (): PathRecordResolver => $this->app->make(WebhookSubscriptionPathResolver::class));
         $paths->register('webhookDeliveryId', fn (): PathRecordResolver => $this->app->make(WebhookDeliveryPathResolver::class));
+        $paths->registerAnswer('webhookSubscriptionId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'webhookSubscriptionId', WebhookSubscription::class, ReadWebhookSubscription::class, fn (WebhookSubscription $subscription): WebhookSubscriptionAnswer => WebhookSubscriptionAnswer::of($subscription, $this->app->make(WebhookDeliveries::class)->lastDeliveredAt([$subscription->id])[$subscription->id] ?? null)));
 
         // Once every part has booted, so the settings' own store stays the first the command walks.
         $this->app->booted(function (): void {

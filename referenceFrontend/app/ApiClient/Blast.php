@@ -29,7 +29,7 @@ final readonly class Blast
      * @param  \DateTimeImmutable|null  $startedAt  When the send started, and its recipients were worked out.
      * @param  \DateTimeImmutable|null  $finishedAt  When the send finished.
      * @param  \DateTimeImmutable|null  $canceledAt  When the send was canceled once it had started.
-     * @param  list<BlastChannelResults>  $results  What came of the send, a row for each channel it goes by.
+     * @param  list<BlastChannelResults>  $results  What came of the send, a row for each channel it goes by. Derived.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  list<BlastRecipientCount>|null  $recipientCounts  How many each channel it goes by would reach now, worked out when asked, as its preview counts them. Given by the read alone, while the blast is a draft or scheduled; null once its send started, when results carries the figures.
      */

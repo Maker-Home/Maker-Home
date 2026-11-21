@@ -23,7 +23,7 @@ final readonly class MailingListView
      * @param  MailingListSet|null  $peopleSet  The set of people a computed list is, with the record it names; left out for a subscribed list. Given only to a caller who views or manages the lists.
      * @param  bool|null  $openToPublic  Whether the public may ask to join it. Given only to a caller who views or manages the lists.
      * @param  MailingListCharge|string|null  $inCharge  Which system is in charge of it; while it is the import source, the list is read-only here and nothing is sent to it. Given only to a caller who views or manages the lists.
-     * @param  int|null  $size  How many addresses a message to it goes to now: unsubscribed addresses, and those on the do-not-send list, are not counted. Worked out when asked, and only for a caller who views or manages the lists.
+     * @param  int|null  $size  How many addresses a message to it goes to now: unsubscribed addresses, and those on the do-not-send list, are not counted. Worked out when asked, and only for a caller who views or manages the lists. Derived.
      * @param  \DateTimeImmutable|null  $createdAt  When it was made. Given only to a caller who views or manages the lists.
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired; left out while it is in use. Given only to a caller who views or manages the lists.
      */

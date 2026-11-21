@@ -29,14 +29,14 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
         [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
         $secretBefore = DB::table('webhook_subscriptions')->where('public_id', $id)->value('encrypted_signing_secret');
 
-        $response = $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended', 'role.granted']], $as);
+        $response = $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended', 'role.granted']], $as);
 
         $response->assertStatus(200)->assertJsonPath('webhookSubscription.hooks', ['role.ended', 'role.granted'])
             ->assertJsonPath('webhookSubscription.address', $this->listener)->assertJsonPath('webhookSubscription.carriesPersonalData', false);
         $this->assertArrayNotHasKey('signingSecret', (array) $response->json(), 'No new secret without a new address.');
         $this->assertSame($secretBefore, DB::table('webhook_subscriptions')->where('public_id', $id)->value('encrypted_signing_secret'));
         $this->assertSame(['created', 'updated'], DB::table('audit_entries')->where('record_type', 'webhookSubscription')->where('record_public_id', $id)->orderBy('sequence')->pluck('action')->all());
-        $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['address' => $this->listener], $as)->assertStatus(200)->assertJsonMissingPath('signingSecret');
+        $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['address' => $this->listener], $as)->assertStatus(200)->assertJsonMissingPath('signingSecret');
         $this->assertSame($secretBefore, DB::table('webhook_subscriptions')->where('public_id', $id)->value('encrypted_signing_secret'), 'The same address is no change of address.');
     }
 
@@ -47,7 +47,7 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
         [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage, Permission::SystemWebhookSubscriptionView]);
         [$id, $oldSecret] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
 
-        $response = $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['address' => $this->otherListener], $as);
+        $response = $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['address' => $this->otherListener], $as);
 
         $response->assertStatus(200)->assertJsonPath('webhookSubscription.address', $this->otherListener);
         $newSecret = $response->json('signingSecret');
@@ -73,14 +73,14 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
         [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
         $this->resolver->point('inside.example.org', ['192.0.2.1']);
 
-        $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['address' => 'https://inside.example.org/'], $as)->assertStatus(422)->assertJsonPath('error.code', 'addressRefused');
-        $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['carriesPersonalData' => true], $as)->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
+        $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['address' => 'https://inside.example.org/'], $as)->assertStatus(422)->assertJsonPath('error.code', 'addressRefused');
+        $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['carriesPersonalData' => true], $as)->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
         $this->assertSame([$this->listener, false], [DB::table('webhook_subscriptions')->where('public_id', $id)->value('address'), DB::table('webhook_subscriptions')->where('public_id', $id)->value('carries_personal_data')]);
 
         [$carryingId] = $this->subscribe($adminId, $as, [HookName::RoleGranted], true);
         [$otherId, $other] = $this->person([Permission::SystemWebhookSubscriptionManage]);
         $this->permissions->reach($otherId, $carryingId);
-        $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$carryingId, ['address' => $this->otherListener], $other)
+        $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$carryingId, ['address' => $this->otherListener], $other)
             ->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
     }
 
@@ -89,8 +89,8 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
         [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
         [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
 
-        $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$id, [], $as)->assertStatus(400);
-        $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['signingSecret' => 'mine'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['signingSecret']]]);
+        $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, [], $as)->assertStatus(400);
+        $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['signingSecret' => 'mine'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['signingSecret']]]);
     }
 
     public function test_each_change_is_announced_and_says_when_personal_data_goes_to_a_new_address(): void
@@ -100,11 +100,11 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
         [$plain] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
         [$carrying] = $this->subscribe($adminId, $as, [HookName::RoleGranted], true);
 
-        $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$plain, ['hooks' => ['role.ended']], $as)->assertStatus(200);
-        $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$plain, ['hooks' => ['role.ended']], $as)->assertStatus(200);
-        $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$plain, ['carriesPersonalData' => true], $as)->assertStatus(200);
-        $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$carrying, ['hooks' => ['role.ended']], $as)->assertStatus(200);
-        $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$carrying, ['address' => $this->otherListener], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$plain, ['hooks' => ['role.ended']], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$plain, ['hooks' => ['role.ended']], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$plain, ['carriesPersonalData' => true], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$carrying, ['hooks' => ['role.ended']], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$carrying, ['address' => $this->otherListener], $as)->assertStatus(200);
 
         $announced = array_map(static fn (object $row): array => [
             json_decode((string) $row->ids, true)['webhookSubscriptionId'],
@@ -133,7 +133,7 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
         $readBefore = $subscriptions->find($id);
         $this->assertNotNull($readBefore);
         // Another request marks it as carrying personal data after this one read it.
-        $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['carriesPersonalData' => true], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['carriesPersonalData' => true], $as)->assertStatus(200);
 
         $address = $this->otherListener;
         $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static function () use ($subscriptions, $readBefore, $address): bool {
@@ -157,7 +157,7 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
         $readBefore = $subscriptions->find($id);
         $this->assertNotNull($readBefore);
         // Another request marks it as carrying personal data after this one read it without that mark.
-        $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['carriesPersonalData' => true], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['carriesPersonalData' => true], $as)->assertStatus(200);
 
         $address = $this->otherListener;
         $changed = null;
@@ -178,8 +178,8 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
         [$id] = $this->subscribe($otherId, $other, [HookName::RoleGranted]);
         [, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
 
-        $notTheirs = $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended']], $as)->assertStatus(404);
-        $missing = $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$this->ids->next()->value, ['hooks' => ['role.ended']], $as)->assertStatus(404);
+        $notTheirs = $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended']], $as)->assertStatus(404);
+        $missing = $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$this->ids->next()->value, ['hooks' => ['role.ended']], $as)->assertStatus(404);
         $this->assertSame($missing->getContent(), $notTheirs->getContent());
         $this->assertSame(['role.granted'], json_decode((string) DB::table('webhook_subscriptions')->where('public_id', $id)->value('hooks'), true));
     }
@@ -189,8 +189,8 @@ final class ChangeWebhookSubscriptionTest extends HooksTestCase
         [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
         [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
 
-        $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended']])->assertStatus(401);
+        $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended']])->assertStatus(401);
         $this->reauthentications->given = false;
-        $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended']], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$id, ['hooks' => ['role.ended']], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
     }
 }

@@ -127,7 +127,7 @@ abstract class MailingListsTestCase extends MembershipsTestCase
      */
     protected function askToJoin(string $listId, string $address, ?string $key = null): TestResponse
     {
-        return $this->callOperation('POST', "/api/v1/mailingLists/{$listId}/subscriptionRequests", ['address' => $address], ['Idempotency-Key' => $key ?? 'signUp-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', "/api/v1/mailingLists/{$listId}/subscriptionRequests", ['address' => $address], ['Idempotency-Key' => $key ?? 'signUp-'.$this->unknownId()->value]);
     }
 
     /**

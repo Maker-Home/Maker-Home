@@ -239,7 +239,7 @@ final class QueueFactsTest extends QueuesTestCase
         $this->travelTo(CarbonImmutable::now()->startOfMinute());
         $minor = $this->minorWithoutGuardian(15);
         $this->travel(1)->minutes();
-        $this->callOperation('PUT', '/api/v1/queues/guardianMissing/items/'.$minor->public_id.'/taker', headers: $worker['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/queues/guardianMissing/items/'.$minor->public_id.'/taker', headers: $worker['headers'])->assertStatus(200);
 
         $this->travel(1)->minutes();
         $guardian = $this->addGuardian($minor);
@@ -269,11 +269,11 @@ final class QueueFactsTest extends QueuesTestCase
         $this->assertArrayNotHasKey($keyId, $this->itemsOf(QueueKey::GoneQuiet, $worker['headers']), 'Not quiet within its time.');
         $this->travel(3)->minutes();
         $quiet = $this->itemsOf(QueueKey::GoneQuiet, $worker['headers']);
-        $this->callOperation('PUT', $taker, headers: $worker['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', $taker, headers: $worker['headers'])->assertStatus(200);
         $this->travel(1)->minutes();
         $this->callOperation('GET', '/api/v1/integrationKeys?limit=1', headers: $key)->assertStatus(200);
         $heard = $this->itemsOf(QueueKey::GoneQuiet, $worker['headers']);
-        $this->callOperation('PUT', $taker, headers: $worker['headers'])->assertStatus(404);
+        $this->callOperationFromRead('PUT', $taker, headers: $worker['headers'])->assertStatus(404);
         $this->travel(12)->minutes();
         $again = $this->itemsOf(QueueKey::GoneQuiet, $worker['headers']);
 
@@ -292,7 +292,7 @@ final class QueueFactsTest extends QueuesTestCase
         $email = (string) (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('for_messages', true)->where('type', 'email')->value('value');
         $chat = $this->transport(['carriesChat']);
         $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($email, NotWorkingReason::Bounced, null)));
-        $this->callOperation('PUT', '/api/v1/queues/unreachable/items/'.$person->public_id.'/taker', headers: $worker['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/queues/unreachable/items/'.$person->public_id.'/taker', headers: $worker['headers'])->assertStatus(200);
         $accounts = $this->app->make(ChatAccounts::class);
         DB::transaction(fn (): mixed => $accounts->tie($person, $chat, 'U'.strtoupper(bin2hex(random_bytes(5))), TiedBy::Hand));
 

@@ -223,7 +223,7 @@ final class WriteSourceRollTest extends SourceRollWritesTestCase
         [$worker, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersMembershipView]);
         [, $manager] = $this->signedIn([Permission::SystemQueueManage]);
         $role = $this->stored(Role::class)->whereKey($this->stored(RoleGrant::class)->where('person_id', $worker->id)->sole()->role_id)->sole();
-        $this->callOperation('PATCH', '/api/v1/queues/'.QueueKey::SourceOutOfStep->value, ['roleIds' => [$role->public_id]], $manager)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/queues/'.QueueKey::SourceOutOfStep->value, ['roleIds' => [$role->public_id]], $manager)->assertStatus(200);
         $listed = $this->callOperation('GET', '/api/v1/queues/'.QueueKey::SourceOutOfStep->value.'/items?limit=200', headers: $as);
         $listed->assertStatus(200);
         $this->assertAnswersAsDeclared($listed);

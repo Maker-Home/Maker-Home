@@ -22,6 +22,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\InstructorPay\AnswerInstructorEarningQuestion;
 use App\Http\Controllers\Api\InstructorPay\ApproveInstructorEarning;
 use App\Http\Controllers\Api\InstructorPay\ClearEventPayArrangement;
@@ -47,6 +48,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::put('/courses/{courseId}/payArrangement', [SetCoursePayArrangement::class, '__invoke'])->middleware([
@@ -55,6 +57,7 @@ Route::put('/courses/{courseId}/payArrangement', [SetCoursePayArrangement::class
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::CurrencyRefused),
+    RequireIfMatch::of('courseId'),
 ]);
 // A class's arrangement changes no more once it is canceled, nor once its attendance is submitted, but for
 // one set of a class submitted with none set.
@@ -64,6 +67,7 @@ Route::put('/events/{eventId}/payArrangement', [SetEventPayArrangement::class, '
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::CurrencyRefused, RefusalCode::UnknownReference, RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted),
+    RequireIfMatch::of('eventId'),
 ]);
 Route::delete('/events/{eventId}/payArrangement', [ClearEventPayArrangement::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyPayArrangementSet),
@@ -71,6 +75,7 @@ Route::delete('/events/{eventId}/payArrangement', [ClearEventPayArrangement::cla
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted),
+    RequireIfMatch::of('eventId'),
 ]);
 // Every line, for a role that sees money; a person reads their own through the list of their own.
 Route::get('/instructorEarnings', [ListInstructorEarnings::class, '__invoke'])->middleware([
@@ -95,6 +100,7 @@ Route::put('/instructorEarnings/{instructorEarningId}/approval', [ApproveInstruc
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::Unavailable),
+    RequireIfMatch::of('instructorEarningId'),
 ]);
 Route::post('/instructorEarnings/{instructorEarningId}/corrections', [CorrectInstructorEarning::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MoneyInstructorPayManage),
@@ -106,6 +112,7 @@ Route::post('/instructorEarnings/{instructorEarningId}/corrections', [CorrectIns
     KeepIdempotency::class,
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::of('instructorEarningId'),
 ]);
 // What each instructor is owed and not paid yet, one item for each instructor and currency.
 Route::get('/instructorPaymentsDue', [ListInstructorPaymentsDue::class, '__invoke'])->middleware([
@@ -133,6 +140,7 @@ Route::post('/instructorPayments', [RecordInstructorPayment::class, '__invoke'])
     // A repeat sent without a key would record the payment twice (API-4).
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // A person reads their own payment; another's is answered as one that does not exist.
 Route::get('/instructorPayments/{instructorPaymentId}', [ReadInstructorPayment::class, '__invoke'])->middleware([
@@ -152,6 +160,7 @@ Route::post('/instructorPayments/{instructorPaymentId}/void', [VoidInstructorPay
     // A repeat answers the first void (API-4).
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/people/{personId}/instructorPayments', [ListPersonInstructorPayments::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MoneyInstructorPayView),
@@ -167,6 +176,7 @@ Route::put('/instructorEarnings/{instructorEarningId}/question', [QuestionInstru
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AlreadyQuestioned, RefusalCode::Unavailable),
+    RequireIfMatch::of('instructorEarningId'),
 ]);
 // The treasurer answers, once; a key that holds the permission answers, named as the key.
 Route::put('/instructorEarnings/{instructorEarningId}/question/answer', [AnswerInstructorEarningQuestion::class, '__invoke'])->middleware([
@@ -174,6 +184,7 @@ Route::put('/instructorEarnings/{instructorEarningId}/question/answer', [AnswerI
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('instructorEarningId'),
 ]);
 // What a person is owed and was paid in a year; a person reads their own.
 Route::get('/people/{personId}/instructorPay', [ReadPersonInstructorPay::class, '__invoke'])->middleware([

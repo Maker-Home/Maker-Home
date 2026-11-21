@@ -63,7 +63,7 @@ final class AddressSubscriptionsTest extends MailingListsTestCase
         $this->assertFalse($shown[$other->public_id]);
         $this->assertSame($writes, DB::table('audit_entries')->count(), 'Reading writes nothing.');
 
-        $changed = $this->callOperation('PUT', '/api/v1/addressSubscriptions', ['subscribed' => [$other->public_id]], $token)->assertStatus(200);
+        $changed = $this->callOperationFromRead('PUT', '/api/v1/addressSubscriptions', ['subscribed' => [$other->public_id]], $token)->assertStatus(200);
 
         $after = $this->shown((array) $changed->json('lists'));
         $this->assertFalse($after[$joined->public_id], 'A list shown and not named is left.');
@@ -76,7 +76,7 @@ final class AddressSubscriptionsTest extends MailingListsTestCase
         $this->assertSame(['link', 'link', null, 'changeAddressSubscriptions'], [$entry?->actor_type, $entry?->credential_type, $entry?->actor_person_id, $entry?->operation_id], 'The change names the link and no person.');
 
         $again = DB::table('audit_entries')->count();
-        $this->callOperation('PUT', '/api/v1/addressSubscriptions', ['subscribed' => [$other->public_id]], $token)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/addressSubscriptions', ['subscribed' => [$other->public_id]], $token)->assertStatus(200);
         $this->assertSame($again, DB::table('audit_entries')->count(), 'A choice that changes nothing writes nothing.');
     }
 
@@ -92,7 +92,7 @@ final class AddressSubscriptionsTest extends MailingListsTestCase
         $token = $this->exchanged($this->lists->manageSecret($address));
         $this->assertTrue($this->shown((array) $this->callOperation('GET', '/api/v1/addressSubscriptions', headers: $token)->json('lists'))[$computed->public_id], 'A member is sent the members\' list.');
 
-        $left = $this->callOperation('PUT', '/api/v1/addressSubscriptions', ['subscribed' => [], 'unsubscribedFromEveryList' => true], $token)->assertStatus(200);
+        $left = $this->callOperationFromRead('PUT', '/api/v1/addressSubscriptions', ['subscribed' => [], 'unsubscribedFromEveryList' => true], $token)->assertStatus(200);
 
         $left->assertJsonPath('unsubscribedFromEveryList', true);
         $this->assertSame([$computed->public_id => false, $newsletter->public_id => false], array_intersect_key($this->shown((array) $left->json('lists')), [$computed->public_id => true, $newsletter->public_id => true]));
@@ -101,7 +101,7 @@ final class AddressSubscriptionsTest extends MailingListsTestCase
         $this->assertNotSame([], array_filter($this->hooks->announced, static fn (array $hook): bool => $hook[0] === HookName::MailingListUnsubscribed && $hook[1]['mailingListId'] === null));
 
         $this->travel(1)->seconds();
-        $back = $this->callOperation('PUT', '/api/v1/addressSubscriptions', ['subscribed' => [$newsletter->public_id]], $token)->assertStatus(200);
+        $back = $this->callOperationFromRead('PUT', '/api/v1/addressSubscriptions', ['subscribed' => [$newsletter->public_id]], $token)->assertStatus(200);
         $back->assertJsonPath('unsubscribedFromEveryList', false);
         $this->assertSame([$address->address], $this->addressesOf($recipients->of([$newsletter])), 'The owner\'s own later choice brings that list back.');
         $this->assertNotContains($address->address, $this->addressesOf($recipients->of([$computed])), 'And no other.');
@@ -115,11 +115,11 @@ final class AddressSubscriptionsTest extends MailingListsTestCase
         $token = $this->exchanged($this->lists->manageSecret($address));
         $before = DB::table('list_subscriptions')->count();
 
-        $this->callOperation('PUT', '/api/v1/addressSubscriptions', ['subscribed' => [$hidden->public_id]], $token)
+        $this->callOperationFromRead('PUT', '/api/v1/addressSubscriptions', ['subscribed' => [$hidden->public_id]], $token)
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['subscribed']]]);
-        $this->callOperation('PUT', '/api/v1/addressSubscriptions', ['subscribed' => [$shown->public_id], 'unsubscribedFromEveryList' => true], $token)
+        $this->callOperationFromRead('PUT', '/api/v1/addressSubscriptions', ['subscribed' => [$shown->public_id], 'unsubscribedFromEveryList' => true], $token)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['unsubscribedFromEveryList']]]);
-        $this->callOperation('PUT', '/api/v1/addressSubscriptions', ['subscribed' => [], 'address' => 'other@example.org'], $token)
+        $this->callOperationFromRead('PUT', '/api/v1/addressSubscriptions', ['subscribed' => [], 'address' => 'other@example.org'], $token)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['address']]]);
 
         $this->assertSame($before, DB::table('list_subscriptions')->count());
@@ -136,9 +136,9 @@ final class AddressSubscriptionsTest extends MailingListsTestCase
         $this->assertIsArray($entry);
         $this->assertSame([true, false], [$entry['subscribed'], $entry['changeable']]);
 
-        $this->callOperation('PUT', '/api/v1/addressSubscriptions', ['subscribed' => []], $token)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
+        $this->callOperationFromRead('PUT', '/api/v1/addressSubscriptions', ['subscribed' => []], $token)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
         $this->assertTrue($this->app->make(ListSubscriptions::class)->isOn($imported, $address));
-        $this->callOperation('PUT', '/api/v1/addressSubscriptions', ['subscribed' => [], 'unsubscribedFromEveryList' => true], $token)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/addressSubscriptions', ['subscribed' => [], 'unsubscribedFromEveryList' => true], $token)->assertStatus(200);
         $this->assertFalse($this->app->make(ListSubscriptions::class)->isOn($imported, $address), 'Leaving every list may always be chosen.');
     }
 

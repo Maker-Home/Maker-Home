@@ -16,7 +16,7 @@ final readonly class PluginSection
      *
      * @param  PluginSectionType|string  $type  Its type.
      * @param  PluginSettings|null  $settings  For `settings`: the plugin's state and settings; null for another type.
-     * @param  PluginFacts|null  $facts  For `facts`: its lines; null for another type.
+     * @param  PluginFacts|null  $facts  For `facts`: its lines; null for another type. Derived.
      * @param  ImportRunsSection|null  $importRuns  For `importRuns`: what the page needs to read the runs; null for another type.
      */
     public function __construct(

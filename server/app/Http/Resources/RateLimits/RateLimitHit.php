@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\RateLimits;
 
 use App\Enums\Catalogue\CountedBy;
+use App\Support\Contract\Derived;
 
 /**
  * One source or target that is over a limit now (docs/design.md SEC-7).
@@ -17,13 +18,13 @@ final readonly class RateLimitHit
      * @param  string  $subject  What is limited: an address (an IPv6 one as its /64), or the id of the
      *                           person, token or key, or a few words naming the target.
      * @param  \DateTimeInterface  $limitedSince  When it first went over the limit in this wait.
-     * @param  int  $waitSeconds  The seconds until it may call again, from 0.
+     * @param  int  $waitSeconds  The seconds until it may call again, from 0. Derived.
      */
     public function __construct(
         public string $rateLimitClass,
         public CountedBy $countedBy,
         public string $subject,
         public \DateTimeInterface $limitedSince,
-        public int $waitSeconds,
+        #[Derived] public int $waitSeconds,
     ) {}
 }

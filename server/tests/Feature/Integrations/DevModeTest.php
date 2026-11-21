@@ -41,7 +41,7 @@ final class DevModeTest extends IntegrationsTestCase
         $this->permissions->reach($adminId, $this->plugin($name)->id);
 
         $read = $this->callOperation('GET', '/api/v1/plugins/'.$this->plugin($name)->id->value, null, $as)->assertStatus(200);
-        $this->callOperation('PUT', '/api/v1/plugins/'.$this->plugin($name)->id->value.'/state', ['state' => 'inUse'], $as)
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$this->plugin($name)->id->value.'/state', ['state' => 'inUse'], $as)
             ->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'inUse')->assertJsonPath('sections.0.settings.devMode', true);
 
         $this->assertSame([true, null, false, true], [
@@ -59,7 +59,7 @@ final class DevModeTest extends IntegrationsTestCase
         [$adminId, $as] = $this->person([Permission::SystemPluginChangeKeys]);
         $this->permissions->reach($adminId, $this->plugin($name)->id);
 
-        $refused = $this->callOperation('PUT', '/api/v1/plugins/'.$this->plugin($name)->id->value.'/settings', ['settings' => ['sandbox' => false]], $as)->assertStatus(400);
+        $refused = $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$this->plugin($name)->id->value.'/settings', ['settings' => ['sandbox' => false]], $as)->assertStatus(400);
 
         $this->assertSame(true, $this->app->make(PluginSettingValues::class)->settingsOf($this->plugin($name))->boolean('sandbox'), 'Every call the plugin makes reads the setting through its context, made from these settings.');
         $this->assertSame('malformed', $refused->json('error.code'));
@@ -78,10 +78,10 @@ final class DevModeTest extends IntegrationsTestCase
         $path = '/api/v1/plugins/'.$this->plugin($name)->id->value;
 
         $before = $this->callOperation('GET', $path, null, $as)->assertStatus(200);
-        $this->callOperation('PUT', $path.'/settings', ['settings' => ['sandbox' => true]], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $path.'/settings', ['settings' => ['sandbox' => true]], $as)->assertStatus(200);
         $on = $values->settingsOf($this->plugin($name))->boolean('sandbox');
         $read = $this->callOperation('GET', $path, null, $as)->assertStatus(200);
-        $this->callOperation('PUT', $path.'/settings', ['settings' => ['sandbox' => false]], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $path.'/settings', ['settings' => ['sandbox' => false]], $as)->assertStatus(200);
 
         $this->assertSame([false, null, true], [$before->json('sections.0.settings.settings.4.isSet'), $before->json('sections.0.settings.settings.4.value'), $before->json('sections.0.settings.settings.4.changeable')], 'It starts off, unset, as an ordinary setting.');
         $this->assertSame([true, false], [$on, $values->settingsOf($this->plugin($name))->boolean('sandbox')], 'Every call the plugin makes reads the setting through its context, made from these settings.');
@@ -95,10 +95,10 @@ final class DevModeTest extends IntegrationsTestCase
         $this->permissions->reach($adminId, $this->plugin($name)->id);
         $values = $this->app->make(PluginSettingValues::class);
 
-        $this->callOperation('PUT', '/api/v1/plugins/'.$this->plugin($name)->id->value.'/settings', ['settings' => ['sandbox' => false]], $as)
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$this->plugin($name)->id->value.'/settings', ['settings' => ['sandbox' => false]], $as)
             ->assertStatus(200)->assertJsonPath('sections.0.settings.devMode', false)->assertJsonPath('sections.0.settings.settings.4.changeable', true);
         $off = $values->settingsOf($this->plugin($name))->boolean('sandbox');
-        $this->callOperation('PUT', '/api/v1/plugins/'.$this->plugin($name)->id->value.'/settings', ['settings' => ['sandbox' => true]], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$this->plugin($name)->id->value.'/settings', ['settings' => ['sandbox' => true]], $as)->assertStatus(200);
 
         $this->assertSame([false, true], [$off, $values->settingsOf($this->plugin($name))->boolean('sandbox')]);
     }
@@ -133,7 +133,7 @@ final class DevModeTest extends IntegrationsTestCase
         $this->permissions->reach($adminId, $this->plugin($name)->id);
 
         $read = $this->callOperation('GET', '/api/v1/plugins/'.$this->plugin($name)->id->value, null, $as)->assertStatus(200);
-        $this->callOperation('PUT', '/api/v1/plugins/'.$this->plugin($name)->id->value.'/state', ['state' => 'inUse'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$this->plugin($name)->id->value.'/state', ['state' => 'inUse'], $as)->assertStatus(200);
 
         $this->assertSame([true, null, false, true], [$read->json('sections.0.settings.fits'), $read->json('sections.0.settings.unfitReason'), $read->json('sections.0.settings.noDevelopmentMode'), $read->json('sections.0.settings.devMode')]);
         $this->assertInstanceOf(ImportSourceInterface::class, $this->app->make(PluginRegistry::class)->importSource($this->plugin($name)), 'It is handed to the import there.');
@@ -180,7 +180,7 @@ final class DevModeTest extends IntegrationsTestCase
         $this->permissions->reach($adminId, $this->plugin($name)->id);
 
         $read = $this->callOperation('GET', '/api/v1/plugins/'.$this->plugin($name)->id->value, null, $as)->assertStatus(200);
-        $this->callOperation('PUT', '/api/v1/plugins/'.$this->plugin($name)->id->value.'/state', ['state' => 'inUse'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$this->plugin($name)->id->value.'/state', ['state' => 'inUse'], $as)->assertStatus(200);
 
         $this->assertSame([true, null, false, true, self::CREDENTIALS], [
             $read->json('sections.0.settings.fits'), $read->json('sections.0.settings.unfitReason'), $read->json('sections.0.settings.noDevelopmentMode'),

@@ -7,6 +7,7 @@ namespace App\Http\Resources\MailingLists;
 use App\Enums\Catalogue\Permission;
 use App\Enums\MailingLists\MailingListCharge;
 use App\Enums\MailingLists\MailingListType;
+use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
@@ -37,7 +38,7 @@ final readonly class MailingListView
      *                                        caller who views or manages the lists.
      * @param  ?int  $size  How many addresses a message to it goes to now: unsubscribed addresses, and those on
      *                      the do-not-send list, are not counted. Worked out when asked, and only for a caller
-     *                      who views or manages the lists.
+     *                      who views or manages the lists. Derived.
      * @param  ?\DateTimeInterface  $createdAt  When it was made. Given only to a caller who views or manages the
      *                                          lists.
      * @param  ?\DateTimeInterface  $retiredAt  When it was retired; left out while it is in use. Given only to a
@@ -52,7 +53,7 @@ final readonly class MailingListView
         #[ShownWith(Permission::MessagesListView, Permission::MessagesListManage)] #[MayBeLeftOut] public ?MailingListSet $peopleSet,
         #[ShownWith(Permission::MessagesListView, Permission::MessagesListManage)] #[MayBeLeftOut] public ?bool $openToPublic,
         #[ShownWith(Permission::MessagesListView, Permission::MessagesListManage)] #[MayBeLeftOut] public ?MailingListCharge $inCharge,
-        #[ShownWith(Permission::MessagesListView, Permission::MessagesListManage)] #[MayBeLeftOut] public ?int $size,
+        #[ShownWith(Permission::MessagesListView, Permission::MessagesListManage)] #[MayBeLeftOut] #[Derived] public ?int $size,
         #[ShownWith(Permission::MessagesListView, Permission::MessagesListManage)] #[MayBeLeftOut] public ?\DateTimeInterface $createdAt,
         #[ShownWith(Permission::MessagesListView, Permission::MessagesListManage)] #[MayBeLeftOut] public ?\DateTimeInterface $retiredAt,
     ) {}

@@ -24,7 +24,7 @@ final readonly class ReportSchedule
      * @param  SharedPlace|null  $place  The shared place it is posted to; null for a role.
      * @param  string|null  $madeBy  The person who made it; null where they are no longer on file, or an integration key made it.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
-     * @param  bool  $outlivedMaker  Whether it has outlived its maker, who is no longer on file, is suspended, or no longer holds what sending it needs: the permission to manage schedules, the report's own and, for a report that holds personal data sent to a role, the permission to export it. Such a schedule sends nothing until it is removed or its maker holds them again. A schedule an integration key made has outlived it once the key is revoked, past its end, or no longer holds those.
+     * @param  bool  $outlivedMaker  Whether it has outlived its maker, who is no longer on file, is suspended, or no longer holds what sending it needs: the permission to manage schedules, the report's own and, for a report that holds personal data sent to a role, the permission to export it. Such a schedule sends nothing until it is removed or its maker holds them again. A schedule an integration key made has outlived it once the key is revoked, past its end, or no longer holds those. Derived.
      * @param  string|null  $madeByIntegrationKeyId  The integration key that made it, where a key did; null where a person did. Given only to a caller who may see integration keys.
      */
     public function __construct(

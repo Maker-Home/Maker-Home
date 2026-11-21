@@ -34,9 +34,9 @@ final class DevelopmentMachineTest extends IntegrationsTestCase
         $this->permissions->reach($adminId, $this->plugin($outside)->id);
         $this->permissions->reach($adminId, $this->plugin($inside)->id);
 
-        $this->callOperation('PUT', '/api/v1/plugins/'.$this->plugin($outside)->id->value.'/state', ['state' => 'inUse'], $as)
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$this->plugin($outside)->id->value.'/state', ['state' => 'inUse'], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'realSystemInDevelopment');
-        $this->callOperation('PUT', '/api/v1/plugins/'.$this->plugin($inside)->id->value.'/state', ['state' => 'inUse'], $as)
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$this->plugin($inside)->id->value.'/state', ['state' => 'inUse'], $as)
             ->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'inUse');
         $this->assertSame(PluginState::Off, $this->plugin($outside)->state);
     }
@@ -50,7 +50,7 @@ final class DevelopmentMachineTest extends IntegrationsTestCase
         $words = 'No dev mode available. This plugin\'s developer did not give it a mode for development sites, so it is not used on this one. On a real server it is used as its state says.';
 
         $read = $this->callOperation('GET', '/api/v1/plugins/'.$this->plugin($outside)->id->value, null, $as)->assertStatus(200);
-        $refused = $this->callOperation('PUT', '/api/v1/plugins/'.$this->plugin($outside)->id->value.'/state', ['state' => 'inUse'], $as)->assertStatus(422);
+        $refused = $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$this->plugin($outside)->id->value.'/state', ['state' => 'inUse'], $as)->assertStatus(422);
 
         $this->assertSame([false, $words, true], [$read->json('sections.0.settings.fits'), $read->json('sections.0.settings.unfitReason'), $read->json('sections.0.settings.noDevelopmentMode')]);
         $this->assertSame("No dev mode available: the plugin {$outside} is not used on this development site.", $refused->json('error.message'));

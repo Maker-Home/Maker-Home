@@ -21,7 +21,7 @@ final readonly class WebhookSubscription
      * @param  bool  $carriesPersonalData  Where false, a delivery carries ids and the names of the fields that changed, and no personal values.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
-     * @param  \DateTimeImmutable|null  $lastDeliveredAt  When a delivery on it was last taken; null before the first.
+     * @param  \DateTimeImmutable|null  $lastDeliveredAt  When a delivery on it was last taken; null before the first. Derived.
      */
     public function __construct(
         public string $id,

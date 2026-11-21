@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Catalogue\QueueKey;
@@ -13,8 +14,10 @@ use App\Listeners\Queues\MakeStartingQueues;
 use App\Listeners\Queues\MarkFailedJobTries;
 use App\Services\Integrations\PluginDependents;
 use App\Services\Queues\QueueItemPathResolver;
+use App\Services\Queues\QueueItemRecordAnswer;
 use App\Services\Queues\QueueItems;
 use App\Services\Queues\QueuePathResolver;
+use App\Services\Queues\QueueRecordAnswer;
 use App\Services\Queues\QueueSettings;
 use App\Services\Queues\QueuesReferenceHolder;
 use App\Services\Queues\QueueSummaries;
@@ -67,7 +70,8 @@ final class QueuesServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, the summary and the post of a new item, resolve the path parameters, hold the
+     * Declare the settings, the summary and the post of a new item, resolve the path parameters and answer
+     * their records for the check of a write's `If-Match`, hold the
      * part's references to people for a merge, and register and schedule the two posting jobs.
      */
     public function boot(): void
@@ -84,6 +88,8 @@ final class QueuesServiceProvider extends ServiceProvider
         $paths = $this->app->make(PathRecords::class);
         $paths->register('queueKey', fn (): PathRecordResolver => $this->app->make(QueuePathResolver::class));
         $paths->register('queueItemId', fn (): PathRecordResolver => $this->app->make(QueueItemPathResolver::class));
+        $paths->registerAnswer(QueueRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(QueueRecordAnswer::class));
+        $paths->registerAnswer(QueueItemRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(QueueItemRecordAnswer::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(QueuesReferenceHolder::class));
         // After the starting roles, which the permissions part's service provider, read first, makes on the same events.
         Event::listen([MigrationsEnded::class, NoPendingMigrations::class], MakeStartingQueues::class);

@@ -23,7 +23,7 @@ final readonly class SavedView
      * @param  string|null  $sort  The order of the report's list; null for the list's own, and where it is on a field the caller may not see for everyone.
      * @param  bool  $shared  Whether its maker shares it with everyone who may open the report's list.
      * @param  PersonSummary|null  $madeBy  The person who saved it; null where the caller may not see their name.
-     * @param  SavedViewYours  $yours  What it is to the caller.
+     * @param  SavedViewYours  $yours  What it is to the caller. Derived.
      * @param  \DateTimeImmutable  $createdAt  When it was saved.
      * @param  \DateTimeImmutable  $updatedAt  When it was last changed.
      */

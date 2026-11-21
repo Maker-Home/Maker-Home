@@ -62,10 +62,10 @@ final class RecoveryOperationsTest extends RecoveryTestCase
         [$admin, $as] = $this->signedIn([Permission::MoneyRecoveryWork, Permission::MoneyRecoveryView, Permission::MembersPersonView]);
         $path = '/api/v1/recoveryCases/'.$case->public_id.'/closure';
 
-        $closed = $this->callOperation('PUT', $path, ['reason' => 'Paid in cash at the front desk.'], $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
+        $closed = $this->callOperationFromRead('PUT', $path, ['reason' => 'Paid in cash at the front desk.'], $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('id', $case->public_id)->assertJsonPath('standing', 'ended');
         $this->assertNotNull($closed->json('closedAt'));
-        $this->callOperation('PUT', $path, ['reason' => 'Again.'], $as)->assertStatus(200)->assertJsonPath('closedAt', $closed->json('closedAt'));
+        $this->callOperationFromRead('PUT', $path, ['reason' => 'Again.'], $as)->assertStatus(200)->assertJsonPath('closedAt', $closed->json('closedAt'));
         $this->assertSame($admin->id, $this->stored(RecoveryClosure::class)->where('recovery_case_id', $case->id)->sole()->closed_by_person_id);
         $this->travel(3)->days();
         $this->runRetries();
@@ -84,14 +84,14 @@ final class RecoveryOperationsTest extends RecoveryTestCase
         [, $unnaming] = $this->signedIn([Permission::MoneyRecoveryWork]);
         $path = '/api/v1/recoveryCases/'.$case->public_id.'/closure';
 
-        $this->callOperation('PUT', $path, ['reason' => 'Mine.'], $own)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $hidden = $this->callOperation('PUT', $path, ['reason' => 'Hidden.'], $unnaming)->assertStatus(404);
-        $this->assertSame($this->callOperation('PUT', '/api/v1/recoveryCases/'.$this->unknownId()->value.'/closure', ['reason' => 'Hidden.'], $unnaming)->assertStatus(404)->getContent(), $hidden->getContent(), 'A payer the caller may not name is answered as an unknown case.');
-        $this->callOperation('PUT', $path, ['reason' => 'Closed.', 'refund' => true], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('PUT', $path, ['reason' => ''], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PUT', $path, ['reason' => 'Mine.'], $own)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $hidden = $this->callOperationFromRead('PUT', $path, ['reason' => 'Hidden.'], $unnaming)->assertStatus(404);
+        $this->assertSame($this->callOperationFromRead('PUT', '/api/v1/recoveryCases/'.$this->unknownId()->value.'/closure', ['reason' => 'Hidden.'], $unnaming)->assertStatus(404)->getContent(), $hidden->getContent(), 'A payer the caller may not name is answered as an unknown case.');
+        $this->callOperationFromRead('PUT', $path, ['reason' => 'Closed.', 'refund' => true], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PUT', $path, ['reason' => ''], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->ledgerRows->pay($invoice);
 
-        $this->callOperation('PUT', $path, ['reason' => 'Too late.'], $as)->assertStatus(409)->assertJsonPath('error.code', 'caseNotOpen');
+        $this->callOperationFromRead('PUT', $path, ['reason' => 'Too late.'], $as)->assertStatus(409)->assertJsonPath('error.code', 'caseNotOpen');
         $this->assertSame(0, $this->stored(RecoveryClosure::class)->where('recovery_case_id', $case->id)->count());
     }
 

@@ -243,7 +243,7 @@ final class SourceOutOfStepQueueTest extends BillingSwitchTestCase
         [, $manager] = $this->signedIn([Permission::SystemQueueManage]);
         $role = $this->stored(Role::class)->whereKey($this->stored(RoleGrant::class)->where('person_id', $worker->id)->sole()->role_id)->sole();
         foreach ([QueueKey::SourceOutOfStep, QueueKey::Leaving] as $queue) {
-            $this->callOperation('PATCH', '/api/v1/queues/'.$queue->value, ['roleIds' => [$role->public_id]], $manager)->assertStatus(200);
+            $this->callOperationFromRead('PATCH', '/api/v1/queues/'.$queue->value, ['roleIds' => [$role->public_id]], $manager)->assertStatus(200);
         }
 
         $item = $this->itemIn(QueueKey::SourceOutOfStep, $payer->public_id, $as);

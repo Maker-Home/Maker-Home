@@ -5,17 +5,24 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Contracts\DeferredStepScheduler;
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Http\Controllers\Api\Jobs\ListScheduledJobs;
+use App\Http\Resources\Jobs\ScheduledJob;
 use App\Jobs\Scheduling\PurgeSchedulerRuns;
 use App\Jobs\Scheduling\RunDeferredSteps;
 use App\Listeners\Scheduling\RecordSchedulerRuns;
+use App\Models\Scheduling\ScheduledJob as ScheduledJobRecord;
 use App\Services\Scheduling\ScheduledDeferredSteps;
+use App\Services\Scheduling\ScheduledJobAnswers;
 use App\Services\Scheduling\ScheduledJobEvents;
 use App\Services\Scheduling\ScheduledJobPathResolver;
 use App\Services\Scheduling\ScheduledJobRunner;
 use App\Services\Scheduling\ScheduledJobs;
 use App\Services\Scheduling\SchedulerRuns;
+use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
+use App\Support\Api\ReadPermission;
 use App\Support\Scheduling\ProcessFacts;
 use App\Support\Scheduling\SchedulableJobs;
 use Illuminate\Console\Events\ScheduledBackgroundTaskFinished;
@@ -66,7 +73,8 @@ final class SchedulingServiceProvider extends ServiceProvider
     }
 
     /**
-     * Register the part's schedulable jobs, its listeners, its path parameter and its schedule.
+     * Register the part's schedulable jobs, its listeners, its path parameter with its record's answer,
+     * and its schedule.
      */
     public function boot(): void
     {
@@ -74,7 +82,9 @@ final class SchedulingServiceProvider extends ServiceProvider
         $schedulable->register(PurgeSchedulerRuns::class);
         $schedulable->register(RunDeferredSteps::class);
 
-        $this->app->make(PathRecords::class)->register('scheduledJobId', fn (): PathRecordResolver => $this->app->make(ScheduledJobPathResolver::class));
+        $paths = $this->app->make(PathRecords::class);
+        $paths->register('scheduledJobId', fn (): PathRecordResolver => $this->app->make(ScheduledJobPathResolver::class));
+        $paths->registerAnswer('scheduledJobId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'scheduledJobId', ScheduledJobRecord::class, ListScheduledJobs::class, fn (ScheduledJobRecord $job): ScheduledJob => $this->app->make(ScheduledJobAnswers::class)->one($job)));
 
         Event::listen(ScheduledTaskStarting::class, [RecordSchedulerRuns::class, 'starting']);
         Event::listen(ScheduledTaskFinished::class, [RecordSchedulerRuns::class, 'finished']);

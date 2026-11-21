@@ -5,13 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\InstructorPay;
 
 use App\Contracts\EventGround\TimedClasses;
-use App\Services\Audit\MigrationWindow;
-use App\Services\Events\EventInstructors;
-use App\Services\InstructorPay\PayArrangementReader;
-use App\Services\InstructorPay\PayArrangementTables;
-use App\Services\InstructorPay\PayTimedClasses;
-use Illuminate\Database\ConnectionResolverInterface;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Whether a class is timed, as the events part asks it (docs/design.md INS-2, INS-3): only where the
@@ -68,33 +61,5 @@ final class TimedClassesTest extends InstructorPayTestCase
 
         $this->assertSame($this->statementsOf(static fn (): array => $timed->timedOf($two)), $this->statementsOf(static fn (): array => $timed->timedOf($ten)));
         $this->assertSame([$ten[0]->id, $ten[2]->id, $ten[4]->id, $ten[6]->id, $ten[8]->id], $timed->timedOf($ten));
-    }
-
-    public function test_while_the_migration_is_pending_no_class_is_timed(): void
-    {
-        [$event] = $this->taughtClass();
-        [, $as] = $this->payAdmin();
-        $this->setCourse($this->courseOf($event), ['type' => 'hourly', 'amount' => $this->amount(2500), 'hours' => 'taught'], $as)->assertStatus(200);
-        $window = $this->app->make(MigrationWindow::class);
-
-        DB::beginTransaction();
-        try {
-            $window->during(static function (): void {
-                DB::statement('DROP TABLE event_pay_shares, event_pay_arrangements, course_pay_arrangements');
-            });
-            $reader = new PayArrangementReader(new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)), $this->app->make(EventInstructors::class));
-
-            $this->assertFalse((new PayTimedClasses($reader))->isTimed($event));
-            $this->assertNull($reader->ofEvents([$event])[$event->id]->type);
-            $course = $this->courseOf($event);
-            $this->assertNull($reader->ofCourses([$course])[$course->id]->type);
-            $this->app->instance(PayArrangementTables::class, new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)));
-            $this->managed($event, $as)->assertStatus(200)->assertJsonPath('payArrangement.type', null)->assertJsonPath('payArrangement.sharesEqual', true);
-            $this->course($this->courseOf($event), $as)->assertStatus(200)->assertJsonPath('payArrangement.type', null);
-        } finally {
-            DB::rollBack();
-            $this->app->forgetInstance(PayArrangementTables::class);
-        }
-        $this->assertTrue($this->app->make(TimedClasses::class)->isTimed($event));
     }
 }

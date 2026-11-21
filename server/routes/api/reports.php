@@ -13,6 +13,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Reports\ChangeSavedView;
 use App\Http\Controllers\Api\Reports\CreateReportSchedule;
 use App\Http\Controllers\Api\Reports\CreateSavedView;
@@ -34,6 +35,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 // Roles alone give these, to an admin or a key.
@@ -61,6 +63,7 @@ Route::post('/reports/{reportKey}/runs', [RunReport::class, '__invoke'])->middle
     DeclareRefusals::using(RefusalCode::ExportPermissionNeeded),
     // A light report's run is done when it is answered; a heavy one's is read later (REP-8).
     AnswerStatus::using(202),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::get('/reportRuns/{reportRunId}', [ReadReportRun::class, '__invoke'])->middleware([
     ...$admin(Permission::ReportsReportRun),
@@ -69,10 +72,12 @@ Route::get('/reportRuns/{reportRunId}', [ReadReportRun::class, '__invoke'])->mid
 Route::post('/reportRuns/{reportRunId}/exports', [ExportReportRun::class, '__invoke'])->middleware([
     ...$admin(Permission::ReportsReportRun),
     DeclareRefusals::using(RefusalCode::ExportPermissionNeeded, RefusalCode::RunTruncated),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::post('/reportRuns/{reportRunId}/personalExports', [ExportPersonalReportRun::class, '__invoke'])->middleware([
     ...$admin(Permission::ReportsPersonalDataExport, Reauthentication::Recent),
     DeclareRefusals::using(RefusalCode::ExportPermissionNeeded, RefusalCode::RunTruncated),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 
 Route::get('/savedViews', [ListSavedViews::class, '__invoke'])->middleware($ownViews(false));
@@ -83,12 +88,14 @@ Route::post('/savedViews', [CreateSavedView::class, '__invoke'])->middleware([
     // A record made by a person's hand: a repeat without a key would save it twice.
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::patch('/savedViews/{savedViewId}', [ChangeSavedView::class, '__invoke'])->middleware([
     ...$ownViews(true),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::SavedViewNameTaken),
+    RequireIfMatch::of('savedViewId'),
 ]);
-Route::delete('/savedViews/{savedViewId}', [RemoveSavedView::class, '__invoke'])->middleware($ownViews(true));
+Route::delete('/savedViews/{savedViewId}', [RemoveSavedView::class, '__invoke'])->middleware([...$ownViews(true), RequireIfMatch::of('savedViewId')]);
 
 Route::get('/reportSchedules', [ListReportSchedules::class, '__invoke'])->middleware($admin(Permission::ReportsScheduleManage));
 Route::post('/reportSchedules', [CreateReportSchedule::class, '__invoke'])->middleware([
@@ -98,5 +105,6 @@ Route::post('/reportSchedules', [CreateReportSchedule::class, '__invoke'])->midd
     // A record made by a person's hand: a repeat without a key would schedule it twice.
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
-Route::delete('/reportSchedules/{reportScheduleId}', [RemoveReportSchedule::class, '__invoke'])->middleware($admin(Permission::ReportsScheduleManage));
+Route::delete('/reportSchedules/{reportScheduleId}', [RemoveReportSchedule::class, '__invoke'])->middleware([...$admin(Permission::ReportsScheduleManage), RequireIfMatch::of('reportScheduleId')]);

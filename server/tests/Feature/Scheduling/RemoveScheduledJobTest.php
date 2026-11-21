@@ -20,14 +20,14 @@ final class RemoveScheduledJobTest extends JobsTestCase
         $id = $this->schedule($as);
         $this->permissions->reach($adminId, $id);
 
-        $response = $this->callOperation('DELETE', '/api/v1/scheduledJobs/'.$id, headers: $as);
+        $response = $this->callOperationFromRead('DELETE', '/api/v1/scheduledJobs/'.$id, headers: $as);
 
         $response->assertStatus(204)->assertContent('');
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame(0, DB::table('scheduled_jobs')->where('public_id', $id)->count());
         $this->assertSame(['created', 'deleted'], DB::table('audit_entries')->where('record_type', 'scheduledJob')
             ->where('record_public_id', $id)->orderBy('sequence')->pluck('action')->all());
-        $this->callOperation('DELETE', '/api/v1/scheduledJobs/'.$id, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('DELETE', '/api/v1/scheduledJobs/'.$id, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
     public function test_a_row_the_caller_cannot_reach_is_answered_as_one_that_does_not_exist(): void
@@ -39,9 +39,9 @@ final class RemoveScheduledJobTest extends JobsTestCase
         $id = $this->schedule($other);
         $this->permissions->reach($otherId, $id);
 
-        $notTheirs = $this->callOperation('DELETE', '/api/v1/scheduledJobs/'.$id, headers: $as);
-        $missing = $this->callOperation('DELETE', '/api/v1/scheduledJobs/'.$this->ids->next()->value, headers: $as);
-        $malformed = $this->callOperation('DELETE', '/api/v1/scheduledJobs/notAnId', headers: $as);
+        $notTheirs = $this->callOperationFromRead('DELETE', '/api/v1/scheduledJobs/'.$id, headers: $as);
+        $missing = $this->callOperationFromRead('DELETE', '/api/v1/scheduledJobs/'.$this->ids->next()->value, headers: $as);
+        $malformed = $this->callOperationFromRead('DELETE', '/api/v1/scheduledJobs/notAnId', headers: $as);
 
         $notTheirs->assertStatus(404);
         $missing->assertStatus(404);
@@ -57,7 +57,7 @@ final class RemoveScheduledJobTest extends JobsTestCase
         $id = $this->schedule($as);
         $this->permissions->reach($adminId, $id);
 
-        $this->callOperation('DELETE', '/api/v1/scheduledJobs/'.$id.'?reason=done', headers: $as)
+        $this->callOperationFromRead('DELETE', '/api/v1/scheduledJobs/'.$id.'?reason=done', headers: $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
         $this->assertSame(1, DB::table('scheduled_jobs')->where('public_id', $id)->count());
     }
@@ -69,8 +69,8 @@ final class RemoveScheduledJobTest extends JobsTestCase
         $id = $this->schedule($as);
         [, $plain] = $this->person();
 
-        $this->callOperation('DELETE', '/api/v1/scheduledJobs/'.$id)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
-        $this->callOperation('DELETE', '/api/v1/scheduledJobs/'.$id, headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('DELETE', '/api/v1/scheduledJobs/'.$id)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
+        $this->callOperationFromRead('DELETE', '/api/v1/scheduledJobs/'.$id, headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 
     /**

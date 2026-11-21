@@ -23,8 +23,8 @@ final readonly class ScheduledJob
      * @param  \DateTimeImmutable|null  $runAt  When a one-off job runs.
      * @param  array<string, string|int|float|bool>  $parameters  Its arguments, by parameter name, a whole number as a number.
      * @param  string|null  $scheduledByPersonId  Who scheduled it; null for a built-in job, one the system scheduled and one an integration key scheduled.
-     * @param  \DateTimeImmutable|null  $lastRunAt  When its last run started.
-     * @param  \DateTimeImmutable|null  $lastSuccessAt  When its last run that succeeded started.
+     * @param  \DateTimeImmutable|null  $lastRunAt  When its last run started. Derived.
+     * @param  \DateTimeImmutable|null  $lastSuccessAt  When its last run that succeeded started. Derived.
      * @param  string|null  $scheduledByIntegrationKeyId  The integration key that scheduled it, where a key did; null otherwise. Given only to a caller who may see integration keys.
      */
     public function __construct(

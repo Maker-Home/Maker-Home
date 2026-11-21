@@ -10,6 +10,7 @@ use App\Http\Resources\Messages\SharedPlace;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Reports\ReportSchedule as ReportScheduleRecord;
+use App\Support\Contract\Derived;
 use App\Support\Contract\ShownWith;
 use App\Support\Notifications\SharedPlace as Place;
 use App\Support\PublicId;
@@ -40,7 +41,7 @@ final readonly class ReportSchedule
      *                               personal data sent to a role, the permission to export it. Such a
      *                               schedule sends nothing until it is removed or its maker holds them again.
      *                               A schedule an integration key made has outlived it once the key is
-     *                               revoked, past its end, or no longer holds those.
+     *                               revoked, past its end, or no longer holds those. Derived.
      * @param  ?PublicId  $madeByIntegrationKeyId  The integration key that made it, where a key did; null where a person did. Given only to a caller who may see integration keys.
      */
     public function __construct(
@@ -53,7 +54,7 @@ final readonly class ReportSchedule
         public ?SharedPlace $place,
         public ?PublicId $madeBy,
         public \DateTimeInterface $createdAt,
-        public bool $outlivedMaker,
+        #[Derived] public bool $outlivedMaker,
         #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $madeByIntegrationKeyId = null,
     ) {}
 

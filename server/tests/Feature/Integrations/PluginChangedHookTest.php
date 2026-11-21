@@ -22,8 +22,8 @@ final class PluginChangedHookTest extends IntegrationsTestCase
         $this->permissions->reach($adminId, $plugin->id);
         $secret = 'hook-secret-'.$this->ids->next()->value;
 
-        $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['signingSecret' => $secret, 'fromName' => 'Front desk']], $as)->assertStatus(200);
-        $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['fromName' => 'Back desk']], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['signingSecret' => $secret, 'fromName' => 'Front desk']], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['fromName' => 'Back desk']], $as)->assertStatus(200);
 
         $hooks = $this->hooksOf($plugin->id);
         $this->assertCount(2, $hooks);
@@ -42,8 +42,8 @@ final class PluginChangedHookTest extends IntegrationsTestCase
         [$adminId, $as] = $this->person([Permission::SystemPluginManage]);
         $this->permissions->reach($adminId, $plugin->id);
 
-        $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'inUse'], $as)->assertStatus(200);
-        $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'off'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'inUse'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'off'], $as)->assertStatus(200);
 
         $hooks = $this->hooksOf($plugin->id);
         $this->assertSame([['state'], ['state']], array_column($hooks, 'changedFields'));
@@ -57,18 +57,18 @@ final class PluginChangedHookTest extends IntegrationsTestCase
         $this->permissions->reach($adminId, $plugin->id);
         $secret = 'same-secret-'.$this->ids->next()->value;
         $settings = ['settings' => ['signingSecret' => $secret, 'fromName' => 'Front desk']];
-        $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', $settings, $as)->assertStatus(200);
-        $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'inUse'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', $settings, $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'inUse'], $as)->assertStatus(200);
         $before = $this->hooksOf($plugin->id);
         $entries = DB::table('audit_entries')->where('record_public_id', $plugin->id->value)->count();
 
-        $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', $settings, $as)->assertStatus(200);
-        $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['endpoint' => null]], $as)->assertStatus(200);
-        $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'inUse'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', $settings, $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['endpoint' => null]], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'inUse'], $as)->assertStatus(200);
 
         $this->assertSame($before, $this->hooksOf($plugin->id), 'The same secret sent again is no change of keys, and a value taken away that was never set is no change.');
         $this->assertSame($entries, DB::table('audit_entries')->where('record_public_id', $plugin->id->value)->count());
-        $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['fromName' => 'Back desk', 'signingSecret' => $secret]], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['fromName' => 'Back desk', 'signingSecret' => $secret]], $as)->assertStatus(200);
         $last = $this->hooksOf($plugin->id);
         $this->assertCount(count($before) + 1, $last);
         $this->assertSame(false, $last[count($last) - 1]['facts']['keysChanged'], 'Only the ordinary setting was written.');
@@ -80,8 +80,8 @@ final class PluginChangedHookTest extends IntegrationsTestCase
         [$adminId, $as] = $this->person([Permission::SystemPluginManage, Permission::SystemPluginChangeKeys]);
         $this->permissions->reach($adminId, $plugin->id);
 
-        $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'inUse'], $as)->assertStatus(422);
-        $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['retries' => 'often']], $as)->assertStatus(400);
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'inUse'], $as)->assertStatus(422);
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['retries' => 'often']], $as)->assertStatus(400);
 
         $this->assertSame([], $this->hooksOf($plugin->id));
     }

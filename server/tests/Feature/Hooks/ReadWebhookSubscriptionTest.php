@@ -30,7 +30,7 @@ final class ReadWebhookSubscriptionTest extends HooksTestCase
         [$otherId, $other] = $this->person([Permission::SystemWebhookSubscriptionManage, Permission::SystemWebhookSubscriptionView]);
         [$id] = $this->subscribe($otherId, $other, [HookName::RoleGranted]);
         [$removed] = $this->subscribe($otherId, $other, [HookName::RoleGranted]);
-        $this->callOperation('DELETE', '/api/v1/webhookSubscriptions/'.$removed, headers: $other)->assertStatus(204);
+        $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$removed, headers: $other)->assertStatus(204);
         [, $as] = $this->person([Permission::SystemWebhookSubscriptionView]);
 
         $notTheirs = $this->callOperation('GET', '/api/v1/webhookSubscriptions/'.$id, headers: $as)->assertStatus(404);

@@ -12,6 +12,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\RateLimits\BlockAddress;
 use App\Http\Controllers\Api\RateLimits\ListBlockedAddresses;
 use App\Http\Controllers\Api\RateLimits\ListRateLimitHits;
@@ -23,6 +24,7 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/rateLimitHits', [ListRateLimitHits::class, '__invoke'])->middleware([
@@ -50,10 +52,12 @@ Route::post('/blockedAddresses', [BlockAddress::class, '__invoke'])->middleware(
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::OwnAddress, RefusalCode::Unavailable),
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::delete('/blockedAddresses/{blockedAddressId}', [UnblockAddress::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemAddressBlock),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);

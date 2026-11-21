@@ -97,7 +97,7 @@ abstract class TeachingOffersTestCase extends ClassDemandTestCase
      */
     protected function accept(string $offerId, array $body, array $as, ?string $key = null): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/teachingOffers/'.$offerId.'/acceptance', $body, [...$as, 'Idempotency-Key' => $key ?? 'accept-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/teachingOffers/'.$offerId.'/acceptance', $body, [...$as, 'Idempotency-Key' => $key ?? 'accept-'.$this->unknownId()->value]);
     }
 
     /**
@@ -110,7 +110,7 @@ abstract class TeachingOffersTestCase extends ClassDemandTestCase
      */
     protected function decline(string $offerId, array $body, array $as): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/teachingOffers/'.$offerId.'/decline', $body, [...$as, 'Idempotency-Key' => 'decline-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/teachingOffers/'.$offerId.'/decline', $body, [...$as, 'Idempotency-Key' => 'decline-'.$this->unknownId()->value]);
     }
 
     /**
@@ -122,7 +122,7 @@ abstract class TeachingOffersTestCase extends ClassDemandTestCase
      */
     protected function withdraw(string $offerId, array $as): TestResponse
     {
-        return $this->callOperation('DELETE', '/api/v1/teachingOffers/'.$offerId, headers: $as);
+        return $this->callOperationFromRead('DELETE', '/api/v1/teachingOffers/'.$offerId, headers: $as);
     }
 
     /**

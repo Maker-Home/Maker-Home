@@ -19,13 +19,13 @@ final readonly class Metric
      * @param  string  $name  What a person calls it.
      * @param  string  $definition  What is counted.
      * @param  MetricUnit|string  $unit  How `value` is read.
-     * @param  int  $value  The count, or the amount in minor units.
+     * @param  int  $value  The count, or the amount in minor units. Derived.
      * @param  string|null  $currency  The ISO 4217 code, for money; null for a count.
-     * @param  int|null  $total  The whole that `value` is a part of; null where it is a part of none.
-     * @param  int|null  $previousValue  The value over the whole period before; null where there is no period or none is worked out.
-     * @param  string|null  $from  The first day of the period; null for a number of now.
-     * @param  string|null  $until  The last day of the period; null for a number of now.
-     * @param  bool  $valueIsMore  Whether the counting stopped at its ceiling, so that the real number is more than `value`.
+     * @param  int|null  $total  The whole that `value` is a part of; null where it is a part of none. Derived.
+     * @param  int|null  $previousValue  The value over the whole period before; null where there is no period or none is worked out. Derived.
+     * @param  string|null  $from  The first day of the period; null for a number of now. Derived.
+     * @param  string|null  $until  The last day of the period; null for a number of now. Derived.
+     * @param  bool  $valueIsMore  Whether the counting stopped at its ceiling, so that the real number is more than `value`. Derived.
      */
     public function __construct(
         public string $key,

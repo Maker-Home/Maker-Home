@@ -54,8 +54,8 @@ final class KeyInstructorApplicationTest extends InstructorApplicationsTestCase
         $made = KeysAlone::make($this->app, $this->people, [Permission::EventsInstructorApplicationDecide, Permission::MembersPersonView]);
         $headers = KeysAlone::headers($made);
 
-        $first = $this->callOperation('POST', '/api/v1/instructorApplications/'.$id.'/decline', ['reason' => 'We need a year at the machine.'], $headers)->assertStatus(200)->assertJsonPath('status', 'declined');
-        $second = $this->callOperation('POST', '/api/v1/instructorApplications/'.$id.'/decline', ['reason' => 'We need a year at the machine.'], $headers)->assertStatus(200);
+        $first = $this->callOperationFromRead('POST', '/api/v1/instructorApplications/'.$id.'/decline', ['reason' => 'We need a year at the machine.'], $headers)->assertStatus(200)->assertJsonPath('status', 'declined');
+        $second = $this->callOperationFromRead('POST', '/api/v1/instructorApplications/'.$id.'/decline', ['reason' => 'We need a year at the machine.'], $headers)->assertStatus(200);
 
         $this->assertSame($first->json(), $second->json(), 'The repeat answers the first.');
         $stored = $this->applicationRecord($id);

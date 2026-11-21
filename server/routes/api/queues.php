@@ -12,6 +12,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Queues\AddQueueItemNote;
 use App\Http\Controllers\Api\Queues\ChangeQueue;
 use App\Http\Controllers\Api\Queues\ListQueueItems;
@@ -26,6 +27,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/queues', [ListQueues::class, '__invoke'])->middleware([
@@ -46,6 +48,7 @@ Route::patch('/queues/{queueKey}', [ChangeQueue::class, '__invoke'])->middleware
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference),
+    RequireIfMatch::of('queueKey'),
 ]);
 Route::get('/queues/{queueKey}/items', [ListQueueItems::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemQueueWork),
@@ -59,6 +62,7 @@ Route::put('/queues/{queueKey}/items/{queueItemId}/taker', [TakeQueueItem::class
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::TakenByAnother),
+    RequireIfMatch::of('queueItemId'),
 ]);
 Route::delete('/queues/{queueKey}/items/{queueItemId}/taker', [ReleaseQueueItem::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemQueueWork),
@@ -66,6 +70,7 @@ Route::delete('/queues/{queueKey}/items/{queueItemId}/taker', [ReleaseQueueItem:
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::TakenByAnother),
+    RequireIfMatch::of('queueItemId'),
 ]);
 Route::post('/queues/{queueKey}/items/{queueItemId}/notes', [AddQueueItemNote::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemQueueWork),
@@ -74,4 +79,5 @@ Route::post('/queues/{queueKey}/items/{queueItemId}/notes', [AddQueueItemNote::c
     CheckScope::using(TokenScope::Everything),
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

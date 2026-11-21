@@ -140,7 +140,7 @@ abstract class InstructorApplicationsTestCase extends CoursesTestCase
      */
     protected function accept(string $id, array $as, ?string $key = null): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/instructorApplications/'.$id.'/acceptance', null, [...$as, 'Idempotency-Key' => $key ?? 'accept-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/instructorApplications/'.$id.'/acceptance', null, [...$as, 'Idempotency-Key' => $key ?? 'accept-'.$this->unknownId()->value]);
     }
 
     /**
@@ -153,7 +153,7 @@ abstract class InstructorApplicationsTestCase extends CoursesTestCase
      */
     protected function decline(string $id, array $body, array $as): TestResponse
     {
-        return $this->callOperation('POST', '/api/v1/instructorApplications/'.$id.'/decline', $body, [...$as, 'Idempotency-Key' => 'decline-'.$this->unknownId()->value]);
+        return $this->callOperationFromRead('POST', '/api/v1/instructorApplications/'.$id.'/decline', $body, [...$as, 'Idempotency-Key' => 'decline-'.$this->unknownId()->value]);
     }
 
     /**
@@ -165,7 +165,7 @@ abstract class InstructorApplicationsTestCase extends CoursesTestCase
      */
     protected function withdraw(string $id, array $as): TestResponse
     {
-        return $this->callOperation('DELETE', '/api/v1/instructorApplications/'.$id, headers: $as);
+        return $this->callOperationFromRead('DELETE', '/api/v1/instructorApplications/'.$id, headers: $as);
     }
 
     /**

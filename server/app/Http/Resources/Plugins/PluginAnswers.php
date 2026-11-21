@@ -118,7 +118,8 @@ final readonly class PluginAnswers
     }
 
     /**
-     * A plugin as an admin just changed it: its settings section alone, which is what was changed.
+     * A plugin as an admin just changed it, for a caller {@see self::one()} shows nothing: its settings
+     * section alone, which is what was changed.
      *
      * @param  InstalledPlugin  $plugin  The plugin.
      */

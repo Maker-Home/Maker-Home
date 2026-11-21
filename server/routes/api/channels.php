@@ -14,6 +14,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Channels\CreateAutomaticChannel;
 use App\Http\Controllers\Api\Channels\DeleteAutomaticChannel;
 use App\Http\Controllers\Api\Channels\ListAutomaticChannels;
@@ -26,6 +27,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 $admin = static fn (Permission $permission, Reauthentication $reauthentication = Reauthentication::None): array => [
@@ -52,6 +54,7 @@ Route::post('/automaticChannels', [CreateAutomaticChannel::class, '__invoke'])->
     ),
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/automaticChannels/{automaticChannelId}', [ReadAutomaticChannel::class, '__invoke'])->middleware($admin(Permission::MessagesChannelView));
-Route::delete('/automaticChannels/{automaticChannelId}', [DeleteAutomaticChannel::class, '__invoke'])->middleware($admin(Permission::MessagesChannelManage));
+Route::delete('/automaticChannels/{automaticChannelId}', [DeleteAutomaticChannel::class, '__invoke'])->middleware([...$admin(Permission::MessagesChannelManage), RequireIfMatch::of('automaticChannelId')]);

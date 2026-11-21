@@ -14,6 +14,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\InstructorApplications\AcceptInstructorApplication;
 use App\Http\Controllers\Api\InstructorApplications\ApplyToTeach;
 use App\Http\Controllers\Api\InstructorApplications\DeclineInstructorApplication;
@@ -27,6 +28,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 // A person the caller may not be given is answered not found, as an id that names nobody (R129).
@@ -39,6 +41,7 @@ Route::post('/people/{personId}/instructorApplications', [ApplyToTeach::class, '
     // A repeat answers the application the first call made, and makes no second one.
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/people/{personId}/instructorApplications', [ListPersonInstructorApplications::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::EventsInstructorApplicationView),
@@ -63,6 +66,7 @@ Route::post('/instructorApplications/{instructorApplicationId}/acceptance', [Acc
     DeclareRefusals::using(RefusalCode::ApplicationEnded, RefusalCode::UnknownReference, RefusalCode::NotGrantedByHand, RefusalCode::IdentityCheckNeeded, RefusalCode::RenewalMethodNotAllowed, RefusalCode::PermissionNotHeld, RefusalCode::OwnRecord, RefusalCode::Unavailable),
     // A repeat answers the application as the first call accepted it.
     KeepIdempotency::class,
+    RequireIfMatch::of('instructorApplicationId'),
 ]);
 // An admin who decides applications declines one with a reason; one of a person the caller may not reach
 // is answered not found. A key's decline records the key.
@@ -73,6 +77,7 @@ Route::post('/instructorApplications/{instructorApplicationId}/decline', [Declin
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::ApplicationEnded, RefusalCode::Unavailable),
     KeepIdempotency::class,
+    RequireIfMatch::of('instructorApplicationId'),
 ]);
 // The person alone withdraws their own; another person's application is answered as one that is not there.
 Route::delete('/instructorApplications/{instructorApplicationId}', [WithdrawInstructorApplication::class, '__invoke'])->middleware([
@@ -80,4 +85,5 @@ Route::delete('/instructorApplications/{instructorApplicationId}', [WithdrawInst
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('instructorApplicationId'),
 ]);

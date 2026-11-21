@@ -44,7 +44,7 @@ final class BlastSendTest extends BlastsTestCase
         [$admin, $as] = $this->signedIn(self::ADMIN);
         $blast = $this->blasts->draft([$computed, $subscribed]);
 
-        $this->callOperation('PUT', '/api/v1/blasts/'.$blast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(202)
+        $this->callOperationFromRead('PUT', '/api/v1/blasts/'.$blast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(202)
             ->assertJsonPath('status', 'scheduled')->assertJsonPath('sendOrderedBy.id', $admin->public_id);
         $this->tick();
         $this->work($blast);
@@ -234,14 +234,14 @@ final class BlastSendTest extends BlastsTestCase
         $blast = $this->blasts->ordered($this->blasts->draft([$list]), now()->toImmutable());
         $this->tick();
 
-        $this->callOperation('DELETE', '/api/v1/blasts/'.$blast->public_id.'/send', headers: $as)->assertStatus(200)->assertJsonPath('status', 'canceled');
+        $this->callOperationFromRead('DELETE', '/api/v1/blasts/'.$blast->public_id.'/send', headers: $as)->assertStatus(200)->assertJsonPath('status', 'canceled');
         $this->work($blast);
         $this->tick();
 
         $this->assertSame([], $this->carried(), 'Nothing waiting is handed over once the send is canceled.');
         $this->assertSame(['failed', 'failed'], array_map(static fn (Message $message): string => $message->state->value, $this->messagesOf($blast)));
-        $this->callOperation('DELETE', '/api/v1/blasts/'.$blast->public_id.'/send', headers: $as)->assertStatus(200)->assertJsonPath('status', 'canceled');
-        $this->callOperation('PUT', '/api/v1/blasts/'.$blast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadySent');
+        $this->callOperationFromRead('DELETE', '/api/v1/blasts/'.$blast->public_id.'/send', headers: $as)->assertStatus(200)->assertJsonPath('status', 'canceled');
+        $this->callOperationFromRead('PUT', '/api/v1/blasts/'.$blast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadySent');
     }
 
     public function test_a_send_canceled_before_it_starts_is_a_draft_again_and_sends_nothing(): void
@@ -250,10 +250,10 @@ final class BlastSendTest extends BlastsTestCase
         $this->lists->subscribedTo($list);
         [, $as] = $this->signedIn(self::ADMIN);
         $blast = $this->blasts->draft([$list]);
-        $this->callOperation('PUT', '/api/v1/blasts/'.$blast->public_id.'/send', ['sendAt' => now()->addHour()->toIso8601String()], $as)->assertStatus(202)->assertJsonPath('status', 'scheduled');
+        $this->callOperationFromRead('PUT', '/api/v1/blasts/'.$blast->public_id.'/send', ['sendAt' => now()->addHour()->toIso8601String()], $as)->assertStatus(202)->assertJsonPath('status', 'scheduled');
 
-        $this->callOperation('DELETE', '/api/v1/blasts/'.$blast->public_id.'/send', headers: $as)->assertStatus(200)->assertJsonPath('status', 'draft')->assertJsonPath('sendAt', null);
-        $this->callOperation('PATCH', '/api/v1/blasts/'.$blast->public_id, ['name' => 'Renamed'], $as)->assertStatus(200)->assertJsonPath('name', 'Renamed');
+        $this->callOperationFromRead('DELETE', '/api/v1/blasts/'.$blast->public_id.'/send', headers: $as)->assertStatus(200)->assertJsonPath('status', 'draft')->assertJsonPath('sendAt', null);
+        $this->callOperationFromRead('PATCH', '/api/v1/blasts/'.$blast->public_id, ['name' => 'Renamed'], $as)->assertStatus(200)->assertJsonPath('name', 'Renamed');
         $this->travel(2)->hours();
         $this->tick();
 
@@ -340,7 +340,7 @@ final class BlastSendTest extends BlastsTestCase
         $text = $this->outbox->to($address->address)[0]->text;
         $this->assertSame(1, preg_match('#'.preg_quote(SubscriptionLinks::MANAGE_PATH, '#').'\?secret=([A-Za-z0-9_-]+)#', $text, $found));
 
-        $this->callOperation('PUT', '/api/v1/addressSubscriptions', ['subscribed' => []], $this->exchanged($found[1] ?? ''))->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/addressSubscriptions', ['subscribed' => []], $this->exchanged($found[1] ?? ''))->assertStatus(200);
 
         $this->assertSame($blast->id, (int) DB::table('list_unsubscribes')->where('message_address_id', $address->id)->value('blast_id'));
     }

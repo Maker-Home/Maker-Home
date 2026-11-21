@@ -208,8 +208,8 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         $theirs = $this->callOperation('POST', '/api/v1/reportSchedules', $body($theirViewId), [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(422);
         $none = $this->callOperation('POST', '/api/v1/reportSchedules', $body($this->ids->next()->value), [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(422);
         $made = $this->callOperation('POST', '/api/v1/reportSchedules', $body($viewId), [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
-        $this->callOperation('PATCH', '/api/v1/savedViews/'.$viewId, ['parameters' => ['colour' => 'blue']], $maker)->assertStatus(200);
-        $this->callOperation('DELETE', '/api/v1/savedViews/'.$viewId, null, $maker)->assertStatus(204);
+        $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['parameters' => ['colour' => 'blue']], $maker)->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/savedViews/'.$viewId, null, $maker)->assertStatus(204);
         $this->travel(1)->days();
         $this->runScheduled(SendReportSchedules::class);
 
@@ -225,7 +225,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         $viewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Newest first', 'sort' => '-createdAt'], [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->json('id');
         $made = $this->callOperation('POST', '/api/v1/reportSchedules', ['reportKey' => 'peopleList', 'savedViewId' => $viewId, 'frequency' => 'daily', 'place' => ['pluginId' => $plugin->id->value, 'place' => 'placeholderChannel']], [...$maker, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201);
         $this->assertSame('-createdAt', $made->json('sort'), 'The schedule answers its order.');
-        $this->callOperation('PATCH', '/api/v1/savedViews/'.$viewId, ['sort' => 'displayName'], $maker)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['sort' => 'displayName'], $maker)->assertStatus(200);
         $this->travel(1)->days();
         $this->runScheduled(SendReportSchedules::class);
 
@@ -322,7 +322,7 @@ final class ReportScheduleSendsTest extends ReportsTestCase
         $this->runScheduled(PurgeReportRuns::class);
         $reader = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonView], person: $holder)[1];
         $read = $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $reader);
-        $this->callOperation('DELETE', '/api/v1/reportSchedules/'.$schedule->public_id, null, $this->signedInAgain($maker))->assertStatus(204);
+        $this->callOperationFromRead('DELETE', '/api/v1/reportSchedules/'.$schedule->public_id, null, $this->signedInAgain($maker))->assertStatus(204);
         $gone = $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $reader);
 
         $read->assertStatus(200);

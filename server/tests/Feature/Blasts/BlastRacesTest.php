@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Blasts;
 
+use App\Enums\Catalogue\Permission;
 use App\Models\Blasts\Blast;
 use App\Models\Notifications\Message;
 use App\Services\Blasts\BlastBook;
@@ -13,6 +14,7 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Blasts\BlastChangedAfterRead;
 use Tests\Support\Blasts\ConcurrentBlastAct;
+use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * Acts on one blast's send at the same moment (docs/design.md MSG-4, MSG-8): each runs in a process of its
@@ -20,7 +22,8 @@ use Tests\Support\Blasts\ConcurrentBlastAct;
  * and reach each recipient once; a cancel beside the start leaves either a draft that sent nothing or a
  * canceled send whose messages are never handed over. A change of a blast that lands just after a send
  * read it, before its permission and its checks are asked, is judged with the send, so a holder limited to
- * one list never sets a send beyond it.
+ * one list never sets a send beyond it. A sender who may not view blasts drew no version and is asked no tag, and the
+ * send's own check under the blast's lock still refuses a send the change left without what it needs.
  *
  * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -70,7 +73,7 @@ final class BlastRacesTest extends BlastsTestCase
         $blast = $this->blasts->draft([$mine]);
         $this->changedAfterRead(new BlastChange(listIds: [$mine->public_id, $theirs->public_id]));
 
-        $this->callOperation('PUT', '/api/v1/blasts/'.$blast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(403)->assertJsonPath('error.permission', 'messages.blast.send');
+        $this->callOperationFromRead('PUT', '/api/v1/blasts/'.$blast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(403)->assertJsonPath('error.permission', 'messages.blast.send');
 
         $this->assertNull(DB::table('blasts')->where('id', $blast->id)->value('send_at'), 'No send is set to a list beyond the limit.');
         $this->assertSame(2, DB::table('blast_lists')->where('blast_id', $blast->id)->count(), 'The change beside it stands.');
@@ -82,9 +85,25 @@ final class BlastRacesTest extends BlastsTestCase
         $blast = $this->blasts->draft([$this->lists->subscribed()]);
         $this->changedAfterRead(new BlastChange(changesLongVersion: true, longVersion: null));
 
-        $this->callOperation('PUT', '/api/v1/blasts/'.$blast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['longVersion']]]);
+        // The send was asked from the version read before the change, so its tag no longer holds.
+        $this->callOperationFromRead('PUT', '/api/v1/blasts/'.$blast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
 
         $this->assertNull(DB::table('blasts')->where('id', $blast->id)->value('send_at'), 'No email is set to go without its long version.');
+    }
+
+    public function test_a_change_beside_a_send_by_a_sender_who_may_not_view_blasts_is_judged_with_the_send(): void
+    {
+        // A role that gives the send gives the view beside it; a key is given the send alone.
+        $as = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MessagesBlastSend]));
+        $blast = $this->blasts->draft([$this->lists->subscribed()]);
+        $this->changedAfterRead(new BlastChange(changesLongVersion: true, longVersion: null));
+
+        // The sender drew no version and is asked no tag, so the send's own check under the blast's lock judges it.
+        $this->callOperationFromRead('PUT', '/api/v1/blasts/'.$blast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['longVersion']]]);
+
+        $this->assertNull(DB::table('blasts')->where('id', $blast->id)->value('send_at'), 'No email is set to go without its long version.');
+        $this->assertSame([], $this->messagesOf($blast), 'Nothing is sent.');
+        $this->assertSame([], $this->carried(), 'Nothing is handed over.');
     }
 
     /**

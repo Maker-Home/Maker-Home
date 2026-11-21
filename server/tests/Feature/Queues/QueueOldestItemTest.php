@@ -36,7 +36,7 @@ final class QueueOldestItemTest extends QueuesTestCase
 
         $read = $this->callOperation('GET', '/api/v1/queues/guardianMissing', headers: $manager['headers'])->assertStatus(200);
         $this->assertSame($summary['oldestSince'], $read->json('oldestSince'), 'The read of the queue gives the same oldest.');
-        $changed = $this->callOperation('PATCH', '/api/v1/queues/guardianMissing', ['roleIds' => [$both['role']->public_id]], $manager['headers'])->assertStatus(200);
+        $changed = $this->callOperationFromRead('PATCH', '/api/v1/queues/guardianMissing', ['roleIds' => [$both['role']->public_id]], $manager['headers'])->assertStatus(200);
         $this->assertSame($summary['oldestSince'], $changed->json('oldestSince'), 'So does the answer of a change.');
     }
 

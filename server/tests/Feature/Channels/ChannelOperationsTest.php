@@ -159,8 +159,8 @@ final class ChannelOperationsTest extends ChannelsTestCase
         $channel = $this->automatic($chat, $place, $role);
         $this->syncOnce($channel);
 
-        $this->callOperation('DELETE', '/api/v1/automaticChannels/'.$channel->public_id, headers: $viewer)->assertStatus(403);
-        $this->callOperation('DELETE', '/api/v1/automaticChannels/'.$channel->public_id, headers: $as)->assertStatus(204)->assertNoContent();
+        $this->callOperationFromRead('DELETE', '/api/v1/automaticChannels/'.$channel->public_id, headers: $viewer)->assertStatus(403);
+        $this->callOperationFromRead('DELETE', '/api/v1/automaticChannels/'.$channel->public_id, headers: $as)->assertStatus(204)->assertNoContent();
 
         $this->assertSame(0, DB::table('automatic_channels')->where('id', $channel->id)->count());
         $this->assertSame(0, DB::table('automatic_channel_additions')->where('automatic_channel_id', $channel->id)->count());
@@ -168,7 +168,7 @@ final class ChannelOperationsTest extends ChannelsTestCase
         $this->end($grant);
         $this->app->make(ChannelSyncs::class)->syncAll();
         $this->assertContains($account, $this->fake->places[$place]['members'], 'Nobody is removed from a channel no longer automatic.');
-        $this->callOperation('DELETE', '/api/v1/automaticChannels/'.$channel->public_id, headers: $as)->assertStatus(404);
+        $this->callOperationFromRead('DELETE', '/api/v1/automaticChannels/'.$channel->public_id, headers: $as)->assertStatus(404);
     }
 
     public function test_the_channels_a_chat_plugin_can_keep_are_listed_page_by_page_with_whether_each_is_automatic(): void

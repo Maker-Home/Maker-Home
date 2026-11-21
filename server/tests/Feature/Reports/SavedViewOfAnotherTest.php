@@ -73,10 +73,10 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
         $this->assertSame($before, $this->stored(SavedView::class)->where('public_id', $viewId)->firstOrFail()->toArray(), 'The view is as its maker left it.');
         $this->assertSame($audited, DB::table('audit_entries')->count(), 'Nothing was written.');
 
-        $this->callOperation('PATCH', '/api/v1/savedViews/'.$viewId, ['shared' => false], $owner)->assertStatus(200)->assertJsonPath('shared', false);
+        $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['shared' => false], $owner)->assertStatus(200)->assertJsonPath('shared', false);
         $this->assertArrayNotHasKey($viewId, $this->given($as), 'Once its maker stops sharing it, it is listed to nobody else.');
         $this->assertAnsweredAsNobody($other, $as, $viewId, 'Shared with the list');
-        $this->callOperation('PATCH', '/api/v1/savedViews/'.$viewId, ['shared' => true], $owner)->assertStatus(200)->assertJsonPath('shared', true);
+        $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['shared' => true], $owner)->assertStatus(200)->assertJsonPath('shared', true);
         $this->assertArrayHasKey($viewId, $this->given($as));
     }
 
@@ -97,7 +97,7 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
         $key = $this->key(self::OPENS_PEOPLE);
 
         $this->callOperation('GET', '/api/v1/savedViews', null, $key)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'By a key'], $key)->assertStatus(403);
+        $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'By a key'], $key)->assertStatus(403);
         $this->assertTrue($this->stored(SavedView::class)->where('public_id', $viewId)->where('name', 'Not for a key')->exists());
     }
 
@@ -194,10 +194,10 @@ final class SavedViewOfAnotherTest extends ReportsTestCase
         $this->assertTrue(DB::transaction(fn (): mixed => $this->app->make(RoleGrantService::class)->end($grant, ActedBy::system())));
         $before = $this->stored(SavedView::class)->where('public_id', $viewId)->firstOrFail()->toArray();
 
-        $this->callOperation('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'Taken over', 'shared' => false, 'parameters' => []], $owner)
+        $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'Taken over', 'shared' => false, 'parameters' => []], $owner)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.list');
         $this->assertSame($before, $this->stored(SavedView::class)->where('public_id', $viewId)->firstOrFail()->toArray(), 'Nothing of it changed.');
-        $this->callOperation('DELETE', '/api/v1/savedViews/'.$viewId, null, $owner)->assertStatus(204);
+        $this->callOperationFromRead('DELETE', '/api/v1/savedViews/'.$viewId, null, $owner)->assertStatus(204);
         $this->assertFalse($this->stored(SavedView::class)->where('public_id', $viewId)->exists());
     }
 

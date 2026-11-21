@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\System;
 
 use App\Enums\Catalogue\Permission;
+use App\Support\Contract\Derived;
 use App\Support\Contract\ShownWith;
 
 /**
@@ -16,16 +17,16 @@ final readonly class SystemStatus
 {
     /**
      * @param  ?string  $version  The commit the running code is on, forty hex digits; null where it cannot be read.
-     * @param  DatabaseStatus  $database  Where the database's migrations and their deferred steps stand.
-     * @param  SchedulerStatus  $scheduler  How the scheduler is doing.
-     * @param  JobQueueStatus  $jobQueue  How the job queue is doing.
-     * @param  ?PluginsStatus  $plugins  What waits on an admin among the plugins; left out without the permission to see plugins.
+     * @param  DatabaseStatus  $database  Where the database's migrations and their deferred steps stand. Derived.
+     * @param  SchedulerStatus  $scheduler  How the scheduler is doing. Derived.
+     * @param  JobQueueStatus  $jobQueue  How the job queue is doing. Derived.
+     * @param  ?PluginsStatus  $plugins  What waits on an admin among the plugins; left out without the permission to see plugins. Derived.
      */
     public function __construct(
         public ?string $version,
-        public DatabaseStatus $database,
-        public SchedulerStatus $scheduler,
-        public JobQueueStatus $jobQueue,
-        #[ShownWith(Permission::SystemPluginView)] public ?PluginsStatus $plugins,
+        #[Derived] public DatabaseStatus $database,
+        #[Derived] public SchedulerStatus $scheduler,
+        #[Derived] public JobQueueStatus $jobQueue,
+        #[ShownWith(Permission::SystemPluginView)] #[Derived] public ?PluginsStatus $plugins,
     ) {}
 }

@@ -6,6 +6,7 @@ namespace App\Http\Resources\RateLimits;
 
 use App\Enums\Catalogue\CountedBy;
 use App\Enums\RateLimits\SecurityEventType;
+use App\Support\Contract\Derived;
 use App\Support\RateLimits\SecurityEventFold;
 
 /**
@@ -24,9 +25,9 @@ final readonly class SecurityEvent
      *                           caller as the log names it, or a few words naming the target. An email
      *                           address is never shown: it is named by a fingerprint kept under a key of
      *                           the server's own, which no list of addresses can be checked against.
-     * @param  int  $count  How many times it was counted, in all.
+     * @param  int  $count  How many times it was counted, in all. Derived.
      * @param  \DateTimeInterface  $firstCountedAt  When it was first counted.
-     * @param  \DateTimeInterface  $lastCountedAt  When it was last counted.
+     * @param  \DateTimeInterface  $lastCountedAt  When it was last counted. Derived.
      */
     public function __construct(
         public string $id,
@@ -34,9 +35,9 @@ final readonly class SecurityEvent
         public ?string $rateLimitClass,
         public ?CountedBy $countedBy,
         public string $subject,
-        public int $count,
+        #[Derived] public int $count,
         public \DateTimeInterface $firstCountedAt,
-        public \DateTimeInterface $lastCountedAt,
+        #[Derived] public \DateTimeInterface $lastCountedAt,
     ) {}
 
     /**

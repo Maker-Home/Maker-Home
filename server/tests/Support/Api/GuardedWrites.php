@@ -20,14 +20,16 @@ use Tests\ApiTestCase;
  * `write` sends the write on that record with the headers given; `meanwhile` changes the record as another
  * caller would, so a tag read before it is stale; `stored` gives what is stored of the record, compared
  * before and after a refused write. A write whose answer is another record than the one read, such as a given
- * role guarded by its person's tag, says so with `answersOther` set to true.
+ * role guarded by its person's tag, says so with `answersOther` set to true. A record with no read of one,
+ * whose tag is its row's, gives as `record` the path its writes name it by, and as `row` the path of the list
+ * that gives the row, such as `/api/v1/savedViews` for `/api/v1/savedViews/<id>`.
  *
  * A write may instead be described as it is sent ({@see self::assertStaleRefusedAndCurrentTakenAsSent()}): one
  * closure makes a fresh record and gives the call's method, path and body, with `meanwhile` and `stored` of
  * that record, and `send` where the body is not JSON, such as a picture's bytes, and `as` where another caller makes it than the one given. Its tag is found as a client that read the record finds it, from the record's read or from its
  * row in a list, so a record with no read of one is described the same way.
  *
- * @phpstan-type GuardedWrite array{record: Closure(): string, write: Closure(string, array<string, string>): TestResponse<Response>, meanwhile: Closure(string): void, stored: Closure(string): mixed, answersOther?: bool}
+ * @phpstan-type GuardedWrite array{record: Closure(): string, write: Closure(string, array<string, string>): TestResponse<Response>, meanwhile: Closure(string): void, stored: Closure(string): mixed, answersOther?: bool, row?: string}
  * @phpstan-type SentWrite array{method: string, uri: string, body: ?array<string, mixed>, meanwhile: Closure(): void, stored: Closure(): mixed, answersRecord?: bool, send?: Closure(array<string, string>): TestResponse<Response>, as?: array<string, string>}
  *
  * @mixin ApiTestCase
@@ -46,7 +48,7 @@ trait GuardedWrites
     {
         foreach ($writes as $name => $write) {
             $read = ($write['record'])();
-            $stale = $this->withTagOf($read, $as);
+            $stale = $this->tagged($write, $read, $as);
             $this->assertArrayHasKey(RequireIfMatch::HEADER, $stale, "{$name}: the caller reads the record");
             ($write['meanwhile'])($read);
             $stored = ($write['stored'])($read);
@@ -58,7 +60,7 @@ trait GuardedWrites
             $this->assertEquals($stored, ($write['stored'])($read), "{$name} changes nothing");
             $this->assertSame($entries, DB::table('audit_entries')->count(), "{$name} writes no audit entry");
 
-            $this->assertTaken($name, $read, ($write['write'])($read, $this->withTagOf($read, $as)), $as, $write['answersOther'] ?? false);
+            $this->assertTaken($name, $read, ($write['write'])($read, $this->tagged($write, $read, $as)), $as, $write);
         }
     }
 
@@ -125,7 +127,7 @@ trait GuardedWrites
     protected function assertWeakAndAnyRefused(array $write, array $as): void
     {
         $read = ($write['record'])();
-        $tag = $this->withTagOf($read, $as)[RequireIfMatch::HEADER] ?? '';
+        $tag = $this->tagged($write, $read, $as)[RequireIfMatch::HEADER] ?? '';
         $stored = ($write['stored'])($read);
         foreach (['W/'.$tag, '*'] as $sent) {
             $refused = ($write['write'])($read, [...$as, RequireIfMatch::HEADER => $sent]);
@@ -145,11 +147,11 @@ trait GuardedWrites
     protected function assertTakenWithoutReading(array $write, array $blind, array $reader): void
     {
         $read = ($write['record'])();
-        $this->assertArrayNotHasKey(RequireIfMatch::HEADER, $this->withTagOf($read, $blind), 'The caller is not given the record.');
+        $this->assertArrayNotHasKey(RequireIfMatch::HEADER, $this->tagged($write, $read, $blind), 'The caller is not given the record.');
         $this->assertLessThan(300, ($write['write'])($read, $blind)->getStatusCode(), 'Taken with no tag.');
 
         $read = ($write['record'])();
-        $stale = $this->withTagOf($read, $reader)[RequireIfMatch::HEADER] ?? '';
+        $stale = $this->tagged($write, $read, $reader)[RequireIfMatch::HEADER] ?? '';
         ($write['meanwhile'])($read);
         $this->assertLessThan(300, ($write['write'])($read, [...$blind, RequireIfMatch::HEADER => $stale])->getStatusCode(), 'Taken with a stale tag.');
     }
@@ -166,26 +168,48 @@ trait GuardedWrites
     {
         $read = ($write['record'])();
         $this->assertSame(428, ($write['write'])($read, $as)->getStatusCode(), "{$name} without a tag");
-        $stale = $this->withTagOf($read, $as);
+        $stale = $this->tagged($write, $read, $as);
         ($write['meanwhile'])($read);
         $this->assertSame(412, ($write['write'])($read, $stale)->getStatusCode(), "{$name} from a stale tag");
-        $this->assertTaken($name, $read, ($write['write'])($read, $this->withTagOf($read, $as)), $as, $write['answersOther'] ?? false);
+        $this->assertTaken($name, $read, ($write['write'])($read, $this->tagged($write, $read, $as)), $as, $write);
     }
 
     /**
-     * A write taken: a success, and where it answers a record of the read's shape, the tag the read now gives.
+     * The headers of a caller who drew the record now: with the tag its read gives them, or, for a record with
+     * no read of one, the tag of its row of the list.
+     *
+     * @param  GuardedWrite  $write  The write.
+     * @param  string  $read  The path of the record's read, or the path its writes name it by.
+     * @param  array<string, string>  $as  Who reads it.
+     * @return array<string, string>
+     */
+    private function tagged(array $write, string $read, array $as): array
+    {
+        return isset($write['row']) ? $this->withRowTagOfEveryPage($write['row'], basename($read), $as) : $this->withTagOf($read, $as);
+    }
+
+    /**
+     * A write taken: a success, and where it answers a record of the read's shape, the tag the read now gives;
+     * for a record with no read of one, the tag of the record its row now carries, made from the shape of a read.
      *
      * @param  string  $name  The write, for the messages.
      * @param  string  $read  The path of the record's read.
      * @param  TestResponse<Response>  $taken  The write's answer.
      * @param  array<string, string>  $as  Who reads it.
-     * @param  bool  $answersOther  Whether the write answers another record than the one read.
+     * @param  GuardedWrite  $write  The write.
      */
-    private function assertTaken(string $name, string $read, TestResponse $taken, array $as, bool $answersOther): void
+    private function assertTaken(string $name, string $read, TestResponse $taken, array $as, array $write): void
     {
         $this->assertLessThan(300, $taken->getStatusCode(), "{$name} is taken: ".$taken->getContent());
-        if ($taken->getStatusCode() === 200 && ! $answersOther) {
-            $this->assertSame($this->callOperation('GET', $read, headers: $as)->json('etag'), $taken->json('etag'), "{$name} answers the record with the tag its read now gives");
+        if ($taken->getStatusCode() !== 200 || ($write['answersOther'] ?? false)) {
+            return;
         }
+        if (isset($write['row'])) {
+            $row = $this->withRowTagOfEveryPage($write['row'], basename($read), $as)[RequireIfMatch::HEADER] ?? '';
+            $this->assertSame(substr($row, 2), substr((string) $taken->json('etag'), 2), "{$name} answers the record with the tag its row now carries");
+
+            return;
+        }
+        $this->assertSame($this->callOperation('GET', $read, headers: $as)->json('etag'), $taken->json('etag'), "{$name} answers the record with the tag its read now gives");
     }
 }

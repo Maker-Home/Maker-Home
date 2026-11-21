@@ -4,17 +4,24 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Queues\QueueReader;
 use App\Enums\Catalogue\QueueKey;
+use App\Http\Controllers\Api\InstructorApplications\ListPersonInstructorApplications;
+use App\Http\Resources\InstructorApplications\InstructorApplication as InstructorApplicationAnswer;
+use App\Models\InstructorApplications\InstructorApplication;
+use App\Services\InstructorApplications\InstructorApplicationAnswers;
 use App\Services\InstructorApplications\InstructorApplicationNotices;
 use App\Services\InstructorApplications\InstructorApplicationPathResolver;
 use App\Services\InstructorApplications\InstructorApplicationReader;
 use App\Services\InstructorApplications\InstructorApplicationReferenceHolder;
 use App\Services\InstructorApplications\InstructorApplicationsQueue;
 use App\Services\InstructorApplications\InstructorApplicationTables;
+use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
+use App\Support\Api\ReadPermission;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\RecordNames;
 use App\Support\People\PersonReferenceHolders;
@@ -43,11 +50,12 @@ final class InstructorApplicationsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the part's path parameter, holder, names, queue and notices.
+     * Declare the part's path parameter with its record's answer, holder, names, queue and notices.
      */
     public function boot(): void
     {
         $this->app->make(PathRecords::class)->register('instructorApplicationId', fn (): PathRecordResolver => $this->app->make(InstructorApplicationPathResolver::class));
+        $this->app->make(PathRecords::class)->registerAnswer('instructorApplicationId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'instructorApplicationId', InstructorApplication::class, ListPersonInstructorApplications::class, fn (InstructorApplication $application): InstructorApplicationAnswer => $this->app->make(InstructorApplicationAnswers::class)->of([$application])[0]));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(InstructorApplicationReferenceHolder::class));
         $this->app->make(RecordNames::class)->add('instructorApplicationId', fn (string $id): ?string => $this->app->make(InstructorApplicationReader::class)->courseNameOf($id));
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::InstructorApplications, 'Instructor applications', [QueueKey::InstructorApplications->startingRole()], fn (): QueueReader => $this->app->make(InstructorApplicationsQueue::class)));

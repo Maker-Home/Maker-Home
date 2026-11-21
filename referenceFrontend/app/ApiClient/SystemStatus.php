@@ -16,10 +16,10 @@ final readonly class SystemStatus
      *
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string|null  $version  The commit the running code is on, forty hex digits; null where it cannot be read.
-     * @param  DatabaseStatus  $database  Where the database's migrations and their deferred steps stand.
-     * @param  SchedulerStatus  $scheduler  How the scheduler is doing.
-     * @param  JobQueueStatus  $jobQueue  How the job queue is doing.
-     * @param  PluginsStatus|null  $plugins  What waits on an admin among the plugins; left out without the permission to see plugins.
+     * @param  DatabaseStatus  $database  Where the database's migrations and their deferred steps stand. Derived.
+     * @param  SchedulerStatus  $scheduler  How the scheduler is doing. Derived.
+     * @param  JobQueueStatus  $jobQueue  How the job queue is doing. Derived.
+     * @param  PluginsStatus|null  $plugins  What waits on an admin among the plugins; left out without the permission to see plugins. Derived.
      */
     public function __construct(
         public string $etag,

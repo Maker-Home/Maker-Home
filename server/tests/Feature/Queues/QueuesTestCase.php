@@ -170,7 +170,7 @@ abstract class QueuesTestCase extends ApiTestCase
      */
     protected function giveQueue(QueueKey $queue, array $roles, array $as): void
     {
-        $this->callOperation('PATCH', '/api/v1/queues/'.$queue->value, ['roleIds' => array_map(static fn (Role $role): string => $role->public_id, $roles)], $as)
+        $this->callOperationFromRead('PATCH', '/api/v1/queues/'.$queue->value, ['roleIds' => array_map(static fn (Role $role): string => $role->public_id, $roles)], $as)
             ->assertStatus(200);
     }
 

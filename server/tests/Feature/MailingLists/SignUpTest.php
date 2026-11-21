@@ -59,11 +59,11 @@ final class SignUpTest extends MailingListsTestCase
         $closed = $this->lists->subscribed(openToPublic: false);
         $path = "/api/v1/mailingLists/{$list->public_id}/subscriptionRequests";
 
-        $this->callOperation('POST', $path, ['address' => $this->lists->newAddress()])->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
+        $this->callOperationFromRead('POST', $path, ['address' => $this->lists->newAddress()])->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
         $this->askToJoin($closed->public_id, $this->lists->newAddress())->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->askToJoin($this->unknownId()->value, $this->lists->newAddress())->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->askToJoin($list->public_id, 'not an address')->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['address']]]);
-        $this->callOperation('POST', $path, ['address' => $this->lists->newAddress(), 'name' => 'Typed'], ['Idempotency-Key' => 'signUp-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', $path, ['address' => $this->lists->newAddress(), 'name' => 'Typed'], ['Idempotency-Key' => 'signUp-'.$this->unknownId()->value])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
         $this->assertSame(0, $this->runSignUps($closed->public_id));
     }

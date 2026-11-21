@@ -11,6 +11,7 @@ use App\Contracts\Capabilities\PaymentReports;
 use App\Contracts\Capabilities\SubscriptionReports;
 use App\Contracts\Hooks\HostResolver;
 use App\Contracts\OwnServiceHttp;
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\Search\SearchSource;
 use App\Contracts\SettingsReader;
@@ -27,6 +28,7 @@ use App\Services\Integrations\PluginDependents;
 use App\Services\Integrations\PluginFaults;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginPathResolver;
+use App\Services\Integrations\PluginRecordAnswer;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Integrations\PluginResumption;
 use App\Services\Integrations\PluginSearchSource;
@@ -171,7 +173,8 @@ final class IntegrationsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings, each whole number with a floor of 1, resolve `pluginId`, register the
+     * Declare the settings, each whole number with a floor of 1, resolve `pluginId` and answer a plugin's
+     * page for the check of a write's `If-Match`, register the
      * secrets' re-encryptable store, and schedule the purge of the faults.
      */
     public function boot(): void
@@ -189,7 +192,9 @@ final class IntegrationsServiceProvider extends ServiceProvider
             }
         }
 
-        $this->app->make(PathRecords::class)->register('pluginId', fn (): PathRecordResolver => $this->app->make(PluginPathResolver::class));
+        $paths = $this->app->make(PathRecords::class);
+        $paths->register('pluginId', fn (): PathRecordResolver => $this->app->make(PluginPathResolver::class));
+        $paths->registerAnswer(PluginRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(PluginRecordAnswer::class));
         // Added once every part has booted, so the settings' own store stays first in the list.
         $this->app->booted(function (): void {
             $this->app->make(ReencryptableStores::class)->add('pluginSecrets', fn (): PluginSecrets => $this->app->make(PluginSecrets::class));

@@ -88,13 +88,13 @@ final class MailingListOperationsTest extends MailingListsTestCase
         $imported = $this->lists->inSourceCharge();
         $path = '/api/v1/mailingLists/'.$imported->public_id;
 
-        $this->callOperation('PATCH', $path, ['name' => 'Renamed'], $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
-        $this->callOperation('PATCH', $path, ['inCharge' => 'system', 'name' => 'Renamed'], $as)->assertStatus(200)
+        $this->callOperationFromRead('PATCH', $path, ['name' => 'Renamed'], $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
+        $this->callOperationFromRead('PATCH', $path, ['inCharge' => 'system', 'name' => 'Renamed'], $as)->assertStatus(200)
             ->assertJsonPath('inCharge', 'system')->assertJsonPath('name', 'Renamed');
-        $this->callOperation('PATCH', $path, ['inCharge' => 'source'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['inCharge']]]);
+        $this->callOperationFromRead('PATCH', $path, ['inCharge' => 'source'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['inCharge']]]);
 
         $this->assertSame('system', DB::table('mailing_lists')->where('id', $imported->id)->value('in_charge'));
-        $this->callOperation('PATCH', $path, [], $as)->assertStatus(400);
+        $this->callOperationFromRead('PATCH', $path, [], $as)->assertStatus(400);
     }
 
     public function test_a_retired_list_is_changed_no_more_and_not_brought_back(): void
@@ -103,10 +103,10 @@ final class MailingListOperationsTest extends MailingListsTestCase
         $list = $this->lists->subscribed();
         $path = '/api/v1/mailingLists/'.$list->public_id;
 
-        $this->callOperation('PATCH', $path, ['retired' => false], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['retired']]]);
-        $this->callOperation('PATCH', $path, ['name' => ''], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
-        $this->callOperation('PATCH', $path, ['retired' => true], $as)->assertStatus(200);
-        $this->callOperation('PATCH', $path, ['description' => 'Later'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['retired']]]);
+        $this->callOperationFromRead('PATCH', $path, ['retired' => false], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['retired']]]);
+        $this->callOperationFromRead('PATCH', $path, ['name' => ''], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
+        $this->callOperationFromRead('PATCH', $path, ['retired' => true], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', $path, ['description' => 'Later'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['retired']]]);
         $this->assertNotNull(DB::table('mailing_lists')->where('id', $list->id)->value('retired_at'));
         $this->assertNotContains($list->public_id, array_column((array) $this->callOperation('GET', '/api/v1/mailingLists?limit=200')->json('items'), 'id'));
     }

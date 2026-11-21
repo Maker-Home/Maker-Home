@@ -87,7 +87,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         ['invoice' => $invoice, 'charge' => $charge] = $this->chargedInvoice($payer, 'tryAgainLater');
         $retrying = $this->openCase($invoice, $charge);
         $held = $this->donationCase(600);
-        $this->callOperation('PUT', '/api/v1/recoveryCases/'.$held->public_id.'/hold', ['reason' => 'A hardship.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/recoveryCases/'.$held->public_id.'/hold', ['reason' => 'A hardship.'], $as)->assertStatus(200);
         $contacted = $this->donationCase(700);
         $this->callOperation('POST', '/api/v1/recoveryCases/'.$contacted->public_id.'/notes', ['words' => 'Called.', 'contact' => true], $as)->assertStatus(201);
         $all = [$waiting, $retrying, $held, $contacted];
@@ -161,20 +161,20 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $path = '/api/v1/recoveryCases/'.$case->public_id.'/notes';
         $key = ['Idempotency-Key' => 'note-'.$this->unknownId()->value];
 
-        $note = $this->callOperation('POST', $path, ['words' => 'Left a message.', 'contact' => false], [...$as, ...$key])->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
+        $note = $this->callOperationFromRead('POST', $path, ['words' => 'Left a message.', 'contact' => false], [...$as, ...$key])->assertStatus(201)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('words', 'Left a message.')->assertJsonPath('contact', false)->assertJsonPath('writtenBy.id', $admin->public_id);
-        $this->callOperation('POST', $path, ['words' => 'Left a message.', 'contact' => false], [...$as, ...$key])->assertStatus(201)->assertJsonPath('id', $note->json('id'));
+        $this->callOperationFromRead('POST', $path, ['words' => 'Left a message.', 'contact' => false], [...$as, ...$key])->assertStatus(201)->assertJsonPath('id', $note->json('id'));
         $this->travel(1)->hours();
-        $this->callOperation('POST', $path, ['words' => 'Talked; will pay Friday.', 'contact' => true], $as)->assertStatus(201);
+        $this->callOperationFromRead('POST', $path, ['words' => 'Talked; will pay Friday.', 'contact' => true], $as)->assertStatus(201);
 
         $this->assertSame(2, $this->stored(RecoveryCaseNote::class)->where('recovery_case_id', $case->id)->count(), 'A repeat under its key writes nothing more.');
         $listed = $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
         $this->assertSame(['Talked; will pay Friday.', 'Left a message.'], array_column((array) $listed->json('items'), 'words'), 'The newest first.');
         $read = $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id, headers: $as)->assertStatus(200);
         $this->assertNotNull($read->json('lastContactAt'), 'A note that records a contact is the last contact.');
-        $this->callOperation('POST', $path, ['words' => 'X', 'contact' => true, 'private' => true], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('POST', $path, ['words' => '', 'contact' => true], $as)->assertStatus(400);
-        $this->callOperation('POST', $path, ['words' => 'X'], $as)->assertStatus(400);
+        $this->callOperationFromRead('POST', $path, ['words' => 'X', 'contact' => true, 'private' => true], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('POST', $path, ['words' => '', 'contact' => true], $as)->assertStatus(400);
+        $this->callOperationFromRead('POST', $path, ['words' => 'X'], $as)->assertStatus(400);
     }
 
     public function test_a_case_whose_payer_the_caller_may_not_name_is_answered_as_an_unknown_case_by_every_new_operation(): void
@@ -197,7 +197,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         [$payer, $own] = $this->signedIn();
         $case = $this->openCase($this->ledgerRows->invoice($payer, [500], InvoiceLineType::Donation, forId: $this->unknownId()->value), null);
         [, $as] = $this->signedIn(self::ADMIN);
-        $this->callOperation('PUT', '/api/v1/recoveryCases/'.$case->public_id.'/hold', ['reason' => 'The payer lost their job.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/recoveryCases/'.$case->public_id.'/hold', ['reason' => 'The payer lost their job.'], $as)->assertStatus(200);
 
         $read = $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id.'?include=messages,notes', headers: $own)->assertStatus(200)
             ->assertJsonPath('held', true)->assertJsonPath('words', $this->wordsOf($case));
@@ -208,7 +208,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $this->assertSame([], $read->json('includable'), 'Neither include is the payer\'s.');
         $this->assertSame([], (array) $read->json('included'));
         $this->callOperation('POST', '/api/v1/recoveryCases/'.$case->public_id.'/notes', ['words' => 'Mine.', 'contact' => false], $own)->assertStatus(403);
-        $this->callOperation('DELETE', '/api/v1/recoveryCases/'.$case->public_id.'/hold', headers: $own)->assertStatus(403);
+        $this->callOperationFromRead('DELETE', '/api/v1/recoveryCases/'.$case->public_id.'/hold', headers: $own)->assertStatus(403);
         $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id.'/notes', headers: $own)->assertStatus(403);
     }
 
@@ -218,18 +218,18 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $case = $this->donationCase(1500);
         $path = '/api/v1/recoveryCases/'.$case->public_id.'/hold';
 
-        $held = $this->callOperation('PUT', $path, ['reason' => 'Will pay on payday.', 'expectedPaymentOn' => $this->ledgerRows->day(4)], $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
+        $held = $this->callOperationFromRead('PUT', $path, ['reason' => 'Will pay on payday.', 'expectedPaymentOn' => $this->ledgerRows->day(4)], $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('held', true)->assertJsonPath('standing', 'withAdmins')->assertJsonPath('hold.reason', 'Will pay on payday.')->assertJsonPath('hold.expectedPaymentOn', $this->ledgerRows->day(4))
             ->assertJsonPath('hold.heldBy.id', $admin->public_id)->assertJsonPath('nextStep', ['type' => 'expectedPayment', 'on' => $this->ledgerRows->day(4)]);
-        $this->callOperation('PUT', $path, ['reason' => 'Will pay on payday.', 'expectedPaymentOn' => $this->ledgerRows->day(4)], $as)->assertStatus(200)->assertJsonPath('hold.heldAt', $held->json('hold.heldAt'));
+        $this->callOperationFromRead('PUT', $path, ['reason' => 'Will pay on payday.', 'expectedPaymentOn' => $this->ledgerRows->day(4)], $as)->assertStatus(200)->assertJsonPath('hold.heldAt', $held->json('hold.heldAt'));
         $this->assertSame(1, $this->stored(RecoveryHold::class)->where('recovery_case_id', $case->id)->count(), 'The same hold again changes nothing.');
-        $this->callOperation('PUT', $path, ['reason' => 'A hardship.'], $as)->assertStatus(200)->assertJsonPath('hold.reason', 'A hardship.')->assertJsonPath('hold.expectedPaymentOn', null);
+        $this->callOperationFromRead('PUT', $path, ['reason' => 'A hardship.'], $as)->assertStatus(200)->assertJsonPath('hold.reason', 'A hardship.')->assertJsonPath('hold.expectedPaymentOn', null);
 
         $this->assertSame(1, $this->stored(RecoveryHold::class)->where('recovery_case_id', $case->id)->whereNull('released_at')->count(), 'A second hold replaces the first.');
         $this->assertSame([], $this->stepsAbout($case), 'Replacing a hold starts no sequence.');
-        $this->callOperation('PUT', $path, ['reason' => 'Late.', 'expectedPaymentOn' => $this->ledgerRows->day(-1)], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperation('PUT', $path, ['reason' => ''], $as)->assertStatus(400);
-        $this->callOperation('PUT', $path, ['reason' => 'X', 'until' => $this->ledgerRows->day(3)], $as)->assertStatus(400);
+        $this->callOperationFromRead('PUT', $path, ['reason' => 'Late.', 'expectedPaymentOn' => $this->ledgerRows->day(-1)], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('PUT', $path, ['reason' => ''], $as)->assertStatus(400);
+        $this->callOperationFromRead('PUT', $path, ['reason' => 'X', 'until' => $this->ledgerRows->day(3)], $as)->assertStatus(400);
     }
 
     public function test_a_key_alone_holds_and_releases_a_case_and_the_hold_names_the_key(): void
@@ -241,17 +241,17 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $made = KeysAlone::make($this->app, $this->people, [...self::ADMIN, Permission::SystemIntegrationKeyView]);
         $blind = KeysAlone::make($this->app, $this->people, self::ADMIN);
 
-        $this->callOperation('PUT', $path, ['reason' => 'A hardship.'], KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('PUT', $path, ['reason' => 'A hardship.'], KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->assertSame(0, $this->stored(RecoveryHold::class)->where('recovery_case_id', $case->id)->count());
         $headers = KeysAlone::headers($made);
-        $held = $this->callOperation('PUT', $path, ['reason' => 'A hardship.'], $headers)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
+        $held = $this->callOperationFromRead('PUT', $path, ['reason' => 'A hardship.'], $headers)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
             ->assertJsonPath('held', true)->assertJsonPath('hold.heldBy', null)->assertJsonPath('hold.heldByIntegrationKeyId', $made->key->public_id);
-        $this->callOperation('PUT', $path, ['reason' => 'A hardship.'], $headers)->assertStatus(200)->assertJsonPath('hold.heldAt', $held->json('hold.heldAt'));
+        $this->callOperationFromRead('PUT', $path, ['reason' => 'A hardship.'], $headers)->assertStatus(200)->assertJsonPath('hold.heldAt', $held->json('hold.heldAt'));
         $this->callOperation('GET', '/api/v1/recoveryCases/'.$case->public_id, headers: KeysAlone::headers($blind))->assertStatus(200)->assertJsonPath('held', true)->assertJsonMissingPath('hold.heldByIntegrationKeyId');
 
         $hold = $this->stored(RecoveryHold::class)->where('recovery_case_id', $case->id)->sole();
         $this->assertSame([null, $made->key->id], [$hold->held_by_person_id, $hold->held_by_integration_key_id]);
-        $this->callOperation('DELETE', $path, headers: KeysAlone::headers($made))->assertStatus(200)->assertJsonPath('held', false);
+        $this->callOperationFromRead('DELETE', $path, headers: KeysAlone::headers($made))->assertStatus(200)->assertJsonPath('held', false);
         $hold = $this->stored(RecoveryHold::class)->whereKey($hold->id)->sole();
         $this->assertSame([null, $made->key->id], [$hold->released_by_person_id, $hold->released_by_integration_key_id]);
         $entries = DB::table('audit_entries')->where('record_public_id', $hold->public_id)->orderBy('sequence')->get();
@@ -263,7 +263,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         KeyColumnChecks::assertHeld($this, $this->app, 'recovery_holds', $hold->id, 'held', $someone->id);
         KeyColumnChecks::assertHeld($this, $this->app, 'recovery_holds', $hold->id, 'released', $someone->id);
         [$admin, $as] = $this->signedIn(self::ADMIN);
-        $this->callOperation('PUT', $path, ['reason' => 'Will pay on payday.'], $as)->assertStatus(200)->assertJsonPath('hold.heldBy.id', $admin->public_id)->assertJsonMissingPath('hold.heldByIntegrationKeyId');
+        $this->callOperationFromRead('PUT', $path, ['reason' => 'Will pay on payday.'], $as)->assertStatus(200)->assertJsonPath('hold.heldBy.id', $admin->public_id)->assertJsonMissingPath('hold.heldByIntegrationKeyId');
         $mine = $this->stored(RecoveryHold::class)->where('recovery_case_id', $case->id)->whereNull('released_at')->sole();
         $this->assertSame([$admin->id, null], [$mine->held_by_person_id, $mine->held_by_integration_key_id]);
     }
@@ -282,10 +282,10 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
             });
             $this->app->instance(KeyColumns::class, new KeyColumns($this->app->make(ConnectionResolverInterface::class)));
 
-            $this->callOperation('PUT', $path, ['reason' => 'A hardship.'], KeysAlone::headers($made))->assertStatus(503)
+            $this->callOperationFromRead('PUT', $path, ['reason' => 'A hardship.'], KeysAlone::headers($made))->assertStatus(503)
                 ->assertJsonPath('error.code', 'unavailable')->assertJsonPath('error.message', "You can't hold recovery cases with an integration key until the update finishes.");
-            $this->callOperation('PUT', $path, ['reason' => 'A hardship.'], $as)->assertStatus(200)->assertJsonPath('hold.heldBy.id', $admin->public_id);
-            $this->callOperation('DELETE', $path, headers: $as)->assertStatus(200)->assertJsonPath('held', false);
+            $this->callOperationFromRead('PUT', $path, ['reason' => 'A hardship.'], $as)->assertStatus(200)->assertJsonPath('hold.heldBy.id', $admin->public_id);
+            $this->callOperationFromRead('DELETE', $path, headers: $as)->assertStatus(200)->assertJsonPath('held', false);
         } finally {
             DB::rollBack();
         }
@@ -299,16 +299,16 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $case = $this->openCase($invoice, null);
         $path = '/api/v1/recoveryCases/'.$case->public_id.'/hold';
         $this->runSteps();
-        $this->callOperation('PUT', $path, ['reason' => 'A hardship.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', $path, ['reason' => 'A hardship.'], $as)->assertStatus(200);
 
-        $this->callOperation('DELETE', $path, headers: $as)->assertStatus(200)->assertJsonPath('held', false)->assertJsonPath('hold', null);
-        $this->callOperation('DELETE', $path, headers: $as)->assertStatus(200)->assertJsonPath('held', false);
+        $this->callOperationFromRead('DELETE', $path, headers: $as)->assertStatus(200)->assertJsonPath('held', false)->assertJsonPath('hold', null);
+        $this->callOperationFromRead('DELETE', $path, headers: $as)->assertStatus(200)->assertJsonPath('held', false);
         $this->runSteps();
         $this->assertCount(2, $this->sentTo(RecoveryNotices::PAYMENT_FAILED, $payer), 'The release starts the case\'s messages again.');
 
         $this->ledgerRows->pay($invoice);
         foreach ([['PUT', '/hold', ['reason' => 'X']], ['DELETE', '/hold', null], ['POST', '/reminders', null]] as [$method, $tail, $body]) {
-            $this->callOperation($method, '/api/v1/recoveryCases/'.$case->public_id.$tail, $body, [...$as, 'Idempotency-Key' => 'act-'.$this->unknownId()->value])->assertStatus(409)->assertJsonPath('error.code', 'caseNotOpen');
+            $this->callOperationFromRead($method, '/api/v1/recoveryCases/'.$case->public_id.$tail, $body, [...$as, 'Idempotency-Key' => 'act-'.$this->unknownId()->value])->assertStatus(409)->assertJsonPath('error.code', 'caseNotOpen');
         }
     }
 
@@ -318,7 +318,7 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $payer = $this->people->person();
         $case = $this->openCase($this->ledgerRows->invoice($payer, [1300], InvoiceLineType::Donation, forId: $this->unknownId()->value), null);
         $this->runSteps();
-        $this->callOperation('PUT', '/api/v1/recoveryCases/'.$case->public_id.'/hold', ['reason' => 'Payday.', 'expectedPaymentOn' => $this->ledgerRows->day(2)], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/recoveryCases/'.$case->public_id.'/hold', ['reason' => 'Payday.', 'expectedPaymentOn' => $this->ledgerRows->day(2)], $as)->assertStatus(200);
 
         $this->travel(2)->days();
         $this->runMoments();
@@ -347,9 +347,9 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $key = [...$as, 'Idempotency-Key' => 'remind-'.$this->unknownId()->value];
         $this->freshKeyForEachWrite = false;
 
-        $this->callOperation('POST', $path, null, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
-        $this->callOperation('POST', $path, null, $key)->assertStatus(202)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('id', $case->public_id);
-        $this->callOperation('POST', $path, null, $key)->assertStatus(202);
+        $this->callOperationFromRead('POST', $path, null, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
+        $this->callOperationFromRead('POST', $path, null, $key)->assertStatus(202)->assertHeader('Cache-Control', 'no-store')->assertJsonPath('id', $case->public_id);
+        $this->callOperationFromRead('POST', $path, null, $key)->assertStatus(202);
         $this->workQueued(SendRecoveryCaseReminder::class);
 
         $sent = $this->sentTo(RecoveryNotices::PAYMENT_PROBLEM, $payer);
@@ -359,11 +359,11 @@ final class RecoveryFollowThroughTest extends RecoveryTestCase
         $origins = array_column(array_filter($this->notifier->sent, static fn (array $one): bool => $one['key'] === RecoveryNotices::PAYMENT_PROBLEM), 'origin');
         $this->assertStringStartsWith(RecoveryReminders::ORIGIN, $origins[0] ?? '');
 
-        $this->callOperation('PUT', '/api/v1/recoveryCases/'.$case->public_id.'/hold', ['reason' => 'A hardship.'], $as)->assertStatus(200);
-        $this->callOperation('POST', $path, null, [...$as, 'Idempotency-Key' => 'remind-'.$this->unknownId()->value])->assertStatus(409)->assertJsonPath('error.code', 'caseNotOpen')
+        $this->callOperationFromRead('PUT', '/api/v1/recoveryCases/'.$case->public_id.'/hold', ['reason' => 'A hardship.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', $path, null, [...$as, 'Idempotency-Key' => 'remind-'.$this->unknownId()->value])->assertStatus(409)->assertJsonPath('error.code', 'caseNotOpen')
             ->assertJsonPath('error.message', 'This payment problem is on hold, so no reminder is sent. Release the hold first.');
-        $this->callOperation('DELETE', '/api/v1/recoveryCases/'.$case->public_id.'/hold', headers: $as)->assertStatus(200);
-        $this->callOperation('POST', $path, null, [...$as, 'Idempotency-Key' => 'remind-'.$this->unknownId()->value])->assertStatus(202);
+        $this->callOperationFromRead('DELETE', '/api/v1/recoveryCases/'.$case->public_id.'/hold', headers: $as)->assertStatus(200);
+        $this->callOperationFromRead('POST', $path, null, [...$as, 'Idempotency-Key' => 'remind-'.$this->unknownId()->value])->assertStatus(202);
         $this->ledgerRows->pay($invoice);
         $this->workQueued(SendRecoveryCaseReminder::class);
         $this->assertCount(1, $this->sentTo(RecoveryNotices::PAYMENT_PROBLEM, $payer), 'A case paid before its reminder went sends none.');

@@ -13,6 +13,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Hooks\ListIncomingWebhooks;
 use App\Http\Controllers\Api\Hooks\ReadIncomingWebhook;
 use App\Http\Controllers\Api\Hooks\ReceiveIncomingWebhook;
@@ -25,6 +26,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::post('/plugins/{pluginId}/incomingWebhooks', [ReceiveIncomingWebhook::class, '__invoke'])->middleware([
@@ -33,6 +35,7 @@ Route::post('/plugins/{pluginId}/incomingWebhooks', [ReceiveIncomingWebhook::cla
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::NoCredential),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::get('/incomingWebhooks', [ListIncomingWebhooks::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemIncomingWebhookView),
@@ -54,6 +57,7 @@ Route::post('/incomingWebhooks/{incomingWebhookId}/replays', [ReplayIncomingWebh
     DeclareRefusals::using(RefusalCode::CallNotKept, RefusalCode::PluginSwitchedOff, RefusalCode::Unavailable),
     KeepIdempotency::class,
     AnswerStatus::using(202),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::post('/incomingWebhooks/{incomingWebhookId}/refusals', [RefuseIncomingWebhook::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemIncomingWebhookReplay),
@@ -61,4 +65,5 @@ Route::post('/incomingWebhooks/{incomingWebhookId}/refusals', [RefuseIncomingWeb
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NotFailed),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);

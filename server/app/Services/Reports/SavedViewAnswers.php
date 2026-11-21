@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Reports;
 
 use App\Contracts\PermissionAnswer;
+use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Reports\SavedView;
 use App\Http\Resources\Roles\PersonSummary;
@@ -13,7 +14,9 @@ use App\Models\Reports\SavedView as SavedViewRecord;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Queues\NamesShown;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Api\TokenChoice;
+use App\Support\Refusal;
 
 /**
  * Saved views as a caller is given them (docs/design.md REP-3, SEC-10, API-5). A view names its maker
@@ -110,6 +113,51 @@ final readonly class SavedViewAnswers
         }
 
         return $answers;
+    }
+
+    /**
+     * What a change of a view takes from its caller (docs/design.md API-26): a write takes only what its caller
+     * is given. The parameters sent replace those the caller is given, and every parameter stored that the
+     * caller is not given keeps its value beside them. A parameter or an order the caller may not use, and an
+     * order sent over a stored one they are not given, are refused.
+     *
+     * @param  SavedViewRecord  $view  The view.
+     * @param  ReportDefinition  $definition  Its report.
+     * @param  ?array<string, string>  $parameters  The parameters sent, whole; null where none were.
+     * @param  bool  $changesSort  Whether an order was sent.
+     * @param  ?string  $sort  The order sent.
+     * @param  Caller  $caller  Who changes it.
+     * @return array<string, string>|Refusal|null The parameters to keep, those sent and those withheld; null where
+     *                                            none were sent; a refusal with code `malformed` naming the field.
+     */
+    public function taken(SavedViewRecord $view, ReportDefinition $definition, ?array $parameters, bool $changesSort, ?string $sort, Caller $caller): array|Refusal|null
+    {
+        $holds = $this->holds($caller);
+        $today = $this->days->today();
+        $given = $this->given($view, $holds, $today);
+        if ($changesSort && (($view->sort !== null && $given['sort'] === null) || ($sort !== null && ! self::allHeld($this->engine->permissionsAsked($definition, [], $today, $sort), $holds)))) {
+            return StandardRefusals::malformed(['sort' => "You can't sort this view by that."], 'The order sent, or the one the view holds, is on a field the caller may not see for everyone.');
+        }
+        if ($parameters === null) {
+            return null;
+        }
+        $declared = [];
+        foreach ($definition->parameters() as $parameter) {
+            $declared[$parameter->name] = true;
+        }
+        $withheld = [];
+        foreach ($view->parameters as $name => $value) {
+            if (isset($declared[(string) $name]) && ! array_key_exists((string) $name, $given['parameters'])) {
+                $withheld[(string) $name] = (string) $value;
+            }
+        }
+        foreach ($parameters as $name => $value) {
+            if (array_key_exists($name, $withheld) || ! self::allHeld($this->engine->permissionsAsked($definition, [$name => $value], $today), $holds)) {
+                return StandardRefusals::malformed(["parameters.{$name}" => "You can't filter this view on that."], 'The parameter sent is on a field the caller may not see for everyone.');
+            }
+        }
+
+        return [...$withheld, ...$parameters];
     }
 
     /**

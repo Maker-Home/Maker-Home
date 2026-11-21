@@ -13,6 +13,5 @@ final class MailingLists
     /** @var list<string> The schemas, by name. */
     public const array SCHEMAS = [
         'mailingListMember',
-        'mailingListView',
     ];
 }

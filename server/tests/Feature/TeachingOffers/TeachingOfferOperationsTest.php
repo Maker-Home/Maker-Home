@@ -163,7 +163,7 @@ final class TeachingOfferOperationsTest extends TeachingOffersTestCase
         $theirs = (string) $this->offer($other, ['courseId' => $course->public_id, 'starts' => $this->starts()], $asOther)->assertStatus(201)->json('id');
         [, $asAdmin] = $this->eventsAdmin();
 
-        $this->callOperation('DELETE', '/api/v1/teachingOffers/'.$mine.'?reason=No', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperationFromRead('DELETE', '/api/v1/teachingOffers/'.$mine.'?reason=No', headers: $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->withdraw($theirs, $as)->assertStatus(404);
         $this->withdraw($mine, $as)->assertStatus(200)->assertJsonPath('status', 'withdrawn');
         $this->decline($theirs, [], $asAdmin)->assertStatus(400)->assertJsonPath('error.code', 'malformed');

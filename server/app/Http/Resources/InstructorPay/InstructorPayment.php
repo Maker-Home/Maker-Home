@@ -9,6 +9,7 @@ use App\Enums\Contract\StringFormat;
 use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Roles\PersonSummary;
+use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
 use App\Support\Contract\ShownWith;
 use App\Support\PublicId;
@@ -28,7 +29,7 @@ final readonly class InstructorPayment
      * @param  ?string  $reference  The check's number or the transfer's reference; null for cash given none.
      * @param  string  $paidOn  The day it was paid, in the organization's time zone.
      * @param  ?string  $note  A note; null for none.
-     * @param  Money  $amount  The total of its lines, above nothing: a line below nothing is netted against the others.
+     * @param  Money  $amount  The total of its lines, above nothing: a line below nothing is netted against the others. Derived.
      * @param  list<InstructorEarning>  $earnings  The lines it covers, the oldest first.
      * @param  \DateTimeInterface  $recordedAt  When it was recorded.
      * @param  ?PersonSummary  $recordedBy  The person who recorded it; null where the caller may not see their name, and where a key did.
@@ -42,7 +43,7 @@ final readonly class InstructorPayment
         public ?string $reference,
         #[Format(StringFormat::Date)] public string $paidOn,
         public ?string $note,
-        public Money $amount,
+        #[Derived] public Money $amount,
         public array $earnings,
         public \DateTimeInterface $recordedAt,
         public ?PersonSummary $recordedBy,

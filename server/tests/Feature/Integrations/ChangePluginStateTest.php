@@ -44,8 +44,8 @@ final class ChangePluginStateTest extends IntegrationsTestCase
         [$adminId, $as] = $this->person([Permission::SystemPluginManage]);
         $this->permissions->reach($adminId, $plugin->id);
 
-        $inUse = $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'inUse'], $as);
-        $off = $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'off'], $as);
+        $inUse = $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'inUse'], $as);
+        $off = $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'off'], $as);
 
         $inUse->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'inUse')->assertJsonPath('id', $plugin->id->value);
         $off->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'off')->assertJsonPath('sections.0.settings.incomingWebhookAddress', null);
@@ -60,9 +60,9 @@ final class ChangePluginStateTest extends IntegrationsTestCase
         [$adminId, $as] = $this->person([Permission::SystemPluginManage]);
         $this->permissions->reach($adminId, $plugin->id);
 
-        $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'inUse'], $as)
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'inUse'], $as)
             ->assertStatus(422)->assertJsonPath('error.code', 'interfaceVersionMismatch');
-        $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'off'], $as)->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'off');
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'off'], $as)->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'off');
     }
 
     public function test_a_plugin_that_is_on_and_stops_fitting_is_disabled_whatever_waits_on_it(): void
@@ -95,7 +95,7 @@ final class ChangePluginStateTest extends IntegrationsTestCase
         [$adminId, $as] = $this->person([Permission::SystemPluginManage]);
         $this->permissions->reach($adminId, $only->id);
 
-        $refused = $this->callOperation('PUT', '/api/v1/plugins/'.$only->id->value.'/state', ['state' => 'off'], $as);
+        $refused = $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$only->id->value.'/state', ['state' => 'off'], $as);
         $refused->assertStatus(409)->assertJsonPath('error.code', 'stillDependedOn');
         $this->assertSame(
             "The {$only->name()} plugin cannot be disabled yet: It is the only plugin that is on that carries email, and the setting ".NotificationSettings::EMAIL_TRANSPORT.' is empty, so it goes by this one; turn another on or name one in '.NotificationSettings::EMAIL_TRANSPORT.' first.',
@@ -104,7 +104,7 @@ final class ChangePluginStateTest extends IntegrationsTestCase
         $this->assertSame(PluginState::InUse, $this->plugin($only->name())->state, 'Sign-in links and notices still go by it.');
 
         $this->enable($this->placePlugin());
-        $this->callOperation('PUT', '/api/v1/plugins/'.$only->id->value.'/state', ['state' => 'off'], $as)->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'off');
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$only->id->value.'/state', ['state' => 'off'], $as)->assertStatus(200)->assertJsonPath('sections.0.settings.state', 'off');
     }
 
     public function test_a_change_of_state_waits_for_another_change_of_state_to_commit_and_is_refused_past_the_wait(): void
@@ -140,11 +140,11 @@ final class ChangePluginStateTest extends IntegrationsTestCase
         [$adminId, $as] = $this->person([Permission::SystemPluginManage]);
         $this->permissions->reach($adminId, $plugin->id);
 
-        $refused = $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'off'], $as);
+        $refused = $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'off'], $as);
         $refused->assertStatus(409)->assertJsonPath('error.code', 'stillDependedOn')
             ->assertJsonPath('error.message', "The {$plugin->name()} plugin cannot be disabled yet: It has 1 incoming calls waiting or failed on the webhook queue; disable it once they are settled.");
         $this->workCalls($plugin->id);
-        $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'off'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'off'], $as)->assertStatus(200);
     }
 
     public function test_a_plugin_a_setting_names_for_its_work_is_not_switched_off_until_the_setting_names_another(): void
@@ -159,13 +159,13 @@ final class ChangePluginStateTest extends IntegrationsTestCase
         $this->permissions->reach($adminId, $named->id);
         $this->permissions->reach($adminId, $other->id);
 
-        $refused = $this->callOperation('PUT', '/api/v1/plugins/'.$named->id->value.'/state', ['state' => 'off'], $as);
+        $refused = $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$named->id->value.'/state', ['state' => 'off'], $as);
 
         $refused->assertStatus(409)->assertJsonPath('error.code', 'stillDependedOn');
         $this->assertSame("The {$named->name()} plugin cannot be disabled yet: The setting {$dependency->setting} names it as the plugin that text messages are sent by; name another there first.", $refused->json('error.message'));
-        $this->callOperation('PUT', '/api/v1/plugins/'.$other->id->value.'/state', ['state' => 'off'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$other->id->value.'/state', ['state' => 'off'], $as)->assertStatus(200);
         $this->settings->set($dependency->setting, $other->id->value);
-        $this->callOperation('PUT', '/api/v1/plugins/'.$named->id->value.'/state', ['state' => 'off'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$named->id->value.'/state', ['state' => 'off'], $as)->assertStatus(200);
     }
 
     public function test_with_the_setting_empty_the_only_plugin_that_is_on_and_does_the_work_is_not_switched_off(): void
@@ -179,13 +179,13 @@ final class ChangePluginStateTest extends IntegrationsTestCase
         $this->permissions->reach($adminId, $only->id);
         $this->permissions->reach($adminId, $emailOnly->id);
 
-        $refused = $this->callOperation('PUT', '/api/v1/plugins/'.$only->id->value.'/state', ['state' => 'off'], $as);
+        $refused = $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$only->id->value.'/state', ['state' => 'off'], $as);
 
         $refused->assertStatus(409)->assertJsonPath('error.code', 'stillDependedOn');
         $this->assertStringContainsString("the setting {$dependency->setting} is empty", (string) $refused->json('error.message'));
-        $this->callOperation('PUT', '/api/v1/plugins/'.$emailOnly->id->value.'/state', ['state' => 'off'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$emailOnly->id->value.'/state', ['state' => 'off'], $as)->assertStatus(200);
         $this->enable($this->placePlugin(['abilities' => ['carriesText']]));
-        $this->callOperation('PUT', '/api/v1/plugins/'.$only->id->value.'/state', ['state' => 'off'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$only->id->value.'/state', ['state' => 'off'], $as)->assertStatus(200);
     }
 
     public function test_a_plugin_is_refused_enable_while_a_setting_its_manifest_marks_as_needed_is_unset_and_each_is_named(): void
@@ -223,11 +223,11 @@ final class ChangePluginStateTest extends IntegrationsTestCase
         $this->permissions->reach($adminId, $plugin->id);
 
         foreach (['removed', 'closing', 'historyOnly'] as $state) {
-            $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => $state], $as)->assertStatus(400);
+            $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => $state], $as)->assertStatus(400);
         }
-        $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'inUse', 'why' => 'x'], $as)
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'inUse', 'why' => 'x'], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['why']]]);
-        $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'inUse'], $other)->assertStatus(404);
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'inUse'], $other)->assertStatus(404);
         $this->assertSame(PluginState::Off, $this->plugin($plugin->name())->state);
     }
 

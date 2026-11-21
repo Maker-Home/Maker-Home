@@ -14,6 +14,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Recovery\AddRecoveryCaseNote;
 use App\Http\Controllers\Api\Recovery\CloseRecoveryCase;
 use App\Http\Controllers\Api\Recovery\HoldRecoveryCase;
@@ -32,6 +33,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/recoveryCases/{recoveryCaseId}', [ReadRecoveryCase::class, '__invoke'])->middleware([
@@ -48,6 +50,7 @@ Route::put('/recoveryCases/{recoveryCaseId}/closure', [CloseRecoveryCase::class,
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::CaseNotOpen, RefusalCode::Unavailable),
+    RequireIfMatch::of('recoveryCaseId'),
 ]);
 // Every case names its payer whole with their money, so the list is refused to a caller who may not see everyone's (R129).
 Route::get('/recoveryCases', [ListRecoveryCases::class, '__invoke'])->middleware([
@@ -71,6 +74,7 @@ Route::post('/recoveryCases/{recoveryCaseId}/notes', [AddRecoveryCaseNote::class
     DeclareRefusals::using(RefusalCode::Unavailable),
     KeepIdempotency::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/recoveryCases/{recoveryCaseId}/messages', [ListRecoveryCaseMessages::class, '__invoke'])->middleware([
     CheckPermission::namingPerson(Permission::MoneyRecoveryList),
@@ -85,6 +89,7 @@ Route::put('/recoveryCases/{recoveryCaseId}/hold', [HoldRecoveryCase::class, '__
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::CaseNotOpen, RefusalCode::Unavailable),
+    RequireIfMatch::of('recoveryCaseId'),
 ]);
 Route::delete('/recoveryCases/{recoveryCaseId}/hold', [ReleaseRecoveryCase::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyRecoveryWork),
@@ -92,6 +97,7 @@ Route::delete('/recoveryCases/{recoveryCaseId}/hold', [ReleaseRecoveryCase::clas
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::CaseNotOpen, RefusalCode::Unavailable),
+    RequireIfMatch::of('recoveryCaseId'),
 ]);
 Route::post('/recoveryCases/{recoveryCaseId}/reminders', [SendRecoveryCaseReminder::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MoneyRecoveryWork),
@@ -103,6 +109,7 @@ Route::post('/recoveryCases/{recoveryCaseId}/reminders', [SendRecoveryCaseRemind
     // A repeat sent without a key would send the message again.
     RequireIdempotencyKey::class,
     AnswerStatus::using(202),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 // A person whose name and money the caller may not see is answered not found, as an id that names nobody (R129).
 Route::get('/people/{personId}/recoveryCases', [ListPersonRecoveryCases::class, '__invoke'])->middleware([

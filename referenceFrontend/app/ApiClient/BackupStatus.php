@@ -15,10 +15,10 @@ final readonly class BackupStatus
      * The fields, as the contract names them.
      *
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
-     * @param  LastGoodBackup|null  $lastGoodBackup  The newest backup of the database that succeeded; null when there is none.
-     * @param  LastRestoreTest|null  $lastRestoreTest  The newest restore test, however it ended; null when there has been none.
-     * @param  bool  $stale  Whether there is no good backup, or the last one is older than the setting allows.
-     * @param  LastGoodBackup|null  $lastWholeStoredFiles  The newest backup of the stored files that holds every file its database recorded whole; null when there is none. It can be older than the last good backup, whose files were not all read.
+     * @param  LastGoodBackup|null  $lastGoodBackup  The newest backup of the database that succeeded; null when there is none. Derived.
+     * @param  LastRestoreTest|null  $lastRestoreTest  The newest restore test, however it ended; null when there has been none. Derived.
+     * @param  bool  $stale  Whether there is no good backup, or the last one is older than the setting allows. Derived.
+     * @param  LastGoodBackup|null  $lastWholeStoredFiles  The newest backup of the stored files that holds every file its database recorded whole; null when there is none. It can be older than the last good backup, whose files were not all read. Derived.
      */
     public function __construct(
         public string $etag,

@@ -49,8 +49,8 @@ final class KeyTeachingOfferTest extends TeachingOffersTestCase
         $made = KeysAlone::make($this->app, $this->people, self::DECIDING);
         $headers = KeysAlone::headers($made);
 
-        $first = $this->callOperation('POST', '/api/v1/teachingOffers/'.$id.'/decline', ['reason' => 'The room is taken.'], $headers)->assertStatus(200)->assertJsonPath('status', 'declined');
-        $second = $this->callOperation('POST', '/api/v1/teachingOffers/'.$id.'/decline', ['reason' => 'The room is taken.'], $headers)->assertStatus(200);
+        $first = $this->callOperationFromRead('POST', '/api/v1/teachingOffers/'.$id.'/decline', ['reason' => 'The room is taken.'], $headers)->assertStatus(200)->assertJsonPath('status', 'declined');
+        $second = $this->callOperationFromRead('POST', '/api/v1/teachingOffers/'.$id.'/decline', ['reason' => 'The room is taken.'], $headers)->assertStatus(200);
 
         $this->assertSame($first->json(), $second->json(), 'The repeat answers the first.');
         $stored = $this->offerRecord($id);

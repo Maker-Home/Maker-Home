@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Hooks;
 
 use App\Enums\IncomingWebhooks\IncomingWebhookState;
+use App\Support\Contract\Derived;
 use App\Support\Contract\MayBeLeftOut;
 use App\Support\IncomingWebhooks\IncomingWebhookRow;
 use App\Support\PublicId;
@@ -35,14 +36,14 @@ final readonly class IncomingWebhook
      * @param  bool  $mayBeGivenUp  Whether an admin can give it up now: it failed, it waits for a plugin
      *                              that is off or does not fit, or it waits, unproven, for a sender that
      *                              could not be asked in its tries. Giving up one never proven clears
-     *                              what was kept of it, so it cannot be replayed afterwards.
+     *                              what was kept of it, so it cannot be replayed afterwards. Derived.
      * @param  ?string  $body  What its receiver kept of the message, which is all of it only where the
      *                         receiver needs it whole; left out in a list, and null for a call of which
      *                         nothing is kept: one refused that was never proven, one cleared, or one
      *                         whose kept body cannot be read.
      * @param  ?bool  $keptUnreadable  Whether what was kept of it is there and cannot be read with the keys
      *                                 the server holds now, so it can be neither worked nor replayed,
-     *                                 only given up; left out in a list.
+     *                                 only given up; left out in a list. Derived.
      */
     public function __construct(
         public PublicId $id,
@@ -53,9 +54,9 @@ final readonly class IncomingWebhook
         public ?string $lastError,
         public ?\DateTimeInterface $bodyClearedAt,
         public bool $proven,
-        public bool $mayBeGivenUp,
+        #[Derived] public bool $mayBeGivenUp,
         #[MayBeLeftOut] public ?string $body = null,
-        #[MayBeLeftOut] public ?bool $keptUnreadable = null,
+        #[MayBeLeftOut] #[Derived] public ?bool $keptUnreadable = null,
     ) {}
 
     /**

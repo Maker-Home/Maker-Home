@@ -22,8 +22,8 @@ final readonly class AutomaticChannel
      * @param  bool  $private  Whether only its members see it, as the chat service gave it.
      * @param  AutomaticChannelPeopleSet  $peopleSet  The set of people it follows.
      * @param  bool  $removesPeople  Whether a person who leaves the set is removed from the channel: false for a set that only grows.
-     * @param  \DateTimeImmutable|null  $syncedAt  When its last run finished; null before the first.
-     * @param  string|null  $problem  What stopped its last run, or held part of it over to the next, in a sentence an admin reads; null for nothing.
+     * @param  \DateTimeImmutable|null  $syncedAt  When its last run finished; null before the first. Derived.
+     * @param  string|null  $problem  What stopped its last run, or held part of it over to the next, in a sentence an admin reads; null for nothing. Derived.
      * @param  \DateTimeImmutable  $createdAt  When it was made automatic.
      */
     public function __construct(

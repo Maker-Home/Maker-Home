@@ -8,6 +8,7 @@ use App\Http\Requests\Plugins\ChangePluginSettingsRequest;
 use App\Http\Resources\Plugins\Plugin;
 use App\Http\Resources\Plugins\PluginAnswers;
 use App\Services\Integrations\PluginAdministration;
+use App\Support\Api\Caller;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 
@@ -32,7 +33,8 @@ final readonly class ChangePluginSettings
     ) {}
 
     /**
-     * Change them.
+     * Change them, and answer the plugin's page as its read gives the caller, with the same tag; to a caller
+     * shown no page, its settings section alone.
      *
      * @param  ChangePluginSettingsRequest  $request  The values.
      * @param  InstalledPlugin  $pluginId  The plugin the path named.
@@ -43,6 +45,11 @@ final readonly class ChangePluginSettings
     {
         $changed = $this->administration->changeSettings($pluginId, $request->values());
 
-        return $changed instanceof Refusal ? $changed : $this->answers->changed($changed);
+        if ($changed instanceof Refusal) {
+            return $changed;
+        }
+        $page = $this->answers->one($changed, Caller::of($request));
+
+        return $page instanceof Refusal ? $this->answers->changed($changed) : $page;
     }
 }

@@ -16,9 +16,9 @@ final readonly class InstructorPaymentDue
      *
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  EarningInstructor  $instructor  Whom it is owed to.
-     * @param  Money  $amount  The total of the lines, with its sign.
-     * @param  bool  $payable  Whether the total is above nothing, so a payment can be recorded for it.
-     * @param  list<InstructorEarning>  $earnings  The lines, the oldest first.
+     * @param  Money  $amount  The total of the lines, with its sign. Derived.
+     * @param  bool  $payable  Whether the total is above nothing, so a payment can be recorded for it. Derived.
+     * @param  list<InstructorEarning>  $earnings  The lines, the oldest first. Derived.
      */
     public function __construct(
         public string $etag,

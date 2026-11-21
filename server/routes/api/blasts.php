@@ -15,6 +15,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Blasts\CancelBlastSend;
 use App\Http\Controllers\Api\Blasts\ChangeBlast;
 use App\Http\Controllers\Api\Blasts\CreateBlast;
@@ -32,6 +33,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 $view = [
@@ -55,22 +57,26 @@ Route::post('/blasts', [CreateBlast::class, '__invoke'])->middleware([
     // A record made by an admin's hand is made once, however often the call is sent.
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/blasts/{blastId}', [ReadBlast::class, '__invoke'])->middleware($view);
 Route::patch('/blasts/{blastId}', [ChangeBlast::class, '__invoke'])->middleware([
     ...$write,
     DeclareRefusals::using(RefusalCode::AlreadySent, RefusalCode::UnknownReference),
+    RequireIfMatch::of('blastId'),
 ]);
 Route::delete('/blasts/{blastId}', [RemoveBlast::class, '__invoke'])->middleware([
     ...$write,
     DeclareRefusals::using(RefusalCode::AlreadySent),
+    RequireIfMatch::of('blastId'),
 ]);
-Route::post('/blasts/{blastId}/previews', [PreviewBlast::class, '__invoke'])->middleware($write);
+Route::post('/blasts/{blastId}/previews', [PreviewBlast::class, '__invoke'])->middleware([...$write, RequireIfMatch::none(NoIfMatch::SafeToRepeat)]);
 Route::post('/blasts/{blastId}/tests', [SendBlastTest::class, '__invoke'])->middleware([
     ...$write,
     KeepIdempotency::class,
     DeclareRefusals::using(RefusalCode::NoWorkingChannel, RefusalCode::Unavailable, RefusalCode::UnknownReference),
     AnswerStatus::using(202),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::put('/blasts/{blastId}/send', [SendBlast::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesBlastSend),
@@ -79,6 +85,7 @@ Route::put('/blasts/{blastId}/send', [SendBlast::class, '__invoke'])->middleware
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AlreadySent, RefusalCode::InChargeElsewhere, RefusalCode::NoWorkingChannel, RefusalCode::SettingsNeeded, RefusalCode::Unavailable),
     AnswerStatus::using(202),
+    RequireIfMatch::of('blastId'),
 ]);
 Route::delete('/blasts/{blastId}/send', [CancelBlastSend::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::MessagesBlastSend),
@@ -86,4 +93,5 @@ Route::delete('/blasts/{blastId}/send', [CancelBlastSend::class, '__invoke'])->m
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AlreadySent),
+    RequireIfMatch::of('blastId'),
 ]);

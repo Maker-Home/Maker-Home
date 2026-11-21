@@ -162,7 +162,7 @@ final class KeyRecoveryNoteAndCloseTest extends RecoveryTestCase
      */
     private function close(RecoveryCase $case, array $headers): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/recoveryCases/'.$case->public_id.'/closure', ['reason' => 'Paid in person.'], $headers);
+        return $this->callOperationFromRead('PUT', '/api/v1/recoveryCases/'.$case->public_id.'/closure', ['reason' => 'Paid in person.'], $headers);
     }
 
     /**

@@ -7,6 +7,7 @@ namespace App\Http\Resources\Hooks;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Contract\StringFormat;
 use App\Models\Hooks\WebhookSubscription as WebhookSubscriptionRecord;
+use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
 use App\Support\PublicId;
 
@@ -24,7 +25,7 @@ final readonly class WebhookSubscription
      *                                     that changed, and no personal values.
      * @param  \DateTimeInterface  $createdAt  When it was made.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
-     * @param  ?\DateTimeInterface  $lastDeliveredAt  When a delivery on it was last taken; null before the first.
+     * @param  ?\DateTimeInterface  $lastDeliveredAt  When a delivery on it was last taken; null before the first. Derived.
      */
     public function __construct(
         public PublicId $id,
@@ -33,7 +34,7 @@ final readonly class WebhookSubscription
         public bool $carriesPersonalData,
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
-        public ?\DateTimeInterface $lastDeliveredAt,
+        #[Derived] public ?\DateTimeInterface $lastDeliveredAt,
     ) {}
 
     /**

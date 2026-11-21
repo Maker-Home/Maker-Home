@@ -23,14 +23,14 @@ final class QueuePlaceDependentsTest extends QueuesTestCase
     {
         $manager = $this->manager();
         $transport = $this->transport();
-        $this->callOperation('PATCH', '/api/v1/queues/goneQuiet', [
+        $this->callOperationFromRead('PATCH', '/api/v1/queues/goneQuiet', [
             'posting' => ['mode' => 'eachItem', 'sharedPlaces' => [['pluginId' => $transport->id->value, 'place' => 'placeholderChannel']]],
         ], $manager['headers'])->assertStatus(200);
 
         try {
             $refused = $this->changeState($transport, PluginState::Off);
         } finally {
-            $this->callOperation('PATCH', '/api/v1/queues/goneQuiet', ['posting' => ['mode' => 'none', 'sharedPlaces' => []]], $manager['headers'])->assertStatus(200);
+            $this->callOperationFromRead('PATCH', '/api/v1/queues/goneQuiet', ['posting' => ['mode' => 'none', 'sharedPlaces' => []]], $manager['headers'])->assertStatus(200);
         }
         $off = $this->changeState($transport, PluginState::Off);
 

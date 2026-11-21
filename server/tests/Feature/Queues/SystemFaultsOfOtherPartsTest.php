@@ -82,7 +82,7 @@ final class SystemFaultsOfOtherPartsTest extends HooksTestCase
         [$subscriptionId] = $this->subscribe($this->adminId, $this->admin, [HookName::SecondFactorReset]);
         $this->announce(HookName::SecondFactorReset, ['personId' => $this->ids->next()->value]);
         $this->work();
-        $this->callOperation('DELETE', '/api/v1/webhookSubscriptions/'.$subscriptionId, headers: $this->admin)->assertStatus(204);
+        $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$subscriptionId, headers: $this->admin)->assertStatus(204);
         $this->workAll();
         $delivery = $this->deliveryRow($subscriptionId);
         $this->assertNotNull($delivery);

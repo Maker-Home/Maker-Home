@@ -8,6 +8,7 @@ use App\Enums\Catalogue\QueueKey;
 use App\Enums\Queues\QueueRecordType;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\People\Person;
+use App\Support\Contract\Derived;
 use App\Support\PublicId;
 use App\Support\Queues\QueueItemFactsShown;
 use App\Support\Queues\QueueItemNoteView;
@@ -37,40 +38,40 @@ final readonly class QueueItem
      * @param  QueueKey  $queueKey  Its queue.
      * @param  QueueItemRecord  $record  The record its fact is about.
      * @param  ?PersonSummary  $person  The person it is about; null when it is about none. An item about a person is given only to a caller who may see them.
-     * @param  \DateTimeInterface  $since  Since when the fact has held.
+     * @param  \DateTimeInterface  $since  Since when the fact has held. Derived.
      * @param  ?PersonSummary  $takenBy  Who took it, so that two people do not work the same one; null when nobody has, the take has lapsed, or the caller may not see their name. A take lapses after a set time, unless its taker takes the item again, and counts only while its taker can work the queue.
      * @param  ?\DateTimeInterface  $takenAt  When it was taken; null when it is not taken, or the take has lapsed.
      * @param  list<QueueItemNote>  $notes  Its notes, oldest first.
-     * @param  ?QueueItemSecurityEvent  $securityEvent  The counts of an item of security events; null for any other item.
+     * @param  ?QueueItemSecurityEvent  $securityEvent  The counts of an item of security events; null for any other item. Derived.
      * @param  ?PublicId  $pluginId  The plugin a plugin's fault was at; null for any other item, and when the caller may not see plugins.
-     * @param  ?bool  $staleBackup  For a line of the log, whether it is the backup watch's report that the backup is stale, which Backups shows; null for any other item, and when the caller may not see backups.
-     * @param  ?list<QueueItemHeld>  $held  For an item of the Leaving queue, how many things of each type the person still holds; null for any other item.
-     * @param  ?QueueItemTeachingOffer  $teachingOffer  For an item of the queue of offers to teach, what the offer is for; null for any other item.
-     * @param  ?QueueItemInstructorApplication  $instructorApplication  For an item of the queue of instructor applications, what the application is for; null for any other item.
-     * @param  ?QueueItemRefundNotMade  $refundNotMade  For a payment's item of the queue of payments with no member whose refund for a canceled event was not made, what is owed back and why; null for any other item.
-     * @param  ?QueueItemInstructorEarning  $instructorEarning  For an item of the queue of instructor pay, what the line of earnings is; null for any other item.
-     * @param  ?QueueItemEventListing  $eventListing  For an item of the queue of listings to post, its event, its place and what is due there; null for any other item.
-     * @param  ?QueueItemSourceRoll  $sourceRoll  For an item of the queue out of step with the source, what the source should show of the membership and the two days compared; null for any other item.
+     * @param  ?bool  $staleBackup  For a line of the log, whether it is the backup watch's report that the backup is stale, which Backups shows; null for any other item, and when the caller may not see backups. Derived.
+     * @param  ?list<QueueItemHeld>  $held  For an item of the Leaving queue, how many things of each type the person still holds; null for any other item. Derived.
+     * @param  ?QueueItemTeachingOffer  $teachingOffer  For an item of the queue of offers to teach, what the offer is for; null for any other item. Derived.
+     * @param  ?QueueItemInstructorApplication  $instructorApplication  For an item of the queue of instructor applications, what the application is for; null for any other item. Derived.
+     * @param  ?QueueItemRefundNotMade  $refundNotMade  For a payment's item of the queue of payments with no member whose refund for a canceled event was not made, what is owed back and why; null for any other item. Derived.
+     * @param  ?QueueItemInstructorEarning  $instructorEarning  For an item of the queue of instructor pay, what the line of earnings is; null for any other item. Derived.
+     * @param  ?QueueItemEventListing  $eventListing  For an item of the queue of listings to post, its event, its place and what is due there; null for any other item. Derived.
+     * @param  ?QueueItemSourceRoll  $sourceRoll  For an item of the queue out of step with the source, what the source should show of the membership and the two days compared; null for any other item. Derived.
      */
     public function __construct(
         public PublicId $id,
         public QueueKey $queueKey,
         public QueueItemRecord $record,
         public ?PersonSummary $person,
-        public \DateTimeInterface $since,
+        #[Derived] public \DateTimeInterface $since,
         public ?PersonSummary $takenBy,
         public ?\DateTimeInterface $takenAt,
         public array $notes,
-        public ?QueueItemSecurityEvent $securityEvent,
+        #[Derived] public ?QueueItemSecurityEvent $securityEvent,
         public ?PublicId $pluginId,
-        public ?bool $staleBackup,
-        public ?array $held,
-        public ?QueueItemTeachingOffer $teachingOffer,
-        public ?QueueItemInstructorApplication $instructorApplication,
-        public ?QueueItemRefundNotMade $refundNotMade,
-        public ?QueueItemInstructorEarning $instructorEarning,
-        public ?QueueItemEventListing $eventListing,
-        public ?QueueItemSourceRoll $sourceRoll,
+        #[Derived] public ?bool $staleBackup,
+        #[Derived] public ?array $held,
+        #[Derived] public ?QueueItemTeachingOffer $teachingOffer,
+        #[Derived] public ?QueueItemInstructorApplication $instructorApplication,
+        #[Derived] public ?QueueItemRefundNotMade $refundNotMade,
+        #[Derived] public ?QueueItemInstructorEarning $instructorEarning,
+        #[Derived] public ?QueueItemEventListing $eventListing,
+        #[Derived] public ?QueueItemSourceRoll $sourceRoll,
     ) {}
 
     /**

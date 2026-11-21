@@ -107,7 +107,7 @@ final class PluginHandOutTest extends IntegrationsTestCase
         $this->assertStringContainsString('a part of this server that a plugin may not have ('.PluginStores::class.')', (string) $forbidden->unfit);
         $this->assertStringContainsString('GreedyHelper, '.PluginStores::class, (string) $greedy->unfit, 'A class of its own is read through.');
         $this->assertNull($fits->unfit, 'A class of its own namespace, and a service its manifest names, are what it may take.');
-        $this->callOperation('PUT', '/api/v1/plugins/'.$greedy->id->value.'/state', ['state' => 'inUse'], $this->admin($greedy))
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$greedy->id->value.'/state', ['state' => 'inUse'], $this->admin($greedy))
             ->assertStatus(422)->assertJsonPath('error.code', 'interfaceVersionMismatch');
     }
 

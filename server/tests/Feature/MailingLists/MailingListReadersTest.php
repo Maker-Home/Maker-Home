@@ -162,10 +162,10 @@ final class MailingListReadersTest extends MailingListsTestCase
         $list = $this->lists->subscribed();
         $key = ['Idempotency-Key' => 'signUp-'.$this->unknownId()->value];
 
-        $this->callOperation('POST', "/api/v1/mailingLists/{$list->public_id}/subscriptionRequests", ['address' => $this->lists->newAddress()], $key)
+        $this->callOperationFromRead('POST', "/api/v1/mailingLists/{$list->public_id}/subscriptionRequests", ['address' => $this->lists->newAddress()], $key)
             ->assertStatus(202)->assertJsonPath('mailingListId', $list->public_id);
         $this->callOperation('GET', '/api/v1/publicMailingLists')->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('POST', "/api/v1/publicMailingLists/{$list->public_id}/subscriptionRequests", ['address' => $this->lists->newAddress()], $key)
+        $this->callOperationFromRead('POST', "/api/v1/publicMailingLists/{$list->public_id}/subscriptionRequests", ['address' => $this->lists->newAddress()], $key)
             ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 

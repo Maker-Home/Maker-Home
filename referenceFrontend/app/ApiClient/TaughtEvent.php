@@ -18,9 +18,9 @@ final readonly class TaughtEvent
      * @param  EarningClass  $event  The class. It counts in the calendar year its attendance was submitted, in the organization's time zone, when its lines are worked out.
      * @param  bool  $timed  Whether its instructors were paid by the hours really taught, so their times are given.
      * @param  list<TaughtMeeting>  $meetings  Its meetings, the earliest first.
-     * @param  list<Money>  $earned  All of this instructor's lines for it, added up for each currency.
-     * @param  list<Money>  $approved  Those of the lines the treasurer approved, paid ones among them, added up for each currency.
-     * @param  list<Money>  $paid  Those of the lines on a payment that stands, added up for each currency.
+     * @param  list<Money>  $earned  All of this instructor's lines for it, added up for each currency. Derived.
+     * @param  list<Money>  $approved  Those of the lines the treasurer approved, paid ones among them, added up for each currency. Derived.
+     * @param  list<Money>  $paid  Those of the lines on a payment that stands, added up for each currency. Derived.
      */
     public function __construct(
         public string $etag,

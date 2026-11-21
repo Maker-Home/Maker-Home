@@ -19,10 +19,10 @@ final readonly class UnplacedRecord
      * @param  string  $sourceReference  The source's own reference for the record.
      * @param  string  $reason  Why it could not be placed, or what differs.
      * @param  string|null  $personId  The person here the line is about, such as a person the source no longer gives or one made who looks like someone on record. Null for none.
-     * @param  bool  $settled  Whether an admin has since settled it: a person's record not placed linked to a person by hand, or a record the source no longer gives settled with settleGoneImportRecord, and by no other end of its link.
-     * @param  bool  $linkable  Whether linkImportedRecord takes it now: a person's record the run read and could match to nobody, not linked since. Only a line of the newest finished run of the whole source is linked.
-     * @param  bool  $gone  Whether it is a record linked here that the source no longer gives, which settleGoneImportRecord settles. Only a line of the newest finished run of the whole source is settled.
-     * @param  ImportLinkEnd|string|null  $linkEnd  For a record the source no longer gives, how its link has ended since the run, if it has: settled is the one end that makes the line settled. Null for none, and on every other line.
+     * @param  bool  $settled  Whether an admin has since settled it: a person's record not placed linked to a person by hand, or a record the source no longer gives settled with settleGoneImportRecord, and by no other end of its link. Derived.
+     * @param  bool  $linkable  Whether linkImportedRecord takes it now: a person's record the run read and could match to nobody, not linked since. Only a line of the newest finished run of the whole source is linked. Derived.
+     * @param  bool  $gone  Whether it is a record linked here that the source no longer gives, which settleGoneImportRecord settles. Only a line of the newest finished run of the whole source is settled. Derived.
+     * @param  ImportLinkEnd|string|null  $linkEnd  For a record the source no longer gives, how its link has ended since the run, if it has: settled is the one end that makes the line settled. Null for none, and on every other line. Derived.
      */
     public function __construct(
         public string $etag,

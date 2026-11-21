@@ -36,13 +36,13 @@ final class SavedViewsTest extends ReportsTestCase
         $this->assertSame([], $this->callOperation('GET', '/api/v1/savedViews?mine=true', null, $other)->assertStatus(200)->json('items'));
         $this->assertSame(['mayChange' => false], ApiTestCase::withoutTags($this->yoursGiven($other)[$viewId] ?? null), 'Shared, it is listed to another who may open its list, who may not change it.');
 
-        $this->callOperation('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'Taken over'], $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('DELETE', '/api/v1/savedViews/'.$viewId, null, $other)->assertStatus(403);
-        $changed = $this->callOperation('PATCH', '/api/v1/savedViews/'.$viewId, ['groupBy' => 'standing', 'parameters' => []], $owner)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'Taken over'], $other)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('DELETE', '/api/v1/savedViews/'.$viewId, null, $other)->assertStatus(403);
+        $changed = $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['groupBy' => 'standing', 'parameters' => []], $owner)->assertStatus(200);
         $this->assertAnswersAsDeclared($changed);
         $this->assertSame(['Good standing', 'standing', []], [$changed->json('name'), $changed->json('groupBy'), $changed->json('parameters')]);
 
-        $this->callOperation('DELETE', '/api/v1/savedViews/'.$viewId, null, $owner)->assertStatus(204);
+        $this->callOperationFromRead('DELETE', '/api/v1/savedViews/'.$viewId, null, $owner)->assertStatus(204);
         $this->assertFalse($this->stored(SavedView::class)->where('public_id', $viewId)->exists());
     }
 
@@ -68,8 +68,8 @@ final class SavedViewsTest extends ReportsTestCase
         [, $everything] = $this->signedIn(Permission::cases());
 
         $this->assertArrayNotHasKey($viewId, $this->yoursGiven($everything), 'Holding every permission reaches no other person\'s view that is not shared.');
-        $this->callOperation('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'Taken over'], $everything)->assertStatus(404);
-        $this->callOperation('DELETE', '/api/v1/savedViews/'.$viewId, null, $everything)->assertStatus(404);
+        $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'Taken over'], $everything)->assertStatus(404);
+        $this->callOperationFromRead('DELETE', '/api/v1/savedViews/'.$viewId, null, $everything)->assertStatus(404);
         $this->assertTrue($this->stored(SavedView::class)->where('public_id', $viewId)->where('name', 'Not for a key')->exists());
     }
 
@@ -84,9 +84,9 @@ final class SavedViewsTest extends ReportsTestCase
         $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Odd order', 'sort' => 'colour'], $key())->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['sort']]]);
         $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'invoiceList', 'name' => 'No order', 'sort' => 'name'], $key())->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sort']]]);
 
-        $this->callOperation('PATCH', '/api/v1/savedViews/'.$viewId, ['sort' => 'displayName'], $owner)->assertStatus(200)->assertJsonPath('sort', 'displayName');
-        $this->callOperation('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'By name'], $owner)->assertStatus(200)->assertJsonPath('sort', 'displayName');
-        $this->callOperation('PATCH', '/api/v1/savedViews/'.$viewId, ['sort' => null], $owner)->assertStatus(200)->assertJsonPath('sort', null);
+        $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['sort' => 'displayName'], $owner)->assertStatus(200)->assertJsonPath('sort', 'displayName');
+        $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'By name'], $owner)->assertStatus(200)->assertJsonPath('sort', 'displayName');
+        $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['sort' => null], $owner)->assertStatus(200)->assertJsonPath('sort', null);
         $this->assertNull($this->stored(SavedView::class)->where('public_id', $viewId)->value('sort'));
     }
 
@@ -105,7 +105,7 @@ final class SavedViewsTest extends ReportsTestCase
             $this->app->instance(ReportOrderColumns::class, new ReportOrderColumns($this->app->make(ConnectionResolverInterface::class)));
 
             $viewId = (string) $this->callOperation('POST', '/api/v1/savedViews', ['reportKey' => 'peopleList', 'name' => 'Pending', 'sort' => '-displayName'], [...$owner, 'Idempotency-Key' => $this->ids->next()->value])->assertStatus(201)->assertJsonPath('shared', false)->json('id');
-            $this->callOperation('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'Still pending', 'shared' => true], $owner)->assertStatus(200);
+            $this->callOperationFromRead('PATCH', '/api/v1/savedViews/'.$viewId, ['name' => 'Still pending', 'shared' => true], $owner)->assertStatus(200);
             $this->assertSame([$viewId], array_column((array) $this->callOperation('GET', '/api/v1/savedViews', null, $owner)->assertStatus(200)->json('items'), 'id'));
             $this->assertSame([], $this->callOperation('GET', '/api/v1/savedViews', null, $other)->assertStatus(200)->json('items'), 'A view is its maker\'s alone until it can be shared.');
             $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['sort' => '-displayName'], $owner)->assertStatus(202)->assertJsonPath('state', 'done');

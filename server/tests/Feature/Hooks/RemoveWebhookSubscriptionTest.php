@@ -21,7 +21,7 @@ final class RemoveWebhookSubscriptionTest extends HooksTestCase
         [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
         [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
 
-        $response = $this->callOperation('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $as);
+        $response = $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $as);
 
         $response->assertStatus(204)->assertContent('');
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
@@ -30,7 +30,7 @@ final class RemoveWebhookSubscriptionTest extends HooksTestCase
         $removal = DB::table('hook_outbox')->where('name', HookName::WebhookSubscriptionChanged->value)->where('ids->webhookSubscriptionId', $id)->orderByDesc('id')->first();
         $this->assertNotNull($removal);
         $this->assertSame(['added' => false, 'removed' => true, 'carriesPersonalData' => false, 'personalDataToNewAddress' => false], json_decode((string) $removal->facts, true), 'The removal is announced.');
-        $this->callOperation('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $as)->assertStatus(404);
+        $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $as)->assertStatus(404);
         $this->announce(HookName::RoleGranted, ['personId' => $this->ids->next()->value]);
         $this->workAll();
         $this->assertSame(0, DB::table('hook_deliveries')->whereIn('webhook_subscription_id', DB::table('webhook_subscriptions')->select('id')->where('public_id', $id))->count());
@@ -42,7 +42,7 @@ final class RemoveWebhookSubscriptionTest extends HooksTestCase
         [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
         $this->assertNotNull(DB::table('webhook_subscriptions')->where('public_id', $id)->value('encrypted_signing_secret'));
 
-        $this->callOperation('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $as)->assertStatus(204);
+        $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $as)->assertStatus(204);
 
         $this->assertNull(DB::table('webhook_subscriptions')->where('public_id', $id)->value('encrypted_signing_secret'));
         $entry = DB::table('audit_entries')->where('record_type', 'webhookSubscription')->where('record_public_id', $id)->orderByDesc('sequence')->first();
@@ -58,8 +58,8 @@ final class RemoveWebhookSubscriptionTest extends HooksTestCase
         [$id] = $this->subscribe($otherId, $other, [HookName::RoleGranted]);
         [, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
 
-        $notTheirs = $this->callOperation('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $as)->assertStatus(404);
-        $missing = $this->callOperation('DELETE', '/api/v1/webhookSubscriptions/'.$this->ids->next()->value, headers: $as)->assertStatus(404);
+        $notTheirs = $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $as)->assertStatus(404);
+        $missing = $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$this->ids->next()->value, headers: $as)->assertStatus(404);
         $this->assertSame($missing->getContent(), $notTheirs->getContent());
         $this->assertNull(DB::table('webhook_subscriptions')->where('public_id', $id)->value('removed_at'));
     }
@@ -69,7 +69,7 @@ final class RemoveWebhookSubscriptionTest extends HooksTestCase
         [$adminId, $as] = $this->person([Permission::SystemWebhookSubscriptionManage]);
         [$id] = $this->subscribe($adminId, $as, [HookName::RoleGranted]);
 
-        $this->callOperation('DELETE', '/api/v1/webhookSubscriptions/'.$id.'?reason=done', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
+        $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$id.'?reason=done', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['reason']]]);
     }
 
     public function test_the_operation_refuses_what_its_declarations_refuse(): void
@@ -79,7 +79,7 @@ final class RemoveWebhookSubscriptionTest extends HooksTestCase
         [$plainId, $plain] = $this->person();
         $this->permissions->reach($plainId, $id);
 
-        $this->callOperation('DELETE', '/api/v1/webhookSubscriptions/'.$id)->assertStatus(401);
-        $this->callOperation('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$id)->assertStatus(401);
+        $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$id, headers: $plain)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
     }
 }

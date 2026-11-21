@@ -218,7 +218,7 @@ final class WebhookDeliveryTest extends HooksTestCase
         $this->announce(HookName::SecondFactorReset, ['personId' => $this->ids->next()->value]);
         $this->work();
 
-        $this->callOperation('DELETE', '/api/v1/webhookSubscriptions/'.$subscriptionId, headers: $this->admin)->assertStatus(204);
+        $this->callOperationFromRead('DELETE', '/api/v1/webhookSubscriptions/'.$subscriptionId, headers: $this->admin)->assertStatus(204);
         $this->workAll();
 
         $this->assertSame([], $this->calls->callsTo($this->listener));
@@ -240,7 +240,7 @@ final class WebhookDeliveryTest extends HooksTestCase
         [$changerId, $changer] = $this->person([Permission::SystemWebhookSubscriptionManage]);
         $this->permissions->reach($changerId, $subscriptionId);
 
-        $this->callOperation('PATCH', '/api/v1/webhookSubscriptions/'.$subscriptionId, ['carriesPersonalData' => false, 'address' => $this->otherListener], $changer)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/webhookSubscriptions/'.$subscriptionId, ['carriesPersonalData' => false, 'address' => $this->otherListener], $changer)->assertStatus(200);
         $this->settle($subscriptionId);
 
         $calls = $this->calls->callsTo($this->otherListener);

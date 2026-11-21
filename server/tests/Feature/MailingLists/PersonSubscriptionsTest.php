@@ -34,10 +34,10 @@ final class PersonSubscriptionsTest extends MailingListsTestCase
         $this->assertFalse($shown[$newsletter->public_id]);
         $this->assertSame(0, DB::table('message_addresses')->where('address', $address)->count(), 'Reading writes nothing.');
 
-        $this->callOperation('PUT', "/api/v1/people/{$member->public_id}/listSubscriptions/{$newsletter->public_id}", ['subscribed' => true], $as)
+        $this->callOperationFromRead('PUT', "/api/v1/people/{$member->public_id}/listSubscriptions/{$newsletter->public_id}", ['subscribed' => true], $as)
             ->assertStatus(200)->assertJsonPath('subscribed', true)->assertJsonPath('mailingListId', $newsletter->public_id);
         $this->travel(1)->seconds();
-        $this->callOperation('PUT', "/api/v1/people/{$member->public_id}/listSubscriptions/{$members->public_id}", ['subscribed' => false], $as)
+        $this->callOperationFromRead('PUT', "/api/v1/people/{$member->public_id}/listSubscriptions/{$members->public_id}", ['subscribed' => false], $as)
             ->assertStatus(200)->assertJsonPath('subscribed', false);
 
         $record = $this->app->make(ListSubscriptions::class)->findAddress($address);
@@ -58,9 +58,9 @@ final class PersonSubscriptionsTest extends MailingListsTestCase
         $this->callOperation('GET', "/api/v1/people/{$member->public_id}/listSubscriptions", headers: $personal)->assertStatus(200);
         $this->callOperation('GET', "/api/v1/people/{$other->public_id}/listSubscriptions", headers: $personal)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', "/api/v1/people/{$this->unknownId()->value}/listSubscriptions", headers: $personal)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('PUT', "/api/v1/people/{$other->public_id}/listSubscriptions/{$newsletter->public_id}", ['subscribed' => true], $personal)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('PUT', "/api/v1/people/{$other->public_id}/listSubscriptions/{$newsletter->public_id}", ['subscribed' => true], $personal)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', "/api/v1/people/{$other->public_id}/listSubscriptions", headers: $admin)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('PUT', "/api/v1/people/{$other->public_id}/listSubscriptions/{$newsletter->public_id}", ['subscribed' => true], $admin)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('PUT', "/api/v1/people/{$other->public_id}/listSubscriptions/{$newsletter->public_id}", ['subscribed' => true], $admin)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 
         $this->assertSame(0, DB::table('list_subscriptions')->where('mailing_list_id', $newsletter->id)->count());
     }
@@ -74,18 +74,18 @@ final class PersonSubscriptionsTest extends MailingListsTestCase
         $this->lists->subscribedTo($imported, $this->app->make(ListSubscriptions::class)->address($address));
         $path = "/api/v1/people/{$member->public_id}/listSubscriptions/";
 
-        $this->callOperation('PUT', $path.$hidden->public_id, ['subscribed' => true], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('PUT', $path.$imported->public_id, ['subscribed' => false], $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
-        $this->callOperation('PUT', $path.$imported->public_id, ['subscribed' => true], $as)->assertStatus(200)->assertJsonPath('changeable', false);
-        $this->callOperation('PUT', $path.$this->unknownId()->value, ['subscribed' => true], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('PUT', $path.$hidden->public_id, ['subscribed' => 'yes'], $as)->assertStatus(400);
-        $this->callOperation('PUT', $path.$hidden->public_id, ['subscribed' => true, 'address' => 'x@example.org'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['address']]]);
+        $this->callOperationFromRead('PUT', $path.$hidden->public_id, ['subscribed' => true], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('PUT', $path.$imported->public_id, ['subscribed' => false], $as)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
+        $this->callOperationFromRead('PUT', $path.$imported->public_id, ['subscribed' => true], $as)->assertStatus(200)->assertJsonPath('changeable', false);
+        $this->callOperationFromRead('PUT', $path.$this->unknownId()->value, ['subscribed' => true], $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->callOperationFromRead('PUT', $path.$hidden->public_id, ['subscribed' => 'yes'], $as)->assertStatus(400);
+        $this->callOperationFromRead('PUT', $path.$hidden->public_id, ['subscribed' => true, 'address' => 'x@example.org'], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['address']]]);
 
         [$typed, $typedAs] = $this->signedIn(person: $this->people->person());
         $this->callOperation('GET', "/api/v1/people/{$typed->public_id}/listSubscriptions", headers: $typedAs)->assertStatus(200)
             ->assertJsonPath('addressKnown', false)->assertJsonPath('lists', []);
         $open = $this->lists->subscribed();
-        $this->callOperation('PUT', "/api/v1/people/{$typed->public_id}/listSubscriptions/{$open->public_id}", ['subscribed' => true], $typedAs)
+        $this->callOperationFromRead('PUT', "/api/v1/people/{$typed->public_id}/listSubscriptions/{$open->public_id}", ['subscribed' => true], $typedAs)
             ->assertStatus(422)->assertJsonPath('error.code', 'channelNeeded');
     }
 }

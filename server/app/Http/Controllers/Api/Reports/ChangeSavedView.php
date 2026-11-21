@@ -21,7 +21,8 @@ use App\Support\Refusal;
  * is shared with is refused the permission to, and anyone else is answered as for a view that is not
  * there, by the step for records. Its maker changes it only while they may run its report, as saving one
  * asks, so a maker who may no longer open its list changes nothing of a view shared with those who may;
- * they may still remove it.
+ * they may still remove it. A change takes only what its maker is given (API-26): a parameter on a field they
+ * may not see for everyone keeps its value, and one sent anyway, or an order on such a field, is refused.
  */
 final readonly class ChangeSavedView
 {
@@ -44,8 +45,8 @@ final readonly class ChangeSavedView
      * @param  ChangeSavedViewRequest  $request  What changes.
      * @param  SavedViewRecord  $savedViewId  The view the path names.
      * @return SavedView|Refusal `unknownReference` where its report is no longer in the catalogue;
-     *                           as running the report; `malformed` for parameters or an order it does not take; or
-     *                           `savedViewNameTaken`.
+     *                           as running the report; `malformed` for parameters or an order it does not take,
+     *                           or one on a field the caller may not see for everyone; or `savedViewNameTaken`.
      */
     public function __invoke(ChangeSavedViewRequest $request, SavedViewRecord $savedViewId): SavedView|Refusal
     {
@@ -57,7 +58,11 @@ final readonly class ChangeSavedView
         if ($allowed !== true) {
             return $allowed;
         }
-        $view = $this->views->change($savedViewId, $definition, $request->name(), $request->changesGroup(), $request->groupBy(), $request->parameters(), $request->changesSort(), $request->sort(), $request->shared());
+        $parameters = $this->answers->taken($savedViewId, $definition, $request->parameters(), $request->changesSort(), $request->sort(), Caller::of($request));
+        if ($parameters instanceof Refusal) {
+            return $parameters;
+        }
+        $view = $this->views->change($savedViewId, $definition, $request->name(), $request->changesGroup(), $request->groupBy(), $parameters, $request->changesSort(), $request->sort(), $request->shared());
 
         return $view instanceof Refusal ? $view : $this->answers->one($view, Caller::of($request));
     }

@@ -12,6 +12,7 @@ use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
 use App\Http\Controllers\Api\Hooks\AddWebhookSubscription;
 use App\Http\Controllers\Api\Hooks\ChangeWebhookSubscription;
 use App\Http\Controllers\Api\Hooks\ListWebhookDeliveries;
@@ -27,6 +28,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/webhookSubscriptions', [ListWebhookSubscriptions::class, '__invoke'])->middleware([
@@ -42,6 +44,7 @@ Route::post('/webhookSubscriptions', [AddWebhookSubscription::class, '__invoke']
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AddressRefused, RefusalCode::ExportPermissionNeeded),
     AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/webhookSubscriptions/{webhookSubscriptionId}', [ReadWebhookSubscription::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemWebhookSubscriptionView),
@@ -55,12 +58,14 @@ Route::patch('/webhookSubscriptions/{webhookSubscriptionId}', [ChangeWebhookSubs
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::AddressRefused, RefusalCode::ExportPermissionNeeded),
+    RequireIfMatch::of('webhookSubscriptionId'),
 ]);
 Route::delete('/webhookSubscriptions/{webhookSubscriptionId}', [RemoveWebhookSubscription::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemWebhookSubscriptionManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
+    RequireIfMatch::of('webhookSubscriptionId'),
 ]);
 Route::get('/webhookDeliveries', [ListWebhookDeliveries::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemWebhookDeliveryView),
@@ -81,4 +86,5 @@ Route::post('/webhookDeliveries/{webhookDeliveryId}/replays', [ReplayWebhookDeli
     CheckScope::using(TokenScope::Everything),
     KeepIdempotency::class,
     AnswerStatus::using(202),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);

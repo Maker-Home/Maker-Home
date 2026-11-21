@@ -18,6 +18,7 @@ use App\Http\Resources\Roles\PersonSummary;
 use App\Models\People\Person;
 use App\Support\Api\Visibility;
 use App\Support\Contract\AlwaysPresent;
+use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
 use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\ReadAlone;
@@ -50,22 +51,22 @@ final readonly class RecoveryCaseDetail implements PersonRecordAnswer
      * @param  PublicId  $forId  The thing: the membership, the holding, the donation.
      * @param  string  $words  What its first line says, which names what is affected.
      * @param  RecoveryCause  $cause  Why it opened, which picks what is done.
-     * @param  RecoveryCaseStanding  $standing  Where it stands now.
+     * @param  RecoveryCaseStanding  $standing  Where it stands now. Derived.
      * @param  \DateTimeInterface  $openedAt  When it opened.
      * @param  string  $dueOn  The day its first line was due, in the organization's time zone, which a client counts the days overdue from.
-     * @param  Money  $owed  What its lines still owe together.
-     * @param  ?list<RecoveryCaseLine>  $lines  Its lines, in the order they were added. Given by the read alone.
-     * @param  ?list<RecoveryCaseCharge>  $charges  The charge that failed and every charge since that pays its lines, the oldest first. Given by the read alone.
-     * @param  ?string  $nextRetryOn  The day its next retry is due, in the organization's time zone; null where none is to come.
+     * @param  Money  $owed  What its lines still owe together. Derived.
+     * @param  ?list<RecoveryCaseLine>  $lines  Its lines, in the order they were added. Given by the read alone. Derived.
+     * @param  ?list<RecoveryCaseCharge>  $charges  The charge that failed and every charge since that pays its lines, the oldest first. Given by the read alone. Derived.
+     * @param  ?string  $nextRetryOn  The day its next retry is due, in the organization's time zone; null where none is to come. Derived.
      * @param  bool  $held  Whether an admin's hold of its messages and retries is in force.
      * @param  ?\DateTimeInterface  $closedAt  When an admin closed it; null where none did.
-     * @param  ?RecoveryCaseNextStep  $nextStep  What comes next for it while it is open: the day the payer promised to pay by, the schedule's retry, the next message, or the day for a personal contact, which stays until one is logged; null for a case that is not open or with nothing to come.
-     * @param  ?\DateTimeInterface  $linkOpenedAt  When a link of it was last opened; null where none was. Whether a message was read is not known, so the link is what tells (R172).
-     * @param  ?\DateTimeInterface  $lastMessageAt  When the newest message about it was made; null where none was.
-     * @param  ?\DateTimeInterface  $lastContactAt  When a personal contact with the payer was last logged; null where none was.
+     * @param  ?RecoveryCaseNextStep  $nextStep  What comes next for it while it is open: the day the payer promised to pay by, the schedule's retry, the next message, or the day for a personal contact, which stays until one is logged; null for a case that is not open or with nothing to come. Derived.
+     * @param  ?\DateTimeInterface  $linkOpenedAt  When a link of it was last opened; null where none was. Whether a message was read is not known, so the link is what tells (R172). Derived.
+     * @param  ?\DateTimeInterface  $lastMessageAt  When the newest message about it was made; null where none was. Derived.
+     * @param  ?\DateTimeInterface  $lastContactAt  When a personal contact with the payer was last logged; null where none was. Derived.
      * @param  ?RecoveryCaseHold  $hold  The admin's hold in force; null where none is.
-     * @param  ?string  $graceEndsOn  For a case of a membership's term, the last day of the membership's grace as it stands today, in the organization's time zone: the plan's grace from its last paid day, or an admin's extension where that runs later. Null for any other case, and for a membership not past its last paid day.
-     * @param  ?MembershipGraceExtension  $graceExtension  For a case of a membership's term, an admin's extension of the membership's grace in force today; null where none is, and for any other case.
+     * @param  ?string  $graceEndsOn  For a case of a membership's term, the last day of the membership's grace as it stands today, in the organization's time zone: the plan's grace from its last paid day, or an admin's extension where that runs later. Null for any other case, and for a membership not past its last paid day. Derived.
+     * @param  ?MembershipGraceExtension  $graceExtension  For a case of a membership's term, an admin's extension of the membership's grace in force today; null where none is, and for any other case. Derived.
      * @param  ?array<string, object>  $included  Each include asked for and given, under its name: the first page of its list, in that list's own answer (R577). Given only by a read that sent `include`, and empty where none was given.
      * @param  ?list<RecoveryCaseInclude>  $includable  Every include this caller may be given for this case, asked for or not, one that waits among them (R579). Given only by a read that sent `include`.
      * @param  ?list<RecoveryCaseInclude>  $includeWaiting  The includes asked for that are held back until the caller confirms it is them (R579). Given only by a read that sent `include`.
@@ -77,24 +78,24 @@ final readonly class RecoveryCaseDetail implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public PublicId $forId,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public string $words,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public RecoveryCause $cause,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public RecoveryCaseStanding $standing,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public RecoveryCaseStanding $standing,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public \DateTimeInterface $openedAt,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Format(StringFormat::Date)] public string $dueOn,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public Money $owed,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Derived] public Money $owed,
         /** @var list<RecoveryCaseLine> */
-        #[Visibility(VisibilityClass::Money)] #[ReadAlone] public ?array $lines,
+        #[Visibility(VisibilityClass::Money)] #[ReadAlone] #[Derived] public ?array $lines,
         /** @var list<RecoveryCaseCharge> */
-        #[Visibility(VisibilityClass::Money)] #[ReadAlone] public ?array $charges,
-        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $nextRetryOn,
+        #[Visibility(VisibilityClass::Money)] #[ReadAlone] #[Derived] public ?array $charges,
+        #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] #[Format(StringFormat::Date)] #[Derived] public ?string $nextRetryOn,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public bool $held,
         #[Visibility(VisibilityClass::Money)] #[AlwaysPresent] public ?\DateTimeInterface $closedAt,
-        #[Visibility(VisibilityClass::Admin)] public ?RecoveryCaseNextStep $nextStep,
-        #[Visibility(VisibilityClass::Admin)] public ?\DateTimeInterface $linkOpenedAt,
-        #[Visibility(VisibilityClass::Admin)] public ?\DateTimeInterface $lastMessageAt,
-        #[Visibility(VisibilityClass::Admin)] public ?\DateTimeInterface $lastContactAt,
+        #[Visibility(VisibilityClass::Admin)] #[Derived] public ?RecoveryCaseNextStep $nextStep,
+        #[Visibility(VisibilityClass::Admin)] #[Derived] public ?\DateTimeInterface $linkOpenedAt,
+        #[Visibility(VisibilityClass::Admin)] #[Derived] public ?\DateTimeInterface $lastMessageAt,
+        #[Visibility(VisibilityClass::Admin)] #[Derived] public ?\DateTimeInterface $lastContactAt,
         #[Visibility(VisibilityClass::Admin)] public ?RecoveryCaseHold $hold,
-        #[Visibility(VisibilityClass::Admin)] #[Format(StringFormat::Date)] public ?string $graceEndsOn,
-        #[Visibility(VisibilityClass::Admin)] public ?MembershipGraceExtension $graceExtension,
+        #[Visibility(VisibilityClass::Admin)] #[Format(StringFormat::Date)] #[Derived] public ?string $graceEndsOn,
+        #[Visibility(VisibilityClass::Admin)] #[Derived] public ?MembershipGraceExtension $graceExtension,
         /** @var array<string, object> */
         #[Visibility(VisibilityClass::Money)] #[IncludeDependent(RecoveryCaseInclude::class)] public ?array $included = null,
         /** @var list<RecoveryCaseInclude> */

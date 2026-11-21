@@ -8,7 +8,6 @@ use App\Contracts\Includes\RecordInclude;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\TokenScope;
-use App\Enums\Contract\NoIfMatch;
 use App\Enums\People\PersonInclude;
 use App\Enums\Recovery\RecoveryCaseInclude;
 use App\Http\Middleware\CheckPermission;
@@ -369,32 +368,50 @@ final class RouteWalkTest extends TestCase
         $walk = new RouteWalk($this->app);
         $routes = $walk->load(base_path('routes/api'));
         $operations = $this->app->make(OperationDeclarations::class);
+        // Writes that take no tag for good, their declarations put by hand where each case needs them.
         foreach ($routes as $route) {
             match ($operations->operationId($route)) {
-                'changeBlast' => $route->middleware(RequireIfMatch::of('blastId')),
-                'removeBlast' => $route->middleware(RequireIfMatch::of('noSuchRecord')),
-                'createBlast' => $route->middleware(RequireIfMatch::none(NoIfMatch::MakesRecord)),
+                'addWebhookSubscription', 'replayWebhookDelivery' => self::redeclare($route, null),
+                'replayIncomingWebhook' => self::redeclare($route, RequireIfMatch::of('incomingWebhookId')),
+                'refuseIncomingWebhook' => self::redeclare($route, RequireIfMatch::of('noSuchRecord')),
                 default => null,
             };
         }
         $rows = NotYetSweptTable::operations();
-        unset($rows['changeWebhookSubscription']);
         $rows['changeDocument'] = 'Documents';
+        $rows['createBlast'] = 'Blasts';
         $rows['noSuchWrite'] = 'Blasts';
         $rows['readTool'] = 'Blasts';
-        $rows['removeWebhookSubscription'] = 'Blasts';
+        $rows['replayWebhookDelivery'] = 'Blasts';
+        $rows['replayIncomingWebhook'] = 'Hooks';
+        $rows['refuseIncomingWebhook'] = 'Hooks';
 
         $findings = $walk->ifMatchFindings($routes, $rows);
 
-        $this->assertContains('changeWebhookSubscription: declares neither RequireIfMatch::of nor RequireIfMatch::none, and is not a row of the writes not yet swept', $findings);
+        $this->assertContains('addWebhookSubscription: declares neither RequireIfMatch::of nor RequireIfMatch::none, and is not a row of the writes not yet swept', $findings);
         $this->assertContains('changeDocument: declares RequireIfMatch, so its row of the writes not yet swept goes', $findings);
         $this->assertContains('createBlast: declares RequireIfMatch, so its row of the writes not yet swept goes', $findings);
         $this->assertContains('the row noSuchWrite of the writes not yet swept names no write the server serves', $findings);
         $this->assertContains('the row readTool of the writes not yet swept names no write the server serves', $findings);
-        $this->assertContains('removeWebhookSubscription: is listed among the writes not yet swept of Blasts, and its area is Hooks', $findings);
-        $this->assertContains('changeBlast: declares RequireIfMatch of blastId, and no record\'s answer is registered for it', $findings);
-        $this->assertContains('removeBlast: declares RequireIfMatch of noSuchRecord, which is neither a parameter of its path nor a record\'s registered name', $findings);
+        $this->assertContains('replayWebhookDelivery: is listed among the writes not yet swept of Blasts, and its area is Hooks', $findings);
+        $this->assertContains('replayIncomingWebhook: declares RequireIfMatch of incomingWebhookId, and no record\'s answer is registered for it', $findings);
+        $this->assertContains('refuseIncomingWebhook: declares RequireIfMatch of noSuchRecord, which is neither a parameter of its path nor a record\'s registered name', $findings);
         $this->assertCount(10, $findings, 'A write in the table, and every write that declares a form of a record answered, passes.');
+    }
+
+    /**
+     * Put a route's declaration of the record's tag by hand: whatever it declares is taken away, and the one
+     * given, where one is, is put in its place.
+     *
+     * @param  Route  $route  The route.
+     * @param  ?string  $declaration  The middleware that declares it: `RequireIfMatch::of('blastId')`; null for none.
+     */
+    private static function redeclare(Route $route, ?string $declaration): void
+    {
+        $middleware = $route->getAction('middleware');
+        $kept = array_values(array_filter(is_array($middleware) ? $middleware : [], static fn (mixed $one): bool => ! is_string($one) || ! str_starts_with($one, RequireIfMatch::class)));
+        $route->setAction([...$route->getAction(), 'middleware' => $declaration === null ? $kept : [...$kept, $declaration]]);
+        $route->computedMiddleware = null;
     }
 
     public function test_the_walk_fails_the_records_tag_declared_on_a_get_twice_outside_its_forms_and_beside_own_transactions(): void

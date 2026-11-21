@@ -13,8 +13,10 @@ use App\Services\Contract\AnswerSchemaCheck;
 use App\Support\Api\EntityTagHeader;
 use App\Support\Api\OpaqueAnswer;
 use App\Support\Api\OperationDeclarations;
+use App\Support\Api\PathRecords;
 use App\Support\Api\RecordTag;
 use App\Support\Api\RefusalResponse;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
 use Illuminate\Support\Facades\DB;
@@ -102,8 +104,10 @@ abstract class ApiTestCase extends TestCase
      * read of one record answers, as the contract names a write's record (`/api/v1/memberships/<id>` for
      * `/api/v1/memberships/<id>/cancellation`), or, for a record named by nothing of its own, from the read at
      * its type's name (`/api/v1/checkoutState`), with the purchase's secret the body or the query carries where
-     * one does. A record with no read of one takes its row's tag in the list that gives it ({@see self::rowOfWritten()}),
-     * and one given in several shapes whose read gives the caller none, the tag of another shape it is given
+     * one does. A record with no read of one takes its row's tag in the list that gives it ({@see self::rowOfWritten()}):
+     * the list its path names (`/api/v1/savedViews` for `/api/v1/savedViews/<id>`), on whichever page it stands, or,
+     * for a record of one person's, the list of theirs (`/api/v1/people/<id>/teachingOffers`). One given in several
+     * shapes whose read gives the caller none takes the tag of another shape it is given
      * ({@see self::otherShapesOfWritten()}).
      * Where the write takes no tag, sends one already, names no route, or has no such read, or where that read
      * gives the caller no tag, the headers are given as they are.
@@ -132,8 +136,11 @@ abstract class ApiTestCase extends TestCase
             return $this->withTagOfRow($row[0], $row[1], $headers);
         }
         $segments = explode('/', trim($path, '/'));
+        $value = in_array($named, $route->parameterNames(), true) ? $route->parameter($named) : null;
+        $at = is_string($value) ? array_search($value, $segments, true) : false;
         $reads = [];
-        for ($count = count($segments); $count > 2; $count--) {
+        // A read of the record holds its id: a shorter path is its list.
+        for ($count = count($segments); $count > (is_int($at) ? $at : 2); $count--) {
             $reads[] = '/'.implode('/', array_slice($segments, 0, $count));
         }
         if (! in_array($named, $route->parameterNames(), true)) {
@@ -159,6 +166,51 @@ abstract class ApiTestCase extends TestCase
 
             return $tagged;
         }
+        if (! is_int($at) || $at <= 2) {
+            return $headers;
+        }
+        $tagged = $this->withRowTagOfEveryPage('/'.implode('/', array_slice($segments, 0, $at)), $value, $headers);
+        if (isset($tagged[RequireIfMatch::HEADER])) {
+            return $tagged;
+        }
+        try {
+            $record = $this->app->make(PathRecords::class)->resolverFor($named)->resolve($value, []);
+        } catch (\Throwable) {
+            return $tagged;
+        }
+        if (! $record instanceof Model || ! is_int($record->getAttribute('person_id'))) {
+            return $tagged;
+        }
+        // A record of one person's is listed among theirs too, which they read where they may not read the whole list.
+        $personId = DB::table('people')->where('id', $record->getAttribute('person_id'))->value('public_id');
+
+        return is_string($personId) ? $this->withRowTagOfEveryPage('/'.$segments[0].'/'.$segments[1].'/people/'.$personId.'/'.$segments[$at - 1], $value, $headers) : $headers;
+    }
+
+    /**
+     * The headers of a write whose record has no read of one and takes the tag of its row of a list
+     * (docs/design.md API-26): those given, with `If-Match` set to the `etag` of the row whose `id` is the one
+     * given, on whichever page of the list it stands, as the list gives it to the same caller now. Where no
+     * row has it, or the list refuses the caller, the headers are given as they are.
+     *
+     * @param  string  $listUri  The path of the list: the write's path up to the record's id.
+     * @param  string  $id  The record's id.
+     * @param  array<string, string>  $headers  The write's headers, the caller's among them.
+     * @return array<string, string>
+     */
+    protected function withRowTagOfEveryPage(string $listUri, string $id, array $headers): array
+    {
+        $server = $this->transformHeadersToServerVars(array_diff_key($headers, ['Idempotency-Key' => true]));
+        $cursor = null;
+        do {
+            $page = $this->call('GET', $cursor === null ? $listUri : $listUri.'?cursor='.rawurlencode($cursor), [], [], [], $server)->json();
+            foreach (is_array($page['items'] ?? null) ? $page['items'] : [] as $item) {
+                if (is_array($item) && ($item['id'] ?? null) === $id && is_string($item[RecordTag::FIELD] ?? null)) {
+                    return [...$headers, RequireIfMatch::HEADER => $item[RecordTag::FIELD]];
+                }
+            }
+            $cursor = is_string($page['nextCursor'] ?? null) ? $page['nextCursor'] : null;
+        } while ($cursor !== null);
 
         return $headers;
     }

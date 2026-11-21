@@ -104,7 +104,7 @@ final class QueueOperationsTest extends QueuesTestCase
         $transport = $this->transport();
         $before = DB::table('audit_entries')->whereIn('record_table', ['queues', 'queue_roles', 'queue_shared_places'])->count();
 
-        $changed = $this->callOperation('PATCH', '/api/v1/queues/goneQuiet', [
+        $changed = $this->callOperationFromRead('PATCH', '/api/v1/queues/goneQuiet', [
             'roleIds' => [$worker['role']->public_id],
             'posting' => ['mode' => 'dailySummary', 'sharedPlaces' => [['pluginId' => $transport->id->value, 'place' => 'placeholderChannel']]],
         ], $manager['headers']);
@@ -121,7 +121,7 @@ final class QueueOperationsTest extends QueuesTestCase
         $this->assertSame(['mode' => 'dailySummary', 'sharedPlaces' => [['pluginId' => $transport->id->value, 'place' => 'placeholderChannel']]], ApiTestCase::withoutTags($read->json('posting')));
         $this->assertGreaterThan($before, DB::table('audit_entries')->whereIn('record_table', ['queues', 'queue_roles', 'queue_shared_places'])->count());
 
-        $afterRoles = $this->callOperation('PATCH', '/api/v1/queues/goneQuiet', ['posting' => ['mode' => 'none', 'sharedPlaces' => []]], $manager['headers']);
+        $afterRoles = $this->callOperationFromRead('PATCH', '/api/v1/queues/goneQuiet', ['posting' => ['mode' => 'none', 'sharedPlaces' => []]], $manager['headers']);
         $this->assertSame([$worker['role']->public_id], $afterRoles->json('roleIds'), 'What is not sent is left as it was.');
         $this->assertSame(['mode' => 'none', 'sharedPlaces' => []], ApiTestCase::withoutTags($afterRoles->json('posting')));
     }
@@ -133,16 +133,16 @@ final class QueueOperationsTest extends QueuesTestCase
         $this->giveQueue(QueueKey::Unreachable, [$worker['role']], $manager['headers']);
         $emailOnly = $this->transport(['carriesEmail']);
 
-        $this->callOperation('PATCH', '/api/v1/queues/unreachable', ['roleIds' => [$this->ids->next()->value]], $manager['headers'])
+        $this->callOperationFromRead('PATCH', '/api/v1/queues/unreachable', ['roleIds' => [$this->ids->next()->value]], $manager['headers'])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['roleIds.0']]]);
-        $this->callOperation('PATCH', '/api/v1/queues/unreachable', ['posting' => ['mode' => 'dailySummary', 'sharedPlaces' => [['pluginId' => $emailOnly->id->value, 'place' => 'placeholderChannel']]]], $manager['headers'])
+        $this->callOperationFromRead('PATCH', '/api/v1/queues/unreachable', ['posting' => ['mode' => 'dailySummary', 'sharedPlaces' => [['pluginId' => $emailOnly->id->value, 'place' => 'placeholderChannel']]]], $manager['headers'])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('PATCH', '/api/v1/queues/unreachable', ['roleIds' => [$this->ids->next()->value.'x']], $manager['headers'])
+        $this->callOperationFromRead('PATCH', '/api/v1/queues/unreachable', ['roleIds' => [$this->ids->next()->value.'x']], $manager['headers'])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['roleIds.0']]]);
-        $this->callOperation('PATCH', '/api/v1/queues/unreachable', ['posting' => ['mode' => 'dailySummary', 'sharedPlaces' => [['pluginId' => $emailOnly->id->value.'x', 'place' => 'placeholderChannel']]]], $manager['headers'])
+        $this->callOperationFromRead('PATCH', '/api/v1/queues/unreachable', ['posting' => ['mode' => 'dailySummary', 'sharedPlaces' => [['pluginId' => $emailOnly->id->value.'x', 'place' => 'placeholderChannel']]]], $manager['headers'])
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['posting.sharedPlaces.0.pluginId']]]);
-        $this->callOperation('PATCH', '/api/v1/queues/unreachable', [], $manager['headers'])->assertStatus(400);
-        $this->callOperation('PATCH', '/api/v1/queues/unreachable', ['roleIds' => [], 'colour' => 'red'], $manager['headers'])
+        $this->callOperationFromRead('PATCH', '/api/v1/queues/unreachable', [], $manager['headers'])->assertStatus(400);
+        $this->callOperationFromRead('PATCH', '/api/v1/queues/unreachable', ['roleIds' => [], 'colour' => 'red'], $manager['headers'])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['colour']]]);
 
         $read = $this->callOperation('GET', '/api/v1/queues/unreachable', headers: $manager['headers']);
@@ -158,7 +158,7 @@ final class QueueOperationsTest extends QueuesTestCase
 
         $this->callOperation('GET', '/api/v1/queues/systemFaults')->assertStatus(401);
         $this->callOperation('GET', '/api/v1/queues/systemFaults', headers: $worker['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('PATCH', '/api/v1/queues/systemFaults', ['roleIds' => []], $worker['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperationFromRead('PATCH', '/api/v1/queues/systemFaults', ['roleIds' => []], $worker['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/queues/notAQueue', headers: $manager['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', '/api/v1/queues/systemFaults?expand=roles', headers: $manager['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['expand']]]);
     }

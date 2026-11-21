@@ -4,15 +4,22 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Files\StoredFileType;
+use App\Http\Controllers\Api\Reports\ListReportSchedules;
+use App\Http\Controllers\Api\Reports\ListSavedViews;
+use App\Http\Resources\Reports\ReportSchedule;
+use App\Http\Resources\Reports\SavedView;
 use App\Jobs\Reports\PurgeReportRuns;
 use App\Jobs\Reports\RunHeavyReport;
 use App\Jobs\Reports\SendReportSchedules;
 use App\Jobs\Reports\TellReportRun;
 use App\Models\Reports\Export;
+use App\Models\Reports\ReportSchedule as ReportScheduleRecord;
+use App\Models\Reports\SavedView as SavedViewRecord;
 use App\Services\Metrics\MetricSources;
 use App\Services\Reports\Access\AccessEntriesByHourReport;
 use App\Services\Reports\Access\AccessRefusalsReport;
@@ -66,12 +73,16 @@ use App\Services\Reports\ReportRuns;
 use App\Services\Reports\ReportSchedulePathResolver;
 use App\Services\Reports\ReportSchedules;
 use App\Services\Reports\ReportsReferenceHolder;
+use App\Services\Reports\SavedViewAnswers;
 use App\Services\Reports\SavedViewPathResolver;
 use App\Services\Reports\Security\AdminRolesReport;
 use App\Services\Reports\Security\SecurityEventsReport;
 use App\Services\Reports\System\FailedJobsReport;
 use App\Services\Reports\System\PluginFaultsReport;
+use App\Support\Api\Caller;
+use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
+use App\Support\Api\ReadPermission;
 use App\Support\Contract\PathParameterSchemas;
 use App\Support\Files\FilePurpose;
 use App\Support\Files\FilePurposes;
@@ -191,6 +202,8 @@ final class ReportsServiceProvider extends ServiceProvider
         $paths->register('reportRunId', fn (): PathRecordResolver => $this->app->make(ReportRunPathResolver::class));
         $paths->register('savedViewId', fn (): PathRecordResolver => $this->app->make(SavedViewPathResolver::class));
         $paths->register('reportScheduleId', fn (): PathRecordResolver => $this->app->make(ReportSchedulePathResolver::class));
+        $paths->registerAnswer('savedViewId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'savedViewId', SavedViewRecord::class, ListSavedViews::class, fn (SavedViewRecord $view, Caller $caller): SavedView => $this->app->make(SavedViewAnswers::class)->one($view, $caller)));
+        $paths->registerAnswer('reportScheduleId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'reportScheduleId', ReportScheduleRecord::class, ListReportSchedules::class, fn (ReportScheduleRecord $schedule): ReportSchedule => ReportSchedule::of($schedule, $this->app->make(ReportSchedules::class)->namesOf($schedule))));
         $this->app->make(PathParameterSchemas::class)->declare('reportKey', 'The report\'s key.', pattern: ReportKeyPathResolver::KEY_PATTERN, maxLength: ReportKeyPathResolver::KEY_MAX_LENGTH);
 
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(ReportsReferenceHolder::class));

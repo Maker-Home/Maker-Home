@@ -4,14 +4,22 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
+use App\Http\Controllers\Api\MailingLists\ReadMailingList;
+use App\Http\Resources\MailingLists\MailingListView;
+use App\Models\MailingLists\MailingList;
+use App\Services\MailingLists\AddressSubscriptionsAnswer;
+use App\Services\MailingLists\MailingListAnswers;
 use App\Services\MailingLists\MailingListBook;
 use App\Services\MailingLists\MailingListPathResolver;
 use App\Services\MailingLists\SubscriptionLinks;
+use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
+use App\Support\Api\ReadPermission;
 use App\Support\MailingLists\MailingListNotices;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Permissions\HoldingLimitRecords;
@@ -25,7 +33,8 @@ use Illuminate\Support\ServiceProvider;
  * subscribed, the addresses messages go to, sign-ups and their confirming, subscriptions and the
  * unsubscribes kept for ever.
  *
- * It resolves the path parameter `mailingListId`; finds the records of its two types of single-purpose
+ * It resolves the path parameter `mailingListId`, and answers a list as its read gives it, and an
+ * address's subscriptions as the page of a link gives them, for the check of a write's `If-Match`; finds the records of its two types of single-purpose
  * link, the request a link that confirms a sign-up is for and the address a link that manages
  * subscriptions is for, each going to its address alone, and answers whether each still stands; answers
  * which records a holding may be limited to as a mailing list; and declares its notice, the email that
@@ -35,11 +44,14 @@ use Illuminate\Support\ServiceProvider;
 final class MailingListsServiceProvider extends ServiceProvider
 {
     /**
-     * Declare the path parameter, the links' records, the limit's records and the notice.
+     * Declare the path parameter, the records' answers, the links' records, the limit's records and the notice.
      */
     public function boot(): void
     {
-        $this->app->make(PathRecords::class)->register('mailingListId', fn (): PathRecordResolver => $this->app->make(MailingListPathResolver::class));
+        $paths = $this->app->make(PathRecords::class);
+        $paths->register('mailingListId', fn (): PathRecordResolver => $this->app->make(MailingListPathResolver::class));
+        $paths->registerAnswer('mailingListId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'mailingListId', MailingList::class, ReadMailingList::class, fn (MailingList $list): MailingListView => $this->app->make(MailingListAnswers::class)->view($list)));
+        $paths->registerAnswer(AddressSubscriptionsAnswer::NAME, fn (): PathRecordAnswer => $this->app->make(AddressSubscriptionsAnswer::class));
 
         $subjects = $this->app->make(LinkSubjects::class);
         $subjects->add(SinglePurposeLinkSubject::SubscriptionRequest, fn (string $id): ?LinkSubject => $this->app->make(SubscriptionLinks::class)->requestSubject($id));

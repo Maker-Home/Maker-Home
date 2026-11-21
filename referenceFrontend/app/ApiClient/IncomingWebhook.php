@@ -23,9 +23,9 @@ final readonly class IncomingWebhook
      * @param  string|null  $lastError  What its last try failed with, or why it was refused.
      * @param  \DateTimeImmutable|null  $bodyClearedAt  When what was kept of its body was cleared, after which it cannot be replayed; null for a call never cleared.
      * @param  bool  $proven  Whether it was proven, at the door or by asking its sender back. A refused call that was proven was given up by an admin, and keeps what was kept of it until the purge; one never proven keeps nothing.
-     * @param  bool  $mayBeGivenUp  Whether an admin can give it up now: it failed, it waits for a plugin that is off or does not fit, or it waits, unproven, for a sender that could not be asked in its tries. Giving up one never proven clears what was kept of it, so it cannot be replayed afterwards.
+     * @param  bool  $mayBeGivenUp  Whether an admin can give it up now: it failed, it waits for a plugin that is off or does not fit, or it waits, unproven, for a sender that could not be asked in its tries. Giving up one never proven clears what was kept of it, so it cannot be replayed afterwards. Derived.
      * @param  string|null  $body  What its receiver kept of the message, which is all of it only where the receiver needs it whole; left out in a list, and null for a call of which nothing is kept: one refused that was never proven, one cleared, or one whose kept body cannot be read.
-     * @param  bool|null  $keptUnreadable  Whether what was kept of it is there and cannot be read with the keys the server holds now, so it can be neither worked nor replayed, only given up; left out in a list.
+     * @param  bool|null  $keptUnreadable  Whether what was kept of it is there and cannot be read with the keys the server holds now, so it can be neither worked nor replayed, only given up; left out in a list. Derived.
      */
     public function __construct(
         public string $id,

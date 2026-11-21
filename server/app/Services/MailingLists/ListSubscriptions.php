@@ -599,11 +599,12 @@ final readonly class ListSubscriptions
     }
 
     /**
-     * Hold an address's row until the transaction ends, so two acts for it come one after the other.
+     * Hold an address's row until the transaction ends, so two acts for it come one after the other, the
+     * check of a change's `If-Match` among them.
      *
      * @param  MessageAddress  $address  The address.
      */
-    private function lock(MessageAddress $address): void
+    public function lock(MessageAddress $address): void
     {
         MessageAddress::query()->whereKey($address->id)->lockForUpdate()->first();
     }

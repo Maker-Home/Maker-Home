@@ -27,7 +27,7 @@ final readonly class PluginSettings
      * @param  string|null  $leastAuthority  The least authority its key needs at the outside system (INT-6).
      * @param  string|null  $incomingWebhookAddress  The one address its outside system calls, while it has one (INT-9).
      * @param  list<HookName|string>  $listensTo  The hooks it listens to.
-     * @param  int  $recentFaultCount  Its faults in the last day.
+     * @param  int  $recentFaultCount  Its faults in the last day. Derived.
      */
     public function __construct(
         public ?string $interfaceVersion,

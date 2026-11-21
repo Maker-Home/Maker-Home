@@ -19,20 +19,20 @@ final readonly class QueueItem
      * @param  QueueKey|string  $queueKey  Its queue.
      * @param  QueueItemRecord  $record  The record its fact is about.
      * @param  PersonSummary|null  $person  The person it is about; null when it is about none. An item about a person is given only to a caller who may see them.
-     * @param  \DateTimeImmutable  $since  Since when the fact has held.
+     * @param  \DateTimeImmutable  $since  Since when the fact has held. Derived.
      * @param  PersonSummary|null  $takenBy  Who took it, so that two people do not work the same one; null when nobody has, the take has lapsed, or the caller may not see their name. A take lapses after a set time, unless its taker takes the item again, and counts only while its taker can work the queue.
      * @param  \DateTimeImmutable|null  $takenAt  When it was taken; null when it is not taken, or the take has lapsed.
      * @param  list<QueueItemNote>  $notes  Its notes, oldest first.
-     * @param  QueueItemSecurityEvent|null  $securityEvent  The counts of an item of security events; null for any other item.
+     * @param  QueueItemSecurityEvent|null  $securityEvent  The counts of an item of security events; null for any other item. Derived.
      * @param  string|null  $pluginId  The plugin a plugin's fault was at; null for any other item, and when the caller may not see plugins.
-     * @param  bool|null  $staleBackup  For a line of the log, whether it is the backup watch's report that the backup is stale, which Backups shows; null for any other item, and when the caller may not see backups.
-     * @param  list<QueueItemHeld>|null  $held  For an item of the Leaving queue, how many things of each type the person still holds; null for any other item.
-     * @param  QueueItemTeachingOffer|null  $teachingOffer  For an item of the queue of offers to teach, what the offer is for; null for any other item.
-     * @param  QueueItemInstructorApplication|null  $instructorApplication  For an item of the queue of instructor applications, what the application is for; null for any other item.
-     * @param  QueueItemRefundNotMade|null  $refundNotMade  For a payment's item of the queue of payments with no member whose refund for a canceled event was not made, what is owed back and why; null for any other item.
-     * @param  QueueItemInstructorEarning|null  $instructorEarning  For an item of the queue of instructor pay, what the line of earnings is; null for any other item.
-     * @param  QueueItemEventListing|null  $eventListing  For an item of the queue of listings to post, its event, its place and what is due there; null for any other item.
-     * @param  QueueItemSourceRoll|null  $sourceRoll  For an item of the queue out of step with the source, what the source should show of the membership and the two days compared; null for any other item.
+     * @param  bool|null  $staleBackup  For a line of the log, whether it is the backup watch's report that the backup is stale, which Backups shows; null for any other item, and when the caller may not see backups. Derived.
+     * @param  list<QueueItemHeld>|null  $held  For an item of the Leaving queue, how many things of each type the person still holds; null for any other item. Derived.
+     * @param  QueueItemTeachingOffer|null  $teachingOffer  For an item of the queue of offers to teach, what the offer is for; null for any other item. Derived.
+     * @param  QueueItemInstructorApplication|null  $instructorApplication  For an item of the queue of instructor applications, what the application is for; null for any other item. Derived.
+     * @param  QueueItemRefundNotMade|null  $refundNotMade  For a payment's item of the queue of payments with no member whose refund for a canceled event was not made, what is owed back and why; null for any other item. Derived.
+     * @param  QueueItemInstructorEarning|null  $instructorEarning  For an item of the queue of instructor pay, what the line of earnings is; null for any other item. Derived.
+     * @param  QueueItemEventListing|null  $eventListing  For an item of the queue of listings to post, its event, its place and what is due there; null for any other item. Derived.
+     * @param  QueueItemSourceRoll|null  $sourceRoll  For an item of the queue out of step with the source, what the source should show of the membership and the two days compared; null for any other item. Derived.
      */
     public function __construct(
         public string $id,

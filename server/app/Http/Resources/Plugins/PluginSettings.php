@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\PluginAbility;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Integrations\PluginState;
+use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\PluginSettingView;
@@ -34,7 +35,7 @@ final readonly class PluginSettings
      * @param  ?string  $leastAuthority  The least authority its key needs at the outside system (INT-6).
      * @param  ?string  $incomingWebhookAddress  The one address its outside system calls, while it has one (INT-9).
      * @param  list<HookName>  $listensTo  The hooks it listens to.
-     * @param  int  $recentFaultCount  Its faults in the last day.
+     * @param  int  $recentFaultCount  Its faults in the last day. Derived.
      */
     public function __construct(
         public ?string $interfaceVersion,
@@ -50,7 +51,7 @@ final readonly class PluginSettings
         public ?string $leastAuthority,
         #[Format(StringFormat::Uri)] public ?string $incomingWebhookAddress,
         public array $listensTo,
-        public int $recentFaultCount,
+        #[Derived] public int $recentFaultCount,
     ) {}
 
     /**

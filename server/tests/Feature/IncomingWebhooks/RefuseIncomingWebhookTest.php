@@ -35,7 +35,7 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
         [$adminId, $as] = $this->person([Permission::SystemIncomingWebhookReplay, Permission::SystemPluginManage]);
         $this->permissions->reach($adminId, $failed);
         $this->permissions->reach($adminId, $plugin->id);
-        $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'off'], $as)
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'off'], $as)
             ->assertStatus(409)->assertJsonPath('error.code', 'stillDependedOn');
 
         $response = $this->callOperation('POST', '/api/v1/incomingWebhooks/'.$failed->value.'/refusals', headers: $as);
@@ -47,7 +47,7 @@ final class RefuseIncomingWebhookTest extends IncomingWebhooksTestCase
         $this->assertSame(1, $this->workCalls($plugin->id), 'The job for its record is pushed.');
         $this->assertSame(['refused', 'processed'], array_map(static fn (\stdClass $row): string => $row->state, $this->rows($plugin)));
         $this->assertSame(['held'], $this->script->processed[$plugin->name()] ?? []);
-        $this->callOperation('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'off'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/state', ['state' => 'off'], $as)->assertStatus(200);
     }
 
     public function test_a_proven_call_given_up_keeps_a_body_larger_than_a_refused_call_keeps_and_is_replayed_and_processed(): void

@@ -51,7 +51,7 @@ final class BlastOperationsTest extends BlastsTestCase
     {
         [, $as] = $this->signedIn(self::ADMIN);
         $retired = $this->lists->subscribed();
-        $this->callOperation('PATCH', '/api/v1/mailingLists/'.$retired->public_id, ['retired' => true], $this->signedIn([Permission::MessagesListManage])[1])->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/mailingLists/'.$retired->public_id, ['retired' => true], $this->signedIn([Permission::MessagesListManage])[1])->assertStatus(200);
         $before = DB::table('blasts')->count();
 
         $this->createBlast($as, ['name' => 'A', 'lists' => [$retired->public_id]])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['lists.0']]]);
@@ -118,11 +118,11 @@ final class BlastOperationsTest extends BlastsTestCase
         $this->callOperation('GET', $path, headers: $viewer)->assertStatus(200);
         $this->callOperation('GET', $path, headers: $nobody)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', $path)->assertStatus(401);
-        $this->callOperation('PATCH', $path, ['name' => 'B'], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'messages.blast.write');
-        $this->callOperation('POST', $path.'/previews', [], $viewer)->assertStatus(403);
-        $this->callOperation('PUT', $path.'/send', ['sendAt' => null], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'messages.blast.send');
-        $this->callOperation('DELETE', $path.'/send', headers: $viewer)->assertStatus(403);
-        $this->callOperation('DELETE', $path, headers: $viewer)->assertStatus(403);
+        $this->callOperationFromRead('PATCH', $path, ['name' => 'B'], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'messages.blast.write');
+        $this->callOperationFromRead('POST', $path.'/previews', [], $viewer)->assertStatus(403);
+        $this->callOperationFromRead('PUT', $path.'/send', ['sendAt' => null], $viewer)->assertStatus(403)->assertJsonPath('error.permission', 'messages.blast.send');
+        $this->callOperationFromRead('DELETE', $path.'/send', headers: $viewer)->assertStatus(403);
+        $this->callOperationFromRead('DELETE', $path, headers: $viewer)->assertStatus(403);
         $this->assertSame('draft', $this->callOperation('GET', $path, headers: $viewer)->json('status'));
     }
 
@@ -134,14 +134,14 @@ final class BlastOperationsTest extends BlastsTestCase
         $blast = $this->blasts->draft([$list]);
         $path = '/api/v1/blasts/'.$blast->public_id;
 
-        $this->callOperation('PATCH', $path, [], $as)->assertStatus(400);
-        $this->callOperation('PATCH', $path, ['shortVersion' => null, 'lists' => [$other->public_id]], $as)->assertStatus(200)
+        $this->callOperationFromRead('PATCH', $path, [], $as)->assertStatus(400);
+        $this->callOperationFromRead('PATCH', $path, ['shortVersion' => null, 'lists' => [$other->public_id]], $as)->assertStatus(200)
             ->assertJsonPath('shortVersion', null)->assertJsonPath('longVersion.subject', BlastFixture::SUBJECT)->assertJsonPath('lists.0.id', $other->public_id);
-        $this->callOperation('PATCH', $path, ['channels' => ['text', 'email', 'text']], $as)->assertStatus(400);
-        $this->callOperation('PATCH', $path, ['channels' => ['text', 'email']], $as)->assertStatus(200)->assertJsonPath('channels', ['email', 'text']);
+        $this->callOperationFromRead('PATCH', $path, ['channels' => ['text', 'email', 'text']], $as)->assertStatus(400);
+        $this->callOperationFromRead('PATCH', $path, ['channels' => ['text', 'email']], $as)->assertStatus(200)->assertJsonPath('channels', ['email', 'text']);
         $this->blasts->ordered($blast, now()->addHour()->toImmutable());
 
-        $this->callOperation('PATCH', $path, ['name' => 'Later'], $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadySent');
+        $this->callOperationFromRead('PATCH', $path, ['name' => 'Later'], $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadySent');
         $this->assertNotSame('Later', DB::table('blasts')->where('id', $blast->id)->value('name'));
     }
 
@@ -153,11 +153,11 @@ final class BlastOperationsTest extends BlastsTestCase
         $removable = $this->blasts->draft([$list], [BlastChannel::Email], [$this->place()]);
         $tested = $this->blasts->draft([$list]);
 
-        $this->callOperation('DELETE', '/api/v1/blasts/'.$removable->public_id, headers: $as)->assertStatus(204);
+        $this->callOperationFromRead('DELETE', '/api/v1/blasts/'.$removable->public_id, headers: $as)->assertStatus(204);
         $this->callOperation('GET', '/api/v1/blasts/'.$removable->public_id, headers: $as)->assertStatus(404);
         $this->assertSame(0, DB::table('blast_lists')->where('blast_id', $removable->id)->count());
         $this->callOperation('POST', '/api/v1/blasts/'.$tested->public_id.'/tests', ['version' => 'long'], $as)->assertStatus(202);
-        $this->callOperation('DELETE', '/api/v1/blasts/'.$tested->public_id, headers: $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadySent');
+        $this->callOperationFromRead('DELETE', '/api/v1/blasts/'.$tested->public_id, headers: $as)->assertStatus(409)->assertJsonPath('error.code', 'alreadySent');
     }
 
     public function test_a_preview_shows_each_channel_as_it_arrives_with_its_count_now_and_sends_nothing(): void
@@ -169,8 +169,8 @@ final class BlastOperationsTest extends BlastsTestCase
         $blast = $this->blasts->draft([$list], [BlastChannel::Email, BlastChannel::Text, BlastChannel::ChatChannel], [$this->place()]);
         $path = '/api/v1/blasts/'.$blast->public_id.'/previews';
 
-        $saved = $this->callOperation('POST', $path, [], $as)->assertStatus(200)->json('messages');
-        $unsaved = $this->callOperation('POST', $path, ['longVersion' => ['subject' => 'Not saved', 'body' => 'New words.']], $as)->assertStatus(200)->json('messages');
+        $saved = $this->callOperationFromRead('POST', $path, [], $as)->assertStatus(200)->json('messages');
+        $unsaved = $this->callOperationFromRead('POST', $path, ['longVersion' => ['subject' => 'Not saved', 'body' => 'New words.']], $as)->assertStatus(200)->json('messages');
 
         $this->assertSame([
             ['channel' => 'email', 'subject' => BlastFixture::SUBJECT, 'body' => BlastFixture::BODY."\n\n-- \n".BlastWords::MANAGE_LINE.' '.BlastWords::PREVIEW_LINK."\n".self::POSTAL, 'recipients' => 2],
@@ -217,18 +217,18 @@ final class BlastOperationsTest extends BlastsTestCase
         $blind = KeysAlone::make($this->app, $this->people, self::ADMIN);
         $headers = KeysAlone::headers($made);
 
-        $this->callOperation('POST', $path, ['version' => 'long'], KeysAlone::headers($made))->assertStatus(400)->assertJsonPath('error.code', 'malformed')
+        $this->callOperationFromRead('POST', $path, ['version' => 'long'], KeysAlone::headers($made))->assertStatus(400)->assertJsonPath('error.code', 'malformed')
             ->assertJsonPath('error.message', 'Name the person the test goes to.')->assertJsonStructure(['error' => ['fields' => ['toPersonId']]]);
-        $nobody = $this->callOperation('POST', $path, ['version' => 'long', 'toPersonId' => $this->unknownId()->value], KeysAlone::headers($made))->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->callOperation('POST', $path, ['version' => 'long', 'toPersonId' => $admin->public_id], KeysAlone::headers($blind))->assertStatus(422)->assertJsonPath('error', $nobody->json('error'));
+        $nobody = $this->callOperationFromRead('POST', $path, ['version' => 'long', 'toPersonId' => $this->unknownId()->value], KeysAlone::headers($made))->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->callOperationFromRead('POST', $path, ['version' => 'long', 'toPersonId' => $admin->public_id], KeysAlone::headers($blind))->assertStatus(422)->assertJsonPath('error', $nobody->json('error'));
         $unsending = KeysAlone::make($this->app, $this->people, [Permission::MessagesBlastView, Permission::MessagesBlastWrite, Permission::MembersPersonView]);
-        $this->callOperation('POST', $path, ['version' => 'long', 'toPersonId' => $admin->public_id], KeysAlone::headers($unsending))->assertStatus(403)
+        $this->callOperationFromRead('POST', $path, ['version' => 'long', 'toPersonId' => $admin->public_id], KeysAlone::headers($unsending))->assertStatus(403)
             ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'messages.blast.send');
         $this->assertSame([], $this->carried(), 'Nothing refused is sent.');
-        $this->callOperation('POST', $path, ['version' => 'long', 'toPersonId' => $admin->public_id], $as)->assertStatus(202);
+        $this->callOperationFromRead('POST', $path, ['version' => 'long', 'toPersonId' => $admin->public_id], $as)->assertStatus(202);
         $this->assertSame([['email', $address]], $this->carried(), 'A person names themselves as before.');
-        $this->callOperation('POST', $path, ['version' => 'long', 'toPersonId' => $admin->public_id], $headers)->assertStatus(202);
-        $this->callOperation('POST', $path, ['version' => 'long', 'toPersonId' => $admin->public_id], $headers)->assertStatus(202);
+        $this->callOperationFromRead('POST', $path, ['version' => 'long', 'toPersonId' => $admin->public_id], $headers)->assertStatus(202);
+        $this->callOperationFromRead('POST', $path, ['version' => 'long', 'toPersonId' => $admin->public_id], $headers)->assertStatus(202);
 
         $this->assertSame([['email', $address], ['email', $address]], $this->carried(), 'The person named is sent the key\'s test once.');
         $messages = $this->callOperation('GET', '/api/v1/people/'.$admin->public_id.'/messages', headers: $as)->assertStatus(200)->json('items');
@@ -254,7 +254,7 @@ final class BlastOperationsTest extends BlastsTestCase
     {
         [, $as] = $this->signedIn(self::ADMIN);
         $list = $this->lists->subscribed();
-        $send = fn (string $blastId, ?string $sendAt = null): TestResponse => $this->callOperation('PUT', '/api/v1/blasts/'.$blastId.'/send', ['sendAt' => $sendAt], $as);
+        $send = fn (string $blastId, ?string $sendAt = null): TestResponse => $this->callOperationFromRead('PUT', '/api/v1/blasts/'.$blastId.'/send', ['sendAt' => $sendAt], $as);
         $ordered = DB::table('blasts')->whereNotNull('send_at')->count();
 
         $send($this->blasts->draft([])->public_id)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['lists']]]);
@@ -262,11 +262,11 @@ final class BlastOperationsTest extends BlastsTestCase
         $send($this->blasts->draft([$list], [BlastChannel::ChatChannel])->public_id)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sharedPlaces']]]);
         $send($this->blasts->draft([$list])->public_id, now()->subMinute()->toIso8601String())->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sendAt']]]);
         $unwritten = $this->blasts->draft([$list]);
-        $this->callOperation('PATCH', '/api/v1/blasts/'.$unwritten->public_id, ['longVersion' => null], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/blasts/'.$unwritten->public_id, ['longVersion' => null], $as)->assertStatus(200);
         $send($unwritten->public_id)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['longVersion']]]);
         $send($this->blasts->draft([$list, $this->lists->inSourceCharge()])->public_id)->assertStatus(422)->assertJsonPath('error.code', 'inChargeElsewhere');
-        $this->callOperation('PUT', '/api/v1/blasts/'.$unwritten->public_id.'/send', ['sendAt' => null, 'later' => true], $as)->assertStatus(400);
-        $this->callOperation('PUT', '/api/v1/blasts/'.$unwritten->public_id.'/send', [], $as)->assertStatus(400);
+        $this->callOperationFromRead('PUT', '/api/v1/blasts/'.$unwritten->public_id.'/send', ['sendAt' => null, 'later' => true], $as)->assertStatus(400);
+        $this->callOperationFromRead('PUT', '/api/v1/blasts/'.$unwritten->public_id.'/send', [], $as)->assertStatus(400);
 
         $this->settings->set(SystemSettings::ORGANIZATION_POSTAL_ADDRESS, '');
         $send($this->blasts->draft([$list])->public_id)->assertStatus(422)->assertJsonPath('error.code', 'settingsNeeded')->assertJsonStructure(['error' => ['fields' => ['organizationPostalAddress']]]);
@@ -282,7 +282,7 @@ final class BlastOperationsTest extends BlastsTestCase
         [, $as] = $this->signedIn(self::ADMIN);
         $blast = $this->blasts->draft([$this->lists->subscribed()], [BlastChannel::Email, BlastChannel::Text]);
 
-        $this->callOperation('PUT', '/api/v1/blasts/'.$blast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
+        $this->callOperationFromRead('PUT', '/api/v1/blasts/'.$blast->public_id.'/send', ['sendAt' => null], $as)->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
         $this->assertNull(DB::table('blasts')->where('id', $blast->id)->value('send_at'));
     }
 
@@ -295,16 +295,16 @@ final class BlastOperationsTest extends BlastsTestCase
         $path = '/api/v1/blasts/'.$blast->public_id.'/send';
         $this->reauthentications->given = false;
 
-        $this->callOperation('PUT', $path, ['sendAt' => null], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
+        $this->callOperationFromRead('PUT', $path, ['sendAt' => null], $as)->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->assertNull(DB::table('blasts')->where('id', $blast->id)->value('send_at'));
         $this->reauthentications->given = true;
         $later = now()->addHours(2)->startOfSecond();
-        $this->callOperation('PUT', $path, ['sendAt' => now()->addHour()->toIso8601String()], $as)->assertStatus(202);
-        $this->callOperation('PUT', $path, ['sendAt' => $later->toIso8601String()], $as)->assertStatus(202)->assertJsonPath('sendAt', $later->utc()->toIso8601ZuluString());
+        $this->callOperationFromRead('PUT', $path, ['sendAt' => now()->addHour()->toIso8601String()], $as)->assertStatus(202);
+        $this->callOperationFromRead('PUT', $path, ['sendAt' => $later->toIso8601String()], $as)->assertStatus(202)->assertJsonPath('sendAt', $later->utc()->toIso8601ZuluString());
         $this->travel(3)->hours();
         $this->tick();
 
-        $this->callOperation('PUT', $path, ['sendAt' => null], $this->signedIn(self::ADMIN)[1])->assertStatus(409)->assertJsonPath('error.code', 'alreadySent');
+        $this->callOperationFromRead('PUT', $path, ['sendAt' => null], $this->signedIn(self::ADMIN)[1])->assertStatus(409)->assertJsonPath('error.code', 'alreadySent');
     }
 
     public function test_a_holder_limited_to_one_list_sends_a_blast_to_that_list_and_not_one_that_goes_beyond_it(): void
@@ -316,8 +316,8 @@ final class BlastOperationsTest extends BlastsTestCase
         $within = $this->blasts->draft([$mine]);
         $beyond = $this->blasts->draft([$mine, $theirs]);
 
-        $this->callOperation('PUT', '/api/v1/blasts/'.$beyond->public_id.'/send', ['sendAt' => null], $as)->assertStatus(403)->assertJsonPath('error.permission', 'messages.blast.send');
-        $this->callOperation('PUT', '/api/v1/blasts/'.$within->public_id.'/send', ['sendAt' => null], $as)->assertStatus(202);
+        $this->callOperationFromRead('PUT', '/api/v1/blasts/'.$beyond->public_id.'/send', ['sendAt' => null], $as)->assertStatus(403)->assertJsonPath('error.permission', 'messages.blast.send');
+        $this->callOperationFromRead('PUT', '/api/v1/blasts/'.$within->public_id.'/send', ['sendAt' => null], $as)->assertStatus(202);
         $this->assertNull(DB::table('blasts')->where('id', $beyond->id)->value('send_at'));
     }
 
@@ -330,10 +330,10 @@ final class BlastOperationsTest extends BlastsTestCase
         $posts = $this->blasts->draft([$mine], [BlastChannel::Email, BlastChannel::ChatChannel], [$this->place()]);
         $path = '/api/v1/blasts/'.$posts->public_id.'/send';
 
-        $this->callOperation('PUT', $path, ['sendAt' => null], $limited)->assertStatus(403)->assertJsonPath('error.permission', 'messages.blast.send');
-        $this->callOperation('PUT', $path, ['sendAt' => now()->addHour()->toIso8601String()], $limited)->assertStatus(403)->assertJsonPath('error.permission', 'messages.blast.send');
+        $this->callOperationFromRead('PUT', $path, ['sendAt' => null], $limited)->assertStatus(403)->assertJsonPath('error.permission', 'messages.blast.send');
+        $this->callOperationFromRead('PUT', $path, ['sendAt' => now()->addHour()->toIso8601String()], $limited)->assertStatus(403)->assertJsonPath('error.permission', 'messages.blast.send');
         $this->assertNull(DB::table('blasts')->where('id', $posts->id)->value('send_at'), 'A post reaches whoever is in the place, so no list\'s limit covers it.');
-        $this->callOperation('PUT', $path, ['sendAt' => null], $everyList)->assertStatus(202);
+        $this->callOperationFromRead('PUT', $path, ['sendAt' => null], $everyList)->assertStatus(202);
     }
 
     public function test_a_short_version_is_as_long_as_a_text_with_its_stop_line_can_be_and_no_longer(): void
@@ -344,8 +344,8 @@ final class BlastOperationsTest extends BlastsTestCase
         $path = '/api/v1/blasts/'.$blast->public_id;
         $longest = 1600 - mb_strlen("\n\n".BlastWords::STOP_LINE);
 
-        $this->callOperation('PATCH', $path, ['shortVersion' => ['body' => str_repeat('a', $longest + 1)]], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['shortVersion.body']]]);
-        $this->callOperation('PATCH', $path, ['shortVersion' => ['body' => str_repeat('a', $longest)]], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', $path, ['shortVersion' => ['body' => str_repeat('a', $longest + 1)]], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['shortVersion.body']]]);
+        $this->callOperationFromRead('PATCH', $path, ['shortVersion' => ['body' => str_repeat('a', $longest)]], $as)->assertStatus(200);
         $text = $this->app->make(BlastWords::class)->message(BlastChannel::Text, null, str_repeat('a', $longest), null)->text;
         $this->assertSame(1600, mb_strlen($text), 'The longest short version and its stop line fill a text transport\'s 1,600 characters.');
     }

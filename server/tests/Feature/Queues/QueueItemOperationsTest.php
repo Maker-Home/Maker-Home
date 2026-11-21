@@ -80,11 +80,11 @@ final class QueueItemOperationsTest extends QueuesTestCase
         $this->assertSame([], $this->itemsOf(QueueKey::GuardianMissing, $noMembers['headers']));
         $this->assertSame(0, $count($noMembers['headers']));
         foreach ([$namesOnly, $noMembers] as $caller) {
-            $this->callOperation('PUT', $item.'/taker', headers: $caller['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-            $this->callOperation('DELETE', $item.'/taker', headers: $caller['headers'])->assertStatus(404);
+            $this->callOperationFromRead('PUT', $item.'/taker', headers: $caller['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            $this->callOperationFromRead('DELETE', $item.'/taker', headers: $caller['headers'])->assertStatus(404);
             $this->callOperation('POST', $item.'/notes', ['text' => 'Called the family.'], $caller['headers'])->assertStatus(404);
             $this->callOperation('POST', $item.'/notes', [], $caller['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-            $this->callOperation('PUT', $item.'/taker?unasked=1', headers: $caller['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+            $this->callOperationFromRead('PUT', $item.'/taker?unasked=1', headers: $caller['headers'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         }
     }
 
@@ -103,13 +103,13 @@ final class QueueItemOperationsTest extends QueuesTestCase
 
         $notTheirs->assertStatus(404);
         $this->assertSame($undeclared->getContent(), $notTheirs->getContent());
-        $this->callOperation('PUT', $item.'/taker', headers: $outsider['headers'])->assertStatus(404);
-        $this->callOperation('DELETE', $item.'/taker', headers: $outsider['headers'])->assertStatus(404);
+        $this->callOperationFromRead('PUT', $item.'/taker', headers: $outsider['headers'])->assertStatus(404);
+        $this->callOperationFromRead('DELETE', $item.'/taker', headers: $outsider['headers'])->assertStatus(404);
         $this->callOperation('POST', $item.'/notes', ['text' => 'Called the family.'], $outsider['headers'])->assertStatus(404);
-        $this->callOperation('PUT', '/api/v1/queues/unreachable/items/'.$minor->public_id.'/taker', headers: $outsider['headers'])
+        $this->callOperationFromRead('PUT', '/api/v1/queues/unreachable/items/'.$minor->public_id.'/taker', headers: $outsider['headers'])
             ->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('PUT', '/api/v1/queues/guardianMissing/items/'.$this->ids->next()->value.'/taker', headers: $worker['headers'])->assertStatus(404);
-        $this->callOperation('PUT', '/api/v1/queues/guardianMissing/items/notAnId/taker', headers: $worker['headers'])->assertStatus(404);
+        $this->callOperationFromRead('PUT', '/api/v1/queues/guardianMissing/items/'.$this->ids->next()->value.'/taker', headers: $worker['headers'])->assertStatus(404);
+        $this->callOperationFromRead('PUT', '/api/v1/queues/guardianMissing/items/notAnId/taker', headers: $worker['headers'])->assertStatus(404);
     }
 
     public function test_an_item_taken_by_one_person_is_refused_to_another_until_it_is_given_back(): void
@@ -122,11 +122,11 @@ final class QueueItemOperationsTest extends QueuesTestCase
         $minor = $this->minorWithoutGuardian();
         $taker = '/api/v1/queues/guardianMissing/items/'.$minor->public_id.'/taker';
 
-        $taken = $this->callOperation('PUT', $taker, headers: $first['headers']);
+        $taken = $this->callOperationFromRead('PUT', $taker, headers: $first['headers']);
         $this->travel(1)->minutes();
-        $again = $this->callOperation('PUT', $taker, headers: $first['headers']);
-        $refused = $this->callOperation('PUT', $taker, headers: $second['headers']);
-        $notTheirsToGive = $this->callOperation('DELETE', $taker, headers: $second['headers']);
+        $again = $this->callOperationFromRead('PUT', $taker, headers: $first['headers']);
+        $refused = $this->callOperationFromRead('PUT', $taker, headers: $second['headers']);
+        $notTheirsToGive = $this->callOperationFromRead('DELETE', $taker, headers: $second['headers']);
 
         $taken->assertStatus(200);
         $this->assertAnswersAsDeclared($taken);
@@ -142,12 +142,13 @@ final class QueueItemOperationsTest extends QueuesTestCase
         $this->assertSame($first['person']->public_id, $seenByOther['takenBy']['id'] ?? null, 'And by whom.');
         $this->assertArrayNotHasKey($minor->public_id, $this->itemsOf(QueueKey::GuardianMissing, $second['headers'], '&taken=false'));
 
-        $released = $this->callOperation('DELETE', $taker, headers: $first['headers']);
+        $released = $this->callOperationFromRead('DELETE', $taker, headers: $first['headers']);
 
-        $released->assertStatus(204)->assertContent('');
+        $released->assertStatus(200)->assertJsonPath('takenBy', null);
+        $this->assertIsString($released->json('etag'), 'A give back answers the item with its new tag.');
         $this->assertSame('no-store', $released->headers->get('Cache-Control'));
-        $this->callOperation('DELETE', $taker, headers: $first['headers'])->assertStatus(204);
-        $this->assertSame($second['person']->public_id, $this->callOperation('PUT', $taker, headers: $second['headers'])->assertStatus(200)->json('takenBy.id'));
+        $this->callOperationFromRead('DELETE', $taker, headers: $first['headers'])->assertStatus(200);
+        $this->assertSame($second['person']->public_id, $this->callOperationFromRead('PUT', $taker, headers: $second['headers'])->assertStatus(200)->json('takenBy.id'));
     }
 
     public function test_a_taken_item_that_leaves_the_queue_can_no_longer_be_taken_or_given_back(): void
@@ -158,12 +159,12 @@ final class QueueItemOperationsTest extends QueuesTestCase
         $this->giveQueue(QueueKey::GuardianMissing, [$first['role'], $second['role']], $manager['headers']);
         $minor = $this->minorWithoutGuardian();
         $taker = '/api/v1/queues/guardianMissing/items/'.$minor->public_id.'/taker';
-        $this->callOperation('PUT', $taker, headers: $first['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', $taker, headers: $first['headers'])->assertStatus(200);
 
         $this->addGuardian($minor);
 
-        $this->callOperation('PUT', $taker, headers: $second['headers'])->assertStatus(404);
-        $this->callOperation('DELETE', $taker, headers: $first['headers'])->assertStatus(404);
+        $this->callOperationFromRead('PUT', $taker, headers: $second['headers'])->assertStatus(404);
+        $this->callOperationFromRead('DELETE', $taker, headers: $first['headers'])->assertStatus(404);
         $this->callOperation('POST', '/api/v1/queues/guardianMissing/items/'.$minor->public_id.'/notes', ['text' => 'Done.'], $first['headers'])->assertStatus(404);
         $this->assertArrayNotHasKey($minor->public_id, $this->itemsOf(QueueKey::GuardianMissing, $first['headers'], '&taken=true'));
     }
@@ -225,8 +226,8 @@ final class QueueItemOperationsTest extends QueuesTestCase
         $this->callOperation('GET', '/api/v1/queues/guardianMissing/items?taken=maybe', headers: $worker['headers'])->assertStatus(400);
         $this->callOperation('GET', '/api/v1/queues/guardianMissing/items?person='.$minor->public_id, headers: $worker['headers'])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['person']]]);
-        $this->callOperation('PUT', $item.'/taker?for=someone', headers: $worker['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['for']]]);
-        $this->callOperation('DELETE', $item.'/taker?for=someone', headers: $worker['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['for']]]);
+        $this->callOperationFromRead('PUT', $item.'/taker?for=someone', headers: $worker['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['for']]]);
+        $this->callOperationFromRead('DELETE', $item.'/taker?for=someone', headers: $worker['headers'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['for']]]);
         $this->callOperation('GET', '/api/v1/queues/guardianMissing/items?cursor=notOneOfOurs', headers: $worker['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
     }
 
@@ -239,18 +240,18 @@ final class QueueItemOperationsTest extends QueuesTestCase
         $this->travelTo(CarbonImmutable::now()->startOfSecond());
         $minor = $this->minorWithoutGuardian();
         $path = '/api/v1/queues/guardianMissing/items/'.$minor->public_id.'/taker';
-        $this->callOperation('PUT', $path, headers: $first['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', $path, headers: $first['headers'])->assertStatus(200);
 
         $this->travel(QueueSettingNames::DEFAULT_TAKE_SECONDS - 60)->seconds();
         $first = [...$first, ...$this->callers->admin($first['person'])];
         $second = [...$second, ...$this->callers->admin($second['person'])];
-        $this->callOperation('PUT', $path, headers: $second['headers'])->assertStatus(409)->assertJsonPath('error.code', 'takenByAnother');
+        $this->callOperationFromRead('PUT', $path, headers: $second['headers'])->assertStatus(409)->assertJsonPath('error.code', 'takenByAnother');
         $this->travel(61)->seconds();
         $lapsed = $this->itemsOf(QueueKey::GuardianMissing, $second['headers'])[$minor->public_id];
 
         $this->assertNull($lapsed['takenBy'], 'Past the set time the take has lapsed.');
         $this->assertNull($lapsed['takenAt']);
-        $this->assertSame($second['person']->public_id, $this->callOperation('PUT', $path, headers: $second['headers'])->assertStatus(200)->json('takenBy.id'), 'And anyone may take the item.');
+        $this->assertSame($second['person']->public_id, $this->callOperationFromRead('PUT', $path, headers: $second['headers'])->assertStatus(200)->json('takenBy.id'), 'And anyone may take the item.');
     }
 
     public function test_a_take_falls_away_when_its_taker_can_no_longer_work_the_queue(): void
@@ -264,9 +265,9 @@ final class QueueItemOperationsTest extends QueuesTestCase
         $offQueue = $this->minorWithoutGuardian();
         $suspended = $this->minorWithoutGuardian();
         $taker = static fn (Person $minor): string => '/api/v1/queues/guardianMissing/items/'.$minor->public_id.'/taker';
-        $this->callOperation('PUT', $taker($ended), headers: $first['headers'])->assertStatus(200);
-        $this->callOperation('PUT', $taker($offQueue), headers: $second['headers'])->assertStatus(200);
-        $this->callOperation('PUT', $taker($suspended), headers: $third['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', $taker($ended), headers: $first['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', $taker($offQueue), headers: $second['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', $taker($suspended), headers: $third['headers'])->assertStatus(200);
 
         $grant = (new RoleGrant)->newQuery()->where('person_id', $first['person']->id)->where('role_id', $first['role']->id)->firstOrFail();
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($grant, ActedBy::system()));
@@ -278,7 +279,7 @@ final class QueueItemOperationsTest extends QueuesTestCase
 
         foreach ([$ended, $offQueue, $suspended] as $minor) {
             $this->assertNull($items[$minor->public_id]['takenBy'], 'A take counts only while its taker can work the queue.');
-            $this->assertSame($other['person']->public_id, $this->callOperation('PUT', $taker($minor), headers: $other['headers'])->assertStatus(200)->json('takenBy.id'));
+            $this->assertSame($other['person']->public_id, $this->callOperationFromRead('PUT', $taker($minor), headers: $other['headers'])->assertStatus(200)->json('takenBy.id'));
         }
     }
 
@@ -293,7 +294,7 @@ final class QueueItemOperationsTest extends QueuesTestCase
         $this->app->make(StoredLog::class)->write(new LogLine(CarbonImmutable::now()->utc()->toDateTimeImmutable(), LogLevel::Error, $message, null, null, []));
         $line = (string) DB::table('log_entries')->where('message', $message)->value('public_id');
         $this->callOperation('POST', '/api/v1/queues/systemFaults/items/'.$line.'/notes', ['text' => 'Looking into it.'], $writer['headers'])->assertStatus(201);
-        $this->callOperation('PUT', '/api/v1/queues/systemFaults/items/'.$line.'/taker', headers: $writer['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', '/api/v1/queues/systemFaults/items/'.$line.'/taker', headers: $writer['headers'])->assertStatus(200);
 
         $item = $this->itemsOf(QueueKey::SystemFaults, $reader['headers'])[$line];
 
@@ -311,8 +312,8 @@ final class QueueItemOperationsTest extends QueuesTestCase
         $this->giveQueue(QueueKey::GuardianMissing, [$merged['role'], $kept['role']], $manager['headers']);
         $minor = $this->minorWithoutGuardian();
         $path = '/api/v1/queues/guardianMissing/items/'.$minor->public_id;
-        $this->callOperation('PUT', $path.'/taker', headers: $merged['headers'])->assertStatus(200);
-        $this->callOperation('POST', $path.'/notes', ['text' => 'Written before the merge.'], $merged['headers'])->assertStatus(201);
+        $this->callOperationFromRead('PUT', $path.'/taker', headers: $merged['headers'])->assertStatus(200);
+        $this->callOperationFromRead('POST', $path.'/notes', ['text' => 'Written before the merge.'], $merged['headers'])->assertStatus(201);
 
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept['person'], $merged['person'], $kept['person']));
         $item = $this->itemsOf(QueueKey::GuardianMissing, $kept['headers'])[$minor->public_id];
@@ -321,7 +322,7 @@ final class QueueItemOperationsTest extends QueuesTestCase
         $this->assertSame($kept['person']->public_id, $item['notes'][0]['by']['id'] ?? null);
         $this->assertSame(0, DB::table('queue_item_takes')->where('person_id', $merged['person']->id)->count());
         $this->assertSame(0, DB::table('queue_item_notes')->where('person_id', $merged['person']->id)->count());
-        $this->callOperation('DELETE', $path.'/taker', headers: $kept['headers'])->assertStatus(204);
+        $this->callOperationFromRead('DELETE', $path.'/taker', headers: $kept['headers'])->assertStatus(200);
     }
 
     public function test_the_notes_and_the_take_on_an_item_about_a_merged_person_follow_to_the_kept_persons_item(): void
@@ -332,7 +333,7 @@ final class QueueItemOperationsTest extends QueuesTestCase
         $kept = $this->minorWithoutGuardian(14);
         $merged = $this->minorWithoutGuardian(14);
         $mergedItem = '/api/v1/queues/guardianMissing/items/'.$merged->public_id;
-        $this->callOperation('PUT', $mergedItem.'/taker', headers: $worker['headers'])->assertStatus(200);
+        $this->callOperationFromRead('PUT', $mergedItem.'/taker', headers: $worker['headers'])->assertStatus(200);
         $this->callOperation('POST', $mergedItem.'/notes', ['text' => 'Written on the merged record.'], $worker['headers'])->assertStatus(201);
 
         $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($kept, $merged));

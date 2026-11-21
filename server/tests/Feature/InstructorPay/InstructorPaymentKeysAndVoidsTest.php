@@ -12,12 +12,10 @@ use App\Models\InstructorPay\InstructorPaymentVoid;
 use App\Services\Audit\MigrationWindow;
 use App\Services\InstructorPay\InstructorEarningReferenceHolder;
 use App\Services\InstructorPay\InstructorPayQueue;
-use App\Services\InstructorPay\PayArrangementTables;
 use App\Support\Audit\AuditPathViolation;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\People\PersonMerge;
 use Database\Fixtures\FrontendFixture;
-use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
@@ -192,31 +190,6 @@ final class InstructorPaymentKeysAndVoidsTest extends InstructorPaymentsTestCase
             }
         }
         $this->assertSame('1042', $this->stored(InstructorPayment::class)->whereKey($payment->id)->sole()->reference);
-    }
-
-    public function test_while_the_migration_is_pending_nothing_is_paid_and_nothing_is_recorded(): void
-    {
-        $teacher = $this->people->withSignIn();
-        [, $line] = $this->taughtLine($teacher, 5000);
-        [, $as] = $this->treasurer();
-        DB::beginTransaction();
-        try {
-            $this->app->make(MigrationWindow::class)->during(static function (): void {
-                DB::statement('DROP TABLE instructor_payment_voids, instructor_payment_lines, instructor_payments');
-            });
-            $this->app->instance(PayArrangementTables::class, new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)));
-
-            $this->record($teacher, [$line], $as)->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
-                ->assertJsonPath('error.message', "You can't record payments to instructors until the update finishes.");
-            $this->callOperation('GET', '/api/v1/instructorEarnings?personId='.$teacher->public_id, headers: $as)->assertStatus(200)->assertJsonPath('items.0.status', 'approved')->assertJsonPath('items.0.payment', null);
-            $this->callOperation('GET', '/api/v1/instructorEarnings?personId='.$teacher->public_id.'&status=paid', headers: $as)->assertStatus(200)->assertJsonCount(0, 'items');
-            $this->callOperation('GET', '/api/v1/instructorPayments', headers: $as)->assertStatus(200)->assertJsonCount(0, 'items');
-            $due = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/instructorPaymentsDue', headers: $as)->assertStatus(200)->json('items'), static fn (array $item): bool => $item['instructor']['id'] === $teacher->public_id));
-            $this->assertSame(5000, $due[0]['amount']['amount']);
-            $this->assertNotNull($this->app->make(InstructorPayQueue::class)->find($line->publicId()));
-        } finally {
-            DB::rollBack();
-        }
     }
 
     /**

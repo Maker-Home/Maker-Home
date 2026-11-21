@@ -6,6 +6,7 @@ namespace App\Http\Resources\Plugins;
 
 use App\Enums\Integrations\PluginSectionType;
 use App\Http\Resources\Imports\ImportRunsSection;
+use App\Support\Contract\Derived;
 
 /**
  * One section of a plugin's page (docs/design.md INT-6, R575): its type, and the one field of that type
@@ -17,13 +18,13 @@ final readonly class PluginSection
     /**
      * @param  PluginSectionType  $type  Its type.
      * @param  ?PluginSettings  $settings  For `settings`: the plugin's state and settings; null for another type.
-     * @param  ?PluginFacts  $facts  For `facts`: its lines; null for another type.
+     * @param  ?PluginFacts  $facts  For `facts`: its lines; null for another type. Derived.
      * @param  ?ImportRunsSection  $importRuns  For `importRuns`: what the page needs to read the runs; null for another type.
      */
     public function __construct(
         public PluginSectionType $type,
         public ?PluginSettings $settings = null,
-        public ?PluginFacts $facts = null,
+        #[Derived] public ?PluginFacts $facts = null,
         public ?ImportRunsSection $importRuns = null,
     ) {}
 

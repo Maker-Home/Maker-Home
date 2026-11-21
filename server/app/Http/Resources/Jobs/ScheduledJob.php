@@ -27,8 +27,8 @@ final readonly class ScheduledJob
      * @param  ?\DateTimeInterface  $runAt  When a one-off job runs.
      * @param  array<string, string|float|bool>  $parameters  Its arguments, by parameter name, a whole number as a number.
      * @param  ?PublicId  $scheduledByPersonId  Who scheduled it; null for a built-in job, one the system scheduled and one an integration key scheduled.
-     * @param  ?\DateTimeInterface  $lastRunAt  When its last run started.
-     * @param  ?\DateTimeInterface  $lastSuccessAt  When its last run that succeeded started.
+     * @param  ?\DateTimeInterface  $lastRunAt  When its last run started. Derived.
+     * @param  ?\DateTimeInterface  $lastSuccessAt  When its last run that succeeded started. Derived.
      * @param  ?PublicId  $scheduledByIntegrationKeyId  The integration key that scheduled it, where a key did; null otherwise. Given only to a caller who may see integration keys.
      */
     public function __construct(
@@ -40,8 +40,8 @@ final readonly class ScheduledJob
         public ?\DateTimeInterface $runAt,
         public array $parameters,
         public ?PublicId $scheduledByPersonId,
-        public ?\DateTimeInterface $lastRunAt,
-        public ?\DateTimeInterface $lastSuccessAt,
+        #[Derived] public ?\DateTimeInterface $lastRunAt,
+        #[Derived] public ?\DateTimeInterface $lastSuccessAt,
         #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $scheduledByIntegrationKeyId = null,
     ) {}
 

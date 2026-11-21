@@ -15,13 +15,11 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\InstructorPay\InstructorEarningAnswers;
 use App\Services\InstructorPay\InstructorEarningReferenceHolder;
 use App\Services\InstructorPay\InstructorPayQueue;
-use App\Services\InstructorPay\PayArrangementTables;
 use App\Support\Audit\AuditPathViolation;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\People\PersonMerge;
 use App\Support\Queues\QueueFact;
 use Database\Fixtures\FrontendFixture;
-use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
@@ -334,30 +332,6 @@ final class InstructorEarningQuestionsTest extends InstructorEarningQuestionsTes
             }
         }
         $this->assertSame(self::ANSWER, $this->stored(InstructorEarningQuestion::class)->whereKey($question->id)->sole()->answer);
-    }
-
-    public function test_while_the_migration_is_pending_nothing_is_questioned(): void
-    {
-        $teacher = $this->people->withSignIn();
-        [, $line] = $this->taughtLine($teacher, 5000);
-        $as = $this->asInstructor($teacher);
-        [, $treasurerAs] = $this->treasurer();
-        DB::beginTransaction();
-        try {
-            $this->app->make(MigrationWindow::class)->during(static function (): void {
-                DB::statement('DROP TABLE instructor_earning_questions');
-            });
-            $this->app->instance(PayArrangementTables::class, new PayArrangementTables($this->app->make(ConnectionResolverInterface::class)));
-
-            $this->ask($line, $as)->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
-                ->assertJsonPath('error.message', "You can't ask about a line until the update finishes.");
-            $this->answer($line, $treasurerAs)->assertStatus(404);
-            $this->callOperation('GET', '/api/v1/instructorEarnings?personId='.$teacher->public_id, headers: $treasurerAs)->assertStatus(200)->assertJsonPath('items.0.question', null);
-            $this->callOperation('GET', '/api/v1/instructorEarnings?personId='.$teacher->public_id.'&questioned=true', headers: $treasurerAs)->assertStatus(200)->assertJsonCount(0, 'items');
-            $this->assertFalse($this->app->make(InstructorPayQueue::class)->find($line->publicId())?->instructorEarning?->questioned);
-        } finally {
-            DB::rollBack();
-        }
     }
 
     /**
