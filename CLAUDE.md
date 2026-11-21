@@ -12,8 +12,6 @@ MakerHome is a member management system for Tampa Hackerspace that replaces Wild
 ## Stage
 The status line at the top of `docs/design.md` says what stage the project is at and which phases are being built (`docs/design.md` section 18, D304). Code is written for those and for no later one. The documents stay the authority: a change of mind is written in the documents before it is written in code. An operation declares itself in its code, and the API contract, `api/openapi.json`, is generated from the code and never written by hand (`docs/design.md` API-1).
 
-`proofOfConceptsToTestFirst/` is apart from the build: small throwaway tests that answer a question before the design relies on the answer. Its `README.md` says what each is for and the rules they keep. Nothing there is a starting point for the member system's code, and a new test needs a decision in `docs/design.md` section 19.
-
 ## Where things are
 | Path | What it holds | Open it |
 |---|---|---|
@@ -25,7 +23,6 @@ The status line at the top of `docs/design.md` says what stage the project is at
 | `docs/migrationPlan.md` | The move off Wild Apricot: stages, steps, owners, risks, gaps | Before planning or reviewing any step of the move |
 | `docs/codingStandards.md` | The one coding standards document: how code is written, named, logged, tested, run and reviewed | Before writing any code, test or code sample |
 | `docs/threatReview.md` | The written threat review: for each part of the system, what is protected, from whom, how, how each protection is checked, and what is left | Before a change to how something is protected, and before a phase puts new data at stake |
-| `proofOfConceptsToTestFirst/` | The tests to run first, each with a `README.md` | To run one, or to write its result into the design |
 | `api/`, `server/`, `referenceFrontend/`, `referenceReader/`, `referenceWallDisplay/`, `tests/e2e/`, `dev/` | The code folders, each with a `README.md`. `server/` and `referenceFrontend/` are two Laravel apps that share no code (`docs/design.md` D161). The layout is `docs/codingStandards.md`, Repository layout | Before adding a file to one |
 | `compose.yml`, `compose.override.yml`, `mh` | The containers, and the command line tool that fronts artisan (`docs/codingStandards.md`, Containers and The command line tool) | Before changing a service or adding a command |
 | `production/` | How the system runs on a real host: production's compose file and its written install, `production/README.md` (`docs/design.md` D196, OPS-19) | Before installing or updating a real host, or changing what production runs |

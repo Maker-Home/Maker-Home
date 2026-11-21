@@ -16,7 +16,7 @@ use PhpParser\ParserFactory;
  * `tests/Unit/StandardsTest.php` runs it over the repository and `mh lint standards` runs that test.
  *
  * Every PHP file in the repository is parsed: each file ending `.php`, and each file with no suffix that
- * opens as PHP (`mh`, each app's `artisan`), in both Laravel apps, the proofs of concept and anywhere
+ * opens as PHP (`mh`, each app's `artisan`), in both Laravel apps and anywhere
  * else, but for what {@see SKIPPED} names, installed packages and any folder whose name begins with a
  * dot.
  *
@@ -41,7 +41,6 @@ use PhpParser\ParserFactory;
  *   attribute, and its doc comment gives the type.
  * - `facade`, `helper`: Laravel's facades and helper functions only in wiring: `bootstrap/`, `config/`,
  *   `routes/`, migrations, service providers, Blade views, the tests and the entry points, in either app.
- *   The proofs of concept under `proofOfConceptsToTestFirst/` are entry points.
  * - `environment`: `env()` only in `config/`; `getenv()`, `putenv()`, `$_ENV` and `$_SERVER` only in
  *   `config/`, the test bootstrap and the entry points. Code takes what it needs by constructor.
  * - `modelQuery`: a model's static query methods only under `app/Services/`.
@@ -484,7 +483,7 @@ final class StandardsChecker
      */
     private function classifyPath(string $relative): PathType
     {
-        if ($relative === 'mh' || str_starts_with($relative, 'proofOfConceptsToTestFirst/')) {
+        if ($relative === 'mh') {
             return PathType::EntryPoint;
         }
         $inApp = null;

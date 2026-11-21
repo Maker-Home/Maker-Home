@@ -693,14 +693,13 @@ final class StandardsCheckerTest extends TestCase
         $this->assertSame([], $this->rules('server/tests/Feature/Sample.php', $code));
     }
 
-    public function test_every_php_file_in_the_repository_is_parsed_the_frontend_and_the_proofs_included(): void
+    public function test_every_php_file_in_the_repository_is_parsed_the_frontend_included(): void
     {
         $root = sys_get_temp_dir().'/standardsRoot'.bin2hex(random_bytes(6));
         $bad = "<?php\nnamespace App;\nfinal class Bad\n{\n    public \$count;\n}\n";
         $files = [
             'referenceFrontend/app/Bad.php' => $bad,
             'referenceFrontend/artisan' => "#!/usr/bin/env php\n<?php\n\$count = 1;\n",
-            'proofOfConceptsToTestFirst/sample/testSample.php' => "#!/usr/bin/env php\n<?php\n\ndeclare(strict_types=1);\n\n\$key = getenv('SAMPLE_KEY');\n",
             'server/vendor/sample/Ignored.php' => $bad,
             '.hidden/Ignored.php' => $bad,
             'dev/notes.txt' => 'Not PHP.',
@@ -720,7 +719,7 @@ final class StandardsCheckerTest extends TestCase
             foreach (array_keys($files) as $relative) {
                 @unlink($root.'/'.$relative);
             }
-            foreach (['referenceFrontend/app', 'referenceFrontend', 'proofOfConceptsToTestFirst/sample', 'proofOfConceptsToTestFirst', 'server/vendor/sample', 'server/vendor', 'server', '.hidden', 'dev', ''] as $folder) {
+            foreach (['referenceFrontend/app', 'referenceFrontend', 'server/vendor/sample', 'server/vendor', 'server', '.hidden', 'dev', ''] as $folder) {
                 @rmdir($root.($folder === '' ? '' : '/'.$folder));
             }
         }

@@ -589,7 +589,6 @@ The files below are in the `docs/` folder, next to this one.
 | The move off Wild Apricot, stage by stage | `migrationPlan.md` |
 | How the code is to be written and tested | `codingStandards.md` |
 | What is protected, from whom, how, and what is left | `threatReview.md` |
-| The test that came first | The `proofOfConceptsToTestFirst/` folder |
 
 ---
 

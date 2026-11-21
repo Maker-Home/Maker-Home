@@ -10,7 +10,7 @@ namespace Tests\Support\Standards;
  * database, the contract and the screens (docs/design.md section 4). What keeps the word is a proof of
  * something else: a proof of address, which is a type of identity document, a plugin's proof of where an
  * incoming call came from, with the core's code and tests that handle one, a second factor's proof in a
- * token, the proofs of concept, a write that outlasts a rollback, and the made-up ids of tests that
+ * token, a write that outlasts a rollback, and the made-up ids of tests that
  * merely spell it. The migration that renamed the old names
  * and its test name them on purpose.
  *
@@ -27,7 +27,7 @@ final class ReauthenticationWordAllowlist
     /** @var list<string> What may hold the word anywhere. */
     public const array ANYWHERE = [
         '/CallProofVerdict|CallProof|SignedNoticeProof|NoticeProof|EventProof|NotificationProof/',
-        '/factorProof|FactorProof|proofOfConceptsToTestFirst|proofs? of concepts?|the_proofs_included|RollbackProofWrites/i',
+        '/factorProof|FactorProof|RollbackProofWrites/i',
         // Made-up ids, secrets and passwords of tests.
         '/ProofProofProofProof01|Proof00000000000000000\d\d?|ProofLink000000000000001|ProofId000000000000001|AnotherProofEntirely01/',
         '/FreshProofRequestId001|PasswordProofPassword1|theSecretOfAProofsLinkNeverKeptAnywhere0|aSecretOfTheProofsLinkNobodyKeeps01234567/',
@@ -58,7 +58,7 @@ final class ReauthenticationWordAllowlist
     ];
 
     /** @var list<string> The folders not read, by their path from the repository's root. */
-    public const array APART = ['referenceReader/', 'server/plugins/', 'server/app/Contracts/Capabilities/', 'proofOfConceptsToTestFirst/'];
+    public const array APART = ['referenceReader/', 'server/plugins/', 'server/app/Contracts/Capabilities/'];
 
     /**
      * Whether a file is read for the old word at all.

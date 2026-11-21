@@ -4,10 +4,6 @@
 .env.*
 *.local
 
-# Output of the tests under proofOfConceptsToTestFirst/ can describe a real account.
-proofOfConceptsToTestFirst/**/*.txt
-proofOfConceptsToTestFirst/**/*.log
-
 # Packages, installed from the lock files.
 /server/vendor/
 /referenceFrontend/vendor/

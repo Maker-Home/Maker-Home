@@ -23,7 +23,6 @@ All of them are in the [`docs/`](docs/) folder.
 
 ## The rest of the repository
 
-- [`proofOfConceptsToTestFirst/`](proofOfConceptsToTestFirst/) holds small tests to run before anything is built on their answers. Its README says what each one is for.
 - `api/`, `server/`, `referenceFrontend/`, `referenceReader/`, `referenceWallDisplay/`, `tests/e2e/` and `dev/` are where the code lives. The server and the reference frontend are each built on Laravel. The reference reader is a Go program with rules of its own, `referenceReader/standards.md`. The reference wall display is a Go program with rules of its own, `referenceWallDisplay/standards.md`. Each folder has a short README, and the layout is described in `docs/codingStandards.md`.
 - `production/` holds what runs the system on a real host: its own compose file, the web server's site file, templates for the host's settings, and the written install.
 - `CLAUDE.md` is the set of instructions for coding assistants working in this repository.

@@ -2069,7 +2069,7 @@ What is known of how Wild Apricot charges today, from one renewal that the proje
   - whether sales tax is charged in Wild Apricot today, on which types of invoice, under what names and rates, and how much (MIG-40);
   - what the API will not give at all.
 
-  It prints counts and field names and never a person's data. Its findings set the importer's scope (MIG-2) and answer part of question 38. It lives under `proofOfConceptsToTestFirst/wildApricotInventory/`. Its result is written here. The test stays until the points still to confirm, below, are closed (`migrationPlan.md`, step 2.10), and is then deleted, as that folder's rule says.
+  It prints counts and field names and never a person's data. Its findings set the importer's scope (MIG-2) and answer part of question 38. Its result is written here, and the test itself is no longer kept. The points still to confirm, below, are confirmed on the account itself (`migrationPlan.md`, step 2.10).
 
   The inventory has been run, with a read-only key, and its result is this (section 21):
 
