@@ -8,6 +8,7 @@ use App\ApiClient\CertificationHolding;
 use App\ApiClient\CertificationHoldingList;
 use App\ApiClient\CertificationNeededBy;
 use App\ApiClient\CertificationState;
+use App\ApiClient\DocumentSummary;
 use App\Support\Admin\MembershipWords;
 use App\Support\Admin\Roles\PowerWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -24,7 +25,9 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * catalogue's meaning where the page could read the catalogue, and their count where it could not; a page
  * that gives no meanings draws no such line. Under one that counts and that roles the person holds need,
  * as its `neededBy` says where the server gives it (PRM-7), one line for each: "Your role {role} stops
- * working when it runs out."; nothing where the server leaves `neededBy` out.
+ * working when it runs out."; nothing where the server leaves `neededBy` out. Each line carries the
+ * documents its certification carries as the holding gives them (CNT-7), which the server gives only
+ * while the certification can still be the person's, so the card draws each it is given.
  */
 final readonly class CertificationLines
 {
@@ -35,7 +38,7 @@ final readonly class CertificationLines
      * @param  \DateTimeZone  $zone  The organization's time zone, for the day a holding was revoked.
      * @param  UrlGenerator  $urls  The course's page in the portal.
      * @param  ?array<string, string>  $meanings  The catalogue's meaning of each permission, by key, for what a holding carries; null to say nothing of it.
-     * @return list<array{name: string, counts: bool, when: string, renew: ?array{href: string, course: string}, loses: ?string, roles: list<string>}>
+     * @return list<array{name: string, counts: bool, when: string, renew: ?array{href: string, course: string}, loses: ?string, roles: list<string>, documents: list<DocumentSummary>}>
      */
     public static function of(CertificationHoldingList $holdings, \DateTimeZone $zone, UrlGenerator $urls, ?array $meanings = null): array
     {
@@ -56,6 +59,7 @@ final readonly class CertificationLines
                 ] : null,
                 'loses' => $counts && $meanings !== null && ($holding->carries ?? []) !== []
                     ? 'When it runs out you also lose: '.PowerWords::permissions($holding->carries ?? [], $meanings).'.' : null,
+                'documents' => $holding->documents,
                 'roles' => $counts ? array_map(static fn (CertificationNeededBy $role): string => 'Your role '.$role->name.' stops working when it runs out.', $holding->neededBy ?? []) : [],
             ];
             if ($counts) {

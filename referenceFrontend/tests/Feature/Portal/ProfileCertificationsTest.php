@@ -122,6 +122,52 @@ final class ProfileCertificationsTest extends PortalTestCase
         $this->assertStringContainsString('Your role Keyholder stops working when it runs out.', $card);
     }
 
+    public function test_under_each_certification_its_documents_are_links_to_their_pages_and_nothing_where_it_has_none(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([
+            ['documents' => [self::document('sawProcedure', 'Table saw procedure', false), self::document('sawRules', 'Shop rules', true)]] + self::holding('saw', 'Table saw', 'current', self::day('+30 days')),
+            self::holding('laser', 'Laser cutter', 'current', null),
+        ]));
+
+        $card = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), ShowProfile::CERTIFICATIONS);
+
+        $this->assertSame(1, substr_count($card, 'data-testid="certificationDocuments"'), 'A certification that carries none draws nothing.');
+        $this->assertSame(2, substr_count($card, 'data-testid="certificationDocumentsLink"'));
+        $this->assertStringContainsString('<a href="http://localhost/portal/documents/'.A::id('sawProcedure').'" data-testid="certificationDocumentsLink">Table saw procedure</a>', $card);
+        $this->assertStringContainsString('<a href="http://localhost/portal/documents/'.A::id('sawRules').'" data-testid="certificationDocumentsLink">Shop rules</a>', $card);
+        $this->assertLessThan(strpos($card, 'Laser cutter'), strpos($card, 'Shop rules'), 'Each document stands under its own certification.');
+    }
+
+    public function test_a_guardian_reads_the_documents_of_their_childs_certification_the_same_way(): void
+    {
+        $child = A::id('child');
+        $this->signInAsMember(['guardianOf' => [['id' => $child, 'etag' => '"r7b26a466ce5ab62e47b0f43b18b711a7"', 'name' => 'Sample Child']]]);
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'etag' => '"r7b26a466ce5ab62e47b0f43b18b711a7"', 'name' => 'Sample Child']]]));
+        $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => 'Sample Child']));
+        $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/people/'.$child.'/certificationHoldings', 200, A::list([
+            ['documents' => [self::document('sawProcedure', 'Table saw procedure', false)]] + self::holding('saw', 'Table saw', 'current', null),
+        ]));
+
+        $card = InPlace::part((string) $this->get('/portal/profile/children/'.$child)->assertOk()->getContent(), ShowChild::CERTIFICATIONS);
+
+        $this->assertStringContainsString('<a href="http://localhost/portal/documents/'.A::id('sawProcedure').'" data-testid="certificationDocumentsLink">Table saw procedure</a>', $card);
+    }
+
+    /**
+     * A document another record presents, as the contract gives it.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  string  $title  Its title.
+     * @param  bool  $signing  Whether it must be signed.
+     * @return array<string, mixed>
+     */
+    private static function document(string $word, string $title, bool $signing): array
+    {
+        return ['id' => A::id($word), 'etag' => '"rd82a8c5e346448e7a811f8ff25bec47d"', 'title' => $title, 'signing' => $signing];
+    }
+
     /**
      * A holding of the person's, as the contract gives it.
      *

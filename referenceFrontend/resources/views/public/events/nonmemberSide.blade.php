@@ -148,13 +148,13 @@
         @if ($side->agreements !== [])
             <div class="mb-3" data-testid="eventPurchaseAgreements">
                 @if ($side->toSign())
-                    <p class="mb-2">{{ NonmemberSide::TO_SIGN_WORDS }}</p>
+                    <p class="mb-2">{{ $side->toSignWords() }}</p>
                 @endif
                 <ul class="list-unstyled mb-2">
                     @foreach ($side->agreements as $agreement)
                         <li class="d-flex justify-content-between align-items-center gap-2 mb-2" data-testid="eventPurchaseAgreement">
                             @if ($agreement['guardianSigns'] && ! $agreement['signed'])
-                                <span data-testid="eventPurchaseAgreementGuardian">{{ NonmemberSide::GUARDIAN_SIGNS_WORDS }}</span>
+                                <span data-testid="eventPurchaseAgreementGuardian">{{ NonmemberSide::guardianSignsWords($agreement) }}</span>
                             @elseif ($agreement['signed'])
                                 <span>{{ $agreement['label'] }}</span>
                                 <span class="badge bg-green-lt" data-testid="eventPurchaseAgreementSigned">Signed</span>

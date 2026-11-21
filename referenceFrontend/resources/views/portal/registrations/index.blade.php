@@ -1,6 +1,10 @@
 {{--
     The person's page of their registrations (App\Http\Controllers\Portal\Registrations\ShowRegistrations,
-    POR-8): first what is coming up ($coming), each with when and where, how it stands, and "Cancel my
+    POR-8): first what is coming up ($coming), each with when and where, the documents its class's course
+    carries that the server gives, each linked by its title with "Sign it before the class", or "Sign it"
+    once it has started, beside each the server names as still theirs to sign (portal.documents.carried),
+    and while anything is left the line "Still to sign:" with each and its Sign it
+    (portal.documents.stillToSign), how it stands, and "Cancel my
     registration" behind an "are you sure" box (<x-confirm-action>) that says first what canceling now
     gives back, or, where the server says it may be canceled no more, that it is too late and no cancel,
     or, while the payment goes through, that sentence and no cancel; then the past and
@@ -59,6 +63,8 @@
                     <li class="list-group-item" data-testid="comingRegistration">
                         <p class="mb-1"><a class="fw-bold" href="{{ $row['href'] }}">{{ $row['title'] }}</a></p>
                         <p class="mb-2 text-secondary">{{ $row['where'] !== null && $row['where'] !== '' ? $row['when'].' · '.$row['where'] : $row['when'] }}</p>
+                        @include('portal.documents.carried', ['documents' => $row['documents'], 'toSign' => $row['toSign'], 'started' => $row['started'], 'testid' => 'registrationDocuments'])
+                        @include('portal.documents.stillToSign', ['toSign' => $row['toSign'], 'testid' => 'registrationStillToSign'])
                         @if (($bringing[$row['registrationId']] ?? null) !== null)
                             <p class="mb-2" data-testid="comingBringing">{{ $bringing[$row['registrationId']] }}</p>
                         @endif

@@ -4,7 +4,9 @@
     counts now, with "Expires {day}" or "Does not expire", then each that has stopped counting, muted, with
     "Expired {day}" or "Revoked {day}". Where it may be renewed now, the line links its refresher course's
     page, and under one that carries permissions what the person also loses when it runs out; on the
-    reader's own card, under one that a role of theirs needs, that the role stops working when it runs out. With none, a sentence and a link to the Classes page. Given $certifications, the lines; $own,
+    reader's own card, under one that a role of theirs needs, that the role stops working when it runs out; and each document it carries that the server gives,
+    a link to its page by its title (portal.documents.carried), while the certification can still be
+    theirs. With none, a sentence and a link to the Classes page. Given $certifications, the lines; $own,
     whether they are the reader's own; $name, whose they are otherwise; $part, the card's part; and
     $certificationsRefused, the server's refusal, which the card says in its words.
 --}}
@@ -29,6 +31,7 @@
                             <div class="small" data-testid="certificationStopsRole">{{ $stops }}</div>
                         @endforeach
                     @endif
+                    @include('portal.documents.carried', ['documents' => $certification['documents'] ?? [], 'layout' => 'lines', 'testid' => 'certificationDocuments'])
                     @if ($certification['renew'] !== null)
                         <div><a href="{{ $certification['renew']['href'] }}" data-testid="renewCertification">Renew: {{ $certification['renew']['course'] }}</a></div>
                     @endif

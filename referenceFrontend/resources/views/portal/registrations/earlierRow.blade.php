@@ -1,7 +1,8 @@
 {{--
     One row of the past and canceled registrations, on the person's page of their registrations
     (portal.registrations.index) and on a guardian's page of their child's (portal.registrations.child):
-    the event, who, how it stands with the money not refunded yet and the attendance in words, and when it
+    the event, with each document its class's course carries that the server gives, linked by its title
+    (portal.documents.carried), who, how it stands with the money not refunded yet and the attendance in words, and when it
     was made. Under a no-show, Appeal where $appeals offers it, which opens the appeal's form in the modal
     and redraws, when it closes, the past and canceled ones of My registrations (ShowRegistrations::EARLIER),
     or, on the guardian's page, where $appealCarried holds the way back to it, the child's registrations
@@ -16,7 +17,8 @@
 @use('App\Support\Portal\AttendanceWords')
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <tr data-testid="earlierRegistration">
-    <td><a href="{{ route('events.event', ['eventId' => $registration->eventId]) }}">{{ $registration->eventTitle }}</a>@include('portal.registrations.onItsWay', ['restsOn' => $registration->restsOn, 'heldUp' => $registration->heldUp])</td>
+    <td><a href="{{ route('events.event', ['eventId' => $registration->eventId]) }}">{{ $registration->eventTitle }}</a>@include('portal.registrations.onItsWay', ['restsOn' => $registration->restsOn, 'heldUp' => $registration->heldUp])
+        @include('portal.documents.carried', ['documents' => $registration->documents ?? [], 'layout' => 'lines', 'testid' => 'registrationDocuments'])</td>
     <td>{{ $registration->person->name }}@if (Guests::words($registration->guestCount) !== null)<span class="d-block text-secondary" data-testid="earlierBringing">{{ Guests::words($registration->guestCount) }}</span>@endif</td>
     <td>{{ RegistrationsReader::stateWords($registration->state) }}@if (RegistrationsReader::refundOwedWords($registration) !== null)<span class="d-block text-secondary" data-testid="earlierRefundOwed">{{ RegistrationsReader::refundOwedWords($registration) }}</span>@endif @foreach (AttendanceWords::of($registration, $moments->zone()) as $attendanceWord)<span class="d-block text-secondary" data-testid="earlierAttendance">{{ $attendanceWord }}</span>@endforeach
         @if (isset($acknowledge[$registration->id]))

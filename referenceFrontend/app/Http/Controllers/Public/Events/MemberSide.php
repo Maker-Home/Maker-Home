@@ -111,6 +111,21 @@ final readonly class MemberSide
     /** What the confirmation says where the waiver is still to sign. */
     public const string REMINDER_WORDS = 'You still need to sign the liability waiver before the class.';
 
+    /** What the side says above the list where more than one agreement is still to sign. */
+    public const string TO_SIGN_MANY_WORDS = 'Before the class, sign:';
+
+    /** What the side says of signing them later, where more than one is still to sign. */
+    public const string SIGN_MANY_LATER_WORDS = 'You can also register now and sign them later. You need to sign each before the class.';
+
+    /** What the confirmation says above the list where more than one agreement is still to sign. */
+    public const string REMINDER_MANY_WORDS = 'You still need to sign these before the class:';
+
+    /** The title of the liability waiver, which the event's documents do not list. */
+    public const string WAIVER_TITLE = 'Liability waiver';
+
+    /** The title of an agreement still to sign that the event's documents do not name. */
+    public const string AGREEMENT_TITLE = 'Agreement to sign';
+
     /** What the side says while a payment goes through. */
     public const string PAYING_WORDS = 'Your payment is going through. Your registration is confirmed once it is.';
 
@@ -152,8 +167,7 @@ final readonly class MemberSide
      * @param  ?string  $missing  What keeps the person from registering, in the server's words; null where nothing does.
      * @param  ?string  $registrationId  The person's registration; null where they hold none.
      * @param  ?string  $method  The saved card, as its row says it ("Visa ending 4242"); null where none is drawn.
-     * @param  ?string  $toSign  The page that signs the waiver the server names as still to sign, which
-     *                           comes back to this panel; null where nothing is offered to sign.
+     * @param  list<array{documentId: string, title: string, href: string, waiver: bool}>  $toSign  Each agreement the server names as still to sign, in its order: its document, its title, the page that signs it, which comes back to this panel, and whether it is the liability waiver; empty where nothing is offered.
      * @param  ?string  $button  What the button says; null where there is no button.
      * @param  list<array{id: string, name: string, own: bool}>  $who  Who may come, where the person is a
      *                                                                 guardian: themselves first, then
@@ -210,7 +224,7 @@ final readonly class MemberSide
         public ?string $missing,
         public ?string $registrationId,
         public ?string $method,
-        public ?string $toSign,
+        public array $toSign,
         public ?string $button,
         public array $who,
         public string $closing,
@@ -250,6 +264,23 @@ final readonly class MemberSide
     public function partyFields(): array
     {
         return $this->party === [] ? [] : ['whoAsked' => '1', 'who' => $this->party];
+    }
+
+    /**
+     * What the side says of the one agreement still to sign: the liability waiver's words where it is
+     * the waiver, and otherwise the same sentence by the agreement's title; for the confirmation's
+     * reminder ($reminder) the reminder's.
+     *
+     * @param  bool  $reminder  Whether it is the confirmation's reminder.
+     */
+    public function oneToSignWords(bool $reminder): string
+    {
+        $sign = $this->toSign[0] ?? null;
+        if ($sign === null || $sign['waiver']) {
+            return $reminder ? self::REMINDER_WORDS : self::TO_SIGN_WORDS;
+        }
+
+        return $reminder ? 'You still need to sign '.$sign['title'].' before the class.' : 'You have not signed '.$sign['title'].' yet.';
     }
 
     /**

@@ -3482,6 +3482,18 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     white-space: nowrap;
 }
 
+.mh-roster__signs {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+}
+
+.mh-roster__signs .btn {
+    width: 100%;
+    white-space: normal;
+}
+
 .btn.mh-roster__done {
     gap: 0.3rem;
     color: var(--tblr-success);

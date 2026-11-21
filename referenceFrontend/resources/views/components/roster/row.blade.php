@@ -8,7 +8,7 @@
     never the only sign. Not here yet: "with 3 guests" where they bring any (`guests`), "Waiver not signed"
     in amber where they have not signed the waiver the event asks (`waiverSigned`), and "No-show" in amber
     where they are marked one (`noShow`). Waiting on the waiver (`arrived`, a check-in with no time):
-    "Waiting on the waiver", or the page's line of who still signs it (`waitingLine`), in amber and, under it, "Ask them to sign it on their phone." until a link is
+    "Waiting on the waiver", or the page's line of what is left and who still signs it (`waitingLine`), in amber and, under it, "Ask them to sign it on their phone." until a link is
     sent, then the page's line of where it went (`sent`), and the row has an amber edge. Here (`checkedInAt`, in the organization's time zone): the guests here
     (`guestsPresent` of `guests`), the time with the check icon in green, "Late" (`late`), "Left early"
     (`leftEarly`), and the certifications earned (`earned`, by name) where the page gives them.
@@ -20,7 +20,10 @@
     certification), Mark completed, a PUT there, or a link to the form that names the certifications
     (`completionForm`), which the modal opens, and once set "Completed" with the check icon, drawn pressed,
     which a press undoes as a DELETE. For a person waiting on the waiver, where the page gives `signing`
-    (its `action` and `key`), Show code to sign, a POST there with `delivery` `code` and the key; where
+    (its `action` and `key`), Show code to sign, a POST there with `delivery` `code`, the key and, where
+    the page names what is left (`signing['documents']`, each its `documentId`, `title` and `key`), the
+    first's `documentId`; where more than one is left, one such form for each, "Show code to sign {title}",
+    each with its own document and key, stacked; where
     `signing['permitted']` is false it is drawn disabled with the kit's sentence (<x-permitted-action>),
     whether or not the marks can be changed. Where the person may not take the attendance (`permitted`
     false) the one button, whichever it is, is drawn disabled with the kit's sentence in place of being
@@ -57,7 +60,7 @@
     Classes: .mh-roster__row, .mh-roster__row--photo, .mh-roster__row--waiting, .mh-roster__photo,
     .mh-roster__who, .mh-roster__name, .mh-roster__line, .mh-roster__waiver, .mh-roster__mark,
     .mh-roster__mark--in, .mh-roster__mark--done, .mh-roster__mark--absent, .mh-roster__mark--waiting,
-    .mh-roster__hint, .mh-roster__aside, .mh-roster__form, .mh-roster__more.
+    .mh-roster__hint, .mh-roster__aside, .mh-roster__form, .mh-roster__signs, .mh-roster__more.
 --}}
 @props(['name', 'checkIn' => null, 'completion' => null, 'more' => null, 'guests' => 0, 'waiverSigned' => true, 'checkedInAt' => null, 'completed' => false, 'key' => null, 'photo' => null, 'photoWidth' => null, 'photoHeight' => null, 'editable' => true, 'noShow' => false, 'late' => false, 'leftEarly' => false, 'arrived' => false, 'completionForm' => null, 'earned' => [], 'guestsPresent' => null, 'signing' => null, 'sent' => null, 'permitted' => true, 'refusal' => null, 'testid' => 'rosterRow', 'onboard' => null, 'onboarded' => false, 'waitingLine' => null])
 @inject('organizationTime', 'App\Services\Admin\OrganizationTime')
@@ -81,6 +84,7 @@
     $signs = $waiting && is_array($signing) && $given($signing['action'] ?? null);
     $signsPermitted = $signs && $permitted === true && ($signing['permitted'] ?? true) === true;
     $offersSigning = $signs && (! $signsPermitted || $editable);
+    $signChoices = $signs ? array_values(array_filter((array) ($signing['documents'] ?? []), static fn (mixed $choice): bool => is_array($choice) && is_string($choice['documentId'] ?? null) && is_string($choice['title'] ?? null))) : [];
 @endphp
 <li {{ $attributes->class(['mh-roster__row', 'mh-roster__row--photo' => $hasPhoto, 'mh-roster__row--waiting' => $waiting]) }} data-testid="{{ $testid }}">
     @if ($hasPhoto)
@@ -144,11 +148,30 @@
                 <a class="btn {{ $opens ? 'btn-outline-secondary' : 'btn-primary' }}" href="{{ $onboard['href'] }}" data-testid="{{ $testid }}Onboard">{{ $opens ? 'Open' : 'Onboard' }}<span class="visually-hidden"> {{ $name }}</span></a>
             </x-permitted-action>
         @endif
-        @if ($offersSigning)
+        @if ($offersSigning && count($signChoices) > 1)
+            <div class="mh-roster__signs" data-testid="{{ $testid }}SigningCodes">
+                @foreach ($signChoices as $choice)
+                    <x-permitted-action :when="$signsPermitted" :label="'Show code to sign '.$choice['title']" :testid="$testid.'SigningCode'">
+                        <form method="post" action="{{ $signing['action'] }}" class="mh-roster__form" data-testid="{{ $testid }}SigningCode" data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER }}">
+                            @csrf
+                            <input type="hidden" name="{{ \App\Services\Portal\TeachingSignatureRequests::DELIVERY }}" value="code">
+                            <input type="hidden" name="{{ \App\Services\Portal\TeachingSignatureRequests::DOCUMENT }}" value="{{ $choice['documentId'] }}">
+                            @if (is_string($choice['key'] ?? null) && $choice['key'] !== '')
+                                <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $choice['key'] }}">
+                            @endif
+                            <button type="submit" class="btn btn-primary" @if ($loop->first) data-mh-tour-target="signingCode" @endif>Show code to sign {{ $choice['title'] }}<span class="visually-hidden"> for {{ $name }}</span></button>
+                        </form>
+                    </x-permitted-action>
+                @endforeach
+            </div>
+        @elseif ($offersSigning)
             <x-permitted-action :when="$signsPermitted" label="Show code to sign" :testid="$testid.'SigningCode'">
                 <form method="post" action="{{ $signing['action'] }}" class="mh-roster__form" data-testid="{{ $testid }}SigningCode" data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::ROSTER }}">
                     @csrf
                     <input type="hidden" name="{{ \App\Services\Portal\TeachingSignatureRequests::DELIVERY }}" value="code">
+                    @if ($signChoices !== [])
+                        <input type="hidden" name="{{ \App\Services\Portal\TeachingSignatureRequests::DOCUMENT }}" value="{{ $signChoices[0]['documentId'] }}">
+                    @endif
                     @if (is_string($signing['key'] ?? null) && $signing['key'] !== '')
                         <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $signing['key'] }}">
                     @endif

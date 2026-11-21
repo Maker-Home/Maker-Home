@@ -11,7 +11,6 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Events\RosterSheet;
-use App\Services\Portal\TeachingSignatureRequests;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Events\RosterLine;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -79,7 +78,7 @@ final readonly class ShowAttendancePerson
             'guestsChange' => ! $submitted,
             'email' => ! $submitted && $event->cancellation === null && $line->checkInId !== null ? [
                 'action' => $this->urls->route('admin.events.attendance.signatureRequests', [...$at, 'eventCheckInId' => $line->checkInId]),
-                'key' => $this->keys->forForm($request, TeachingSignatureRequests::emailForm($eventRegistrationId)),
+                'keyFor' => fn (string $form): string => $this->keys->forForm($request, $form),
                 'permitted' => $managed->mayTakeAttendance === true,
             ] : null,
         ], $editable, $this->urls->route('admin.events.attendance.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]), 'layouts.admin');

@@ -628,6 +628,26 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/agreementSignatures'));
     }
 
+    public function test_a_purchase_that_asks_two_agreements_of_a_buyer_and_a_child_offers_each_of_each_in_turn(): void
+    {
+        $rules = A::id('laserRules');
+        $this->scriptEvent(['waiverAsked' => true, 'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null],
+            'documents' => [['id' => $rules, 'etag' => '"rf4454e76f581ab84cabf4335343f00d2"', 'title' => 'Laser safety rules', 'signing' => true]]]);
+        $this->hold(1);
+        $laser = static fn (int $attendee, bool $signed): array => ['documentId' => $rules, 'versionNumber' => 2, 'title' => 'Laser safety rules', 'attendee' => $attendee, 'required' => false, 'signed' => $signed, 'guardianSigns' => false];
+        $this->scriptPurchase(['agreements' => [self::agreement(0, true), $laser(0, false), self::agreement(1), $laser(1, false)], 'price' => self::price(0)]);
+
+        $side = $this->side();
+
+        $this->assertInOrder($side, [NonmemberSide::TO_SIGN_MANY_WORDS,
+            'Liability waiver, for you', 'data-testid="eventPurchaseAgreementSigned"',
+            'Laser safety rules, for you', 'href="/events/'.$this->eventId.'/purchases/'.$this->purchaseId.'/agreements/'.$rules.'/versions/2/attendees/0" data-mh-modal="" data-mh-page="">Sign it now</a>',
+            'Liability waiver, for your child', 'href="/events/'.$this->eventId.'/purchases/'.$this->purchaseId.'/agreements/liabilityWaiverxxxxxxx/versions/3/attendees/1" data-mh-modal="" data-mh-page="">Sign it now</a>',
+            'Laser safety rules, for your child', 'href="/events/'.$this->eventId.'/purchases/'.$this->purchaseId.'/agreements/'.$rules.'/versions/2/attendees/1" data-mh-modal="" data-mh-page="">Sign it now</a>']);
+        $this->assertSame(3, substr_count($side, '>Sign it now</a>'), 'What is signed already offers nothing.');
+        $this->assertStringNotContainsString('type="checkbox"', $side, 'An agreement is never a tick.');
+    }
+
     public function test_a_buyer_under_18_is_told_a_parent_or_guardian_signs_the_waiver_and_is_offered_no_signing(): void
     {
         $this->scriptEvent(['waiverAsked' => true, 'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]);

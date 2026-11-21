@@ -68,7 +68,7 @@ final readonly class PracticeMarks
         $at = ['person' => $id];
         $open = $this->practice->submittedAt() === null;
         $sheet = $this->sheet->of($line, $line->checkInId === null ? null : $this->urls->route('portal.teaching.practice.checkIn', $at), $this->urls->route('portal.teaching.practice.noShow', $at), $open, $open, $this->urls->route('portal.teaching.practice.card'));
-        $email = $open ? $this->sheet->email($line, $this->urls->route('portal.teaching.practice.signatureRequests', $at), '', true, new FormFaults) : null;
+        $email = $open ? $this->sheet->email($line, $this->urls->route('portal.teaching.practice.signatureRequests', $at), static fn (string $form): string => '', true, new FormFaults) : null;
         if ($open && $line->checkedInAt === null && $line->arrived) {
             $sheet['acts'][] = ['words' => self::SIGNED, 'action' => $this->urls->route('portal.teaching.practice.waiver', $at), 'method' => 'PUT', 'fields' => [], 'testid' => 'Signed'];
         }

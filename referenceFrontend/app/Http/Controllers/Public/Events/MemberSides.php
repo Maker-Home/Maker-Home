@@ -30,10 +30,10 @@ use App\ApiClient\RegistrationNoShow;
 use App\ApiClient\RegistrationRestsOn;
 use App\ApiClient\RegistrationState;
 use App\ApiClient\WaitlistEntryState;
-use App\Http\Controllers\Portal\Agreements\AgreementReturn;
 use App\Http\Controllers\Portal\Registrations\LaterCancels;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\Events\EventToSign;
 use App\Services\Portal\PortalPerson;
 use App\Services\Purchases\DiscountCodePart;
 use App\Services\Purchases\DiscountCodeWords;
@@ -75,10 +75,12 @@ use Psr\Clock\ClockInterface;
  * - **A seat held for another card:** where the last press paid with a card that is not saved
  *   ({@see HeldPurchases}), the purchase is read once: its payment still going through, the side says so
  *   and checks again; paid, it says they are registered; not given, the server's words.
- * - **The waiver:** where the server names an agreement still to sign, the first of `yours.toSign`, by its document id and the
- *   number of its current version, which is the one they sign now: the side offers to sign it now, on its
- *   own page, which comes back here, or to register and sign it later. It never holds the button back, and
- *   once they have signed the side says nothing of it. Registered, the confirmation reminds them once.
+ * - **What is to sign:** each agreement the server names as still to sign, `yours.toSign` in its order, by
+ *   its document id and the number of its current version, which is the one they sign now, and by its
+ *   title ({@see EventToSign::of()}): the side offers to sign each now, on its own page, which comes back
+ *   here, or to register and sign later. It never holds the button back, and
+ *   once they have signed the side says nothing of it. Registered, the confirmation reminds them, and
+ *   after it the side says "Still to sign:" with each, while anything is left.
  * - **The charge of the last press:** where the press that registered left its charge still being
  *   settled ({@see ChargeWait}), it is read once: still not settled, the side says so and checks again;
  *   settled, the side says what came of it, registered or the card not charged, and forgets it.
@@ -125,7 +127,7 @@ final readonly class MemberSides
      * @param  PortalPerson  $person  Who is signed in: their id and record.
      * @param  RefusalsForPeople  $refusals  A refusal as the side shows it.
      * @param  IdempotencyKeys  $keys  The key of the side's form.
-     * @param  UrlGenerator  $urls  The page that signs the waiver.
+     * @param  UrlGenerator  $urls  Where the discount code and the donation line send.
      * @param  ClockInterface  $clock  Now, for what canceling now gives back.
      * @param  ChargeWait  $charges  The charge the last press left still being settled.
      * @param  HeldPurchases  $held  The seat held where the person pays with a card that is not saved.
@@ -133,6 +135,7 @@ final readonly class MemberSides
      * @param  OrganizationTime  $organization  The time zone an offer's time is shown in.
      * @param  PanelChoices  $choices  The discount code and the donation chosen on the panel.
      * @param  DonationLine  $donations  The donations the side offers.
+     * @param  EventToSign  $toSign  What is still to sign, with the page that signs each.
      */
     public function __construct(
         private ApiClient $api,
@@ -147,6 +150,7 @@ final readonly class MemberSides
         private OrganizationTime $organization,
         private PanelChoices $choices,
         private DonationLine $donations,
+        private EventToSign $toSign,
     ) {}
 
     /**
@@ -179,7 +183,7 @@ final readonly class MemberSides
         if ($chargeId !== null) {
             $outcome = $this->charges->check($chargeId);
             if ($outcome->waiting()) {
-                return new MemberSide(MemberSide::WAITING, null, null, null, null, null, [], $closing, null, null, $refusal, $done, '', $chargeId);
+                return new MemberSide(MemberSide::WAITING, null, null, null, [], null, [], $closing, null, null, $refusal, $done, '', $chargeId);
             }
             $this->charges->forget($event->id);
             if ($outcome->words !== null) {
@@ -190,7 +194,7 @@ final readonly class MemberSides
         }
         $held = $this->heldPurchase($event->id);
         if ($held === self::GOING_THROUGH) {
-            return new MemberSide(MemberSide::WAITING, null, null, null, null, null, [], $closing, null, null, $refusal, $done, '', $event->id);
+            return new MemberSide(MemberSide::WAITING, null, null, null, [], null, [], $closing, null, null, $refusal, $done, '', $event->id);
         }
         if ($held === self::UNDER_WAY || (($event->yours->paymentUnderWay ?? false) && ($event->yours->registrationId ?? null) === null)) {
             return self::side(MemberSide::MISSING, '', $closing, $refusal, $done, MemberSide::UNDER_WAY_WORDS);
@@ -205,9 +209,8 @@ final readonly class MemberSides
         if ($code !== null ? $walkIn === null : ($yours === null || $terms === null)) {
             return self::side(MemberSide::UNKNOWN, '', $closing, $refusal, $done);
         }
-        // The first of what is left to sign is the one offered.
-        $sign = ($walkIn !== null ? $walkIn->toSign : $yours->toSign)[0] ?? null;
-        $toSign = $sign === null ? null : $this->signing($event->id, $sign->documentId, $sign->versionNumber);
+        // Each of what is left to sign is offered, in the server's order.
+        $toSign = $this->toSign->of($event, $walkIn !== null ? $walkIn->toSign : $yours->toSign);
         if ($yours !== null && $terms !== null && $yours->registrationId !== null) {
             $paying = $yours->registrationState === RegistrationState::AwaitingPayment;
             $now = \DateTimeImmutable::createFromInterface($this->clock->now());
@@ -218,7 +221,7 @@ final readonly class MemberSides
                 givenBack: $paying || ! $yours->mayCancel ? null : TermsWords::givenBack($terms, $now, $paid),
                 registeredLine: self::whenAndWhere($panel),
                 registrationId: $yours->registrationId,
-                toSign: $done === null ? null : $toSign,
+                toSign: $toSign,
                 mayCancel: $yours->mayCancel,
                 restsOn: $paying ? [] : $yours->restsOn,
                 heldUp: $paying ? [] : $yours->heldUp,
@@ -247,12 +250,12 @@ final readonly class MemberSides
             $waitlistKey = $this->keys->forForm($request, MemberSide::WAITLIST_FORM);
             $words = WaitlistWords::place($entry, $this->organization->zone(), \DateTimeImmutable::createFromInterface($this->clock->now()));
 
-            return new MemberSide(MemberSide::WAITLISTED, null, null, null, null, null, [], $closing, null, null, $refusal, $done, $waitlistKey,
+            return new MemberSide(MemberSide::WAITLISTED, null, null, null, [], null, [], $closing, null, null, $refusal, $done, $waitlistKey,
                 waitlistWords: $words, waitlistEntryId: $entry->id, offered: WaitlistWords::offered($entry));
         }
         if (! $yours->mayRegister) {
             if (($event->seats->waitlistOpen ?? false) && ($yours->missing->code ?? null) === RefusalCode::EventFull->value) {
-                return new MemberSide(MemberSide::JOIN, null, null, null, null, null, [], $closing, null, null, $refusal, $done,
+                return new MemberSide(MemberSide::JOIN, null, null, null, [], null, [], $closing, null, null, $refusal, $done,
                     $this->keys->forForm($request, MemberSide::WAITLIST_FORM), waitlistWords: WaitlistWords::full($event));
             }
 
@@ -279,7 +282,7 @@ final readonly class MemberSides
      * @param  ?ShownRefusal  $refusal  The refusal of the last press.
      * @param  ?string  $done  What the last press did.
      * @param  bool  $paid  Whether registering has something to pay.
-     * @param  ?string  $toSign  The page that signs the waiver still to sign; null for none offered.
+     * @param  list<array{documentId: string, title: string, href: string, waiver: bool}>  $toSign  Each agreement still to sign, with the page that signs it ({@see EventToSign::of()}); empty for none offered.
      * @param  bool  $children  Whether a guardian chooses who is coming.
      * @param  ?string  $waitlistEntryId  Their place on the waiting list whose seat is open to them; null for none.
      * @param  ?Money  $walkInAmount  For a person let in with an event walk-in code, what registering charges
@@ -296,7 +299,7 @@ final readonly class MemberSides
      * @param  ?ShownRefusal  $donationRefusal  The refusal of the last press of the donation line.
      * @param  ?string  $codeDone  What the last press of the discount code did.
      */
-    private function registering(CalendarEvent $event, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, bool $paid, ?string $toSign, bool $children, ?string $waitlistEntryId = null, ?Money $walkInAmount = null, ?array $walkInCredit = null, ?array $people = null, ?Request $choosing = null, ?ShownRefusal $codeRefusal = null, ?ShownRefusal $donationRefusal = null, ?string $codeDone = null): MemberSide
+    private function registering(CalendarEvent $event, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, bool $paid, array $toSign, bool $children, ?string $waitlistEntryId = null, ?Money $walkInAmount = null, ?array $walkInCredit = null, ?array $people = null, ?Request $choosing = null, ?ShownRefusal $codeRefusal = null, ?ShownRefusal $donationRefusal = null, ?string $codeDone = null): MemberSide
     {
         $method = null;
         $button = 'Register';
@@ -457,7 +460,7 @@ final readonly class MemberSides
      * @param  ?string  $givenBack  What canceling now gives back.
      * @param  ?string  $registeredLine  When and where, for a person registered.
      * @param  ?string  $registrationId  The person's registration.
-     * @param  ?string  $toSign  The page that signs the waiver still to sign, coming back here; null for none offered.
+     * @param  list<array{documentId: string, title: string, href: string, waiver: bool}>  $toSign  Each agreement still to sign, with the page that signs it, coming back here; empty for none offered.
      * @param  bool  $mayCancel  Whether the server says the person may cancel their registration now.
      * @param  bool  $paid  Whether registering has something to pay.
      * @param  list<RegistrationRestsOn>  $restsOn  What their confirmed registration rests on, as `yours` answers it.
@@ -476,7 +479,7 @@ final readonly class MemberSides
      * @param  ?PricingQuoteWithCredit  $quote  The quote whose lines the side draws; null for the amount alone.
      * @param  list<string>  $party  Whom the quote is for, where the person chose; empty for the person alone.
      */
-    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, ?string $toSign = null, bool $mayCancel = false, bool $paid = false, array $restsOn = [], array $heldUp = [], array $later = ['later' => [], 'refused' => false], ?string $waitlistWords = null, ?string $waitlistEntryId = null, ?string $walkInAmount = null, ?RegistrationNoShow $noShow = null, ?\DateTimeImmutable $now = null, ?array $walkInCredit = null, ?string $shown = null, string $shownFor = '', ?DiscountCodePart $code = null, ?DonationLinePart $donation = null, ?PricingQuoteWithCredit $quote = null, array $party = []): MemberSide
+    private static function side(string $state, string $key, string $closing, ?ShownRefusal $refusal, ?string $done, ?string $missing = null, ?string $method = null, ?string $button = null, array $who = [], ?string $givenBack = null, ?string $registeredLine = null, ?string $registrationId = null, array $toSign = [], bool $mayCancel = false, bool $paid = false, array $restsOn = [], array $heldUp = [], array $later = ['later' => [], 'refused' => false], ?string $waitlistWords = null, ?string $waitlistEntryId = null, ?string $walkInAmount = null, ?RegistrationNoShow $noShow = null, ?\DateTimeImmutable $now = null, ?array $walkInCredit = null, ?string $shown = null, string $shownFor = '', ?DiscountCodePart $code = null, ?DonationLinePart $donation = null, ?PricingQuoteWithCredit $quote = null, array $party = []): MemberSide
     {
         return new MemberSide($state, $missing, $registrationId, $method, $toSign, $button, $who, $closing, $givenBack, $registeredLine, $refusal, $done, $key, mayCancel: $mayCancel, paid: $paid, restsOn: $restsOn, heldUp: $heldUp, later: $later, waitlistWords: $waitlistWords, waitlistEntryId: $waitlistEntryId, walkInAmount: $walkInAmount, walkInCredit: $walkInCredit, shown: $shown, shownFor: $shownFor,
             code: $code, donation: $donation, quote: $quote, party: $party,
@@ -642,19 +645,6 @@ final readonly class MemberSides
         }
 
         return $this->api->quotePrice(new QuotePriceRequest(items: $items, code: $code ?? Omitted::Field));
-    }
-
-    /**
-     * The page that signs the agreement the server names as still to sign, by its document id and the
-     * number of its current version, which comes back to this event's panel once it is signed.
-     *
-     * @param  string  $eventId  The event, which the page comes back to.
-     * @param  string  $documentId  The agreement's document id, as the server names it.
-     * @param  int  $version  The number of its current version, the one signed now.
-     */
-    private function signing(string $eventId, string $documentId, int $version): string
-    {
-        return $this->urls->route('portal.agreements.sign', ['documentId' => $documentId, 'versionNumber' => $version, AgreementReturn::EVENT => $eventId], false);
     }
 
     /**

@@ -144,6 +144,9 @@ final readonly class NonmemberSide
     /** What the held step says of the agreements asked. */
     public const string TO_SIGN_WORDS = 'This class requires each attendee to sign the liability waiver. Sign it now, on its own page, or later.';
 
+    /** What the held step says of the agreements asked where more than the liability waiver is asked. */
+    public const string TO_SIGN_MANY_WORDS = 'This class requires each attendee to sign each agreement below. Sign each now, on its own page, or later.';
+
     /** What the held step says of signing later. */
     public const string SIGN_LATER_WORDS = 'You can also go on now and sign later, once you have confirmed your email address and signed in. It needs signing before the class.';
 
@@ -183,7 +186,7 @@ final readonly class NonmemberSide
      * @param  ?string  $purchaseId  The purchase held; null in the form.
      * @param  int  $seats  How many seats are held.
      * @param  ?string  $heldUntil  Until when the seats are held, as a time of day; null where none are.
-     * @param  list<array{label: string, href: string, signed: bool, required: bool, guardianSigns: bool}>  $agreements  Each agreement asked, for whom, its page, and whether a parent or guardian signs it in the buyer's place.
+     * @param  list<array{label: string, href: string, signed: bool, required: bool, guardianSigns: bool, waiver?: bool, title?: string}>  $agreements  Each agreement asked of each attendee, in the purchase's order, for whom, its page, whether a parent or guardian signs it in the buyer's place, whether it is the liability waiver (a document of the event's own is not), and its title.
      * @param  ?string  $total  The total to pay, in words; null where none is held.
      * @param  ?string  $reason  Where it could not be given, the server's words.
      * @param  ?string  $refund  Where it could not be given, where the money is, from the server's answer; null where it gave none.
@@ -266,6 +269,34 @@ final readonly class NonmemberSide
         }
 
         return false;
+    }
+
+    /**
+     * What the held step says of the agreements asked: the liability waiver's words where it alone is
+     * asked, and otherwise that each agreement below is signed.
+     */
+    public function toSignWords(): string
+    {
+        foreach ($this->agreements as $agreement) {
+            if (! ($agreement['waiver'] ?? true)) {
+                return self::TO_SIGN_MANY_WORDS;
+            }
+        }
+
+        return self::TO_SIGN_WORDS;
+    }
+
+    /**
+     * What an agreement's row says where a parent or guardian signs it for the buyer: the waiver's words,
+     * or the same by the agreement's title.
+     *
+     * @param  array{label: string, href: string, signed: bool, required: bool, guardianSigns: bool, waiver?: bool, title?: string}  $agreement  The agreement.
+     */
+    public static function guardianSignsWords(array $agreement): string
+    {
+        return ($agreement['waiver'] ?? true) || ($agreement['title'] ?? '') === ''
+            ? self::GUARDIAN_SIGNS_WORDS
+            : 'A parent or guardian signs '.$agreement['title'].' for you. Bring one when you attend.';
     }
 
     /**

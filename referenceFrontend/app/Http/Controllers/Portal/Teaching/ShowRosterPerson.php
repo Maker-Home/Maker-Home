@@ -9,7 +9,6 @@ use App\ApiClient\CalendarMeeting;
 use App\ApiClient\Refusal;
 use App\Services\Events\RosterSheet;
 use App\Services\Portal\PortalAnswers;
-use App\Services\Portal\TeachingSignatureRequests;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Events\RosterLine;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -78,7 +77,7 @@ final readonly class ShowRosterPerson
             'guestsChange' => $open,
             'email' => $signs && $line->checkInId !== null ? [
                 'action' => $this->urls->route('portal.teaching.signatureRequests', [...$at, 'eventCheckInId' => $line->checkInId]),
-                'key' => $this->keys->forForm($request, TeachingSignatureRequests::emailForm($eventRegistrationId)),
+                'keyFor' => fn (string $form): string => $this->keys->forForm($request, $form),
                 'permitted' => $permitted,
             ] : null,
         ], $permitted || $open, $this->urls->route('portal.teaching.meeting', ['eventId' => $eventId, 'meetingId' => $meetingId]), 'layouts.portal', $permitted);

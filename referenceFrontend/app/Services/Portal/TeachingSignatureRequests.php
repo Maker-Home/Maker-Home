@@ -51,6 +51,9 @@ final readonly class TeachingSignatureRequests
     /** The form field that says how the request reaches the person: `code` or `email`. */
     public const string DELIVERY = 'delivery';
 
+    /** The form field of the document a request asks, one of the check-in's `toSign`. */
+    public const string DOCUMENT = 'documentId';
+
     /** The form field of the address typed in place of the one on record. */
     public const string EMAIL = 'email';
 
@@ -90,51 +93,87 @@ final readonly class TeachingSignatureRequests
     ) {}
 
     /**
-     * The name the code's press of one person's row is refused under, and the key it carries is put back for.
+     * The name the code's press of one person's row is refused under, and the key it carries is put back
+     * for: one for each document the row offers a code for, by its id after a space, so each press keeps
+     * a key of its own; the row's own name where the press names no document.
      *
      * @param  string  $registrationId  The registration.
+     * @param  ?string  $documentId  The document the code asks; null where the press names none.
      */
-    public static function codeForm(string $registrationId): string
+    public static function codeForm(string $registrationId, ?string $documentId = null): string
     {
-        return RosterActions::form('signingCode', $registrationId);
+        return RosterActions::form('signingCode', $registrationId).($documentId === null ? '' : ' '.$documentId);
     }
 
     /**
-     * The name Email the link on one person's sheet is refused under.
+     * The name Email the link on one person's sheet is refused under, and the key it carries is put back
+     * for: one for each document the sheet offers a Send for, by its id after a space, so each Send keeps
+     * a form and a key of its own; the sheet's own name where the form names no document.
      *
      * @param  string  $registrationId  The registration.
+     * @param  ?string  $documentId  The document the link asks; null where the form names none.
      */
-    public static function emailForm(string $registrationId): string
+    public static function emailForm(string $registrationId, ?string $documentId = null): string
     {
-        return RosterActions::form('signingEmail', $registrationId);
+        return RosterActions::form('signingEmail', $registrationId).($documentId === null ? '' : ' '.$documentId);
     }
 
     /**
-     * The lines of the open code panel: what the person does with the code, and whom it is for with how
-     * long it lasts.
+     * The document an Email the link form of one person's sheet names, where the form refused is one of
+     * theirs ({@see self::emailForm()}): the document's id, an empty string for the form that names none,
+     * and null where the form refused is not one of this person's.
+     *
+     * @param  ?string  $form  The form refused; null for none.
+     * @param  string  $registrationId  The registration.
+     */
+    public static function emailDocumentOf(?string $form, string $registrationId): ?string
+    {
+        $base = self::emailForm($registrationId);
+
+        return match (true) {
+            $form === null => null,
+            $form === $base => '',
+            str_starts_with($form, $base.' ') => substr($form, strlen($base) + 1),
+            default => null,
+        };
+    }
+
+    /**
+     * The lines of the open code panel: what the person does with the code, what they read and sign
+     * there, the waiver or the agreement by its title, when they are checked in, and whom it is for with
+     * how long it lasts.
      *
      * @param  string  $name  The name it is for.
      * @param  int  $minutes  How long the code lasts.
+     * @param  ?string  $title  The title of the agreement it asks; null for the waiver.
+     * @param  bool  $more  Whether more than this one is left to sign before they are checked in.
      * @return list<string>
      */
-    public static function steps(string $name, int $minutes): array
+    public static function steps(string $name, int $minutes, ?string $title = null, bool $more = false): array
     {
         return [
             'They scan this code with their phone.',
-            'They read the waiver and sign it there.',
-            'Once signed, they\'re checked in.',
+            'They read '.($title ?? 'the waiver').' and sign it there.',
+            $more ? 'Once everything is signed, they\'re checked in.' : 'Once signed, they\'re checked in.',
             'For '.$name.' only. The code lasts '.$minutes.' minutes.',
         ];
     }
 
     /**
-     * What the panel says of a code signed through.
+     * What the panel says of a code signed through: that the person is checked in, or, where the roster
+     * still has them waiting on more, what they signed and what is left.
      *
      * @param  string  $name  The name it was for.
+     * @param  ?string  $signed  The title of what they signed through it; null for none given.
+     * @param  list<string>  $left  What is still left to sign, as the row reads each; empty for nothing.
      */
-    public static function usedWords(string $name): string
+    public static function usedWords(string $name, ?string $signed = null, array $left = []): string
     {
-        return $name.' signed and is checked in.';
+        if ($left === []) {
+            return $name.' signed and is checked in.';
+        }
+
+        return $name.' signed'.($signed === null || $signed === '' ? '' : ' '.$signed).'. Still to sign: '.RosterLine::joined($left).'.';
     }
 
     /**
@@ -165,12 +204,14 @@ final readonly class TeachingSignatureRequests
     }
 
     /**
-     * Make a signature request for a person waiting on the waiver, by the way the form says: a code, kept
+     * Make a signature request for a person waiting to sign, asking the document the form names (its
+     * `documentId`, one of the check-in's `toSign`; none named, the server's own choice), by the way the
+     * form says: a code, kept
      * for the panel, back to the roster; or an email, back to the roster with the sentence that it was
      * sent. A refusal of the code goes back to the roster; a refusal of the email goes back to the sheet it
      * was sent from, with what was typed.
      *
-     * @param  Request  $request  The form, with its idempotency key and, for an email, the address typed.
+     * @param  Request  $request  The form, with its idempotency key, the document it asks and, for an email, the address typed.
      * @param  string  $eventId  The class.
      * @param  string  $registrationId  The registration, which names the form.
      * @param  string  $checkInId  The check-in that waits on the waiver.
@@ -180,16 +221,17 @@ final readonly class TeachingSignatureRequests
     public function make(Request $request, string $eventId, string $registrationId, string $checkInId, string $backTo, string $sheetAt): RedirectResponse
     {
         $email = FormInput::sent($request, self::DELIVERY) === SignatureRequestDelivery::Email->value;
+        $documentId = FormInput::filled($request, self::DOCUMENT);
         $body = $email
-            ? new CreateSignatureRequestRequest(SignatureRequestDelivery::Email, email: FormInput::filled($request, self::EMAIL) ?? Omitted::Field)
-            : new CreateSignatureRequestRequest(SignatureRequestDelivery::Code);
+            ? new CreateSignatureRequestRequest(delivery: SignatureRequestDelivery::Email, documentId: $documentId ?? Omitted::Field, email: FormInput::filled($request, self::EMAIL) ?? Omitted::Field)
+            : new CreateSignatureRequestRequest(delivery: SignatureRequestDelivery::Code, documentId: $documentId ?? Omitted::Field);
         $made = $this->api->createSignatureRequest($checkInId, $body, FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($made instanceof Refusal) {
             $fromSheet = FormInput::sent($request, RosterActions::FROM_SHEET) === '1';
 
             return $email
-                ? $this->outcome->refused($request, $made, 'createSignatureRequest', self::emailForm($registrationId), $fromSheet ? $sheetAt : $backTo)
-                : $this->outcome->refused($request, $made, 'createSignatureRequest', self::codeForm($registrationId), $backTo);
+                ? $this->outcome->refused($request, $made, 'createSignatureRequest', self::emailForm($registrationId, $documentId), $fromSheet ? $sheetAt : $backTo)
+                : $this->outcome->refused($request, $made, 'createSignatureRequest', self::codeForm($registrationId, $documentId), $backTo);
         }
         if ($email) {
             return $this->outcome->done($request, $backTo, self::SENT);
@@ -225,9 +267,13 @@ final readonly class TeachingSignatureRequests
 
     /**
      * What a roster draws of the signature requests: the panel of the code kept, with the form New code
-     * sends; for each person waiting, the form of Show code to sign and the line of their newest link;
-     * and whether the page reads itself again, while the code is open or a link to a person still waiting
-     * is open. Show code to sign, New code and Send are pressed only where `permitted`.
+     * sends, which asks the code's own document again, and the panel's words where they are not the
+     * waiver's ({@see self::words()}); for each person waiting, the form of Show code to sign and the line
+     * of their newest link, and where more than one document is left to sign (their line's `toSign`), a
+     * form for each, each with the document's id and a key of its own; and whether the page reads itself
+     * again, while the code is open or a link to a person still waiting is open. Show code to sign, New
+     * code and Send are pressed only where `permitted`. The page decides nothing of who is checked in: it
+     * offers what the server names as left, and the check-in is the server's.
      *
      * @param  Request  $request  The request, for the key each press carries.
      * @param  CalendarEvent  $event  The class.
@@ -235,7 +281,7 @@ final readonly class TeachingSignatureRequests
      * @param  \Closure(string, string): string  $requestAt  The address a request for a registration and its check-in is made at.
      * @param  string  $close  The address Close sends to.
      * @param  bool  $permitted  Whether the person may take the class's attendance.
-     * @return array{panel: ?array{state: CodePanelState, name: string, address: ?string, minutes: int}, newCode: ?array{action: string, key: string}, close: string, rows: array<string, array{action: string, key: string, permitted: bool, sent: ?string}>, live: bool}
+     * @return array{panel: ?array{state: CodePanelState, name: string, address: ?string, minutes: int, documentId: ?string, title: ?string}, newCode: ?array{action: string, key: string, fields: array<string, string>}, close: string, rows: array<string, array{action: string, key: string, permitted: bool, sent: ?string, documents: list<array{documentId: string, title: string, key: string}>}>, live: bool, words: ?array{steps?: list<string>, used?: string}}
      */
     public function of(Request $request, CalendarEvent $event, array $lines, \Closure $requestAt, string $close, bool $permitted): array
     {
@@ -250,19 +296,77 @@ final readonly class TeachingSignatureRequests
         $live = ($panel['state'] ?? null) === CodePanelState::Open;
         foreach ($waiting as $line) {
             $checkInId = (string) $line->checkInId;
+            $signs = $line->signs();
+            $first = $signs[0]['documentId'] ?? null;
             $rows[$checkInId] = [
                 'action' => $requestAt($line->registrationId, $checkInId),
-                'key' => $this->keys->forForm($request, self::codeForm($line->registrationId)),
+                'key' => $this->keys->forForm($request, self::codeForm($line->registrationId, $first)),
                 'permitted' => $permitted,
                 'sent' => $sent[$checkInId] ?? null,
+                'documents' => array_map(fn (array $sign): array => [...$sign, 'key' => $this->keys->forForm($request, self::codeForm($line->registrationId, $sign['documentId']))], $signs),
             ];
             $live = $live || in_array($checkInId, $openLinks, true);
             if ($permitted && ($panel['state'] ?? null) === CodePanelState::Open && $kept !== null && $kept['checkInId'] === $checkInId) {
-                $newCode = ['action' => $rows[$checkInId]['action'], 'key' => $this->keys->forForm($request, self::codeForm($line->registrationId))];
+                $asks = $panel['documentId'] ?? null;
+                $newCode = ['action' => $rows[$checkInId]['action'], 'key' => $this->keys->forForm($request, self::codeForm($line->registrationId, $asks)), 'fields' => $asks === null ? [] : [self::DOCUMENT => $asks]];
+            }
+        }
+        $words = $panel === null || $kept === null ? null : self::words($panel, self::lineOf($lines, $kept['checkInId']));
+
+        return ['panel' => $panel, 'newCode' => $newCode, 'close' => $close, 'rows' => $rows, 'live' => $live, 'words' => $words];
+    }
+
+    /**
+     * The panel's words where they are not the waiver's (`steps` and `used`, as the shared panel takes
+     * them): an open code that asks an agreement says its title, and where the person has more than that
+     * one left to sign, that they are checked in once everything is; a code signed through, where the
+     * roster still has the person waiting, says what they signed and what is left. Null where the waiver's
+     * own words stand.
+     *
+     * @param  array{state: CodePanelState, name: string, address: ?string, minutes: int, documentId: ?string, title: ?string}  $panel  The panel of the code kept.
+     * @param  ?RosterLine  $line  The person the code is for, as the roster reads them now; null where they are not on it.
+     * @return ?array{steps?: list<string>, used?: string}
+     */
+    private static function words(array $panel, ?RosterLine $line): ?array
+    {
+        if ($line === null) {
+            return null;
+        }
+        if ($panel['state'] === CodePanelState::Open) {
+            $asked = null;
+            foreach ($line->toSign as $sign) {
+                if ($sign->documentId === $panel['documentId']) {
+                    $asked = $sign;
+                }
+            }
+            $title = $asked === null || $line->isWaiver($asked) ? null : $asked->title;
+            $more = count($line->toSign) > 1;
+
+            return $title === null && ! $more ? null : ['steps' => self::steps($panel['name'], $panel['minutes'], $title, $more)];
+        }
+        $waiting = $line->checkedInAt === null && $line->arrived && $line->toSign !== [];
+        if ($panel['state'] !== CodePanelState::Used || ! $waiting) {
+            return null;
+        }
+
+        return ['used' => self::usedWords($panel['name'], $panel['title'], array_column($line->signs(), 'title'))];
+    }
+
+    /**
+     * The person on the roster a check-in is theirs.
+     *
+     * @param  list<RosterLine>  $lines  The roster at the meeting.
+     * @param  string  $checkInId  The check-in.
+     */
+    private static function lineOf(array $lines, string $checkInId): ?RosterLine
+    {
+        foreach ($lines as $line) {
+            if ($line->checkInId === $checkInId) {
+                return $line;
             }
         }
 
-        return ['panel' => $panel, 'newCode' => $newCode, 'close' => $close, 'rows' => $rows, 'live' => $live];
+        return null;
     }
 
     /**
@@ -287,7 +391,7 @@ final readonly class TeachingSignatureRequests
      * @param  string  $eventId  The class.
      * @param  ?array{id: string, checkInId: string, name: string, secret: ?string, expiresAt: ?int}  $kept  The code kept; null for none.
      * @param  ?list<SignatureRequest>  $requests  The class's requests, newest first; null where they cannot be read.
-     * @return ?array{state: CodePanelState, name: string, address: ?string, minutes: int} Null where no panel is drawn.
+     * @return ?array{state: CodePanelState, name: string, address: ?string, minutes: int, documentId: ?string, title: ?string} Null where no panel is drawn, with the document the code asks and its title where the request names it.
      */
     private function panel(string $eventId, ?array $kept, ?array $requests): ?array
     {
@@ -308,11 +412,13 @@ final readonly class TeachingSignatureRequests
         }
         $name = $found->forName !== '' ? $found->forName : $kept['name'];
 
-        return match ($found->status) {
+        $shown = match ($found->status) {
             SignatureRequestStatus::Open => $this->open($eventId, $found, $kept['secret'], $name),
             SignatureRequestStatus::Signed => $this->done($eventId, CodePanelState::Used, $name),
             default => $this->done($eventId, CodePanelState::Ended, $name),
         };
+
+        return $shown === null ? null : [...$shown, 'documentId' => $found->agreement?->documentId, 'title' => $found->agreement?->title];
     }
 
     /**

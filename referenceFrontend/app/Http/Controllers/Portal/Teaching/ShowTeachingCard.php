@@ -233,9 +233,9 @@ final readonly class ShowTeachingCard
         return new Response($this->views->make('portal.teaching.card', [
             'event' => $event,
             'whenWhere' => self::whenWhere($event, $meeting, $zone),
-            'summary' => self::summary($event, $meeting, $roster ? $lines : null, $time['line']['words'] ?? null),
+            'summary' => self::summary($event, $meeting, $roster ? $lines : null, $time['line']['words'] ?? null, is_array($lines) && self::asksMore($lines)),
             'meetings' => $meeting === null ? [] : $this->meetingChoices($event, $meeting, $zone),
-            'groups' => $roster ? self::groups($lines, $event->attendanceSubmittedAt !== null, fn (RosterLine $line): array => $this->row($request, $screen, $event, $meeting, $line, $completes, $signing['rows'][$line->checkInId ?? ''] ?? null)) : [],
+            'groups' => $roster ? self::groups($lines, $event->attendanceSubmittedAt !== null, fn (RosterLine $line): array => $this->row($request, $screen, $event, $meeting, $line, $completes, $signing['rows'][$line->checkInId ?? ''] ?? null), self::asksMore($lines)) : [],
             'rosterRefused' => is_array($lines) || $event->attendanceSubmittedAt !== null ? null : $lines,
             'editable' => $permitted || $event->attendanceSubmittedAt === null,
             'permitted' => $permitted,
@@ -308,7 +308,8 @@ final readonly class ShowTeachingCard
         foreach (['checkIn', 'completion', 'signingCode'] as $control) {
             $prefix = RosterActions::form($control, '');
             if (str_starts_with($form, $prefix) && strlen($form) > strlen($prefix)) {
-                $placed['rows'][substr($form, strlen($prefix))] = $refusal;
+                // A code's press names its document after a space ({@see TeachingSignatureRequests::codeForm()}): its refusal is the row's.
+                $placed['rows'][explode(' ', substr($form, strlen($prefix)))[0]] = $refusal;
 
                 return $placed;
             }
@@ -362,9 +363,10 @@ final readonly class ShowTeachingCard
      * @param  ?CalendarMeeting  $meeting  The meeting chosen; null where there is none.
      * @param  ?list<RosterLine>  $lines  The roster at the meeting; null where it could not be read.
      * @param  ?string  $times  What the person's own time entry says; null for none.
-     * @return array{here: ?int, of: ?int, guests: ?string, waiting: int, completed: int, times: ?string, submitted: ?string}
+     * @param  bool  $asksMore  Whether the people waiting have more than the waiver left to sign ({@see self::asksMore()}), so they are counted as "waiting to sign".
+     * @return array{here: ?int, of: ?int, guests: ?string, waiting: int, waitingWords: string, completed: int, times: ?string, submitted: ?string}
      */
-    public static function summary(CalendarEvent $event, ?CalendarMeeting $meeting, ?array $lines, ?string $times): array
+    public static function summary(CalendarEvent $event, ?CalendarMeeting $meeting, ?array $lines, ?string $times, bool $asksMore = false): array
     {
         $here = $lines === null ? null : array_values(array_filter($lines, static fn (RosterLine $line): bool => $line->checkedInAt !== null));
         $coming = $lines === null ? $event->registeredGuestCount : array_sum(array_map(static fn (RosterLine $line): int => $line->guests, $lines));
@@ -381,6 +383,7 @@ final readonly class ShowTeachingCard
             'of' => $lines === null ? $event->registeredCount : count($lines),
             'guests' => $guests,
             'waiting' => $lines === null ? 0 : count(array_filter($lines, static fn (RosterLine $line): bool => $line->checkedInAt === null && $line->arrived)),
+            'waitingWords' => $asksMore ? 'waiting to sign' : 'waiting on the waiver',
             'completed' => $lines === null ? 0 : count(array_filter($lines, static fn (RosterLine $line): bool => $line->completed)),
             'times' => $times,
             'submitted' => $event->attendanceSubmittedAt === null ? null : ($lines === null ? '' : RosterActions::counts($lines)),
@@ -389,21 +392,23 @@ final readonly class ShowTeachingCard
 
     /**
      * The roster in groups, each with its heading and the rows the page gives for its people, by name, and
-     * each drawn only where it has anyone: Waiting on the waiver, Not here yet and Here; once attendance is
-     * submitted, Here and Did not come. The practice class draws its own with it.
+     * each drawn only where it has anyone: Waiting on the waiver, or Waiting to sign where the people
+     * waiting have more than the waiver left ($asksMore), Not here yet and Here; once attendance is submitted, Here and Did
+     * not come. The practice class draws its own with it.
      *
      * @param  list<RosterLine>  $lines  The roster at the meeting.
      * @param  bool  $submitted  Whether attendance is submitted.
      * @param  \Closure(RosterLine): array<string, mixed>  $row  What one row is given.
+     * @param  bool  $asksMore  Whether the people waiting have more than the waiver left to sign ({@see self::asksMore()}).
      * @return list<array{heading: string, testid: string, rows: list<array<string, mixed>>}>
      */
-    public static function groups(array $lines, bool $submitted, \Closure $row): array
+    public static function groups(array $lines, bool $submitted, \Closure $row, bool $asksMore = false): array
     {
         $here = static fn (RosterLine $line): bool => $line->checkedInAt !== null;
         $waiting = static fn (RosterLine $line): bool => $line->checkedInAt === null && $line->arrived;
         $sorted = $submitted
             ? [['Here', 'here', $here], ['Did not come', 'didNotCome', static fn (RosterLine $line): bool => ! $here($line)]]
-            : [['Waiting on the waiver', 'waiting', $waiting], ['Not here yet', 'notHereYet', static fn (RosterLine $line): bool => ! $here($line) && ! $waiting($line)], ['Here', 'here', $here]];
+            : [[$asksMore ? 'Waiting to sign' : 'Waiting on the waiver', 'waiting', $waiting], ['Not here yet', 'notHereYet', static fn (RosterLine $line): bool => ! $here($line) && ! $waiting($line)], ['Here', 'here', $here]];
         $groups = [];
         foreach ($sorted as [$heading, $testid, $belongs]) {
             $people = array_values(array_filter($lines, $belongs));
@@ -413,6 +418,30 @@ final readonly class ShowTeachingCard
         }
 
         return $groups;
+    }
+
+    /**
+     * Whether the people waiting (arrived and not yet checked in) have more than the waiver left to sign:
+     * a document left that is not the waiver, as a waiting person's `toSign` names it. People who have not
+     * arrived do not name the group, so a group whose waiting people have the waiver alone left is worded
+     * as the waiver's. The admin's attendance page asks it too.
+     *
+     * @param  list<RosterLine>  $lines  The roster at the meeting.
+     */
+    public static function asksMore(array $lines): bool
+    {
+        foreach ($lines as $line) {
+            if ($line->checkedInAt !== null || ! $line->arrived) {
+                continue;
+            }
+            foreach ($line->toSign as $sign) {
+                if (! $line->isWaiver($sign)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     /**

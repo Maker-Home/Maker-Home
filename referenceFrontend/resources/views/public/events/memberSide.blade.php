@@ -10,9 +10,9 @@
       amountDue for everyone ticked when the page was drawn, with "Credit" and "You pay" above the form where some of their credit comes off, the form carrying that amount
       whom it is for back so the press is held to it, and the closing line from the
       terms; for a person let in with an event walk-in code, the amount is the code's read's own, which the
-      form carries back, so the press charges the saved card no amount this page did not show; where the server names the waiver as still to sign, above the button the offer to sign it
-      now on its own page, which comes back here, or to register and sign it later (<x-register.waiver>),
-      never a tick; where there is something to pay and no event walk-in code, under the price the
+      form carries back, so the press charges the saved card no amount this page did not show; where the server names agreements still to sign, above the button the offer to sign
+      them now, each on its own page, which comes back here, or to register and sign later
+      (public/events/toSign.blade.php), never a tick; where there is something to pay and no event walk-in code, under the price the
       discount code (<x-discount-code>) and the donation line (<x-donation-line>), whose presses act in
       place and redraw this side (ShowEvent::YOURS), each carrying back who was ticked so the side is
       quoted again for the same people; with a code or a donation kept, the quote's lines, each discount
@@ -22,7 +22,8 @@
       cancels them too, with its button saying so (portal.registrations.cancelLater); the registration's
       lines of what it rests on and what depends on it (portal.registrations.onItsWay); where the server says they may cancel no more,
       that it is too late, and no cancel; while the payment goes through, that sentence and no cancel; straight after registering without having signed, the confirmation reminds them once,
-      with the way to sign it; where they were marked a no-show, "No-show" or "Excused", and beside it
+      with the way to sign it, and after it, while the server names anything still to sign, one line,
+      "Still to sign:", with each by its title and Sign it (portal/documents/stillToSign.blade.php); where they were marked a no-show, "No-show" or "Excused", and beside it
       Appeal, which opens the portal's appeal (portal/noShows/appeal.blade.php) in the modal and redraws
       this side when it closes, while it may be appealed and no appeal is on file, or the appeal's status;
     - the charge of the last press still being settled: that it is taking longer than usual and nothing
@@ -65,8 +66,12 @@
     @if ($side->shownDone() !== null)
         <div class="alert alert-success" role="status" data-mh-notice data-testid="eventDone">{{ $side->shownDone() }}</div>
     @endif
-    @if ($side->registered() && $side->toSign !== null)
-        <x-register.waiver :href="$side->toSign" :sentence="MemberSide::REMINDER_WORDS" :button="false" data-testid="eventWaiverReminder" />
+    @if ($side->registered() && $side->toSign !== [])
+        @if ($side->done !== null)
+            @include('public.events.toSign', ['reminder' => true])
+        @else
+            @include('portal.documents.stillToSign', ['toSign' => $side->toSign, 'inPanel' => true, 'testid' => 'eventStillToSign'])
+        @endif
     @endif
     @if ($side->refusal !== null)
         <div data-testid="eventRefused"><x-refusal :refusal="$side->refusal" /></div>
@@ -129,8 +134,8 @@
                                :choices="$side->method === null ? [MemberSide::ANOTHER => 'Another card'] : [MemberSide::SAVED => $side->method, MemberSide::ANOTHER => 'Another card']"
                                :value="$chosenMethod" data-testid="eventMethod" />
                 @endif
-                @if ($side->toSign !== null)
-                    <x-register.waiver :href="$side->toSign" :sentence="MemberSide::TO_SIGN_WORDS" :after="MemberSide::SIGN_LATER_WORDS" data-testid="eventWaiver" />
+                @if ($side->toSign !== [])
+                    @include('public.events.toSign', ['reminder' => false])
                 @endif
                 <button type="submit" class="btn btn-primary w-100" data-testid="eventRegisterButton">{{ $side->button }}</button>
                 <p class="mh-register__after" data-testid="eventTerms">{{ $side->closing }}</p>

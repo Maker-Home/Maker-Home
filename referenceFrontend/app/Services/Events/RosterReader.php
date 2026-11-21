@@ -19,7 +19,8 @@ use App\Support\Events\RosterLine;
  * An event's roster at one meeting (docs/design.md POR-12, EVT-9, EVT-10), for any page that takes
  * attendance: the registrations the server lists (`listEventRegistrations`), the confirmed ones alone,
  * each with its check-in at the meeting (`listEventCheckIns`), by name; a check-in with no moment of
- * being checked in is a person who arrived and waits on the waiver. A person waiting, held unpaid or
+ * being checked in is a person who arrived and waits to sign what the class asks, each document of
+ * which is the registration's own `toSign`. A person waiting, held unpaid or
  * canceled is not on it. One page of each is read, as large as a list gives, which holds every seat of a
  * class. Nothing is worked out here that the server does not answer.
  */
@@ -124,6 +125,7 @@ final readonly class RosterReader
             $registrant->courseCompleted,
             $registrant->waiverStillToSign,
             $registrant->waiverSigners,
+            $registrant->toSign,
         );
     }
 }

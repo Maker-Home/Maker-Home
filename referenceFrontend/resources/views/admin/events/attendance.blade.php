@@ -1,7 +1,9 @@
 {{--
     An event's roster on the admin's side (App\Http\Controllers\Admin\Events\ShowAttendance, EVT-9,
     EVT-10): the event's title with the way back to its page, under it the line that says which roster
-    type the class's instructors use where it is not the standard roster ($rosterLine, null for none), its facts ($facts), the meetings as a choice
+    type the class's instructors use where it is not the standard roster ($rosterLine, null for none),
+    and the class's documents as one line, "Documents: {title}, {title}", each a link
+    (portal.documents.carried), its facts ($facts), the meetings as a choice
     by date ($meetings, for an event of several), then the roster ($rows), each a row of the kit
     (<x-roster.row>) with its one button and More, the person's sheet, whose forms post to this page's
     routes, and under it Submit attendance behind a box
@@ -13,8 +15,9 @@
     roster ($rosterRefused) is drawn in its place. Last, the Class time card
     (admin/events/classTime.blade.php), where the admin may read the times and the list gives entries, as it
     does only for a timed class ($classTime not null); for one Submit reads as $submit['label'] says.
-    While the event is not canceled and its attendance not submitted ($signing), a person waiting on the
-    waiver has Show code to sign on their row and Email the link on their sheet, and the code panel of the
+    While the event is not canceled and its attendance not submitted ($signing), a person waiting to sign
+    has Show code to sign on their row, one for each document where more than one is left, and Email the
+    link on their sheet, each row saying what is left (RosterLine::waitingLine()), and the code panel of the
     code to sign (portal.teaching.signingPanel) stands above the roster, with
     public/assets/portal/walkIn.js, which draws the code.
 
@@ -36,7 +39,11 @@
             <script src="/assets/portal/walkIn.js?v={{ (int) filemtime(public_path('assets/portal/walkIn.js')) }}" defer></script>
         @endif
     </x-slot:scripts>
-    <x-page-header :title="$event->title" :back="$back" back-label="Event">{{ $rosterLine ?? '' }}</x-page-header>
+    <x-page-header :title="$event->title" :back="$back" back-label="Event">{{ $rosterLine ?? '' }}
+        @if (($event->documents ?? []) !== [])
+            <span class="d-block">@include('portal.documents.carried', ['documents' => $event->documents, 'layout' => 'inline', 'testid' => 'classDocuments'])</span>
+        @endif
+    </x-page-header>
     @include('admin.shared.done')
     @if ($refused['page'] !== null)
         <x-refusal :refusal="$refused['page']" notice />
@@ -66,7 +73,7 @@
 
     <div id="cardCodes" data-mh-part @if ($live) data-mh-read-again="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::READ_AGAIN_SECONDS }}" data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeachingCard::READ_WITH }}" @endif>
         @if ($signing !== null)
-            @include('portal.teaching.signingPanel', ['signing' => $signing, 'class' => 'mb-3'])
+            @include('portal.teaching.signingPanel', ['signing' => $signing, 'class' => 'mb-3', 'words' => $signing['words'] ?? null])
         @endif
     </div>
 
@@ -84,7 +91,8 @@
                               :check-in="$row['checkIn']" :key="$row['key']" :arrived="$row['line']->arrived"
                               :completion="$row['completion']" :completion-form="$row['completionForm']" :earned="$row['earned']"
                               :guests-present="$row['line']->guestsPresent" :more="$row['more']"
-                              :signing="$row['signing']" :sent="$row['sent']" :refusal="$refused['rows'][$row['line']->registrationId] ?? null" />
+                              :signing="$row['signing']" :sent="$row['sent']" :refusal="$refused['rows'][$row['line']->registrationId] ?? null"
+                              :waiting-line="$row['line']->waitingLine()" />
             @endforeach
         </x-roster>
     @endif

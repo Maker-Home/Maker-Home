@@ -466,6 +466,22 @@ final class WalkInTest extends PortalTestCase
         $this->assertSame(['eventId' => $this->eventId, 'walkInCode' => ['id' => $this->codeId, 'secret' => self::SECRET], 'expectedTotal' => ['amount' => 0, 'currency' => 'USD']], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations')[0]['body'], 'A free seat is sent as 0.');
     }
 
+    public function test_a_walk_in_codes_panel_lists_each_the_code_says_is_left_to_sign(): void
+    {
+        $this->signInAsMember();
+        $this->keepCode();
+        $this->scriptEvent(['etag' => '"r8586889d810bc305c84524947a013eee"', 'waiverAsked' => true, 'priceFor' => 'member', 'prices' => ['member' => C::money(0), 'nonmember' => C::money(3500), 'materialsFee' => null],
+            'documents' => [['id' => A::id('laserRules'), 'etag' => '"re35475ca82535ac4c89a64f3a3e88d78"', 'title' => 'Laser safety rules', 'signing' => true]], 'yours' => self::yours(true)]);
+        $this->scriptCode('open', ['price' => C::money(0), 'yours' => ['mayRegister' => true, 'missing' => null,
+            'toSign' => [['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3], ['documentId' => A::id('laserRules'), 'versionNumber' => 2]]]]);
+
+        $side = self::part((string) $this->get($this->path())->assertOk()->getContent(), 'eventRegisterMember');
+
+        $this->assertSame(2, substr_count($side, 'data-testid="eventToSignItem"'), 'Each the code\'s read names is offered, not the event\'s own list.');
+        $this->assertStringContainsString('href="/portal/agreements/'.A::id('laserRules').'/versions/2?event='.$this->eventId.'"', $side);
+        $this->assertStringContainsString('href="/portal/agreements/liabilityWaiverxxxxxxx/versions/3?event='.$this->eventId.'"', $side);
+    }
+
     public function test_the_members_another_card_press_carries_the_code(): void
     {
         $this->signInAsMember();

@@ -1,0 +1,51 @@
+// A member registers for a class whose course carries an agreement and a handout (docs/design.md
+// CNT-7, AGR-5), signs the agreement from the confirmation on the event's panel, on its own page and
+// never by a tick, comes back to the panel, which then asks nothing more of it, and opens the handout
+// from the class's Documents. At 360 pixels. The class is the memberRegisterScreens fixture's
+// `courseAgreementClass`: a free class that asks no waiver, of a course carrying "Laser safety rules",
+// which must be signed, and "Laser handout".
+
+import { PASSWORD, signIn } from '../../admin/adminSession.js';
+import { checkAccessibility } from '../../helpers/accessibility.js';
+import { runFixture } from '../../helpers/fixtures.js';
+import { NARROWEST, checkNoSidewaysScroll, openPage } from '../../helpers/pages.js';
+import { expect, test } from '../../helpers/watch.js';
+
+test.use({ viewport: { width: NARROWEST, height: 900 } });
+
+test('a member registers for a class, signs its course\'s agreement from the panel and opens the handout', async ({ page, request }) => {
+    const made = await runFixture(request, 'memberRegisterScreens', 'courseAgreementClass');
+    const member = await runFixture(request, 'memberRegisterScreens', 'member', { password: PASSWORD });
+    await signIn(page, member, `/events/${made.event.publicId}`);
+    await openPage(page, `/events/${made.event.publicId}`);
+
+    const documents = page.getByTestId('eventDocuments');
+    await expect(documents.getByRole('link', { name: 'Laser handout' })).toBeVisible();
+    await expect(documents.getByRole('link', { name: 'Laser safety rules' })).toBeVisible();
+    await expect(documents.getByTestId('eventDocumentsSign')).toHaveText('· Sign it before the class');
+    await checkAccessibility(page);
+    await checkNoSidewaysScroll(page);
+
+    const side = page.getByTestId('eventRegisterMember');
+    await expect(side.getByTestId('eventWaiver')).toContainText('You have not signed Laser safety rules yet.');
+    await expect(side.getByRole('checkbox'), 'an agreement is never a tick').toHaveCount(0);
+    await side.getByRole('button', { name: 'Register', exact: true }).click();
+    await expect(page.getByTestId('eventYoursMark')).toBeVisible();
+    await expect(page.getByTestId('eventWaiverReminder')).toContainText('You still need to sign Laser safety rules before the class.');
+    await page.getByTestId('eventWaiverReminder').getByRole('link', { name: 'Sign it now' }).click();
+
+    await expect(page.getByTestId('agreementText')).toBeVisible();
+    await checkAccessibility(page);
+    await checkNoSidewaysScroll(page);
+    await page.getByLabel('Your name, as you sign it').fill('Sample Member');
+    await page.getByRole('button', { name: 'Sign' }).click();
+
+    await expect(page.getByTestId('eventDone')).toHaveText('Signed. It is kept on your profile.');
+    await expect(page.getByTestId('eventWaiverReminder'), 'signed, the panel asks nothing more').toHaveCount(0);
+
+    await openPage(page, `/events/${made.event.publicId}`);
+    await page.getByTestId('eventDocuments').getByRole('link', { name: 'Laser handout' }).click();
+    await expect(page.getByRole('heading', { name: 'Laser handout', level: 1 })).toBeVisible();
+    await checkAccessibility(page);
+    await checkNoSidewaysScroll(page);
+});

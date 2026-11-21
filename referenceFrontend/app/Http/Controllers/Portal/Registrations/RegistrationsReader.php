@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CurrentToken;
+use App\ApiClient\DocumentSummary;
 use App\ApiClient\EventPlaceType;
 use App\ApiClient\HeldUpRegistration;
 use App\ApiClient\Refusal;
@@ -19,6 +20,7 @@ use App\Http\Controllers\Public\Events\MemberSides;
 use App\Http\Controllers\Public\Events\TermsWords;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Services\Events\EventToSign;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\MoneyWords;
 use App\Support\Api\ShownRefusal;
@@ -33,9 +35,12 @@ use Psr\Clock\ClockInterface;
  * - **Coming up:** the events the server lists as theirs (`listEvents` with `mine`) that are not over,
  *   from today through the longest span the server lists at once, each with when and where, how the
  *   registration stands and whether it may be canceled now from `yours`, and what canceling now gives
- *   back, from the event's terms, and what the registration rests on and what rests on it.
+ *   back, from the event's terms, what the registration rests on and what rests on it, and the
+ *   documents its class's course carries, as the event's `documents` give them, and what of them is
+ *   still theirs to sign, as `yours.toSign` names it.
  * - **Every registration:** their registrations as the server lists them (`listPersonEventRegistrations`),
- *   canceled ones included, a page at a time; and, the same way, a child's, for their guardian's page of
+ *   canceled ones included, a page at a time, each with the documents its class's course carries, as
+ *   the registration's `documents` give them; and, the same way, a child's, for their guardian's page of
  *   them ({@see ShowChildRegistrations}).
  *
  * Nothing is counted or decided here: a state is the server's, and what canceling gives back is said
@@ -59,6 +64,7 @@ final readonly class RegistrationsReader
      * @param  ClockInterface  $clock  Today.
      * @param  RefusalsForPeople  $refusals  A refusal as a page shows it.
      * @param  UrlGenerator  $urls  Each event's page.
+     * @param  EventToSign  $toSign  What of each is still the person's to sign, with the page that signs it.
      */
     public function __construct(
         private ApiClient $api,
@@ -67,15 +73,18 @@ final readonly class RegistrationsReader
         private ClockInterface $clock,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
+        private EventToSign $toSign,
     ) {}
 
     /**
      * The events coming up that the person is registered for, the soonest first.
      *
      * Each carries what the registration rests on and the later registrations that rest on it
-     * (docs/design.md CERT-5), as `yours` answers them.
+     * (docs/design.md CERT-5), as `yours` answers them, the documents its course carries that the
+     * server gives the person (CNT-7), what of them is still theirs to sign (`yours.toSign`), and
+     * whether the class has started.
      *
-     * @return list<array{registrationId: string, eventId: string, title: string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>}>|ShownRefusal
+     * @return list<array{registrationId: string, eventId: string, title: string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, toSign: list<array{documentId: string, title: string, href: string, waiver: bool}>, started: bool}>|ShownRefusal
      */
     public function coming(): array|ShownRefusal
     {
@@ -104,6 +113,9 @@ final readonly class RegistrationsReader
                 'givenBack' => $event->terms === null || ! $yours->mayCancel ? '' : TermsWords::givenBack(TermsWords::forRegistration($event->terms, $yours->fullRefundUntil), $now, MemberSides::paid($event)),
                 'restsOn' => $yours->restsOn,
                 'heldUp' => $yours->heldUp,
+                'documents' => $event->documents ?? [],
+                'toSign' => $this->toSign->yours($event),
+                'started' => EventToSign::started($event, $now),
             ];
         }
 

@@ -2,7 +2,9 @@
     A guardian's page of their child's registrations (App\Http\Controllers\Portal\Registrations\ShowChildRegistrations,
     POR-8, EVT-22), titled "{child}'s registrations" ($title), back to the child's page. One part, the
     registrations of the page of the list read ($list, ShowChildRegistrations::LIST): first those of the
-    page coming up ($coming), each with when it starts, how it stands and what it rests on, drawn only where
+    page coming up ($coming), each with when it starts, the documents its class's course carries that the
+    server gives (portal.documents.carried), with no mark of what is left to sign, since the server
+    names nothing of the child's still to sign there, how it stands and what it rests on, drawn only where
     the page holds one; then the past and canceled ones ($earlier), each a row of
     portal.registrations.earlierRow, with Appeal under a no-show while it may be appealed, opening the
     appeal's form in the modal with the way back to this page ($appealCarried), or the appeal's status, and
@@ -34,6 +36,7 @@
                                 @if ($row['bringing'] !== null)
                                     <p class="mb-2">{{ $row['bringing'] }}</p>
                                 @endif
+                                @include('portal.documents.carried', ['documents' => $row['documents'], 'testid' => 'registrationDocuments'])
                                 @include('portal.registrations.onItsWay', ['restsOn' => $row['restsOn'], 'heldUp' => $row['heldUp']])
                                 @if ($row['paying'])
                                     <p class="mb-0">{{ MemberSide::PAYING_WORDS }}</p>

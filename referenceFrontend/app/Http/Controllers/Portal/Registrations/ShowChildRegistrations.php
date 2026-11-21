@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Registrations;
 
+use App\ApiClient\DocumentSummary;
 use App\ApiClient\HeldUpRegistration;
 use App\ApiClient\PersonSummary;
 use App\ApiClient\Refusal;
@@ -143,11 +144,12 @@ final readonly class ShowChildRegistrations
 
     /**
      * One registration of what is coming up, as its line says it: its event, when it starts, whether its
-     * payment is going through, how many it brings, and what it rests on and what rests on it.
+     * payment is going through, how many it brings, what it rests on and what rests on it, and the
+     * documents its class's course carries that the server gives (CNT-7).
      *
      * @param  Registration  $registration  The registration.
      * @param  \DateTimeZone  $zone  The organization's time zone.
-     * @return array{registrationId: string, title: string, href: string, when: string, paying: bool, bringing: ?string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>}
+     * @return array{registrationId: string, title: string, href: string, when: string, paying: bool, bringing: ?string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>}
      */
     private function comingLine(Registration $registration, \DateTimeZone $zone): array
     {
@@ -160,6 +162,7 @@ final readonly class ShowChildRegistrations
             'bringing' => Guests::words($registration->guestCount),
             'restsOn' => $registration->restsOn,
             'heldUp' => $registration->heldUp,
+            'documents' => $registration->documents ?? [],
         ];
     }
 

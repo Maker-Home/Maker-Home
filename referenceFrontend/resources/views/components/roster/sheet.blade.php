@@ -13,8 +13,12 @@
     opener names are redrawn when it closes. Every other act closes the sheet and has them redrawn. Then, for a person waiting on the waiver where the page gives `email`, Email the link:
     the heading, "Send to" the address on record in part (`email['hint']`) where there is one, the line
     that their parent or guardian on record gets it (`email['guardian']`), a field for another address,
-    and Send, a POST to `email['action']` with `delivery` `email`, the address typed and the key
-    (`email['key']`). Where `email['fault']` is given the field says it, and holds what was typed
+    and Send, a POST to `email['action']` with `delivery` `email`, the address typed, the key
+    (`email['key']`) and, where the page names what is left (`email['documents']`), its `documentId`;
+    where more than one is left, one form for each, each with its own field, its own key (the
+    document's `key`), its own `documentId` and "Send {title}", so no two Sends share a key. Where
+    `email['fault']` is given the field of the form it answered says it (`email['faulted']`, the
+    document's id, or null for the one form), and holds what was typed
     (`email['typed']`); where `email['permitted']` is false the field and Send are drawn disabled with the
     kit's sentence. Then each act (`acts`): its words, a form to its `action` with its `method` and its
     hidden `fields`, drawn pressed with the check icon where `pressed` is true. Where an act's `permitted`
@@ -41,7 +45,13 @@
     $emailPermitted = is_array($email) && ($email['permitted'] ?? true) === true;
     $emailFault = is_array($email) && is_string($email['fault'] ?? null) && $email['fault'] !== '' ? $email['fault'] : null;
     $emailId = $testid.'Email';
-    $emailDescribed = trim((! $emailPermitted ? $emailId.'-hint ' : '').($emailFault !== null ? $emailId.'-error' : ''));
+    $emailDocuments = is_array($email) ? array_values(array_filter((array) ($email['documents'] ?? []), static fn (mixed $document): bool => is_array($document) && is_string($document['documentId'] ?? null) && is_string($document['title'] ?? null))) : [];
+    $emailKey = is_array($email) && is_string($email['key'] ?? null) ? $email['key'] : '';
+    $emailFaulted = is_array($email) && is_string($email['faulted'] ?? null) ? $email['faulted'] : null;
+    // One form for each document where more than one is left, each with its own key; otherwise the one form.
+    $emailForms = count($emailDocuments) > 1
+        ? array_map(static fn (array $document, int $index): array => ['documentId' => $document['documentId'], 'send' => 'Send '.$document['title'], 'key' => is_string($document['key'] ?? null) ? $document['key'] : '', 'id' => $emailId.'-'.($index + 1), 'faulted' => $emailFaulted === $document['documentId'], 'last' => $index === count($emailDocuments) - 1], $emailDocuments, array_keys($emailDocuments))
+        : [['documentId' => $emailDocuments[0]['documentId'] ?? null, 'send' => 'Send', 'key' => $emailKey, 'id' => $emailId, 'faulted' => true, 'last' => true]];
     $steps = is_array($guests) ? [
         ['to' => (int) $guests['present'] - 1, 'glyph' => '−', 'words' => 'Fewer', 'testid' => 'Fewer'],
         ['to' => (int) $guests['present'] + 1, 'glyph' => '+', 'words' => 'More', 'testid' => 'More'],
@@ -78,37 +88,48 @@
         </div>
     @endif
     @if (is_array($email))
-        <form method="post" action="{{ $email['action'] }}" class="mb-3" data-testid="{{ $testid }}EmailLink">
-            @csrf
-            <h{{ (int) $level + 1 }} class="h4 mb-2">Email the link</h{{ (int) $level + 1 }}>
-            @if ($hint !== null)
-                <p class="mb-1" data-testid="{{ $testid }}EmailHint">Send to {{ $hint }}</p>
-            @endif
-            @if ($guardian)
-                <p class="mb-2 text-secondary" data-testid="{{ $testid }}EmailGuardian">{{ $hint !== null ? 'Their parent or guardian on record gets it too.' : 'It goes to their parent or guardian on record.' }}</p>
-            @endif
-            <input type="hidden" name="{{ TeachingSignatureRequests::DELIVERY }}" value="email">
-            @if (is_string($email['key'] ?? null) && $email['key'] !== '')
-                <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $email['key'] }}">
-            @endif
-            <input type="hidden" name="{{ RosterActions::FROM_SHEET }}" value="1">
-            <div class="mb-2">
-                <label class="form-label" for="{{ $emailId }}">{{ $hint !== null || $guardian ? 'Or another email address' : 'Email address' }}</label>
-                <input type="email" @class(['form-control', 'is-invalid' => $emailFault !== null]) id="{{ $emailId }}" name="{{ TeachingSignatureRequests::EMAIL }}"
-                       value="{{ is_string($email['typed'] ?? null) ? $email['typed'] : '' }}" autocomplete="off" inputmode="email"
-                       @if (! $emailPermitted) disabled @endif @if ($emailFault !== null) aria-invalid="true" @endif
-                       @if ($emailDescribed !== '') aria-describedby="{{ $emailDescribed }}" @endif>
-                @if (! $emailPermitted)
-                    <div class="form-hint" id="{{ $emailId }}-hint">{{ NoPermission::WORDS }}</div>
+        @foreach ($emailForms as $emailForm)
+            @php
+                $formFault = $emailForm['faulted'] ? $emailFault : null;
+                $formDescribed = trim((! $emailPermitted ? $emailForm['id'].'-hint ' : '').($formFault !== null ? $emailForm['id'].'-error' : ''));
+            @endphp
+            <form method="post" action="{{ $email['action'] }}" class="{{ $emailForm['last'] ? 'mb-3' : 'mb-2' }}" data-testid="{{ $testid }}EmailLink">
+                @csrf
+                @if ($loop->first)
+                    <h{{ (int) $level + 1 }} class="h4 mb-2">Email the link</h{{ (int) $level + 1 }}>
+                    @if ($hint !== null)
+                        <p class="mb-1" data-testid="{{ $testid }}EmailHint">Send to {{ $hint }}</p>
+                    @endif
+                    @if ($guardian)
+                        <p class="mb-2 text-secondary" data-testid="{{ $testid }}EmailGuardian">{{ $hint !== null ? 'Their parent or guardian on record gets it too.' : 'It goes to their parent or guardian on record.' }}</p>
+                    @endif
                 @endif
-                @if ($emailFault !== null)
-                    <div class="invalid-feedback" id="{{ $emailId }}-error" data-testid="{{ $testid }}EmailFault">{{ $emailFault }}</div>
+                <input type="hidden" name="{{ TeachingSignatureRequests::DELIVERY }}" value="email">
+                @if ($emailForm['key'] !== '')
+                    <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $emailForm['key'] }}">
                 @endif
-            </div>
-            <x-permitted-action :when="$emailPermitted" label="Send" :testid="$testid.'EmailSend'" class="w-100">
-                    <button type="submit" class="btn btn-primary w-100" data-testid="{{ $testid }}EmailSend">Send</button>
-            </x-permitted-action>
-        </form>
+                @if ($emailForm['documentId'] !== null)
+                    <input type="hidden" name="{{ TeachingSignatureRequests::DOCUMENT }}" value="{{ $emailForm['documentId'] }}">
+                @endif
+                <input type="hidden" name="{{ RosterActions::FROM_SHEET }}" value="1">
+                <div class="mb-2">
+                    <label class="form-label" for="{{ $emailForm['id'] }}">{{ $hint !== null || $guardian ? 'Or another email address' : 'Email address' }}</label>
+                    <input type="email" @class(['form-control', 'is-invalid' => $formFault !== null]) id="{{ $emailForm['id'] }}" name="{{ TeachingSignatureRequests::EMAIL }}"
+                           value="{{ $emailForm['faulted'] && is_string($email['typed'] ?? null) ? $email['typed'] : '' }}" autocomplete="off" inputmode="email"
+                           @if (! $emailPermitted) disabled @endif @if ($formFault !== null) aria-invalid="true" @endif
+                           @if ($formDescribed !== '') aria-describedby="{{ $formDescribed }}" @endif>
+                    @if (! $emailPermitted)
+                        <div class="form-hint" id="{{ $emailForm['id'] }}-hint">{{ NoPermission::WORDS }}</div>
+                    @endif
+                    @if ($formFault !== null)
+                        <div class="invalid-feedback" id="{{ $emailForm['id'] }}-error" data-testid="{{ $testid }}EmailFault">{{ $formFault }}</div>
+                    @endif
+                </div>
+                <x-permitted-action :when="$emailPermitted" :label="$emailForm['send']" :testid="$testid.'EmailSend'" class="w-100">
+                    <button type="submit" class="btn btn-primary w-100" data-testid="{{ $testid }}EmailSend">{{ $emailForm['send'] }}</button>
+                </x-permitted-action>
+            </form>
+        @endforeach
     @endif
     @if ($acts !== [])
         <div class="mh-roster-sheet__acts">

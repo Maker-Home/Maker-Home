@@ -8,6 +8,7 @@ use App\ApiClient\AgeLine;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
+use App\ApiClient\DocumentSummary;
 use App\ApiClient\Money;
 use App\ApiClient\PricingQuoteLine;
 use App\ApiClient\Purchase;
@@ -251,6 +252,8 @@ final readonly class NonmemberSides
                 'signed' => $agreement->signed,
                 'required' => $agreement->required,
                 'guardianSigns' => $agreement->guardianSigns,
+                'waiver' => $event->waiverAsked === true && ! in_array($agreement->documentId, array_map(static fn (DocumentSummary $document): string => $document->id, $event->documents ?? []), true),
+                'title' => $agreement->title,
             ], $purchase->agreements),
             total: $total->amount > 0 ? MoneyAmount::shown($total->amount, $total->currency) : 'Free',
             email: $email,

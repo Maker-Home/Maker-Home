@@ -425,6 +425,25 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $sheet->assertSeeTextInOrder(['Zed Waiting', 'Waiting on the waiver.', 'Undo'])->assertSee('action="'.self::person('zed').'/checkIns/'.A::id('zedC').'"', false);
     }
 
+    public function test_the_admins_roster_names_the_classs_documents_and_offers_a_code_for_each_left_to_sign(): void
+    {
+        $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);
+        $rules = A::id('laserRules');
+        $toSign = [['documentId' => 'waiverxxxxxxxxxxxxxxxx', 'title' => 'Liability waiver', 'stillToSign' => ['person'], 'signers' => ['person']], ['documentId' => $rules, 'title' => 'Laser safety rules', 'stillToSign' => ['person'], 'signers' => ['person']]];
+        $waiting = ['etag' => '"r8afd5d698b331956c412de9e59c85cb5"', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => $toSign];
+        $this->scriptRoster(self::readable(fields: ['documents' => [['id' => $rules, 'etag' => '"r8ab6e22de199de1454acbc19e9905869"', 'title' => 'Laser safety rules', 'signing' => true]]]), [self::registrant('zed', 'Zed Waiting', $waiting)], [
+            self::checkIn('zed', 'Zed Waiting', ['checkedInAt' => null, ...$waiting]),
+        ]);
+
+        $html = (string) $this->get(self::roster())->assertOk()->getContent();
+
+        $this->assertStringContainsString('<span data-testid="classDocuments">Documents: <a href="http://localhost/portal/documents/'.$rules.'" data-testid="classDocumentsLink">Laser safety rules</a></span>', $html);
+        $this->assertStringContainsString('Waiting to sign: the waiver and Laser safety rules</span>', $html);
+        $this->assertSame(2, substr_count($html, 'data-testid="rosterRowSigningCode"'));
+        $this->assertStringContainsString('<input type="hidden" name="documentId" value="'.$rules.'">', $html);
+        $this->assertStringContainsString('>Show code to sign Laser safety rules<span class="visually-hidden"> for Zed Waiting</span></button>', $html);
+    }
+
     public function test_an_admins_roster_offers_show_code_to_sign_with_its_panel_above_the_roster_and_email_the_link_on_the_sheet(): void
     {
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake);

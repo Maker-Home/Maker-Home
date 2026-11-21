@@ -121,6 +121,12 @@ final readonly class ShowEvent
     /** The member's side, which signing the waiver from it redraws on the event's own page. */
     public const string YOURS = 'eventYours';
 
+    /** The panel's documents, whose marks say what is still the person's to sign: a part, always drawn, empty where there are none. */
+    public const string DOCUMENTS = 'eventDocumentsPart';
+
+    /** What signing an agreement from the panel redraws on the event's own page: the member's side and the documents. */
+    public const string SIGNED = self::YOURS.' '.self::DOCUMENTS;
+
     /** How the time an event walk-in code runs out is written. */
     private const string WALK_IN_TIME = 'g:i A';
 
