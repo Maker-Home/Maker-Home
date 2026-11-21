@@ -46,6 +46,22 @@ final class MessageTagsTest extends NotificationChoicesTestCase
         ]], $own);
 
         [, $manager] = $this->signedIn([Permission::MessagesNotificationView, Permission::MessagesNotificationManage]);
+        try {
+            $this->changeNotificationFromAStaleTagAndTheCurrentOne($manager);
+        } finally {
+            // The run's tests share one database: the wording is set back to its default, which leaves no row, so the next test finds the notification as it ships.
+            $read = '/api/v1/notifications/security.passwordChanged';
+            $this->callOperation('PATCH', $read, ['shortVersion' => ['body' => 'Hello {name}. The password of your {organization} account was changed at {when}. If you did not change it, tell an admin immediately.']], $this->withTagOf($read, $manager));
+        }
+    }
+
+    /**
+     * A change of a notification's wording is refused from a stale tag and taken from the current one.
+     *
+     * @param  array<string, string>  $manager  The headers of a caller who manages notifications.
+     */
+    private function changeNotificationFromAStaleTagAndTheCurrentOne(array $manager): void
+    {
         $this->assertStaleRefusedAndCurrentTaken(['changeNotification' => [
             'record' => static fn (): string => '/api/v1/notifications/security.passwordChanged',
             'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PATCH', $read, ['shortVersion' => ['body' => 'The password of {name} changed.']], $headers),
