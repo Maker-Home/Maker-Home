@@ -10,6 +10,7 @@ use App\ApiClient\SetEventPublisherDefaultsRequest;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\Events\ListingWords;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ use Illuminate\Http\Request;
  * form drew them, both its defaults, written whole. The list of events then says they were saved; a
  * refusal goes back to the form in the server's words, with the places before it saved and what was
  * ticked kept. Each call is a PUT that writes whole, so it takes no idempotency key: a second press writes
- * the same.
+ * the same. Each place's call sends back that place's version tag as its row gave it ({@see RecordTags}).
  */
 final readonly class SetListingDefaults
 {
@@ -59,7 +60,11 @@ final readonly class SetListingDefaults
             if (is_array($drawn) && ($drawn[ListingChoices::CLASS_TYPE] ?? null) === ($class ? '1' : '0') && ($drawn[ListingChoices::GENERAL_TYPE] ?? null) === ($general ? '1' : '0')) {
                 continue;
             }
-            $set = $this->api->setEventPublisherDefaults((string) $placeId, new SetEventPublisherDefaultsRequest($class, $general));
+            $etag = RecordTags::sent($request, (string) $placeId);
+            if ($etag === null) {
+                return $this->outcome->untagged($request, 'setEventPublisherDefaults', self::FORM, $this->urls->route('admin.events.postingDefaults'));
+            }
+            $set = $this->api->setEventPublisherDefaults((string) $placeId, new SetEventPublisherDefaultsRequest($class, $general), $etag);
             if ($set instanceof Refusal) {
                 return $this->outcome->refused($request, $set, 'setEventPublisherDefaults', self::FORM, $this->urls->route('admin.events.postingDefaults'));
             }

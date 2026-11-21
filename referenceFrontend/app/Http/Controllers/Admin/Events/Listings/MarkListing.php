@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events\Listings;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\EventListing;
 use App\ApiClient\EventListingDue;
 use App\ApiClient\MarkEventListingPostedRequest;
 use App\ApiClient\Omitted;
@@ -12,6 +13,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\Events\ListingWords;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,7 +24,9 @@ use Illuminate\Http\Request;
  * listing's address at the place where one was typed. The event's page then says what was marked, and its
  * card "Posted to" is redrawn; a refusal goes back to the form in the server's words, what was typed kept.
  * The operation is a PUT that writes once, so it takes no idempotency key: a second press marks nothing
- * twice.
+ * twice. The form carries the event's version tag as the form read it, a listing being a part of its event,
+ * and sends it back as it came ({@see RecordTags}); the server answers the event, whose listing names the
+ * place.
  */
 final readonly class MarkListing
 {
@@ -53,12 +57,19 @@ final readonly class MarkListing
     public function __invoke(Request $request, string $eventId, string $publisherId): RedirectResponse
     {
         $at = ['eventId' => $eventId, 'publisherId' => $publisherId];
-        $address = FormInput::filled($request, 'address');
-        $marked = $this->api->markEventListingPosted($eventId, $publisherId, new MarkEventListingPostedRequest($address === null ? Omitted::Field : trim($address)));
-        if ($marked instanceof Refusal) {
-            return $this->outcome->refused($request, $marked, 'markEventListingPosted', self::FORM, $this->urls->route('admin.events.listings.mark', $at));
+        $form = $this->urls->route('admin.events.listings.mark', $at);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'markEventListingPosted', self::FORM, $form);
         }
+        $address = FormInput::filled($request, 'address');
+        $marked = $this->api->markEventListingPosted($eventId, $publisherId, new MarkEventListingPostedRequest($address === null ? Omitted::Field : trim($address)), $etag);
+        if ($marked instanceof Refusal) {
+            return $this->outcome->refused($request, $marked, 'markEventListingPosted', self::FORM, $form);
+        }
+        $listing = array_values(array_filter($marked->listings ?? [], static fn (EventListing $listing): bool => $listing->publisher->id === $publisherId))[0] ?? null;
+        $page = $this->urls->route('admin.events.show', ['eventId' => $eventId]);
 
-        return $this->outcome->done($request, $this->urls->route('admin.events.show', ['eventId' => $eventId]), ListingWords::marked(EventListingDue::tryFrom(FormInput::text($request, self::DUE)), $marked->publisher->name));
+        return $this->outcome->done($request, $page, $listing === null ? 'Saved.' : ListingWords::marked(EventListingDue::tryFrom(FormInput::text($request, self::DUE)), $listing->publisher->name));
     }
 }

@@ -46,7 +46,8 @@ use PhpParser\PrettyPrinter\Standard;
  *   has no form that could carry one.
  * - {@see untaggedForms()} reads the templates for each form, form's own page (<x-modal-page>) and box
  *   that asks first (<x-confirm-action>) whose address is a route whose controller is a caller, and finds
- *   those that carry no tag by the kit: `etag` on the kit part, or <x-record-tag> inside the form.
+ *   those that carry no tag by the kit: `etag` on the kit part, or <x-record-tag> inside the form or the
+ *   kit part, as a form that saves several records draws one for each.
  */
 final class RecordTagWalk
 {
@@ -201,10 +202,12 @@ final class RecordTagWalk
             $markup = (string) preg_replace('/\{\{--.*?--\}\}/s', '', $source);
             $prefixes = self::prefixes($markup);
             foreach (['x-modal-page', 'x-confirm-action'] as $part) {
-                preg_match_all('/<'.$part.'(?=[\s>\/])(?:[^>"\']|"[^"]*"|\'[^\']*\')*>/', $markup, $tags);
-                foreach ($tags[0] as $tag) {
+                preg_match_all('/<'.$part.'(?=[\s>\/])(?:[^>"\']|"[^"]*"|\'[^\']*\')*>/', $markup, $tags, PREG_OFFSET_CAPTURE);
+                foreach ($tags[0] as [$tag, $at]) {
+                    $close = strpos($markup, '</'.$part.'>', $at);
+                    $body = $close === false ? '' : substr($markup, $at + strlen($tag), $close - $at - strlen($tag));
                     foreach (self::guardedRoutes($tag, $prefixes, $routes, $callers) as $route) {
-                        if (preg_match('/\s:?etag=/', $tag) !== 1) {
+                        if (preg_match('/\s:?etag=/', $tag) !== 1 && ! str_contains($body, '<x-record-tag')) {
                             $untagged[] = $path.' '.$route;
                         }
                     }

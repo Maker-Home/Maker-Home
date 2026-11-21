@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Api\EventListings;
 
 use App\Http\Requests\EventListings\MarkEventListingPostedRequest;
-use App\Http\Resources\EventListings\EventListing;
+use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
-use App\Services\EventListings\EventListingAnswers;
 use App\Services\EventListings\EventListingBook;
+use App\Services\Events\EventReadAnswers;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\Api\Caller;
@@ -21,20 +21,25 @@ use App\Support\Refusal;
  * event says, a cancellation included, from this moment, as whoever manages the event posted it there,
  * with its address there where they have it. It records who marked it: the caller's person, or an
  * integration key that called alone (API-22). A repeat's listing is its run's. A listing that does not
- * wait is answered as it stands, and nothing is written, so a repeat of the same press marks it once. An
+ * wait is left as it stands, and nothing is written, so a repeat of the same press marks it once. An
  * event with no listing at the place is answered as not found.
+ *
+ * A listing is a part of its event: it is marked from the event as the caller read it, with the tag of that
+ * read, and answers the event as reading it now gives it to the caller, its listings among them, with its new
+ * tag, so a client marks another without reading (API-26). An event the caller does not read is answered as
+ * one that does not exist (SEC-10), since a write takes only what its caller is given.
  */
 final readonly class MarkEventListingPosted
 {
     /**
      * @param  EventListingBook  $book  The listings.
-     * @param  EventListingAnswers  $answers  The answer.
+     * @param  EventReadAnswers  $answers  The event as reading it gives it to the caller.
      * @param  ActedByCaller  $actors  Who marks it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the listing keeps the key.
      */
     public function __construct(
         private EventListingBook $book,
-        private EventListingAnswers $answers,
+        private EventReadAnswers $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
     ) {}
@@ -45,12 +50,14 @@ final readonly class MarkEventListingPosted
      * @param  MarkEventListingPostedRequest  $request  Its address.
      * @param  Event  $eventId  The event the path names.
      * @param  InstalledPlugin  $publisherId  The place the path names.
-     * @return EventListing|Refusal A refusal with code `notFound` where the event has no listing at the place;
-     *                              `unavailable` while its job is sending it to the place.
+     * @return CalendarEvent|Refusal The event as reading it gives it to the caller now. A refusal with code
+     *                               `notFound` where the caller does not read the event, or it has no listing
+     *                               at the place; `unavailable` while its job is sending it to the place.
      */
-    public function __invoke(MarkEventListingPostedRequest $request, Event $eventId, InstalledPlugin $publisherId): EventListing|Refusal
+    public function __invoke(MarkEventListingPostedRequest $request, Event $eventId, InstalledPlugin $publisherId): CalendarEvent|Refusal
     {
-        $by = $this->actors->of(Caller::of($request));
+        $caller = Caller::of($request);
+        $by = $this->actors->of($caller);
         if ($by === null) {
             return StandardRefusals::noCredential();
         }
@@ -58,13 +65,16 @@ final readonly class MarkEventListingPosted
         if ($pending !== null) {
             return $pending;
         }
-        $listing = $this->book->atPlace($eventId, $publisherId->id->value);
+        $listing = $this->answers->readable($eventId, $caller) === null ? null : $this->book->atPlace($eventId, $publisherId->id->value);
         if ($listing === null) {
             return StandardRefusals::notFound();
         }
 
         $marked = $this->book->markPosted($listing, $by, $request->address());
+        if ($marked instanceof Refusal) {
+            return $marked;
+        }
 
-        return $marked instanceof Refusal ? $marked : $this->answers->of($marked);
+        return $this->answers->readable($eventId->refresh(), $caller) ?? StandardRefusals::notFound();
     }
 }

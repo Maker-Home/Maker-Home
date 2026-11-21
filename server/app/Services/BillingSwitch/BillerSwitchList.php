@@ -107,9 +107,7 @@ final readonly class BillerSwitchList
                 return StandardRefusals::malformed(['cursor' => 'This is not a cursor this list gave out.']);
             }
         }
-        $query = Membership::query()->where(static fn (Builder $either): Builder => $either
-            ->where('billed_by', MembershipBiller::ImportSource->value)
-            ->orWhereIn('id', ImportLink::query()->select('membership_id')->where('type', ImportLinkType::Membership->value)->whereNotNull('membership_id')));
+        $query = self::listed();
         if ($filter->billedBy !== null) {
             $query->where('billed_by', $filter->billedBy->value);
         }
@@ -128,6 +126,18 @@ final readonly class BillerSwitchList
             array_map(static fn (array $one): BillerSwitch => $one[2], $kept),
             count($positioned) > $page->limit && $last !== null ? $this->pager->seal(new Cursor(['key' => $last[0], 'id' => $last[1]])) : null,
         );
+    }
+
+    /**
+     * A membership's row as the list gives it to the caller (docs/design.md API-26): what a switch is made from.
+     *
+     * @param  Membership  $membership  The membership.
+     * @param  Caller  $caller  Who asks.
+     * @return ?BillerSwitch Null where the list has no row of it, or leaves its row out for the caller.
+     */
+    public function row(Membership $membership, Caller $caller): ?BillerSwitch
+    {
+        return self::listed()->whereKey($membership->id)->exists() ? ($this->rows([$membership], $caller)[0] ?? null) : null;
     }
 
     /**
@@ -427,5 +437,18 @@ final readonly class BillerSwitchList
         $id = PublicId::fromText($value);
 
         return $id instanceof PublicId ? $id : throw new \LogicException('A stored public id is always one.');
+    }
+
+    /**
+     * The memberships the list has a row of: each the import source bills now, or that a record of the source
+     * was ever linked to.
+     *
+     * @return Builder<Membership>
+     */
+    private static function listed(): Builder
+    {
+        return Membership::query()->where(static fn (Builder $either): Builder => $either
+            ->where('billed_by', MembershipBiller::ImportSource->value)
+            ->orWhereIn('id', ImportLink::query()->select('membership_id')->where('type', ImportLinkType::Membership->value)->whereNotNull('membership_id')));
     }
 }

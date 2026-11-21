@@ -1,0 +1,62 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\EventListings;
+
+use App\Contracts\PathRecordAnswer;
+use App\Http\Controllers\Api\EventListings\ListEventPublishers;
+use App\Http\Resources\EventListings\EventPublisher;
+use App\Models\Integrations\PluginRecord;
+use App\Support\Api\Caller;
+use App\Support\Api\ReadPermission;
+use App\Support\Api\ResolvedPath;
+use App\Support\Integrations\InstalledPlugin;
+
+/**
+ * A place an event can be posted to, with its defaults, as {@see ListEventPublishers} gives its row to the caller,
+ * built again under the lock a change of its defaults takes, for the check of that change's `If-Match`
+ * (docs/design.md API-26, EVT-38): the plugin's row locked `FOR UPDATE` ({@see EventPublisherDefaultBook::set()}).
+ * It has no read of one, so its tag is its row's. A caller without the list's permission drew no version, and is
+ * asked no tag, and a plugin that is no place an event can be posted to now is given to nobody.
+ */
+final readonly class EventPublisherRecordAnswer implements PathRecordAnswer
+{
+    /** The path parameter that names a place. */
+    public const string PARAMETER = 'publisherId';
+
+    /**
+     * @param  EventListingPlaces  $places  The places an event can be posted to now.
+     * @param  EventPublisherDefaultBook  $defaults  The places' defaults.
+     * @param  ReadPermission  $reads  Whether the caller holds the permission the list declares.
+     */
+    public function __construct(
+        private EventListingPlaces $places,
+        private EventPublisherDefaultBook $defaults,
+        private ReadPermission $reads,
+    ) {}
+
+    /**
+     * Lock the plugin's row, and answer the place's row as the list would; nothing where the list gives the
+     * caller none, or the plugin is no place now.
+     *
+     * @param  ResolvedPath  $path  The path's records, the plugin among them.
+     * @param  Caller  $caller  Who is calling.
+     */
+    #[\Override]
+    public function lockAndAnswer(ResolvedPath $path, Caller $caller): ?EventPublisher
+    {
+        $named = $path->records[self::PARAMETER] ?? null;
+        if (! $named instanceof InstalledPlugin || $named->recordId === null || ! $this->reads->holds($caller, ListEventPublishers::class)) {
+            return null;
+        }
+        PluginRecord::query()->whereKey($named->recordId)->lockForUpdate()->first();
+        foreach ($this->places->all() as $place) {
+            if ($place->id()->value === $named->id->value) {
+                return EventPublisher::of($place, $this->defaults->ofPlace($place));
+            }
+        }
+
+        return null;
+    }
+}

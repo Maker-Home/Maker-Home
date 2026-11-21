@@ -13,6 +13,7 @@ use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -21,8 +22,9 @@ use Illuminate\Http\Request;
  * `PUT /admin/billingSwitch/memberships/{membershipId}/biller`: switch one membership to billing here, or
  * hand it back to the source (docs/design.md MIG-14, W-78 step 5, W-86, setMembershipBiller), from its
  * row's "are you sure" on the Billing switch page. The form says which (`billedBy`: `here` or
- * `importSource`) and carries the reason as typed, which is sent where it is not empty, and its own
- * idempotency key ({@see IdempotencyKeys}), which comes back after an answer whose outcome is not known.
+ * `importSource`) and carries the reason as typed, which is sent where it is not empty, its own
+ * idempotency key ({@see IdempotencyKeys}), which comes back after an answer whose outcome is not known,
+ * and the row's version tag, sent back as it came ({@see RecordTags}).
  * Whether it may be done is the server's alone: nothing is checked here, so a hand-back with no reason is
  * sent and refused in the server's words. Back to the list as it was filtered, with what was done; a
  * refusal goes back to it with the row's box open, the server's words in it and the reason put back, and
@@ -59,7 +61,7 @@ final readonly class SetMembershipBiller
     /**
      * Send it.
      *
-     * @param  Request  $request  The form, with `billedBy`, `reason` and the idempotency key.
+     * @param  Request  $request  The form, with `billedBy`, `reason`, the idempotency key and the row's tag.
      * @param  string  $membershipId  The membership's id, from the path.
      */
     public function __invoke(Request $request, string $membershipId): RedirectResponse
@@ -71,8 +73,12 @@ final readonly class SetMembershipBiller
         if ($billedBy === null) {
             return $this->forms->notSent($request, $form, $backTo, ['billedBy' => 'Use Switch or Hand back in the membership\'s row.']);
         }
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'setMembershipBiller', $form, $backTo);
+        }
         $reason = trim(FormInput::text($request, 'reason'));
-        $answer = $this->api->setMembershipBiller($membershipId, new SetMembershipBillerRequest($billedBy, $reason === '' ? Omitted::Field : $reason), FormInput::filled($request, IdempotencyKeys::FIELD));
+        $answer = $this->api->setMembershipBiller($membershipId, new SetMembershipBillerRequest($billedBy, $reason === '' ? Omitted::Field : $reason), $etag, FormInput::filled($request, IdempotencyKeys::FIELD));
         if ($answer instanceof Refusal) {
             return $this->outcome->refused($request, $answer, 'setMembershipBiller', $form, $backTo, ['membershipId' => $membershipId]);
         }

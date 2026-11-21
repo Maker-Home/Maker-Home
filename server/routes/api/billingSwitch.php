@@ -24,6 +24,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\KeepIdempotency;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 // A row whose payer the caller may not be given, by name and money, is left out of the list (R129).
@@ -41,6 +42,8 @@ Route::put('/memberships/{membershipId}/biller', [SetMembershipBiller::class, '_
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::Unavailable, RefusalCode::SourceRecordStale, RefusalCode::RunInProgress, RefusalCode::SourceStillRenews, RefusalCode::NoSavedMethod),
     KeepIdempotency::class,
+    // Made from the membership's row as the Billing switch page shows it (API-26).
+    RequireIfMatch::of('billerSwitch'),
 ]);
 // A holding is its holder's account: one the caller may not see is answered not found, as an id that names nothing (R129).
 Route::put('/recurringItems/{recurringItemId}/biller', [SetRecurringItemBiller::class, '__invoke'])->middleware([
@@ -49,4 +52,5 @@ Route::put('/recurringItems/{recurringItemId}/biller', [SetRecurringItemBiller::
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     KeepIdempotency::class,
+    RequireIfMatch::of('recurringItemId'),
 ]);

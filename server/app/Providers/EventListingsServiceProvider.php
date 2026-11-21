@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Queues\QueueReader;
@@ -15,6 +16,7 @@ use App\Services\EventListings\EventListingAnswers;
 use App\Services\EventListings\EventListingNotices;
 use App\Services\EventListings\EventListingReferenceHolder;
 use App\Services\EventListings\EventPublisherDefaultsTable;
+use App\Services\EventListings\EventPublisherRecordAnswer;
 use App\Services\EventListings\ListingsToPostQueue;
 use App\Services\Events\EventAnswers;
 use App\Services\Integrations\PluginPathResolver;
@@ -53,11 +55,13 @@ final class EventListingsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the part's path parameter, holder, notices and queue, and listen for the events' hooks.
+     * Declare the part's path parameter and the answer of the place it names, its holder, notices and queue,
+     * and listen for the events' hooks.
      */
     public function boot(): void
     {
         $this->app->make(PathRecords::class)->register('publisherId', fn (): PathRecordResolver => $this->app->make(PluginPathResolver::class));
+        $this->app->make(PathRecords::class)->registerAnswer(EventPublisherRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(EventPublisherRecordAnswer::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(EventListingReferenceHolder::class));
         $catalogue = $this->app->make(NotificationCatalogue::class);
         foreach (EventListingNotices::entries() as $entry) {

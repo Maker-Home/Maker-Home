@@ -31,7 +31,6 @@ use Illuminate\Foundation\Application;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route as RouteFacade;
-use Tests\Support\Api\NotYetSwept\NotYetSweptTable;
 
 /**
  * Walks the API's route files as the application loads them, and says what is wrong with each
@@ -52,8 +51,7 @@ use Tests\Support\Api\NotYetSwept\NotYetSweptTable;
  * declaration of false is never passed because a row was written to match it.
  *
  * It holds every write to a declaration of the record's version tag (API-26, {@see self::ifMatchFindings()}):
- * each declares {@see RequireIfMatch} of a record whose answer a part registers, or none with its reason, or
- * is a row of the writes not yet swept ({@see NotYetSweptTable}), which only shrinks.
+ * each declares {@see RequireIfMatch} of a record whose answer a part registers, or none with its reason.
  *
  * And it holds a census of the filters of lists (API-5, SEC-10): every filter of a list and of a
  * neighbors read says which field of a row it reads, or the permission that shows what it reads, or is
@@ -344,23 +342,18 @@ final readonly class RouteWalk
 
     /**
      * What is wrong with how writes declare the record's version tag (docs/design.md API-26): a write, any
-     * method but GET, that declares neither form of {@see RequireIfMatch} and is not a row of the writes not
-     * yet swept; a row whose write now declares one, or that names no write served, or is listed under another
-     * area than its controller's folder; and `of` a name that is a parameter of its path with no record's answer
-     * registered, or that is neither a parameter of its path nor a record's registered name.
+     * method but GET, that declares neither form of {@see RequireIfMatch}; and `of` a name that is a parameter
+     * of its path with no record's answer registered, or that is neither a parameter of its path nor a record's
+     * registered name.
      *
      * @param  list<Route>  $routes  The routes.
-     * @param  ?array<string, string>  $notYetSwept  The area of each write not yet swept, by its id; the
-     *                                               table's own unless a test gives another.
      * @return list<string>
      */
-    public function ifMatchFindings(array $routes, ?array $notYetSwept = null): array
+    public function ifMatchFindings(array $routes): array
     {
-        $notYetSwept ??= NotYetSweptTable::operations();
         $operations = $this->app->make(OperationDeclarations::class);
         $paths = $this->app->make(PathRecords::class);
         $findings = [];
-        $writes = [];
         foreach ($routes as $route) {
             $operationId = $operations->operationId($route);
             if ($operationId === null || in_array('GET', $route->methods(), true)) {
@@ -371,12 +364,10 @@ final readonly class RouteWalk
             } catch (\LogicException) {
                 continue;
             }
-            $segments = explode('\\', $declared->controller);
-            $writes[$operationId] = ['area' => $segments[count($segments) - 2] ?? '', 'declares' => $declared->ifMatchOf !== null || $declared->noIfMatch !== null];
             $of = $declared->ifMatchOf;
             if ($of === null) {
-                if ($declared->noIfMatch === null && ! isset($notYetSwept[$operationId])) {
-                    $findings[] = "{$operationId}: declares neither RequireIfMatch::of nor RequireIfMatch::none, and is not a row of the writes not yet swept";
+                if ($declared->noIfMatch === null) {
+                    $findings[] = "{$operationId}: declares neither RequireIfMatch::of nor RequireIfMatch::none";
                 }
 
                 continue;
@@ -387,19 +378,6 @@ final readonly class RouteWalk
             $findings[] = in_array($of, $route->parameterNames(), true)
                 ? "{$operationId}: declares RequireIfMatch of {$of}, and no record's answer is registered for it"
                 : "{$operationId}: declares RequireIfMatch of {$of}, which is neither a parameter of its path nor a record's registered name";
-        }
-        foreach ($notYetSwept as $operationId => $area) {
-            if (! isset($writes[$operationId])) {
-                $findings[] = "the row {$operationId} of the writes not yet swept names no write the server serves";
-
-                continue;
-            }
-            if ($writes[$operationId]['declares']) {
-                $findings[] = "{$operationId}: declares RequireIfMatch, so its row of the writes not yet swept goes";
-            }
-            if ($writes[$operationId]['area'] !== $area) {
-                $findings[] = "{$operationId}: is listed among the writes not yet swept of {$area}, and its area is {$writes[$operationId]['area']}";
-            }
         }
 
         return $findings;

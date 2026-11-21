@@ -22,6 +22,7 @@ use App\Http\Middleware\CheckReauthentication;
 use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIfMatch;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/eventPublishers', [ListEventPublishers::class, '__invoke'])->middleware([
@@ -36,6 +37,8 @@ Route::put('/eventPublishers/{publisherId}/defaults', [SetEventPublisherDefaults
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::EventsChange),
     DeclareRefusals::using(RefusalCode::NotFound),
+    // Made from the place's row of the places an event can be posted to (API-26).
+    RequireIfMatch::of('publisherId'),
 ]);
 Route::put('/events/{eventId}/listings/{publisherId}/posting', [MarkEventListingPosted::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsEventManage),
@@ -43,4 +46,6 @@ Route::put('/events/{eventId}/listings/{publisherId}/posting', [MarkEventListing
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::EventsChange),
     DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::Unavailable),
+    // A listing is a part of its event, as reading the event gives it (API-26).
+    RequireIfMatch::of('eventId'),
 ]);

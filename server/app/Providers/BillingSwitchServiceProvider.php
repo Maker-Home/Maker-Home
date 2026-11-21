@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Console\Commands\OneOff\BringRecurringItemsCommand;
+use App\Contracts\PathRecordAnswer;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\Queues\QueueReader;
@@ -13,6 +14,7 @@ use App\Jobs\BillingSwitch\WriteSourceRoll;
 use App\Services\BillingSwitch\BillerSwitches;
 use App\Services\BillingSwitch\BillerSwitchList;
 use App\Services\BillingSwitch\BillerSwitchReadiness;
+use App\Services\BillingSwitch\BillerSwitchRecordAnswer;
 use App\Services\BillingSwitch\BroughtRecurringItems;
 use App\Services\BillingSwitch\SourceOutOfStepQueue;
 use App\Services\BillingSwitch\SourceRollWriteLog;
@@ -22,6 +24,7 @@ use App\Services\Items\ItemUnits;
 use App\Services\Items\RecurringItemReader;
 use App\Services\Items\RecurringItems;
 use App\Services\People\PersonRecordService;
+use App\Support\Api\PathRecords;
 use App\Support\BillingSwitch\BillingSwitchSettings;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Queues\QueueDeclaration;
@@ -64,13 +67,15 @@ final class BillingSwitchServiceProvider extends ServiceProvider
 
     /**
      * Declare the queue of memberships out of step with the source, the holder of what the write of the
-     * roll did for each person, the setting that turns writing on, and the job that writes the source's
-     * roll, with its hourly schedule.
+     * roll did for each person, the answer of a membership's switch row that a switch's `If-Match` is
+     * compared with, the setting that turns writing on, and the job that writes the source's roll, with its
+     * hourly schedule.
      */
     public function boot(): void
     {
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::SourceOutOfStep, 'Out of step with the source', [QueueKey::SourceOutOfStep->startingRole()], fn (): QueueReader => $this->app->make(SourceOutOfStepQueue::class)));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(SourceRollWriteLog::class));
+        $this->app->make(PathRecords::class)->registerAnswer(BillerSwitchRecordAnswer::NAME, fn (): PathRecordAnswer => $this->app->make(BillerSwitchRecordAnswer::class));
         foreach (BillingSwitchSettings::declarations() as $declaration) {
             $this->app->make(SettingDeclarations::class)->declare($declaration);
         }

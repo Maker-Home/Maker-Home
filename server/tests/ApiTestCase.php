@@ -219,7 +219,8 @@ abstract class ApiTestCase extends TestCase
      * Where a write takes the tag of a record that has no read of one, the list that gives its row and how its
      * row is known there (docs/design.md API-26): a check-in in its event's check-ins, a time entry in its
      * class's entries at its meeting, a class request in its person's requests, a category in the categories
-     * in use, and an instructor of a course in the course's instructors. Null for any other record.
+     * in use, an instructor of a course in the course's instructors, and a membership's switch row in the
+     * list of the move off the import source. Null for any other record.
      *
      * @param  string  $named  The name the write's `If-Match` names.
      * @param  Route  $route  The write's route, bound to its path.
@@ -236,6 +237,7 @@ abstract class ApiTestCase extends TestCase
             'classRequestId' => ['/api/v1/people/'.DB::table('class_requests')->join('people', 'people.id', '=', 'class_requests.person_id')->where('class_requests.public_id', $value('classRequestId'))->value('people.public_id').'/classRequests?limit=200', $byId($value('classRequestId'))],
             'eventCategoryId' => ['/api/v1/eventCategories?limit=200', $byId($value('eventCategoryId'))],
             'courseInstructor' => ['/api/v1/courses/'.$value('courseId').'/instructors?limit=200', static fn (array $row): bool => is_array($row['person'] ?? null) && ($row['person']['id'] ?? null) === $value('personId')],
+            'billerSwitch' => ['/api/v1/billerSwitches?limit=200', static fn (array $row): bool => is_array($row['membership'] ?? null) && ($row['membership']['id'] ?? null) === $value('membershipId')],
             default => null,
         };
     }

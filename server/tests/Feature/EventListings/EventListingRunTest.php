@@ -234,7 +234,7 @@ final class EventListingRunTest extends EventListingsTestCase
         $this->assertSame(1, $this->callsOf($publisher, 'post'), 'A listing that waits is not asked again.');
 
         [, $admin] = $this->admin();
-        $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/listings/'.$publisher->id->value.'/posting', [], $admin)->assertStatus(200)->assertJsonPath('status', 'posted');
+        $this->assertSame('posted', $this->listingIn($this->markListing($event, $publisher, [], $admin)->assertStatus(200), $publisher)['status'] ?? null);
 
         $this->assertNull($queue->find($listing->publicId()));
         $this->assertSame($before, $queue->count());

@@ -22,7 +22,6 @@ use App\Support\Api\OperationDeclarations;
 use App\Support\Api\TokenChoice;
 use Illuminate\Routing\Route;
 use Tests\Support\Api\KeyCensus;
-use Tests\Support\Api\NotYetSwept\NotYetSweptTable;
 use Tests\Support\Api\RouteWalk;
 use Tests\Support\Includes\SampleInclude;
 use Tests\Support\Includes\SampleRecordInclude;
@@ -356,14 +355,14 @@ final class RouteWalkTest extends TestCase
         $this->assertContains('the census holds 19 rows of fact, more than the 17 it may: a row is never added', $findings);
     }
 
-    public function test_every_write_declares_whether_it_takes_its_records_tag_or_is_a_row_of_the_writes_not_yet_swept(): void
+    public function test_every_write_declares_whether_it_takes_its_records_tag(): void
     {
         $walk = new RouteWalk($this->app);
 
         $this->assertSame([], $walk->ifMatchFindings($walk->load(base_path('routes/api'))));
     }
 
-    public function test_the_walk_fails_a_write_declaring_neither_a_row_that_declares_or_names_nothing_and_a_tag_of_a_record_nothing_answers(): void
+    public function test_the_walk_fails_a_write_declaring_neither_and_a_tag_of_a_record_nothing_answers(): void
     {
         $walk = new RouteWalk($this->app);
         $routes = $walk->load(base_path('routes/api'));
@@ -377,26 +376,14 @@ final class RouteWalkTest extends TestCase
                 default => null,
             };
         }
-        $rows = NotYetSweptTable::operations();
-        $rows['changeDocument'] = 'Documents';
-        $rows['createBlast'] = 'Blasts';
-        $rows['noSuchWrite'] = 'Blasts';
-        $rows['readTool'] = 'Blasts';
-        $rows['replayWebhookDelivery'] = 'Blasts';
-        $rows['replayIncomingWebhook'] = 'Hooks';
-        $rows['refuseIncomingWebhook'] = 'Hooks';
 
-        $findings = $walk->ifMatchFindings($routes, $rows);
+        $findings = $walk->ifMatchFindings($routes);
 
-        $this->assertContains('addWebhookSubscription: declares neither RequireIfMatch::of nor RequireIfMatch::none, and is not a row of the writes not yet swept', $findings);
-        $this->assertContains('changeDocument: declares RequireIfMatch, so its row of the writes not yet swept goes', $findings);
-        $this->assertContains('createBlast: declares RequireIfMatch, so its row of the writes not yet swept goes', $findings);
-        $this->assertContains('the row noSuchWrite of the writes not yet swept names no write the server serves', $findings);
-        $this->assertContains('the row readTool of the writes not yet swept names no write the server serves', $findings);
-        $this->assertContains('replayWebhookDelivery: is listed among the writes not yet swept of Blasts, and its area is Hooks', $findings);
+        $this->assertContains('addWebhookSubscription: declares neither RequireIfMatch::of nor RequireIfMatch::none', $findings);
+        $this->assertContains('replayWebhookDelivery: declares neither RequireIfMatch::of nor RequireIfMatch::none', $findings);
         $this->assertContains('replayIncomingWebhook: declares RequireIfMatch of incomingWebhookId, and no record\'s answer is registered for it', $findings);
         $this->assertContains('refuseIncomingWebhook: declares RequireIfMatch of noSuchRecord, which is neither a parameter of its path nor a record\'s registered name', $findings);
-        $this->assertCount(10, $findings, 'A write in the table, and every write that declares a form of a record answered, passes.');
+        $this->assertCount(4, $findings, 'Every write that declares a form of a record answered passes.');
     }
 
     /**

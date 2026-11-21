@@ -265,7 +265,7 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
         $this->api->answer('PUT', '/api/v1/memberships/'.A::id('samMembership').'/biller', 503, A::refusal('unavailable', 'The member system is busy. Look before you send it again.'));
         $this->api->answer('GET', self::LIST, 200, A::list([self::row('sam', 'Sample Member', 'here', ['switchedOn' => '2030-01-15', 'ready' => false])]));
 
-        $this->from(self::PAGE)->put('/admin/billingSwitch/memberships/'.A::id('samMembership').'/biller', ['billedBy' => 'here', 'reason' => '', IdempotencyKeys::FIELD => $key])->assertRedirect(self::PAGE);
+        $this->from(self::PAGE)->put('/admin/billingSwitch/memberships/'.A::id('samMembership').'/biller', ['billedBy' => 'here', 'reason' => '', 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => $key])->assertRedirect(self::PAGE);
         $sam = self::rowOf((string) $this->get(self::PAGE)->getContent(), 'sam');
 
         $this->assertStringContainsString('id="biller-'.A::id('samMembership').'-importSource-reason"', $sam, 'Hand back is the form biller-{id}-importSource.');
@@ -278,7 +278,7 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
         $this->signInHolding(self::EVERYTHING);
         $this->api->answer('PUT', '/api/v1/memberships/'.A::id('samMembership').'/biller', 200, self::row('sam', 'Sample Member', 'importSource'));
 
-        $this->from(self::PAGE)->put('/admin/billingSwitch/memberships/'.A::id('samMembership').'/biller', ['billedBy' => 'here', 'reason' => '', IdempotencyKeys::FIELD => str_repeat('8', 32)])
+        $this->from(self::PAGE)->put('/admin/billingSwitch/memberships/'.A::id('samMembership').'/biller', ['billedBy' => 'here', 'reason' => '', 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => str_repeat('8', 32)])
             ->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'Sample Member\'s membership is handed back to the source. Turn its automatic renewal back on there.');
     }
 
@@ -292,10 +292,10 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
         $from = self::PAGE.'?ready=yes';
         $key = str_repeat('a', 32);
 
-        $this->call('PUT', '/admin/billingSwitch/memberships/'.A::id('samMembership').'/biller', ['billedBy' => 'here', 'reason' => '  '.self::REASON.' ', IdempotencyKeys::FIELD => $key], [], [], InPlace::pressed(ListBillerSwitches::ROWS, $from))
+        $this->call('PUT', '/admin/billingSwitch/memberships/'.A::id('samMembership').'/biller', ['billedBy' => 'here', 'reason' => '  '.self::REASON.' ', 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => $key], [], [], InPlace::pressed(ListBillerSwitches::ROWS, $from))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $from);
         $html = (string) $this->get($from, InPlace::read(ListBillerSwitches::ROWS))->assertOk()->getContent();
-        $this->from($from)->put('/admin/billingSwitch/memberships/'.A::id('samMembership').'/biller', ['billedBy' => 'here', 'reason' => '', IdempotencyKeys::FIELD => str_repeat('b', 32)])->assertRedirect($from);
+        $this->from($from)->put('/admin/billingSwitch/memberships/'.A::id('samMembership').'/biller', ['billedBy' => 'here', 'reason' => '', 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => str_repeat('b', 32)])->assertRedirect($from);
 
         $sent = $this->api->callsTo('PUT', $put);
         $this->assertSame(['billedBy' => 'here', 'reason' => self::REASON], $sent[0]['body']);
@@ -333,7 +333,7 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
         $this->api->answer('PUT', '/api/v1/memberships/'.A::id('samMembership').'/biller', $status, A::refusal($code, $message, $fields));
         $this->api->answer('GET', self::LIST, 200, A::list([self::row('sam', 'Sample Member'), self::row('kai', 'Kai Example')]));
 
-        $this->from(self::PAGE)->put('/admin/billingSwitch/memberships/'.A::id('samMembership').'/biller', ['billedBy' => 'here', 'reason' => self::REASON, IdempotencyKeys::FIELD => str_repeat('c', 32)])->assertRedirect(self::PAGE);
+        $this->from(self::PAGE)->put('/admin/billingSwitch/memberships/'.A::id('samMembership').'/biller', ['billedBy' => 'here', 'reason' => self::REASON, 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => str_repeat('c', 32)])->assertRedirect(self::PAGE);
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $sam = self::rowOf($html, 'sam');
         $kai = self::rowOf($html, 'kai');
@@ -345,6 +345,27 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('data-mh-confirm-action-opens', $kai, 'The other row\'s box stays closed.');
     }
 
+    public function test_switch_sends_its_rows_tag_and_a_change_since_is_drawn_in_its_open_box_keeping_the_tag_sent(): void
+    {
+        $this->signInHolding(self::EVERYTHING);
+        $drawn = '"l00000000000000000000000000000001"';
+        $this->api->answer('GET', self::LIST, 200, A::list([['etag' => $drawn] + self::row('sam', 'Sample Member')]));
+        $this->api->answer('PUT', '/api/v1/memberships/'.A::id('samMembership').'/biller', 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
+        $this->api->answer('GET', self::LIST, 200, A::list([['etag' => '"l0000000000000000000000000000beef"'] + self::row('sam', 'Sample Member')]));
+        $tagOf = static fn (string $row): string => preg_match('#name="etag" value="([^"]*)"#', $row, $found) === 1 ? html_entity_decode($found[1]) : '';
+
+        $first = self::rowOf((string) $this->get(self::PAGE)->assertOk()->getContent(), 'sam');
+        $this->from(self::PAGE)->put('/admin/billingSwitch/memberships/'.A::id('samMembership').'/biller', ['billedBy' => 'here', 'reason' => self::REASON, 'etag' => $drawn, IdempotencyKeys::FIELD => str_repeat('a', 32)])->assertRedirect(self::PAGE);
+        $sam = self::rowOf((string) $this->get(self::PAGE)->assertOk()->getContent(), 'sam');
+
+        $this->assertSame($drawn, $tagOf($first));
+        $this->assertSame($drawn, $this->api->callsTo('PUT', '/api/v1/memberships/'.A::id('samMembership').'/biller')[0]['headers']['If-Match'] ?? null);
+        $this->assertStringContainsString('data-mh-confirm-action-opens=""', $sam, 'The box is drawn open.');
+        $this->assertStringContainsString(self::CHANGED_SINCE, $sam, 'The refusal is said in the server\'s words.');
+        $this->assertStringContainsString('>'.self::REASON.'</textarea>', $sam, 'The reason is kept.');
+        $this->assertSame($drawn, $tagOf($sam), 'The refused form keeps the tag it sent.');
+    }
+
     public function test_a_switch_whose_answer_was_lost_keeps_its_key_for_the_next_press(): void
     {
         $this->signInHolding(self::EVERYTHING);
@@ -352,7 +373,7 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
         $this->api->answer('GET', self::LIST, 200, A::list([self::row('sam', 'Sample Member')]));
         $key = str_repeat('d', 32);
 
-        $this->from(self::PAGE)->put('/admin/billingSwitch/memberships/'.A::id('samMembership').'/biller', ['billedBy' => 'here', 'reason' => '', IdempotencyKeys::FIELD => $key])->assertRedirect(self::PAGE);
+        $this->from(self::PAGE)->put('/admin/billingSwitch/memberships/'.A::id('samMembership').'/biller', ['billedBy' => 'here', 'reason' => '', 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => $key])->assertRedirect(self::PAGE);
 
         $this->assertStringContainsString('name="'.IdempotencyKeys::FIELD.'" value="'.$key.'"', self::rowOf((string) $this->get(self::PAGE)->getContent(), 'sam'));
     }
@@ -365,7 +386,7 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
         $again = $this->sendThroughReauthentication(
             'PUT', $put, 200, self::row('kai', 'Kai Example', 'importSource', ['billerReason' => self::REASON]),
             self::PAGE, 'PUT', '/admin/billingSwitch/memberships/'.A::id('kaiMembership').'/biller',
-            ['billedBy' => 'importSource', 'reason' => self::REASON, IdempotencyKeys::FIELD => str_repeat('e', 32)], 'setMembershipBiller', ['membershipId' => A::id('kaiMembership')],
+            ['billedBy' => 'importSource', 'reason' => self::REASON, 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => str_repeat('e', 32)], 'setMembershipBiller', ['membershipId' => A::id('kaiMembership')],
         );
 
         $again->assertRedirect(self::PAGE);
@@ -382,9 +403,9 @@ final class BillerSwitchScreenTest extends AdminScreenTestCase
         $this->api->answer('GET', self::LIST, 200, A::list([self::row('kai', 'Kai Example', 'here', ['switchedOn' => '2030-01-10', 'ready' => false])]));
         $action = '/admin/billingSwitch/memberships/'.A::id('kaiMembership').'/biller';
 
-        $this->from(self::PAGE)->put($action, ['billedBy' => 'importSource', 'reason' => self::REASON, IdempotencyKeys::FIELD => str_repeat('f', 32)])
+        $this->from(self::PAGE)->put($action, ['billedBy' => 'importSource', 'reason' => self::REASON, 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => str_repeat('f', 32)])
             ->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'Kai Example\'s membership is handed back to the source. Turn its automatic renewal back on there.');
-        $this->from(self::PAGE)->put($action, ['billedBy' => 'importSource', 'reason' => '', IdempotencyKeys::FIELD => str_repeat('0', 32)])->assertRedirect(self::PAGE);
+        $this->from(self::PAGE)->put($action, ['billedBy' => 'importSource', 'reason' => '', 'etag' => self::SAMPLE_TAG, IdempotencyKeys::FIELD => str_repeat('0', 32)])->assertRedirect(self::PAGE);
         $kai = self::rowOf((string) $this->get(self::PAGE)->getContent(), 'kai');
 
         $sent = $this->api->callsTo('PUT', $put);

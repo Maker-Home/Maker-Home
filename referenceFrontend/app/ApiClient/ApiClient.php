@@ -9483,15 +9483,17 @@ final readonly class ApiClient
      * @param  string  $membershipId  The membership's id.
      * @param  SetMembershipBillerRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setMembershipBiller(string $membershipId, SetMembershipBillerRequest $body, ?string $idempotencyKey = null): BillerSwitch|Refusal
+    public function setMembershipBiller(string $membershipId, SetMembershipBillerRequest $body, string $ifMatch, ?string $idempotencyKey = null): BillerSwitch|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
+        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('PUT', strtr('/api/v1/memberships/{membershipId}/biller', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -9508,15 +9510,17 @@ final readonly class ApiClient
      * @param  string  $recurringItemId  The recurring item's id.
      * @param  SetRecurringItemBillerRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setRecurringItemBiller(string $recurringItemId, SetRecurringItemBillerRequest $body, ?string $idempotencyKey = null): RecurringItem|Refusal
+    public function setRecurringItemBiller(string $recurringItemId, SetRecurringItemBillerRequest $body, string $ifMatch, ?string $idempotencyKey = null): RecurringItem|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
+        $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('PUT', strtr('/api/v1/recurringItems/{recurringItemId}/biller', ['{recurringItemId}' => rawurlencode((string) $recurringItemId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
@@ -11811,12 +11815,15 @@ final readonly class ApiClient
      *
      * @param  string  $publisherId  The publisher's id.
      * @param  SetEventPublisherDefaultsRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function setEventPublisherDefaults(string $publisherId, SetEventPublisherDefaultsRequest $body): EventPublisher|Refusal
+    public function setEventPublisherDefaults(string $publisherId, SetEventPublisherDefaultsRequest $body, string $ifMatch): EventPublisher|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/eventPublishers/{publisherId}/defaults', ['{publisherId}' => rawurlencode((string) $publisherId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/eventPublishers/{publisherId}/defaults', ['{publisherId}' => rawurlencode((string) $publisherId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -11832,17 +11839,20 @@ final readonly class ApiClient
      * @param  string  $eventId  The event's id.
      * @param  string  $publisherId  The publisher's id.
      * @param  MarkEventListingPostedRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function markEventListingPosted(string $eventId, string $publisherId, MarkEventListingPostedRequest $body): EventListing|Refusal
+    public function markEventListingPosted(string $eventId, string $publisherId, MarkEventListingPostedRequest $body, string $ifMatch): CalendarEvent|Refusal
     {
-        $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/listings/{publisherId}/posting', ['{eventId}' => rawurlencode((string) $eventId), '{publisherId}' => rawurlencode((string) $publisherId)]), [], $body->toArray(), []);
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/listings/{publisherId}/posting', ['{eventId}' => rawurlencode((string) $eventId), '{publisherId}' => rawurlencode((string) $publisherId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return EventListing::fromArray(Decode::asObject($response->object()));
+        return CalendarEvent::fromArray(Decode::asObject($response->object()));
     }
 
     /**

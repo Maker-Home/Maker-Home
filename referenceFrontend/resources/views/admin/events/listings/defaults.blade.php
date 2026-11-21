@@ -3,7 +3,8 @@
     own page (<x-modal-page>) opened in the modal over the list of events: $places, as listEventPublishers
     answered them, each by its name with two ticks, Classes and General events, ticked as its defaults
     stand, or as they were sent where the form comes back refused, and beside them the ticks as drawn, so
-    only a place changed is saved. The line under the title says what they are for. With no place set up,
+    only a place changed is saved, and the place's version tag as its row gave it, one for each place
+    (App\Support\Admin\RecordTags). The line under the title says what they are for. With no place set up,
     it says so in place of the ticks.
 --}}
 @use('App\Http\Controllers\Admin\Events\Listings\ListingChoices')
@@ -25,6 +26,7 @@
             @foreach ($places as $place)
                 <fieldset class="mb-3" data-testid="listingDefaults">
                     <legend class="form-label">{{ $place->name }}</legend>
+                    <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $place->etag, $place->id)" :of="$place->id" />
                     @foreach ($types as $type => $label)
                         @php
                             $now = $type === ListingChoices::CLASS_TYPE ? $place->defaults->class : $place->defaults->generalEvent;

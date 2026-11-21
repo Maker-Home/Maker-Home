@@ -116,6 +116,30 @@ final readonly class BillerSwitches
     }
 
     /**
+     * Take the locks a switch takes, in its order, before anything is read (docs/design.md API-26): the payer's
+     * billing lock, the payer's row, then the membership's. What the check of the switch's `If-Match` takes
+     * first, so the tag is compared under the locks the switch then takes again. Where a billing run of the
+     * payer holds the billing lock past the wait, no row is locked, since the run may be waiting for one: the
+     * membership is read as it stands, and the switch, asking for the lock again, is refused `unavailable`.
+     *
+     * @param  Membership  $membership  The membership as the caller holds it.
+     * @return ?Membership The membership as stored, its row locked where the billing lock was taken; null
+     *                     where it is gone.
+     *
+     * @throws RecordGone When the payer was merged meanwhile.
+     */
+    public function holdToSwitch(Membership $membership): ?Membership
+    {
+        $payer = $this->dueItems->payerOf($membership);
+        if (! $this->locks->takeForTransaction(BillingSchedule::LOCK.$payer->id, self::LOCK_WAIT_SECONDS)) {
+            return Membership::query()->whereKey($membership->id)->first();
+        }
+        $this->people->hold($payer);
+
+        return Membership::query()->whereKey($membership->id)->lockForUpdate()->first();
+    }
+
+    /**
      * Switch a membership the source bills to this system, inside the switch's transaction and locks.
      *
      * @param  Membership  $stored  The membership, locked.

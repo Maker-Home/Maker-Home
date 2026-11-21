@@ -291,19 +291,37 @@ final class EventListingsScreensTest extends EventsScreenTestCase
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'listings' => [
             self::listing(self::CALENDAR, 'Sample calendar', 'waiting', ['due' => 'change', 'prepared' => self::prepared(false)]),
         ]]));
-        $marked = self::listing(self::CALENDAR, 'Sample calendar', 'posted', ['postedAt' => self::at('now')]);
+        $marked = self::managed(['state' => 'published', 'listings' => [self::listing(self::CALENDAR, 'Sample calendar', 'posted', ['postedAt' => self::at('now')])]]);
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/listings/'.self::CALENDAR.'/posting', 200, $marked);
 
         $form = $this->get(self::PAGE.'/listings/'.self::CALENDAR.'/posting')->assertOk();
-        $this->call('PUT', self::PAGE.'/listings/'.self::CALENDAR.'/posting', ['due' => 'change', 'address' => ' https://example.org/listing/2 '], [], [], InPlace::fromModal(self::PAGE))
+        $this->call('PUT', self::PAGE.'/listings/'.self::CALENDAR.'/posting', ['etag' => self::EVENT_TAG, 'due' => 'change', 'address' => ' https://example.org/listing/2 '], [], [], InPlace::fromModal(self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
         $read = (string) $this->get(self::PAGE, InPlace::read(ShowEvent::LISTINGS))->assertOk()->getContent();
-        $this->put(self::PAGE.'/listings/'.self::CALENDAR.'/posting', ['due' => 'change', 'address' => ''])->assertRedirect(self::PAGE);
+        $this->put(self::PAGE.'/listings/'.self::CALENDAR.'/posting', ['etag' => self::EVENT_TAG, 'due' => 'change', 'address' => ''])->assertRedirect(self::PAGE);
 
-        $form->assertSee('Mark as changed')->assertSee(ListingWords::ADDRESS)->assertSee('name="_method" value="PUT"', false);
+        $form->assertSee('Mark as changed')->assertSee(ListingWords::ADDRESS)->assertSee('name="_method" value="PUT"', false)->assertSee('name="etag" value="'.e(self::EVENT_TAG).'"', false);
         InPlace::part($read, ShowEvent::LISTINGS);
         $this->assertStringContainsString('data-mh-notice data-testid="done">Marked as changed at Sample calendar.</div>', $read);
         $this->assertSame([['address' => 'https://example.org/listing/2'], []], array_column($this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/listings/'.self::CALENDAR.'/posting'), 'body'));
+    }
+
+    public function test_a_mark_sends_the_events_tag_and_a_change_since_is_drawn_in_its_form_in_the_servers_words(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'listings' => [
+            self::listing(self::CALENDAR, 'Sample calendar', 'waiting', ['due' => 'change', 'prepared' => self::prepared(false)]),
+        ]]));
+        $posting = '/api/v1/events/'.self::EVENT.'/listings/'.self::CALENDAR.'/posting';
+        $this->api->answer('PUT', $posting, 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
+        $form = self::PAGE.'/listings/'.self::CALENDAR.'/posting';
+
+        $this->from($form)->put($form, ['etag' => self::EVENT_TAG, 'due' => 'change', 'address' => 'https://example.org/listing/3'])->assertRedirect($form);
+        $again = (string) $this->get($form)->assertOk()->getContent();
+
+        $this->assertSame(self::EVENT_TAG, $this->api->callsTo('PUT', $posting)[0]['headers']['If-Match'] ?? null);
+        $this->assertStringContainsString(self::CHANGED_SINCE, $again);
+        $this->assertStringContainsString('value="https://example.org/listing/3"', $again, 'What was typed is kept.');
     }
 
     public function test_the_marks_and_the_posting_defaults_are_drawn_disabled_for_a_person_who_may_not_manage_events(): void
@@ -329,7 +347,8 @@ final class EventListingsScreensTest extends EventsScreenTestCase
         $list = (string) $this->get('/admin/events')->assertOk()->getContent();
         $form = $this->get('/admin/events/postingDefaults')->assertOk();
         $drawn = [self::CHANNEL => ['class' => '1', 'generalEvent' => '0'], self::CALENDAR => ['class' => '0', 'generalEvent' => '1'], self::BOARD => ['class' => '1', 'generalEvent' => '1']];
-        $this->call('PUT', '/admin/events/postingDefaults', ['drawn' => $drawn, 'defaults' => [self::CHANNEL => ['class' => '1', 'generalEvent' => '1'], self::CALENDAR => ['generalEvent' => '1']]], [], [], InPlace::fromModal('http://localhost/admin/events'))
+        $tags = [self::CHANNEL => '"r00000000000000000000000000000001"', self::CALENDAR => '"r00000000000000000000000000000002"', self::BOARD => '"r00000000000000000000000000000003"'];
+        $this->call('PUT', '/admin/events/postingDefaults', ['etag' => $tags, 'drawn' => $drawn, 'defaults' => [self::CHANNEL => ['class' => '1', 'generalEvent' => '1'], self::CALENDAR => ['generalEvent' => '1']]], [], [], InPlace::fromModal('http://localhost/admin/events'))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/events');
 
         $this->assertStringContainsString('href="http://localhost/admin/events/postingDefaults" data-mh-modal data-mh-target="listResults" data-testid="postingDefaults">'.ListingWords::DEFAULTS.'</a>', $list);
@@ -337,7 +356,27 @@ final class EventListingsScreensTest extends EventsScreenTestCase
         $this->assertSame([['class' => true, 'generalEvent' => true]], array_column($this->api->callsTo('PUT', '/api/v1/eventPublishers/'.self::CHANNEL.'/defaults'), 'body'));
         $this->assertSame([['class' => false, 'generalEvent' => false]], array_column($this->api->callsTo('PUT', '/api/v1/eventPublishers/'.self::BOARD.'/defaults'), 'body'));
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/eventPublishers/'.self::CALENDAR.'/defaults'), 'A place left as drawn is not saved.');
+        $this->assertSame([$tags[self::CHANNEL], $tags[self::BOARD]], [$this->api->callsTo('PUT', '/api/v1/eventPublishers/'.self::CHANNEL.'/defaults')[0]['headers']['If-Match'] ?? null, $this->api->callsTo('PUT', '/api/v1/eventPublishers/'.self::BOARD.'/defaults')[0]['headers']['If-Match'] ?? null], 'Each place is saved from its own tag.');
         $this->assertSame(ListingWords::DEFAULTS_SAVED, session('admin.done'));
+    }
+
+    public function test_the_posting_defaults_draw_each_places_tag_and_a_change_since_in_the_servers_words_keeping_the_tag_sent(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
+        $this->scriptPlaces();
+        $this->api->answer('PUT', '/api/v1/eventPublishers/'.self::CHANNEL.'/defaults', 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
+        $page = 'http://localhost/admin/events/postingDefaults';
+        $sent = '"r00000000000000000000000000000009"';
+        $tagOf = static fn (string $html, string $place): string => preg_match('#name="etag\['.$place.'\]" value="([^"]*)"#', $html, $found) === 1 ? html_entity_decode($found[1]) : '';
+
+        $first = (string) $this->get($page)->assertOk()->getContent();
+        $this->from($page)->put('/admin/events/postingDefaults', ['etag' => [self::CHANNEL => $sent], 'drawn' => [self::CHANNEL => ['class' => '1', 'generalEvent' => '0']], 'defaults' => [self::CHANNEL => ['class' => '1', 'generalEvent' => '1']]])->assertRedirect($page);
+        $again = (string) $this->get($page)->assertOk()->getContent();
+
+        $this->assertSame(['"rb36997a1d236dcfbb4361d66a41384ec"', '"rb36997a1d236dcfbb4361d66a41384ec"'], [$tagOf($first, self::CHANNEL), $tagOf($first, self::BOARD)]);
+        $this->assertSame($sent, $this->api->callsTo('PUT', '/api/v1/eventPublishers/'.self::CHANNEL.'/defaults')[0]['headers']['If-Match'] ?? null);
+        $this->assertStringContainsString(self::CHANGED_SINCE, $again);
+        $this->assertSame([$sent, '"rb36997a1d236dcfbb4361d66a41384ec"'], [$tagOf($again, self::CHANNEL), $tagOf($again, self::BOARD)], 'The refused place keeps the tag it sent; the others carry their own.');
     }
 
     public function test_an_item_of_the_listings_to_post_says_what_is_due_and_leads_to_the_events_card(): void

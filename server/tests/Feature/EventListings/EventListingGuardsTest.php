@@ -55,7 +55,7 @@ final class EventListingGuardsTest extends EventListingsTestCase
         [, $admin] = $this->admin();
         $this->locks->held = [EventListingBook::LOCK.$listing->public_id];
 
-        $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/listings/'.$publisher->id->value.'/posting', [], $admin)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
+        $this->markListing($event, $publisher, [], $admin)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
         $this->assertNull($this->stored(EventListing::class)->whereKey($listing->id)->sole()->posted_at, 'Nothing is marked.');
 
         $other = $this->event('Intro to sewing');
@@ -168,20 +168,19 @@ final class EventListingGuardsTest extends EventListingsTestCase
     {
         [$publisher, $event, $listing] = $this->waiting();
         [, $admin] = $this->admin();
-        $path = '/api/v1/events/'.$event->public_id.'/listings/'.$publisher->id->value.'/posting';
-        $this->callOperation('PUT', $path, [], $admin)->assertStatus(200)->assertJsonPath('status', 'posted');
+        $this->assertSame('posted', $this->listingIn($this->markListing($event, $publisher, [], $admin)->assertStatus(200), $publisher)['status'] ?? null);
 
         $this->change($event, new EventInput(sent: ['title'], title: 'Intro to soldering, moved'));
         $this->announce(HookName::EventChanged, $event, ['title']);
         $this->work([$event]);
         $this->assertSame([EventListingStatus::Waiting, EventListingDue::Change], [$this->viewAt($event, $publisher)->status, $this->viewAt($event, $publisher)->due]);
-        $this->callOperation('PUT', $path, [], $admin)->assertStatus(200)->assertJsonPath('status', 'posted');
+        $this->assertSame('posted', $this->listingIn($this->markListing($event, $publisher, [], $admin)->assertStatus(200), $publisher)['status'] ?? null);
         $this->app->make(EventBook::class)->cancel($event, 'The teacher is ill.');
         $this->announce(HookName::EventCanceled, $event);
         $this->work([$event]);
 
         $this->assertSame([EventListingStatus::Waiting, EventListingDue::Cancel], [$this->viewAt($event, $publisher)->status, $this->viewAt($event, $publisher)->due]);
-        $this->callOperation('PUT', $path, [], $admin)->assertStatus(200)->assertJsonPath('status', 'canceled');
+        $this->assertSame('canceled', $this->listingIn($this->markListing($event, $publisher, [], $admin)->assertStatus(200), $publisher)['status'] ?? null);
         $this->assertSame(['post:'.$listing->public_id], array_map(static fn (string $call): string => substr($call, 0, strlen('post:'.$listing->public_id)), $this->calls($publisher)), 'The place was asked by program once.');
     }
 

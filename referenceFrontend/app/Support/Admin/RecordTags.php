@@ -26,6 +26,9 @@ use Illuminate\Http\Request;
  * back with the key, so that pressing again repeats that sending as the first carried it. A form kept while the person confirms it is them keeps the tag with its other
  * fields. A record the person was given no tag of, as for one who may change it and not read it, is drawn
  * with the field empty, and the empty tag is sent: the server asks none of such a caller.
+ *
+ * A form that saves several records at once, one call each, carries one tag for each, under the record's id
+ * (`etag[<id>]`, `<x-record-tag>` given `of`), and the controller sends each record's own back.
  */
 final readonly class RecordTags
 {
@@ -46,12 +49,13 @@ final readonly class RecordTags
      * @param  Request  $request  The request for the page, with what the last sending of the form left.
      * @param  ?string  $form  The form's name on its page, as its refusal names it; null for a page's one form.
      * @param  ?string  $etag  The record's `etag` as this view read it; null where the person was given none.
+     * @param  ?string  $of  The record's id, in a form that saves several records; null for a form of one.
      * @return string The tag; empty for a record given with none.
      */
-    public static function forForm(Request $request, ?string $form, ?string $etag): string
+    public static function forForm(Request $request, ?string $form, ?string $etag, ?string $of = null): string
     {
         $refused = $request->session()->get(AdminFeedback::REFUSAL);
-        $sent = $request->old(self::FIELD);
+        $sent = $request->old($of === null ? self::FIELD : self::FIELD.'.'.$of);
         if (is_array($refused) && ($refused['form'] ?? null) === $form && is_string($sent) && $sent !== ''
             && self::keepsTag(RefusalCode::tryFrom(is_string($refused['code'] ?? null) ? $refused['code'] : ''))) {
             return $sent;
@@ -64,15 +68,17 @@ final readonly class RecordTags
      * The tag a form sent, for the controller to hand to the client call that takes it.
      *
      * @param  Request  $request  The form.
+     * @param  ?string  $of  The record's id, in a form that saves several records; null for a form of one.
      * @return ?string Null where the form carries no such field, a fault of the page: then nothing is sent,
      *                 and the form is refused with {@see NEEDED}. Empty for a record drawn with no tag.
      */
-    public static function sent(Request $request): ?string
+    public static function sent(Request $request, ?string $of = null): ?string
     {
-        if (! $request->exists(self::FIELD)) {
+        $field = $of === null ? self::FIELD : self::FIELD.'.'.$of;
+        if (! $request->exists($field)) {
             return null;
         }
-        $sent = $request->input(self::FIELD);
+        $sent = $request->input($field);
 
         return is_string($sent) ? $sent : ($sent === null ? '' : null);
     }

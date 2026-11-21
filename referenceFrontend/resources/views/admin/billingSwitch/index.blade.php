@@ -18,8 +18,9 @@
       without $mayRefresh.
     - Switch, on a row the source bills, and Hand back, on a row billed here, each behind the kit's "are
       you sure" (<x-confirm-action>), which says in the row's own figures what follows and takes a reason.
-      Each is drawn disabled without $mayManage, with its own words. After a refusal of that row's form
-      the box is drawn open, with the server's words and the reason typed.
+      Each is drawn disabled without $mayManage, with its own words, and carries the row's version tag
+      (App\Support\Admin\RecordTags). After a refusal of that row's form the box is drawn open, with the
+      server's words and the reason typed.
     Every form carries its own idempotency key where its operation takes one, and acts in place: each
     redraws the list's results (ListBillerSwitches::ROWS). On a phone the table is a stack of blocks.
 --}}
@@ -130,7 +131,7 @@
                                         @if ($here)
                                             <x-permitted-action :when="$mayManage" label="Hand back" testid="handBack" small :words="ListBillerSwitches::NO_PERMISSION">
                                                 <x-confirm-action :id="'handBack-'.$membershipId" testid="handBack" small tone="primary" label="Hand back" :title="'Hand '.$name.'\'s membership back to the source'" confirm="Hand back"
-                                                                  :action="route('admin.billingSwitch.membershipBiller', ['membershipId' => $membershipId])" method="put" :level="3" :opens="$faults->form === $billerForm" :target="\App\Http\Controllers\Admin\BillingSwitch\ListBillerSwitches::ROWS">
+                                                                  :action="route('admin.billingSwitch.membershipBiller', ['membershipId' => $membershipId])" method="put" :level="3" :opens="$faults->form === $billerForm" :target="\App\Http\Controllers\Admin\BillingSwitch\ListBillerSwitches::ROWS" :etag="\App\Support\Admin\RecordTags::forForm(request(), $billerForm, $row->etag)">
                                                     <x-slot:fields>
                                                         <input type="hidden" name="billedBy" value="{{ MembershipBiller::ImportSource->value }}">
                                                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $keys->forForm(request(), $billerForm) }}">
@@ -145,7 +146,7 @@
                                         @else
                                             <x-permitted-action :when="$mayManage" label="Switch" testid="switchHere" small :words="ListBillerSwitches::NO_PERMISSION">
                                                 <x-confirm-action :id="'switchHere-'.$membershipId" testid="switchHere" small tone="primary" label="Switch" :title="'Switch '.$name.'\'s membership to billing here'" confirm="Switch"
-                                                                  :action="route('admin.billingSwitch.membershipBiller', ['membershipId' => $membershipId])" method="put" :level="3" :opens="$faults->form === $billerForm" :target="\App\Http\Controllers\Admin\BillingSwitch\ListBillerSwitches::ROWS">
+                                                                  :action="route('admin.billingSwitch.membershipBiller', ['membershipId' => $membershipId])" method="put" :level="3" :opens="$faults->form === $billerForm" :target="\App\Http\Controllers\Admin\BillingSwitch\ListBillerSwitches::ROWS" :etag="\App\Support\Admin\RecordTags::forForm(request(), $billerForm, $row->etag)">
                                                     <x-slot:fields>
                                                         <input type="hidden" name="billedBy" value="{{ MembershipBiller::Here->value }}">
                                                         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $keys->forForm(request(), $billerForm) }}">

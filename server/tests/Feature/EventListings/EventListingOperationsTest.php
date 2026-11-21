@@ -16,9 +16,7 @@ use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Testing\TestResponse;
 use PragmaRX\Google2FA\Google2FA;
-use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
@@ -69,12 +67,13 @@ final class EventListingOperationsTest extends EventListingsTestCase
         [$publisher, $event, $listing] = $this->waiting();
         [$admin, $headers] = $this->admin();
 
-        $first = $this->mark($event, $publisher, ['address' => 'https://listings.example.org/events/by-hand'], $headers)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
+        $first = $this->markListing($event, $publisher, ['address' => 'https://listings.example.org/events/by-hand'], $headers)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
         $entries = DB::table('audit_entries')->where('record_public_id', $listing->public_id)->count();
-        $second = $this->mark($event, $publisher, [], $headers)->assertStatus(200);
+        $second = $this->markListing($event, $publisher, [], $headers)->assertStatus(200);
 
-        $this->assertSame(['posted', null, 'https://listings.example.org/events/by-hand', $admin->public_id, null], [$first->json('status'), $first->json('due'), $first->json('address'), $first->json('postedBy.id'), $first->json('postedByIntegrationKeyId')]);
-        $this->assertSame($first->json(), $second->json(), 'The repeat answers the listing as it stands.');
+        $marked = $this->listingIn($first, $publisher);
+        $this->assertSame(['posted', null, 'https://listings.example.org/events/by-hand', $admin->public_id, null], [$marked['status'] ?? null, $marked['due'] ?? null, $marked['address'] ?? null, $marked['postedBy']['id'] ?? null, $marked['postedByIntegrationKeyId'] ?? null]);
+        $this->assertSame($first->json(), $second->json(), 'The repeat answers the event as it stands.');
         $this->assertSame($entries, DB::table('audit_entries')->where('record_public_id', $listing->public_id)->count(), 'The repeat writes nothing.');
         $stored = $this->stored(EventListing::class)->whereKey($listing->id)->sole();
         $this->assertSame([$admin->id, null], [$stored->posted_by_person_id, $stored->posted_by_integration_key_id]);
@@ -85,15 +84,15 @@ final class EventListingOperationsTest extends EventListingsTestCase
     {
         $this->freezeTime();
         [$publisher, $event, $listing] = $this->waiting();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsEventManage]);
-        [, $reader] = $this->signedIn([Permission::EventsEventManage, Permission::SystemIntegrationKeyView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsEventManage, Permission::EventsEventViewAll]);
+        [, $reader] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::SystemIntegrationKeyView]);
 
-        $answer = $this->mark($event, $publisher, [], KeysAlone::headers($made))->assertStatus(200);
-        $this->assertSame(['posted', null], [$answer->json('status'), $answer->json('postedByIntegrationKeyId')], 'The key is given only to a reader who may see keys.');
-        $read = $this->mark($event, $publisher, [], $reader)->assertStatus(200);
+        $answer = $this->markListing($event, $publisher, [], KeysAlone::headers($made))->assertStatus(200);
+        $this->assertSame(['posted', null], [$this->listingIn($answer, $publisher)['status'] ?? null, $this->listingIn($answer, $publisher)['postedByIntegrationKeyId'] ?? null], 'The key is given only to a reader who may see keys.');
+        $read = $this->markListing($event, $publisher, [], $reader)->assertStatus(200);
 
-        $this->assertSame($made->key->public_id, $read->json('postedByIntegrationKeyId'));
-        $this->assertNull($read->json('postedBy'));
+        $this->assertSame($made->key->public_id, $this->listingIn($read, $publisher)['postedByIntegrationKeyId'] ?? null);
+        $this->assertNull($this->listingIn($read, $publisher)['postedBy'] ?? null);
         $stored = $this->stored(EventListing::class)->whereKey($listing->id)->sole();
         $this->assertSame([null, $made->key->id], [$stored->posted_by_person_id, $stored->posted_by_integration_key_id]);
         $this->assertActor($listing, 'integrationKey', $made, null);
@@ -106,7 +105,7 @@ final class EventListingOperationsTest extends EventListingsTestCase
         $person = $this->withFactor();
         $headers = $this->personalToken([Permission::EventsEventManage], TokenScope::Everything, $person);
 
-        $this->mark($event, $publisher, [], $headers)->assertStatus(200)->assertJsonPath('status', 'posted');
+        $this->assertSame('posted', $this->listingIn($this->markListing($event, $publisher, [], $headers)->assertStatus(200), $publisher)['status'] ?? null);
 
         $this->assertSame($person->id, $this->stored(EventListing::class)->whereKey($listing->id)->sole()->posted_by_person_id);
     }
@@ -121,8 +120,9 @@ final class EventListingOperationsTest extends EventListingsTestCase
         [, $headers] = $this->admin();
         $before = DB::table('audit_entries')->where('record_public_id', $this->listing($event, $publisher)->public_id)->count();
 
-        $this->mark($event, $publisher, [], $headers)->assertStatus(200)->assertJsonPath('status', 'posted')->assertJsonPath('postedBy', null);
-        $this->mark($other, $publisher, [], $headers)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $asItStands = $this->listingIn($this->markListing($event, $publisher, [], $headers)->assertStatus(200), $publisher);
+        $this->assertSame(['posted', null], [$asItStands['status'] ?? null, $asItStands['postedBy'] ?? null]);
+        $this->markListing($other, $publisher, [], $headers)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/listings/'.$this->unknownId()->value.'/posting', [], $headers)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
 
         $this->assertSame($before, DB::table('audit_entries')->where('record_public_id', $this->listing($event, $publisher)->public_id)->count());
@@ -136,11 +136,11 @@ final class EventListingOperationsTest extends EventListingsTestCase
         $changing = $this->personalToken([Permission::EventsEventManage], TokenScope::EventsChange);
         $unable = KeysAlone::make($this->app, $this->people, [Permission::EventsEventViewAll]);
 
-        $this->mark($event, $publisher, [], $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->mark($event, $publisher, [], KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->mark($event, $publisher, [], $reading)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        $this->markListing($event, $publisher, [], $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->markListing($event, $publisher, [], KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->markListing($event, $publisher, [], $reading)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
         $this->assertNull($this->stored(EventListing::class)->whereKey($listing->id)->sole()->posted_at);
-        $this->mark($event, $publisher, [], $changing)->assertStatus(200)->assertJsonPath('status', 'posted');
+        $this->assertSame('posted', $this->listingIn($this->markListing($event, $publisher, [], $changing)->assertStatus(200), $publisher)['status'] ?? null);
     }
 
     /**
@@ -188,20 +188,6 @@ final class EventListingOperationsTest extends EventListingsTestCase
         $this->assertNotInstanceOf(Refusal::class, $factors->setUpAuthenticator($person, 'Phone', $secret, $this->app->make(Google2FA::class)->getCurrentOtp($secret)));
 
         return $person;
-    }
-
-    /**
-     * Mark a listing posted.
-     *
-     * @param  Event  $event  The event.
-     * @param  InstalledPlugin  $publisher  The place.
-     * @param  array<string, mixed>  $body  The body.
-     * @param  array<string, string>  $headers  Who calls.
-     * @return TestResponse<Response>
-     */
-    private function mark(Event $event, InstalledPlugin $publisher, array $body, array $headers): TestResponse
-    {
-        return $this->callOperation('PUT', '/api/v1/events/'.$event->public_id.'/listings/'.$publisher->id->value.'/posting', $body, $headers);
     }
 
     /**

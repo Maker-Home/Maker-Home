@@ -96,6 +96,38 @@ abstract class EventListingsTestCase extends EventsTestCase
     }
 
     /**
+     * Mark an event's listing at a place posted, as a client that read the event first (docs/design.md API-26).
+     *
+     * @param  Event  $event  The event.
+     * @param  InstalledPlugin  $publisher  The place.
+     * @param  array<string, mixed>  $body  The body.
+     * @param  array<string, string>  $headers  Who calls.
+     * @return TestResponse<Response>
+     */
+    protected function markListing(Event $event, InstalledPlugin $publisher, array $body, array $headers): TestResponse
+    {
+        return $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/listings/'.$publisher->id->value.'/posting', $body, $headers);
+    }
+
+    /**
+     * The listing at a place among the listings of an event an answer gives.
+     *
+     * @param  TestResponse<Response>  $answer  An answer of the event.
+     * @param  InstalledPlugin  $publisher  The place.
+     * @return array<string, mixed> The listing; empty where the event has none there.
+     */
+    protected function listingIn(TestResponse $answer, InstalledPlugin $publisher): array
+    {
+        foreach ((array) $answer->json('listings') as $listing) {
+            if (is_array($listing) && is_array($listing['publisher'] ?? null) && ($listing['publisher']['id'] ?? null) === $publisher->id->value) {
+                return $listing;
+            }
+        }
+
+        return [];
+    }
+
+    /**
      * Place a scripted event publisher of the test's own and give it a state, as an admin would.
      *
      * @param  PluginState  $state  Its state.

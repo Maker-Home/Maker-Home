@@ -11,8 +11,9 @@
     in the header, drawn disabled for a person who may not run reports; a refusal of Export, or of a saved
     view's form, is shown above the bar. Each row is one holding: its holder, its item, its unit, the day it was counted as
     paid through, and Switch, behind the kit's "are you sure" (<x-confirm-action>), which asks the day the
-    store is paid through now, sent as typed, and says what follows. Switch is drawn disabled without
-    $mayManage, with its own words. After a refusal of that row's form the box is drawn open, with the
+    store is paid through now, sent as typed, and says what follows, and carries the holding's version tag
+    as its row gives it (App\Support\Admin\RecordTags). Switch is drawn disabled without $mayManage, with
+    its own words. After a refusal of that row's form the box is drawn open, with the
     server's words and the day typed. Every Switch carries its own idempotency key and acts in place: it
     redraws the rows with their pager (ListStorageAtTheStore::ROWS), from which a switched row has left.
 --}}
@@ -61,7 +62,7 @@
                                 <td>
                                     <x-permitted-action :when="$mayManage" label="Switch" testid="storageSwitch" small :words="ListBillerSwitches::NO_PERMISSION">
                                         <x-confirm-action :id="'storageSwitch-'.$row->id" testid="storageSwitch" small tone="primary" label="Switch" :title="'Switch '.$row->holder->name.'\'s '.$row->item->name.' to billing here'" confirm="Switch"
-                                                          :action="route('admin.billingSwitch.storageBiller', ['recurringItemId' => $row->id])" method="put" :level="3" :opens="$faults->form === $form" :target="\App\Http\Controllers\Admin\BillingSwitch\ListStorageAtTheStore::ROWS">
+                                                          :action="route('admin.billingSwitch.storageBiller', ['recurringItemId' => $row->id])" method="put" :level="3" :opens="$faults->form === $form" :target="\App\Http\Controllers\Admin\BillingSwitch\ListStorageAtTheStore::ROWS" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $row->etag)">
                                             <x-slot:fields>
                                                 <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $keys->forForm(request(), $form) }}">
                                             </x-slot:fields>

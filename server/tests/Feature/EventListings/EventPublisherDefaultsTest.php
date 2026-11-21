@@ -163,7 +163,7 @@ final class EventPublisherDefaultsTest extends EventListingsTestCase
      */
     private function set(InstalledPlugin $plugin, array $body, array $headers): TestResponse
     {
-        return $this->callOperation('PUT', '/api/v1/eventPublishers/'.$plugin->id->value.'/defaults', $body, $headers);
+        return $this->callOperationFromRead('PUT', '/api/v1/eventPublishers/'.$plugin->id->value.'/defaults', $body, $headers);
     }
 
     /**

@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\Money\MoneyForms;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -20,7 +21,8 @@ use Illuminate\Http\Request;
  * `PUT /admin/billingSwitch/recurringItems/{recurringItemId}/biller`: switch one holding of storage the
  * store bills to billing here (docs/design.md MIG-28, setRecurringItemBiller), from its row's "are you
  * sure" on the Storage billed at the store tab, with the day the store is paid through now (`paidThrough`)
- * sent as typed and the form's own idempotency key ({@see IdempotencyKeys}). Whether the day is taken is
+ * sent as typed, the form's own idempotency key ({@see IdempotencyKeys}) and the holding's version tag as its
+ * row gave it, sent back as it came ({@see RecordTags}). Whether the day is taken is
  * the server's alone. Back to the tab, on the page it was pressed on, with what was done; a refusal goes
  * back to it with the row's box open, the server's words in it and the day put back, and a
  * reauthentication the server asks for opens the dialog that confirms it is you.
@@ -54,16 +56,21 @@ final readonly class SetStorageBiller
     /**
      * Send it.
      *
-     * @param  Request  $request  The form, with `paidThrough` and the idempotency key.
+     * @param  Request  $request  The form, with `paidThrough`, the idempotency key and the holding's tag.
      * @param  string  $recurringItemId  The holding's id, from the path.
      */
     public function __invoke(Request $request, string $recurringItemId): RedirectResponse
     {
         $tab = $this->urls->route('admin.billingSwitch.storage');
         $backTo = MoneyForms::backToList($request, $tab) ?? $tab;
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'setRecurringItemBiller', self::form($recurringItemId), $backTo);
+        }
         $answer = $this->api->setRecurringItemBiller(
             $recurringItemId,
             new SetRecurringItemBillerRequest(SetRecurringItemBillerRequestBilledBy::Here, trim(FormInput::text($request, self::PAID_THROUGH))),
+            $etag,
             FormInput::filled($request, IdempotencyKeys::FIELD),
         );
         if ($answer instanceof Refusal) {
