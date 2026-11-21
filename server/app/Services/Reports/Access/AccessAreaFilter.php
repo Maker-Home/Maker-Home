@@ -12,7 +12,8 @@ use App\Support\Reports\ReportParameter;
  * checks made at an area, at an area inside it, or at a tool of either, with the tree read as it stands
  * now. A check keeps where its hardware was located then, a tool or an area, and the tool's area is read
  * now. It is worked out inside the report's own statement, so it costs no statement of its own however
- * deep the area sits, and an area not on file keeps every check out.
+ * deep the area sits, and an area not on file keeps every check out. A report of tools keeps the tools of
+ * the area and of those inside it by the same tree.
  */
 final class AccessAreaFilter
 {
@@ -25,6 +26,25 @@ final class AccessAreaFilter
     public static function parameter(): ReportParameter
     {
         return new ReportParameter(self::NAME, 'Only the checks made at this area, at an area inside it, or at a tool of either, by its id.', asks: Permission::AccessAreaView);
+    }
+
+    /**
+     * The parameter of a report of tools, by the same name and asked the same way: the tools of an area or
+     * of an area inside it.
+     */
+    public static function toolParameter(): ReportParameter
+    {
+        return new ReportParameter(self::NAME, 'Only the tools of this area or of an area inside it, by its id.', asks: Permission::AccessAreaView);
+    }
+
+    /**
+     * What keeps `tools` to those of an area or of an area inside it, bound with the area's public id.
+     *
+     * @return literal-string
+     */
+    public static function toolsWithin(): string
+    {
+        return 'tools.area_id IN ('.self::inside().'SELECT id FROM inside)';
     }
 
     /**

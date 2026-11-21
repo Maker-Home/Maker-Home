@@ -10,29 +10,25 @@ use App\Contracts\Reports\WholeReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Events\EventState;
-use App\Enums\Memberships\Standing;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Models\Courses\Course;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
-use App\Models\People\Person;
 use App\Services\ClassDemand\ClassDemand;
-use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipPlans;
 use App\Services\Recovery\Reports\RecoveryResultsReport;
 use App\Services\Reports\Events\EventActivityReport;
+use App\Services\Reports\Membership\MemberCounts;
 use App\Services\Reports\Money\IncomeByTypeReport;
 use App\Services\Reports\Money\MoneyReportWords;
 use App\Services\Reports\ReportEngine;
 use App\Support\Memberships\Money;
-use App\Support\Memberships\PersonStanding;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
 use App\Support\Reports\ReportParameter;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
-use Carbon\CarbonImmutable;
 
 /**
  * The board summary (docs/design.md REP-4, REP-1, REP-2, REP-9, REP-10): one page of lines for a span of
@@ -45,8 +41,9 @@ use Carbon\CarbonImmutable;
  * Each figure is the figure its own report gives for the same days and moment, asked of that report's
  * definition and never worked out a second way (REP-1): {@see IncomeByTypeReport},
  * {@see RecoveryResultsReport}, {@see EventActivityReport}, and the demand board's rule
- * ({@see ClassDemand::unmetAt()}). Standing is the one decider's ({@see MembershipStandings}), read a batch
- * of people at a time at the three moments the two periods need.
+ * ({@see ClassDemand::unmetAt()}). Who is a member, and the joins and the departures, are counted in the
+ * one place the reports count them ({@see MemberCounts}), by the one decider of standing
+ * ({@see MembershipStandings}), at the three moments the two periods need.
  *
  * A row names nobody, and yet tells of everyone's memberships, money and classes, so it is given only to a
  * caller who lists every membership ({@see WholeReport}); a figure of money or of classes is shown only to
@@ -62,9 +59,6 @@ use Carbon\CarbonImmutable;
  */
 final readonly class BoardSummaryReport implements RowPermissionReport, WholeReport
 {
-    /** How many people are read together. */
-    private const int BATCH = 500;
-
     /** The most rows a report it reads is asked for: every row, since a figure is over all of them. */
     private const int EVERY_ROW = PHP_INT_MAX - 1;
 
@@ -93,24 +87,22 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
     private const array MEMBER_STANDINGS = ['good' => 'good standing', 'grace' => 'grace'];
 
     /**
-     * @param  MembershipStandings  $standings  Where each person stood at a moment.
+     * @param  MemberCounts  $counts  Who was a member at each moment, and the joins and departures between.
      * @param  MembershipPlans  $plans  The plan each membership was on at a moment.
      * @param  ReportEngine  $engine  The period just before.
      * @param  IncomeByTypeReport  $income  The income by account.
      * @param  RecoveryResultsReport  $recovery  The failed payments and their recovery.
      * @param  EventActivityReport  $events  What each event did.
      * @param  ClassDemand  $demand  Whether each course was meeting demand at a moment.
-     * @param  MembershipDays  $days  The moment a day starts at.
      */
     public function __construct(
-        private MembershipStandings $standings,
+        private MemberCounts $counts,
         private MembershipPlans $plans,
         private ReportEngine $engine,
         private IncomeByTypeReport $income,
         private RecoveryResultsReport $recovery,
         private EventActivityReport $events,
         private ClassDemand $demand,
-        private MembershipDays $days,
     ) {}
 
     /**
@@ -314,39 +306,26 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
      */
     private function members(ReportQuery $query, ReportQuery $before): array
     {
-        $moments = [$this->startOf($before), $before->at, $query->at];
+        $moments = [$this->counts->startOf($before->from), $before->at, $query->at];
         $byPlan = [[], []];
-        $joins = [0, 0];
-        $departures = [0, 0];
-        $people = Person::query()->whereNull('merged_into_person_id')->orderBy('id');
-        foreach ($people->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
-            /** @var list<Person> $batch */
-            $batch = array_values($chunk->all());
-            $at = array_map(fn (\DateTimeImmutable $moment): array => $this->standings->peopleStandingsAt($batch, $moment), $moments);
-            $atEnd = [[], []];
-            foreach ($batch as $person) {
-                $stood = array_map(static fn (array $standings): ?PersonStanding => $standings[$person->id] ?? null, $at);
-                $member = array_map(self::isMember(...), $stood);
-                foreach ([0, 1] as $period) {
-                    [$start, $end] = [$member[$period], $member[$period + 1]];
-                    $joins[$period] += ! $start && $end ? 1 : 0;
-                    $departures[$period] += $start && ! $end ? 1 : 0;
-                    $standing = $stood[$period + 1];
-                    if ($end && $standing?->membership !== null && $standing->standing !== null) {
-                        $atEnd[$period][] = ['membership' => $standing->membership, 'standing' => $standing->standing];
+        $tally = $this->counts->at($moments, function (array $members) use ($moments, &$byPlan): void {
+            foreach ([0, 1] as $period) {
+                $atEnd = [];
+                foreach ($members[$period + 1] as $one) {
+                    if ($one->membership !== null && $one->standing !== null) {
+                        $atEnd[] = ['membership' => $one->membership, 'standing' => $one->standing];
                     }
                 }
-            }
-            foreach ([0, 1] as $period) {
-                $planKeys = $this->plans->keysAt(array_map(static fn (array $one): Membership => $one['membership'], $atEnd[$period]), $moments[$period + 1]);
-                foreach ($atEnd[$period] as $one) {
+                $planKeys = $this->plans->keysAt(array_map(static fn (array $one): Membership => $one['membership'], $atEnd), $moments[$period + 1]);
+                foreach ($atEnd as $one) {
                     $planKey = $planKeys[$one['membership']->id] ?? null;
                     if ($planKey !== null) {
                         $byPlan[$period][$planKey][$one['standing']->value] = ($byPlan[$period][$planKey][$one['standing']->value] ?? 0) + 1;
                     }
                 }
             }
-        }
+        });
+        [$joins, $departures] = [$tally->joins, $tally->departures];
         $planKeys = array_values(array_unique([...array_keys($byPlan[0]), ...array_keys($byPlan[1])]));
         /** @var list<Plan> $plans */
         $plans = $planKeys === [] ? [] : array_values(Plan::query()->whereKey($planKeys)->orderBy('name')->orderBy('id')->get()->all());
@@ -364,16 +343,6 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
         array_push($rows, ...self::line(self::MEMBERS, 'Net change', 'members', $joins[1] - $departures[1], $joins[0] - $departures[0]));
 
         return $rows;
-    }
-
-    /**
-     * Whether a standing is a member's: good standing or grace.
-     *
-     * @param  ?PersonStanding  $standing  The standing; null for none.
-     */
-    private static function isMember(?PersonStanding $standing): bool
-    {
-        return in_array($standing?->standing, [Standing::Good, Standing::Grace], true);
     }
 
     /**
@@ -491,16 +460,6 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
         }
 
         return $rows;
-    }
-
-    /**
-     * The moment a period starts: the end of the day before its first.
-     *
-     * @param  ReportQuery  $query  The period.
-     */
-    private function startOf(ReportQuery $query): \DateTimeImmutable
-    {
-        return $this->days->momentOf(CarbonImmutable::parse($query->from)->subDay()->format('Y-m-d'));
     }
 
     /**

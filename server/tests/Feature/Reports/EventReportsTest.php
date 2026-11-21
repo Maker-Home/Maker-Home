@@ -75,6 +75,7 @@ final class EventReportsTest extends AttendanceTestCase
             'completed' => 1,
             'noShows' => 1,
             'income' => 5000,
+            'notMeetingDemand' => false,
         ], array_diff_key($rows[0], ['categories' => true]));
         $this->assertStringContainsString($this->category->name, (string) $rows[0]['categories']);
         $this->assertSame(['canceled', 0, 0, 0], [$rows[1]['status'], $rows[1]['seatsTaken'], $rows[1]['noShows'], $rows[1]['income']]);

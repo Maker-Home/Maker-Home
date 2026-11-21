@@ -15,6 +15,7 @@ use App\Enums\Reports\ReportPeriodType;
 use App\Models\EventCategories\EventCategory;
 use App\Models\Events\Event;
 use App\Models\Registrations\Registration;
+use App\Services\ClassDemand\ClassDemand;
 use App\Services\Events\EventRules;
 use App\Services\InstructorPay\EarningFigures;
 use App\Services\Memberships\MembershipDays;
@@ -40,7 +41,9 @@ use Illuminate\Database\ConnectionResolverInterface;
  * by then. Its income is what its seats and materials fees were paid less what was given back, before tax,
  * as the ledger's rows on file by then say ({@see EarningFigures::feesCollected()}), a money column shown
  * only to a reader who lists every payment. It may be narrowed to a course, a category or an instructor,
- * grouped by course, and set beside the period before.
+ * grouped by course, and set beside the period before. A class is marked where its course was not meeting
+ * demand at the moment the run is for, by the demand board's own rule ({@see ClassDemand::unmetAt()}), read
+ * once for every course the rows name: a column shown only to a reader who sees every course's demand.
  *
  * A row is about an event and names nobody but its instructors, whom every class page names, so it holds
  * no personal data. A run reads the same few statements however many events the span holds.
@@ -98,6 +101,7 @@ final readonly class EventActivityReport implements ReportDefinition
      * @param  AttendanceReader  $attendance  Which registrations are no-shows.
      * @param  EarningFigures  $figures  What each event took in, from the ledger.
      * @param  SettingsReader  $settings  The organization's currency, which the fees are in.
+     * @param  ClassDemand  $demand  Whether each course was meeting demand at the moment.
      */
     public function __construct(
         private MembershipDays $days,
@@ -106,6 +110,7 @@ final readonly class EventActivityReport implements ReportDefinition
         private AttendanceReader $attendance,
         private EarningFigures $figures,
         private SettingsReader $settings,
+        private ClassDemand $demand,
     ) {}
 
     /**
@@ -157,6 +162,7 @@ final readonly class EventActivityReport implements ReportDefinition
             new ReportNumber('Completed', 'The registrations marked completed whose completion took effect by the end of the period.'),
             new ReportNumber('No-shows', 'For an event whose attendance was submitted by the end of the period, the registrations made by then that attendance counts as no-shows: checked in at no meeting, not canceled in time, and confirmed before the submission.'),
             new ReportNumber('Income', 'What its seats and materials fees were paid by the end of the period, before tax, with every refund given by then taken off.'),
+            new ReportNumber('Not meeting demand', 'Each class whose course was not meeting demand at the end of the period, by the demand board\'s rule: of its last classes that had started by then, as many as the setting says began with people still on the waiting list. Empty for an event that is not a class.'),
         ];
     }
 
@@ -197,6 +203,7 @@ final readonly class EventActivityReport implements ReportDefinition
             new ReportColumn('completed', 'Completed', ReportColumnType::Integer, totaled: true),
             new ReportColumn('noShows', 'No-shows', ReportColumnType::Integer, totaled: true),
             new ReportColumn(self::INCOME, 'Income', ReportColumnType::Money, totaled: true, shownWith: Permission::MoneyPaymentList),
+            new ReportColumn('notMeetingDemand', 'Not meeting demand', ReportColumnType::Boolean, shownWith: Permission::EventsDemandView),
         ];
     }
 
@@ -327,6 +334,14 @@ final readonly class EventActivityReport implements ReportDefinition
         $noShows = $this->noShows($ordered, $query->at);
         $income = $this->figures->feesCollected($ordered, true, $query->at);
         $currency = $this->settings->text(SystemSettings::ORGANIZATION_CURRENCY);
+        $courseKeys = [];
+        foreach ($ordered as $event) {
+            $course = $rules[$event->id]->course;
+            if ($course !== null) {
+                $courseKeys[$course->key] = $course->key;
+            }
+        }
+        $unmet = $this->demand->unmetAt($query->at, array_values($courseKeys));
         $rows = [];
         foreach ($ordered as $event) {
             $rule = $rules[$event->id];
@@ -346,6 +361,7 @@ final readonly class EventActivityReport implements ReportDefinition
                 'completed' => $count['completed'],
                 'noShows' => $noShows[$event->id] ?? 0,
                 self::INCOME => new Money($income[$event->id] ?? 0, $currency),
+                'notMeetingDemand' => $rule->course === null ? null : ($unmet[$rule->course->key]['notMeetingDemand'] ?? false),
             ]);
         }
 

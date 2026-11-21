@@ -24,6 +24,10 @@ use Illuminate\Database\Eloquent\Builder;
  * each person on the days of their place in it, the holder and the payer included (R207). A membership
  * past its end, or canceled and past its last paid day, covers no day after it.
  *
+ * Continuous membership is asked the same way, a day counting where a membership that covers the person
+ * stands good or in grace on it by its own standing, and the person is not suspended: so a day in grace
+ * keeps the run, as it keeps the person a member, and a lapse breaks it.
+ *
  * Each question reads the memberships, their facts, the places in households and the suspensions once
  * for every person asked about, so what it costs does not grow with each person's history.
  */
@@ -102,10 +106,40 @@ final readonly class ContinuousStanding
      */
     public function goodSince(array $personKeys, string $day): array
     {
+        return $this->since($personKeys, $day, self::paidDays(...));
+    }
+
+    /**
+     * Since when each of some people has been a member on every day up to a day, that day included: in
+     * good standing or in grace through a membership that covers them, as each membership's own standing
+     * gives it, and not suspended. So a day in grace does not break the run, and a lapse, an end and a
+     * suspension do.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @param  string  $day  The day, `Y-m-d`.
+     * @return array<int, ?string> By the people's row keys: the first day, `Y-m-d`; null for one who is
+     *                             not a member on the day.
+     */
+    public function memberSince(array $personKeys, string $day): array
+    {
+        return $this->since($personKeys, $day, self::memberDays(...));
+    }
+
+    /**
+     * Since when each of some people has been covered without a break up to a day, by the days each
+     * membership counts, a suspension breaking the run.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @param  string  $day  The day, `Y-m-d`.
+     * @param  \Closure(MembershipFacts): list<array{0: string, 1: ?string}>  $counted  The days a membership counts.
+     * @return array<int, ?string> By the people's row keys; null for one not covered on the day.
+     */
+    private function since(array $personKeys, string $day, \Closure $counted): array
+    {
         if ($personKeys === []) {
             return [];
         }
-        $runs = $this->coveredDays($personKeys);
+        $runs = $this->coveredDays($personKeys, $counted);
         $suspended = $this->lastSuspendedDays($personKeys, $day);
         $since = [];
         foreach ($personKeys as $personKey) {
@@ -128,10 +162,11 @@ final readonly class ContinuousStanding
      * first.
      *
      * @param  list<int>  $personKeys  The people's row keys.
+     * @param  \Closure(MembershipFacts): list<array{0: string, 1: ?string}>  $counted  The days a membership counts.
      * @return array<int, list<array{0: string, 1: ?string}>> By the people's row keys: each run's first
      *                                                        and last day, null for one with no end.
      */
-    private function coveredDays(array $personKeys): array
+    private function coveredDays(array $personKeys, \Closure $counted): array
     {
         $places = HouseholdMember::query()->whereIn('person_id', $personKeys)->get(['household_id', 'person_id', 'first_day', 'last_day']);
         $householdKeys = array_values(array_unique(array_map(static fn (HouseholdMember $place): int => $place->household_id, array_values($places->all()))));
@@ -147,7 +182,7 @@ final readonly class ContinuousStanding
         $facts = $this->standings->factsOf($memberships);
         $days = [];
         foreach ($memberships as $membership) {
-            $spans = self::paidDays($facts[$membership->id]);
+            $spans = $counted($facts[$membership->id]);
             if ($membership->household_id === null) {
                 foreach ($spans as $span) {
                     $days[$membership->person_id][] = $span;
@@ -190,6 +225,27 @@ final readonly class ContinuousStanding
             $last = $span->paidThrough === null ? $lastDay : ($lastDay === null ? $span->paidThrough : min($span->paidThrough, $lastDay));
             if ($last === null || $span->startsOn <= $last) {
                 $days[] = [$span->startsOn, $last];
+            }
+        }
+
+        return $days;
+    }
+
+    /**
+     * The days a membership's own standing is good or grace, as runs, the earliest first: its standing
+     * changes only on its boundary days, so each run is read from them.
+     *
+     * @param  MembershipFacts  $facts  The membership's facts.
+     * @return list<array{0: string, 1: ?string}> Each run's first and last day, null for one with no end.
+     */
+    private static function memberDays(MembershipFacts $facts): array
+    {
+        $days = [];
+        $boundaries = $facts->boundaryDays();
+        foreach ($boundaries as $index => $from) {
+            if ($facts->standingOn($from, false)->isMember()) {
+                $next = $boundaries[$index + 1] ?? null;
+                $days[] = [$from, $next === null ? null : MembershipFacts::addDays($next, -1)];
             }
         }
 
