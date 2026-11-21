@@ -194,13 +194,14 @@ final class RoleRulesTest extends PermissionsTestCase
         try {
             foreach ($this->stored(Role::class)->whereNull('retired_at')->get() as $role) {
                 $this->asSomeone(function () use ($role): void {
-                    foreach ($this->app->make(RoleHoldings::class)->current()->where('role_id', $role->id)->get() as $grant) {
+                    foreach ($this->app->make(RoleHoldings::class)->inDate()->where('role_id', $role->id)->get() as $grant) {
                         $grant->ends_at = CarbonImmutable::now()->utc();
                         $grant->save();
                     }
                     // The role the system sends notices to is never retired; it carries no global admin.
                     if (! in_array($role->starting_key, array_map(StartingRoles::keyOf(...), StartingRoles::TOLD), true)) {
-                        $this->assertTrue($this->roles->retire($role, ActedBy::system()));
+                        $retired = $this->roles->retire($role, ActedBy::system());
+                        $this->assertTrue($retired, $retired instanceof Refusal ? $retired->code->value : '');
                     }
                 });
             }
