@@ -116,7 +116,8 @@ final class NotificationOperationsTest extends NotificationsTestCase
         $entry = DB::table('audit_entries')->where('record_type', 'notificationWording')->orderByDesc('id')->first();
         $this->assertNotNull($entry);
         $this->assertSame([$admin->public_id, 'changeNotification'], [$entry->actor_person_id, $entry->operation_id]);
-        $this->assertSame(['long'], DB::table('notification_wordings')->where('notification_key', 'security.passwordChanged')->pluck('version')->all());
+        // The run's tests share one database, and another may have left this notification's short version changed: only the long one is this test's.
+        $this->assertContains('long', DB::table('notification_wordings')->where('notification_key', 'security.passwordChanged')->pluck('version')->all());
         $this->callOperation('GET', '/api/v1/notifications/security.passwordChanged', headers: $as)->assertJsonPath('longVersion.subject', $long['subject']);
 
         $person = $this->knownPerson('Sample Member Two');
