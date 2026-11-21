@@ -25,15 +25,15 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 249 of 343. Partly built: 51. Not started: 43.
+In the whole section, built: 251 of 343. Partly built: 50. Not started: 42.
 
 ### Members and plans
-Built: 26 of 34.
+Built: 27 of 34.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
 | One record per person, member or nonmember, with full history | Launch | WA | MEM-1 | ✓ |
-| Plans with price, term, people covered and what they include | Launch | WA | MEM-3 | Part: price, term, people covered and grace period; what a plan includes is not built |
+| Plans with price, term, people covered and what they include | Launch | WA | MEM-3 | ✓ |
 | Family plans: several people, one payer, each with their own sign-in, card and vote. The payer's own membership starts at once, and the payer adds each other person: a child is on the plan at once, and another adult once they accept an invitation | Launch | WA | MEM-2 | ✓ |
 | When a household's payer changes, a paid invoice stays with whoever paid it and an unpaid one passes to the new payer | Launch | Asked | MEM-2, PAY-5 | ✓ |
 | A person who pays for a membership of their own and takes a place on another payer's plan has their own membership ended. What is left of what they paid goes back to the method that paid as far as it can, and only the rest is kept as their credit | Launch | Asked | MEM-2 | ✓ |
@@ -77,7 +77,7 @@ Built: 7 of 9.
 | An admin writes agreements on the documents' screens: the list shows which must be signed, a document's Signing card requires signing, changes its terms or stops it, and its Text card publishes a new version and reads any version whole | Launch | Useful | AGR-1, AGR-3, CNT-7 | ✓ |
 | Who has signed, and which version. An admin who publishes a new version can require everyone to sign again by a day, and people are told and reminded until then, a person under 18 and each guardian on record each while their own part is missing. A signature expires only where the agreement is set to | Launch | Asked | AGR-3 | ✓ |
 | Required by default for classes, events, membership and access. A member who is not current is refused by each thing that asks for the agreement, a class's check-in, a door or a tool, and stays a member in good standing | Launch | Asked | AGR-4, AGR-3 | ✓ |
-| Signing at registration, in the portal, on a check-in tablet or a station, from a link | Launch | Asked | AGR-5 | Part: while registering or joining, in the portal, from a code or an emailed link at a class's check-in and at onboarding, and on a check-in tablet; no station, and no reminder before a class |
+| Signing at registration, in the portal, on a check-in tablet or a station, from a link | Launch | Asked | AGR-5 | Part: the waiver and each document a course asks, while registering or joining, in the portal, from a code or an emailed link at a class's check-in and at onboarding, and on a check-in tablet; no station, and no reminder before a class |
 | Checked at check-in, signed on the spot: a person who has not signed waits, and the instructor shows a code that the person scans with their own phone, or sends a link to their email. The person signs on their phone with a typed name and is checked in when they sign | Launch | Asked | AGR-6 | ✓ |
 | Paper waivers recorded with a scan | Launch | Hand | AGR-7 | ✓ |
 | Two signatures on the waiver of every person under 18: their own and a parent's or guardian's, with no age below which the guardian's stands alone, and with one of the two they are not current. At the door and at onboarding one phone takes both, and any name typed counts as the parent's or guardian's | Launch | Asked | AGR-8, AGR-6 | ✓ |
@@ -105,8 +105,8 @@ Built: 19 of 28.
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
 | No card data held: entry hosted by the payment company, tokens only. Nothing of a card is kept from a payment company's own notices either | Launch | Asked | PAY-1 to PAY-3, INT-9 | ✓ |
-| Payment plugins: Square and PayPal. AffiniPay is kept on to refund past payments, offered nowhere | Launch | Asked | PAY-4, PAY-50, D276, section 8.2 | Part: the plugins are built; AffiniPay is kept from new payments by a plugin state, not yet by the payment settings |
-| Payment settings: a matrix of the payment plugins that are on, each a yes or a no for checkout of membership dues and other recurring charges, for checkout of single payments, and for an admin charging to it. Where several are offered, the customer chooses at the checkout | Launch | Asked | PAY-4, ADM-18 | |
+| Payment plugins: Square and PayPal. AffiniPay is kept on to refund past payments, offered nowhere | Launch | Asked | PAY-4, PAY-50, D276, section 8.2 | Part: the plugins are built, and the payment settings keep AffiniPay from new payments; its plugin is still kept in a state between on and off |
+| Payment settings: a matrix of the payment plugins that are on, each a yes or a no for checkout of membership dues and other recurring charges, for checkout of single payments, and for an admin charging to it. Where several are offered, the customer chooses at the checkout | Launch | Asked | PAY-4, ADM-18 | Part: the matrix on the server, and the choice on the pages that start a checkout; not the choice on the five forms that buy and pay in one press, or the Payment settings page |
 | One checkout page for every payment with a card that is not saved: the payment company's own card fields, and its own button where it has one, as PayPal has, then the wait for the charge and what came of it | Launch | Useful | PAY-2, PAY-16 | ✓ |
 | A purchase: what a person buys before an invoice or a record of them exists, a seat at a class or a membership. Nothing of the person is made until it is paid, and a form that is filled in and left leaves nothing of a person behind | Launch | Safe | PAY-24, PAY-16 | ✓ |
 | A legacy PayPal subscription is recorded and never run. PayPal runs it as the member set it up, and the member system never charges it, retries it or changes its amount: it records each payment PayPal reports against the right member, in place of the legacy program. The PayPal plugin keeps the membership paid by itself, and no screen is planned for it | Launch | Asked | PAY-52 to PAY-58 | ✓ |
@@ -120,7 +120,7 @@ Built: 19 of 28.
 | Updating payment and details in the portal, or with a new card from the link in a failed-payment message | Launch | Asked | PAY-36, PAY-9 | ✓ |
 | For every new payer the member system owns the schedule: it decides when a renewal is due and tells the payment company to charge the saved method. No schedule is ever made at a payment company | Launch | Asked | PAY-6, PAY-7 | ✓ |
 | A member moved from one payment company to another with the membership untouched | Launch | Asked | PAY-45 to PAY-47 | ✓ |
-| The whole hackerspace moved to a new payment company in the payment settings, with nothing staged in a plugin and a list of who has not moved. Each member saves a method at the new company themselves, asked in person | Launch | Asked | PAY-49, INT-15 | Part: built with a closing plugin state; not yet with the payment settings |
+| The whole hackerspace moved to a new payment company in the payment settings, with nothing staged in a plugin and a list of who has not moved. Each member saves a method at the new company themselves, asked in person | Launch | Asked | PAY-49, INT-15 | Part: the payment settings on the server; not their page, and the list of who has not moved still reads a closing plugin state |
 | Refunds, outside payments, one-off charges. Money given back outside the system is recorded by hand | Launch | WA | PAY-10, PAY-12, PAY-19 | ✓ |
 | A payment received for something that cannot be given is refunded at once to the method that paid. Only where no refund can be made does it wait in the treasurer's queue until it is refunded, whole or in part, or released as credit that the payer can spend | Launch | Asked | PAY-24 | ✓ |
 | A term of dues that was given back is not charged again: its renewal is held until an admin lets it go on | Launch | Safe | PAY-10, PAY-7 | ✓ |
@@ -142,7 +142,7 @@ Built: 10 of 12.
 | Retries chosen by the reason for the failure | Launch | Asked | PAY-21 | ✓ |
 | A recovery case that stays open until resolved. A renewal by invoice that is not paid gets one too, the day after its invoice was due, and follows the same recovery path with nothing charged | Launch | Asked | PAY-22 | ✓ |
 | A separate follow-up for each thing on a failed charge: dues and each service have their own case, messages and link | Launch | Asked | PAY-34 | ✓ |
-| A failed payment is told in steps through the grace period, each on every channel the member has: email, portal, Slack, text, and the door's display | Launch | Asked | PAY-23 | Part: email, direct message, text and the reader, added step by step and not yet all at each; no banner in the portal |
+| A failed payment is told in steps through the grace period, each on every channel the member has: email, portal, Slack, text, and the door's display | Launch | Asked | PAY-23 | Part: email, direct message, text, the final notice by text behind a setting, and the reader; as the steps start, the first notice goes by email alone and a donation's by no text; no banner in the portal |
 | One-tap link to fix it: the card entered is charged at once and becomes the saved card | Launch | Asked | PAY-24 | ✓ |
 | Handed to a person after a set time, with a queue and notes | Launch | Asked | PAY-26 | ✓ |
 | Daily summary in the admin channel | Launch | Asked | PAY-27 | ✓ |
@@ -152,18 +152,18 @@ Built: 10 of 12.
 | A second payment method tried when the first fails | Next | Useful | PAY-20 | |
 
 ### Certifications
-Built: 10 of 13.
+Built: 9 of 13.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Certifications that tools and areas require. One certification can be attached to many tools and areas, and a certification can stand for a whole shop. A person certified on anything inside a shop may come into that shop, with no list kept for the door. The building alone marks one certification as required, the orientation, so that nothing else lets in a person who has not done it | Launch | Asked | CERT-1, CERT-2 | Part: the admin's screens: the list, a certification's page with its holders, what requires it and what it gives, granting and revoking, and what a tool or an area requires; the certification's page does not yet name the courses that need it first or that its holder may teach |
+| Certifications that tools and areas require. One certification can be attached to many tools and areas, and a certification can stand for a whole shop. A person certified on anything inside a shop may come into that shop, with no list kept for the door. The building alone marks one certification as required, the orientation, so that nothing else lets in a person who has not done it | Launch | Asked | CERT-1, CERT-2 | Part: the admin's screens: the list, a certification's page with its holders, what requires it and what it gives, granting and revoking, and what a tool or an area requires; the server names the courses that need it first and the course its holder may teach, and the certification's page does not yet |
 | Granted by completing a class | Launch | Asked | CERT-3 | ✓ |
 | Granted by hand after a one-to-one check | Launch | Hand | CERT-4 | ✓ |
 | Order: this class before that one | Launch | Asked | CERT-5 | ✓ |
 | A person signed up for the class that grants a certification signs up for a later class that requires it, as though they held it. Canceling the first cancels both, after a warning. Where the certification is not earned in time, the later registration goes to Needs Attention for an admin to cancel or let stand | Launch | Asked | CERT-5, EVT-7, QUE-3 | ✓ |
 | Certifications that expire: current, due for renewal, expired, lapsed | Launch | Asked | CERT-6 | ✓ |
 | Renewal by a refresher, a retake or a new grant, with the new period running from the end of the old | Launch | Asked | CERT-7 | ✓ |
-| Warning before expiry, feeding class demand | Launch | Asked | CERT-8 | ✓ |
+| Warning before expiry, feeding class demand | Launch | Asked | CERT-8 | Part: the warnings, with what stops one to a line; not words of its own for each permission, whose words are cut from its description |
 | Revocation | Launch | Useful | CERT-9 | ✓ |
 | Who may teach a course | Launch | Hand | CERT-11 | ✓ |
 | Existing sign-offs brought in, from the member groups that record them in Wild Apricot today | Launch | Hand | CERT-12, MIG-21 | ✓ |
@@ -171,11 +171,11 @@ Built: 10 of 13.
 | Regular use counts as a refresher | Later | Useful | question 24 | |
 
 ### Access to tools and areas
-Built: 19 of 34.
+Built: 20 of 34.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| One decision used by every reader, screen and integration | Launch | Asked | ACC-1, ACC-2 | Part: the one decider checks the credential, suspension, out of service, a tool in use, standing, a class's registration or pass, the waiver, age and a guardian, and certifications; not hours, a plan's areas or a plugin's rule |
+| One decision used by every reader, screen and integration | Launch | Asked | ACC-1, ACC-2 | Part: the one decider checks the credential, suspension, out of service, a tool in use, standing, a class's registration or pass, the waiver, age and a guardian, certifications, and a plan's areas and hours with an area's hours; not a plugin's rule |
 | A refusal always gives a reason and a way forward | Launch | Useful | ACC-3 | Part: for the reasons built so far |
 | A simple access check that a small reader can call: one request with a scanned credential, true or false back | Launch | Asked | ACC-7, ACC-8, API-11 | ✓ |
 | The reference reader: a program for a small computer, a Raspberry Pi, that scans a code, asks the access check and switches a latch. A screen, lights and a buzzer are each optional | Launch | Asked | ACC-23, ACC-8 | ✓ |
@@ -188,7 +188,7 @@ Built: 19 of 34.
 | A card's number is matched ignoring leading zeros and letter case, when it is assigned and at every scan, so 0000510001 and 510001 are one card | Launch | Asked | ACC-6 | ✓ |
 | Today's access card system asks the member system's API: card number in, approval or not out, and nothing else | Launch | Asked | ACC-21 | |
 | Card access retired over time, reader by reader, with a report of who still uses it. The server has no setting for which credential a place accepts | Launch | Asked | ACC-22 | ✓ |
-| Tool sessions, set for each tool: on only for a set time, or on and off | Launch | Asked | ACC-9 | Part: sessions on the server, in the reference reader and on the screens of a tool, a reader and a person's activity; not a session's hooks |
+| Tool sessions, set for each tool: on only for a set time, or on and off | Launch | Asked | ACC-9 | ✓ |
 | Out of service: a tool or an area is marked in one step, with a reason. The reader there shows it and refuses every scan | Launch | Useful | ACC-12 | ✓ |
 | Reporting a problem with a tool, from the portal or from Slack | Launch | Hand | ACC-19, SLK-8 | |
 | Hardware is one thing with types: a reader, a check-in tablet, a station, a wall display. Each piece is a record, and nothing is built for readers alone | Launch | Asked | HW-1, HW-2, D38 | Part: the record and its types, with the reader, the check-in tablet and the wall display; no station |
@@ -276,7 +276,7 @@ Built: 15 of 16.
 | A survey sent after a class to each person who attended, with a line to tip the instructor, and the tip passed on to the instructor | Future | Asked | D274, `design.md` section 22.7 | |
 
 ### Class requests and teachers
-Built: 6 of 8.
+Built: 7 of 8.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -286,7 +286,7 @@ Built: 6 of 8.
 | Offer to teach from the portal or from Slack | Launch | Asked | EVT-18, SLK-8 | ✓ |
 | The Teaching page is for every member: it says what teaching is, and lists the courses that need teachers, those with one active instructor or none, a setting. A member presses "I can teach that!", which makes an instructor application; the admins who manage events evaluate them and certify them to teach the course, or decline. Who can teach a course is whoever is certified to teach it, its active instructors are chosen from them, and a person newly certified is active at once. An instructor sees the same list at the foot of their Teaching page | Launch | Asked | EVT-41, POR-12, CERT-11 | ✓ |
 | Demand board: requests, expiring certifications, waitlists | Launch | Useful | EVT-20 | ✓ |
-| Courses that regularly start with people still waiting are flagged as not meeting demand | Launch | Asked | REP-10 | Part: the flag on Class demand with its filter, the queue's item, the demand by course report and the board summary; the event activity report does not flag a course |
+| Courses that regularly start with people still waiting are flagged as not meeting demand | Launch | Asked | REP-10 | ✓ |
 | Propose a brand-new course to teach | Next | Hand | EVT-19 | |
 
 ### Member portal
@@ -309,8 +309,8 @@ Built: 18 of 23.
 | An instructor schedules a class of a course they teach, from the member's side of the site | Launch | Asked | EVT-11, POR-12 | ✓ |
 | An instructor moves or cancels a class they teach themselves while nobody is signed up for it. Once somebody is, they ask, and an events admin approves or declines the request | Launch | Asked | EVT-11, QUE-3 | ✓ |
 | A person who is not signed in and opens something that is for members sees the two sides of the registration panel: the reasons to join on the left, and the sign-in on the right | Launch | Asked | POR-18, question 99 | ✓ |
-| Members-only documents and files | Launch | WA | POR-15, CNT-1 to CNT-6 | Part: the documents for members, with an audience of certification holders, and the admin's screens; no migration of the old pages (CNT-6) |
-| Documents: a page, an agreement, a procedure and a handout are one thing, kept in versions, each saying who may read it, where it is shown and whether it must be accepted. A course and a certification carry documents: some a person keeps and finds again with their certifications, and some they must agree to before taking the course | Launch | Asked | CNT-7 | Part: a page is a document, on the server and on the screens. Who may read a document and whether it must be signed are kept on the document, and publishing a version is its own operation. An agreement is a document that must be signed, written on the documents' screens. Documents on courses and certifications are not built |
+| Members-only documents and files | Launch | WA | POR-15, CNT-1 to CNT-6 | Part: the documents for members, with an audience of certification holders, and the admin's screens; and an audience of the people registered for a course; no migration of the old pages (CNT-6) |
+| Documents: a page, an agreement, a procedure and a handout are one thing, kept in versions, each saying who may read it, where it is shown and whether it must be accepted. A course and a certification carry documents: some a person keeps and finds again with their certifications, and some they must agree to before taking the course | Launch | Asked | CNT-7 | Part: a page is a document, on the server and on the screens. Who may read a document and whether it must be signed are kept on the document, and publishing a version is its own operation. An agreement is a document that must be signed, written on the documents' screens. A course and a certification carry documents, chosen on their pages, a steward writes their own certification's, and the documents a course asks to be signed are asked at registration and check-in; not the member's and the instructor's screens of them, or reordering a course's documents from its page |
 | Accessible, to the WCAG 2.1 AA standard | Launch | Safe | POR-11 | Part: an automated check in the browser tests; no review by a person |
 | A dark theme by default on every page of the website, and on the sign-in pages | Launch | Asked | `design.md` section 5.4 | ✓ |
 | A link to the source code on every page of the website, the public pages and the admin screens included. The address it leads to is a setting | Launch | Asked | POR-17, D181 | ✓ |
@@ -374,14 +374,14 @@ Built: 16 of 23.
 | Of the roles that are given levels, only the treasurer's creates or changes a membership plan, its price included | Launch | Asked | PRM-3 | ✓ |
 | The System admin always has all. A person who holds the global admin permission passes every permission check, money included, and a change of the levels of a role that carries that permission is refused | Launch | Asked | PRM-3 | ✓ |
 | Who may do what, and which role or certification gives it | Launch | Useful | PRM-8 | Part: for a role and a certification in the answers and on a person's page, a person's permissions and a permission's holders; the report of every admin does not name a certification yet |
-| A permission held through a certification: a certification carries levels and permissions apart as a role does, everywhere, within its area or within its course, and never the global admin permission. What it carries ends when it stops counting, and asks for the second factor as a role's permissions do. Only a system admin sets what it carries. It is granted only by a person who holds what it carries through a role, never to themselves, and its holders cannot pass it on. Within its course, what it carries about a person reaches the course's students, and the hackerspace's orientation course's carries the steps of onboarding this way | Launch | Asked | PRM-1, PRM-3, PRM-5, PRM-7, CERT-2, CERT-4 | Part: on the server, with the guards on granting it, and what it carries within its course reaching the course's students, and on the screens, where a system admin sets what it carries; a person's page does not yet name who gave a role, and a member's own profile counts the permissions they would lose without naming them |
+| A permission held through a certification: a certification carries levels and permissions apart as a role does, everywhere, within its area or within its course, and never the global admin permission. What it carries ends when it stops counting, and asks for the second factor as a role's permissions do. Only a system admin sets what it carries. It is granted only by a person who holds what it carries through a role, never to themselves, and its holders cannot pass it on. Within its course, what it carries about a person reaches the course's students, and the hackerspace's orientation course's carries the steps of onboarding this way | Launch | Asked | PRM-1, PRM-3, PRM-5, PRM-7, CERT-2, CERT-4 | Part: on the server, with the guards on granting it, and what it carries within its course reaching the course's students, and on the screens, where a system admin sets what it carries; the server names who gave a role and the permissions a holding carries, while a person's page does not yet name who gave a role, and a member's own profile counts the permissions they would lose without naming them |
 | A role that needs a certification counts only while the certification does. A role that carries the global admin permission keeps working past a lapse, and the board and the other system admins are told | Launch | Asked | PRM-7, CERT-8 | Part: on the server and on the screens: a role's page and form, the review that names who would stop, the roles stopped by training in the list of who has which role, and a member's certifications; not the stopped holdings in the report of every admin |
 | Age bands set on the same permission screen, as limits no role lifts | Launch | Asked | PRM-9, PRM-10 | ✓ |
 | Queues per role that empty by fact | Launch | Asked | QUE-1 to QUE-3 | ✓ |
 | A role's home in three bands: shortcuts, cards under "Needs Attention" only while something waits, then the numbers | Launch | Asked | QUE-1 | ✓ |
 | Reports with written definitions | Launch | Asked | REP-1 | ✓ |
 | Any report for any past date | Launch | Asked | REP-2 | ✓ |
-| The report catalogue, board summary first | Launch | Asked | REP-4 | Part: the board summary, queues waiting too long, the money reports, the list reports, the voting roll, four reports of the Store's items, course demand and shadow billing, the failed payments reports, four waiver reports, three of certifications, three of events, four of access, three of messages and four of the system and security; not yet the membership reports beyond the roll and the voting roll, tool hours, or reader uptime, which needs a record the server does not keep |
+| The report catalogue, board summary first | Launch | Asked | REP-4 | Part: the board summary, queues waiting too long, the money reports, the list reports, the voting roll, four reports of the Store's items, course demand and shadow billing, the failed payments reports, four waiver reports, three of certifications, three of events, six of membership, three of age, five of access, three of messages and four of the system and security; not yet renewals expected in the coming weeks, or reader uptime, which needs a record the server does not keep |
 | Reports sent on a schedule, by email or to a Slack channel | Launch | Asked | REP-5, SLK-10 | ✓ |
 | Reports through the API | Launch | Asked | REP-6 | ✓ |
 | A station at the entrance, for signing the waiver and for being recorded as a visitor | Next | Asked | ADM-8, HW-12, HW-2 | |
@@ -452,7 +452,7 @@ Built: 11 of 14.
 |---|---|---|---|---|
 | A PHP interface per capability | Launch | Asked | INT-1 | ✓ |
 | Plugins as drop-in directories with a manifest | Launch | Asked | INT-2 | ✓ |
-| A plugin is on or off, and one that something still depends on is not switched off | Launch | Asked | INT-15 | Part: Enable and Disable with their checks; the code still has two states between on and off |
+| A plugin is on or off, and one that something still depends on is not switched off | Launch | Asked | INT-15 | Part: Enable and Disable with their checks, those of the payment settings among them; the code still has two states between on and off |
 | Dependency injection | Launch | Asked | INT-3 | ✓ |
 | Conformance suite and fake for each interface | Launch | Useful | INT-5 | ✓ |
 | Hooks through an outbox | Launch | Asked | INT-7 | ✓ |

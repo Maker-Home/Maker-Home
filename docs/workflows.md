@@ -170,7 +170,7 @@ A station at the entrance makes step 1 smoother later (ADM-8, W-120).
 **Who:** a visitor. **Starts when:** they open the join page.
 1. They pick a plan from those that are joined online, and give a name, an email address and a date of birth. They may give a phone number, a postal address and an emergency contact. A person who is signed in gives nothing, and joins as themselves.
 2. They sign the member agreement and the waiver, unless already current: each on a page of its own that shows the whole text, by typing their name.
-3. They pay at the checkout page, through the payment company's fields (W-122). Where the payment settings offer more than one payment company for membership dues, they choose among them, in the settings' order (PAY-4). Not built yet: the choice; the page uses the first. The method is saved as a token for renewals.
+3. They pay at the checkout page, through the payment company's fields (W-122). Where the payment settings offer more than one payment company for membership dues, they choose among them under "Pay with", in the settings' order, with the first chosen (PAY-4). The method is saved as a token for renewals.
 4. Nothing of them is on record until the payment succeeds. From that moment they are a member in good standing, and what membership gives is theirs at once (MEM-5). A link sent to the address they gave sets up their sign-in (W-107), and the receipt and a welcome follow it. While Wild Apricot is still used, they are added there as a member, unbilled (MIG-42).
 5. The page says the one thing still ahead: they cannot let themselves in until they have had the orientation walk-through. They are offered the next sessions and register for one.
 6. They are invited to Slack. Their Slack account is matched by their email address, and the channels follow, with nothing for them to do (W-60).
@@ -264,7 +264,7 @@ Replacing a saved card any other way asks for a reauthentication, and is W-8. Th
 
 ### W-7 A renewal fails and is never fixed
 **Who:** the system and admins. **Starts when:** the grace period runs out with the case still open (W-6).
-1. Before the end, the member gets a final notice. On a Family plan every person on it is told.
+1. Before the end, the member gets a final notice, by email and direct message, and by text where the setting for it is on and they agreed to texts; outside the decent hours the text waits for them and goes once. On a Family plan every person on it is told, by email and direct message, never by text, even while the payer's text waits (PAY-23, PAY-28).
 2. The grace period ends. Standing is **lapsed** by the date alone. Readers refuse with `membershipLapsed`. What is left of the unpaid term's bill is dropped: the invoice stays on the ledger and is voided by an entry of its own (PAY-29). While Wild Apricot is still used, their membership there is ended the same day, so the card system stops their card (MIG-42).
 3. What the member holds beside the membership, a tote or a monthly donation, is not touched: each goes on by its own payments (SVC-5).
 4. The member is removed from the members' channel automatically, and told (W-60).
@@ -272,7 +272,7 @@ Replacing a saved card any other way asks for a reauthentication, and is W-8. Th
 6. The member gets a short series of messages with a one-tap way back (W-12).
 
 **Ends with:** a lapsed membership, nothing left dangling, and a count in the failed-payment report.
-**Needs:** MEM-6, MEM-19, SVC-5, PAY-28, PAY-29, QUE-3, SLK-4.
+**Needs:** MEM-6, MEM-19, SVC-5, PAY-23, PAY-28, PAY-29, MSG-9, NTF-7, QUE-3, SLK-4.
 
 ### W-8 A card is about to expire, or a member changes how they pay
 **Who:** a member. **Starts when:** the saved card's expiry falls before the next renewal, or the member opens their Billing page.
@@ -429,7 +429,7 @@ The reconciliation of step 1 is built. Square's and PayPal's payouts are read da
 
 A card entered from a failed-payment link is W-6.
 
-This is built in part. A member replaces their saved method on their Billing page, in the fields of the payment company that the checkout offers, and from then on their renewals are charged through that company, whichever company held the method before (`design.md` PAY-45 to PAY-47). Square and PayPal are both payment companies of the system, and the payment settings offer PayPal at checkout, for now (`design.md` D277, D294, PAY-4). PayPal's own button and card fields are built on the checkout page. Not built yet: a choice between two payment companies on that page.
+This is built in part. A member replaces their saved method on their Billing page, in the fields of the payment company that the checkout offers, and from then on their renewals are charged through that company, whichever company held the method before (`design.md` PAY-45 to PAY-47). Square and PayPal are both payment companies of the system, and the payment settings offer PayPal at checkout, for now (`design.md` D277, D294, PAY-4). PayPal's own button and card fields are built on the checkout page. Where the payment settings offer more than one company for saving a card, the page shows "Pay with" and the member chooses.
 
 **Ends with:** the same membership, paid a different way.
 **Goes wrong:** the new method is refused (the old one stays in use and the member is told); a payment was overdue (it is charged to the new method at once).
@@ -444,7 +444,7 @@ This is built in part. A member replaces their saved method on their Billing pag
 5. The People list's filter of people with a saved payment method at a company not offered at checkout shows who has not moved. Nobody is charged by both, and nobody loses access because the move is under way.
 6. The old plugin stays on, so refunds and disputes on past payments still go through it. Disable refuses it while it keeps a saved method or has anything not settled (INT-15), and a system admin disables it once nothing can come back to it.
 
-Giving the old company its yes again undoes the move. Not built yet: the payment settings and the filter. As built, the old plugin is set to the state closing, and the filter lists the people whose method is at a closing plugin.
+Giving the old company its yes again undoes the move. The payment settings are built on the server. Not built yet: their page, and the filter by the payment settings. As built, the filter lists the people whose method is at a plugin in the state closing.
 
 **Ends with:** every member paying through the new payment company, with their memberships untouched.
 **Needs:** PAY-4, PAY-9, PAY-45 to PAY-51, INT-15, ADM-18.
@@ -522,18 +522,18 @@ This is built on the documents' screens: the list shows and filters Signing, a d
 **Needs:** AGR-7, AGR-8.
 
 ### W-130 Signing the waiver at the door
-**Who:** the instructor of a class, or an admin who takes its attendance, and a person who has not signed the waiver. **Starts when:** the person is checked in, by a scan or by name, and is not current in the waiver.
+**Who:** the instructor of a class, or an admin who takes its attendance, and a person who has not signed the waiver. **Starts when:** the person is checked in, by a scan or by name, and is not current in the waiver or in a document the class's course asks to be signed. A class asks the waiver, where it asks it, and then each document its course asks, in the course's order (AGR-5).
 1. The card marks them as arrived and puts them under Waiting on the waiver, at the top of the roster, with what to tell them (W-95).
 2. The instructor shows a code for that one person on their screen. The person scans it with their own phone. Or, from the person's More, the instructor sends a link to the person's email address, shown in part, or to an address they type for that one message.
 3. On their phone the person reads the whole waiver, ticks that they agree and types their name. For a person under 18 the page then asks a parent or guardian at the door to sign the same way, in their own name, and any name typed is taken. Only the part still missing is drawn (AGR-8).
-4. The person is checked in the moment they are current: for a person under 18, once both have signed. Within seconds the card moves them under Here, and the instructor has gone on to the next person meanwhile.
+4. The person is checked in the moment they are current in the last document the class asks: for a person under 18, once both have signed. Each code or link asks one document, the first still to sign. Within seconds the card moves them under Here, and the instructor has gone on to the next person meanwhile.
 
 **Ends with:** the person checked in, with a signature that names the signature request it was given through, who made it and, for a link, where it was sent.
-**Goes wrong:** the code runs out after its ten minutes, or a newer one is shown (the phone says it no longer works and to ask for a new code); the link is sent three times to one person or to one of their guardians, or too many links go out for the class in an hour (refused: show the code instead); the registration is canceled, or the day of the meeting ends at midnight (the request ends, and a link opened afterwards says it no longer works); no address is on record (the instructor types one); the person signs some other way meanwhile (the request ends, and they are checked in all the same); the class's attendance is submitted or the class is canceled (the request ends).
+**Goes wrong:** the code runs out after its ten minutes, or a newer one is shown (the phone says it no longer works and to ask for a new code); the link is sent three times to one person or to one of their guardians, or too many links go out for the class in an hour (refused: show the code instead); the registration is canceled, or the day of the meeting ends at midnight (the request ends, and a link opened afterwards says it no longer works); no address is on record (the instructor types one); the person signs some other way meanwhile (the request ends, and they are checked in all the same); the class's attendance is submitted or the class is canceled (the request ends); the document is retired after the request was made (the request ends, and asks nothing).
 
 Built, on the server and on the reference frontend: the code and the link, the page on the person's phone, the controls on the instructor's card and on the admin's attendance page, and a guardian's signature for a person under 18 in any name typed (`design.md` AGR-6, AGR-8). The phone's page takes the child's own part and the guardian's, in either order, and says who signs next, and the card says which part is missing. The practice class shows each of them and sends nothing.
 
-**Needs:** AGR-6, AGR-2, AGR-8, SEC-32, SEC-14, EVT-9, POR-12, EVT-11, MEM-21.
+**Needs:** AGR-5, AGR-6, AGR-2, AGR-8, SEC-32, SEC-14, EVT-9, POR-12, EVT-11, MEM-21, CNT-7.
 
 ## Extra services
 
@@ -594,18 +594,18 @@ Built, on the server: a plan's, a role's and a certification's included units, t
 2. The reader sends the one thing it knows, the credential it scanned, in one request. A card's number is brought to the same one form as at assignment before it is matched, so a reader that sends it without its leading zeros, or in small letters, still finds the card (ACC-6). The server decides and answers true or false. Among what it asks at this door is the orientation, which the building marks as required (CERT-2), the liability waiver the settings name, and the person's age against the door's line, with their guardian's scan where the line asks one (`design.md` ACC-2, AGE-5).
 3. The door opens. The display greets them, with a notice if something needs their attention.
 
-**Goes wrong:** the person has not signed the waiver ("Waiver not signed", "Sign on your phone"), unless they came from the import and the day the settings name for asking them has not come (MIG-24); no waiver is named in the settings (everyone is refused, "Waiver not set up"); the person is too young for the door, or their guardian has not scanned in first (W-87).
-**Needs:** ACC-1, ACC-2, ACC-4, ACC-6, ACC-8, ACC-13, ACC-21, AGR-4, AGE-5, CERT-2, MIG-24, API-11, OPS-2.
+**Goes wrong:** the person has not signed the waiver ("Waiver not signed", "Sign on your phone"), unless they came from the import and the day the settings name for asking them has not come (MIG-24); no waiver is named in the settings (everyone is refused, "Waiver not set up"); the person is too young for the door, or their guardian has not scanned in first (W-87); the member's plan does not grant this area ("Not on your plan", "Ask about plans"), or it is outside the plan's or the area's hours ("Outside hours", with when it next opens) (ACC-2, ACC-16).
+**Needs:** ACC-1, ACC-2, ACC-4, ACC-6, ACC-8, ACC-13, ACC-16, ACC-21, AGR-4, AGE-5, CERT-2, MEM-3, MIG-24, API-11, OPS-2.
 
 ### W-27 Using a tool
 1. The member badges on at the tool's reader. The server checks the certifications that the tool lists, and those that each area it is inside asks, the waiver, and the line for the member's age in force at the tool, the strictest of its own and each area's above it (ACC-2, CERT-2, AGE-5).
 2. Power comes on and a session starts.
 3. On a tool set to "on only", it switches off by itself after its set time. On a tool set to "on and off", the member badges off or presses Done, and a time limit ends it if they forget. Either way the session is recorded.
 
-A tool is a record, and a reader is located at it (W-32). Sessions are built on the server and in the reference reader: an allowed scan opens one, the holder's scan again ends one that runs on and off, answered "Session ended" with its length, and extends one that runs on only, and the reader ends one at Done or its time (`design.md` ACC-9). The screens that set a tool's way and time and list its sessions are not built yet.
+A tool is a record, and a reader is located at it (W-32). Sessions are built on the server and in the reference reader: an allowed scan opens one, the holder's scan again ends one that runs on and off, answered "Session ended" with its length, and extends one that runs on only, and the reader ends one at Done or its time (`design.md` ACC-9). A tool's form sets its way and time, and a tool's page lists its sessions. A session announces `session.started` and `session.ended`, and a session whose time ran out with nothing reported is announced ended by a job a minute after its limit. A session open at closing runs to its own limit, and a scan that would extend it outside the hours is refused (ACC-16).
 
-**Goes wrong:** someone else has a session (`inUse`, "In use"); the tool is out of service (`outOfService`); the member is not certified, has not signed the waiver, or is too young or without their guardian (W-28).
-**Needs:** ACC-2, ACC-8, ACC-9, CERT-2, ACC-12, AGE-5, AGR-4.
+**Goes wrong:** someone else has a session (`inUse`, "In use"); the tool is out of service (`outOfService`); the member is not certified, has not signed the waiver, or is too young or without their guardian (W-28); the member's plan does not grant the tool's area, or it is outside the hours (ACC-2, ACC-16).
+**Needs:** ACC-2, ACC-8, ACC-9, ACC-16, CERT-2, ACC-12, AGE-5, AGR-4.
 
 ### W-28 Refused at a reader
 1. The reader shows the first reason in two short lines, which are the server's words: "Not certified / Take Laser Basics".
