@@ -43,10 +43,11 @@ final readonly class MemberCounts
     /**
      * The members at each of some moments, with the joins and the departures between each and the next.
      * Where a caller reads more of the members, it is handed, for each batch, the standing of each of its
-     * members at each moment, by the moments' order and then the people's row keys.
+     * members at each moment, by the moments' order and then the people's row keys, and the batch's people
+     * as they were read, so it reads none of them again.
      *
      * @param  list<\DateTimeImmutable>  $moments  The moments, the earliest first.
-     * @param  ?\Closure(list<array<int, PersonStanding>>): void  $members  Given each batch's members; null where no more is read.
+     * @param  ?\Closure(list<array<int, PersonStanding>>, array<int, Person>): void  $members  Given each batch's members, and the batch's people by row key; null where no more is read.
      */
     public function at(array $moments, ?\Closure $members = null): MemberTally
     {
@@ -77,7 +78,11 @@ final readonly class MemberCounts
                 }
             }
             if ($members !== null) {
-                $members($membersAt);
+                $byKey = [];
+                foreach ($batch as $person) {
+                    $byKey[$person->id] = $person;
+                }
+                $members($membersAt, $byKey);
             }
         }
 
