@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 254 of 343. Partly built: 47. Not started: 42.
+In the whole section, built: 257 of 343. Partly built: 44. Not started: 42.
 
 ### Members and plans
 Built: 27 of 34.
@@ -77,7 +77,7 @@ Built: 7 of 9.
 | An admin writes agreements on the documents' screens: the list shows which must be signed, a document's Signing card requires signing, changes its terms or stops it, and its Text card publishes a new version and reads any version whole | Launch | Useful | AGR-1, AGR-3, CNT-7 | ✓ |
 | Who has signed, and which version. An admin who publishes a new version can require everyone to sign again by a day, and people are told and reminded until then, a person under 18 and each guardian on record each while their own part is missing. A signature expires only where the agreement is set to | Launch | Asked | AGR-3 | ✓ |
 | Required by default for classes, events, membership and access. A member who is not current is refused by each thing that asks for the agreement, a class's check-in, a door or a tool, and stays a member in good standing | Launch | Asked | AGR-4, AGR-3 | ✓ |
-| Signing at registration, in the portal, on a check-in tablet or a station, from a link | Launch | Asked | AGR-5 | Part: the waiver and each document a course asks, while registering or joining, in the portal, from a code or an emailed link at a class's check-in and at onboarding, and on a check-in tablet, with what is still to sign marked on a class page and each registration; no station, no reminder before a class, and no marks on a child's registrations |
+| Signing at registration, in the portal, on a check-in tablet or a station, from a link | Launch | Asked | AGR-5 | Part: the waiver and each document a course asks, while registering or joining, in the portal, from a code or an emailed link at a class's check-in and at onboarding, and on a check-in tablet, with what is still to sign marked on a class page and each registration; no station, no reminder before a class, and no marks on a child's registrations on the screens, though the server answers them |
 | Checked at check-in, signed on the spot: a person who has not signed waits, and the instructor shows a code that the person scans with their own phone, or sends a link to their email. The person signs on their phone with a typed name and is checked in when they sign | Launch | Asked | AGR-6 | ✓ |
 | Paper waivers recorded with a scan | Launch | Hand | AGR-7 | ✓ |
 | Two signatures on the waiver of every person under 18: their own and a parent's or guardian's, with no age below which the guardian's stands alone, and with one of the two they are not current. At the door and at onboarding one phone takes both, and any name typed counts as the parent's or guardian's | Launch | Asked | AGR-8, AGR-6 | ✓ |
@@ -105,7 +105,7 @@ Built: 19 of 28.
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
 | No card data held: entry hosted by the payment company, tokens only. Nothing of a card is kept from a payment company's own notices either | Launch | Asked | PAY-1 to PAY-3, INT-9 | ✓ |
-| Payment plugins: Square and PayPal. AffiniPay is kept on to refund past payments, offered nowhere | Launch | Asked | PAY-4, PAY-50, D276, section 8.2 | Part: the plugins are built, and the payment settings keep AffiniPay from new payments; its plugin is still kept in a state between on and off |
+| Payment plugins: Square and PayPal. AffiniPay is kept on to refund past payments, offered nowhere | Launch | Asked | PAY-4, PAY-50, D276, section 8.2 | Part: the plugins are built, and AffiniPay's is on and the payment settings keep it from new payments; not PayPal's reading of a notification back before it is acted on (section 8.2) |
 | Payment settings: a matrix of the payment plugins that are on, each a yes or a no for checkout of membership dues and other recurring charges, for checkout of single payments, and for an admin charging to it. Where several are offered, the customer chooses at the checkout | Launch | Asked | PAY-4, ADM-18 | Part: the matrix on the server, and the choice on the pages that start a checkout; not the choice on the five forms that buy and pay in one press, or the Payment settings page |
 | One checkout page for every payment with a card that is not saved: the payment company's own card fields, and its own button where it has one, as PayPal has, then the wait for the charge and what came of it | Launch | Useful | PAY-2, PAY-16 | ✓ |
 | A purchase: what a person buys before an invoice or a record of them exists, a seat at a class or a membership. Nothing of the person is made until it is paid, and a form that is filled in and left leaves nothing of a person behind | Launch | Safe | PAY-24, PAY-16 | ✓ |
@@ -120,7 +120,7 @@ Built: 19 of 28.
 | Updating payment and details in the portal, or with a new card from the link in a failed-payment message | Launch | Asked | PAY-36, PAY-9 | ✓ |
 | For every new payer the member system owns the schedule: it decides when a renewal is due and tells the payment company to charge the saved method. No schedule is ever made at a payment company | Launch | Asked | PAY-6, PAY-7 | ✓ |
 | A member moved from one payment company to another with the membership untouched | Launch | Asked | PAY-45 to PAY-47 | ✓ |
-| The whole hackerspace moved to a new payment company in the payment settings, with nothing staged in a plugin and a list of who has not moved. Each member saves a method at the new company themselves, asked in person | Launch | Asked | PAY-49, INT-15 | Part: the payment settings on the server; not their page, and the list of who has not moved still reads a closing plugin state |
+| The whole hackerspace moved to a new payment company in the payment settings, with nothing staged in a plugin and a list of who has not moved. Each member saves a method at the new company themselves, asked in person | Launch | Asked | PAY-49, INT-15 | Part: the payment settings on the server, and the People list's filter of who has not moved; not the Payment settings page |
 | Refunds, outside payments, one-off charges. Money given back outside the system is recorded by hand | Launch | WA | PAY-10, PAY-12, PAY-19 | ✓ |
 | A payment received for something that cannot be given is refunded at once to the method that paid. Only where no refund can be made does it wait in the treasurer's queue until it is refunded, whole or in part, or released as credit that the payer can spend | Launch | Asked | PAY-24 | ✓ |
 | A term of dues that was given back is not charged again: its renewal is held until an admin lets it go on | Launch | Safe | PAY-10, PAY-7 | ✓ |
@@ -290,7 +290,7 @@ Built: 7 of 8.
 | Propose a brand-new course to teach | Next | Hand | EVT-19 | |
 
 ### Member portal
-Built: 18 of 23.
+Built: 19 of 23.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -310,7 +310,7 @@ Built: 18 of 23.
 | An instructor moves or cancels a class they teach themselves while nobody is signed up for it. Once somebody is, they ask, and an events admin approves or declines the request | Launch | Asked | EVT-11, QUE-3 | ✓ |
 | A person who is not signed in and opens something that is for members sees the two sides of the registration panel: the reasons to join on the left, and the sign-in on the right | Launch | Asked | POR-18, question 99 | ✓ |
 | Members-only documents and files | Launch | WA | POR-15, CNT-1 to CNT-6 | Part: the documents for members, with an audience of certification holders, and the admin's screens; and an audience of the people registered for a course; no migration of the old pages (CNT-6) |
-| Documents: a page, an agreement, a procedure and a handout are one thing, kept in versions, each saying who may read it, where it is shown and whether it must be accepted. A course and a certification carry documents: some a person keeps and finds again with their certifications, and some they must agree to before taking the course | Launch | Asked | CNT-7 | Part: a page is a document, on the server and on the screens. Who may read a document and whether it must be signed are kept on the document, and publishing a version is its own operation. An agreement is a document that must be signed, written on the documents' screens. A course and a certification carry documents, chosen on their pages, a steward writes their own certification's, the documents a course asks to be signed are asked at registration and check-in, and a member's and an instructor's screens show them with what is still to sign; not reordering a course's documents from its page |
+| Documents: a page, an agreement, a procedure and a handout are one thing, kept in versions, each saying who may read it, where it is shown and whether it must be accepted. A course and a certification carry documents: some a person keeps and finds again with their certifications, and some they must agree to before taking the course | Launch | Asked | CNT-7 | ✓ |
 | Accessible, to the WCAG 2.1 AA standard | Launch | Safe | POR-11 | Part: an automated check in the browser tests; no review by a person |
 | A dark theme by default on every page of the website, and on the sign-in pages | Launch | Asked | `design.md` section 5.4 | ✓ |
 | A link to the source code on every page of the website, the public pages and the admin screens included. The address it leads to is a setting | Launch | Asked | POR-17, D181 | ✓ |
@@ -358,18 +358,18 @@ Built: 8 of 9.
 | Commands typed in Slack: my standing, what can I use, coming classes | Later | Useful | SLK-8 | |
 
 ### Admin screens, queues and reports
-Built: 16 of 23.
+Built: 17 of 23.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Lists with search, filters, saved views, export | Launch | WA | ADM-1 | Part: search and filters, with a preset of days on every range of days and a filter by a person, on every list's page; saved views and export on the lists of people, invoices, payments, the audit trail, events, the access record, tools, integration keys and the storage billed at the store, and on a Store item's recurring items and a certification's holders; not yet on the lists of certifications, courses, registrations and services, which have no report |
+| Lists with search, filters, saved views, export | Launch | WA | ADM-1 | Part: search and filters, with a preset of days on every range of days and a filter by a person, on every list's page; saved views and export on the lists of people, invoices, payments, the audit trail, events, the access record, certifications, courses, tools, integration keys and the storage billed at the store, and on a Store item's recurring items and a certification's holders; not yet a list of registrations or of services, and the other lists, from the billing switch to a discount code's claims (ADM-1), have built-in views alone and no Export |
 | A list has one bar. It shows its most used filters from the start, not set, and nothing set in it, a filter, the search or the order, is sent until its one Apply. The Views menu holds the built-in views, then a person's own and the shared views, with Share or Unshare and Delete on a row of the person's own, and Save view and Save as new view at its foot. Whoever may open a list keeps views of it: their own to change, and other people's shared ones to read. Export stays in the page's header. Stepping from one record to the next keeps the view and the filters, and Back, Previous and Next stand together as the one way back | Launch | Asked | ADM-1, REP-3 | ✓ |
 | One search box across the system: it finds people, events, certifications, courses, invoices, pages and the rest, with the results under a heading for each type. A name finds the person, and an invoice or a payment is found by an identifier alone | Launch | Asked | ADM-13, ADM-14 | ✓ |
 | A Search page for admins: whether search is working, how many records of each type there are and how many its copy holds, and a rebuild of the copy | Launch | Useful | ADM-15 | ✓ |
 | A System status page for admins: which database changes are applied, and when, and which wait, each slow step that runs afterwards with its state, its error and when it last ran, and whether the database is up to date with the code. A step that failed is scheduled again from the page. Applying a change stays a command on the server | Launch | Asked | ADM-17 | ✓ |
 | The person page: one head, and tabs for Overview, Billing, Access, Registrations, Messages and Activity. Every card is read-only and is changed by a form opened from its head | Launch | WA | ADM-2 | ✓ |
 | Admin roles with a level in each area: view, edit, manage | Launch | Asked | PRM-2, PRM-3 | ✓ |
-| Roles limited to one area, course or list, or given for a time | Launch | Asked | PRM-5, PRM-6 | Part: a role is given limited to an area, a list or a course, and for a time, on the server; the screen that gives a role offers an area alone |
+| Roles limited to one area, course or list, or given for a time | Launch | Asked | PRM-5, PRM-6 | ✓ |
 | Only a system admin gives, changes or ends a role | Launch | Asked | PRM-7 | ✓ |
 | Of the roles that are given levels, only the treasurer's creates or changes a membership plan, its price included | Launch | Asked | PRM-3 | ✓ |
 | The System admin always has all. A person who holds the global admin permission passes every permission check, money included, and a change of the levels of a role that carries that permission is refused | Launch | Asked | PRM-3 | ✓ |
@@ -446,13 +446,13 @@ Built: 22 of 34.
 | Signing in with a passkey in place of a password | Next | Safe | question 32 | |
 
 ### The integration platform
-Built: 11 of 14.
+Built: 12 of 14.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
 | A PHP interface per capability | Launch | Asked | INT-1 | ✓ |
 | Plugins as drop-in directories with a manifest | Launch | Asked | INT-2 | ✓ |
-| A plugin is on or off, and one that something still depends on is not switched off | Launch | Asked | INT-15 | Part: Enable and Disable with their checks, those of the payment settings among them; the code still has two states between on and off |
+| A plugin is on or off, and one that something still depends on is not switched off | Launch | Asked | INT-15 | ✓ |
 | Dependency injection | Launch | Asked | INT-3 | ✓ |
 | Conformance suite and fake for each interface | Launch | Useful | INT-5 | ✓ |
 | Hooks through an outbox | Launch | Asked | INT-7 | ✓ |
@@ -550,7 +550,7 @@ The full plan is `migrationPlan.md`. Whether the move goes in its stages or in o
 - Before any member is switched, MakerHome spends at least a month working out what it would charge, charging nothing, and is compared with what Wild Apricot really charged.
 - Billing moves first. Members are switched in groups, the admins first, and each group is watched.
 - Each member who renews by card is asked in person to give a card again, saves it themselves in the portal, and stays billed by Wild Apricot until they do. Nothing is charged when they give it.
-- AffiniPay, which Wild Apricot charges through today, is kept only to refund what Wild Apricot charged: its plugin is on and offered nowhere. Payments from here on are taken through PayPal, for now, and Square's plugin is kept for history (D277, D294, PAY-4).
+- AffiniPay, which Wild Apricot charges through today, is kept only to refund what Wild Apricot charged: its plugin is on and offered nowhere. Payments from here on are taken through PayPal, for now, and Square's plugin is offered at no checkout (D277, D294, PAY-4).
 - While classes and members-only pages are still in Wild Apricot, or the doors still follow it, a member already billed by MakerHome is kept active there at no charge. One who stops paying is ended there the same day, so their access card stops working, because the card system follows Wild Apricot. In production MakerHome writes these changes to Wild Apricot itself, and a development site never does (MIG-42).
 - Existing members need to do nothing new to keep getting in. Their access cards go on working.
 - Members who pay through a PayPal subscription go on paying exactly as they do.
