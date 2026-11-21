@@ -8,16 +8,17 @@ use App\ApiClient\Blast;
 use App\ApiClient\BlastChannel;
 use App\ApiClient\BlastChannelResults;
 use App\ApiClient\BlastStatus;
+use App\ApiClient\SharedPlaceState;
 use App\ApiClient\WordingVersion;
 use App\Support\Admin\Words;
 
 /**
  * A blast's facts as the admin's blast screens say them (docs/design.md MSG-4, MSG-5): its status, its
- * channels, the sums of its results, the versions its channels carry, and the sentence the window that
- * sends it says first, of how many each channel reaches now. Every figure is the server's: the sentence
- * reads `recipientCounts` and adds nothing up, since one person may be counted on two channels and a chat
- * channel's count is of channels, not people. A value a newer server sends that this frontend does not
- * know reads as its own words.
+ * channels, the sums of its results, the versions its channels carry, where each shared place's post
+ * stands, and the sentence the window that sends it says first, of how many each channel reaches now.
+ * Every figure is the server's: the sentence reads `recipientCounts` and adds nothing up, since one
+ * person may be counted on two channels and a chat channel's count is of channels, not people. A value a
+ * newer server sends that this frontend does not know reads as its own words.
  */
 final class BlastWords
 {
@@ -181,5 +182,34 @@ final class BlastWords
         $last = array_pop($parts);
 
         return 'This blast goes to '.($parts === [] ? $last : implode(', ', $parts).' and '.$last).'.';
+    }
+
+    /**
+     * A shared place's state in words.
+     *
+     * @param  SharedPlaceState|string  $state  The state, or the text of one this client does not know.
+     */
+    public static function placeState(SharedPlaceState|string $state): string
+    {
+        return match ($state) {
+            SharedPlaceState::Waiting => 'Waiting',
+            SharedPlaceState::Sent => 'Sent',
+            SharedPlaceState::Failed => 'Failed',
+            default => Words::of($state),
+        };
+    }
+
+    /**
+     * The badge's classes for a shared place's state.
+     *
+     * @param  SharedPlaceState|string  $state  The state.
+     */
+    public static function placeBadge(SharedPlaceState|string $state): string
+    {
+        return match ($state) {
+            SharedPlaceState::Sent => 'badge bg-success-lt',
+            SharedPlaceState::Failed => 'badge bg-danger-lt',
+            default => 'badge bg-secondary-lt',
+        };
     }
 }

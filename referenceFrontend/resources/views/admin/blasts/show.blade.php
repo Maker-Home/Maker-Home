@@ -4,7 +4,7 @@
     under it once Preview was pressed (PreviewBlast::shown(), $preview), each channel's message as it will
     arrive with how many it goes to now; and the results once the send started, a row for each channel.
     The side column shows whom it is sent to (the lists, each a link to its page, the channels it goes by
-    and the chat channels), then the actions of its status: a draft's Edit, Preview, a test of each version
+    and the chat channels, each with where its post stands), then the actions of its status: a draft's Edit, Preview, a test of each version
     its channels carry (BlastWords::versions()), Send and Delete; a scheduled blast's time and Cancel send;
     a sending one's Cancel send. Edit, Preview, the tests and Delete are drawn disabled where the person
     may not write blasts ($mayWrite), Send and Cancel send where they may not send them ($maySend).
@@ -58,7 +58,7 @@
                         <dt class="col-5">Chat channels</dt>
                         <dd class="col-7" data-testid="sendToPlaces">
                             @foreach ($blast->sharedPlaces ?? [] as $place)
-                                <span class="d-block">{{ $place->place }}</span>
+                                <span class="d-block" data-testid="sendToPlace">{{ $place->place }} <span class="{{ BlastWords::placeBadge($place->state) }}">{{ BlastWords::placeState($place->state) }}</span></span>
                             @endforeach
                         </dd>
                     @endif

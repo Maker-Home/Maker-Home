@@ -14,11 +14,11 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * The visitor's home: the organization's name as the API answers it, the headline block, the calendar at
- * its centre as the server lists it, the card that leads members in, and the way in, which lands on the
- * member's home; the page may be kept for a minute at most. A person signed in who opens it is sent on to
- * the member's home, and nothing is asked of the API to do so. What the calendar draws of each event is
- * held by CalendarPagesTest.
+ * The visitor's home: the organization's name as the API answers it, the headline block, the
+ * announcements, the calendar at its centre as the server lists it, the card that leads members in, and
+ * the way in, which lands on the member's home; the page may be kept for a minute at most. A person
+ * signed in who opens it is sent on to the member's home, and nothing is asked of the API to do so. What
+ * the calendar draws of each event is held by CalendarPagesTest.
  */
 final class PublicHomeTest extends TestCase
 {
@@ -31,6 +31,7 @@ final class PublicHomeTest extends TestCase
         parent::setUp();
         $this->api = (new ScriptedApi)
             ->always('GET', '/api/v1/eventCategories', 200, ['items' => [], 'nextCursor' => null])
+            ->always('GET', '/api/v1/announcements', 200, ['items' => [], 'nextCursor' => null])
             ->always('GET', '/api/v1/events', 200, ['items' => [], 'nextCursor' => null])
             ->always('GET', '/api/v1/mailingLists', 200, ['items' => [], 'nextCursor' => null]);
         $this->app->instance(ApiTransport::class, $this->api);
@@ -103,7 +104,8 @@ final class PublicHomeTest extends TestCase
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/events'), 'The calendar is read once.');
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/mailingLists'), 'The lists open to the public are read once.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/checkoutState'), 'While no check is asked, how public checkout stands is not read.');
-        $this->assertCount(4, $this->api->calls, 'Nothing else is asked.');
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/announcements'), 'The announcements are read once.');
+        $this->assertCount(5, $this->api->calls, 'Nothing else is asked.');
     }
 
     public function test_the_home_drawn_for_a_browser_that_keeps_a_joining_or_a_forms_old_input_is_not_stored(): void

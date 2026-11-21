@@ -81,6 +81,8 @@ abstract class AdminScreenTestCase extends TestCase
         $this->api->fallback('GET', '/api/v1/paymentPlugins', 200, ['items' => [['id' => A::id('plugin'), 'etag' => '"r9a9e6c2f9002b4f02065281e92d972f2"', 'name' => 'Sample payments', 'presents' => 'fields', 'savesMethod' => true]]]);
         // The visitor's home reads the mailing lists that take a sign-up for its card.
         $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([]));
+        // Both homes read the announcements for their card: none, unless a test says otherwise.
+        $this->api->fallback('GET', '/api/v1/announcements', 200, A::list([]));
         // A paying page's donation line reads the donation items offered: none, unless a test says otherwise.
         $this->api->fallback('GET', '/api/v1/items', 200, A::list([]));
         // A course's form offers the organization's own fields its instructors can be let edit: none, unless a test says otherwise.

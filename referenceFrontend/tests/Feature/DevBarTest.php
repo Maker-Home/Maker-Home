@@ -38,6 +38,7 @@ final class DevBarTest extends TestCase
         parent::setUp();
         $this->api = (new ScriptedApi)
             ->always('GET', '/api/v1/eventCategories', 200, ['items' => [], 'nextCursor' => null])
+            ->always('GET', '/api/v1/announcements', 200, ['items' => [], 'nextCursor' => null])
             ->always('GET', '/api/v1/events', 200, ['items' => [], 'nextCursor' => null])
             ->always('GET', '/api/v1/mailingLists', 200, ['items' => [], 'nextCursor' => null])
             ->always('GET', '/api/v1/organization', 200, self::ORGANIZATION);
@@ -56,9 +57,9 @@ final class DevBarTest extends TestCase
         $html = (string) $this->get('/')->assertOk()->getContent();
 
         $bar = self::bar($html);
-        $this->assertCount(4, $this->api->calls);
-        $this->assertSame(4, substr_count($bar, 'data-testid="devBarCall"'), 'One line for each call the page made.');
-        $this->assertStringContainsString('4 calls to the member system,', $bar);
+        $this->assertCount(5, $this->api->calls);
+        $this->assertSame(5, substr_count($bar, 'data-testid="devBarCall"'), 'One line for each call the page made.');
+        $this->assertStringContainsString('5 calls to the member system,', $bar);
         $this->assertStringContainsString('<span class="mh-devbar__operation">readOrganization</span>', $bar);
         $this->assertStringContainsString('GET /api/v1/organization', $bar);
         $this->assertStringContainsString('Response 200', $bar);
@@ -138,7 +139,7 @@ final class DevBarTest extends TestCase
         $html = (string) $this->get('/')->assertOk()->getContent();
         $this->post('/aFormThatRedirects')->assertRedirect('/');
 
-        $this->assertCount(5, $this->api->calls, 'The page and the post made their calls.');
+        $this->assertCount(6, $this->api->calls, 'The page and the post made their calls.');
         $this->assertSame([], $this->app->make(ApiCallLog::class)->shown(), 'Nothing is recorded.');
         $this->assertNull(session(CarryApiCalls::SESSION_KEY), 'Nothing is kept for the next page.');
         $this->assertStringNotContainsString('data-mh-devbar', $html);

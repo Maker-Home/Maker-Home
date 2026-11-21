@@ -422,6 +422,7 @@ final class PagesTest extends TestCase
             ->always('GET', '/api/v1/organization', 200, ['etag' => '"r519909771fa60d0fdfbbf38874885cb5"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false])
             ->always('GET', '/api/v1/queues', 403, ['error' => ['code' => 'permissionMissing', 'message' => 'You may not do that.', 'devMessage' => 'Not held.', 'fields' => new \stdClass]])
             ->always('GET', '/api/v1/eventCategories', 200, ['items' => [], 'nextCursor' => null])
+            ->always('GET', '/api/v1/announcements', 200, ['items' => [], 'nextCursor' => null])
             ->always('GET', '/api/v1/events', 200, ['items' => [], 'nextCursor' => null]);
         $this->app->instance(ApiTransport::class, $api);
     }

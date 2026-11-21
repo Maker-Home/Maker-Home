@@ -1,0 +1,88 @@
+{{--
+    One announcement (App\Http\Controllers\Admin\Announcements\ShowAnnouncement, MSG-12). The head names it
+    with its status. The main column shows its text, drawn with its marks as a document's text is drawn
+    (<x-version-body>, $text), so nothing in it runs or loads from elsewhere, with when and by whom it was
+    posted. The side column shows Where it went: the homepage, always; the website, where it was ticked;
+    and, where it was sent ($blast, the blast that sent it, or $blastRefused, the server's words where it
+    could not be read), each channel with its figures as the server gives them and each shared place with
+    its state, and a link to the blast's page. While the blast is not done ($readAgain), Where it went reads
+    itself again every ShowAnnouncement::READ_AGAIN_SECONDS seconds. Then the actions of a current one
+    ($current): Edit, which opens its form in a modal, and Retire, behind a confirm; each drawn disabled
+    where the person may not post announcements ($mayPost). A retired one says when it was retired and
+    offers neither. Each press acts in place, redrawing ShowAnnouncement::CHANGE, and a refusal of Retire
+    stands beside it.
+--}}
+@use('App\Http\Controllers\Admin\Announcements\AnnouncementWords')
+@use('App\Http\Controllers\Admin\Announcements\RetireAnnouncement')
+@use('App\Http\Controllers\Admin\Announcements\ShowAnnouncement')
+@use('App\Http\Controllers\Admin\Blasts\BlastWords')
+@php
+    $count = static fn (?int $figure): string => $figure === null ? '—' : number_format($figure);
+@endphp
+<x-layouts.admin :title="$announcement->title">
+    <div id="announcementHead" data-mh-part>
+        <x-page-header :title="$announcement->title" :back="route('admin.announcements.index')" back-label="Announcements">
+            <span class="{{ AnnouncementWords::badge($announcement->status) }}" data-testid="status">{{ AnnouncementWords::status($announcement->status) }}</span>
+        </x-page-header>
+    </div>
+    @include('admin.shared.done')
+    <x-split>
+        <x-slot:side>
+            <div id="announcementWhere" data-mh-part @if ($readAgain) data-mh-read-again="{{ ShowAnnouncement::READ_AGAIN_SECONDS }}" @endif data-testid="wherePart">
+                <x-card title="Where it went" id="whereTitle" testid="where">
+                    <dl class="row mb-0">
+                        <dt class="col-6">Homepage</dt>
+                        <dd class="col-6">{{ AnnouncementWords::ALWAYS_SHOWN }}</dd>
+                        <dt class="col-6">Website</dt>
+                        <dd class="col-6" data-testid="whereWebsite">{{ $announcement->onWebsite ? 'Shown' : 'Not shown' }}</dd>
+                        @if ($blast !== null)
+                            @foreach ($blast->results as $row)
+                                <dt class="col-6">{{ BlastWords::channel($row->channel) }}</dt>
+                                <dd class="col-6" data-testid="whereChannel">{{ $count($row->sent) }} of {{ $count($row->recipients) }} sent{{ $row->failed > 0 ? ', '.$count($row->failed).' failed' : '' }}</dd>
+                            @endforeach
+                            @foreach ($blast->sharedPlaces ?? [] as $place)
+                                <dt class="col-6">{{ $place->place }}</dt>
+                                <dd class="col-6"><span class="{{ BlastWords::placeBadge($place->state) }}" data-testid="wherePlace">{{ BlastWords::placeState($place->state) }}</span></dd>
+                            @endforeach
+                        @endif
+                    </dl>
+                    @if ($blast !== null)
+                        <p class="mt-3 mb-0" data-testid="whereBlast">{{ BlastWords::status($blast->status) }}. <a href="{{ route('admin.blasts.show', ['blastId' => $blast->id]) }}">Open the blast</a></p>
+                    @elseif ($blastRefused !== null)
+                        <div class="mt-3"><x-refusal :refusal="$blastRefused" /></div>
+                    @endif
+                </x-card>
+            </div>
+
+            <section class="card mt-3" id="announcementActions" data-mh-part aria-labelledby="announcementActionsTitle" data-testid="actions">
+                <div class="card-header"><h2 class="card-title" id="announcementActionsTitle">{{ AnnouncementWords::status($announcement->status) }}</h2></div>
+                <div class="card-body">
+                    @if ($current)
+                        <div class="btn-list">
+                            <x-permitted-action :when="$mayPost" label="Edit" testid="editAnnouncement">
+                                <a class="btn btn-primary" href="{{ route('admin.announcements.edit', ['announcementId' => $announcement->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Announcements\ShowAnnouncement::CHANGE }}" data-testid="editAnnouncement">Edit</a>
+                            </x-permitted-action>
+                            <x-permitted-action :when="$mayPost" label="Retire" testid="retireAnnouncement">
+                                <x-confirm-action id="retireAnnouncement" testid="retireAnnouncement" label="Retire" :title="'Retire '.$announcement->title.'?'" confirm="Retire it" method="delete"
+                                                  :target="\App\Http\Controllers\Admin\Announcements\ShowAnnouncement::CHANGE" :action="route('admin.announcements.retire', ['announcementId' => $announcement->id])"
+                                                  :etag="\App\Support\Admin\RecordTags::forForm(request(), RetireAnnouncement::FORM, $announcement->etag)">
+                                    <p class="mb-0">{{ AnnouncementWords::RETIRE }}</p>
+                                </x-confirm-action>
+                            </x-permitted-action>
+                        </div>
+                        @include('admin.shared.formRefusal', ['form' => RetireAnnouncement::FORM])
+                    @else
+                        <p class="mb-0" data-testid="retiredAt">Retired <x-moment :at="$announcement->retiredAt" />. It is no longer on the homes.</p>
+                    @endif
+                </div>
+            </section>
+        </x-slot:side>
+
+        <x-card :title="$announcement->title" id="announcementTextTitle" part="announcementText" testid="text">
+            <div data-testid="announcementBody">
+                <x-version-body :body="$text" :level="2" />
+            </div>
+            <p class="text-secondary mt-3 mb-0" data-testid="posted">Posted <x-moment :at="$announcement->postedAt" />@if (AnnouncementWords::postedBy($announcement) !== null) by {{ AnnouncementWords::postedBy($announcement) }}@endif</p>
+        </x-card>
+    </x-split>
+</x-layouts.admin>

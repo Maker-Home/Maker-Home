@@ -17,6 +17,7 @@ use App\ApiClient\Standing;
 use App\ApiClient\UnexpectedAnswer;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
+use App\Services\Announcements\HomeAnnouncements;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Calendar\CalendarFeed;
 use App\Services\Portal\PortalPerson;
@@ -47,6 +48,8 @@ use Psr\Log\LoggerInterface;
  *   none), with "Manage membership", which opens Billing, for one that has not ended. One canceled offers "Keep membership"
  *   (`reactivateMembership`); one that lapsed or ended offers "Join again"; with none, "Become a member". The card hands the name and the standing to the portal's own
  *   script, which keeps them on the phone for the offline page (POR-3).
+ * - **Announcements:** at the top, the newest current announcements, read in one call
+ *   ({@see HomeAnnouncements}); not drawn where there is none (MSG-12).
  * - **The calendar:** the events the server lists for the person, those for members among them, each
  *   with the price the server says they pay (App\Services\Calendar\CalendarFeed).
  * - **A block:** while a block from registering for missed classes holds (`readPerson`'s
@@ -109,6 +112,7 @@ final readonly class ShowHome
      * @param  UrlGenerator  $urls  The page's own address.
      * @param  OrganizationTime  $moments  The organization's time zone, in which the day a block ends is told.
      * @param  ClockInterface  $clock  Now, against the last day to appeal a missed class.
+     * @param  HomeAnnouncements  $announcements  The Announcements card.
      */
     public function __construct(
         private ApiClient $api,
@@ -123,6 +127,7 @@ final readonly class ShowHome
         private UrlGenerator $urls,
         private OrganizationTime $moments,
         private ClockInterface $clock,
+        private HomeAnnouncements $announcements,
     ) {}
 
     /**
@@ -170,6 +175,7 @@ final readonly class ShowHome
             'faults' => FormFaults::fromSession($this->session),
             'emailLinkKey' => $this->keys->forForm($request, self::EMAIL_LINK_FORM),
             'calendar' => $this->calendar->shown($request->query(), $this->urls->route('portal.home')),
+            'announcements' => $this->announcements->shown(),
         ])->render());
     }
 

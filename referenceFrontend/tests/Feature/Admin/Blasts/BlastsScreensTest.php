@@ -83,7 +83,7 @@ final class BlastsScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['Spring open house', 'Draft'], false);
         $page->assertSeeInOrder(['Name', 'Spring open house', 'Subject', 'Come see the shop', 'Body', 'Doors open at six &lt;sharp&gt;.', 'Text version', 'Open house tonight at six.'], false);
-        $page->assertSeeInOrder(['Mailing lists', 'Members', 'Send by', 'Email, Text, Chat channel', 'Chat channels', 'announcements']);
+        $page->assertSeeInOrder(['Mailing lists', 'Members', 'Send by', 'Email, Text, Chat channel', 'Chat channels', 'announcements', 'Waiting']);
         $page->assertSee('href="http://localhost/admin/mailingLists/'.A::id('members').'"', false);
         $page->assertSee('href="http://localhost'.self::PAGE.'/edit" data-mh-modal data-mh-target="'.ShowBlast::CHANGE.'" data-testid="editBlast"', false);
         $page->assertSee('href="http://localhost'.self::PAGE.'/send" data-mh-modal data-mh-target="'.ShowBlast::SEND.'" data-testid="sendBlast"', false);

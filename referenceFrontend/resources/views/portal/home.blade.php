@@ -9,6 +9,9 @@
     card shows what one operation answered, or the API's refusal in its own words; a card with nothing to
     tell says so in a plain sentence, or is not drawn where the plan says it is not.
 
+    The Announcements card ($announcements, announcements.card) stands at the top, over the calendar, and
+    is not drawn where there is none.
+
     The calendar is what the server lists for the person ($calendar, App\Support\Calendar\CalendarShown),
     with its three views.
 
@@ -64,6 +67,7 @@
         <div class="alert alert-warning" role="status" data-testid="registrationBlocked">You can't register for classes until {{ $blockedUntil }}. The classes you're registered for are still yours.</div>
     @endif
     @include('admin.shared.done')
+    @include('announcements.card', ['announcements' => $announcements])
 
     <x-calendar :feed="$calendar" id="calendar" title="Upcoming" testid="calendar" views>
         <x-slot:first>

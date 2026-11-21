@@ -1,0 +1,117 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Announcements;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\BlastChannel;
+use App\ApiClient\MessagePlace;
+use App\ApiClient\MessageTransport;
+use App\ApiClient\PostAnnouncementRequestChannels;
+use App\ApiClient\Refusal;
+use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\IdempotencyKeys;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /admin/announcements/new`: the form of a new announcement (docs/design.md MSG-12): its title; its
+ * body, with the marks it may use; and Send to: Homepage, ticked and disabled, since it is always shown;
+ * Website; then each message transport that is on, by its name, as `listMessageTransports` answers, with
+ * a tick for email and for text where it carries them, and for one that posts to shared places a tick for
+ * each place `listSharedPlaces` lists now ({@see AnnouncementTransport}). Where the transports, or one
+ * transport's places, cannot be read, the form says so in the server's words in their place and the rest
+ * of it still works. The form carries one idempotency key, which its confirm carries on to the press that
+ * posts, so a second press posts nothing. Post opens the confirm ({@see ReviewAnnouncement}). The list
+ * opens it in a modal, and it is a page of its own with script off. The confirm's Back draws it again with
+ * what was typed and the key it had.
+ */
+final readonly class ShowAnnouncementForm
+{
+    /** The most message transports read: more than any installation has. */
+    private const int MOST = 200;
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  RefusalsForPeople  $refusals  A refusal as the form shows it.
+     * @param  IdempotencyKeys  $keys  The form's idempotency key.
+     * @param  Factory  $views  Blade.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private RefusalsForPeople $refusals,
+        private IdempotencyKeys $keys,
+        private Factory $views,
+    ) {}
+
+    /**
+     * The page.
+     *
+     * @param  Request  $request  The request, with what the last sending of the form left.
+     */
+    public function __invoke(Request $request): Response
+    {
+        $old = $request->old();
+
+        return $this->page($request, is_array($old) && $old !== [] ? AnnouncementInput::fromFields($old) : null);
+    }
+
+    /**
+     * The form, with the ticks as they were chosen and the key it carries.
+     *
+     * @param  Request  $request  The request.
+     * @param  ?AnnouncementInput  $typed  What was typed and ticked, kept after a refusal or brought back from
+     *                                     the confirm; null for a form opened afresh.
+     */
+    public function page(Request $request, ?AnnouncementInput $typed): Response
+    {
+        $kept = $typed !== null && preg_match('/^[0-9a-f]{32}$/', $typed->idempotencyKey) === 1 && $request->isMethod('POST') ? $typed->idempotencyKey : null;
+        $transports = $this->api->listMessageTransports(null, self::MOST);
+
+        return new Response($this->views->make('admin.announcements.form', [
+            'typed' => $typed,
+            'transports' => $transports instanceof Refusal ? [] : $this->transports($transports->items),
+            'transportsRefused' => $transports instanceof Refusal ? $this->refusals->forPerson($transports, 'listMessageTransports') : null,
+            'idempotencyKey' => $kept ?? $this->keys->forForm($request, PostAnnouncement::FORM),
+        ])->render());
+    }
+
+    /**
+     * Each transport as the form draws it: email and text under the first transport that carries each,
+     * and the places of one that posts to them, read now.
+     *
+     * @param  list<MessageTransport>  $listed  The transports `listMessageTransports` answered.
+     * @return list<AnnouncementTransport>
+     */
+    private function transports(array $listed): array
+    {
+        $drawn = [];
+        $offered = [];
+        foreach ($listed as $transport) {
+            $channels = [];
+            foreach (PostAnnouncementRequestChannels::cases() as $channel) {
+                if (in_array(BlastChannel::from($channel->value), $transport->channels, true) && ! in_array($channel, $offered, true)) {
+                    $channels[] = $channel;
+                    $offered[] = $channel;
+                }
+            }
+            $places = null;
+            $refused = null;
+            if (in_array(BlastChannel::ChatChannel, $transport->channels, true)) {
+                $listedPlaces = $this->api->listSharedPlaces($transport->pluginId);
+                if ($listedPlaces instanceof Refusal) {
+                    $refused = $this->refusals->forPerson($listedPlaces, 'listSharedPlaces');
+                } else {
+                    $places = array_map(static fn (MessagePlace $place): AnnouncementPlace => new AnnouncementPlace($transport->pluginId, $place->place, $place->name, $transport->name), $listedPlaces->items);
+                }
+            }
+            if ($channels !== [] || $places !== null || $refused !== null) {
+                $drawn[] = new AnnouncementTransport($transport->name, $channels, $places, $refused);
+            }
+        }
+
+        return $drawn;
+    }
+}
