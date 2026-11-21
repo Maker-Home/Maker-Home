@@ -14,13 +14,11 @@ use App\ApiClient\PersonAgreement;
 use App\ApiClient\PersonAgreementList;
 use App\ApiClient\Refusal;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Admin\PermissionCatalogue;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\MembershipWords;
-use App\Support\Admin\Roles\PermissionMeanings;
 use App\Support\Portal\AgreementDays;
 use App\Support\Portal\CertificationLines;
 use App\Support\Portal\MinorSignatures;
@@ -56,9 +54,9 @@ use Illuminate\Http\Response;
  * The certifications they hold (POR-9, `listPersonCertificationHoldings`), each with when it ends, those
  * that have stopped counting below, muted, and a link to the refresher course where one may be renewed
  * now ({@see CertificationLines}); where the list is refused, the card says so in the server's words.
- * Under one that counts and carries permissions, what the person also loses when it runs out, by the
- * catalogue's names (listPermissions), read only then. Five calls, with the read of the record that
- * carries the agreements, and the catalogue's where it is read.
+ * Under one that counts and carries permissions, what the person also loses when it runs out, by each
+ * permission's short words as the holding gives them (`carriedPermissions`). Five calls, with the read of
+ * the record that carries the agreements.
  *
  * Every press acts in place (public/assets/parts.js), and each form opens in the modal: Edit your details
  * and Add one redraw the two cards of details ({@see self::DETAILS}), the photo's Change, Add and Remove
@@ -95,7 +93,6 @@ final readonly class ShowProfile
      * @param  OrganizationTime  $time  The day a signature was given or a certification revoked, in the organization's time.
      * @param  RefusalsForPeople  $refusals  A refusal of the agreements or the certifications, as the card shows it.
      * @param  UrlGenerator  $urls  The page that signs an agreement, and a refresher course's page.
-     * @param  PermissionCatalogue  $catalogue  The names of the permissions a certification carries.
      */
     public function __construct(
         private ApiClient $api,
@@ -106,7 +103,6 @@ final readonly class ShowProfile
         private OrganizationTime $time,
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
-        private PermissionCatalogue $catalogue,
     ) {}
 
     /**
@@ -136,7 +132,7 @@ final readonly class ShowProfile
             'privatePhoto' => $privatePhoto instanceof FileAnswer ? PictureData::of($privatePhoto) : null,
             'privatePhotoRefused' => $privatePhoto instanceof Refusal ? $this->refusals->forPerson($privatePhoto, 'readPersonPrivatePhoto') : null,
             'fieldValues' => [...($record->nameFields ?? []), ...($record->profileFields ?? [])],
-            'certifications' => $certifications instanceof CertificationHoldingList ? CertificationLines::of($certifications, $this->time->zone(), $this->urls, $this->meanings($certifications)) : [],
+            'certifications' => $certifications instanceof CertificationHoldingList ? CertificationLines::of($certifications, $this->time->zone(), $this->urls) : [],
             'certificationsRefused' => $certifications instanceof Refusal ? $this->refusals->forPerson($certifications, 'listPersonCertificationHoldings') : null,
         ])->render());
     }
@@ -172,17 +168,5 @@ final readonly class ShowProfile
                 'href' => $this->urls->route('portal.profile.agreement', ['signatureId' => $signature->id], false),
             ], $agreement->signatures),
         ];
-    }
-
-    /**
-     * The catalogue's meaning of each permission, for what the person's holdings carry: read only where
-     * one that counts carries some, and none where the catalogue may not be read, so the warning counts them.
-     *
-     * @param  CertificationHoldingList  $holdings  The person's holdings.
-     * @return array<string, string>
-     */
-    private function meanings(CertificationHoldingList $holdings): array
-    {
-        return CertificationLines::carryAny($holdings) ? PermissionMeanings::of($this->catalogue->all()) : [];
     }
 }

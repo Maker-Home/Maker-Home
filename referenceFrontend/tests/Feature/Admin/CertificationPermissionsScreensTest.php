@@ -49,6 +49,28 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $page->assertSee('href="http://localhost/admin/certifications/'.$id.'/permissions" data-mh-modal data-mh-target="'.ShowCertification::GIVES.'" data-testid="editCertificationPermissions"', false);
     }
 
+    public function test_the_card_names_the_courses_it_is_needed_first_for_and_those_it_lets_you_teach_each_a_link_and_nothing_where_there_are_none(): void
+    {
+        $this->signInHolding(['certifications.certification.view']);
+        $id = A::id('guide');
+        $course = static fn (string $word, string $name): array => ['id' => A::id($word), 'etag' => self::SAMPLE_TAG, 'name' => $name];
+        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('guide', 'Orientation instructor', [
+            'requiredBy' => ['tools' => [], 'areas' => [], 'courses' => [$course('advanced', 'Advanced laser'), $course('engrave', 'Engraving')]],
+            'instructorCourses' => [$course('orientation', 'Orientation')],
+        ]));
+        $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('guide', 'Orientation instructor', [
+            'requiredBy' => ['tools' => [], 'areas' => [], 'courses' => []], 'instructorCourses' => null,
+        ]));
+
+        $card = InPlace::part((string) $this->get('/admin/certifications/'.$id)->assertOk()->getContent(), ShowCertification::GIVES);
+        $none = InPlace::part((string) $this->get('/admin/certifications/'.$id)->assertOk()->getContent(), ShowCertification::GIVES);
+
+        $this->assertStringContainsString('data-testid="certificationNeededFirstFor">Needed first for: <a href="http://localhost/admin/courses/'.A::id('advanced').'">Advanced laser</a>, <a href="http://localhost/admin/courses/'.A::id('engrave').'">Engraving</a>.</p>', $card);
+        $this->assertStringContainsString('data-testid="certificationLetsYouTeach">Lets you teach: <a href="http://localhost/admin/courses/'.A::id('orientation').'">Orientation</a>.</p>', $card);
+        $this->assertStringNotContainsString('Needed first for', $none);
+        $this->assertStringNotContainsString('Lets you teach', $none);
+    }
+
     public function test_one_that_carries_nothing_says_so_and_edit_permissions_is_drawn_disabled_for_anyone_but_a_system_admin(): void
     {
         $this->signInHolding(['certifications.certification.view', 'certifications.certification.manage', 'system.role.view']);

@@ -50,4 +50,40 @@ final class PersonPowersCardTest extends AdminTestCase
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/certifications/'.A::id('guide')));
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/certifications/'.A::id('laser')), 'One that carries nothing is not read.');
     }
+
+    public function test_a_roles_line_names_who_gave_it_where_the_record_says_and_only_the_role_where_it_does_not(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::SystemRoleView);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
+            'roles' => [
+                ['givenBy' => A::personSummary('giver', 'Sample Giver')] + A::givenRole('membershipRole', 'other', 'Sample Person', 'membership', 'Membership'),
+                A::givenRole('keyholderRole', 'other', 'Sample Person', 'keyholder', 'Keyholder'),
+            ],
+            'memberships' => [],
+        ]));
+        $this->api->answer('GET', '/api/v1/roles', 200, self::page([A::role('membership', 'Membership'), A::role('keyholder', 'Keyholder')]));
+
+        $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
+
+        $page->assertSee('<div>Membership (role, given by Sample Giver)</div>', false);
+        $page->assertSee('<div>Keyholder (role)</div>', false);
+    }
+
+    public function test_where_a_certification_cannot_be_read_its_line_says_its_powers_in_the_holdings_own_words(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::SystemRoleView, PermissionKey::CertificationsHoldingView);
+        $guide = ['carries' => ['members.person.list', 'system.role.view'], 'carriedPermissions' => [
+            ['permission' => 'members.person.list', 'summary' => 'List people'], ['permission' => 'system.role.view', 'summary' => 'See the roles'],
+        ]] + CertificationPermissionsScreensTest::holding('guideHolding', 'other', 'Sample Person', 'guide', 'Orientation instructor', null, null);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, [
+            'roles' => [], 'memberships' => [],
+            'included' => ['certificationHoldings' => self::page([$guide])], 'includable' => ['certificationHoldings'], 'includeWaiting' => [],
+        ]));
+        $this->api->answer('GET', '/api/v1/certifications/'.A::id('guide'), 404, A::refusal('notFound', 'There is no such certification.'));
+
+        $page = $this->get('/admin/people/'.self::OTHER)->assertOk();
+
+        $page->assertSee('data-testid="powerWords">list people, see the roles</div>', false);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/permissions'), 'The catalogue is not read for the holding\'s own words.');
+    }
 }

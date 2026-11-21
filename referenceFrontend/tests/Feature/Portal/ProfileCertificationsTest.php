@@ -95,16 +95,34 @@ final class ProfileCertificationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/certificationHoldings', 200, A::list([
-            ['carries' => ['members.person.list', 'system.role.view'], 'lastUsedAt' => null] + self::holding('guide', 'Orientation instructor', 'current', self::day('+30 days')),
-            ['carries' => ['members.person.list'], 'lastUsedAt' => null] + self::holding('steward', 'Wood shop steward', 'expired', self::day('-3 days')),
-            ['carries' => [], 'lastUsedAt' => null] + self::holding('laser', 'Laser cutter', 'current', null),
+            ['carries' => ['members.person.list', 'system.role.view'], 'carriedPermissions' => [self::carried('members.person.list', 'List people'), self::carried('system.role.view', 'See the roles')], 'lastUsedAt' => null] + self::holding('guide', 'Orientation instructor', 'current', self::day('+30 days')),
+            ['carries' => ['members.person.list'], 'carriedPermissions' => [self::carried('members.person.list', 'List people')], 'lastUsedAt' => null] + self::holding('steward', 'Wood shop steward', 'expired', self::day('-3 days')),
+            ['carries' => [], 'carriedPermissions' => [], 'lastUsedAt' => null] + self::holding('laser', 'Laser cutter', 'current', null),
         ]));
-        $this->api->answer('GET', '/api/v1/permissions', 200, A::list(A::catalogue()));
 
         $card = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), ShowProfile::CERTIFICATIONS);
 
         $this->assertSame(1, substr_count($card, 'data-testid="certificationLoses"'), 'Only the one that counts and carries permissions says it.');
-        $this->assertStringContainsString('When it runs out you also lose: list people, see the roles.', $card);
+        $this->assertStringContainsString('When it runs out you also lose:', $card);
+        $this->assertSame(1, preg_match('#<li>List people</li>\s*<li>See the roles</li>#', $card), 'Each permission stands on a line of its own, in the server\'s words.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/permissions'), 'The holding\'s own words are drawn, and the catalogue is not read.');
+    }
+
+    public function test_a_guardian_reads_nothing_of_what_their_childs_certification_carries(): void
+    {
+        $child = A::id('child');
+        $this->signInAsMember(['guardianOf' => [['id' => $child, 'etag' => '"r7b26a466ce5ab62e47b0f43b18b711a7"', 'name' => 'Sample Child']]]);
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['guardianOf' => [['id' => $child, 'etag' => '"r7b26a466ce5ab62e47b0f43b18b711a7"', 'name' => 'Sample Child']]]));
+        $this->api->fallback('GET', '/api/v1/people/'.$child, 200, self::personAnswer($child, ['displayName' => 'Sample Child']));
+        $this->api->fallback('GET', '/api/v1/people/'.$child.'/agreements', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/people/'.$child.'/certificationHoldings', 200, A::list([
+            ['carries' => ['members.person.list'], 'lastUsedAt' => null] + self::holding('guide', 'Orientation instructor', 'current', self::day('+30 days')),
+        ]));
+
+        $card = InPlace::part((string) $this->get('/portal/profile/children/'.$child)->assertOk()->getContent(), ShowChild::CERTIFICATIONS);
+
+        $this->assertStringContainsString('Orientation instructor', $card);
+        $this->assertStringNotContainsString('data-testid="certificationLoses"', $card);
     }
 
     public function test_under_one_that_a_role_of_theirs_needs_the_card_says_the_role_stops_working_when_it_runs_out(): void
@@ -153,6 +171,18 @@ final class ProfileCertificationsTest extends PortalTestCase
         $card = InPlace::part((string) $this->get('/portal/profile/children/'.$child)->assertOk()->getContent(), ShowChild::CERTIFICATIONS);
 
         $this->assertStringContainsString('<a href="http://localhost/portal/documents/'.A::id('sawProcedure').'" data-testid="certificationDocumentsLink">Table saw procedure</a>', $card);
+    }
+
+    /**
+     * A permission a holding carries, with its short words, as the contract gives it.
+     *
+     * @param  string  $permission  The permission's key.
+     * @param  string  $summary  Its short words.
+     * @return array<string, string>
+     */
+    private static function carried(string $permission, string $summary): array
+    {
+        return ['permission' => $permission, 'summary' => $summary];
     }
 
     /**

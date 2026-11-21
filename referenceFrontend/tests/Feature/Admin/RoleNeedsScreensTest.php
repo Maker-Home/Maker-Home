@@ -148,13 +148,13 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
 
         $card = InPlace::part((string) $page->getContent(), 'stoppedList');
         $this->assertStringContainsString('Roles stopped by training', $card);
-        $this->assertMatchesRegularExpression('#Kim Sample.*Shop steward.*Training out of date: Laser cutter stopped counting on '.preg_quote(MembershipWords::day($ran), '#').'\.#s', $card);
+        $this->assertMatchesRegularExpression('#Kim Sample.*Shop steward.*Training out of date: Laser cutter ran out on '.preg_quote(MembershipWords::day($ran), '#').'\.#s', $card);
         $this->assertStringContainsString('Training out of date: they do not hold Wood shop.', $card, 'A need never held has no day.');
         $this->assertSame(['status' => 'stopped', 'limit' => '10'], $this->api->callsTo('GET', '/api/v1/givenRoles')[1]['query']);
         $this->assertStringContainsString(ListGivenRoles::STOPPED_CURSOR.'=nextStopped', $card, 'Its pager reads the next ten.');
 
         $main = InPlace::part((string) $page->getContent(), 'holdingsList');
-        $this->assertMatchesRegularExpression('#Lee Sample.*System admin.*Training out of date: First aid stopped counting on '.preg_quote(MembershipWords::day($ran), '#').'\.#s', $main, 'A system admin\'s role that keeps working says it.');
+        $this->assertMatchesRegularExpression('#Lee Sample.*System admin.*Training out of date: First aid ran out on '.preg_quote(MembershipWords::day($ran), '#').'\.#s', $main, 'A system admin\'s role that keeps working says it.');
         $this->assertStringContainsString('Stops on '.MembershipWords::day($stops).' unless its training is renewed.', $main);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/roles/'.A::id('steward')), 'No role is read for the report.');
 
@@ -164,6 +164,54 @@ final class RoleNeedsScreensTest extends AdminScreenTestCase
 
         $this->assertStringContainsString('No role is stopped by training.', InPlace::part((string) $next->getContent(), 'stoppedList'));
         $this->assertSame('nextStopped', $this->api->callsTo('GET', '/api/v1/givenRoles')[3]['query']['cursor']);
+    }
+
+    public function test_the_report_words_each_unmet_need_by_its_reason(): void
+    {
+        $this->signInHolding(['system.role.view']);
+        $since = CarbonImmutable::now('UTC')->modify('-5 days')->format('Y-m-d');
+        $day = MembershipWords::day($since);
+        $needs = [
+            ['certificationId' => A::id('laser'), 'name' => 'Laser cutter', 'since' => $since, 'reason' => 'expired'],
+            ['certificationId' => A::id('lathe'), 'name' => 'Metal lathe', 'since' => $since, 'reason' => 'lapsed'],
+            ['certificationId' => A::id('weld'), 'name' => 'Welding', 'since' => $since, 'reason' => 'revoked'],
+            ['certificationId' => A::id('wood'), 'name' => 'Wood shop', 'since' => null, 'reason' => 'neverHeld'],
+            ['certificationId' => A::id('old'), 'name' => 'Old saw', 'since' => $since, 'reason' => 'deleted'],
+            ['certificationId' => A::id('cnc'), 'name' => 'CNC router', 'since' => $since, 'reason' => 'replaced'],
+            ['certificationId' => A::id('kiln'), 'name' => 'Kiln', 'since' => null, 'reason' => 'replaced'],
+        ];
+        $holding = ['unmetNeeds' => $needs] + A::givenRole('lee', 'lee', 'Lee Sample', 'steward', 'Shop steward');
+        $this->api->answerWithAValueAdded('GET', '/api/v1/givenRoles', 200, A::list([$holding]));
+        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
+
+        $main = InPlace::part((string) $this->get('/admin/roles/holdings')->assertOk()->getContent(), 'holdingsList');
+
+        $this->assertStringContainsString('Training out of date: Laser cutter ran out on '.$day.'.', $main);
+        $this->assertStringContainsString('Training out of date: Metal lathe ran out on '.$day.'.', $main);
+        $this->assertStringContainsString('Training out of date: Welding was revoked on '.$day.'.', $main);
+        $this->assertStringContainsString('Training out of date: they do not hold Wood shop.', $main);
+        $this->assertStringContainsString('Training out of date: Old saw was deleted.', $main);
+        $this->assertStringContainsString('Training out of date: CNC router stopped counting on '.$day.'.', $main, 'A reason this frontend does not know is said by its day.');
+        $this->assertStringContainsString('Training out of date: they do not hold Kiln.', $main, 'A reason it does not know, with no day.');
+    }
+
+    public function test_the_report_names_the_certifications_a_due_role_stops_on(): void
+    {
+        $this->signInHolding(['system.role.view']);
+        $stops = CarbonImmutable::now('UTC')->modify('+20 days')->format('Y-m-d');
+        $day = MembershipWords::day($stops);
+        $named = static fn (array $names): array => array_map(static fn (string $word, string $name): array => ['certificationId' => A::id($word), 'name' => $name], array_keys($names), array_values($names));
+        $one = ['stopsOn' => $stops, 'stopsOnCertifications' => $named(['laser' => 'Laser cutter'])] + A::givenRole('kim', 'kim', 'Kim Sample', 'steward', 'Shop steward');
+        $three = ['stopsOn' => $stops, 'stopsOnCertifications' => $named(['first' => 'First aid', 'laser' => 'Laser cutter', 'wood' => 'Wood shop'])] + A::givenRole('lee', 'lee', 'Lee Sample', 'steward', 'Shop steward');
+        $none = ['stopsOn' => $stops] + A::givenRole('max', 'max', 'Max Sample', 'steward', 'Shop steward');
+        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([$one, $three, $none]));
+        $this->api->answer('GET', '/api/v1/givenRoles', 200, A::list([]));
+
+        $main = InPlace::part((string) $this->get('/admin/roles/holdings')->assertOk()->getContent(), 'holdingsList');
+
+        $this->assertStringContainsString('Stops on '.$day.' unless Laser cutter is renewed.', $main);
+        $this->assertStringContainsString('Stops on '.$day.' unless First aid, Laser cutter and Wood shop are renewed.', $main);
+        $this->assertStringContainsString('Stops on '.$day.' unless its training is renewed.', $main, 'A holding that names none keeps the general words.');
     }
 
     public function test_deleting_a_certification_a_role_needs_is_refused_beside_delete_in_the_servers_words(): void

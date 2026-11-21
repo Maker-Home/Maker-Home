@@ -1,7 +1,9 @@
 {{--
     The card "What this certification gives" on a certification's page (App\Http\Controllers\Admin\
     Certifications\ShowCertification, docs/design.md CERT-2, PRM-3, PRM-5, PRM-7): what it opens, the tools
-    and the areas that require it as the read names them, where there are any; then what it carries, its
+    and the areas that require it as the read names them, where there are any; the courses that require it
+    first, and the course its instructors teach, each a link to the course's page, where the read names
+    any (instructorCourses is answered only to a reader of every course); then what it carries, its
     levels and extra permissions and where they reach (App\Support\Admin\Roles\PowerWords), or "Permissions:
     none."; and, where it carries something, who may grant it. $meanings names each extra permission by the
     catalogue, empty where it was not read. Edit permissions opens the form of what it carries in a modal
@@ -34,6 +36,12 @@
     <div class="card-body">
         @if ($opens !== [])
             <p data-testid="certificationOpens">Opens: {{ implode(', ', $opens) }}.</p>
+        @endif
+        @if (($certification->requiredBy?->courses ?? []) !== [])
+            <p data-testid="certificationNeededFirstFor">Needed first for: @foreach ($certification->requiredBy->courses as $course)<a href="{{ route('admin.courses.show', ['courseId' => $course->id]) }}">{{ $course->name }}</a>{{ $loop->last ? '' : ', ' }}@endforeach.</p>
+        @endif
+        @if (($certification->instructorCourses ?? []) !== [])
+            <p data-testid="certificationLetsYouTeach">Lets you teach: @foreach ($certification->instructorCourses as $course)<a href="{{ route('admin.courses.show', ['courseId' => $course->id]) }}">{{ $course->name }}</a>{{ $loop->last ? '' : ', ' }}@endforeach.</p>
         @endif
         <p @class(['mb-0' => ! PowerWords::carries($levelsHeld, $certification->permissionsApart)]) data-testid="certificationPermissions">{{ PowerWords::certification($levelsHeld, $certification->permissionsApart, $certification->permissionsWithin, $meanings) }}</p>
         @if (PowerWords::carries($levelsHeld, $certification->permissionsApart))

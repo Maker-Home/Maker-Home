@@ -3,7 +3,7 @@
     child's their guardian reads, a card to read with no press: one line for each certification held that
     counts now, with "Expires {day}" or "Does not expire", then each that has stopped counting, muted, with
     "Expired {day}" or "Revoked {day}". Where it may be renewed now, the line links its refresher course's
-    page, and under one that carries permissions what the person also loses when it runs out; on the
+    page, and under one that carries permissions what the person also loses when it runs out, one to a line; on the
     reader's own card, under one that a role of theirs needs, that the role stops working when it runs out; and each document it carries that the server gives,
     a link to its page by its title (portal.documents.carried), while the certification can still be
     theirs. With none, a sentence and a link to the Classes page. Given $certifications, the lines; $own,
@@ -24,7 +24,14 @@
                 <div @class(['list-group-item', 'text-secondary' => ! $certification['counts']]) data-testid="{{ $certification['counts'] ? 'certificationLine' : 'certificationStopped' }}">
                     <span class="fw-bold">{{ $certification['name'] }}</span>@if ($certification['when'] !== ''): {{ $certification['when'] }}@endif
                     @if (($certification['loses'] ?? null) !== null)
-                        <div class="small" data-testid="certificationLoses">{{ $certification['loses'] }}</div>
+                        <div class="small" data-testid="certificationLoses">
+                            When it runs out you also lose:
+                            <ul class="mb-0">
+                                @foreach ($certification['loses'] as $lost)
+                                    <li>{{ $lost }}</li>
+                                @endforeach
+                            </ul>
+                        </div>
                     @endif
                     @if ($own)
                         @foreach ($certification['roles'] ?? [] as $stops)

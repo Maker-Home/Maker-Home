@@ -28,8 +28,9 @@ use App\Support\Admin\Roles\RoleForm;
  * The roles' levels come from the roles (listRoles), read only where the person holds one; a
  * certification's from its record (readCertification), read for each holding listed, which is few; the
  * extra permissions' meanings from the catalogue (listPermissions), read only where a source has one. A
- * read that is refused leaves that line's powers unsaid, or a certification's said by what its holding
- * carries.
+ * role's line names who gave it where the record answers the giver (`givenBy`). A read that is refused
+ * leaves a role's powers unsaid, and says a certification's by the short words of each permission its
+ * holding carries (`carriedPermissions`).
  */
 final readonly class PersonPowers
 {
@@ -73,7 +74,7 @@ final readonly class PersonPowers
         foreach ($roles as $given) {
             $role = $roleRecords[$given->role->id] ?? null;
             $lines[] = [
-                'title' => $given->role->name.' (role)',
+                'title' => $given->givenBy === null ? $given->role->name.' (role)' : $given->role->name.' (role, given by '.$given->givenBy->name.')',
                 'given' => $given,
                 'powers' => $role === null ? '' : (RoleForm::hasAllPermissions($role->permissionsApart) ? 'All permissions' : PowerWords::of(PowerWords::levelsOf($role->levels), $role->permissionsApart, $meanings)),
                 'lastUsedAt' => $given->lastUsedAt,
@@ -85,7 +86,7 @@ final readonly class PersonPowers
                 'title' => PowerWords::certificationSource($holding->certification->name, $holding->validUntil),
                 'given' => null,
                 'powers' => $certification === null
-                    ? PowerWords::permissions($holding->carries ?? [], $meanings)
+                    ? self::carriedPowers($holding)
                     : self::certificationPowers($certification, $meanings),
                 'lastUsedAt' => $holding->lastUsedAt,
             ];
@@ -105,6 +106,22 @@ final readonly class PersonPowers
         $powers = PowerWords::of(PowerWords::levelsOf($certification->levels), $certification->permissionsApart, $meanings);
 
         return $powers === '' ? '' : $powers.', '.PowerWords::within($certification->permissionsWithin);
+    }
+
+    /**
+     * A certification's powers in words where its record could not be read: each permission its holding
+     * carries, in the holding's own short words (`carriedPermissions`); their count where it gave none.
+     *
+     * @param  CertificationHolding  $holding  The holding.
+     */
+    private static function carriedPowers(CertificationHolding $holding): string
+    {
+        $summaries = [];
+        foreach ($holding->carriedPermissions ?? [] as $carried) {
+            $summaries[$carried->permission] = $carried->summary;
+        }
+
+        return PowerWords::permissions($holding->carries ?? [], $summaries);
     }
 
     /**
@@ -158,9 +175,6 @@ final readonly class PersonPowers
             if ($source->permissionsApart !== []) {
                 return PermissionMeanings::of($this->catalogue->all());
             }
-        }
-        if ($certifications !== [] && in_array(null, $certifications, true)) {
-            return PermissionMeanings::of($this->catalogue->all());
         }
 
         return [];
