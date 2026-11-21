@@ -14,7 +14,7 @@ use App\Enums\Memberships\Standing;
  * refused writing, each line naming the person here it is about where there is one, how many people it
  * made look like someone on record, every source id it read of each type, the household the source puts
  * each person placed in, or none, or whether the record said nothing of one, the chat accounts its
- * people carried, the groups they are in at the source, and what the comparison needs of each membership. It is kept in memory for the run and
+ * people carried, how many access cards they named and hold (never a card's number), the groups they are in at the source, and what the comparison needs of each membership. It is kept in memory for the run and
  * written to the run's rows as the run ends, so a dry run, whose work is undone, still reports it whole.
  */
 final class ImportTally
@@ -47,6 +47,14 @@ final class ImportTally
     private int $chatAccountsRead = 0;
 
     private int $chatAccountsTied = 0;
+
+    /** How many access cards the records of people placed named, and how many of them their person holds here after the run. */
+    private int $accessCardsRead = 0;
+
+    private int $accessCardsHeld = 0;
+
+    /** @var array<string, true> The digests of the access cards the records of this run named, never a number, so two records that name one card are told apart. */
+    private array $accessCardDigests = [];
 
     /** How many records of people carried a subscription at a payment company, and how many of those are on record here. */
     private int $legacySubscriptionsRead = 0;
@@ -329,6 +337,41 @@ final class ImportTally
     public function chatAccounts(): array
     {
         return ['read' => $this->chatAccountsRead, 'tied' => $this->chatAccountsTied];
+    }
+
+    /**
+     * Note an access card a record of a person placed named: it is counted, and never kept.
+     *
+     * @param  bool  $held  Whether the person holds it here after the run.
+     */
+    public function accessCard(bool $held): void
+    {
+        $this->accessCardsRead++;
+        $this->accessCardsHeld += $held ? 1 : 0;
+    }
+
+    /**
+     * Note that a record of this run named an access card, by its digest, and say whether an earlier
+     * record of the run named it already.
+     *
+     * @param  string  $digest  The card's digest, never its number.
+     */
+    public function accessCardNamed(string $digest): bool
+    {
+        $before = isset($this->accessCardDigests[$digest]);
+        $this->accessCardDigests[$digest] = true;
+
+        return $before;
+    }
+
+    /**
+     * How many access cards the records of people placed named, and how many of them their person holds here.
+     *
+     * @return array{read: int, held: int}
+     */
+    public function accessCards(): array
+    {
+        return ['read' => $this->accessCardsRead, 'held' => $this->accessCardsHeld];
     }
 
     /**

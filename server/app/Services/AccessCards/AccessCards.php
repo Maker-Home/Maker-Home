@@ -40,6 +40,9 @@ use Psr\Log\LoggerInterface;
  * replacement beside an unassign of the same card unassigns it once. A person may hold several cards, and assigning one unassigns no other. The person is
  * told of each assignment and each unassignment through its hook, on every channel they have.
  *
+ * A card an import brings is assigned here, as any other is, with the link of the source's record that
+ * brought it kept on the card.
+ *
  * Whose a scanned text is ({@see holderAt()}) is one read by the digest, whatever the text's shape. It
  * decides nothing about access. A card's number is in no answer, no log line, no hook and no exception's
  * message: the log names a card by its id.
@@ -96,6 +99,10 @@ final readonly class AccessCards
      * @param  ?string  $replacementFor  The public id of the person's card it replaces; null for none.
      * @param  ActedBy  $assignedBy  Who assigns it: a person, an integration key, or the system where
      *                               nobody calls.
+     * @param  ?int  $importLinkId  The link of the import source's record that brings it, kept on a card
+     *                              made; null for a card assigned here.
+     * @param  ?string  $importField  The import's field of that record its number was in, kept beside the
+     *                                link; null for a card assigned here.
      * @return AccessCard|Refusal The card, or the one already assigned to the person with this number; or a
      *                            refusal: `signInNotSetUp` for a child on a plan who has never signed in,
      *                            `unknownReference` where the card to replace is none of the person's,
@@ -103,7 +110,7 @@ final readonly class AccessCards
      *
      * @throws \RuntimeException When another assignment holds the lock past the wait.
      */
-    public function assign(Person $person, AccessCardNumber $number, ?string $name, ?string $replacementFor, ActedBy $assignedBy): AccessCard|Refusal
+    public function assign(Person $person, AccessCardNumber $number, ?string $name, ?string $replacementFor, ActedBy $assignedBy, ?int $importLinkId = null, ?string $importField = null): AccessCard|Refusal
     {
         if ($this->children->awaitsSignIn($person)) {
             return new Refusal(RefusalCode::SignInNotSetUp, 'This person has not set up their own way to sign in yet, so they are given no card. They come in with their parent until they do.', 'The person is a child on a plan who has never signed in, and is given no card (D273).');
@@ -118,7 +125,7 @@ final readonly class AccessCards
         $digest = $this->numbers->digest($number);
         $withAssigner = $this->assignedBy->isThere();
 
-        return $this->connections->connection()->transaction(function () use ($person, $number, $name, $replaced, $digest, $assignedBy, $withAssigner): AccessCard|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $number, $name, $replaced, $digest, $assignedBy, $withAssigner, $importLinkId, $importField): AccessCard|Refusal {
             if (! $this->locks->takeForTransaction(self::LOCK, self::LOCK_WAIT_SECONDS)) {
                 throw new \RuntimeException('Another access card is still being assigned.');
             }
@@ -142,6 +149,8 @@ final readonly class AccessCards
                 'number_digest' => $digest,
                 'encrypted_number' => $this->numbers->encrypt($number),
                 'unassigned_at' => null,
+                'import_link_id' => $importLinkId,
+                'import_field' => $importLinkId === null ? null : $importField,
                 ...($withAssigner ? $this->keyColumns->columns($assignedBy, 'access_cards', 'assigned') : []),
             ]);
             $card->save();
@@ -261,6 +270,43 @@ final readonly class AccessCards
     public function assignedOf(AccessCardNumber $number): ?AccessCard
     {
         return AccessCard::query()->where('number_digest', $this->numbers->digest($number))->whereNull('unassigned_at')->first();
+    }
+
+    /**
+     * Whether a card with a number was assigned to a person and is unassigned from them now, by an
+     * unassign or a replacement: what was taken away here is not given back by an import.
+     *
+     * @param  Person  $person  The person.
+     * @param  AccessCardNumber  $number  The number.
+     */
+    public function wasUnassignedFrom(Person $person, AccessCardNumber $number): bool
+    {
+        return AccessCard::query()->where('person_id', $person->id)->where('number_digest', $this->numbers->digest($number))->whereNotNull('unassigned_at')->exists();
+    }
+
+    /**
+     * The newest card an import source's record brought a person from one of its fields, assigned or not.
+     *
+     * @param  Person  $person  Whose it is.
+     * @param  int  $importLinkId  The link of the record.
+     * @param  string  $importField  The import's field its number was in.
+     * @return ?AccessCard Null where the record brought them none from that field.
+     */
+    public function lastBroughtFrom(Person $person, int $importLinkId, string $importField): ?AccessCard
+    {
+        return AccessCard::query()->where('person_id', $person->id)->where('import_link_id', $importLinkId)->where('import_field', $importField)->orderByDesc('id')->first();
+    }
+
+    /**
+     * Whether a person holds now, assigned here by hand and not by an import, a card of the same number
+     * as another card.
+     *
+     * @param  Person  $person  The person.
+     * @param  AccessCard  $card  The other card.
+     */
+    public function holdsByHand(Person $person, AccessCard $card): bool
+    {
+        return AccessCard::query()->where('person_id', $person->id)->where('number_digest', $card->number_digest)->whereNull('import_link_id')->whereNull('unassigned_at')->exists();
     }
 
     /**

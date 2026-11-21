@@ -535,6 +535,42 @@ final class WildApricotImportSourceTest extends ImportSourceInterfaceConformance
     }
 
     /**
+     * A map that reads a field by its place in the contact's own list of fields is refused at a run's first
+     * page and by its own test, before any call, naming the entry.
+     */
+    public function test_a_map_that_reads_into_the_contacts_own_list_of_fields_is_refused_and_reads_nothing(): void
+    {
+        $source = $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => str_replace('"phone": "Phone",', '"phone": "FieldValues.0.Value",', self::FIELD_MAP)]);
+
+        $page = $source->read(new ImportRequest(ImportType::People));
+
+        $this->assertInstanceOf(Refusal::class, $page);
+        $this->assertStringContainsString('reads phone from inside FieldValues', $page->message);
+        $this->assertSame([], $this->account->requests(), 'A map refused for what it is reads nothing.');
+        $this->assertFalse($source->selfTest()->passed);
+    }
+
+    /**
+     * A map that reads the field an access card's number is in for another entry, naming that field once
+     * by its name and once by its system code, is refused from the account's fields, naming the entry.
+     */
+    public function test_a_map_that_reads_a_cards_field_by_another_name_for_another_entry_is_refused(): void
+    {
+        $twoWays = [
+            ['"subscriptionPayerEmail": "Paypal Email",', '"subscriptionPayerEmail": "Paypal Email", "accessCard": "'.RecordedAccount::FIELDS['Paypal Email'].'",', 'people subscriptionPayerEmail'],
+            ['"householdRef": "Bundle ID",', '"householdRef": "Bundle ID", "secondAccessCard": "'.RecordedAccount::FIELDS['Bundle ID'].'",', 'people householdRef'],
+        ];
+        foreach ($twoWays as [$from, $to, $named]) {
+            $source = $this->sourceWith(['apiKey' => RecordedAccount::KEY, 'fieldMap' => str_replace($from, $to, self::FIELD_MAP)]);
+            $page = $source->read(new ImportRequest(ImportType::People));
+
+            $this->assertInstanceOf(Refusal::class, $page, $to);
+            $this->assertStringContainsString("an access card's number is in for {$named},", $page->message);
+            $this->assertFalse($source->selfTest()->passed);
+        }
+    }
+
+    /**
      * An outline gives each document as its list shows it at no call for each.
      */
     public function test_an_outline_gives_each_document_as_its_list_shows_it_at_no_call_for_each(): void

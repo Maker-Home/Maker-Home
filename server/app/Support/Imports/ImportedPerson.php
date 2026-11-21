@@ -5,9 +5,14 @@ declare(strict_types=1);
 namespace App\Support\Imports;
 
 use App\Contracts\Capabilities\ImportedRecord;
+use App\Support\AccessCards\AccessCardNumber;
 
 /**
  * A person as a source gives them (docs/design.md MIG-2), read from a record by {@see ImportFields}.
+ *
+ * The access cards a record names are read at once as {@see AccessCardNumber}s, which hide their number
+ * from a dump and cannot be serialized, and are never kept as text. A value that is not a card number's
+ * shape gives no card, and only the field it was in is kept, so the run can say that it was unreadable.
  */
 final readonly class ImportedPerson
 {
@@ -30,6 +35,11 @@ final readonly class ImportedPerson
      * @param  array<string, ?string>  $groups  The source's id of each group they are in there, with the
      *                                          first day they were in it as the source gives it, not yet
      *                                          checked, or null where it gives none.
+     * @param  array<string, AccessCardNumber>  $accessCards  Each access card the record names, by the import's
+     *                                                        field it was in, the first then the second; a
+     *                                                        second of the same number as the first is left out.
+     * @param  list<string>  $unreadableAccessCards  The import's fields that gave a value that is not a card
+     *                                               number's shape, so gave no card.
      */
     public function __construct(
         public string $outsideId,
@@ -45,6 +55,8 @@ final readonly class ImportedPerson
         public ?string $subscriptionReference = null,
         public ?string $subscriptionPayerEmail = null,
         public array $groups = [],
+        public array $accessCards = [],
+        public array $unreadableAccessCards = [],
     ) {}
 
     /**
@@ -87,7 +99,43 @@ final readonly class ImportedPerson
             ImportFields::text($fields, ImportFields::SUBSCRIPTION_REFERENCE),
             ImportFields::text($fields, ImportFields::SUBSCRIPTION_PAYER_EMAIL),
             self::groupsOf($fields),
+            ...self::accessCardsOf($fields),
         );
+    }
+
+    /**
+     * The access cards a record names, each read at once as a number, and the fields whose value is not a
+     * number's shape. A field the record does not carry, or carries empty, names no card.
+     *
+     * @param  array<string, string|int|float|bool|null>  $fields  The record's fields.
+     * @return array{accessCards: array<string, AccessCardNumber>, unreadableAccessCards: list<string>}
+     */
+    private static function accessCardsOf(array $fields): array
+    {
+        $cards = [];
+        $unreadable = [];
+        foreach (ImportFields::ACCESS_CARDS as $field) {
+            $value = $fields[$field] ?? null;
+            if ($value === null || (is_string($value) && trim($value) === '')) {
+                continue;
+            }
+            $text = ImportFields::text($fields, $field);
+            $number = $text === null ? null : AccessCardNumber::parse($text);
+            if ($number === null) {
+                $unreadable[] = $field;
+
+                continue;
+            }
+            $same = false;
+            foreach ($cards as $card) {
+                $same = $same || $card->text() === $number->text();
+            }
+            if (! $same) {
+                $cards[$field] = $number;
+            }
+        }
+
+        return ['accessCards' => $cards, 'unreadableAccessCards' => $unreadable];
     }
 
     /**

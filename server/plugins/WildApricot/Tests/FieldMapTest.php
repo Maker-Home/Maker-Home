@@ -111,6 +111,50 @@ final class FieldMapTest extends TestCase
     }
 
     /**
+     * The map takes where the first and the second access card's numbers are, each as one place alone, and
+     * gives each as the contact carries it. The numbers are made up: they hold letters, which no card of
+     * the organization carries.
+     */
+    public function test_the_access_cards_are_each_read_from_one_place_as_they_are(): void
+    {
+        $map = FieldMap::read('{"people": {"name": "DisplayName", "accessCard": "Sample first card", "secondAccessCard": "Sample second card"}}');
+        $this->assertInstanceOf(FieldMap::class, $map);
+        $contact = ['DisplayName' => 'Sample, Wren', 'FieldValues' => [
+            ['FieldName' => 'Sample first card', 'SystemCode' => 'custom-40000001', 'Value' => 'ZZTEST00A1'],
+            ['FieldName' => 'Sample second card', 'SystemCode' => 'custom-40000002', 'Value' => ''],
+        ]];
+
+        $given = $map->person($contact);
+        $this->assertTrue(($given[ImportFields::ACCESS_CARD] ?? null) === 'ZZTEST00A1', 'The first card is given as the contact carries it.');
+        $this->assertTrue(array_key_exists(ImportFields::SECOND_ACCESS_CARD, $given) && $given[ImportFields::SECOND_ACCESS_CARD] === null, 'One carried empty is given empty.');
+        $this->assertArrayNotHasKey(ImportFields::ACCESS_CARD, $map->person(['DisplayName' => 'Sample, Wren']), 'A contact that does not carry the field gives none.');
+    }
+
+    /**
+     * A card's entry that reads more than one place, or makes anything of its value, is refused, and so is
+     * any other entry of any section that reads the place a card's number is in: the words name the entry,
+     * never a value.
+     */
+    public function test_an_access_card_read_any_other_way_or_from_a_place_another_entry_reads_is_refused(): void
+    {
+        foreach (['accessCard', 'secondAccessCard'] as $field) {
+            foreach (['["C", "D"]', '{"from": "C", "matches": "[0-9]+"}', '{"from": "C", "equals": "x"}', '{"from": "C", "values": {"x": "y"}}'] as $entry) {
+                $this->assertSame("The field map's people says where {$field} comes from as one place alone, taken as it is: the plugin reads the card's number out of it and nothing else.", FieldMap::read('{"people": {"name": "N", "'.$field.'": '.$entry.'}}'));
+            }
+        }
+        $cases = [
+            ['{"people": {"name": "N", "accessCard": "C", "phone": "C"}}', 'people', 'phone'],
+            ['{"people": {"name": ["N", "C"], "secondAccessCard": "C"}}', 'people', 'name'],
+            ['{"people": {"name": "N", "accessCard": "C", "secondAccessCard": "C"}}', 'people', 'secondAccessCard'],
+            ['{"people": {"name": "N", "accessCard": "C", "groups": "C"}}', 'people', 'groups'],
+            ['{"people": {"name": "N", "accessCard": "C"}, "memberships": {"planRef": "P", "memberSince": "C"}}', 'memberships', 'memberSince'],
+        ];
+        foreach ($cases as [$json, $section, $name]) {
+            $this->assertSame("The field map's {$section} reads where an access card's number is written for {$name}: nothing is read from that place but the card.", FieldMap::read($json));
+        }
+    }
+
+    /**
      * A map that reads no memberships gives none.
      */
     public function test_a_map_that_reads_no_memberships_gives_none(): void
@@ -143,6 +187,9 @@ final class FieldMapTest extends TestCase
             ['{"people": {"name": "N"}, "payments": {"personRef": "Contact.Id", "amount": "Value", "receivedOn": "DocumentDate", "paymentMethod": "Tender.Name", "note": "Comment"}}', 'The field map\'s payments reads Comment for note, which is an admin\'s own note at the account and is never shown to the person it is about, so it is never read.'],
             ['{"people": {"name": "N", "personRef": "Id"}}', 'The field map\'s people names personRef, which the import does not take.'],
             ['{"people": {"name": {"from": "N"}}}', 'The field map\'s people says where name comes from in a way it cannot read.'],
+            ['{"people": {"name": "N", "phone": "FieldValues.3.Value"}}', 'The field map\'s people reads phone from inside FieldValues, the contact\'s own list of fields: a field is named by its name or its system code, and no other way.'],
+            ['{"people": {"name": "N", "groups": "FieldValues"}}', 'The field map\'s people reads groups from inside FieldValues, the contact\'s own list of fields: a field is named by its name or its system code, and no other way.'],
+            ['{"people": {"name": "N"}, "memberships": {"planRef": "P", "memberSince": {"from": "FieldValues.0.Value", "matches": "x"}}}', 'The field map\'s memberships reads memberSince from inside FieldValues, the contact\'s own list of fields: a field is named by its name or its system code, and no other way.'],
             ['{"people": {"name": "N"}, "memberships": {"planRef": "P", "standing": {"from": "S", "values": ["good"]}}}', 'The field map\'s memberships says where standing comes from in a way it cannot read.'],
         ];
 

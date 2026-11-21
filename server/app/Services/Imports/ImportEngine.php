@@ -570,7 +570,7 @@ final readonly class ImportEngine
         if ($plugin->can(ImportType::People->ability())) {
             $chatTransport = $this->chatAccounts->transportFor($plugin->name());
             foreach ($people as $record) {
-                $this->people->place($pluginId, $record, $tally, $chatTransport);
+                $this->people->place($pluginId, $record, $tally, $chatTransport, $run->dryRun);
             }
             $this->people->placeHouseholds($pluginId, $tally, $only === null, $run->unattended(), self::firstDays($memberships));
         }

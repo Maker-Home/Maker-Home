@@ -66,7 +66,8 @@ use Illuminate\Database\ConnectionResolverInterface;
  * on record is listed by the person made (MEM-14).
  *
  * A record that names a chat account ties the person to it, as {@see ImportedChatAccounts} says, unless
- * the person signs in here.
+ * the person signs in here. The access cards a record names are brought to its person, as
+ * {@see ImportedAccessCards} says, whether or not they sign in here, in the same transaction.
  */
 final readonly class PeopleImport
 {
@@ -81,6 +82,7 @@ final readonly class PeopleImport
      * @param  ContactDetailsCharge  $charge  Whether an import source is in charge of a person's details.
      * @param  ImportedChatAccounts  $chatAccounts  Ties the chat account a record names.
      * @param  Ledger  $ledger  The ledger locks of a household's payers, which a change of its payer takes.
+     * @param  ImportedAccessCards  $accessCards  Brings the access cards a record names.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -93,6 +95,7 @@ final readonly class PeopleImport
         private ContactDetailsCharge $charge,
         private ImportedChatAccounts $chatAccounts,
         private Ledger $ledger,
+        private ImportedAccessCards $accessCards,
     ) {}
 
     /**
@@ -102,8 +105,10 @@ final readonly class PeopleImport
      * @param  ImportedRecord  $record  The record.
      * @param  ImportTally  $tally  What the run has done.
      * @param  ?InstalledPlugin  $chatTransport  The chat transport the source's chat accounts are at; null for none.
+     * @param  bool  $dryRun  Whether the run writes nothing, which its caller rolls back: no access card is
+     *                        assigned or unassigned then, so a dry run never holds the cards' lock.
      */
-    public function place(int $pluginId, ImportedRecord $record, ImportTally $tally, ?InstalledPlugin $chatTransport = null): void
+    public function place(int $pluginId, ImportedRecord $record, ImportTally $tally, ?InstalledPlugin $chatTransport = null, bool $dryRun = false): void
     {
         $tally->read(ImportType::People, $record->outsideId);
         $imported = ImportedPerson::from($record);
@@ -144,7 +149,7 @@ final readonly class PeopleImport
         }
 
         try {
-            $outcome = $this->connections->connection()->transaction(function () use ($pluginId, $imported, $person, $link, $tally, $chatTransport): ImportOutcome {
+            $outcome = $this->connections->connection()->transaction(function () use ($pluginId, $imported, $person, $link, $tally, $chatTransport, $dryRun): ImportOutcome {
                 if ($person === null) {
                     $made = $this->people->create(new NewPerson(
                         legalName: $imported->name,
@@ -162,6 +167,7 @@ final readonly class PeopleImport
                     }
                     $this->noteHousehold($imported, $made, $tally);
                     $this->tieChatAccount($imported, $made, $madeLink, $chatTransport, $tally);
+                    $this->accessCards->bring($imported, $made, $madeLink, $tally, $dryRun);
 
                     return ImportOutcome::Made;
                 }
@@ -173,6 +179,8 @@ final readonly class PeopleImport
                     if ($changed) {
                         $tally->matchedWhoSignsIn($person->id);
                     }
+                    // Until the doors move, cards are still given at the source, and access is this system's from the start: theirs are brought too.
+                    $this->accessCards->bring($imported, $person, $link, $tally, $dryRun);
 
                     return ImportOutcome::Refused;
                 }
@@ -180,8 +188,9 @@ final readonly class PeopleImport
                 $written = $this->bringUpToDate($person, $imported, $tally);
                 $written = $this->giveSignInAddress($imported, $person, $tally) || $written;
                 $tied = $this->tieChatAccount($imported, $person, $link, $chatTransport, $tally);
+                $carded = $this->accessCards->bring($imported, $person, $link, $tally, $dryRun);
 
-                return $written || $tied || $changed ? ImportOutcome::Changed : ImportOutcome::Unchanged;
+                return $written || $tied || $carded || $changed ? ImportOutcome::Changed : ImportOutcome::Unchanged;
             });
         } catch (RecordRefused) {
             $outcome = ImportOutcome::Refused;

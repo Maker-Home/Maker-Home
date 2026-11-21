@@ -9,6 +9,7 @@ use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerPaymentMethod;
 use App\Enums\Memberships\Standing;
+use App\Support\AccessCards\AccessCardNumber;
 
 /**
  * The names an import source gives its records' fields under (docs/design.md MIG-2): the import's own
@@ -22,7 +23,9 @@ use App\Enums\Memberships\Standing;
  * chat transport, and the payment company's own id for a subscription the company runs itself for the
  * person's membership, with the payer's email address there, and the source's id of each group the
  * person is in there, each under `groups.<n>` from 0 with no gap, with the first day they were in it under
- * `groups.<n>.since` (`Y-m-d`) where the source gives one. A record that gives the group's field empty puts the person in no household; one that
+ * `groups.<n>.since` (`Y-m-d`) where the source gives one, and the numbers of the first and the second
+ * access card the person carries, which are secrets: read only as an {@see AccessCardNumber}, never
+ * logged, listed or shown. A record that gives the group's field empty puts the person in no household; one that
  * does not carry the field says nothing of a household, and the person stays where they are. A record of
  * memberships: the source's
  * id for the person who holds it and for its plan, both required, the first day of its paid span and its
@@ -93,6 +96,12 @@ final readonly class ImportFields
 
     /** The groups a person is in at the source, each under {@see groupField()}, with its first day under {@see groupSinceField()}. */
     public const string GROUPS = 'groups';
+
+    /** The number of the first access card a person carries (ACC-6): a secret, read only as an {@see AccessCardNumber}. */
+    public const string ACCESS_CARD = 'accessCard';
+
+    /** The number of the second access card a person carries: a secret, as {@see ACCESS_CARD} is. */
+    public const string SECOND_ACCESS_CARD = 'secondAccessCard';
 
     public const string PERSON_REFERENCE = 'personRef';
 
@@ -247,7 +256,10 @@ final readonly class ImportFields
     public const int MOST_ITEMS = 200;
 
     /** Every name a record of people may carry: its groups each under {@see groupField()}. */
-    public const array PEOPLE = [self::NAME, self::EMAIL, self::PHONE, self::DATE_OF_BIRTH, self::HOUSEHOLD_REFERENCE, self::HOUSEHOLD_PAYER, self::HOUSEHOLD_SINCE, self::CHAT_ACCOUNT, self::SUBSCRIPTION_REFERENCE, self::SUBSCRIPTION_PAYER_EMAIL, self::GROUPS];
+    public const array PEOPLE = [self::NAME, self::EMAIL, self::PHONE, self::DATE_OF_BIRTH, self::HOUSEHOLD_REFERENCE, self::HOUSEHOLD_PAYER, self::HOUSEHOLD_SINCE, self::CHAT_ACCOUNT, self::SUBSCRIPTION_REFERENCE, self::SUBSCRIPTION_PAYER_EMAIL, self::GROUPS, self::ACCESS_CARD, self::SECOND_ACCESS_CARD];
+
+    /** The fields of a record of people that hold an access card's number, the first then the second. */
+    public const array ACCESS_CARDS = [self::ACCESS_CARD, self::SECOND_ACCESS_CARD];
 
     /** Every name a record of memberships may carry. */
     public const array MEMBERSHIPS = [self::PERSON_REFERENCE, self::PLAN_REFERENCE, self::STARTS_ON, self::PAID_THROUGH, self::STANDING, self::IN_FORCE, self::MEMBER_SINCE, self::RENEWS_AUTOMATICALLY];

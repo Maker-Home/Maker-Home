@@ -28,7 +28,9 @@ use Psr\Clock\ClockInterface;
  *
  * For each type the mirror holds: how many distinct records the source gave, against how many of them are linked
  * here; for a whole run, also how many linked here the source no longer gave. Where its people carry
- * chat accounts, how many did against how many of those people are tied to theirs here; where they name legacy
+ * chat accounts, how many did against how many of those people are tied to theirs here; where they name
+ * access cards, how many cards they named against how many of those their person holds here, counted and
+ * never a number; where they name legacy
  * subscriptions, how many did against how many of those are recorded here for their person. For memberships, the same
  * by each plan the source's plans map to, and, where the source gives a standing, the memberships of
  * each plan and standing at the source against those here whose standing, derived now, is the same; a
@@ -148,6 +150,10 @@ final readonly class ImportComparison
         $chat = $tally->chatAccounts();
         if ($chat['read'] > 0) {
             $rows[] = ['measure' => 'chat accounts', 'source' => $chat['read'], 'here' => $chat['tied']];
+        }
+        $cards = $tally->accessCards();
+        if ($cards['read'] > 0) {
+            $rows[] = ['measure' => 'access cards', 'source' => $cards['read'], 'here' => $cards['held']];
         }
         $subscriptions = $tally->legacySubscriptions();
         if ($subscriptions['read'] > 0) {

@@ -523,7 +523,8 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
     /**
      * Where the map's names stand against the account's own list of contact fields: a refusal for a name
      * that is neither a documented property of a contact nor one of the account's fields, or for an admin's
-     * own note read by its system code; null where the map reads. A field the account has and a contact
+     * own note read by its system code, or for an entry that reads the field an access card's number is in
+     * by another name for it; null where the map reads. A field the account has and a contact
      * does not carry is then not given on that contact.
      *
      * @param  FieldMap  $map  The map.
@@ -543,6 +544,10 @@ final readonly class WildApricotImportSource implements ImportRollWriter, Import
         $notes = $map->adminNotesRead($fields);
         if ($notes !== []) {
             return new Refusal(RefusalCode::Unavailable, 'The field map reads '.implode(', ', $notes).', which is an admin\'s own note at the account and is never shown to the person it is about, so it is never read.', 'The fieldMap setting reads no admin\'s note.');
+        }
+        $cards = $map->accessCardFieldsReadElsewhere($fields);
+        if ($cards !== []) {
+            return new Refusal(RefusalCode::Unavailable, 'The field map reads the field an access card\'s number is in for '.implode(', ', $cards).', naming it another way. Nothing is read from that field but the card, so nothing is read until the map is corrected.', 'The fieldMap setting reads a card\'s field for the card alone, by its name or its system code.');
         }
 
         return null;

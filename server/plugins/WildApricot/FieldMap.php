@@ -24,7 +24,9 @@ use App\Support\Imports\ImportFields;
  *         "chatAccount": {"from": "<the field that holds the chat account's id>", "matches": "<the id's shape>"},
  *         "subscriptionReference": {"from": "<the field that holds the subscription's id>", "matches": "<the id's shape>"},
  *         "subscriptionPayerEmail": "<the field that holds the payer's email address there>",
- *         "groups": "Group participation"
+ *         "groups": "Group participation",
+ *         "accessCard": "<the field that holds the first card's number>",
+ *         "secondAccessCard": "<the field that holds the second card's number>"
  *       },
  *       "memberships": {
  *         "planRef": "MembershipLevel.Id",
@@ -67,7 +69,9 @@ use App\Support\Imports\ImportFields;
  * of them (MIG-14, MIG-16), and the operator confirms them on the account (migrationPlan.md step 4.10);
  * `values` turns the account's values into the import's, and a value it does not name into none; where
  * the import's field takes a value of one of its catalogues, each value it turns into must be one the
- * catalogue holds, or the map is refused, naming it ({@see held()});
+ * catalogue holds, or the map is refused, naming it ({@see held()}); no entry reads into the contact's
+ * own list of fields ({@see RAW_FIELDS}), by a path or whole, since a field is named by its name or its
+ * system code and no other way;
  * `matches` gives the value only where the whole of it has the shape stated, and a value of any other
  * shape is not given. A day is taken as its date alone. `people` must say where the name comes from, and
  * `memberships`, where it is given, where the plan does; a contact with no value there holds no
@@ -80,6 +84,9 @@ use App\Support\Imports\ImportFields;
  * listed, which the vendor gives as the system field `Group participation` (system code `Groups`), a list
  * of the groups the contact is in, each with its `Id` and its `Label`: each group's id is given, in the
  * order listed, as `groups.<n>`. The account gives no day a contact joined a group, so none is given.
+ * `accessCard` and `secondAccessCard` name the fields that hold the numbers of the first and the second
+ * access card a contact carries (ACC-6), which are the contact's secret: each is read from one place alone,
+ * as it is, and no other entry may read that place, so the number goes nowhere but to the card.
  *
  * The account gives a membership record for every contact that carries a level, and says whether it is
  * switched on: the source counts a membership as held only while it is (`inForce`). A contact whose
@@ -135,6 +142,13 @@ final readonly class FieldMap
      * contact's notes, an invoice's memo, a payment's comment.
      */
     public const array ADMIN_NOTES = ['people' => ['Notes', 'Note'], 'memberships' => ['Notes', 'Note'], 'invoices' => ['Memo'], 'payments' => ['Comment']];
+
+    /**
+     * The property that holds a contact's own list of fields. No entry reads into it: a field is named by
+     * its name or its system code alone, so a field read by its place in the list cannot pass the checks
+     * made on what an entry names, the access cards' among them.
+     */
+    public const string RAW_FIELDS = 'FieldValues';
 
     /** The import's fields this account has no source for, by section, with why. */
     private const array NO_SOURCE = [
@@ -246,6 +260,10 @@ final readonly class FieldMap
             if ($card !== null && $name !== ImportFields::CARD_LAST_DIGITS && array_intersect($source->paths, $card->paths) !== []) {
                 return "The field map's payments reads where a card's digits are written for {$name}: nothing of that text but the four digits is taken.";
             }
+        }
+        $accessCards = self::accessCardsRead($people, ['people' => [...$people, ...($groups === null ? [] : [ImportFields::GROUPS => $groups])], 'memberships' => $memberships, 'invoices' => $invoices, 'invoiceLines' => $invoiceLines, 'payments' => $payments]);
+        if ($accessCards !== null) {
+            return $accessCards;
         }
 
         return new self($people, $memberships, $invoices, $invoiceLines, $payments, $groups);
@@ -461,6 +479,68 @@ final readonly class FieldMap
     }
 
     /**
+     * What is wrong with where the map reads an access card's number, or null: each card's entry reads one
+     * place alone and takes its value as it is, and no other entry of any section reads that place, so a
+     * card's number is given as nothing but the card. The words name the entry, never a value.
+     *
+     * @param  array<string, FieldSource>  $people  The entries of people.
+     * @param  array<string, array<string, FieldSource>>  $sections  Every section's entries, by its name.
+     */
+    private static function accessCardsRead(array $people, array $sections): ?string
+    {
+        foreach (ImportFields::ACCESS_CARDS as $cardField) {
+            $card = $people[$cardField] ?? null;
+            if ($card === null) {
+                continue;
+            }
+            if (count($card->paths) !== 1 || $card->equals !== null || $card->values !== null || $card->matches !== null) {
+                return "The field map's people says where {$cardField} comes from as one place alone, taken as it is: the plugin reads the card's number out of it and nothing else.";
+            }
+            foreach ($sections as $section => $sources) {
+                foreach ($sources as $name => $source) {
+                    if (($section !== 'people' || $name !== $cardField) && array_intersect($source->paths, $card->paths) !== []) {
+                        return "The field map's {$section} reads where an access card's number is written for {$name}: nothing is read from that place but the card.";
+                    }
+                }
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * The entries that reach the field an access card's number is in by another name for it, held against
+     * the account's own fields: a field is found by its name or by its system code, so each name the map
+     * reads is taken to the field it truly is. Each is given as `<section> <entry>`, never with a value;
+     * empty where none does.
+     *
+     * @param  array<string, string>  $fieldNames  The name of each of the account's fields, by its name and by its system code.
+     * @return list<string>
+     */
+    public function accessCardFieldsReadElsewhere(array $fieldNames): array
+    {
+        $field = static fn (string $path): string => $fieldNames[$path] ?? $path;
+        $sections = ['people' => [...$this->people, ...($this->groups === null ? [] : [ImportFields::GROUPS => $this->groups])], 'memberships' => $this->memberships, 'invoices' => $this->invoices, 'invoiceLines' => $this->invoiceLines, 'payments' => $this->payments];
+        $found = [];
+        foreach (ImportFields::ACCESS_CARDS as $cardField) {
+            $card = $this->people[$cardField] ?? null;
+            if ($card === null) {
+                continue;
+            }
+            $cardPlaces = array_map($field, $card->paths);
+            foreach ($sections as $section => $sources) {
+                foreach ($sources as $name => $source) {
+                    if (($section !== 'people' || $name !== $cardField) && array_intersect(array_map($field, $source->paths), $cardPlaces) !== []) {
+                        $found[] = "{$section} {$name}";
+                    }
+                }
+            }
+        }
+
+        return array_values(array_unique($found));
+    }
+
+    /**
      * One section of the map.
      *
      * @param  string|int|float|bool|array<array-key, mixed>|null  $value  The section as decoded: an object of entries.
@@ -486,6 +566,11 @@ final readonly class FieldMap
             $source = FieldSource::read($entry);
             if ($source === null) {
                 return "The field map's {$section} says where {$name} comes from in a way it cannot read.";
+            }
+            foreach ($source->paths as $path) {
+                if ($path === self::RAW_FIELDS || str_starts_with($path, self::RAW_FIELDS.'.')) {
+                    return "The field map's {$section} reads {$name} from inside ".self::RAW_FIELDS.', the contact\'s own list of fields: a field is named by its name or its system code, and no other way.';
+                }
             }
             $notes = array_intersect($source->paths, self::ADMIN_NOTES[$section] ?? []);
             if ($notes !== []) {
