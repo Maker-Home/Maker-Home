@@ -2,7 +2,7 @@
 
 /*
  * The operations of the memberships tag (docs/design.md MEM-3, MEM-6, MEM-9, MEM-11, PAY-26, PRM-15, D175): plans,
- * memberships with their standing derived when read, an admin's assignment without charge and its end, an admin's extension of its grace, a
+ * memberships with their standing derived when read, an admin's assignment without charge and its end, an admin's extension of its grace, an admin's free months (PAY-73), a
  * membership canceled and kept, a change of its plan previewed, made and removed (MEM-7), a plan's other people added, invited and taken off (MEM-2), and joining online. Loaded under /api/v1 in the api group.
  */
 
@@ -24,6 +24,8 @@ use App\Http\Controllers\Api\Memberships\ClearGraceExtension;
 use App\Http\Controllers\Api\Memberships\CreatePlan;
 use App\Http\Controllers\Api\Memberships\EndMembership;
 use App\Http\Controllers\Api\Memberships\ExtendGrace;
+use App\Http\Controllers\Api\Memberships\GiveFreeMonths;
+use App\Http\Controllers\Api\Memberships\ListFreeMonthGrants;
 use App\Http\Controllers\Api\Memberships\ListMemberships;
 use App\Http\Controllers\Api\Memberships\ListPersonMemberships;
 use App\Http\Controllers\Api\Memberships\ListPlans;
@@ -35,6 +37,7 @@ use App\Http\Controllers\Api\Memberships\ReadMembershipNeighbors;
 use App\Http\Controllers\Api\Memberships\ReadPlan;
 use App\Http\Controllers\Api\Memberships\RemoveMembershipPerson;
 use App\Http\Controllers\Api\Memberships\RemoveMembershipPlanChange;
+use App\Http\Controllers\Api\Memberships\RevokeFreeMonthGrant;
 use App\Http\Controllers\Api\Memberships\SendMembershipPersonSetUpLink;
 use App\Http\Controllers\Api\Memberships\SetMembershipInvitationResponse;
 use App\Http\Controllers\Api\Memberships\SetPlanAreas;
@@ -177,6 +180,36 @@ Route::delete('/memberships/{membershipId}/graceExtension', [ClearGraceExtension
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::NoGraceExtension, RefusalCode::MembershipEnded, RefusalCode::OwnRecord, RefusalCode::Unavailable),
     RequireIfMatch::of('membershipId'),
+]);
+// Free months (PAY-73): an admin gives a membership months its renewals are charged nothing for, with a reason
+// written for the member, and takes back a grant none of whose months is used. Nobody gives their own
+// membership free months. Its payer and holder list them, and an admin who reads memberships does.
+Route::post('/memberships/{membershipId}/freeMonthGrants', [GiveFreeMonths::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersMembershipAssign),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::MembershipEnded, RefusalCode::NotRenewing, RefusalCode::OwnRecord),
+    KeepIdempotency::class,
+    // A repeat sent without a key would give the months twice.
+    RequireIdempotencyKey::class,
+    AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
+]);
+// A membership whose holder the caller may not name is answered not found, as an id that names nothing (R129).
+Route::get('/memberships/{membershipId}/freeMonthGrants', [ListFreeMonthGrants::class, '__invoke'])->middleware([
+    CheckPermission::namingPerson(Permission::MembersMembershipView),
+    RateLimit::using(RateLimitClass::SignedInMember),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+]);
+Route::delete('/freeMonthGrants/{freeMonthGrantId}', [RevokeFreeMonthGrant::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MembersMembershipAssign),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::FreeMonthsUsed, RefusalCode::Unavailable),
+    RequireIfMatch::of('freeMonthGrantId'),
 ]);
 // Canceling and keeping a membership (MEM-9): its payer, or an admin acting for them, who alone is asked a
 // recent reauthentication. Another adult on the account reaches it not, and is answered not found (PRM-15).

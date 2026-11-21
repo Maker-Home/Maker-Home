@@ -218,6 +218,7 @@ enum RefusalCode: string
     case AgeBandMismatch = 'ageBandMismatch';
     case NoGraceExtension = 'noGraceExtension';
     case NotInGrace = 'notInGrace';
+    case FreeMonthsUsed = 'freeMonthsUsed';
     case ChargeNotMatched = 'chargeNotMatched';
     case BadgeEnrollmentLimitReached = 'badgeEnrollmentLimitReached';
     case PublicKeyTaken = 'publicKeyTaken';

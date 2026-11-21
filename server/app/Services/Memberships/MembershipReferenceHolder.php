@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Memberships;
 
 use App\Contracts\People\PersonReferenceHolder;
+use App\Models\Memberships\FreeMonthGrant;
 use App\Models\Memberships\GraceExtension;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\MembershipInvitation;
@@ -15,7 +16,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The memberships part's references to people, for a merge (docs/design.md MEM-14): who holds a
- * membership, who pays for it, who assigned it and who canceled it, who asked for a change of its plan, who invited a person to its plan and who took that place, and the admin who extended or cleared its grace. Each row moves to the
+ * membership, who pays for it, who assigned it and who canceled it, who asked for a change of its plan, who invited a person to its plan and who took that place, the admin who extended or cleared its grace, and who gave and took back its free months. Each row moves to the
  * person kept through its own audit path, every column of a row in one write; an extension, kept as it
  * was written, is moved by the merge's own move, and only once its table is there. Both people's memberships
  * are kept, so both histories stay, and standing is derived afresh from them. A merge changes no date
@@ -75,6 +76,14 @@ final readonly class MembershipReferenceHolder implements PersonReferenceHolder
                 }
             }
             $invitation->save();
+        }
+        foreach (FreeMonthGrant::query()->where('given_by_person_id', $from)->orWhere('taken_back_by_person_id', $from)->orderBy('id')->get() as $grant) {
+            foreach (['given_by_person_id', 'taken_back_by_person_id'] as $column) {
+                if ($grant->getAttribute($column) === $from) {
+                    $grant->setAttribute($column, $to);
+                }
+            }
+            $grant->save();
         }
         if ($this->extensionsTable->isThere()) {
             foreach (GraceExtension::query()->where('extended_by_person_id', $from)->orderBy('id')->get() as $extension) {

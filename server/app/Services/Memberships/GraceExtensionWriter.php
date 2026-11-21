@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\Memberships;
 
 use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\People\Households;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Memberships\Standing;
 use App\Models\Memberships\GraceExtension;
@@ -33,7 +32,7 @@ final readonly class GraceExtensionWriter
      * @param  MembershipStandings  $standings  Whether the membership has ended.
      * @param  GraceExtensionService  $extensions  The newest row.
      * @param  MembershipDays  $days  Today.
-     * @param  Households  $households  Whom a household's membership covers today.
+     * @param  MembershipCoverage  $coverage  Whom a membership covers today.
      * @param  ResponsiblePerson  $responsible  The person answerable for the act.
      * @param  KeyColumns  $keyColumns  Writes who did it.
      * @param  LoggerInterface  $log  The log.
@@ -43,7 +42,7 @@ final readonly class GraceExtensionWriter
         private MembershipStandings $standings,
         private GraceExtensionService $extensions,
         private MembershipDays $days,
-        private Households $households,
+        private MembershipCoverage $coverage,
         private ResponsiblePerson $responsible,
         private KeyColumns $keyColumns,
         private LoggerInterface $log,
@@ -113,7 +112,7 @@ final readonly class GraceExtensionWriter
     {
         $stored = Membership::query()->whereKey($membership->id)->lockForUpdate()->firstOrFail();
         $answerable = $this->responsible->of($by);
-        if ($answerable !== null && $this->covers($stored, $answerable->id)) {
+        if ($answerable !== null && $this->coverage->covers($stored, $answerable->id)) {
             return new Refusal(RefusalCode::OwnRecord, "You can't change the grace of your own membership. Another admin does.", 'The membership covers the caller, or the maker of the integration key that calls, and nobody extends their own grace (PAY-26).');
         }
         $standing = $this->standings->factsOf([$stored])[$stored->id]->standingOn($this->days->today(), false);
@@ -125,22 +124,6 @@ final readonly class GraceExtensionWriter
         }
 
         return $stored;
-    }
-
-    /**
-     * Whether a membership covers a person today: its holder, the person it is answered as, or a person with
-     * a place in the household it covers.
-     *
-     * @param  Membership  $membership  The membership.
-     * @param  int  $personKey  The person's row key.
-     */
-    private function covers(Membership $membership, int $personKey): bool
-    {
-        if ($membership->person_id === $personKey || $membership->personKey() === $personKey) {
-            return true;
-        }
-
-        return $membership->household_id !== null && in_array($membership->household_id, $this->households->householdKeysOn([$personKey], $this->days->today())[$personKey] ?? [], true);
     }
 
     /**

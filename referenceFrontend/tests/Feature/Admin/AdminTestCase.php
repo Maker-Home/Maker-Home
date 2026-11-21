@@ -295,6 +295,7 @@ abstract class AdminTestCase extends TestCase
             'assignment' => null,
             'inChargeElsewhere' => false,
             'lastBroughtAt' => null,
+            'freeMonthsLeft' => 0,
             'pendingPlanChange' => null,
             'createdAt' => self::at('-10 days'),
             'updatedAt' => self::at('-9 days'),

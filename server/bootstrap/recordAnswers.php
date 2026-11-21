@@ -131,6 +131,7 @@ return [
     'App\\Http\\Resources\\MailingLists\\MailingListPeopleSet' => null,
     'App\\Http\\Resources\\MailingLists\\MailingListPersonSubscriptions' => null,
     'App\\Http\\Resources\\MailingLists\\MailingListView' => null,
+    'App\\Http\\Resources\\Memberships\\FreeMonthGrant' => null,
     'App\\Http\\Resources\\Memberships\\Membership' => null,
     'App\\Http\\Resources\\Memberships\\MembershipInvitation' => null,
     'App\\Http\\Resources\\Memberships\\Plan' => null,

@@ -188,6 +188,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
             'assignment' => null,
             'inChargeElsewhere' => false,
             'lastBroughtAt' => null,
+            'freeMonthsLeft' => 0,
             'pendingPlanChange' => null,
             'createdAt' => A::MOMENT,
             'updatedAt' => A::MOMENT,

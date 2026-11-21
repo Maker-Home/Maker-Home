@@ -118,6 +118,7 @@ final readonly class MembershipService implements Memberships
      * @param  GraceExtensionViews  $graceExtensions  The admins' extensions of grace in force, as the answer gives them.
      * @param  Ledger  $ledger  The payer's ledger lock, which an assignment to be paid takes before any row.
      * @param  RenewalsByInvoice  $byInvoice  Which memberships renew by invoice.
+     * @param  FreeMonthCounts  $freeMonths  The free months each membership has left.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -146,6 +147,7 @@ final readonly class MembershipService implements Memberships
         private GraceExtensionViews $graceExtensions,
         private Ledger $ledger,
         private RenewalsByInvoice $byInvoice,
+        private FreeMonthCounts $freeMonths,
     ) {}
 
     /**
@@ -753,6 +755,7 @@ final readonly class MembershipService implements Memberships
         $onPlans = $this->planPeople->read($memberships, $payers, $plans);
         $extensions = $this->graceExtensions->inForceOn($facts, $today);
         $byInvoice = array_flip($this->byInvoice->byInvoiceOf($memberships));
+        $freeMonthsLeft = $this->freeMonths->leftOf($memberships);
 
         $views = [];
         foreach ($memberships as $membership) {
@@ -780,6 +783,7 @@ final readonly class MembershipService implements Memberships
                 $assigningKey,
                 $extensions[$membership->id] ?? null,
                 isset($byInvoice[$membership->public_id]),
+                $freeMonthsLeft[$membership->id] ?? 0,
             );
         }
 

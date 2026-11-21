@@ -218,6 +218,7 @@ final class RefusalCodes
         'ageBandMismatch' => 422,
         'noGraceExtension' => 409,
         'notInGrace' => 409,
+        'freeMonthsUsed' => 409,
         // The refund of a payment the old system took.
         'chargeNotMatched' => 422,
         // The badges part.

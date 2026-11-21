@@ -1559,6 +1559,28 @@ final readonly class ApiClient
     }
 
     /**
+     * Take back free months given to a membership.
+     *
+     * `DELETE /api/v1/freeMonthGrants/{freeMonthGrantId}`, permission members.membership.assign.
+     *
+     * @param  string  $freeMonthGrantId  The free month grant's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function revokeFreeMonthGrant(string $freeMonthGrantId, string $ifMatch): FreeMonthGrant|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/freeMonthGrants/{freeMonthGrantId}', ['{freeMonthGrantId}' => rawurlencode((string) $freeMonthGrantId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FreeMonthGrant::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read an invitation to take a place on a plan.
      *
      * `GET /api/v1/membershipInvitations/{membershipInvitationId}`, permission members.membershipInvitation.respond.
@@ -1771,6 +1793,57 @@ final readonly class ApiClient
         }
 
         return Membership::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the free months given to a membership, the newest first.
+     *
+     * `GET /api/v1/memberships/{membershipId}/freeMonthGrants`, permission members.membership.view.
+     *
+     * @param  string  $membershipId  The membership's id.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listFreeMonthGrants(string $membershipId, ?string $cursor = null, ?int $limit = null): FreeMonthGrantList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/memberships/{membershipId}/freeMonthGrants', ['{membershipId}' => rawurlencode((string) $membershipId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FreeMonthGrantList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Give a membership free months, with a reason written for the member.
+     *
+     * `POST /api/v1/memberships/{membershipId}/freeMonthGrants`, permission members.membership.assign.
+     *
+     * @param  string  $membershipId  The membership's id.
+     * @param  GiveFreeMonthsRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function giveFreeMonths(string $membershipId, GiveFreeMonthsRequest $body, string $idempotencyKey): FreeMonthGrant|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', strtr('/api/v1/memberships/{membershipId}/freeMonthGrants', ['{membershipId}' => rawurlencode((string) $membershipId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FreeMonthGrant::fromArray(Decode::asObject($response->object()));
     }
 
     /**

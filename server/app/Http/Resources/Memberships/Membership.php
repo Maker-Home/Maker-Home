@@ -51,6 +51,7 @@ final readonly class Membership implements PersonRecordAnswer, ShownForRecord
      * @param  ?\DateTimeInterface  $lastBroughtAt  When the import source last brought this membership: the end of its last finished run, of the whole source or one that brought its holder or its household's payer up to date. Null while this system bills it, or when no run that is kept has brought it.
      * @param  list<RenewalHoldReason>  $renewalHoldReasons  Why the billing schedule does not renew it by itself now, each reason that holds it; empty where nothing does. A hold for a term refunded or voided lasts until an admin resumes it (resumeRenewal) or the membership ends.
      * @param  bool  $renewsByInvoice  True where what falls due for it is invoiced and told to its payer, who pays it by hand, and nothing of it is charged to a saved method (setRenewalByInvoice); false where its renewal is charged to the payer's saved method (PAY-13).
+     * @param  int  $freeMonthsLeft  How many free months it has left, worked out now: the months given and not taken back, less those its renewals have used. Each covers one renewal, which is then charged nothing (giveFreeMonths, PAY-73).
      * @param  ?MembershipPlanChange  $pendingPlanChange  The change of plan waiting to take effect: pending while its charge is under way, or scheduled for the next billing day, when it can still be removed. Null for none.
      * @param  ?list<MembershipPerson>  $people  Each other person on its plan now, beside its payer, by name: who they are, the age group they were added in and where they stand with their own sign-in. Given by the read alone, to a caller who may add people to the plan and take them off (MEM-2).
      * @param  ?list<MembershipInvitation>  $invitations  The invitations to take a place on its plan that are pending, declined or run out, the latest sent to each address, oldest first. A pending one holds a place. Given by the read alone, to a caller who may add people to the plan (MEM-2).
@@ -77,6 +78,7 @@ final readonly class Membership implements PersonRecordAnswer, ShownForRecord
         /** @var list<RenewalHoldReason> Why the billing schedule does not renew it by itself now, each reason that holds it; empty where nothing does. A hold for a term refunded or voided lasts until an admin resumes it (resumeRenewal) or the membership ends. */
         #[Visibility(VisibilityClass::Admin)] public array $renewalHoldReasons,
         #[Visibility(VisibilityClass::Money)] public bool $renewsByInvoice,
+        #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] #[Derived] public int $freeMonthsLeft,
         #[Visibility(VisibilityClass::Account)] #[AlwaysPresent] public ?MembershipPlanChange $pendingPlanChange,
         /** @var list<MembershipPerson> Each other person on its plan now, beside its payer, by name: who they are, the age group they were added in and where they stand with their own sign-in. Given by the read alone, to a caller who may add people to the plan and take them off (MEM-2). */
         #[Visibility(VisibilityClass::Account)] #[ReadAlone] #[ShownWith(Permission::MembersHouseholdManage)] public ?array $people,
@@ -118,6 +120,7 @@ final readonly class Membership implements PersonRecordAnswer, ShownForRecord
             $view->lastBroughtAt,
             $view->renewalHoldReasons,
             $view->renewsByInvoice,
+            $view->freeMonthsLeft,
             $view->pendingPlanChange === null ? null : MembershipPlanChange::of($view->pendingPlanChange),
             array_map(MembershipPerson::of(...), $view->people),
             array_map(MembershipInvitation::of(...), $view->invitations),

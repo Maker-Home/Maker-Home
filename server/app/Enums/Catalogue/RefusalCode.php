@@ -931,6 +931,9 @@ enum RefusalCode: string
     /** The membership is not in grace now, in good standing or lapsed, so its grace is not extended (PAY-26). */
     case NotInGrace = 'notInGrace';
 
+    /** A renewal has used a month of this grant of free months, so it is not taken back (PAY-73). */
+    case FreeMonthsUsed = 'freeMonthsUsed';
+
     // The refund of a payment the old system took.
 
     /** The payment company's charge of that id does not match this payment, or another payment carries it; `fields.companyReference` names the fact (PAY-10, D217). */
@@ -1265,7 +1268,8 @@ enum RefusalCode: string
             self::NotRenewing => RefusalType::Conflict,
             self::AgeBandMismatch => RefusalType::Rule,
             self::NoGraceExtension,
-            self::NotInGrace => RefusalType::Conflict,
+            self::NotInGrace,
+            self::FreeMonthsUsed => RefusalType::Conflict,
             // The refund of a payment the old system took.
             self::ChargeNotMatched => RefusalType::Rule,
             // The badges part.

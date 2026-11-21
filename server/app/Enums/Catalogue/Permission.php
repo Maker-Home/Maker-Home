@@ -121,11 +121,12 @@ enum Permission: string
     case MembersMembershipView = 'members.membership.view';
 
     /**
-     * Assign a membership, sponsored without charge or to be paid, and end one early.
+     * Assign a membership, sponsored without charge or to be paid, give one free months and take them back,
+     * and end one early.
      *
-     * @summary Assign a membership or end one early
+     * @summary Assign a membership, give free months or end one early
      *
-     * @see docs/design.md MEM-11
+     * @see docs/design.md MEM-11, PAY-73
      */
     case MembersMembershipAssign = 'members.membership.assign';
 

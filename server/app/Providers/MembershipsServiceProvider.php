@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Contracts\Access\AccessPlans;
 use App\Contracts\Activity\ActivitySource;
 use App\Contracts\Ledger\PaidLineHandler;
+use App\Contracts\Memberships\FreeMonths;
 use App\Contracts\Memberships\GraceExtensions;
 use App\Contracts\Memberships\MembershipImportFreshness;
 use App\Contracts\Memberships\Memberships;
@@ -39,6 +40,10 @@ use App\Services\Joining\MembershipJoins;
 use App\Services\Ledger\PaidLineHandlers;
 use App\Services\Memberships\BillerReasonColumn;
 use App\Services\Memberships\EndedMembershipColumn;
+use App\Services\Memberships\FreeMonthGrantPathResolver;
+use App\Services\Memberships\FreeMonthGrantRecordAnswer;
+use App\Services\Memberships\FreeMonthNotices;
+use App\Services\Memberships\FreeMonthService;
 use App\Services\Memberships\GraceExtensionService;
 use App\Services\Memberships\GraceExtensionsTable;
 use App\Services\Memberships\GraceExtensionWriter;
@@ -104,10 +109,12 @@ use Illuminate\Support\ServiceProvider;
  *
  * It binds the writer and the standing by the contracts later parts call, the plan a term is billed at
  * ({@see TermPlans}) to the plan on the day the term begins, as the changes of plan make it, and the
- * admins' extensions of a membership's grace ({@see GraceExtensions}) to its own record of them, and what a
+ * admins' extensions of a membership's grace ({@see GraceExtensions}) to its own record of them, the free
+ * months of memberships ({@see FreeMonths}) to their one writer, and what a
  * person's plans grant at a moment, which the access decision reads ({@see AccessPlans}). It resolves the
- * path parameters `planId`, `membershipId` and `planChangeId`, registers its holder of references to people
- * for a merge and the notices of a membership canceled and kept and of a change of plan that failed, adds
+ * path parameters `planId`, `membershipId`, `planChangeId` and `freeMonthGrantId`, registers its holder of references to people
+ * for a merge and the notices of a membership canceled and kept, of a change of plan that failed and of free
+ * months given, adds
  * its metrics of standing and its lines of a person's activity, registers the handler of a change's charge
  * line paid in full and what follows a charge of the origin `membershipChange`, and registers and schedules
  * its two daily jobs: the one that announces changes of standing and the one that applies scheduled
@@ -139,6 +146,8 @@ final class MembershipsServiceProvider extends ServiceProvider
         $this->app->singleton(GraceExtensionService::class);
         $this->app->singleton(GraceExtensions::class, GraceExtensionService::class);
         $this->app->singleton(GraceExtensionWriter::class);
+        $this->app->singleton(FreeMonthService::class);
+        $this->app->singleton(FreeMonths::class, FreeMonthService::class);
     }
 
     /**
@@ -156,8 +165,10 @@ final class MembershipsServiceProvider extends ServiceProvider
         $paths->register('membershipId', fn (): PathRecordResolver => $this->app->make(MembershipPathResolver::class));
         $paths->register('planChangeId', fn (): PathRecordResolver => $this->app->make(PlanChangePathResolver::class));
         $paths->register('membershipInvitationId', fn (): PathRecordResolver => $this->app->make(MembershipInvitationPathResolver::class));
+        $paths->register(FreeMonthGrantRecordAnswer::PARAMETER, fn (): PathRecordResolver => $this->app->make(FreeMonthGrantPathResolver::class));
         $paths->registerAnswer(MembershipRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(MembershipRecordAnswer::class));
         $paths->registerAnswer(MembershipInvitationRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(MembershipInvitationRecordAnswer::class));
+        $paths->registerAnswer(FreeMonthGrantRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(FreeMonthGrantRecordAnswer::class));
         // A plan is answered as its read answers it: to a caller who may not view every plan, only one joined online.
         $paths->registerAnswer('planId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'planId', Plan::class, ReadPlan::class, fn (Plan $plan, Caller $caller): ?PlanAnswer => MembershipJoins::joinsOnline($plan) || $this->app->make(PermissionAnswer::class)->forOperation($caller, Permission::MembersPlanView) === true ? $this->app->make(PlanAnswers::class)->one($plan) : null));
 
@@ -181,7 +192,7 @@ final class MembershipsServiceProvider extends ServiceProvider
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::Leaving, 'Leaving', [QueueKey::Leaving->startingRole()], fn (): QueueReader => $this->app->make(Leaving::class)));
 
         $catalogue = $this->app->make(NotificationCatalogue::class);
-        foreach ([...MembershipNotices::entries(), ...PlanChangeNotices::entries(), ...PlanPeopleNotices::entries()] as $entry) {
+        foreach ([...MembershipNotices::entries(), ...PlanChangeNotices::entries(), ...PlanPeopleNotices::entries(), ...FreeMonthNotices::entries()] as $entry) {
             $catalogue->declare($entry);
         }
 
