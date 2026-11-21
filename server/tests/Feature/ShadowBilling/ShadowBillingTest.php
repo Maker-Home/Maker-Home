@@ -233,8 +233,9 @@ final class ShadowBillingTest extends BillingTestCase
         $this->shadow->sourceRenewal($payer, $today, 2500, [['County tax', 15000, 375]]);
         $query = new ReportQuery($today, $today, CarbonImmutable::now()->toDateTimeImmutable());
 
-        $byDay = $this->app->make(ShadowBillingReport::class)->rows($query, 1000);
-        $this->assertCount(1, $byDay, 'Every row of the day is in one row.');
+        // The report gives a row for each day and currency, and another test of the run may have left charges in another.
+        $byDay = array_values(array_filter($this->app->make(ShadowBillingReport::class)->rows($query, 1000), static fn (ReportRowValues $row): bool => $row->cells['expectedTotal']->currency === 'USD'));
+        $this->assertCount(1, $byDay, 'Every charge of the day in the currency is in one row.');
         $cells = $byDay[0]->cells;
         $this->assertSame($today, $cells['day']);
         $this->assertGreaterThanOrEqual(1, $cells['expectedCount']);
