@@ -25,6 +25,7 @@ use App\Services\InstructorPay\EarningsAtSubmission;
 use App\Services\InstructorPay\InstructorEarnings;
 use App\Services\InstructorPay\PayArrangementTables;
 use App\Services\Pricing\PricingQuotes;
+use App\Services\Pricing\TaxTable;
 use App\Services\Registrations\AttendanceSubmissions;
 use App\Services\Registrations\Registrations;
 use App\Support\ActedBy;
@@ -32,6 +33,7 @@ use App\Support\Courses\NewCourse;
 use App\Support\EventGround\ClassEndings;
 use App\Support\Events\EventInput;
 use App\Support\Events\MeetingInput;
+use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
@@ -378,21 +380,26 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         $this->app->forgetInstance(Registrations::class);
         $this->registrations = $this->app->make(RegistrationFixture::class);
         $this->app->make(PricingFixture::class)->taxClass(['Sales tax' => 75200], [InvoiceLineType::ClassSeat]);
-        $event = $this->membersClass(price: 2500, days: 3);
-        $teacher = $this->people->withSignIn();
-        $this->teach($event, [$teacher]);
-        $this->arrange($event, ['type' => 'feePercent', 'percent' => 100, 'materialsFeeCounts' => false]);
-        $seat = $this->paidSeat($event);
-        $this->assertSame(2688, $this->paymentOf($seat)->amount, 'The seat of 2500 with 188 of tax.');
+        try {
+            $event = $this->membersClass(price: 2500, days: 3);
+            $teacher = $this->people->withSignIn();
+            $this->teach($event, [$teacher]);
+            $this->arrange($event, ['type' => 'feePercent', 'percent' => 100, 'materialsFeeCounts' => false]);
+            $seat = $this->paidSeat($event);
+            $this->assertSame(2688, $this->paymentOf($seat)->amount, 'The seat of 2500 with 188 of tax.');
 
-        $this->submitLast($event, $teacher);
-        $this->assertSame([$teacher->id => 2500], $this->totalsOf($event), 'Before tax.');
+            $this->submitLast($event, $teacher);
+            $this->assertSame([$teacher->id => 2500], $this->totalsOf($event), 'Before tax.');
 
-        $this->refund($this->paymentOf($seat), 1000);
-        $this->workEarnings();
+            $this->refund($this->paymentOf($seat), 1000);
+            $this->workEarnings();
 
-        $this->assertSame([$teacher->id => 1570], $this->totalsOf($event), '2500 less the 930 of the price the refund gave back.');
-        $this->assertSame(1570, $this->earningsOf($event)[$teacher->id][1]->fees_collected);
+            $this->assertSame([$teacher->id => 1570], $this->totalsOf($event), '2500 less the 930 of the price the refund gave back.');
+            $this->assertSame(1570, $this->earningsOf($event)[$teacher->id][1]->fees_collected);
+        } finally {
+            // The run's database is shared by the tests after this one: a class seat goes back to no class.
+            $this->assertNotInstanceOf(Refusal::class, $this->app->make(TaxTable::class)->putTypeInClass(InvoiceLineType::ClassSeat, null, null));
+        }
     }
 
     public function test_by_the_head_a_person_who_arrived_and_waits_on_the_waiver_is_no_head(): void
