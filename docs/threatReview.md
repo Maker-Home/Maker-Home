@@ -846,8 +846,9 @@ Every row is from a section above. The fourth column is what this review propose
 - **Accepted.** A rule that a plugin adds to the access check cannot tell an ask from a start, so a rule that counts its own calls counts asks as entries (ACC-14).
 - **Accepted.** A taken reader's key can end the sessions it opened itself, and none other, until it is revoked, and revoking it ends them (ACC-24).
 - **Accepted.** A device's key whose allowed networks were cleared is used from anywhere, as any key with none is. The key's answer gives no networks and the Hardware page says "Any network" (SEC-60).
+- **Accepted.** A steward who sets readers up holds the permission to manage keys and the permissions of the reader's preset for every area, since neither can be limited to one. A key they make is tied only to hardware they manage, and system admins see each new key in the daily summary (ACC-7, SEC-28).
 - **Accepted.** Loading again the page that shows a key after Replace key replaces the key again: the first key stops working and the new one is shown once. No key is shown twice, and Set up sent again is refused `takenByAnother`.
-- **Not built.** A steward whose role is limited to an area making a reader's key with a permission they hold only for that area (ACC-7). Marking the entries of a taken key doubtful, and the station. What is built is not reviewed, and the browser tests of the Hardware page and of the pages of tools and areas are written and not run.
+- **Not built.** Marking the entries of a taken key doubtful, and the station. What is built is not reviewed, and the browser tests of the Hardware page and of the pages of tools and areas are written and not run.
 
 ## 19. Search
 
