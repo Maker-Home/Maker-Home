@@ -55,7 +55,8 @@ final class MemberRegisterTest extends PortalTestCase
         $side = $this->side();
 
         $this->assertInOrder($side, ['<h2 class="mh-register__title" id="eventYoursTitle">Register</h2>', 'As Sample Member', 'Free', 'member price',
-            'action="http://localhost/events/'.$this->eventId.'/registrations"', 'name="idempotencyKey" value="', '>Register</button>', 'Cancel up to a day before for a full refund.']);
+            'action="http://localhost/events/'.$this->eventId.'/registrations"', 'name="idempotencyKey" value="', '>Register</button>', 'data-testid="eventTerms">Cancel up to a day before.</p>']);
+        $this->assertStringNotContainsString('refund', $side, 'A seat that costs nothing says nothing of a refund.');
         $this->assertStringNotContainsString('Card ending', $side);
         $this->assertStringNotContainsString('type="checkbox"', $side);
         $this->assertStringNotContainsString('waiverxxxxxxxxxxxxxxxx', $side, 'An event that asks no waiver says nothing of it.');
@@ -555,6 +556,19 @@ final class MemberRegisterTest extends PortalTestCase
         $this->assertStringNotContainsString('Cancel my registration', $side, 'No cancel is drawn, though the times alone would allow one: the server decides.');
         $this->assertStringNotContainsString('/cancellation', $side);
         $this->assertStringNotContainsString('given back', $side);
+    }
+
+    public function test_a_free_seat_that_may_be_canceled_no_more_keeps_its_words_and_says_nothing_of_a_refund(): void
+    {
+        $this->signInAsMember();
+        $this->scriptEvent(['etag' => '"rd179f575e9f51f6048f133b37c608865"', 'priceFor' => 'member', 'prices' => ['member' => C::money(0), 'nonmember' => C::money(4000), 'materialsFee' => null],
+            'yours' => self::yours(false, registered: 'confirmed', mayCancel: false),
+            'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => CarbonImmutable::now('UTC')->addDays(5)->format('Y-m-d\TH:i:s\Z'), 'registrationClosesAt' => null]]);
+
+        $side = $this->side();
+
+        $this->assertStringContainsString('data-testid="eventTooLate">'.MemberSide::TOO_LATE_WORDS.'</p>', $side);
+        $this->assertStringNotContainsString('refund', $side);
     }
 
     public function test_a_registration_whose_payment_is_going_through_says_so_and_offers_no_cancel(): void

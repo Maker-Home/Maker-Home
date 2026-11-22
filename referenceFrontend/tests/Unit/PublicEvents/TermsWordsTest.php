@@ -31,20 +31,30 @@ final class TermsWordsTest extends TestCase
     {
         $starts = new \DateTimeImmutable('+10 days');
 
-        $this->assertSame('Cancel up to two days before for a full refund.', TermsWords::closingLine(self::terms(48), $starts));
-        $this->assertSame('Cancel up to a day before for a full refund.', TermsWords::closingLine(self::terms(24), $starts));
-        $this->assertSame('Cancel up to 36 hours before for a full refund. After that, half is refunded.', TermsWords::closingLine(self::terms(36, 50), $starts));
-        $this->assertSame('Cancel up to an hour before for a full refund. After that, 25% is refunded.', TermsWords::closingLine(self::terms(1, 25), $starts));
-        $this->assertSame('Cancel up to 14 days before for a full refund.', TermsWords::closingLine(self::terms(336), $starts));
+        $this->assertSame('Cancel up to two days before for a full refund.', TermsWords::closingLine(self::terms(48), $starts, true));
+        $this->assertSame('Cancel up to a day before for a full refund.', TermsWords::closingLine(self::terms(24), $starts, true));
+        $this->assertSame('Cancel up to 36 hours before for a full refund. After that, half is refunded.', TermsWords::closingLine(self::terms(36, 50), $starts, true));
+        $this->assertSame('Cancel up to an hour before for a full refund. After that, 25% is refunded.', TermsWords::closingLine(self::terms(1, 25), $starts, true));
+        $this->assertSame('Cancel up to 14 days before for a full refund.', TermsWords::closingLine(self::terms(336), $starts, true));
     }
 
     public function test_where_the_full_refund_lasts_until_the_start_the_line_says_so(): void
     {
         $starts = new \DateTimeImmutable('+10 days');
 
-        $this->assertSame('Cancel any time before it starts for a full refund.', TermsWords::closingLine(self::terms(0), $starts));
-        $this->assertSame('Cancel any time before it starts for a full refund.', TermsWords::closingLine(self::terms(48, 0, $starts), $starts), 'A move puts the end of the full refund at the start.');
-        $this->assertSame('Cancel any time before it starts for a full refund.', TermsWords::closingLine(self::terms(48, 100), $starts));
+        $this->assertSame('Cancel any time before it starts for a full refund.', TermsWords::closingLine(self::terms(0), $starts, true));
+        $this->assertSame('Cancel any time before it starts for a full refund.', TermsWords::closingLine(self::terms(48, 0, $starts), $starts, true), 'A move puts the end of the full refund at the start.');
+        $this->assertSame('Cancel any time before it starts for a full refund.', TermsWords::closingLine(self::terms(48, 100), $starts, true));
+    }
+
+    public function test_for_a_seat_that_costs_nothing_the_line_says_when_to_cancel_and_nothing_of_a_refund(): void
+    {
+        $starts = new \DateTimeImmutable('+10 days');
+
+        $this->assertSame('Cancel up to a day before.', TermsWords::closingLine(self::terms(24), $starts, false));
+        $this->assertSame('Cancel up to 36 hours before.', TermsWords::closingLine(self::terms(36, 50), $starts, false), 'The share after is not said either.');
+        $this->assertSame('Cancel any time before it starts.', TermsWords::closingLine(self::terms(0), $starts, false));
+        $this->assertSame('Cancel any time before it starts.', TermsWords::closingLine(self::terms(48, 0, $starts), $starts, false));
     }
 
     public function test_what_canceling_now_gives_back_follows_the_moment_the_server_states(): void

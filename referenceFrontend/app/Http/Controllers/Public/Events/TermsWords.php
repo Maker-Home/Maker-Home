@@ -9,7 +9,7 @@ use App\ApiClient\CalendarTerms;
 /**
  * An event's terms for canceling a registration, as the server states them (docs/design.md EVT-7), put
  * in the words a person reads: the closing line under the button ("Cancel up to two days before for a
- * full refund."), and, before a person cancels, what is given back if they cancel now. Every figure is the
+ * full refund.", or for a seat that costs nothing "Cancel up to two days before."), and, before a person cancels, what is given back if they cancel now. Every figure is the
  * server's: the hours before the start until which everything is given back, the moment that ends
  * (`fullRefundUntil`), and the share given back after it. The event's terms are its own, which a move
  * changes nothing of; to a person who holds a registration, the moment is the one the server gives for that
@@ -40,18 +40,23 @@ final class TermsWords
     }
 
     /**
-     * The closing line under the button: until when a cancel gives back everything, and the share after.
+     * The closing line under the button: until when a cancel gives back everything, and the share after;
+     * for a seat that costs nothing, only until when to cancel, since there is nothing to give back.
      *
      * @param  CalendarTerms  $terms  The event's terms.
      * @param  ?\DateTimeImmutable  $starts  When its first meeting starts; null where it has none.
+     * @param  bool  $paid  Whether the seat has anything to pay, as the page knows its price.
      */
-    public static function closingLine(CalendarTerms $terms, ?\DateTimeImmutable $starts): string
+    public static function closingLine(CalendarTerms $terms, ?\DateTimeImmutable $starts, bool $paid): string
     {
         $untilStart = $terms->cancelHoursBefore === 0
             || ($starts !== null && $terms->fullRefundUntil !== null && $terms->fullRefundUntil >= $starts)
             || $terms->refundPercentAfter >= 100;
         if ($untilStart) {
-            return 'Cancel any time before it starts for a full refund.';
+            return $paid ? 'Cancel any time before it starts for a full refund.' : 'Cancel any time before it starts.';
+        }
+        if (! $paid) {
+            return 'Cancel up to '.self::span($terms->cancelHoursBefore).' before.';
         }
         $line = 'Cancel up to '.self::span($terms->cancelHoursBefore).' before for a full refund.';
         if ($terms->refundPercentAfter > 0) {

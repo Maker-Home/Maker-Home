@@ -184,7 +184,8 @@ final readonly class MemberSides
         if ($terms !== null && $registration !== null) {
             $terms = TermsWords::forRegistration($terms, $registration->fullRefundUntil);
         }
-        $closing = $terms === null ? '' : TermsWords::closingLine($terms, self::firstStart($event));
+        $paid = $code === null ? self::paid($event) : $amount === null || $amount->amount > 0;
+        $closing = $terms === null ? '' : TermsWords::closingLine($terms, self::firstStart($event), $paid);
         $done = $faults->done;
         // A press of the discount code says what it did beside the code, so the side does not say it again.
         $codeDone = DiscountCodeWords::doneOf($done);
@@ -214,7 +215,6 @@ final readonly class MemberSides
         } elseif ($held === self::PAID && $registration !== null) {
             $done = RegisterForEvent::DONE;
         }
-        $paid = $code === null ? self::paid($event) : $amount === null || $amount->amount > 0;
         $yours = $event->yours;
         if ($code !== null ? $walkIn === null : ($yours === null || $terms === null)) {
             return self::side(MemberSide::UNKNOWN, '', $closing, $refusal, $done);

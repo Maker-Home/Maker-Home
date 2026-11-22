@@ -139,6 +139,25 @@ final class ChildRegistrationsTest extends PortalTestCase
         $this->assertStringContainsString('data-mh-notice data-testid="done">'.e(NoShowAppealForm::DONE).'</div>', $html);
     }
 
+    public function test_a_refused_appeal_is_said_in_the_modal_in_the_servers_words_with_the_reason_kept(): void
+    {
+        $child = $this->signInAsGuardian();
+        $page = '/portal/profile/children/'.$child.'/registrations';
+        $modal = '/portal/noShows/'.A::id('missed').'/appeal?from=child&personId='.$child;
+        $this->api->answer('POST', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAppeals', 409, A::refusal('appealClosed', 'You can\'t appeal this no-show any more. The last day was Friday, December 18.'));
+
+        $this->call('POST', '/portal/noShows/'.A::id('missed').'/appeal', ['reason' => 'They were sick.', 'idempotencyKey' => str_repeat('a', 32), 'from' => 'child', 'personId' => $child], [], [], InPlace::fromModal(url($page)))
+            ->assertRedirect(url($modal));
+
+        $this->api->answer('GET', '/api/v1/eventRegistrations/'.A::id('missed'), 200, self::registration('missed', 'A missed class', self::noShow()));
+        $this->api->answer('GET', '/api/v1/events/'.A::id('missedEvent'), 200, C::given(C::event('missedEvent', 'A missed class', self::ended())));
+        $html = (string) $this->get($modal)->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('#data-mh-modal-refusal.*?You can&\#039;t appeal this no-show any more\. The last day was Friday, December 18\.#s', $html);
+        $this->assertStringContainsString('>They were sick.</textarea>', $html);
+        $this->assertStringContainsString('name="'.NoShowAppealForm::PERSON.'" value="'.$child.'"', $html);
+        $this->assertStringContainsString('href="http://localhost'.$page.'" data-mh-modal-close>Cancel</a>', $html);
+    }
+
     public function test_acknowledge_on_the_childs_warning_acts_in_place_and_redraws_the_registrations(): void
     {
         $child = $this->signInAsGuardian();
@@ -169,6 +188,24 @@ final class ChildRegistrationsTest extends PortalTestCase
         $html = (string) $this->get($page, InPlace::read(ShowChildRegistrations::LIST))->assertOk()->getContent();
         $this->assertStringNotContainsString('data-testid="earlierAcknowledge"', InPlace::part($html, ShowChildRegistrations::LIST));
         $this->assertStringContainsString('data-mh-notice data-testid="done">'.e(AcknowledgeNoShow::DONE).'</div>', $html);
+    }
+
+    public function test_a_refused_acknowledge_is_said_under_its_row_and_the_warning_stays_to_acknowledge(): void
+    {
+        $child = $this->signInAsGuardian();
+        $page = '/portal/profile/children/'.$child.'/registrations';
+        $missed = self::registration('missed', 'A missed class', self::noShow());
+        $this->api->fallback('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([$missed]));
+        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAcknowledgment', 422, A::refusal('notANoShow', 'This class is no longer marked as missed, so there is nothing to acknowledge.'));
+        $action = 'http://localhost'.$page.'/'.A::id('missed').'/noShowAcknowledgment';
+
+        $this->call('PUT', $action, ['etag' => $missed['etag']], [], [], InPlace::pressed(ShowChildRegistrations::LIST, url($page)))
+            ->assertStatus(303)->assertRedirect(url($page));
+
+        $html = (string) $this->get($page, InPlace::read(ShowChildRegistrations::LIST))->assertOk()->getContent();
+        $part = InPlace::part($html, ShowChildRegistrations::LIST);
+        $this->assertMatchesRegularExpression('#A missed class.*?data-testid="earlierAcknowledge">Acknowledge</button>.*?data-testid="earlierAcknowledgeRefused".*?This class is no longer marked as missed, so there is nothing to acknowledge\.#s', $part);
+        $this->assertStringNotContainsString('data-mh-notice data-testid="done"', $html);
     }
 
     public function test_a_person_who_is_not_the_callers_child_is_not_found_and_their_list_is_not_asked(): void

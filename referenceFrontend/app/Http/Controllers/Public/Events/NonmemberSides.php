@@ -110,7 +110,8 @@ final readonly class NonmemberSides
      */
     public function of(Request $request, CalendarEvent $event, FormFaults $faults, bool $walkIn = false, ?Money $walkInAmount = null): NonmemberSide
     {
-        $closing = $event->terms === null ? '' : TermsWords::closingLine($event->terms, self::firstStart($event));
+        $paid = $walkIn && $walkInAmount !== null ? $walkInAmount->amount > 0 : self::paid($event);
+        $closing = $event->terms === null ? '' : TermsWords::closingLine($event->terms, self::firstStart($event), $paid);
         $codeRefusal = $faults->refusalFor(NonmemberSide::CODE_FORM);
         $donationRefusal = $faults->refusalFor(NonmemberSide::DONATION_FORM);
         $held = $faults->refusalFor(NonmemberSide::START_FORM) ?? $faults->refusalFor(NonmemberSide::HELD_FORM);
