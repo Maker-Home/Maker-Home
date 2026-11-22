@@ -139,12 +139,20 @@ final class BodyReadOnceTest extends ApiTestCase
     public function test_a_body_is_taken_only_where_it_is_a_json_object_or_array(): void
     {
         $notJson = 'A body is a JSON object, sent as application/json.';
-        foreach (['{"text":', '"Sample text"', '7', '{"text":"Sample text"}x'] as $body) {
+        $object = '{"text":"Sample text"}';
+        $deep = str_repeat('[', 513).str_repeat(']', 513);
+        foreach (['{"text":', '"Sample text"', '7', '{"text":"Sample text"}x', 'null', "\xEF\xBB\xBF".$object, $deep] as $body) {
             $this->send($body, self::key())->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.devMessage', $notJson);
         }
 
         $this->send('{}', self::key())->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['text']]]);
         $this->send(" {\"text\":\"Sample text\"}\r\n", self::key())->assertStatus(200)->assertJsonPath('length', 11);
+        // Whitespace alone is no body; a NUL or a vertical tab at the edge passes the check, trimmed, and the operation reads no field in it.
+        foreach ([" \t\r\n ", "\0".$object, $object."\0", "\v".$object, $object."\v"] as $body) {
+            $this->send($body, self::key())->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['text']]]);
+        }
+        $this->call('POST', self::PATH, [], [], [], [...$this->server, 'CONTENT_TYPE' => 'application/json; charset=utf-8', 'HTTP_IDEMPOTENCY_KEY' => self::key()], $object)
+            ->assertStatus(200)->assertJsonPath('length', 11);
         $this->call('GET', '/api/v1/sampleStatus', [], [], [], $this->server, '{"first":1,"second":2}')
             ->assertStatus(400)->assertJsonPath('error.fields.first', 'The operation takes no such field.')->assertJsonPath('error.fields.second', 'The operation takes no such field.');
     }

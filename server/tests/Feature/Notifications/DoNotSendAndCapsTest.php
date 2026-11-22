@@ -131,6 +131,7 @@ final class DoNotSendAndCapsTest extends NotificationsTestCase
 
     public function test_a_message_alike_to_one_the_address_had_today_is_not_sent_again(): void
     {
+        $this->freezeTime();
         $this->transport();
         $person = $this->knownPerson();
 

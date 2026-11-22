@@ -23,6 +23,7 @@ use App\Models\Memberships\Membership;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Services\People\HouseholdService;
+use App\Services\People\PersonMergeService;
 use App\Services\People\PersonRecordService;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
@@ -137,6 +138,22 @@ final class PeopleReadOnceTest extends PermissionsTestCase
         $this->assertNotTrue($answers->forOperation($member, Permission::MembersPersonCreate));
         $this->give($holder, $this->role(['members' => Level::Manage->value]));
         $this->assertTrue($answers->forOperation($member, Permission::MembersPersonCreate), 'The role given, they hold what it gives.');
+    }
+
+    public function test_the_callers_own_person_merged_into_another_is_left_out_as_it_now_stands(): void
+    {
+        $answers = $this->app->make(PermissionAnswer::class);
+        [$merged, $kept] = [$this->person(), $this->person()];
+        $this->give($merged, $this->role(['members' => Level::Manage->value]));
+        $caller = $this->callerOf($merged);
+        $this->assertTrue($answers->forOperation($caller, Permission::MembersPersonCreate));
+        $this->assertTrue($answers->forRecord($caller, Permission::MembersPersonView, new SharedOwnRecord($merged->id, null)));
+
+        $this->assertInstanceOf(Person::class, $this->asSomeone(fn (): Person|Refusal => $this->app->make(PersonMergeService::class)->merge($kept, $merged, $merged)));
+
+        $this->assertNotTrue($answers->forOperation($caller, Permission::MembersPersonCreate), 'Merged into another, the caller\'s own person is nobody, and holds nothing.');
+        $this->assertNotTrue($answers->forRecord($caller, Permission::MembersPersonView, new SharedOwnRecord($merged->id, null)), 'Nor is the merged record their own any more.');
+        $this->assertSame([], $this->seenOf($caller, $merged), 'The merged person is left out.');
     }
 
     /**

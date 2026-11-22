@@ -90,6 +90,7 @@ final class PlanPeopleTest extends PlanPeopleTestCase
 
     public function test_an_adult_is_invited_their_invitation_holds_a_place_and_asking_again_sends_it_again_with_a_new_time(): void
     {
+        $this->freezeTime();
         [$membership, , $as] = $this->familyOfOne(2);
         $email = $this->address();
 
