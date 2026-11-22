@@ -59,7 +59,7 @@ abstract class AdminTestCase extends TestCase
     private function freshApi(): void
     {
         $this->api = new ScriptedApi;
-        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"r2075fba10ea7ead977323eb1dde1b2bf"', 'name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false]);
+        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"r2075fba10ea7ead977323eb1dde1b2bf"', 'name' => 'Sample organization', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800]);
         // Every person keeps saved views of what they may open, so a list or a report reads them.
         $this->api->always('GET', '/api/v1/savedViews', 200, self::page([]));
         // A list's Export asks the catalogue of the reports the person may run; refused, it is drawn as the
@@ -130,7 +130,7 @@ abstract class AdminTestCase extends TestCase
             'schedulesClasses' => false,
             'onFamilyAccount' => false, 'member' => false,
         ]);
-        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"rc68adfd60457f1654d92cd8696bc7432"', 'name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false]);
+        $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"rc68adfd60457f1654d92cd8696bc7432"', 'name' => 'Organization name', 'timeZone' => self::ZONE, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800]);
     }
 
     /**

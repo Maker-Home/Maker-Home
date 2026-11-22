@@ -26,11 +26,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $public_id
  * @property int $course_id
  * @property int $area_id The row key of the area.
+ * @property ?int $unlock_seconds How long its door stays unlocked by itself, in seconds from the opening of the window before each meeting (EVT-39); null keeps it locked.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('course_access_areas')]
-#[Fillable(['course_id', 'area_id'])]
+#[Fillable(['course_id', 'area_id', 'unlock_seconds'])]
 final class CourseAccessArea extends Model implements AuditedRecord
 {
     use Audited;
@@ -49,6 +50,7 @@ final class CourseAccessArea extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'course_id' => AuditClass::Ordinary,
             'area_id' => AuditClass::Ordinary,
+            'unlock_seconds' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -76,6 +78,7 @@ final class CourseAccessArea extends Model implements AuditedRecord
         return [
             'course_id' => 'integer',
             'area_id' => 'integer',
+            'unlock_seconds' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

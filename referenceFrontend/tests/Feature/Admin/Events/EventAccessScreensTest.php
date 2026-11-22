@@ -463,6 +463,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
             'startsBeforeSeconds' => 1800,
             'endsAfterSeconds' => 60,
             'instructorFirstAtOutsideDoors' => false,
+            'unlockAreas' => [],
         ];
     }
 

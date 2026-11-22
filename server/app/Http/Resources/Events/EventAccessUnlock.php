@@ -1,0 +1,23 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Events;
+
+use App\Http\Resources\Areas\AreaSummary;
+
+/**
+ * One door that an event keeps unlocked by itself, with how long (docs/design.md EVT-39): what was set, and
+ * not whether it is unlocked now, which is the access decision's.
+ */
+final readonly class EventAccessUnlock
+{
+    /**
+     * @param  AreaSummary  $area  The area whose door stays unlocked, one of the areas the event opens.
+     * @param  int  $unlockSeconds  How long the door stays unlocked by itself, in seconds, from the opening of the window before each meeting; at least 60.
+     */
+    public function __construct(
+        public AreaSummary $area,
+        public int $unlockSeconds,
+    ) {}
+}

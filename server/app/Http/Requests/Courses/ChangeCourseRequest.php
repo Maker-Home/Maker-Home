@@ -60,6 +60,9 @@ use Illuminate\Validation\Validator;
 #[Describes(EventAccessFields::STARTS_BEFORE_WORDS, field: 'access.startsBeforeSeconds')]
 #[Describes(EventAccessFields::ENDS_AFTER_WORDS, field: 'access.endsAfterSeconds')]
 #[Describes(EventAccessFields::OUTSIDE_DOORS_WORDS, field: 'access.instructorFirstAtOutsideDoors')]
+#[Describes(EventAccessFields::UNLOCK_AREAS_WORDS, field: 'access.unlockAreas', checkedBeyondRules: true)]
+#[Describes(EventAccessFields::UNLOCK_AREA_ID_WORDS, field: 'access.unlockAreas.*.areaId')]
+#[Describes(EventAccessFields::UNLOCK_SECONDS_WORDS, field: 'access.unlockAreas.*.unlockSeconds')]
 #[NamedInput(EventAccessFields::FIELD, EventAccessFields::SCHEMA)]
 final class ChangeCourseRequest extends ApiRequest
 {
@@ -75,8 +78,8 @@ final class ChangeCourseRequest extends ApiRequest
     }
 
     /**
-     * The checks the rules cannot state: a name sent is not empty, no band is given two lines, and no tool
-     * is named twice.
+     * The checks the rules cannot state: a name sent is not empty, no band is given two lines, no tool is
+     * named twice, and each door kept unlocked is one of the areas, named once.
      *
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */

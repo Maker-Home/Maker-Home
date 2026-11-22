@@ -17,6 +17,7 @@ final readonly class EventAccessInput
      * @param  int  $startsBeforeSeconds  How long before each meeting starts the window opens, in seconds.
      * @param  int  $endsAfterSeconds  How long after each meeting ends the window closes, in seconds.
      * @param  bool  $instructorFirstAtOutsideDoors  Whether an outside door, the way into an area inside no other, opens only once an instructor of the class has badged in at the building.
+     * @param  list<EventAccessInputUnlockAreas>|Omitted  $unlockAreas  The doors that stay unlocked by themselves, each with how long, each one of areaIds and named once, up to 25; left out, none. It is sent whole: an area left out of it is locked from then. An area not among areaIds, or named twice, is refused with malformed.
      */
     public function __construct(
         public array $areaIds,
@@ -24,6 +25,7 @@ final readonly class EventAccessInput
         public int $startsBeforeSeconds,
         public int $endsAfterSeconds,
         public bool $instructorFirstAtOutsideDoors,
+        public array|Omitted $unlockAreas = Omitted::Field,
     ) {}
 
     /**
@@ -41,6 +43,7 @@ final readonly class EventAccessInput
             startsBeforeSeconds: Decode::asInt(Decode::field($data, 'startsBeforeSeconds')),
             endsAfterSeconds: Decode::asInt(Decode::field($data, 'endsAfterSeconds')),
             instructorFirstAtOutsideDoors: Decode::asBool(Decode::field($data, 'instructorFirstAtOutsideDoors')),
+            unlockAreas: array_key_exists('unlockAreas', $data) ? (array_map(static fn (mixed $item): EventAccessInputUnlockAreas => EventAccessInputUnlockAreas::fromArray(Decode::asObject($item)), Decode::asList($data['unlockAreas']))) : Omitted::Field,
         );
     }
 
@@ -57,6 +60,9 @@ final readonly class EventAccessInput
         $fields['startsBeforeSeconds'] = $this->startsBeforeSeconds;
         $fields['endsAfterSeconds'] = $this->endsAfterSeconds;
         $fields['instructorFirstAtOutsideDoors'] = $this->instructorFirstAtOutsideDoors;
+        if ($this->unlockAreas !== Omitted::Field) {
+            $fields['unlockAreas'] = array_map(static fn (EventAccessInputUnlockAreas $item): array => $item->toArray(), $this->unlockAreas);
+        }
 
         return $fields;
     }

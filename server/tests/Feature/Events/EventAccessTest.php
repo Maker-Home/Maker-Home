@@ -4,25 +4,39 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Events;
 
+use App\Contracts\ActorContext;
+use App\Enums\ActorOrigin;
+use App\Enums\ActorType;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
+use App\Enums\CredentialType;
+use App\Enums\Events\EventPlaceType;
 use App\Http\Requests\Areas\CreateAreaRequest;
 use App\Http\Requests\Courses\ChangeCourseRequest;
 use App\Http\Requests\Courses\CreateCourseRequest;
 use App\Http\Requests\Tools\CreateToolRequest;
+use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\Events\EventAccessArea;
 use App\Models\Events\EventAccessTool;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
+use App\Services\Courses\CourseInstructors;
+use App\Services\Events\EventBook;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Support\Access\AccessSettings;
 use App\Support\ActedBy;
+use App\Support\Audit\Actor;
+use App\Support\Events\EventInput;
+use App\Support\Events\EventPlaceInput;
+use App\Support\Events\MeetingInput;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\RoleDefinition;
+use App\Support\Refusal;
 use Database\Fixtures\MembershipFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -35,7 +49,9 @@ use Tests\ApiTestCase;
  * answered on the managed event, audited, and refuses a field it does not declare, a bound passed, an event
  * it does not know and a canceled event. A class takes its course's when it is made and keeps it when the
  * course changes, an event started from another and a repeat take that event's, and a general event starts
- * with no place, a quarter of an hour either side and an outside door that waits.
+ * with no place, a quarter of an hour either side and an outside door that waits. A door kept unlocked by
+ * itself (EVT-39) is one of the areas, named once, no longer than the setting at the save, and travels
+ * with the rest; a class an import brings published keeps none.
  */
 final class EventAccessTest extends EventsTestCase
 {
@@ -95,6 +111,7 @@ final class EventAccessTest extends EventsTestCase
             'startsBeforeSeconds' => 600,
             'endsAfterSeconds' => 1800,
             'instructorFirstAtOutsideDoors' => false,
+            'unlockAreas' => [],
         ]);
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->assertJsonPath('access', $response->json('access'));
         $entries = DB::table('audit_entries')->where('operation_id', 'setEventAccess')->where('actor_person_id', $admin->public_id)->get();
@@ -232,9 +249,10 @@ final class EventAccessTest extends EventsTestCase
         $course = $this->callOperationFromRead('POST', '/api/v1/courses', [
             'name' => 'Laser class '.$this->unknownId()->value,
             'lengthSeconds' => 3600,
-            'access' => self::body([$door], [[$laser, false]], 1200, 300, false),
+            'access' => self::body([$door], [[$laser, false]], 1200, 300, false, [$door => 5400]),
         ], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201);
         $access = $course->json('access');
+        $this->assertSame([['area' => ['id' => $door, 'name' => $this->names[$door]], 'unlockSeconds' => 5400]], ApiTestCase::withoutTags($access['unlockAreas']));
         $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->json('id'), ['access' => self::body([$door, $this->unknownId()->value], [], 0, 0, true)], $as)->assertStatus(422)
             ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['access.areaIds.1']]]);
         $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->json('id'), ['access' => ['areaIds' => [$door]]], $as)->assertStatus(400)
@@ -242,13 +260,17 @@ final class EventAccessTest extends EventsTestCase
         $this->callOperation('GET', '/api/v1/courses/'.$course->json('id'), headers: $as)->assertStatus(200)->assertJsonPath('access', $access);
 
         $class = $this->callOperationFromRead('POST', '/api/v1/events', ['courseId' => $course->json('id'), 'meetings' => [['startsAt' => self::iso($this->at(4))]]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
-        $class->assertJsonPath('access', $access)->assertJsonPath('access.areas.0.id', $door)->assertJsonPath('access.tools.0.instructorFirst', false)->assertJsonPath('access.startsBeforeSeconds', 1200);
+        $class->assertJsonPath('access', $access)->assertJsonPath('access.areas.0.id', $door)->assertJsonPath('access.tools.0.instructorFirst', false)->assertJsonPath('access.startsBeforeSeconds', 1200)
+            ->assertJsonPath('access.unlockAreas.0.unlockSeconds', 5400);
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->json('id'), ['access' => self::body([$door], [[$laser, false]], 1200, 300, false, [$door => 3600])], $as)->assertStatus(200)
+            ->assertJsonPath('access.unlockAreas.0.unlockSeconds', 3600);
+        $this->callOperation('GET', '/api/v1/events/'.$class->json('id'), headers: $as)->assertStatus(200)->assertJsonPath('access', $access);
         $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->json('id'), ['access' => self::body([$other], [], 0, 0, true)], $as)->assertStatus(200)
-            ->assertJsonPath('access.areas.0.id', $other)->assertJsonPath('access.tools', []);
+            ->assertJsonPath('access.areas.0.id', $other)->assertJsonPath('access.tools', [])->assertJsonPath('access.unlockAreas', []);
 
         $this->callOperation('GET', '/api/v1/events/'.$class->json('id'), headers: $as)->assertStatus(200)->assertJsonPath('access', $access);
         $later = $this->callOperationFromRead('POST', '/api/v1/events', ['courseId' => $course->json('id')], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
-        $later->assertJsonPath('access.areas.0.id', $other)->assertJsonPath('access.startsBeforeSeconds', 0);
+        $later->assertJsonPath('access.areas.0.id', $other)->assertJsonPath('access.startsBeforeSeconds', 0)->assertJsonPath('access.unlockAreas', []);
     }
 
     public function test_an_event_started_from_another_and_a_repeat_take_that_events_access_and_a_general_event_starts_with_none(): void
@@ -257,7 +279,8 @@ final class EventAccessTest extends EventsTestCase
         $event = $this->generalEvent();
         $area = $this->area('Hall');
         $tool = $this->tool('Press');
-        $set = $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/access', self::body([$area], [[$tool, true]], 300, 600, false), $as)->assertStatus(200)->json('access');
+        $set = $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/access', self::body([$area], [[$tool, true]], 300, 600, false, [$area => 7200]), $as)->assertStatus(200)->json('access');
+        $this->assertSame([['area' => ['id' => $area, 'name' => $this->names[$area]], 'unlockSeconds' => 7200]], ApiTestCase::withoutTags($set['unlockAreas']));
 
         $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $event->public_id], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('access', $set);
         $repeats = $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/repeats', ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 2], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
@@ -265,7 +288,168 @@ final class EventAccessTest extends EventsTestCase
         $category = $this->ground->category();
 
         $this->callOperationFromRead('POST', '/api/v1/events', ['title' => 'Fresh', 'categoryIds' => [$category->id]], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201)
-            ->assertJsonPath('access', ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true]);
+            ->assertJsonPath('access', ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []]);
+    }
+
+    public function test_an_events_door_kept_unlocked_is_set_changed_and_switched_off_answered_and_audited_and_a_save_that_changes_nothing_writes_nothing(): void
+    {
+        [$admin, $as] = $this->seeingAdmin();
+        $event = $this->generalEvent();
+        $front = $this->area('Front door');
+        $shop = $this->area('Shop');
+        $path = '/api/v1/events/'.$event->public_id.'/access';
+        $entries = static fn (): int => DB::table('audit_entries')->where('operation_id', 'setEventAccess')->where('actor_person_id', $admin->public_id)->count();
+
+        $this->callOperationFromRead('PUT', $path, self::body([$front, $shop], [], 900, 900, true, [$shop => 3600]), $as)->assertStatus(200)
+            ->assertJsonPath('access.unlockAreas', [['area' => ['id' => $shop, 'name' => $this->names[$shop]], 'unlockSeconds' => 3600]]);
+        $this->assertSame([$this->areaKey($shop) => 3600], $this->unlocksOf($event));
+
+        $before = $entries();
+        $answer = $this->callOperationFromRead('PUT', $path, self::body([$front, $shop], [], 900, 900, true, [$shop => 7200]), $as)->assertStatus(200)
+            ->assertJsonPath('access.unlockAreas.0.unlockSeconds', 7200);
+        $this->assertSame($before + 1, $entries(), 'A change of the time alone is written on the area\'s row.');
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->assertJsonPath('access', $answer->json('access'));
+
+        $this->callOperationFromRead('PUT', $path, self::body([$shop, $front], [], 900, 900, true, [$shop => 7200]), $as)->assertStatus(200);
+        $this->assertSame($before + 1, $entries(), 'The same time again writes nothing.');
+
+        $this->callOperationFromRead('PUT', $path, self::body([$front, $shop], [], 900, 900, true), $as)->assertStatus(200)->assertJsonPath('access.unlockAreas', []);
+        $this->assertSame([], $this->unlocksOf($event), 'Left out, the door is locked from then.');
+        $this->assertSame($before + 2, $entries());
+    }
+
+    public function test_a_courses_door_kept_unlocked_is_set_and_changed_and_a_change_that_changes_nothing_writes_nothing(): void
+    {
+        [$admin, $as] = $this->seeingAdmin();
+        $door = $this->area('Classroom door');
+        $entries = static fn (): int => DB::table('audit_entries')->where('operation_id', 'changeCourse')->where('actor_person_id', $admin->public_id)->count();
+        $course = $this->callOperationFromRead('POST', '/api/v1/courses', [
+            'name' => 'Wood class '.$this->unknownId()->value,
+            'lengthSeconds' => 3600,
+            'access' => self::body([$door], [], 900, 900, true, [$door => 1800]),
+        ], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201)
+            ->assertJsonPath('access.unlockAreas', [['area' => ['id' => $door, 'name' => $this->names[$door]], 'unlockSeconds' => 1800]]);
+        $path = '/api/v1/courses/'.$course->json('id');
+
+        $this->callOperationFromRead('PATCH', $path, ['access' => self::body([$door], [], 900, 900, true, [$door => 2700])], $as)->assertStatus(200)->assertJsonPath('access.unlockAreas.0.unlockSeconds', 2700);
+        $this->assertSame(1, $entries(), 'A change of the time alone is written on the area\'s row.');
+        $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->assertJsonPath('access.unlockAreas.0.unlockSeconds', 2700);
+
+        $this->callOperationFromRead('PATCH', $path, ['access' => self::body([$door], [], 900, 900, true, [$door => 2700])], $as)->assertStatus(200);
+        $this->assertSame(1, $entries(), 'The same time again writes nothing.');
+
+        $this->callOperationFromRead('PATCH', $path, ['access' => self::body([$door], [], 900, 900, true)], $as)->assertStatus(200)->assertJsonPath('access.unlockAreas', []);
+        $this->assertSame(2, $entries());
+    }
+
+    public function test_a_door_kept_unlocked_that_is_not_among_the_areas_or_is_named_twice_is_refused(): void
+    {
+        [, $as] = $this->seeingAdmin();
+        $event = $this->generalEvent();
+        $door = $this->area('Door');
+        $hall = $this->area('Hall');
+        $path = '/api/v1/events/'.$event->public_id.'/access';
+        $whole = self::body([$door], [], 900, 900, true);
+
+        $this->callOperationFromRead('PUT', $path, [...$whole, 'unlockAreas' => [['areaId' => $hall, 'unlockSeconds' => 600]]], $as)->assertStatus(400)
+            ->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields', ['unlockAreas.0.areaId' => 'A door kept unlocked is one of the doors it opens.']);
+        $this->callOperationFromRead('PUT', $path, [...$whole, 'unlockAreas' => [['areaId' => $door, 'unlockSeconds' => 600], ['areaId' => $door, 'unlockSeconds' => 900]]], $as)->assertStatus(400)
+            ->assertJsonPath('error.fields', ['unlockAreas.1.areaId' => 'Each door is named once.']);
+        $this->callOperationFromRead('PUT', $path, [...$whole, 'unlockAreas' => [['areaId' => $door, 'unlockSeconds' => 59]]], $as)->assertStatus(400)
+            ->assertJsonStructure(['error' => ['fields' => ['unlockAreas.0.unlockSeconds']]]);
+        $this->assertSame([], $this->unlocksOf($event));
+
+        $course = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Door class '.$this->unknownId()->value, 'lengthSeconds' => 3600], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->json('id'), ['access' => [...$whole, 'unlockAreas' => [['areaId' => $hall, 'unlockSeconds' => 600]]]], $as)->assertStatus(400)
+            ->assertJsonPath('error.fields', ['access.unlockAreas.0.areaId' => 'A door kept unlocked is one of the doors it opens.']);
+    }
+
+    public function test_a_time_above_the_setting_is_refused_naming_its_field_on_every_operation_that_takes_it(): void
+    {
+        [, $as] = $this->seeingAdmin();
+        $event = $this->generalEvent();
+        $door = $this->area('Door');
+        $words = 'A door is kept unlocked for at most 8 hours.';
+        $tooLong = self::body([$door], [], 900, 900, true, [$door => AccessSettings::DEFAULT_DOOR_UNLOCK_MAX_SECONDS + 1]);
+
+        $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/access', $tooLong, $as)->assertStatus(400)
+            ->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.message', $words)->assertJsonPath('error.fields', ['unlockAreas.0.unlockSeconds' => $words]);
+        $this->assertSame([], $this->unlocksOf($event));
+        $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Long class '.$this->unknownId()->value, 'lengthSeconds' => 3600, 'access' => $tooLong], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(400)
+            ->assertJsonPath('error.fields', ['access.unlockAreas.0.unlockSeconds' => $words]);
+        $course = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Long class '.$this->unknownId()->value, 'lengthSeconds' => 3600], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201);
+        $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->json('id'), ['access' => $tooLong], $as)->assertStatus(400)
+            ->assertJsonPath('error.fields', ['access.unlockAreas.0.unlockSeconds' => $words]);
+
+        $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/access', self::body([$door], [], 900, 900, true, [$door => AccessSettings::DEFAULT_DOOR_UNLOCK_MAX_SECONDS]), $as)->assertStatus(200)
+            ->assertJsonPath('access.unlockAreas.0.unlockSeconds', AccessSettings::DEFAULT_DOOR_UNLOCK_MAX_SECONDS);
+    }
+
+    public function test_a_lowered_limit_rewrites_no_time_stored_and_refuses_its_next_save(): void
+    {
+        [, $as] = $this->seeingAdmin();
+        $event = $this->generalEvent();
+        $door = $this->area('Door');
+        $path = '/api/v1/events/'.$event->public_id.'/access';
+        $body = self::body([$door], [], 900, 900, true, [$door => AccessSettings::DEFAULT_DOOR_UNLOCK_MAX_SECONDS]);
+        $this->callOperationFromRead('PUT', $path, $body, $as)->assertStatus(200);
+
+        // The settings this test reads are its own, held in memory, so lowering one leaves nothing behind.
+        $this->settings->set(AccessSettings::DOOR_UNLOCK_MAX_SECONDS, 27000);
+
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->assertJsonPath('access.unlockAreas.0.unlockSeconds', AccessSettings::DEFAULT_DOOR_UNLOCK_MAX_SECONDS);
+        $this->callOperationFromRead('PUT', $path, $body, $as)->assertStatus(400)
+            ->assertJsonPath('error.fields', ['unlockAreas.0.unlockSeconds' => 'A door is kept unlocked for at most 7 hours 30 minutes.']);
+        $this->assertSame([$this->areaKey($door) => AccessSettings::DEFAULT_DOOR_UNLOCK_MAX_SECONDS], $this->unlocksOf($event));
+        $this->settings->set(AccessSettings::DOOR_UNLOCK_MAX_SECONDS, 2700);
+        $this->callOperationFromRead('PUT', $path, $body, $as)->assertStatus(400)->assertJsonPath('error.message', 'A door is kept unlocked for at most 45 minutes.');
+    }
+
+    public function test_a_class_an_import_brings_published_keeps_no_door_unlocked_and_one_brought_as_a_draft_takes_its_courses(): void
+    {
+        [, $as] = $this->seeingAdmin();
+        $door = $this->area('Door');
+        $currency = $this->money(0)->currency;
+        $courseId = (string) $this->callOperationFromRead('POST', '/api/v1/courses', [
+            'name' => 'Brought class '.$this->unknownId()->value,
+            'lengthSeconds' => 3600,
+            'memberPrice' => ['amount' => 0, 'currency' => $currency],
+            'nonmemberPrice' => ['amount' => 0, 'currency' => $currency],
+            'access' => self::body([$door], [], 900, 900, true, [$door => 3600]),
+        ], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201)->json('id');
+        $instructor = $this->people->withSignIn();
+        $this->assertTrue($this->app->make(CourseInstructors::class)->add(null, $this->stored(Course::class)->where('public_id', $courseId)->firstOrFail(), $instructor));
+        $book = $this->app->make(EventBook::class);
+        $import = new Actor(origin: ActorOrigin::Import, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'importRun:test');
+        $meeting = new MeetingInput(null, $this->at(5), null);
+        $bring = fn (bool $published): Event|Refusal => $this->app->make(ActorContext::class)->actingAs($import, static fn (): Event|Refusal => $book->bring(
+            new EventInput(['courseId'], courseId: $courseId),
+            new EventPlaceInput(EventPlaceType::Elsewhere, words: 'A hall'),
+            [$meeting],
+            $published,
+            [$instructor],
+        ));
+
+        $published = $bring(true);
+        $draft = $bring(false);
+
+        $this->assertInstanceOf(Event::class, $published);
+        $this->assertInstanceOf(Event::class, $draft);
+        $this->assertSame([], $this->unlocksOf($published), 'An import never unlocks a door.');
+        $this->assertSame([$this->areaKey($door)], $book->accessOf([$published])[$published->id]->areaKeys, 'The rest of the course\'s access is taken.');
+        $this->assertSame([$this->areaKey($door) => 3600], $this->unlocksOf($draft));
+    }
+
+    /**
+     * The doors an event keeps unlocked, as stored: the seconds by the area's row key.
+     *
+     * @param  Event  $event  The event.
+     * @return array<int, int>
+     */
+    private function unlocksOf(Event $event): array
+    {
+        /** @var array<int, int> */
+        return $this->stored(EventAccessArea::class)->where('event_id', $event->id)->whereNotNull('unlock_seconds')->pluck('unlock_seconds', 'area_id')->all();
     }
 
     /**
@@ -361,16 +545,22 @@ final class EventAccessTest extends EventsTestCase
      * @param  int  $before  The seconds before.
      * @param  int  $after  The seconds after.
      * @param  bool  $outsideDoors  Whether an outside door waits.
+     * @param  array<string, int>  $unlocks  The seconds each door is kept unlocked, by the area's id; none leaves the field out.
      * @return array<string, mixed>
      */
-    private static function body(array $areaIds, array $tools, int $before, int $after, bool $outsideDoors): array
+    private static function body(array $areaIds, array $tools, int $before, int $after, bool $outsideDoors, array $unlocks = []): array
     {
-        return [
+        $body = [
             'areaIds' => $areaIds,
             'tools' => array_map(static fn (array $tool): array => ['toolId' => $tool[0], 'instructorFirst' => $tool[1]], $tools),
             'startsBeforeSeconds' => $before,
             'endsAfterSeconds' => $after,
             'instructorFirstAtOutsideDoors' => $outsideDoors,
         ];
+        if ($unlocks !== []) {
+            $body['unlockAreas'] = array_map(static fn (string $areaId, int $seconds): array => ['areaId' => $areaId, 'unlockSeconds' => $seconds], array_keys($unlocks), array_values($unlocks));
+        }
+
+        return $body;
     }
 }

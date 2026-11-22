@@ -9,6 +9,7 @@ use App\Contracts\SettingsReader;
 use App\Enums\System\OrganizationDetail;
 use App\Http\Controllers\Api\CalendarFeeds\ReadCalendarFeed;
 use App\Services\Settings\SettingsStore;
+use App\Support\Access\AccessSettings;
 use App\Support\CalendarFeeds\CalendarFeedAddresses;
 use App\Support\People\PeopleSettings;
 use App\Support\Refusal;
@@ -45,6 +46,7 @@ final class ReadOrganizationTest extends SystemTestCase
             SystemSettings::ORGANIZATION_REASONS_TO_JOIN => "Tools for members.\nClasses every week.",
             SystemSettings::ORGANIZATION_ABOUT_TEACHING => "Members teach the classes.\nPick a course below.",
             PeopleSettings::AGE_BANDS => [0, 13, 21],
+            AccessSettings::DOOR_UNLOCK_MAX_SECONDS => 27000,
         ]));
 
         $response = $this->callOperation('GET', '/api/v1/organization');
@@ -60,6 +62,7 @@ final class ReadOrganizationTest extends SystemTestCase
             'readsAccessCards' => $answer['readsAccessCards'],
             'checkoutChallengeRequired' => false,
             'referralsOn' => false,
+            'doorUnlockMaxSeconds' => 27000,
         ], ApiTestCase::withoutTags($answer));
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
     }

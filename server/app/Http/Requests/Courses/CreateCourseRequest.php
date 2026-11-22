@@ -65,6 +65,9 @@ use Illuminate\Validation\Validator;
 #[Describes(EventAccessFields::STARTS_BEFORE_WORDS, field: 'access.startsBeforeSeconds')]
 #[Describes(EventAccessFields::ENDS_AFTER_WORDS, field: 'access.endsAfterSeconds')]
 #[Describes(EventAccessFields::OUTSIDE_DOORS_WORDS, field: 'access.instructorFirstAtOutsideDoors')]
+#[Describes(EventAccessFields::UNLOCK_AREAS_WORDS, field: 'access.unlockAreas', checkedBeyondRules: true)]
+#[Describes(EventAccessFields::UNLOCK_AREA_ID_WORDS, field: 'access.unlockAreas.*.areaId')]
+#[Describes(EventAccessFields::UNLOCK_SECONDS_WORDS, field: 'access.unlockAreas.*.unlockSeconds')]
 #[NamedInput(EventAccessFields::FIELD, EventAccessFields::SCHEMA)]
 #[InputDefault('description', '')]
 #[Example(['name' => 'Safety class one', 'description' => 'How to use the machine safely.', 'memberPrice' => ['amount' => 0, 'currency' => 'USD'], 'lengthSeconds' => 7200, 'seats' => 6, 'waiverAsked' => true, 'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'line' => 'notAtAll'], ['fromAge' => 16, 'line' => 'withGuardian']]]])]
@@ -82,14 +85,15 @@ final class CreateCourseRequest extends ApiRequest
     }
 
     /**
-     * The checks the rules cannot state: no band is given two lines, no tool is named twice, and the list of
+     * The checks the rules cannot state: no band is given two lines, no tool is named twice, each door kept
+     * unlocked is one of the areas, named once, and the list of
      * the fields instructors may edit names each once, with its key exactly where it needs one.
      *
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(): array
     {
-        return [WhoCanComeFields::FIELD.'.ageLines' => WhoCanComeFields::after($this), EventAccessFields::FIELD.'.tools' => EventAccessFields::after($this, true), CourseEditableFields::FIELD => CourseFields::editableAfter($this)];
+        return [WhoCanComeFields::FIELD.'.ageLines' => WhoCanComeFields::after($this), EventAccessFields::FIELD.'.tools' => EventAccessFields::after($this, true), EventAccessFields::FIELD.'.unlockAreas' => EventAccessFields::unlockAfter($this, true), CourseEditableFields::FIELD => CourseFields::editableAfter($this)];
     }
 
     /**

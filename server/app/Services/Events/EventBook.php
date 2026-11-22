@@ -245,7 +245,8 @@ final readonly class EventBook
      * not, since an event of the past is the history its registrations are brought to. One brought
      * published is held to what publishing asks of it ({@see lacksToPublish()}), a class's instructor
      * among it, so a class is published only with someone named to teach it (EVT-18). A refusal of any
-     * step writes nothing. Only an import run brings one.
+     * step writes nothing. A class takes its course's access, but one brought published keeps no door
+     * unlocked (EVT-39). Only an import run brings one.
      *
      * @param  EventInput  $input  Its facts as the import gives them.
      * @param  EventPlaceInput  $place  Where it is.
@@ -273,7 +274,8 @@ final readonly class EventBook
                 return self::unknown('courseId', 'No course in use has that id.');
             }
             $base = self::fromCourse($base, $course);
-            $access = $course->access;
+            // A class brought published takes no door kept unlocked, so an import never unlocks one (EVT-39).
+            $access = $published ? $course->access->withoutUnlocks() : $course->access;
         }
         $facts = $this->applied($base, $input, null);
         if ($facts instanceof Refusal) {
@@ -638,15 +640,19 @@ final readonly class EventBook
         if ($areas === []) {
             return [];
         }
+        $unlocks = [];
         foreach (EventAccessArea::query()->whereIn('event_id', array_keys($areas))->orderBy('id')->get()->all() as $row) {
             $areas[$row->event_id][] = $row->area_id;
+            if ($row->unlock_seconds !== null) {
+                $unlocks[$row->event_id][$row->area_id] = $row->unlock_seconds;
+            }
         }
         foreach (EventAccessTool::query()->whereIn('event_id', array_keys($tools))->orderBy('id')->get()->all() as $row) {
             $tools[$row->event_id][$row->tool_id] = $row->instructor_first;
         }
         $access = [];
         foreach ($events as $event) {
-            $access[$event->id] = new EventAccess($areas[$event->id], $tools[$event->id], $event->access_starts_before_seconds, $event->access_ends_after_seconds, $event->instructor_first_at_outside_doors);
+            $access[$event->id] = new EventAccess($areas[$event->id], $tools[$event->id], $event->access_starts_before_seconds, $event->access_ends_after_seconds, $event->instructor_first_at_outside_doors, $unlocks[$event->id] ?? []);
         }
 
         return $access;
@@ -1438,8 +1444,9 @@ final readonly class EventBook
     }
 
     /**
-     * Write the places an event's registrations open, whole: each named given a row, a tool's row given
-     * whether it waits, and each other's row removed. A row that does not change is not written.
+     * Write the places an event's registrations open, whole: each named given a row, an area's row given
+     * how long its door is kept unlocked, a tool's row given whether it waits, and each other's row
+     * removed. A row that does not change is not written.
      *
      * @param  Event  $event  The event, saved.
      * @param  EventAccess  $access  What they open from now.
@@ -1454,10 +1461,14 @@ final readonly class EventBook
                 continue;
             }
             $hadAreas[] = $row->area_id;
+            $row->unlock_seconds = $access->unlockSeconds[$row->area_id] ?? null;
+            if ($row->isDirty()) {
+                $row->save();
+            }
         }
         foreach ($access->areaKeys as $key) {
             if (! in_array($key, $hadAreas, true)) {
-                (new EventAccessArea(['event_id' => $event->id, 'area_id' => $key]))->save();
+                (new EventAccessArea(['event_id' => $event->id, 'area_id' => $key, 'unlock_seconds' => $access->unlockSeconds[$key] ?? null]))->save();
             }
         }
         $tools = $access->tools;

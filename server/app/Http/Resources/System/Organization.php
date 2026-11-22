@@ -15,7 +15,7 @@ use App\Support\Contract\Example;
  * security is reported, its age groups, the address of its public calendar feed, and whether any of its hardware reads access cards (docs/design.md OPS-9, SEC-31, AGE-2, POR-18, POR-12, EVT-14, MEM-22): all of it but the last two settings, which a frontend
  * needs before anyone signs in, and publishes at its own `/.well-known/security.txt`.
  */
-#[Example(['name' => 'Organization name', 'timeZone' => 'Etc/UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'notSet' => ['name', 'timeZone'], 'ageBands' => [0, 16, 18], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false])]
+#[Example(['name' => 'Organization name', 'timeZone' => 'Etc/UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'notSet' => ['name', 'timeZone'], 'ageBands' => [0, 16, 18], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800])]
 final readonly class Organization
 {
     /**
@@ -34,6 +34,7 @@ final readonly class Organization
      * @param  bool  $readsAccessCards  Whether at least one piece of hardware that is not retired reads access cards, worked out from the hardware at each read. Onboarding gives a new member an access card only while this is true. It says nothing of which hardware or where.
      * @param  bool  $checkoutChallengeRequired  Whether public checkout asks this caller a challenge before a payment now, worked out at each read (SEC-12, SEC-15): false while no challenge plugin is in use, while checkout is open or paused, and for a caller who is somebody, a person signed in, a personal token or a key calling for itself. A page that may draw the check reads the challenge itself only while this is true.
      * @param  bool  $referralsOn  Whether referrals are offered now, as its setting says, read at each read (REF-1): while it is false, no referral code is given and a join records no referral, so a page leaves out the field of a referral code and the page of referrals.
+     * @param  int  $doorUnlockMaxSeconds  The longest an event keeps a door unlocked by itself, in seconds, as its setting says, read at each read (EVT-39). A form that keeps a door unlocked offers up to this.
      */
     public function __construct(
         public string $name,
@@ -51,5 +52,6 @@ final readonly class Organization
         public bool $readsAccessCards,
         #[Derived] public bool $checkoutChallengeRequired,
         #[Derived] public bool $referralsOn,
+        #[Derived] public int $doorUnlockMaxSeconds,
     ) {}
 }

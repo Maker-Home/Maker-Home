@@ -44,7 +44,7 @@ final class CourseAnswers
             'rosterScope' => 'registered',
             'instructorEditableFields' => [],
             'documents' => [],
-            'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true],
+            'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []],
             'grantedCertifications' => [],
             'refreshedCertifications' => [],
             'requiredCertifications' => [],

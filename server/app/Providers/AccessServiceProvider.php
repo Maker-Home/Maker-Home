@@ -47,7 +47,7 @@ use Psr\Clock\ClockInterface;
  * which doors are outside doors, what it reads of certifications ({@see AccessCertificationReader}) and
  * of age lines ({@see PlaceAgeLines}), the hours of areas ({@see AreaAccessHours}), and who is present ({@see AccessRecordPresence}), declares how long a
  * guardian's scan counts as their being present, how long a person stays on the roster of who is in the
- * building, and from when imported members are asked for the waiver ({@see AccessSettings}), registers its holder of references to people for a merge, and gives the scan
+ * building, from when imported members are asked for the waiver, and the longest an event keeps a door unlocked ({@see AccessSettings}), registers its holder of references to people for a merge, and gives the scan
  * lines and the tool session lines of a person's activity, and resolves a tool session named in a path. It schedules the job that
  * announces, every minute, the end of each tool session whose limit passed with no end heard ({@see AnnounceEndedToolSessions}). The waiver it reads is given by the registrations part. The types of
  * credential add their resolvers to the registry from their own parts; this part adds none.
@@ -88,6 +88,7 @@ final class AccessServiceProvider extends ServiceProvider
         $checks->add(AccessSettings::GUARDIAN_PRESENCE_SECONDS, SettingChecks::between(AccessSettings::FEWEST_GUARDIAN_PRESENCE_SECONDS, AccessSettings::MOST_GUARDIAN_PRESENCE_SECONDS));
         $checks->add(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, AccessSettings::importedWaiverDayProblem(...));
         $checks->add(AccessSettings::BUILDING_PRESENCE_SECONDS, SettingChecks::between(AccessSettings::FEWEST_BUILDING_PRESENCE_SECONDS, AccessSettings::MOST_BUILDING_PRESENCE_SECONDS));
+        $checks->add(AccessSettings::DOOR_UNLOCK_MAX_SECONDS, SettingChecks::atLeast(AccessSettings::FEWEST_DOOR_UNLOCK_MAX_SECONDS));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(AccessReferenceHolder::class));
         $this->app->make(ActivitySources::class)->add(ActivityType::Scan, fn (): ActivitySource => new ScanActivitySource(
             $this->app->make(AccessRecords::class),

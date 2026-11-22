@@ -24,7 +24,7 @@ final class EventAccessFields
     public const string SCHEMA = 'eventAccessInput';
 
     /** What the object is. */
-    public const string WORDS = 'What a registration lets its holder into, sent whole: the areas and tools it opens, the window around each meeting, and whether an outside door waits for an instructor. What it holds from then is what is sent.';
+    public const string WORDS = 'What a registration lets its holder into, sent whole: the areas and tools it opens, the window around each meeting, whether an outside door waits for an instructor, and the doors that stay unlocked by themselves. What it holds from then is what is sent.';
 
     /** What the areas are. */
     public const string AREAS_WORDS = 'The areas whose readers a registration opens, each once, up to 25; none opens no door. An area not on record, retired, or one the caller may not see is refused with unknownReference.';
@@ -49,6 +49,18 @@ final class EventAccessFields
 
     /** What an outside door's instructor first is. */
     public const string OUTSIDE_DOORS_WORDS = 'Whether an outside door, the way into an area inside no other, opens only once an instructor of the class has badged in at the building.';
+
+    /** What the doors kept unlocked are. */
+    public const string UNLOCK_AREAS_WORDS = 'The doors that stay unlocked by themselves, each with how long, each one of areaIds and named once, up to 25; left out, none. It is sent whole: an area left out of it is locked from then. An area not among areaIds, or named twice, is refused with malformed.';
+
+    /** What a door kept unlocked's area id is. */
+    public const string UNLOCK_AREA_ID_WORDS = 'An area\'s id, one of areaIds.';
+
+    /** What a door kept unlocked's time is. */
+    public const string UNLOCK_SECONDS_WORDS = 'How long the door stays unlocked by itself, in seconds, from the opening of the window before each meeting. At most the setting doorUnlockMaxSeconds; more is refused.';
+
+    /** The fewest seconds a door is kept unlocked: a minute. */
+    public const int FEWEST_UNLOCK_SECONDS = 60;
 
     /** What a public id is. */
     private const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
@@ -77,6 +89,10 @@ final class EventAccessFields
             $prefix.'startsBeforeSeconds' => $window,
             $prefix.'endsAfterSeconds' => $window,
             $prefix.'instructorFirstAtOutsideDoors' => [$whole, 'boolean:strict'],
+            $prefix.'unlockAreas' => ['sometimes', 'list', 'max:'.EventAccess::MOST_PLACES],
+            $prefix.'unlockAreas.*' => ['array'],
+            $prefix.'unlockAreas.*.areaId' => ['required', 'string', self::ID_PATTERN],
+            $prefix.'unlockAreas.*.unlockSeconds' => ['required', 'integer:strict', 'min:'.self::FEWEST_UNLOCK_SECONDS],
         ];
     }
 
@@ -107,6 +123,42 @@ final class EventAccessFields
     }
 
     /**
+     * The check the rules cannot state of the doors kept unlocked: each is one of the areas it opens, and
+     * is named once.
+     *
+     * @param  ApiRequest  $request  The request, its input as sent.
+     * @param  bool  $nested  Whether it is the object `access` of a larger body.
+     * @return \Closure(Validator): void
+     */
+    public static function unlockAfter(ApiRequest $request, bool $nested): \Closure
+    {
+        $prefix = $nested ? self::FIELD.'.' : '';
+        $unlocks = $request->input($prefix.'unlockAreas');
+        $areaIds = $request->input($prefix.'areaIds');
+
+        return static function (Validator $validator) use ($unlocks, $areaIds, $prefix): void {
+            if (! is_array($unlocks)) {
+                return;
+            }
+            $opened = is_array($areaIds) ? $areaIds : [];
+            $named = [];
+            foreach (array_values($unlocks) as $index => $unlock) {
+                $areaId = is_array($unlock) && is_string($unlock['areaId'] ?? null) ? $unlock['areaId'] : null;
+                if ($areaId === null) {
+                    continue;
+                }
+                $field = "{$prefix}unlockAreas.{$index}.areaId";
+                if (! in_array($areaId, $opened, true)) {
+                    $validator->errors()->add($field, 'A door kept unlocked is one of the doors it opens.');
+                } elseif (in_array($areaId, $named, true)) {
+                    $validator->errors()->add($field, 'Each door is named once.');
+                }
+                $named[] = $areaId;
+            }
+        };
+    }
+
+    /**
      * The object as validated; null where a larger body left it out.
      *
      * @param  ApiRequest  $request  The request, validated.
@@ -124,12 +176,19 @@ final class EventAccessFields
             $tools[] = ['toolId' => (string) $tool['toolId'], 'instructorFirst' => (bool) $tool['instructorFirst']];
         }
 
+        $unlocks = [];
+        foreach ((array) ($object['unlockAreas'] ?? []) as $unlock) {
+            $unlock = (array) $unlock;
+            $unlocks[] = ['areaId' => (string) $unlock['areaId'], 'unlockSeconds' => (int) $unlock['unlockSeconds']];
+        }
+
         return new EventAccessInput(
             array_values(array_map('strval', (array) ($object['areaIds'] ?? []))),
             $tools,
             (int) $object['startsBeforeSeconds'],
             (int) $object['endsAfterSeconds'],
             (bool) $object['instructorFirstAtOutsideDoors'],
+            $unlocks,
         );
     }
 }

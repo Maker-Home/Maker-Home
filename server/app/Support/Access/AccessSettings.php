@@ -14,7 +14,7 @@ use App\Support\SettingDeclaration;
  * which a member whose record came from the import is asked for the waiver at doors and tools, empty to
  * start, so everyone is asked. Before that day such a member in good standing is not refused for the waiver.
  * And how long after their last allowed scan in the building a person stays on the roster of who is in the
- * building (HW-10, R592).
+ * building (HW-10, R592). And the longest an event keeps a door unlocked by itself (EVT-39).
  */
 final readonly class AccessSettings
 {
@@ -26,6 +26,9 @@ final readonly class AccessSettings
 
     /** The day, `Y-m-d` on the organization's days, from which a member who came from the import is asked for the waiver at doors and tools; empty for every day. */
     public const string IMPORTED_MEMBERS_WAIVER_ASKED_FROM = 'importedMembersWaiverAskedFrom';
+
+    /** The longest an event keeps a door unlocked by itself, in seconds: a longer time is refused at its save. */
+    public const string DOOR_UNLOCK_MAX_SECONDS = 'doorUnlockMaxSeconds';
 
     /** The default: a quarter of an hour. */
     public const int DEFAULT_GUARDIAN_PRESENCE_SECONDS = 900;
@@ -45,6 +48,12 @@ final readonly class AccessSettings
     /** The most seconds on the roster: a day. */
     public const int MOST_BUILDING_PRESENCE_SECONDS = 86400;
 
+    /** The default of the longest a door is kept unlocked: eight hours. */
+    public const int DEFAULT_DOOR_UNLOCK_MAX_SECONDS = 28800;
+
+    /** The fewest seconds of the longest a door is kept unlocked: a minute, the shortest time a door is kept unlocked. */
+    public const int FEWEST_DOOR_UNLOCK_MAX_SECONDS = 60;
+
     /**
      * The declarations.
      *
@@ -56,6 +65,7 @@ final readonly class AccessSettings
             new SettingDeclaration(self::GUARDIAN_PRESENCE_SECONDS, SettingType::Integer, self::DEFAULT_GUARDIAN_PRESENCE_SECONDS),
             new SettingDeclaration(self::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, SettingType::Text, ''),
             new SettingDeclaration(self::BUILDING_PRESENCE_SECONDS, SettingType::Integer, self::DEFAULT_BUILDING_PRESENCE_SECONDS),
+            new SettingDeclaration(self::DOOR_UNLOCK_MAX_SECONDS, SettingType::Integer, self::DEFAULT_DOOR_UNLOCK_MAX_SECONDS),
         ];
     }
 

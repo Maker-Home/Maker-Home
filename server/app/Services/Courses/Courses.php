@@ -437,15 +437,19 @@ final readonly class Courses implements CourseBook
         if ($areas === []) {
             return [];
         }
+        $unlocks = [];
         foreach (CourseAccessArea::query()->whereIn('course_id', array_keys($areas))->orderBy('id')->get()->all() as $row) {
             $areas[$row->course_id][] = $row->area_id;
+            if ($row->unlock_seconds !== null) {
+                $unlocks[$row->course_id][$row->area_id] = $row->unlock_seconds;
+            }
         }
         foreach (CourseAccessTool::query()->whereIn('course_id', array_keys($tools))->orderBy('id')->get()->all() as $row) {
             $tools[$row->course_id][$row->tool_id] = $row->instructor_first;
         }
         $access = [];
         foreach ($courses as $course) {
-            $access[$course->id] = new EventAccess($areas[$course->id], $tools[$course->id], $course->access_starts_before_seconds, $course->access_ends_after_seconds, $course->instructor_first_at_outside_doors);
+            $access[$course->id] = new EventAccess($areas[$course->id], $tools[$course->id], $course->access_starts_before_seconds, $course->access_ends_after_seconds, $course->instructor_first_at_outside_doors, $unlocks[$course->id] ?? []);
         }
 
         return $access;
@@ -621,8 +625,9 @@ final readonly class Courses implements CourseBook
     }
 
     /**
-     * Set the places a course's classes' registrations open whole: each named given a row, a tool's row
-     * given whether it waits, and each other's row removed. A row that does not change is not written.
+     * Set the places a course's classes' registrations open whole: each named given a row, an area's row
+     * given how long its door is kept unlocked, a tool's row given whether it waits, and each other's row
+     * removed. A row that does not change is not written.
      *
      * @param  Course  $course  The course, saved.
      * @param  EventAccess  $access  What they open from now.
@@ -637,10 +642,14 @@ final readonly class Courses implements CourseBook
                 continue;
             }
             $hadAreas[] = $row->area_id;
+            $row->unlock_seconds = $access->unlockSeconds[$row->area_id] ?? null;
+            if ($row->isDirty()) {
+                $row->save();
+            }
         }
         foreach ($access->areaKeys as $key) {
             if (! in_array($key, $hadAreas, true)) {
-                (new CourseAccessArea(['course_id' => $course->id, 'area_id' => $key]))->save();
+                (new CourseAccessArea(['course_id' => $course->id, 'area_id' => $key, 'unlock_seconds' => $access->unlockSeconds[$key] ?? null]))->save();
             }
         }
         $tools = $access->tools;

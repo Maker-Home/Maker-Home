@@ -17,6 +17,7 @@ final readonly class EventAccessInput
      * @param  int  $startsBeforeSeconds  How long before each meeting starts the window opens.
      * @param  int  $endsAfterSeconds  How long after each meeting ends the window closes.
      * @param  bool  $instructorFirstAtOutsideDoors  Whether an outside door waits for an instructor of the class.
+     * @param  list<array{areaId: string, unlockSeconds: int}>  $unlockAreas  Each area whose door is kept unlocked by itself, one of `$areaIds`, once, with how long in seconds (EVT-39).
      */
     public function __construct(
         public array $areaIds,
@@ -24,5 +25,6 @@ final readonly class EventAccessInput
         public int $startsBeforeSeconds,
         public int $endsAfterSeconds,
         public bool $instructorFirstAtOutsideDoors,
+        public array $unlockAreas = [],
     ) {}
 }

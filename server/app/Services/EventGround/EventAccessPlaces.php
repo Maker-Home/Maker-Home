@@ -4,14 +4,18 @@ declare(strict_types=1);
 
 namespace App\Services\EventGround;
 
+use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
 use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Events\EventAccess as EventAccessAnswer;
 use App\Http\Resources\Events\EventAccessTool;
+use App\Http\Resources\Events\EventAccessUnlock;
 use App\Http\Resources\Tools\ToolSummary;
 use App\Models\Areas\Area;
 use App\Models\Tools\Tool;
 use App\Services\Places\NamedPlaces;
+use App\Support\Access\AccessSettings;
 use App\Support\Api\Caller;
 use App\Support\EventGround\EventAccess;
 use App\Support\EventGround\EventAccessInput;
@@ -23,16 +27,19 @@ use App\Support\Refusal;
  * tool by its area, or for a tool in no area for every record. What a class opens is named by someone with
  * a say over the place, so `access.tool.view`, which every member in good standing holds, reaches no tool
  * here. One that does not exist, is retired or is not the caller's to see is
- * answered alike, `unknownReference`, so nobody learns of a place outside their reach. And the answer of a
+ * answered alike, `unknownReference`, so nobody learns of a place outside their reach. A door kept unlocked
+ * is kept no longer than the setting `doorUnlockMaxSeconds` says at the save (EVT-39). And the answer of a
  * stored arrangement, each place by its summary, by name.
  */
 final readonly class EventAccessPlaces
 {
     /**
      * @param  NamedPlaces  $places  Finds each place and asks whether the caller reaches it.
+     * @param  SettingsReader  $settings  The longest a door is kept unlocked.
      */
     public function __construct(
         private NamedPlaces $places,
+        private SettingsReader $settings,
     ) {}
 
     /**
@@ -42,7 +49,8 @@ final readonly class EventAccessPlaces
      * @param  EventAccessInput  $input  The arrangement as sent.
      * @param  string  $prefix  What comes before the input's own fields in the body, as `access.`; empty where it is the body.
      * @return EventAccess|Refusal A refusal with code `unknownReference` naming the field of an area or a
-     *                             tool not found or not the caller's to see.
+     *                             tool not found or not the caller's to see; `malformed` naming the time
+     *                             of a door kept unlocked longer than the setting allows.
      */
     public function resolve(Caller $caller, EventAccessInput $input, string $prefix): EventAccess|Refusal
     {
@@ -62,8 +70,43 @@ final readonly class EventAccessPlaces
             }
             $tools[$tool->id] = $line['instructorFirst'];
         }
+        $most = $this->settings->integer(AccessSettings::DOOR_UNLOCK_MAX_SECONDS);
+        $unlocks = [];
+        foreach ($input->unlockAreas as $index => $line) {
+            if ($line['unlockSeconds'] > $most) {
+                $words = 'A door is kept unlocked for at most '.self::hoursAndMinutes($most).'.';
 
-        return new EventAccess(array_values(array_unique($areaKeys)), $tools, $input->startsBeforeSeconds, $input->endsAfterSeconds, $input->instructorFirstAtOutsideDoors);
+                return new Refusal(RefusalCode::Malformed, $words, "unlockSeconds is at most {$most}, the setting doorUnlockMaxSeconds.", ["{$prefix}unlockAreas.{$index}.unlockSeconds" => $words]);
+            }
+            $position = array_search($line['areaId'], $input->areaIds, true);
+            if ($position === false) {
+                throw new \LogicException('A door kept unlocked is one of the areas, as the input\'s check holds.');
+            }
+            $unlocks[$areaKeys[$position]] = $line['unlockSeconds'];
+        }
+
+        return new EventAccess(array_values(array_unique($areaKeys)), $tools, $input->startsBeforeSeconds, $input->endsAfterSeconds, $input->instructorFirstAtOutsideDoors, $unlocks);
+    }
+
+    /**
+     * A number of seconds in hours and minutes, as a person reads it: "8 hours", "7 hours 30 minutes",
+     * "45 minutes", "1 hour 1 minute". Seconds short of a whole minute are left out.
+     *
+     * @param  int  $seconds  The seconds, at least 60.
+     */
+    private static function hoursAndMinutes(int $seconds): string
+    {
+        $hours = intdiv($seconds, 3600);
+        $minutes = intdiv($seconds % 3600, 60);
+        $parts = [];
+        if ($hours > 0) {
+            $parts[] = $hours.($hours === 1 ? ' hour' : ' hours');
+        }
+        if ($minutes > 0 || $hours === 0) {
+            $parts[] = $minutes.($minutes === 1 ? ' minute' : ' minutes');
+        }
+
+        return implode(' ', $parts);
     }
 
     /**
@@ -96,7 +139,13 @@ final readonly class EventAccessPlaces
                     $toolLines[] = new EventAccessTool(new ToolSummary($tool->publicId(), $tool->name), $access->tools[$key]);
                 }
             }
-            $answers[] = new EventAccessAnswer($areaSummaries, $toolLines, $access->startsBeforeSeconds, $access->endsAfterSeconds, $access->instructorFirstAtOutsideDoors);
+            $unlockLines = [];
+            foreach ($areas as $key => $area) {
+                if (array_key_exists($key, $access->unlockSeconds)) {
+                    $unlockLines[] = new EventAccessUnlock(new AreaSummary($area->publicId(), $area->name), $access->unlockSeconds[$key]);
+                }
+            }
+            $answers[] = new EventAccessAnswer($areaSummaries, $toolLines, $access->startsBeforeSeconds, $access->endsAfterSeconds, $access->instructorFirstAtOutsideDoors, $unlockLines);
         }
 
         return $answers;

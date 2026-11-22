@@ -30,6 +30,7 @@ final readonly class Organization
      * @param  bool  $readsAccessCards  Whether at least one piece of hardware that is not retired reads access cards, worked out from the hardware at each read. Onboarding gives a new member an access card only while this is true. It says nothing of which hardware or where.
      * @param  bool  $checkoutChallengeRequired  Whether public checkout asks this caller a challenge before a payment now, worked out at each read (SEC-12, SEC-15): false while no challenge plugin is in use, while checkout is open or paused, and for a caller who is somebody, a person signed in, a personal token or a key calling for itself. A page that may draw the check reads the challenge itself only while this is true.
      * @param  bool  $referralsOn  Whether referrals are offered now, as its setting says, read at each read (REF-1): while it is false, no referral code is given and a join records no referral, so a page leaves out the field of a referral code and the page of referrals.
+     * @param  int  $doorUnlockMaxSeconds  The longest an event keeps a door unlocked by itself, in seconds, as its setting says, read at each read (EVT-39). A form that keeps a door unlocked offers up to this.
      */
     public function __construct(
         public string $etag,
@@ -48,6 +49,7 @@ final readonly class Organization
         public bool $readsAccessCards,
         public bool $checkoutChallengeRequired,
         public bool $referralsOn,
+        public int $doorUnlockMaxSeconds,
     ) {}
 
     /**
@@ -76,6 +78,7 @@ final readonly class Organization
             readsAccessCards: Decode::asBool(Decode::field($data, 'readsAccessCards')),
             checkoutChallengeRequired: Decode::asBool(Decode::field($data, 'checkoutChallengeRequired')),
             referralsOn: Decode::asBool(Decode::field($data, 'referralsOn')),
+            doorUnlockMaxSeconds: Decode::asInt(Decode::field($data, 'doorUnlockMaxSeconds')),
         );
     }
 
@@ -103,6 +106,7 @@ final readonly class Organization
         $fields['readsAccessCards'] = $this->readsAccessCards;
         $fields['checkoutChallengeRequired'] = $this->checkoutChallengeRequired;
         $fields['referralsOn'] = $this->referralsOn;
+        $fields['doorUnlockMaxSeconds'] = $this->doorUnlockMaxSeconds;
 
         return $fields;
     }

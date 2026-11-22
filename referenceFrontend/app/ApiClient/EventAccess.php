@@ -19,6 +19,7 @@ final readonly class EventAccess
      * @param  int  $startsBeforeSeconds  How long before each meeting starts the window opens, in seconds, 0 to 7,200.
      * @param  int  $endsAfterSeconds  How long after each meeting ends the window closes, in seconds, 0 to 7,200.
      * @param  bool  $instructorFirstAtOutsideDoors  Whether an outside door, the way into an area inside no other, opens only once an instructor of the class has badged in at the building.
+     * @param  list<EventAccessUnlock>  $unlockAreas  The doors that stay unlocked by themselves, each one of the areas, with how long, by the area's name; none where no door does.
      */
     public function __construct(
         public array $areas,
@@ -26,6 +27,7 @@ final readonly class EventAccess
         public int $startsBeforeSeconds,
         public int $endsAfterSeconds,
         public bool $instructorFirstAtOutsideDoors,
+        public array $unlockAreas,
     ) {}
 
     /**
@@ -43,6 +45,7 @@ final readonly class EventAccess
             startsBeforeSeconds: Decode::asInt(Decode::field($data, 'startsBeforeSeconds')),
             endsAfterSeconds: Decode::asInt(Decode::field($data, 'endsAfterSeconds')),
             instructorFirstAtOutsideDoors: Decode::asBool(Decode::field($data, 'instructorFirstAtOutsideDoors')),
+            unlockAreas: array_map(static fn (mixed $item): EventAccessUnlock => EventAccessUnlock::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'unlockAreas'))),
         );
     }
 
@@ -59,6 +62,7 @@ final readonly class EventAccess
         $fields['startsBeforeSeconds'] = $this->startsBeforeSeconds;
         $fields['endsAfterSeconds'] = $this->endsAfterSeconds;
         $fields['instructorFirstAtOutsideDoors'] = $this->instructorFirstAtOutsideDoors;
+        $fields['unlockAreas'] = array_map(static fn (EventAccessUnlock $item): array => $item->toArray(), $this->unlockAreas);
 
         return $fields;
     }
