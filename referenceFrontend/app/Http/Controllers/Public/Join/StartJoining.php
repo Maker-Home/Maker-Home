@@ -10,6 +10,7 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\ApiClient\ReplacementForInput;
 use App\Services\Admin\FormOutcome;
+use App\Services\Admin\OrganizationTime;
 use App\Services\Purchases\KeptPurchase;
 use App\Services\Purchases\PurchaseSessions;
 use App\Services\SignIn\SignedInSession;
@@ -31,7 +32,8 @@ use Illuminate\Http\Request;
  * of the person yet: the server opens a purchase, whose secret this browser's session keeps
  * ({@see PurchaseSessions}), and the browser goes on to the first agreement to sign, or to the purchase's
  * own page where none is asked. A refusal goes back to the plan's page in the server's words,
- * with what was typed put back.
+ * with what was typed put back. A referral code typed or carried is sent with the rest, while the
+ * organization offers referrals, and dropped while it does not ({@see JoinReferral}).
  */
 final readonly class StartJoining
 {
@@ -47,6 +49,7 @@ final readonly class StartJoining
      * @param  PurchaseSessions  $purchases  The purchases this session started.
      * @param  FormOutcome  $outcome  Back to the plan's page with a refusal.
      * @param  UrlGenerator  $urls  The pages.
+     * @param  OrganizationTime  $organization  Whether the organization offers referrals, for the referral code.
      */
     public function __construct(
         private ApiClient $api,
@@ -54,6 +57,7 @@ final readonly class StartJoining
         private PurchaseSessions $purchases,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
+        private OrganizationTime $organization,
     ) {}
 
     /**
@@ -70,7 +74,8 @@ final readonly class StartJoining
             return $this->outcome->refused($request, new Refusal(new RefusalError(RefusalCode::Malformed->value, self::EMAILS_DIFFER, 'The email address and its confirmation differ.', [self::CONFIRM_EMAIL_FIELD => self::EMAILS_DIFFER], null, null, null, null, null, null, null, null, null, null, null, null)), 'startMembershipPurchase', ShowPlan::FORM, $backTo);
         }
         $replacing = $onRecord ? null : $this->purchases->latestOfPlan($planId);
-        $asked = $onRecord ? (new JoinInput($request))->asYourself() : (new JoinInput($request))->start($replacing === null ? null : new ReplacementForInput($replacing->id, $replacing->secret));
+        $input = new JoinInput($request, JoinReferral::fromForm($request, $this->organization));
+        $asked = $onRecord ? $input->asYourself() : $input->start($replacing === null ? null : new ReplacementForInput($replacing->id, $replacing->secret));
         $started = $this->api->startMembershipPurchase(
             $planId,
             $asked,

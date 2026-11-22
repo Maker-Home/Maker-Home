@@ -9,10 +9,15 @@
     not list a person's memberships ($mayViewMemberships), or pages through them, each redrawing the
     card in place with the page's other paged parts, as its pager does. The card is the part
     membershipsList, drawn empty and hidden where there is no card. Assign membership leads to the
-    membership it makes, so its modal is a page's.
+    membership it makes, so its modal is a page's. Under the head, where the server answers them
+    (REF-1, REF-4): "Referred by" the member who referred the person, leading to their page, with the
+    referral's status ($person->referredBy), and "{n} referrals", the referrals the person made
+    ($person->referrals), leading to the admin's list kept to them, drawn disabled for a caller who may not
+    list every membership ($mayListReferrals).
 --}}
 @use('App\Http\Controllers\Admin\People\ShowPerson')
 @use('App\Support\Admin\MembershipWords')
+@use('App\Support\Admin\ReferralWords')
 @use('App\Support\Api\ShownRefusal')
 @php
     $pageQuery = static fn (?string $cursor): array => array_filter([
@@ -23,6 +28,8 @@
     $rows = $allMemberships
         ? ($memberships !== null && ! $memberships instanceof ShownRefusal ? $memberships->items : [])
         : ($person->memberships ?? []);
+    $referred = $person->referredBy;
+    $referralCount = $person->referrals === null ? 0 : $person->referrals->pending + $person->referrals->rewarded + $person->referrals->noReward;
 @endphp
 @if ($allMemberships ? $memberships !== null : $person->memberships !== null)
     <section id="membershipsList" data-mh-part class="card" aria-labelledby="membershipsTitle" data-testid="memberships">
@@ -30,6 +37,25 @@
             <h2 class="card-title" id="membershipsTitle">Memberships</h2>
             <div class="card-actions"><x-permitted-action :when="$mayAssignMembership" label="Assign membership" testid="assignMembership"><a class="btn btn-outline-primary" href="{{ route('admin.people.memberships.create', ['personId' => $person->id]) }}" data-mh-modal data-mh-page data-testid="assignMembership">Assign membership</a></x-permitted-action></div>
         </div>
+        @if ($referred !== null || $referralCount > 0)
+            <div class="card-body d-flex flex-wrap gap-3" data-testid="personReferrals">
+                @if ($referred !== null)
+                    <p class="mb-0" data-testid="referredBy">Referred by
+                        @if ($referred->referrer !== null)
+                            <a href="{{ route('admin.people.show', ['personId' => $referred->referrer->id]) }}">{{ $referred->referrer->name }}</a>
+                        @else
+                            a person no longer on file
+                        @endif
+                        <span class="{{ ReferralWords::statusBadge($referred->status) }} ms-1">{{ ReferralWords::status($referred->status) }}</span>
+                    </p>
+                @endif
+                @if ($referralCount > 0)
+                    <x-permitted-action :when="$mayListReferrals" :label="$referralCount === 1 ? '1 referral' : $referralCount.' referrals'" testid="referralsMade" small>
+                        <a href="{{ route('admin.referrals', ['referrerId' => $person->id]) }}" data-testid="referralsMade">{{ $referralCount === 1 ? '1 referral' : $referralCount.' referrals' }}</a>
+                    </x-permitted-action>
+                @endif
+            </div>
+        @endif
         @if ($memberships instanceof ShownRefusal)
             <div class="card-body"><x-refusal :refusal="$memberships" /></div>
         @elseif ($rows === [])

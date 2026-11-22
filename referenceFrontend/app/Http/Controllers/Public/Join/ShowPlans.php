@@ -10,6 +10,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
@@ -20,7 +21,8 @@ use Psr\Clock\ClockInterface;
  * a line that names signing among the steps only where joining asks an agreement. A plan that needs an admin's approval is shown
  * with a sentence that says how to apply, and no button, since it is not joined online yet. A plan the
  * public cannot buy, which only an admin is given, is not drawn. Where the plans cannot be read, the API's
- * refusal is drawn in its own words.
+ * refusal is drawn in its own words. A member's referral link (`/join?referral=CODE`) carries its code on to
+ * each plan's button while the organization offers referrals ({@see JoinReferral}); otherwise it is dropped.
  */
 final readonly class ShowPlans
 {
@@ -52,8 +54,10 @@ final readonly class ShowPlans
 
     /**
      * The page.
+     *
+     * @param  Request  $request  The request, with the referral code its address may carry.
      */
-    public function __invoke(): Response
+    public function __invoke(Request $request): Response
     {
         $plans = $this->api->listPlans();
 
@@ -62,6 +66,7 @@ final readonly class ShowPlans
             'asksAgreements' => JoinSteps::asksAgreements($this->agreements, $this->organization, $this->clock),
             'plans' => $plans instanceof Refusal ? [] : array_values(array_filter($plans->items, static fn (Plan $plan): bool => $plan->publicCanBuy)),
             'refusal' => $plans instanceof Refusal ? $this->refusals->forPerson($plans, 'listPlans') : null,
+            'referralCode' => JoinReferral::fromAddress($request, $this->organization),
         ])->render(), 200, ['Cache-Control' => 'no-store, private']);
     }
 }

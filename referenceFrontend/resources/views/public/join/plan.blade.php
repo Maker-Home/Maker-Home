@@ -10,11 +10,14 @@
     birth where their record holds none ($asksDateOfBirth): they join as themselves by one press. An
     address put back by "Change it" ($emailPutBack) fills the first email field, and the second is typed again. A refusal is drawn above the form in the server's words; an address on file
     (accountExists) adds the way to sign in and the way to the forgotten password page, which sends a link
-    to set a password to that address. It is a plain form and
-    works with script off.
+    to set a password to that address. While the organization offers referrals ($referralsOn) the form ends
+    with "Referral code (optional)", for a visitor and a person signed in alike, filled with the code a
+    member's link carried here ($referralCode, JoinReferral), and the way back to the plans keeps it; nothing
+    says whether a code is known. It is a plain form and works with script off.
 --}}
 @use('App\ApiClient\RefusalCode')
 @use('App\Http\Controllers\Public\Join\JoinInput')
+@use('App\Http\Controllers\Public\Join\JoinReferral')
 @use('App\Http\Controllers\Public\Join\JoinSteps')
 @use('App\Http\Controllers\Public\Join\StartJoining')
 @use('App\Support\Admin\IdempotencyKeys')
@@ -28,7 +31,7 @@
     $descriptionLines = $plan === null ? [] : MembershipWords::lines($plan->description);
 @endphp
 <x-layouts.public :title="$title" width="reading" :site-name="$organizationName" :sign-in-return-to="$returnTo">
-    <x-page-header :title="$title" :back="route('join', [], false)" back-label="All plans">{{ $priceLine }}</x-page-header>
+    <x-page-header :title="$title" :back="route('join', $referralCode === null ? [] : [JoinReferral::QUERY => $referralCode], false)" back-label="All plans">{{ $priceLine }}</x-page-header>
     @if ($plan !== null)
         @include('public.join.planLimits', ['plan' => $plan])
     @endif
@@ -69,6 +72,9 @@
                     @if ($asksDateOfBirth)
                         @include('portal.shared.field', ['field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Date of birth', 'type' => 'date', 'autocomplete' => 'bday', 'hint' => 'Your profile does not have it yet. Members are 18 or older.'])
                     @endif
+                    @if ($referralsOn)
+                        @include('portal.shared.field', ['field' => JoinReferral::FIELD, 'name' => JoinReferral::FIELD, 'label' => 'Referral code (optional)', 'value' => $referralCode, 'maxlength' => JoinReferral::MAX_LENGTH, 'hint' => 'From a member who referred you.'])
+                    @endif
                     <button type="submit" class="btn btn-primary w-100" data-testid="joinContinue">Continue</button>
                 @else
                     <p data-testid="joinHaveAccount">Have an account already? <a href="{{ $signInHref }}" data-testid="joinHaveAccountSignIn">Sign in</a> and join as yourself.</p>
@@ -97,6 +103,9 @@
                             @include('portal.shared.field', ['field' => 'emergencyContact.relationship', 'name' => 'emergencyContact[relationship]', 'label' => 'Their relationship to you'])
                         </fieldset>
                     </fieldset>
+                    @if ($referralsOn)
+                        @include('portal.shared.field', ['field' => JoinReferral::FIELD, 'name' => JoinReferral::FIELD, 'label' => 'Referral code (optional)', 'value' => $referralCode, 'maxlength' => JoinReferral::MAX_LENGTH, 'hint' => 'From a member who referred you.'])
+                    @endif
                     <button type="submit" class="btn btn-primary w-100" data-testid="joinContinue">Continue</button>
                     <p class="form-hint mt-2 mb-0">Nothing is charged yet. Next you sign the agreements, then you pay.</p>
                 @endif

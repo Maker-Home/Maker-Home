@@ -17,8 +17,9 @@ use Illuminate\Http\Request;
  * the postal address and the emergency contact, which it takes when given. The inputs are named as the
  * operation names its fields (`postalAddress[city]`), so a field the API finds at fault is marked on its
  * input. The three asked are sent as typed, empty or not, so the API says what is missing; a part it only
- * takes is left out when left empty, and an empty display name is then the legal name. Nothing is checked
- * here that the API checks.
+ * takes is left out when left empty, and an empty display name is then the legal name. A referral code is
+ * sent where one is given ({@see JoinReferral}), and left out otherwise. Nothing is checked here that the
+ * API checks.
  */
 final readonly class JoinInput
 {
@@ -27,8 +28,9 @@ final readonly class JoinInput
 
     /**
      * @param  Request  $request  The form's request.
+     * @param  ?string  $referralCode  The referral code to send; null for none.
      */
-    public function __construct(private Request $request) {}
+    public function __construct(private Request $request, private ?string $referralCode = null) {}
 
     /**
      * What the form asks the API for: every part, as typed, and the earlier joining it replaces.
@@ -49,17 +51,19 @@ final readonly class JoinInput
             emergencyContact: $this->emergencyContact() ?? Omitted::Field,
             dateOfBirth: $this->text('dateOfBirth'),
             replacementFor: $replacing ?? Omitted::Field,
+            referralCode: $this->referralCode ?? Omitted::Field,
         );
     }
 
     /**
-     * What a person signed in sends: nothing, but a date of birth where the form asked it and one was typed.
+     * What a person signed in sends: nothing, but a date of birth where the form asked it and one was typed,
+     * and a referral code where one was given.
      */
     public function asYourself(): StartMembershipPurchaseRequest
     {
         $dateOfBirth = $this->text('dateOfBirth');
 
-        return new StartMembershipPurchaseRequest(dateOfBirth: $dateOfBirth === '' ? Omitted::Field : $dateOfBirth);
+        return new StartMembershipPurchaseRequest(dateOfBirth: $dateOfBirth === '' ? Omitted::Field : $dateOfBirth, referralCode: $this->referralCode ?? Omitted::Field);
     }
 
     /**

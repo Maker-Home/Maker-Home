@@ -5,7 +5,10 @@
     its price and how often as money is written, what it grants where it is limited (public.join.planLimits), how many people it covers where it covers more than one,
     its description as text with its line breaks, and one button that chooses it. A plan that needs an admin's approval says
     how to apply instead, and draws no button. With none to show, one sentence says to ask an admin.
+    $referralCode, the code of a member's referral link where referrals are offered, rides on each plan's
+    button to the details step (JoinReferral).
 --}}
+@use('App\Http\Controllers\Public\Join\JoinReferral')
 @use('App\Http\Controllers\Public\Join\JoinSteps')
 @use('App\Http\Controllers\Public\Join\ShowPlans')
 @use('App\Support\Admin\MembershipWords')
@@ -31,7 +34,7 @@
                         <p class="mb-0" data-testid="planNeedsApproval">An admin approves each membership on this plan, so it cannot be joined online yet. Ask an admin how to apply.</p>
                     @else
                         <x-slot:actions>
-                            <a class="btn btn-primary" href="{{ route('join.plan', ['planId' => $plan->id], false) }}" data-testid="planChoose" aria-label="Choose {{ $plan->name }}">Choose</a>
+                            <a class="btn btn-primary" href="{{ route('join.plan', JoinReferral::planParameters($plan->id, $referralCode), false) }}" data-testid="planChoose" aria-label="Choose {{ $plan->name }}">Choose</a>
                         </x-slot:actions>
                     @endif
                 </x-card>

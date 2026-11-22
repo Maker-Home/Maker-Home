@@ -32,6 +32,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * it, read from their own record, and nothing else. A visitor who pressed "Change it" on the purchase's
  * page finds the address they typed put back. A plan that needs an admin's approval, or that the public
  * cannot buy, says so and draws no form. A plan the server does not give the caller is the not-found page.
+ * While the organization offers referrals the form holds the field "Referral code (optional)", filled with
+ * the code a member's link carried here ({@see JoinReferral}); while it does not, no field is drawn.
  */
 final readonly class ShowPlan
 {
@@ -98,6 +100,8 @@ final readonly class ShowPlan
             'form' => self::FORM,
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
             'returnTo' => $request->getPathInfo(),
+            'referralsOn' => JoinReferral::offered($this->organization),
+            'referralCode' => JoinReferral::fromAddress($request, $this->organization),
         ])->render(), 200, ['Cache-Control' => 'no-store, private']);
     }
 }

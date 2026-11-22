@@ -263,6 +263,7 @@ final readonly class ShowPerson
             'maySetPhoto' => $this->access->holds(PermissionKey::MembersPrivatePhotoSet),
             'mayAssignMembership' => $this->access->holds(PermissionKey::MembersMembershipAssign),
             'mayViewMemberships' => $this->access->holds(PermissionKey::MembersMembershipView),
+            'mayListReferrals' => $this->access->holds(PermissionKey::MembersMembershipList),
             'mayGive' => $this->access->holds(PermissionKey::MembersRecurringItemAssign),
             'mayRecord' => $this->access->holds(PermissionKey::MembersAgreementRecordPaper),
             'mayCheckIdentity' => $this->access->holds(PermissionKey::MembersIdentityCheckRecord),

@@ -50,6 +50,7 @@ final class MenuGroupsTest extends TestCase
         }
         $map = array_merge(
             array_fill_keys(['Home', 'People'], AdminMenuGroup::Alone),
+            array_fill_keys(['Referrals'], AdminMenuGroup::People),
             array_fill_keys(['Events', 'Closures', 'Courses', 'Class demand', 'No-shows'], AdminMenuGroup::Events),
             array_fill_keys(['Invoices', 'Payments', 'Disputes', 'Instructor pay', 'Billing', 'Billing switch', 'Shadow billing', 'Payment settings'], AdminMenuGroup::Money),
             array_fill_keys(['Access record', "Who's here", 'Tools', 'Areas', 'Hardware', 'Certifications'], AdminMenuGroup::Access),
