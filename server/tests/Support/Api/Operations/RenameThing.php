@@ -28,8 +28,8 @@ use Tests\Support\Audit\AuditedThing;
 /**
  * Rename a thing of the audit tests, an operation that exists only in the tests, as {@see RunAgainScript}
  * says: the rename is one audit entry and one hook, and a try may ask a count, call a plugin, write what a
- * rollback keeps, hold the thing's row, mark the request, and fail with a driver's SQLSTATE. Each try notes
- * what it found as it began.
+ * rollback keeps, hold the thing's row, mark the request, change the thing in place, and fail with a driver's
+ * SQLSTATE. Each try notes what it found as it began.
  */
 final readonly class RenameThing
 {
@@ -75,6 +75,20 @@ final readonly class RenameThing
             'name' => (string) $thingId->getAttribute('name'),
             'kept' => $this->memo->remember(Caller::of($request), static fn (): array => [$run]),
         ];
+        $twin = $thingId->relationLoaded('twin') ? $thingId->getRelation('twin') : null;
+        $this->script->found[] = [
+            'original' => (string) $thingId->getRawOriginal('name'),
+            'relations' => array_keys($thingId->getRelations()),
+            'twin' => $twin instanceof AuditedThing ? (string) $twin->getAttribute('name') : null,
+            'wasRecentlyCreated' => $thingId->wasRecentlyCreated,
+        ];
+        if ($run === 1 && $this->script->changesInPlace) {
+            $thingId->setAttribute('name', 'changed-in-the-first-try');
+            $thingId->syncOriginal();
+            $thingId->wasRecentlyCreated = true;
+            $thingId->setRelation('added', new AuditedThing);
+            $twin?->setAttribute('name', 'changed-in-the-first-try');
+        }
         $database = $this->connections->connection();
         if ($this->script->holdsRowFor !== null) {
             $database->statement("SET LOCAL lock_timeout = '{$this->script->holdsRowFor}ms'");

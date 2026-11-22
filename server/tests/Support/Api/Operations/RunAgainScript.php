@@ -51,6 +51,16 @@ final class RunAgainScript
     /** Whether each try leaves a count to write once the database commits, which throws a deadlock. */
     public bool $afterCommitFails = false;
 
+    /**
+     * Whether the first try changes the thing in place without writing it: its name, the original name its dirty
+     * check compares with, whether it was just made, a relation added and the name of the twin it was resolved
+     * with.
+     */
+    public bool $changesInPlace = false;
+
+    /** How many times the lock of the `If-Match` check fails with a deadlock before it answers. */
+    public int $lockFailures = 0;
+
     /** How many times the operation's code ran. */
     public int $runs = 0;
 
@@ -66,4 +76,10 @@ final class RunAgainScript
      *                                                                                            memo of the caller's courses gave it.
      */
     public array $seen = [];
+
+    /**
+     * @var list<array{original: string, relations: list<string>, twin: ?string, wasRecentlyCreated: bool}> What each
+     *                                                                                                      try found of the thing's own state as it began.
+     */
+    public array $found = [];
 }

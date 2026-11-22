@@ -36,6 +36,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response as IlluminateResponse;
 use Illuminate\Log\Context\Repository as Context;
 use Illuminate\Routing\Route;
+use Illuminate\Support\Collection;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -71,9 +72,12 @@ use Symfony\Component\HttpFoundation\Response;
  * or work ran once the database committed ({@see TransactionTry}): a try is run again only while its
  * transaction is known to have been rolled back whole. Before a try run again the request is put back as it
  * stood before the first: its attributes, the mark of a failed answer, the caller, whose kept permissions are
- * asked again, and the path's records as they were resolved, whether each exists among them. A pending
- * reauthentication is claimed again, and a count asked in the try that was rolled back is dropped. Each try run again is one warning in the log. The last try's failure,
- * a refusal, any other failure and a wait for a lock that ran out are answered as they are.
+ * asked again, and the path's records as they were resolved, whether each exists among them, with each model a
+ * record that is not one holds and each model a loaded relation holds. A pending reauthentication is claimed
+ * again, and a count asked in the try that was rolled back is dropped. Each try run again is one warning in the
+ * log. The last try's failure, a refusal, any other failure and a wait for a lock that ran out are answered as
+ * they are. Whether work after the commit failed is forgotten as the call begins and once it has ended, so no
+ * later call in the same process reads it.
  *
  * An operation that keeps its own transactions ({@see KeepsOwnTransactions}) is run with the actor set
  * and no transaction opened: it claims no reauthentication and keeps no answer, since it may declare neither, and
@@ -154,6 +158,18 @@ final readonly class WrapInTransaction
         } finally {
             $this->tries->end();
         }
+    }
+
+    /**
+     * Forget all of the call once it has been answered, so that a later call in the same process that fails
+     * before it reaches this step is never answered by what this one left.
+     *
+     * @param  Request  $request  The request.
+     * @param  Response  $response  Its answer.
+     */
+    public function terminate(Request $request, Response $response): void
+    {
+        $this->tries->reset();
     }
 
     /**
@@ -255,13 +271,13 @@ final readonly class WrapInTransaction
     /**
      * Put the request back as it stood before the first try, for a try run again: its attributes as they were,
      * the mark of a failed answer cleared, the caller as a copy, so that what was kept of the caller's
-     * permissions in a try is asked again, and each record of the path as it was resolved, which a try may have
-     * changed in place: its attributes, the original ones its dirty check compares with, its relations, whether
+     * permissions in a try is asked again, and each model the path's records hold as it was resolved, which a try
+     * may have changed in place: its attributes, the original ones its dirty check compares with, its relations, whether
      * it exists, which `save()` and `delete()` read to choose their statement, and whether it was just made.
      *
      * @param  Request  $request  The request.
      * @param  array<string, mixed>  $attributes  Its attributes before the first try.
-     * @param  list<array{record: Model, attributes: array<string, mixed>, original: array<string, mixed>, relations: array<string, mixed>, exists: bool, wasRecentlyCreated: bool}>  $records  Each record of the path, as resolved.
+     * @param  list<array{record: Model, attributes: array<string, mixed>, original: array<string, mixed>, relations: array<string, mixed>, exists: bool, wasRecentlyCreated: bool}>  $records  Each model the path's records hold, as resolved.
      */
     private function startClean(Request $request, array $attributes, array $records): void
     {
@@ -280,7 +296,7 @@ final readonly class WrapInTransaction
     }
 
     /**
-     * The records of the path that are Eloquent models, each with its own state as resolved.
+     * The Eloquent models the path's records hold, each with its own state as resolved.
      *
      * @param  Request  $request  The request.
      * @return list<array{record: Model, attributes: array<string, mixed>, original: array<string, mixed>, relations: array<string, mixed>, exists: bool, wasRecentlyCreated: bool}>
@@ -288,17 +304,52 @@ final readonly class WrapInTransaction
     private function pathRecordsOf(Request $request): array
     {
         $kept = [];
+        /** @var \SplObjectStorage<object, null> $seen */
+        $seen = new \SplObjectStorage;
         foreach (ResolvedPath::find($request)->records ?? [] as $record) {
-            if ($record instanceof Model) {
-                $kept[] = [
-                    'record' => $record,
-                    'attributes' => $record->getAttributes(),
-                    'original' => $record->getRawOriginal(),
-                    'relations' => $record->getRelations(),
-                    'exists' => $record->exists,
-                    'wasRecentlyCreated' => $record->wasRecentlyCreated,
-                ];
+            array_push($kept, ...self::modelsIn($record, $seen));
+        }
+
+        return $kept;
+    }
+
+    /**
+     * Each model a value holds, with its own state as it stands: the value where it is a model, the models in the
+     * public properties of a record that is not one, and the models a model's loaded relations hold, at any depth
+     * and each once.
+     *
+     * @param  object|array<mixed>|scalar|null  $value  A record of the path, or a value it holds.
+     * @param  \SplObjectStorage<object, null>  $seen  The objects already walked.
+     * @return list<array{record: Model, attributes: array<string, mixed>, original: array<string, mixed>, relations: array<string, mixed>, exists: bool, wasRecentlyCreated: bool}>
+     */
+    private static function modelsIn(mixed $value, \SplObjectStorage $seen): array
+    {
+        if (is_object($value)) {
+            if ($seen->offsetExists($value)) {
+                return [];
             }
+            $seen->offsetSet($value);
+        }
+        $kept = [];
+        if ($value instanceof Model) {
+            $kept[] = [
+                'record' => $value,
+                'attributes' => $value->getAttributes(),
+                'original' => $value->getRawOriginal(),
+                'relations' => $value->getRelations(),
+                'exists' => $value->exists,
+                'wasRecentlyCreated' => $value->wasRecentlyCreated,
+            ];
+            $held = $value->getRelations();
+        } elseif (is_array($value) || $value instanceof Collection) {
+            $held = $value;
+        } elseif (is_object($value)) {
+            $held = get_object_vars($value);
+        } else {
+            return [];
+        }
+        foreach ($held as $inside) {
+            array_push($kept, ...self::modelsIn($inside, $seen));
         }
 
         return $kept;

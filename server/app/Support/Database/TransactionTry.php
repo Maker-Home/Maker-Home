@@ -51,7 +51,7 @@ final class TransactionTry
     }
 
     /**
-     * Forget all of an earlier call, as a call's transaction step begins.
+     * Forget all of a call, as a call's transaction step begins and once the call has been answered.
      */
     public function reset(): void
     {
@@ -59,7 +59,8 @@ final class TransactionTry
     }
 
     /**
-     * Close the open try; none is open after. Whether work after its commit failed is kept, for the answer.
+     * Close the open try; none is open after. Whether work after its commit failed is kept until the call has been
+     * answered.
      */
     public function end(): void
     {

@@ -12,6 +12,7 @@ use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
 use App\Enums\WorkingTable;
+use App\Http\Middleware\RequireIfMatch;
 use App\Services\Audit\AuditChainVerifier;
 use App\Services\Audit\MigrationWindow;
 use App\Support\Api\Caller;
@@ -41,13 +42,23 @@ use Tests\Support\MemoryLogger;
  * whole by the transaction step (docs/design.md API-28), through the whole kernel on an operation that exists
  * only in the tests and renames a thing of the audit tests: a deadlock or a serialization failure, thrown out of
  * the operation or inside a nested transaction, runs the try again up to three tries, and each try run again
- * starts as the first did and is one warning in the log. A try that called a plugin or wrote what a rollback
- * keeps is never run again; neither is a wait for a lock that ran out. What is not got done is answered
- * `unavailable` with the seconds to wait.
+ * starts as the first did, each model the path holds as it was resolved, and is one warning in the log. A try that
+ * called a plugin or wrote what a rollback keeps is never run again; neither is a wait for a lock that ran out. What
+ * is not got done is answered `unavailable` with the seconds to wait, and a call is never answered by what an
+ * earlier call in the same process left.
  */
 final class WriteRunAgainTest extends ApiTestCase
 {
     private const string WARNING = 'A write was run again after the database stopped it';
+
+    /**
+     * The name of the trigger, its function and its sequence that one test puts on the idempotency table: its own,
+     * so that a run removes what a broken run left before it makes them.
+     */
+    private const string KEEP_TRIGGER = 'write_run_again_keep_test';
+
+    /** Whether this test made the trigger on the idempotency table, which its tear-down removes. */
+    private bool $keepTriggerMade = false;
 
     private RunAgainScript $script;
 
@@ -75,6 +86,18 @@ final class WriteRunAgainTest extends ApiTestCase
         $this->log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $this->log);
         $this->script = RunAgainOperations::register($this->app);
+    }
+
+    #[\Override]
+    protected function tearDown(): void
+    {
+        try {
+            if ($this->keepTriggerMade) {
+                $this->dropKeepTrigger();
+            }
+        } finally {
+            parent::tearDown();
+        }
     }
 
     public function test_a_deadlock_runs_the_write_again_and_it_is_kept_once_with_one_audit_entry_one_hook_and_one_warning(): void
@@ -270,23 +293,17 @@ final class WriteRunAgainTest extends ApiTestCase
     {
         $thing = $this->thing();
         $key = 'run-again-'.bin2hex(random_bytes(6));
-        $name = 'run_again_keep_'.bin2hex(random_bytes(4));
+        $name = self::KEEP_TRIGGER;
         $table = WorkingTable::IdempotencyKeys->value;
-        $window = $this->app->make(MigrationWindow::class);
-        $window->during(static function () use ($name, $key, $table): void {
+        $this->dropKeepTrigger();
+        $this->keepTriggerMade = true;
+        $this->app->make(MigrationWindow::class)->during(static function () use ($name, $key, $table): void {
             DB::statement("CREATE SEQUENCE {$name}");
             DB::statement("CREATE FUNCTION {$name}() RETURNS trigger LANGUAGE plpgsql AS \$\$ BEGIN IF NEW.key = '{$key}' AND nextval('{$name}') = 1 THEN RAISE EXCEPTION 'deadlock detected' USING ERRCODE = '40P01'; END IF; RETURN NEW; END \$\$");
             DB::statement("CREATE TRIGGER {$name} BEFORE INSERT ON {$table} FOR EACH ROW EXECUTE FUNCTION {$name}()");
         });
-        try {
-            $answer = $this->rename($thing, 'kept-on-the-second', $key);
-        } finally {
-            $window->during(static function () use ($name, $table): void {
-                DB::statement("DROP TRIGGER IF EXISTS {$name} ON {$table}");
-                DB::statement("DROP FUNCTION IF EXISTS {$name}()");
-                DB::statement("DROP SEQUENCE IF EXISTS {$name}");
-            });
-        }
+
+        $answer = $this->rename($thing, 'kept-on-the-second', $key);
 
         $answer->assertStatus(200)->assertJsonPath('run', 2);
         $this->assertSame(1, DB::table($table)->where('key', $key)->count());
@@ -304,6 +321,62 @@ final class WriteRunAgainTest extends ApiTestCase
 
         $this->assertSame(1, $this->script->runs, 'The operation runs once, in the second try.');
         $this->assertCount(1, array_filter($this->log->entries(), static fn (array $entry): bool => $entry['message'] === self::WARNING));
+    }
+
+    public function test_a_deadlock_at_the_lock_of_the_if_match_check_runs_the_write_again(): void
+    {
+        $thing = $this->thing();
+        $this->script->lockFailures = 1;
+
+        $this->rename($thing, 'after-the-lock', null, RunAgainOperations::HELD_PATH)->assertStatus(200)->assertJsonPath('run', 1);
+
+        $this->assertSame(0, $this->script->lockFailures, 'The lock was asked, and failed once.');
+        $this->assertSame(1, $this->script->runs, 'The operation runs once, in the second try.');
+        $this->assertCount(1, array_filter($this->log->entries(), static fn (array $entry): bool => $entry['message'] === self::WARNING));
+    }
+
+    public function test_a_try_run_again_finds_each_model_the_path_holds_as_it_was_resolved(): void
+    {
+        foreach ([RunAgainOperations::PATH => [], RunAgainOperations::HELD_PATH => ['twin']] as $path => $relations) {
+            $thing = $this->thing();
+            $resolvedAs = (string) $thing->getAttribute('name');
+            $this->script->runs = 0;
+            $this->script->seen = [];
+            $this->script->found = [];
+            $this->script->failures = [1 => '40P01'];
+            $this->script->changesInPlace = true;
+
+            $this->rename($thing, 'renamed-after-a-change', null, $path)->assertStatus(200)->assertJsonPath('run', 2);
+
+            $asResolved = ['original' => $resolvedAs, 'relations' => $relations, 'twin' => $relations === [] ? null : $resolvedAs, 'wasRecentlyCreated' => false];
+            $this->assertSame([$asResolved, $asResolved], $this->script->found, "The original attributes, the relations, a relation's own attributes and whether it was just made, put back for {$path}.");
+            $this->assertSame([$resolvedAs, $resolvedAs], array_column($this->script->seen, 'name'), "The attributes put back for {$path}.");
+            $this->assertSame('renamed-after-a-change', Things::find((int) $thing->getKey())->getAttribute('name'));
+        }
+    }
+
+    public function test_a_call_after_one_that_failed_after_its_commit_is_answered_as_it_would_be_alone(): void
+    {
+        $thing = $this->thing();
+        $this->script->afterCommitFails = true;
+        $this->rename($thing, 'committed-once', '')->assertStatus(500)->assertJsonPath('error.code', 'unexpected');
+        $this->script->afterCommitFails = false;
+        $left = new \ArrayObject(['failures' => 1]);
+        // The next call's path is resolved before the transaction step, and fails there.
+        DB::connection()->beforeExecuting(static function (string $query) use ($left): void {
+            if ($left['failures'] > 0 && str_contains($query, 'audit_test_things')) {
+                $left['failures']--;
+                $failure = new \PDOException('SQLSTATE[40P01]: the test\'s failure on purpose');
+                $failure->errorInfo = ['40P01', 7, 'the test\'s failure on purpose'];
+
+                throw $failure;
+            }
+        });
+
+        $this->assertBusy($this->rename($thing, 'never-renamed'));
+
+        $this->assertSame(0, $left['failures'], 'The second call failed before the step.');
+        $this->assertSame(1, $this->script->runs, 'The second call ran nothing.');
     }
 
     public function test_a_path_record_deleted_in_a_try_run_again_is_deleted_by_the_second_try(): void
@@ -330,20 +403,37 @@ final class WriteRunAgainTest extends ApiTestCase
     }
 
     /**
-     * Send the rename as a client would.
+     * Remove the trigger on the idempotency table, its function and its sequence, wherever they are left.
+     */
+    private function dropKeepTrigger(): void
+    {
+        $name = self::KEEP_TRIGGER;
+        $table = WorkingTable::IdempotencyKeys->value;
+        $this->app->make(MigrationWindow::class)->during(static function () use ($name, $table): void {
+            DB::statement("DROP TRIGGER IF EXISTS {$name} ON {$table}");
+            DB::statement("DROP FUNCTION IF EXISTS {$name}()");
+            DB::statement("DROP SEQUENCE IF EXISTS {$name}");
+        });
+    }
+
+    /**
+     * Send the rename as a client would; to the rename of a held thing with an `If-Match`, which its answer never
+     * compares.
      *
      * @param  AuditedThing  $thing  The thing.
      * @param  string  $name  The new name.
      * @param  ?string  $key  The idempotency key; a new one when null, and none when empty.
+     * @param  string  $path  The operation's path, before the thing's id.
      * @return TestResponse<Response>
      */
-    private function rename(AuditedThing $thing, string $name, ?string $key = null): TestResponse
+    private function rename(AuditedThing $thing, string $name, ?string $key = null, string $path = RunAgainOperations::PATH): TestResponse
     {
         $key ??= 'run-again-'.bin2hex(random_bytes(6));
 
-        return $this->callOperation('POST', RunAgainOperations::PATH.$thing->getAttribute('public_id'), ['name' => $name], [
+        return $this->callOperation('POST', $path.$thing->getAttribute('public_id'), ['name' => $name], [
             'Authorization' => 'Bearer memberToken',
             ...($key === '' ? [] : ['Idempotency-Key' => $key]),
+            ...($path === RunAgainOperations::HELD_PATH ? [RequireIfMatch::HEADER => '*'] : []),
         ]);
     }
 
