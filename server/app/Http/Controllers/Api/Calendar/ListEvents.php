@@ -27,8 +27,8 @@ use App\Support\Refusal;
  * could read. A span of days, days where the organization is, keeps the events with a meeting that starts
  * on one of them, at most 92 days where both ends are sent to a caller who does not read every event, and
  * either end may be left out for a span open on that side. Each event is listed once, in the order of the first meeting it has in the span, the first
- * it has at all where no span is sent, those with no meeting last, then by its id. The list is filtered by
- * state, audience, category, type, course, area, who teaches them, whether they are free and how a person
+ * it has at all where no span is sent, those with no meeting last, then by its id. The list is searched by
+ * the event's name, every word found in it, case ignored, and filtered by state, audience, category, type, course, area, who teaches them, whether they are free and how a person
  * comes, and, where asked, only those not yet over by the server's clock. Anyone may read it, and any site
  * may. Events for members are listed whole for a member, and for anyone else in the short form, its id,
  * title, audience and meetings alone; a filter on what the short form does not give leaves them out for

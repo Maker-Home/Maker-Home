@@ -32,7 +32,8 @@ use PHPUnit\Framework\Attributes\Group;
  * does not give, and by its id with the words that say who it is for; a key alone and a link's token for an address are
  * visitors, and a personal token sees what its person sees. The span is of the organization's days, an event is listed once in the order of its first
  * meeting in the span, and pages neither repeat nor skip one. Seats left are the limit less what the
- * registry of seats taken sums.
+ * registry of seats taken sums. The list is searched by the event's name, case ignored, together with its
+ * filters, and finds no event the caller may not see.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -141,6 +142,27 @@ final class CalendarTest extends EventsTestCase
         $this->assertSame([], $this->eventHooks(), 'A private event and a draft announce nothing.');
         [, $admin] = $this->admin();
         $this->callOperationFromRead('POST', '/api/v1/events/'.$private->public_id.'/publication', null, $admin)->assertStatus(422)->assertJsonPath('error.code', 'privateNotPublished');
+    }
+
+    public function test_the_list_is_searched_by_the_events_name_in_any_case_with_its_filters_and_finds_nothing_the_caller_may_not_see(): void
+    {
+        $area = $this->ground->area();
+        $category = $this->ground->category();
+        $course = $this->ground->twoPriceCourse($this->money(1500), $this->money(3000), $this->money(500));
+        $laser = $this->events->event('Laser night', [$category], EventFixture::area($area), $this->at(2), ['registration' => EventRegistration::None]);
+        $class = $this->events->twoPriceClass($area, $category, $course, $this->at(3));
+        $this->events->event('Open night', [$category], EventFixture::area($area), $this->at(4), ['registration' => EventRegistration::None]);
+        $draft = $this->events->event('Laser night draft', [$category], EventFixture::area($area), $this->at(5), ['registration' => EventRegistration::None], publish: false);
+        [, $admin] = $this->admin();
+        $span = $this->span($category->id);
+
+        foreach ([[], $admin] as $caller) {
+            $this->assertSame([$laser->public_id], $this->listed($span.'&search=LASER&type=generalEvent', $caller), 'A word of the name in another case, with a filter.');
+            $this->assertSame([$class->public_id], $this->listed($span.'&search=TAKE+Class&type=class', $caller), 'A class is found by its course\'s name.');
+            $this->assertSame([], $this->listed($span.'&search=laser&type=class', $caller), 'The search narrows what the filters keep.');
+        }
+        $this->assertSame([$laser->public_id], $this->listed($span.'&search=laser&state=draft,published'), 'A draft is not found by its name by a visitor.');
+        $this->assertSame([$laser->public_id, $draft->public_id], $this->listed($span.'&search=laser&state=draft,published', $admin), 'A caller who reads every event finds it.');
     }
 
     public function test_a_key_alone_and_a_links_token_for_an_address_are_visitors_and_only_a_member_pays_the_members_price(): void

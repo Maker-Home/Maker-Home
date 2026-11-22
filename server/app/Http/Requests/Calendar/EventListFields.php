@@ -20,8 +20,8 @@ use Illuminate\Validation\Validator;
 
 /**
  * The fields that say which events the list of events keeps (docs/design.md EVT-2, EVT-28, EVT-29, ADM-1,
- * API-5): a span of days, open on a side left out, or a preset of days, and the filters, each optional, as
- * the list and an event's place in it both read them.
+ * API-5): a span of days, open on a side left out, or a preset of days, words to search for in the name,
+ * and the filters, each optional, as the list and an event's place in it both read them.
  */
 trait EventListFields
 {
@@ -54,6 +54,7 @@ trait EventListFields
             'coming' => ['sometimes', new QueryBoolean],
             'mine' => ['sometimes', new QueryBoolean],
             'needsTeacher' => ['sometimes', new QueryBoolean],
+            'search' => ['sometimes', 'string', 'min:2', 'max:100'],
         ];
     }
 
@@ -113,6 +114,20 @@ trait EventListFields
             audience: is_string($audience) ? EventAudience::from($audience) : null,
             areaId: $text('areaId'),
             firstOfRunId: $text('firstOfRunId'),
+            words: $this->words(),
         );
+    }
+
+    /**
+     * The words searched for, each to be found in the event's name; none for any name.
+     *
+     * @return list<string>
+     */
+    private function words(): array
+    {
+        $search = $this->validated('search');
+        $words = is_string($search) ? preg_split('/\s+/u', trim($search), -1, PREG_SPLIT_NO_EMPTY) : [];
+
+        return $words === false ? [] : $words;
     }
 }

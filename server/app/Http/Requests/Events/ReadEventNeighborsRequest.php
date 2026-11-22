@@ -14,6 +14,7 @@ use App\Support\Contract\Filter;
  * The input of an event's place in the list of events (docs/design.md ADM-1, R526): the list's own span and
  * filters, each optional, as {@see EventListFields} reads them for the list, and no page.
  */
+#[Describes('Words to find in the event\'s name, case ignored. An event is listed where every word is found.', field: 'search')]
 #[Describes('Only events in one of these states, by their values with a comma between, as `draft,private`. A draft and a private event are listed only to a caller who reads every event; to any other caller a state keeps only the published and canceled events they may read. Left out for the calendar: the published events that are not private, and canceled ones until they are over.', field: 'state')]
 #[Describes('Only events for this audience.', field: 'audience')]
 #[Describes('The span\'s first day, where the organization is: only events with a meeting that starts on this day or later. Left out for a span open before.', field: 'from')]
@@ -34,6 +35,7 @@ use App\Support\Contract\Filter;
 // most callers: one who does not read every event is kept to the published events, canceled or not, whose
 // cancellation every caller is given, since the rows keep drafts and private events out. Such a caller asking for
 // `state=draft` is answered an empty page, never a refusal.
+#[Filter('search', reads: 'title')]
 #[Filter('state', reads: 'cancellation')]
 #[Filter('audience', reads: 'whoCanCome')]
 #[Filter('from', reads: 'meetings')]

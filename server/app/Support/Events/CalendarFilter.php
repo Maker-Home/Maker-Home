@@ -11,7 +11,7 @@ use App\Enums\Events\EventType;
 
 /**
  * What the list of events is asked for (docs/design.md EVT-2, EVT-28, EVT-29, ADM-1): a span of days where
- * the organization is, open on a side left out, and the filters, each optional (EVT-11 for who teaches,
+ * the organization is, open on a side left out, words to search for in the name, and the filters, each optional (EVT-11 for who teaches,
  * EVT-18 for a class that needs a teacher, EVT-26 for the states).
  */
 final readonly class CalendarFilter
@@ -32,6 +32,7 @@ final readonly class CalendarFilter
      * @param  ?EventAudience  $audience  Only events for this audience; null for any.
      * @param  ?string  $areaId  Only events held in this area; null for any.
      * @param  ?string  $firstOfRunId  Only the events of the run whose first event this is, that event included (EVT-15); null for any.
+     * @param  list<string>  $words  Words each found in the event's name, case ignored; none for any name.
      */
     public function __construct(
         public ?string $from,
@@ -49,5 +50,6 @@ final readonly class CalendarFilter
         public ?EventAudience $audience = null,
         public ?string $areaId = null,
         public ?string $firstOfRunId = null,
+        public array $words = [],
     ) {}
 }

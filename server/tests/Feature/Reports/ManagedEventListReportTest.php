@@ -56,12 +56,13 @@ final class ManagedEventListReportTest extends EventsTestCase
         [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::EventsEventViewAll]);
         $base = ['categoryId' => $category->id];
 
-        foreach ([$base, [...$base, 'state' => 'draft'], [...$base, 'state' => 'published'], [...$base, 'state' => 'private'], [...$base, 'state' => 'canceled'], [...$base, 'courseId' => $course->id], [...$base, 'areaId' => $area->id], [...$base, 'needsTeacher' => 'false'], [...$base, 'from' => $this->day(2), 'until' => $this->day(4)]] as $filters) {
+        foreach ([$base, [...$base, 'state' => 'draft'], [...$base, 'state' => 'published'], [...$base, 'state' => 'private'], [...$base, 'state' => 'canceled'], [...$base, 'courseId' => $course->id], [...$base, 'areaId' => $area->id], [...$base, 'needsTeacher' => 'false'], [...$base, 'from' => $this->day(2), 'until' => $this->day(4)], [...$base, 'search' => 'OPEN night']] as $filters) {
             $listed = $this->listedItems($filters, $admin);
             $rows = $this->rows($this->runReport($filters, $admin));
             $this->assertSame(array_map(self::cellsOf(...), $listed), $rows, 'The report keeps to the list, cell for cell, under '.json_encode($filters));
         }
 
+        $this->assertSame(['Open night', 'Open night', 'Open night', 'Open night'], array_column($this->rows($this->runReport([...$base, 'search' => 'OPEN night'], $admin)), 'title'), 'The search keeps the events whose name holds its words, case ignored.');
         $rows = $this->rows($this->runReport($base, $admin));
         $this->assertSame(['Open night', 'Draft night', $course->name, 'Two meetings', 'Private booking', 'Canceled night', 'Open night', 'Open night', 'Open night'], array_column($rows, 'title'), 'By first meeting, a draft, a private event, a canceled one and a series among them.');
         $this->assertSame(['private', true], [$rows[4]['state'], $rows[4]['private']]);

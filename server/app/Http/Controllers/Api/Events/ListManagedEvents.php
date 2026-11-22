@@ -16,7 +16,8 @@ use App\Support\Refusal;
 
 /**
  * List every event, drafts and private ones included (docs/design.md ADM-1, EVT-26): by its first meeting,
- * those with none last, filtered by state, audience, a span of days, category, course, area and run.
+ * those with none last, searched by name and filtered by state, audience, a span of days, category, course,
+ * area and run.
  */
 final readonly class ListManagedEvents
 {
@@ -36,7 +37,7 @@ final readonly class ListManagedEvents
     /**
      * One page of them.
      *
-     * @param  ListManagedEventsRequest  $request  The filters and the page.
+     * @param  ListManagedEventsRequest  $request  The search, the filters and the page.
      * @return Page<ManagedEvent>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
     public function __invoke(ListManagedEventsRequest $request): Page|Refusal

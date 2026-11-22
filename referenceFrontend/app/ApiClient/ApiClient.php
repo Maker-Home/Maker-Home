@@ -11558,12 +11558,13 @@ final readonly class ApiClient
      * @param  bool|null  $coming  True for only the events still to come or under way: those with a meeting that has not ended by the server's clock. A list of what is coming asks it; a month or a week shows the whole of its days without it.
      * @param  bool|null  $mine  True for only the events the signed-in caller is registered for, a registration that is not canceled; a caller nobody signed in has none.
      * @param  bool|null  $needsTeacher  `true` for only the classes that need a teacher: coming, of a course, and with no instructor; `false` for only the events that do not. Left out for both.
+     * @param  string|null  $search  Words to find in the event's name, case ignored. An event is listed where every word is found.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listEvents(?string $from = null, ?string $until = null, ?DatePreset $datePreset = null, ?string $state = null, ?EventAudience $audience = null, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?string $areaId = null, ?string $instructorId = null, ?string $firstOfRunId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?bool $needsTeacher = null, ?string $cursor = null, ?int $limit = null): CalendarEventList|Refusal
+    public function listEvents(?string $from = null, ?string $until = null, ?DatePreset $datePreset = null, ?string $state = null, ?EventAudience $audience = null, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?string $areaId = null, ?string $instructorId = null, ?string $firstOfRunId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?bool $needsTeacher = null, ?string $search = null, ?string $cursor = null, ?int $limit = null): CalendarEventList|Refusal
     {
         $query = [];
         if ($from !== null) {
@@ -11613,6 +11614,9 @@ final readonly class ApiClient
         }
         if ($needsTeacher !== null) {
             $query['needsTeacher'] = $needsTeacher ? 'true' : 'false';
+        }
+        if ($search !== null) {
+            $query['search'] = $search;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -11833,10 +11837,11 @@ final readonly class ApiClient
      * @param  bool|null  $coming  True for only the events still to come or under way: those with a meeting that has not ended by the server's clock. A list of what is coming asks it; a month or a week shows the whole of its days without it.
      * @param  bool|null  $mine  True for only the events the signed-in caller is registered for, a registration that is not canceled; a caller nobody signed in has none.
      * @param  bool|null  $needsTeacher  `true` for only the classes that need a teacher: coming, of a course, and with no instructor; `false` for only the events that do not. Left out for both.
+     * @param  string|null  $search  Words to find in the event's name, case ignored. An event is listed where every word is found.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readEventNeighbors(string $eventId, ?string $from = null, ?string $until = null, ?DatePreset $datePreset = null, ?string $state = null, ?EventAudience $audience = null, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?string $areaId = null, ?string $instructorId = null, ?string $firstOfRunId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?bool $needsTeacher = null): ListNeighbors|Refusal
+    public function readEventNeighbors(string $eventId, ?string $from = null, ?string $until = null, ?DatePreset $datePreset = null, ?string $state = null, ?EventAudience $audience = null, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?string $areaId = null, ?string $instructorId = null, ?string $firstOfRunId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?bool $needsTeacher = null, ?string $search = null): ListNeighbors|Refusal
     {
         $query = [];
         if ($from !== null) {
@@ -11886,6 +11891,9 @@ final readonly class ApiClient
         }
         if ($needsTeacher !== null) {
             $query['needsTeacher'] = $needsTeacher ? 'true' : 'false';
+        }
+        if ($search !== null) {
+            $query['search'] = $search;
         }
         $response = $this->transport->send('GET', strtr('/api/v1/events/{eventId}/neighbors', ['{eventId}' => rawurlencode((string) $eventId)]), $query, null, []);
         if (! $response->successful()) {
@@ -12028,12 +12036,13 @@ final readonly class ApiClient
      * @param  string|null  $areaId  Only events held in this area.
      * @param  bool|null  $needsTeacher  `true` for only the classes that need a teacher: coming, of a course, and with no instructor; `false` for only the events that do not. Left out for both.
      * @param  string|null  $firstOfRunId  Only the events of the run whose first event this is, that event included.
+     * @param  string|null  $search  Words to find in the event's name, case ignored. An event is listed where every word is found.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listManagedEvents(?EventState $state = null, ?EventAudience $audience = null, ?string $from = null, ?string $until = null, ?DatePreset $datePreset = null, ?string $categoryId = null, ?string $courseId = null, ?string $areaId = null, ?bool $needsTeacher = null, ?string $firstOfRunId = null, ?string $cursor = null, ?int $limit = null): ManagedEventList|Refusal
+    public function listManagedEvents(?EventState $state = null, ?EventAudience $audience = null, ?string $from = null, ?string $until = null, ?DatePreset $datePreset = null, ?string $categoryId = null, ?string $courseId = null, ?string $areaId = null, ?bool $needsTeacher = null, ?string $firstOfRunId = null, ?string $search = null, ?string $cursor = null, ?int $limit = null): ManagedEventList|Refusal
     {
         $query = [];
         if ($state !== null) {
@@ -12065,6 +12074,9 @@ final readonly class ApiClient
         }
         if ($firstOfRunId !== null) {
             $query['firstOfRunId'] = $firstOfRunId;
+        }
+        if ($search !== null) {
+            $query['search'] = $search;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;

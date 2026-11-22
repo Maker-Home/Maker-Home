@@ -32,8 +32,8 @@ use App\Support\Reports\ReportRowValues;
 /**
  * The admins' list of events, declared as a report (docs/design.md REP-3, ADM-1, EVT-26), so it can be
  * saved as a view, exported and sent on a schedule: every event on file by the end of a day, drafts,
- * private and canceled ones included, by its first meeting, those with none last, under the filters of
- * the list `listManagedEvents` by the same names. It reads its rows through the list itself
+ * private and canceled ones included, by its first meeting, those with none last, under the search and
+ * the filters of the list `listManagedEvents` by the same names. It reads its rows through the list itself
  * ({@see EventLists::managed()}), a page at a time, each value checked by the list's own rules, and each
  * row as the list answers it ({@see EventAnswers::managed()}), so its state, its place and who teaches it
  * are as the list works them out now. It needs the permission that reads every event, and holds no
@@ -100,7 +100,7 @@ final readonly class ManagedEventListReport implements ListReport, WholeReport
     }
 
     /**
-     * The filters of the list of events, by their names there.
+     * The search and the filters of the list of events, by their names there.
      *
      * @return list<ReportParameter>
      */
@@ -118,6 +118,7 @@ final readonly class ManagedEventListReport implements ListReport, WholeReport
             new ReportParameter('areaId', 'Only events held in this area, by its id.'),
             new ReportParameter('needsTeacher', 'Only the classes that need a teacher, with true; only the events that do not, with false.', ['true', 'false']),
             new ReportParameter('firstOfRunId', 'Only the events of the run whose first event this is, that event included, by its id.'),
+            new ReportParameter('search', 'Only the events whose name holds every word, case ignored.'),
         ];
     }
 
@@ -270,7 +271,7 @@ final readonly class ManagedEventListReport implements ListReport, WholeReport
     }
 
     /**
-     * The list's filters for the query, already accepted.
+     * The list's search and filters for the query, already accepted.
      *
      * @param  ReportQuery  $query  The day, and the list's filters.
      */
@@ -279,6 +280,8 @@ final readonly class ManagedEventListReport implements ListReport, WholeReport
         $state = $query->parameter('state');
         $audience = $query->parameter('audience');
         $needsTeacher = $query->parameter('needsTeacher');
+        $search = $query->parameter('search');
+        $words = $search === null ? [] : preg_split('/\s+/u', trim($search), -1, PREG_SPLIT_NO_EMPTY);
 
         return new ManagedFilter(
             state: $state === null ? null : EventState::from($state),
@@ -290,6 +293,7 @@ final readonly class ManagedEventListReport implements ListReport, WholeReport
             areaId: $query->parameter('areaId'),
             needsTeacher: $needsTeacher === null ? null : $needsTeacher === 'true',
             firstOfRunId: $query->parameter('firstOfRunId'),
+            words: $words === false ? [] : $words,
         );
     }
 

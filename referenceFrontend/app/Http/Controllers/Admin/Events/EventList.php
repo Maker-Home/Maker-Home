@@ -22,13 +22,14 @@ use App\Support\Admin\Lists\NeighborsRead;
 /**
  * The list of events as it declares itself (docs/design.md ADM-1, W-39, W-54, listEvents,
  * readEventNeighbors), every state asked where its Status is not set, since the list without a state is
- * the calendar's: where an event stands, its category and the days it meets, shown from the
- * start; who it is for, its course, its area and whether it needs a teacher, under Add filter. Its days
- * are each a day, as the operation takes them, and the last is included ("To"), or a preset. It has no search and
- * no orders, since the operation takes neither. Its report, `managedEventList`, takes its filters by the
- * same names, so its Views menu holds its built-in views, Drafts, Private, Canceled and Needs a teacher,
- * beside the person's own saved views and those others share. It asks the API for a page of the list, and for an
- * event's neighbors in it, with the query as the list's reader kept it.
+ * the calendar's: the search by the event's name, first on its bar; where an event stands, its category and
+ * the days it meets, shown from the start; who it is for, its course, its area and whether it needs a
+ * teacher, under Add filter. Its days are each a day, as the operation takes them, and the last is included
+ * ("To"), or a preset. It has no orders, since the operation takes none. Its report, `managedEventList`,
+ * takes its search and its filters by the same names, so its Views menu holds its built-in views, Drafts,
+ * Private, Canceled and Needs a teacher, beside the person's own saved views and those others share. It asks
+ * the API for a page of the list, and for an event's neighbors in it, with the query as the list's reader
+ * kept it, the search included.
  *
  * One more filter, the run (`firstOfRunId`, EVT-15), is set by the event's page alone, by its All events
  * of the run, and is not offered under Add filter ({@see ListFilter::setElsewhere()}); the page says it as
@@ -74,6 +75,7 @@ final readonly class EventList implements NeighborsRead
             operation: 'listEvents',
             neighbors: self::class,
             report: self::REPORT,
+            search: ListFilter::text('search', 'Name'),
             filters: [
                 ListFilter::choice('state', 'Status', $states)->shownFromStart(),
                 ListFilter::record('categoryId', 'Category', EventCategoryChoices::class)->shownFromStart(),
@@ -111,6 +113,7 @@ final readonly class EventList implements NeighborsRead
             areaId: $query->get('areaId'),
             firstOfRunId: $query->get(self::RUN),
             needsTeacher: $query->bool('needsTeacher'),
+            search: $query->get('search'),
             cursor: $query->get(ListDeclaration::CURSOR),
         );
     }
@@ -136,6 +139,7 @@ final readonly class EventList implements NeighborsRead
             areaId: $query->get('areaId'),
             firstOfRunId: $query->get(self::RUN),
             needsTeacher: $query->bool('needsTeacher'),
+            search: $query->get('search'),
         );
     }
 }

@@ -15,7 +15,8 @@ use Illuminate\Validation\Validator;
 
 /**
  * The fields that say which events the admins' list of every event keeps (docs/design.md ADM-1, API-5):
- * the filters, each optional, as the list and an event's place in it both read them.
+ * words to search for in the name and the filters, each optional, as the list and an event's place in it
+ * both read them.
  */
 trait ManagedEventListFields
 {
@@ -39,6 +40,7 @@ trait ManagedEventListFields
             'areaId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             'needsTeacher' => ['sometimes', new QueryBoolean],
             'firstOfRunId' => ['sometimes', 'string', EventFields::ID_PATTERN],
+            'search' => ['sometimes', 'string', 'min:2', 'max:100'],
         ];
     }
 
@@ -89,6 +91,20 @@ trait ManagedEventListFields
                 default => null,
             },
             firstOfRunId: $text('firstOfRunId'),
+            words: $this->words(),
         );
+    }
+
+    /**
+     * The words searched for, each to be found in the event's name; none for any name.
+     *
+     * @return list<string>
+     */
+    private function words(): array
+    {
+        $search = $this->validated('search');
+        $words = is_string($search) ? preg_split('/\s+/u', trim($search), -1, PREG_SPLIT_NO_EMPTY) : [];
+
+        return $words === false ? [] : $words;
     }
 }

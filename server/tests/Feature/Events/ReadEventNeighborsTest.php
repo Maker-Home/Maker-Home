@@ -119,6 +119,8 @@ final class ReadEventNeighborsTest extends EventsTestCase
         $query = 'firstOfRunId='.$first->public_id;
 
         $this->assertSame($run, $this->listedIds('/api/v1/events?'.$query, $as));
+        $this->assertSame($run, $this->listedIds('/api/v1/events?'.$query.'&search=RUN', $as), 'The search keeps a run whose name holds its words.');
+        $this->assertSame([], $this->listedIds('/api/v1/events?'.$query.'&search=basics', $as));
         $placed = $this->callOperation('GET', "/api/v1/events/{$run[1]}/neighbors?{$query}", headers: $as)->assertStatus(200);
         $this->assertSame([$run[0], $run[2], 3], [$placed->json('previous.id'), $placed->json('next.id'), $placed->json('total')]);
         $this->assertSame([], $this->listedIds('/api/v1/events?firstOfRunId='.$this->unknownId()->value, $as));

@@ -242,6 +242,7 @@ final readonly class EventLists
         if ($filter->mine) {
             $inner->whereIn('events.id', $ownKeys);
         }
+        self::named($inner, $filter->words);
         if ($filter->comingOnly) {
             $inner->whereExists(static function (QueryBuilder $later) use ($now): void {
                 $later->from('event_meetings as unended_meetings')->whereColumn('unended_meetings.event_id', 'events.id')->where('unended_meetings.ends_at', '>', $now);
@@ -380,6 +381,7 @@ final readonly class EventLists
         if ($filter->firstOfRunId !== null && ! $this->ofRun($inner, $filter->firstOfRunId)) {
             return null;
         }
+        self::named($inner, $filter->words);
 
         return $inner;
     }
@@ -467,6 +469,28 @@ final readonly class EventLists
                 $links->from('course_category_links')->whereColumn('course_category_links.course_id', 'events.course_id')->whereNull('events.recorded_at')->where('course_category_links.event_category_id', $categoryKey);
             });
         });
+    }
+
+    /**
+     * Keep a query of events to those whose name holds every word, case ignored (EVT-2): a general event's
+     * own title, and a class's that keeps what it ran at, the title it keeps; a class that follows its
+     * course, its course's name, which is its title.
+     *
+     * @param  QueryBuilder  $events  The query; changed in place.
+     * @param  list<string>  $words  The words; none for any name.
+     */
+    private static function named(QueryBuilder $events, array $words): void
+    {
+        foreach ($words as $word) {
+            $pattern = '%'.addcslashes($word, '\\%_').'%';
+            $events->where(static function (QueryBuilder $named) use ($pattern): void {
+                $named->where('events.title', 'ilike', $pattern)->orWhere(static function (QueryBuilder $ofCourse) use ($pattern): void {
+                    $ofCourse->whereNull('events.title')->whereExists(static function (QueryBuilder $courses) use ($pattern): void {
+                        $courses->from('courses')->whereColumn('courses.id', 'events.course_id')->where('courses.name', 'ilike', $pattern);
+                    });
+                });
+            });
+        }
     }
 
     /**
