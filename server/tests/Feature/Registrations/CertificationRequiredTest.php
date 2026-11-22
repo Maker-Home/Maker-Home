@@ -52,9 +52,9 @@ final class CertificationRequiredTest extends WaitlistTestCase
         $event = $this->requiring($this->ground->membersCourse($this->money(2500)), [$safety], members: true);
 
         $refused = $this->register($member, $event, $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired')
-            ->assertJsonPath('error.message', 'Laser cutter safety is required before registering for this class.')
-            ->assertJsonPath('error.certifications', [['id' => $safety->public_id, 'name' => 'Laser cutter safety']]);
-        $this->assertSame('Does not hold Laser cutter safety.', $refused->json('error.fields.personId'));
+            ->assertJsonPath('error.message', "{$safety->name} is required before registering for this class.")
+            ->assertJsonPath('error.certifications', [['id' => $safety->public_id, 'name' => $safety->name]]);
+        $this->assertSame("Does not hold {$safety->name}.", $refused->json('error.fields.personId'));
         $this->assertSame(0, $this->stored(Registration::class)->where('person_id', $member->id)->count(), 'Nothing is made.');
 
         $this->hold($member, $safety);
@@ -86,8 +86,8 @@ final class CertificationRequiredTest extends WaitlistTestCase
         $this->hold($guardian, $safety);
 
         $this->buy($event, ['attends' => false, 'childIds' => [$child->public_id]], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired')
-            ->assertJsonPath('error.message', "Wood shop safety is required before registering for this class, and {$child->display_name} does not hold it.")
-            ->assertJsonPath('error.fields', ['personId' => 'Does not hold Wood shop safety.']);
+            ->assertJsonPath('error.message', "{$safety->name} is required before registering for this class, and {$child->display_name} does not hold it.")
+            ->assertJsonPath('error.fields', ['personId' => "Does not hold {$safety->name}."]);
 
         $this->hold($child, $safety);
         $this->buy($event, ['attends' => false, 'childIds' => [$child->public_id]], $as)->assertStatus(201);
@@ -95,11 +95,12 @@ final class CertificationRequiredTest extends WaitlistTestCase
 
     public function test_a_nonmembers_purchase_is_refused_at_a_class_that_requires_a_certification(): void
     {
-        $required = $this->requiring($this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(500)), [$this->certificationNamed('Laser cutter safety')]);
+        $safety = $this->certificationNamed('Laser cutter safety');
+        $required = $this->requiring($this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(500)), [$safety]);
         $free = $this->requiring($this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(500)), []);
 
         $this->buy($required, $this->nonmember())->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired')
-            ->assertJsonPath('error.message', 'Laser cutter safety is required before registering for this class.');
+            ->assertJsonPath('error.message', "{$safety->name} is required before registering for this class.");
         $this->buy($free, $this->nonmember())->assertStatus(201);
     }
 
@@ -152,10 +153,12 @@ final class CertificationRequiredTest extends WaitlistTestCase
 
     public function test_the_calendar_names_what_a_class_requires(): void
     {
-        $event = $this->requiring($this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(500)), [$this->certificationNamed('Wood shop safety'), $this->certificationNamed('Dust collection')]);
+        $safety = $this->certificationNamed('Wood shop safety');
+        $dust = $this->certificationNamed('Dust collection');
+        $event = $this->requiring($this->ground->twoPriceCourse($this->money(3000), $this->money(4500), $this->money(500)), [$safety, $dust]);
 
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)
-            ->assertJsonPath('requiredCertifications.*.name', ['Dust collection', 'Wood shop safety']);
+            ->assertJsonPath('requiredCertifications.*.name', [$dust->name, $safety->name]);
     }
 
     public function test_a_class_whose_course_requires_a_certification_takes_no_guests(): void
@@ -213,8 +216,8 @@ final class CertificationRequiredTest extends WaitlistTestCase
         $this->hold($guardian, $safety);
 
         $this->register($guardian, $event, $as, ['childIds' => [$child->public_id]])->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired')
-            ->assertJsonPath('error.message', "Wood shop safety is required before registering for this class, and {$child->display_name} does not hold it.")
-            ->assertJsonPath('error.fields', ['childIds.0' => 'Does not hold Wood shop safety.']);
+            ->assertJsonPath('error.message', "{$safety->name} is required before registering for this class, and {$child->display_name} does not hold it.")
+            ->assertJsonPath('error.fields', ['childIds.0' => "Does not hold {$safety->name}."]);
         $this->assertSame(0, $this->stored(Registration::class)->where('event_id', $event->id)->count(), 'Nothing is made.');
 
         $this->hold($child, $safety);
@@ -260,7 +263,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
         [, $as] = $this->signedIn(person: $member);
 
         $this->join($event, $this->visitor())->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired')
-            ->assertJsonPath('error.message', 'Laser cutter safety is required before registering for this class.');
+            ->assertJsonPath('error.message', "{$safety->name} is required before registering for this class.");
         $this->join($event, [], $as)->assertStatus(422)->assertJsonPath('error.code', 'certificationRequired');
 
         $this->hold($member, $safety);
@@ -306,7 +309,7 @@ final class CertificationRequiredTest extends WaitlistTestCase
      */
     private function certificationNamed(string $name, ?int $validityDays = null): Certification
     {
-        return $this->app->make(Certifications::class)->create(new CertificationFacts($name, '', null, $validityDays, 60, 90, [], null, null, true));
+        return $this->app->make(Certifications::class)->create(new CertificationFacts($name.' '.bin2hex(random_bytes(3)), '', null, $validityDays, 60, 90, [], null, null, true));
     }
 
     /**
