@@ -31,9 +31,9 @@ use Tests\Support\Hooks\FixedHostResolver;
  * for a person only, so a maker gives a key any permission a role gives that they hold for every record, money
  * and the system's own settings included, and a key given the global admin permission passes every check its
  * maker would (PRM-3). A key alone stands for a reauthentication. What does not change: a maker gives nothing
- * they do not hold, and a permission only a relationship or good standing gives is given by nobody; a key holds
- * at each call what its maker's roles still give and nothing while its maker is suspended; a key of fixed shape
- * is its shape alone; a key that reads personal data, one given the global admin permission among them, is made
+ * they do not hold, and a permission only a relationship or good standing gives is given by nobody; a key keeps
+ * what it was given whatever becomes of its maker, a role ended or a suspension; a key of fixed shape is its
+ * shape alone; a key that reads personal data, one given the global admin permission among them, is made
  * only by a holder of the permission to export personal data, with an end; and the twelve operations that change
  * how a person signs in or make a token or a key refuse a key alone and change nothing.
  */
@@ -75,7 +75,7 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
         $this->assertSame($before, DB::table('integration_keys')->count());
     }
 
-    public function test_a_key_loses_a_permission_at_its_next_call_once_its_makers_role_ends_and_holds_none_while_its_maker_is_suspended(): void
+    public function test_a_key_keeps_a_permission_once_its_makers_role_ends_and_keeps_all_while_its_maker_is_suspended(): void
     {
         $maker = $this->admin();
         $levels = [];
@@ -90,13 +90,15 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
         $this->callOperation('PUT', '/api/v1/taxClasses/goods'.$this->ids->next()->value, ['name' => 'Goods', 'taxed' => false], $key)->assertStatus(200);
 
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($taxes, ActedBy::system()));
-        $this->callOperation('PUT', '/api/v1/taxClasses/goods'.$this->ids->next()->value, ['name' => 'Goods', 'taxed' => false], $key)
-            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'money.taxTable.manage');
+        $this->callOperation('PUT', '/api/v1/taxClasses/goods'.$this->ids->next()->value, ['name' => 'Goods', 'taxed' => false], $key)->assertStatus(200);
         $this->callOperation('PUT', $setting, ['value' => 'Still held'], $this->withTagOf($setting, $key))->assertStatus(200);
 
         $other = $this->admin();
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($maker['person'], 'A test of suspension', ActedBy::person($other['person'])));
-        $this->callOperation('PUT', $setting, ['value' => 'Not while suspended'], $this->withTagOf($setting, $key))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $suspensions = $this->app->make(Suspensions::class);
+        $this->assertNotInstanceOf(Refusal::class, $suspensions->suspend($maker['person'], 'A test of suspension', ActedBy::person($other['person'])));
+        $this->callOperation('PUT', $setting, ['value' => 'While suspended'], $this->withTagOf($setting, $key))->assertStatus(200);
+        $this->callOperation('PUT', '/api/v1/taxClasses/goods'.$this->ids->next()->value, ['name' => 'Goods', 'taxed' => false], $key)->assertStatus(200);
+        $this->assertTrue($suspensions->reinstate($maker['person'], ActedBy::person($other['person'])));
     }
 
     public function test_a_key_given_global_admin_passes_every_check_its_maker_would_and_reads_personal_data_so_it_carries_an_end(): void

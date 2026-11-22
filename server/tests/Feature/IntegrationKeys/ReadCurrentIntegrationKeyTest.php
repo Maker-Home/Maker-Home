@@ -77,7 +77,7 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
         $this->assertSame($expiresAt->getTimestamp(), strtotime((string) $read->json('expiresAt')));
     }
 
-    public function test_a_key_whose_maker_lost_a_role_reads_fewer_permissions(): void
+    public function test_a_key_whose_maker_lost_a_role_reads_what_it_was_given(): void
     {
         $maker = $this->admin(apart: [Permission::ReportsPersonalDataExport]);
         $levels = [];
@@ -91,7 +91,7 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
 
         $this->assertTrue($this->app->make(RoleGrantService::class)->end($members, ActedBy::system()));
 
-        $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']))->assertStatus(200)->assertJsonPath('permissionsHeld', ['system.job.view']);
+        $this->callOperation('GET', self::PATH, headers: $this->withKey($made['key']))->assertStatus(200)->assertJsonPath('permissionsHeld', ['system.job.view', 'members.person.list']);
     }
 
     public function test_no_key_a_revoked_key_and_a_persons_token_alone_are_each_refused_as_no_credential(): void

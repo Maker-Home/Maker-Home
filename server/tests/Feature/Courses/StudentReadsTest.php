@@ -9,6 +9,7 @@ use App\Enums\Courses\RosterScope;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\IntegrationKeys\KeyGrantRules;
 use App\Services\People\PersonPhotos;
 use App\Services\People\PersonPrivatePhotos;
 use App\Services\Registrations\Registrations;
@@ -86,7 +87,8 @@ final class StudentReadsTest extends StudentsTestCase
     {
         [$instructor, $student] = $this->taughtStudent();
         $this->give($instructor, [Permission::SystemIntegrationKeyManage]);
-        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Key '.bin2hex(random_bytes(6)), [Permission::MembersPersonView, Permission::MembersPersonList], null, null, $instructor->publicId()));
+        $this->assertInstanceOf(Refusal::class, $this->app->make(KeyGrantRules::class)->typeForNamedMaker($instructor, [Permission::MembersPersonView, Permission::MembersPersonList], null), 'Teaching a student gives the instructor nothing to give a key.');
+        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Key '.bin2hex(random_bytes(6)), [Permission::SystemIntegrationKeyManage], null, null, $instructor->publicId()));
 
         $this->readPerson($student, $this->personalToken($instructor))->assertStatus(200)->assertJsonPath('id', $student->public_id);
         $this->assertNotSame(200, $this->readPerson($student, KeysAlone::headers($made))->getStatusCode(), 'No relationship holds for a key.');

@@ -10,6 +10,7 @@ use App\Models\Files\StoredFile;
 use App\Models\People\Person;
 use App\Models\People\PersonPrivatePhoto;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\IntegrationKeys\KeyGrantRules;
 use App\Services\People\PersonPhotos;
 use App\Services\People\PersonPrivatePhotos;
 use App\Support\Files\FileRefused;
@@ -114,11 +115,12 @@ final class PrivatePhotoTest extends DirectoryTestCase
         $person = $this->people->person();
         $maker = $this->people->person();
         $this->give($maker, [Permission::SystemIntegrationKeyManage, Permission::MembersPersonView]);
-        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Photo key '.$this->unknownId()->value, [Permission::MembersPrivatePhotoSet, Permission::MembersPersonView], null, null, $maker->publicId()));
+        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Photo key '.$this->unknownId()->value, [Permission::MembersPersonView], null, null, $maker->publicId()));
+        $this->assertInstanceOf(Refusal::class, $this->app->make(KeyGrantRules::class)->typeForNamedMaker($maker, [Permission::MembersPrivatePhotoSet, Permission::MembersPersonView], null), 'A maker gives a key only what the maker holds.');
         [, $personal] = $this->signedInWithPersonalToken([Permission::MembersPrivatePhotoSet, Permission::MembersPersonView]);
         $path = $this->personPath($person, 'privatePhoto');
 
-        $this->assertSame(403, $this->callOperationWithBody('PUT', $path, self::png(2, 2), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, ['MH-Integration-Key' => $made->text->text()]))->status(), 'A key alone never holds a permission for a person only.');
+        $this->assertSame(403, $this->callOperationWithBody('PUT', $path, self::png(2, 2), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, ['MH-Integration-Key' => $made->text->text()]))->status(), 'A key that was not given the permission sets none.');
         $this->assertSame(403, $this->callOperationWithBody('PUT', $path, self::png(2, 2), 'image/png', $this->withTagOf('/api/v1/people/'.$person->public_id, $personal))->status(), 'A personal token is shut out by its scope.');
 
         $this->assertSame(0, $this->stored(PersonPrivatePhoto::class)->where('person_id', $person->id)->count());

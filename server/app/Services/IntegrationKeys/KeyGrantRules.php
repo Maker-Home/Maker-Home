@@ -80,7 +80,7 @@ final readonly class KeyGrantRules
      */
     public function typeOf(Caller $maker, array $given, ?\DateTimeImmutable $expiresAt): IntegrationKeyType|Refusal
     {
-        // By the maker's roles and certifications, as the key's standing reads them at each call
+        // By the maker's roles and certifications, as the key's standing reads them for whether it has outlived its maker
         // ({@see KeyStanding::makerGives()}), and live: never by good standing or a relationship, which give a key nothing.
         $person = $maker->personId === null ? null : $this->people->find($maker->personId->value);
         $byRoles = $person === null ? PersonHoldings::none() : $this->holdings->of($person->id);
@@ -108,7 +108,7 @@ final readonly class KeyGrantRules
             return new Refusal(
                 RefusalCode::PermissionNotHeld,
                 'A suspended person has no permissions to give an API key.',
-                'The person named is suspended, and a key holds nothing while its maker is (R71).',
+                'The person named is suspended, and a suspended person gives a key nothing.',
             );
         }
         $holdings = $this->holdings->of($maker->id);

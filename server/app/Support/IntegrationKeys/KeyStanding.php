@@ -12,31 +12,31 @@ use App\Services\IntegrationKeys\StoredKeyVerifier;
 use App\Support\Permissions\PersonHoldings;
 
 /**
- * Where a key stands at one moment (docs/design.md PRM-8, PRM-12, R71, R239): whether it is accepted,
- * what it holds, and whether it has outlived its maker, each derived when asked and none stored. This is
- * the one place those are decided, from the key's state, its type, what it was given and what its maker's
- * roles and certifications give now; the key's answer, the list's filter, the report of who may do what and the check at
- * each call read the answer {@see of()} gives.
+ * Where a key stands at one moment (docs/design.md PRM-8, PRM-12, API-22, R71, R239): whether it is
+ * accepted, what it holds, and whether it has outlived its maker, each derived when asked and none
+ * stored. This is the one place those are decided, from the key's state, its type, what it was given and,
+ * for the mark alone, what its maker's roles and certifications give now; the key's answer, the list's
+ * filter, the report of who may do what and the check at each call read the answer {@see of()} gives.
  *
  * A key that can no longer be used, revoked or past its end, holds nothing and has outlived nobody. A
- * working key of fixed shape, the frontend's, holds its shape, the mark of a first-party frontend
- * included where it was given it, so that nobody is locked out of signing in when the admin who made it
- * leaves; a working general key holds what it was given that its maker's roles or certifications still give, and nothing
- * while its maker is gone or suspended. A working key of either type has outlived its maker where the
- * maker is gone, suspended, or no longer holds by their roles or certifications every permission the key was given, the
- * mark among them: a first-party frontend's key that has is reported when it next calls
- * ({@see StoredKeyVerifier}). A working hardware's key holds what its hardware's type gives a key while it
- * shows the layout set on its record ({@see HardwareType::shapeShowing()}, HW-9) and no other, of what it
- * was given, whoever set it up, and has outlived nobody: the hardware is the
- * organization's, and is cut off on its own page (D38, R586).
+ * working general key or frontend's key holds what it was given, whatever becomes of its maker: leaving,
+ * being suspended, losing a role or a certification that stops counting changes nothing it may do
+ * (PRM-12). A frontend's key holds its shape, the mark of a first-party frontend included where it was
+ * given it. A working key of either type has outlived its maker where the maker is gone, suspended, or
+ * no longer holds by their roles or certifications every permission the key was given, the mark among
+ * them. That is a fact for a system admin to act on, by replacing or revoking the key, and never limits
+ * the key: it is listed, and a first-party frontend's key that has is reported when it next calls
+ * ({@see StoredKeyVerifier}). Revoking is what stops a key. A working hardware's key holds what its
+ * hardware's type gives a key while it shows the layout set on its record
+ * ({@see HardwareType::shapeShowing()}, HW-9) and no other, of what it was given, whoever set it up, and
+ * has outlived nobody: the hardware is the organization's, and is cut off on its own page (D38, R586).
  *
- * A maker gives a permission by a holding with no limit of a role that gives it, or a certification that
- * counts and gives it everywhere, never by a limited one (PRM-5, PRM-12): a key is no holder of the
- * certification, so it holds less at its next call once the certification stops counting, and holds it
- * again once it is renewed. A frontend's key, whose two permissions only state callers' addresses and pass on sign-ins,
- * is also given its shape by a maker who holds global admin with no limit, whatever their role's other
- * permissions: such a maker may be named as a frontend key's maker at the server's own command line,
- * where the operator is the root of trust ({@see makerGives()}).
+ * A maker holds a permission by a holding with no limit of a role that gives it, or a certification that
+ * counts and gives it everywhere, never by a limited one (PRM-5, PRM-12). A frontend's key, whose two
+ * permissions only state callers' addresses and pass on sign-ins, is also given its shape by a maker who
+ * holds global admin with no limit, whatever their role's other permissions: such a maker may be named as
+ * a frontend key's maker at the server's own command line, where the operator is the root of trust
+ * ({@see makerGives()}).
  */
 final readonly class KeyStanding
 {
@@ -61,8 +61,8 @@ final readonly class KeyStanding
      * @param  IntegrationKeyState  $state  Whether it is accepted now.
      * @param  IntegrationKeyType  $type  Its type, from what it was given.
      * @param  list<Permission>  $given  What it was given.
-     * @param  ?PersonHoldings  $maker  What its maker's roles and certifications give now; null where the maker is gone or
-     *                                  suspended.
+     * @param  ?PersonHoldings  $maker  What its maker's roles and certifications give now, read only for
+     *                                  whether it has outlived them; null where the maker is gone or suspended.
      * @param  ?HardwareType  $hardwareType  For a hardware's key, its hardware's type, whose permissions are
      *                                       what it gives a key; null where none is on file.
      * @param  string  $layout  For a hardware's key, the layout set on its hardware's record, whose
@@ -80,11 +80,7 @@ final readonly class KeyStanding
         }
         $makerGives = $maker === null ? [] : array_values(array_filter($given, static fn (Permission $permission): bool => self::makerGives($maker, $type, $permission)));
 
-        return new self(
-            $state,
-            $type === IntegrationKeyType::General ? $makerGives : $given,
-            $maker === null || count($makerGives) !== count($given),
-        );
+        return new self($state, $given, $maker === null || count($makerGives) !== count($given));
     }
 
     /**

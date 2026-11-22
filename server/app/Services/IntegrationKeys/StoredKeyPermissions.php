@@ -12,9 +12,8 @@ use App\Support\PublicId;
 
 /**
  * What a key holds (docs/design.md PRM-12, API-17, R71), read for the permission function: nothing once
- * it is revoked or past its end; while it is live, a general key holds what it was given that its
- * maker's roles still give, and nothing while its maker is suspended, and a key of fixed shape holds its
- * shape ({@see IntegrationKeyService::heldBy()}). A frontend's key
+ * it is revoked or past its end; while it is live, a general key holds what it was given, whatever becomes
+ * of its maker, and a key of fixed shape holds its shape ({@see IntegrationKeyService::heldBy()}). A frontend's key
  * holds `system.callerAddress.state` alone, so it is the one key whose stated address is believed
  * (SEC-54). A hardware's key of a type that is pointed at an event holds its shape only at the event its
  * hardware reaches now ({@see PointedEvents}), read at each call (HW-11); every other key holds what it

@@ -62,8 +62,8 @@ use Psr\Clock\ClockInterface;
  * made for, and is never stored apart. What a
  * key holds, and whether it has outlived its maker, are derived at each call (R71, R239) and decided in
  * {@see KeyStanding} alone, from what this service reads of the key and its maker: a working key that has
- * outlived its maker is listed for a system admin to look at (PRM-8), and a frontend's key goes on working
- * meanwhile; a key that can no longer be used has outlived nobody.
+ * outlived its maker goes on working with what it was given and is listed for a system admin to replace or
+ * revoke (PRM-8, PRM-12); a key that can no longer be used has outlived nobody.
  *
  * A frontend's key that holds the mark of a first-party frontend names the one registered client it
  * serves, given when it is made and never changed, and no other key names one (API-17, API-13): making a
@@ -482,8 +482,8 @@ final readonly class IntegrationKeyService
 
     /**
      * What a key holds now (R71), as {@see KeyStanding} decides it: nothing once it is revoked or past its
-     * end; while it is live, a key of fixed shape holds its shape, and a general key what it was given that
-     * its maker's roles still give for every record, and nothing while its maker is suspended or gone.
+     * end; while it is live, a key of fixed shape holds its shape, and a general key what it was given,
+     * whatever becomes of its maker (PRM-12).
      *
      * @param  PublicId  $integrationKeyId  The key's id.
      * @return list<Permission>

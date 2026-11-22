@@ -125,7 +125,7 @@ final class RoleNeedsTest extends RoleNeedsTestCase
         $this->setNeeds($board, []);
     }
 
-    public function test_a_key_whose_maker_held_the_permission_only_through_the_role_holds_it_no_longer(): void
+    public function test_a_key_whose_maker_held_the_permission_only_through_the_role_keeps_it_and_has_outlived_its_maker(): void
     {
         $made = $this->key([Permission::MembersPersonList]);
         $keys = $this->app->make(IntegrationKeyService::class);
@@ -135,7 +135,8 @@ final class RoleNeedsTest extends RoleNeedsTestCase
         $this->setNeeds($role, [$this->carrying([])]);
         $this->app->make(HoldingsCache::class)->forget();
 
-        $this->assertNotContains(Permission::MembersPersonList, $keys->heldBy($made->key->publicId()), 'The key holds what its maker holds, at each call.');
+        $this->assertContains(Permission::MembersPersonList, $keys->heldBy($made->key->publicId()), 'The key keeps what it was given.');
+        $this->assertTrue($keys->standingOf($made->key)->outlivesMaker, 'Its maker no longer holds it, so it is listed.');
     }
 
     public function test_a_personal_token_is_refused_with_the_words_that_name_the_certification_and_returns_on_renewal(): void

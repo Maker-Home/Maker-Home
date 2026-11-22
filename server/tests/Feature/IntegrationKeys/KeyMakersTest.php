@@ -26,8 +26,8 @@ use PHPUnit\Framework\Attributes\Group;
 
 /**
  * Who a key's maker is, and what that gives the key (docs/design.md PRM-12, API-22, R71, R72): a key
- * given chosen permissions holds only what its maker's roles still give, and nothing while the maker is
- * suspended, while a frontend's key keeps its shape and is still listed as having outlived its maker;
+ * keeps what it was given whatever becomes of its maker, a role ended or past its end or a suspension, and
+ * is listed as having outlived its maker while the maker does not hold it all, a frontend's key as well;
  * a key that can no longer be used has outlived nobody, and the list's filter reads only the keys the
  * other filters leave, each maker once; a key past its end is not replaced; the maker is named as a
  * person summary only to a caller who may see their name;
@@ -173,34 +173,34 @@ final class KeyMakersTest extends IntegrationKeysTestCase
     }
 
     #[Group('slow')]
-    public function test_a_general_key_holds_only_what_its_makers_roles_still_give(): void
+    public function test_a_general_key_keeps_what_it_was_given_whatever_its_maker_holds_and_is_listed_while_they_do_not_hold_it(): void
     {
         $maker = $this->admin();
         $made = $this->makeKey($maker['headers'], ['system.integrationKey.view']);
         $grants = $this->app->make(RoleGrantService::class);
         $suspensions = $this->app->make(Suspensions::class);
         $by = $this->callers->admin()['person'];
-        $key = $this->app->make(IntegrationKeyService::class)->find($made['id']);
-        $this->assertInstanceOf(IntegrationKey::class, $key);
 
         $this->assertKeyReaches($made['key'], true);
+        $this->assertNotContains($made['id'], $this->outliving());
         $this->assertTrue($grants->end($maker['grant'], ActedBy::system()));
-        $this->assertKeyReaches($made['key'], false); // The role ended.
+        $this->assertKeyReaches($made['key'], true); // The role ended.
         $this->assertContains($made['id'], $this->outliving());
         $again = $grants->give($maker['person'], $maker['role'], now()->addHour()->toDateTimeImmutable(), ActedBy::system());
         $this->assertInstanceOf(RoleGrant::class, $again);
-        $this->assertKeyReaches($made['key'], true); // The role given back.
-        $this->assertNotContains($made['id'], $this->outliving());
+        $this->assertNotContains($made['id'], $this->outliving(), 'The role given back.');
 
         $this->travel(61)->minutes();
-        $this->assertKeyReaches($made['key'], false); // The holding is past its end.
+        $this->viewer = null;
+        $this->assertKeyReaches($made['key'], true); // The holding is past its end.
+        $this->assertContains($made['id'], $this->outliving());
         $this->assertInstanceOf(RoleGrant::class, $grants->give($maker['person'], $maker['role'], null, ActedBy::system()));
-        $this->assertKeyReaches($made['key'], true);
 
         $this->assertNotInstanceOf(Refusal::class, $suspensions->suspend($maker['person'], 'A test of suspension', ActedBy::person($by)));
-        $this->assertKeyReaches($made['key'], false); // The maker is suspended.
+        $this->assertKeyReaches($made['key'], true); // The maker is suspended.
+        $this->assertContains($made['id'], $this->outliving());
         $this->assertTrue($suspensions->reinstate($maker['person'], ActedBy::person($by)));
-        $this->assertKeyReaches($made['key'], true); // The maker reinstated.
+        $this->assertNotContains($made['id'], $this->outliving(), 'The maker reinstated.');
         $this->callOperation('GET', '/api/v1/integrationKeys/'.$made['id'], headers: $this->withKey($made['key']))
             ->assertStatus(200)->assertJsonPath('permissions', ['system.integrationKey.view']);
     }
@@ -229,7 +229,7 @@ final class KeyMakersTest extends IntegrationKeysTestCase
         $this->assertNotContains($made['id'], $this->outliving(), 'It leaves the list once its maker holds it all again.');
     }
 
-    public function test_a_key_whose_maker_was_merged_holds_what_the_person_kept_holds_and_names_them_to_a_caller_who_may_see_names(): void
+    public function test_a_key_whose_maker_was_merged_is_judged_by_the_person_kept_and_names_them_to_a_caller_who_may_see_names(): void
     {
         $maker = $this->admin();
         $made = $this->makeKey($maker['headers'], ['system.integrationKey.view']);
