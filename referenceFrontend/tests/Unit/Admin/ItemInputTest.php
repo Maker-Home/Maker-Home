@@ -49,9 +49,9 @@ final class ItemInputTest extends TestCase
         $this->assertSame('anyone', $sent['takenBy']);
     }
 
-    public function test_a_change_sends_every_field_but_the_donation_and_numbered_and_a_row_removed_or_left_empty_is_left_out(): void
+    public function test_a_change_sends_every_field_but_the_donation_and_numbered_and_a_row_left_empty_is_left_out(): void
     {
-        $change = self::form(['prices' => [['term' => 'monthly', 'amount' => '5', 'remove' => '1'], ['term' => 'yearly', 'amount' => '50'], ['term' => 'monthly', 'amount' => '']], 'offered' => null, 'description' => ''])->toChange();
+        $change = self::form(['prices' => [['term' => 'yearly', 'amount' => '50'], ['term' => 'monthly', 'amount' => '']], 'offered' => null, 'description' => ''])->toChange();
 
         $this->assertNotInstanceOf(Refusal::class, $change);
         $this->assertSame(['name' => 'Storage bin', 'description' => null, 'prices' => [['term' => 'yearly', 'price' => 5000]], 'takenBy' => 'membersInGoodStanding',
@@ -61,7 +61,7 @@ final class ItemInputTest extends TestCase
     public function test_what_cannot_be_sent_is_answered_as_malformed_on_its_field(): void
     {
         $cases = [
-            'prices' => ['prices' => [['term' => 'monthly', 'amount' => ''], ['term' => 'yearly', 'amount' => '5', 'remove' => '1']]],
+            'prices' => ['prices' => [['term' => 'monthly', 'amount' => ''], ['term' => 'yearly', 'amount' => '']]],
             'prices.0.amount' => ['prices' => [['term' => 'monthly', 'amount' => '5.001']]],
             'prices.1.amount' => ['prices' => [['term' => 'monthly', 'amount' => '5'], ['term' => 'yearly', 'amount' => '5', 'anyAmount' => '1']]],
             'prices.0.term' => ['prices' => [['term' => 'weekly', 'amount' => '5']]],

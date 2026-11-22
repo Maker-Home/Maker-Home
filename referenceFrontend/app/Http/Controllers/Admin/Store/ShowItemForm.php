@@ -14,7 +14,6 @@ use App\ApiClient\Role;
 use App\ApiClient\TaxClass;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
-use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
@@ -25,8 +24,8 @@ use Illuminate\Http\Response;
  * (docs/design.md SVC-1, SVC-3, POR-20, PAY-18): its name and description, whether it is a donation, who can
  * buy it, whether it has numbered units, its prices, its grace in days, its tax class and whether it is
  * offered in the Store. Whether it is a donation and whether it has numbered units are asked of a new one
- * alone, since they never change. Every amount is in the organization's currency, read from the
- * organization. The tax class is asked only while at least one class of the table is taxed (PAY-65, PAY-66),
+ * alone, since they never change. Every amount is typed in the organization's currency, which the save
+ * reads. The tax class is asked only while at least one class of the table is taxed (PAY-65, PAY-66),
  * and never of a donation. It is drawn disabled, with the kit's sentence, for a person who may not set it:
  * with its classes where they may read the table (readTaxTable), and empty where they may not. An
  * item with numbered units, or a new one, also has the plans, roles and certifications that include its units
@@ -44,7 +43,6 @@ final readonly class ShowItemForm
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.
-     * @param  OrganizationTime  $organization  The organization's currency.
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  The tax table's refusal as a person reads it.
      * @param  Factory  $views  Blade.
@@ -52,7 +50,6 @@ final readonly class ShowItemForm
     public function __construct(
         private ApiClient $api,
         private CurrentPerson $access,
-        private OrganizationTime $organization,
         private AdminAnswers $pages,
         private RefusalsForPeople $refusals,
         private Factory $views,
@@ -91,7 +88,6 @@ final readonly class ShowItemForm
 
         return new Response($this->views->make('admin.store.form', [
             'item' => $item,
-            'currency' => $this->organization->organization()?->currency,
             'classes' => $classes,
             'classesRefusal' => $classesRefusal,
             'mayTax' => $this->access->holds(PermissionKey::MoneyTaxTableManage),

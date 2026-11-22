@@ -22,7 +22,9 @@ use Illuminate\Contracts\Session\Session;
 final readonly class FormFaults
 {
     /**
-     * @param  ?string  $form  The form that was refused; null when none was, or the refusal named none.
+     * @param  ?string  $form  The form that was refused, or sent back to add or remove a row
+     *                         ({@see AdminFeedback::sentBack()}), so that it is drawn with what was typed;
+     *                         null when none was, or the refusal named none.
      * @param  ?ShownRefusal  $refusal  The refusal, of that form or of the page.
      * @param  ?string  $done  What was done, for the person; null when nothing was.
      */
@@ -44,6 +46,10 @@ final readonly class FormFaults
         $kept = is_array($stored) ? $stored : null;
         $form = AdminFeedback::formOf($kept);
         $refusal = AdminFeedback::refusalFrom($kept);
+        $sentBack = $session->get(AdminFeedback::SENT_BACK);
+        if ($refusal === null && is_string($sentBack)) {
+            return new self($sentBack, null, is_string($done) ? $done : null);
+        }
 
         return new self($refusal === null ? null : $form, $refusal, is_string($done) ? $done : null);
     }

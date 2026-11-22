@@ -15,7 +15,8 @@
     in a modal. The card Pictures shows the item's pictures small, in order, each with Make first (but the
     first), which carries the item's version tag as it was read (App\Support\Admin\RecordTags), and Remove behind its "are you sure", and the form Add a picture, which sends $pictureKey once,
     with its limits under the field and a refusal of the file in the API's words. Its field is a picture
-    field (App\Enums\PictureField, public/assets/camera.js, which this page loads): a chosen picture longer
+    field (App\Enums\PictureField, public/assets/camera.js, which this page loads, with
+    public/assets/formFits.js, which Edit's form shows and hides its fields by): a chosen picture longer
     than the kit draws one, or larger in bytes than the API takes, is made smaller in the browser before it
     is sent. Each of these is drawn
     disabled, with the kit's sentence, for a person who lacks the permission: $mayManage for the item and
@@ -41,6 +42,7 @@
 <x-layouts.admin :title="$item->name">
     <x-slot:scripts>
         <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
+        <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
     <div id="itemHead" data-mh-part>
         <x-page-header :title="$item->name" :back="route('admin.store.index')" back-label="Store">

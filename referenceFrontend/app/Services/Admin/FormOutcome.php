@@ -6,6 +6,7 @@ namespace App\Services\Admin;
 
 use App\ApiClient\Refusal;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Kit\Repeater;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -42,6 +43,30 @@ final readonly class FormOutcome
         $this->feedback->done($done);
 
         return new RedirectResponse($to, 303);
+    }
+
+    /**
+     * A press of Add or Remove under a list of rows, sent with script off (App\Support\Kit\Repeater):
+     * nothing is saved, and the browser goes back to the form, drawn with what was typed and one row more
+     * or one row less. The form's controller asks this first.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  string  $form  The form's name on its page.
+     * @param  string  $backTo  The form's own page.
+     * @return ?RedirectResponse Null where the form was sent by its Save, to be sent on.
+     */
+    public function rowsChanged(Request $request, string $form, string $backTo): ?RedirectResponse
+    {
+        $pressed = $request->input(Repeater::FIELD);
+        $input = Repeater::changed($request->except(['_token', Repeater::FIELD]), is_string($pressed) ? $pressed : null);
+        if ($input === null) {
+            return null;
+        }
+        $this->feedback->sentBack($form);
+        $request->replace($input);
+        $request->flash();
+
+        return new RedirectResponse($backTo, 303);
     }
 
     /**

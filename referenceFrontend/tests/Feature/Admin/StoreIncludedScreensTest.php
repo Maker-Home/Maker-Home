@@ -55,8 +55,8 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
 
         $form = $this->get('/admin/store/'.$toteId.'/edit');
 
-        $form->assertSeeInOrder(['Prices', 'Included with<', 'value="'.A::id('supporting').'" selected>Supporting', 'value="2"', 'Delete',
-            'value="'.A::id('founding').'" selected>Founding', 'value="1"', 'Shop steward (role), 3 units', 'Add another', 'Choose a plan', 'Grace period'], false);
+        $form->assertSeeInOrder(['Grace period', 'Prices', 'Included with<', 'value="'.A::id('supporting').'" selected>Supporting', 'value="2"', 'Delete',
+            'value="'.A::id('founding').'" selected>Founding', 'value="1"', 'Shop steward (role), 3 units', 'Add another', 'Choose a plan'], false);
         $this->assertSame(4, substr_count((string) $form->getContent(), 'data-testid="includedRow"'), 'A row for each row the item has, and one to add.');
         $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/plans')[0]['query']);
         $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, self::tote());

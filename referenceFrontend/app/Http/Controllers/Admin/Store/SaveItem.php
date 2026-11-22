@@ -30,7 +30,9 @@ use Illuminate\Http\Request;
  * chosen is not the item's, it is set after (setItemTaxClass), with on whose advice, from the item as the save
  * answered it and its version tag, so nothing is read again for it. A refusal goes back to
  * the form in the API's words, with what was typed put back; a refused tax class goes back to the form of
- * the item as it now stands, which a new one then is.
+ * the item as it now stands, which a new one then is. A press of "+ Add price" or a row's Remove sent with
+ * script off saves nothing and draws the form again with one row more or one row less
+ * ({@see FormOutcome::rowsChanged()}).
  */
 final readonly class SaveItem
 {
@@ -67,6 +69,10 @@ final readonly class SaveItem
     public function __invoke(Request $request, ?string $itemId = null): RedirectResponse
     {
         $backTo = $itemId === null ? $this->urls->route('admin.store.new') : $this->urls->route('admin.store.edit', ['itemId' => $itemId]);
+        $rows = $this->outcome->rowsChanged($request, self::FORM, $backTo);
+        if ($rows !== null) {
+            return $rows;
+        }
         $operation = $itemId === null ? 'createItem' : 'changeItem';
         $currency = $this->organization->organization()?->currency;
         if ($currency === null) {

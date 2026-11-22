@@ -7,8 +7,19 @@
     refusal, the form with its method, its address and the forgery token, the fields (the slot), one Save,
     whose words say what it does (`save`, "Assign it"), and Cancel, a link back to `back`. A line under
     the title (`line`, a slot) says what the form is for where the title alone does not. A second button
-    beside Save (`actions`, a slot) is drawn where the form gives one. Opened by itself it holds a reading
-    width.
+    beside Save (`actions`, a slot) is drawn where the form gives one.
+
+    `width` is the form's one word for its width (App\Enums\PageWidth), as a page's is: `reading`, the
+    default, for a short form of a few fields, held to one column; `full` for a form with rows, columns or
+    more than one group, which on a desktop takes most of the screen and lays its groups side by side. A
+    full form's slot gives each group as one element, and those stand side by side where there is room
+    for them and one under another where there is not. The box carries the word's classes, and a full one
+    carries data-mh-modal-width, which public/assets/modal.js gives the dialog. On a phone every modal
+    takes the whole width. The stylesheet holds the measurements.
+
+    A form whose fields hold a list of rows (<x-repeater>), whose Add and Remove are buttons of the form,
+    starts with a copy of Save that the eye and a screen reader skip, so that Enter in a field saves, as
+    the browser presses a form's first button, and never adds or removes a row.
 
     `refusal` is the API's refusal of this form (App\Support\Api\ShownRefusal), drawn in the server's own
     words where the script moves the focus to; `method` is the form's method, POST by default, with any
@@ -26,11 +37,12 @@
     version of the record the form changes, as App\Support\Admin\RecordTags::forForm() gave it, drawn
     beside the forgery token (<x-record-tag>); null for a form that changes no record of its own.
 --}}
-@props(['title', 'back', 'action', 'save', 'method' => 'post', 'refusal' => null, 'testid' => null, 'id' => 'modalPage', 'line' => null, 'actions' => null, 'level' => 1, 'files' => false, 'shownOnce' => false, 'saveShownWhen' => null, 'etag' => null])
+@props(['title', 'back', 'action', 'save', 'method' => 'post', 'refusal' => null, 'testid' => null, 'id' => 'modalPage', 'line' => null, 'actions' => null, 'level' => 1, 'files' => false, 'shownOnce' => false, 'saveShownWhen' => null, 'etag' => null, 'width' => 'reading'])
 @php
     $verb = strtoupper($method);
+    $boxWidth = \App\Enums\PageWidth::from($width);
 @endphp
-<section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="{{ $title }}" data-mh-modal-title-id="{{ $id }}Title" aria-labelledby="{{ $id }}Title">
+<section class="{{ $boxWidth->modalClasses() }}" data-mh-modal-body data-mh-modal-title="{{ $title }}" data-mh-modal-title-id="{{ $id }}Title" aria-labelledby="{{ $id }}Title"@if ($boxWidth !== \App\Enums\PageWidth::Reading) data-mh-modal-width="{{ $boxWidth->value }}"@endif>
     <header class="mh-modal__header">
         <h{{ (int) $level }} class="mh-modal__title" id="{{ $id }}Title">{{ $title }}</h{{ (int) $level }}>
         @if ($line !== null && trim((string) $line) !== '')
@@ -49,6 +61,9 @@
         @endif
         @if ($verb !== 'POST')
             @method($verb)
+        @endif
+        @if (str_contains((string) $slot, 'data-mh-repeater'))
+            <button type="submit" class="mh-modal__default" tabindex="-1" aria-hidden="true"@if ($saveShownWhen !== null) data-mh-shown-when="{{ $saveShownWhen }}"@endif>{{ $save }}</button>
         @endif
         <div class="mh-modal__fields">
             {{ $slot }}

@@ -15,7 +15,8 @@
     open menu list closes on Escape or a press elsewhere (assets/menu.js), and a form's page opened by a
     link marked data-mh-modal, or an "are you sure" box, is shown in the one modal the shell draws, an
     empty <dialog data-mh-modal> at the end of the page (assets/modal.js, <x-modal-page>,
-    <x-confirm-action>), and a press whose form names parts of the page acts in place (assets/parts.js),
+    <x-confirm-action>), a list of rows adds and removes its rows in place (assets/repeater.js,
+    <x-repeater>), and a press whose form names parts of the page acts in place (assets/parts.js),
     saying what was done in the one place for notices the shell draws beside the dialog, an empty
     <div data-mh-notices> that a screen reader hears as it changes. An answer whose policy allows a
     check's host (App\Services\Checkout\ChallengePages) loads the kit's widget mechanism
@@ -87,7 +88,7 @@
     $pageArea = \App\Enums\PageArea::from($area);
     $pageWidth = \App\Enums\PageWidth::from($width);
     $theme = app(\App\Services\Theme\ThemeChoice::class)->shown();
-    $assets = ['assets/theme.js', 'assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js', 'assets/sendOnce.js', 'assets/signOut.js', 'assets/menu.js', 'assets/modal.js', 'assets/parts.js', 'assets/portal/icon.svg'];
+    $assets = ['assets/theme.js', 'assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js', 'assets/sendOnce.js', 'assets/signOut.js', 'assets/menu.js', 'assets/modal.js', 'assets/parts.js', 'assets/repeater.js', 'assets/portal/icon.svg'];
     $versioned = [];
     foreach ($assets as $asset) {
         $versioned[$asset] = '/'.$asset.'?v='.(int) filemtime(public_path($asset));
@@ -131,6 +132,7 @@
     <script src="{{ $versioned['assets/menu.js'] }}" defer></script>
     <script src="{{ $versioned['assets/modal.js'] }}" defer></script>
     <script src="{{ $versioned['assets/parts.js'] }}" defer></script>
+    <script src="{{ $versioned['assets/repeater.js'] }}" defer></script>
     @if ($devBar)
         <link rel="stylesheet" href="{{ $devAssets['assets/devBar.css'] }}">
         <script src="{{ $devAssets['assets/devBar.js'] }}" defer></script>

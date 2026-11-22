@@ -25,6 +25,12 @@ final class StoreWords
     /** What a price says where the giver chooses the amount. */
     public const string ANY_AMOUNT = 'Any amount';
 
+    /** The item form's line under Numbered units: what an item with numbered units is. */
+    public const string NUMBERED_HINT = 'Each one sold is a numbered thing, like storage bin 12.';
+
+    /** The item form's line under the grace period: what the grace is. */
+    public const string GRACE_HINT = 'How long after a missed payment they keep it.';
+
     /**
      * An item's type.
      *

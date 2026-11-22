@@ -21,6 +21,9 @@ use Illuminate\Http\Request;
  * refused the same way, and nothing is saved over a version they have not seen, until they open the record
  * again (the link the refusal offers), which draws the form afresh with the record's tag as it now stands.
  *
+ * After a press of Add or Remove that sent the form back to add or remove a row
+ * ({@see AdminFeedback::sentBack()}), the tag that was sent is kept, as what was typed is.
+ *
  * After a refusal that keeps the form's idempotency key ({@see IdempotencyKeys::keepsKey()}: a sending whose
  * outcome is not known, or one whose key was used already with other details) the tag that was sent is put
  * back with the key, so that pressing again repeats that sending as the first carried it. A form kept while the person confirms it is them keeps the tag with its other
@@ -56,6 +59,9 @@ final readonly class RecordTags
     {
         $refused = $request->session()->get(AdminFeedback::REFUSAL);
         $sent = $request->old($of === null ? self::FIELD : self::FIELD.'.'.$of);
+        if ($form !== null && $request->session()->get(AdminFeedback::SENT_BACK) === $form && is_string($sent) && $sent !== '') {
+            return $sent;
+        }
         if (is_array($refused) && ($refused['form'] ?? null) === $form && is_string($sent) && $sent !== ''
             && self::keepsTag(RefusalCode::tryFrom(is_string($refused['code'] ?? null) ? $refused['code'] : ''))) {
             return $sent;

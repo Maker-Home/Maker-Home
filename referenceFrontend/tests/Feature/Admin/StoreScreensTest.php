@@ -103,6 +103,66 @@ final class StoreScreensTest extends AdminScreenTestCase
         self::assertDoesNotMatchRegularExpression('/\b(take|takes|taking|took)\b/i', $text, 'No page of the Store says take for buying.');
     }
 
+    /**
+     * A page's markup without the templates of empty rows (<x-repeater>), which no browser draws.
+     *
+     * @param  string  $content  The page's markup.
+     */
+    private static function withoutTemplates(string $content): string
+    {
+        return (string) preg_replace('#<template data-mh-repeater-template>.*?</template>#s', '', $content);
+    }
+
+    public function test_with_script_off_add_price_and_remove_send_the_form_back_with_what_was_typed_and_save_nothing(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $fields = ['name' => 'Locker', 'donation' => '0', 'numbered' => '0', 'takenBy' => 'anyone', 'gracePeriodDays' => '3', 'offered' => '1'];
+
+        $this->post('/admin/store', [...$fields, 'prices' => [['term' => 'monthly', 'amount' => '5']], 'mhRepeater' => 'add prices'])->assertRedirect('/admin/store/new');
+
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/items'), 'Add saves nothing.');
+        $form = $this->get('/admin/store/new')->assertOk()->assertDontSee('data-testid="refusal"', false);
+        $form->assertSee('value="Locker"', false)->assertSee('value="3"', false)->assertSee('value="anyone" required checked', false);
+        $content = self::withoutTemplates((string) $form->getContent());
+        $this->assertSame(2, substr_count($content, 'data-testid="priceRow"'), 'The row typed, and one more.');
+        $this->assertMatchesRegularExpression('/id="item-prices-0-amount"\s+name="prices\[0\]\[amount\]"\s+value="5"/', $content);
+        $this->assertStringContainsString('id="item-prices-1-amount"', $content);
+
+        $this->post('/admin/store', [...$fields, 'prices' => [['term' => 'monthly', 'amount' => '5'], ['term' => 'yearly', 'amount' => '50']], 'mhRepeater' => 'remove prices 0'],
+            InPlace::fromModal(url('/admin/store')))->assertRedirect('/admin/store/new');
+
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/items'), 'Remove saves nothing.');
+        $content = self::withoutTemplates((string) $this->get('/admin/store/new')->assertOk()->getContent());
+        $this->assertSame(1, substr_count($content, 'data-testid="priceRow"'), 'The row left.');
+        $this->assertStringNotContainsString('id="item-prices-0-amount"', $content);
+        $this->assertMatchesRegularExpression('/id="item-prices-1-amount"\s+name="prices\[1\]\[amount\]"\s+value="50"/', $content);
+    }
+
+    public function test_an_edit_sent_back_for_a_row_keeps_the_tag_it_was_drawn_with(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $toteId = A::id('tote');
+        $this->api->fallback('GET', '/api/v1/items/'.$toteId, 200, ['etag' => '"r0000000000000000000000000000beef"'] + S::item('tote', 'Storage bin'));
+
+        $this->patch('/admin/store/'.$toteId, ['name' => 'Big bin', 'prices' => [['term' => 'monthly', 'amount' => '6']], 'takenBy' => 'membersInGoodStanding', 'gracePeriodDays' => '14',
+            'etag' => self::TAG, 'mhRepeater' => 'add prices'])->assertRedirect('/admin/store/'.$toteId.'/edit');
+
+        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/items/'.$toteId));
+        $this->get('/admin/store/'.$toteId.'/edit')->assertOk()->assertSee('value="Big bin"', false)->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
+    }
+
+    public function test_the_item_form_is_full_width_with_the_item_beside_its_prices(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+
+        $content = (string) $this->get('/admin/store/new')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/<section class="mh-modal-page mh-modal-page--full" data-mh-modal-body [^>]*data-mh-modal-width="full">/', $content);
+        $this->assertMatchesRegularExpression('/<div class="mh-modal__fields">\s*<div data-testid="itemFacts">.*<div data-testid="itemPrices">/s', $content, 'Two groups: the item, then its prices.');
+        $this->assertMatchesRegularExpression('/<form class="mh-modal__form"[^>]*>\s*<input type="hidden" name="_token"[^>]*>(?:\s*<input type="hidden"[^>]*>)*\s*<button type="submit" class="mh-modal__default" tabindex="-1" aria-hidden="true">Save<\/button>/', $content,
+            'Enter in a field saves: the form\'s first button is a copy of Save.');
+    }
+
     public function test_the_store_lists_each_item_and_donation_with_its_type_prices_units_and_status(): void
     {
         $this->signInHolding(['money.item.manage']);
@@ -161,18 +221,20 @@ final class StoreScreensTest extends AdminScreenTestCase
         self::assertAdminPage($form);
         self::assertStoreWords($form);
         $form->assertSeeInOrder(['New item', 'Name', 'Description', 'This is a donation', 'Who can buy it', 'Members in good standing', 'Admins only', 'Anyone', 'Numbered units',
-            'Prices, in USD', 'Term', 'One time', 'Monthly', 'Yearly', 'Amount', 'Any amount', 'Remove', 'Grace period, in days', 'Tax class', 'Default', 'Goods (not taxed)', 'Supplies', 'Advised by',
-            'Offered in the Store', 'Save']);
-        $form->assertDontSee('name="currency"', false);
+            'Each one sold is a numbered thing, like storage bin 12.', 'Grace period, in days', 'How long after a missed payment they keep it.', 'Tax class', 'Default', 'Goods (not taxed)', 'Supplies',
+            'Who advised this tax class', 'Offered in the Store', 'Prices', 'Term', 'One time', 'Monthly', 'Yearly', 'Amount', 'Any amount', 'Remove', '+ Add price', 'Save']);
+        $form->assertDontSee('name="currency"', false)->assertDontSee('Prices, in')->assertSee('<legend class="form-label">Prices</legend>', false);
         $form->assertSee('value="membersInGoodStanding" required checked', false)->assertSee('name="donation" value="0" checked', false);
         $content = (string) $form->getContent();
-        $this->assertSame(3, substr_count($content, 'data-testid="priceRow"'), 'A new item has three empty rows of prices.');
-        $this->assertSame(3, preg_match_all('/<option value="once"\s+data-mh-shown-when="numbered:0"\s*>One time</', $content), 'Any item but one with numbered units is offered one time.');
-        $this->assertSame(3, substr_count($content, '<option value="yearly"'), 'Every item, a donation among them, may be offered monthly and yearly.');
-        $this->assertSame(3, substr_count($content, '<span class="form-check-label">Remove</span>'), 'Each row has Remove.');
+        $this->assertSame(1, substr_count(self::withoutTemplates($content), 'data-testid="priceRow"'), 'A new item has one empty row of prices.');
+        $this->assertSame(1, preg_match_all('/<option value="once"\s+data-mh-shown-when="numbered:0"\s*>One time</', self::withoutTemplates($content)), 'Any item but one with numbered units is offered one time.');
+        $this->assertSame(1, substr_count(self::withoutTemplates($content), '<option value="yearly"'), 'Every item, a donation among them, may be offered monthly and yearly.');
+        $this->assertSame(1, preg_match_all('/<button type="submit" class="[^"]*mh-repeater__remove" name="mhRepeater" value="remove prices 0" formnovalidate data-mh-repeater-remove>Remove<\/button>/', $content), 'Each row has Remove, a button.');
+        $this->assertSame(1, substr_count($content, 'value="add prices" formnovalidate data-mh-repeater-add>+ Add price</button>'), 'Under the rows, + Add price adds one.');
+        $this->assertStringNotContainsString('name="prices[0][remove]"', $content, 'Remove is no box.');
         $this->assertMatchesRegularExpression('/data-mh-shown-when="donation:0"\s+data-testid="numberedField"/', $content, 'A donation has no numbered units.');
         $this->assertMatchesRegularExpression('/data-mh-shown-when="donation:0"\s+data-testid="taxClassField"/', $content, 'A donation has no tax class of its own.');
-        $this->assertSame(3, preg_match_all('/<label class="form-check"\s+data-mh-shown-when="donation:1"\s*>/', $content), 'Any amount is for a donation, at each term.');
+        $this->assertSame(1, preg_match_all('/<label class="form-check"\s+data-mh-shown-when="donation:1"\s*>/', self::withoutTemplates($content)), 'Any amount is for a donation, at each term.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/items'), 'A new one reads no item.');
     }
 
@@ -306,7 +368,7 @@ final class StoreScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['money.item.manage']);
         $this->api->answer('GET', '/api/v1/organization', 503, A::refusal('unavailable', 'Not now.'));
-        $this->get('/admin/store/new')->assertSee('Prices, in USD');
+        $this->get('/admin/store/new')->assertOk();
         $this->app->forgetInstance(OrganizationTime::class);
 
         $this->assertBackWithRefusal($this->post('/admin/store', ['name' => 'Tote', 'donation' => '0', 'prices' => [['term' => 'monthly', 'amount' => '5']], 'takenBy' => 'membersInGoodStanding', 'gracePeriodDays' => '0']),
@@ -346,10 +408,10 @@ final class StoreScreensTest extends AdminScreenTestCase
         self::assertStoreWords($form);
         $form->assertSee('Edit Storage bin')->assertSee('A tote on the rack.')->assertSee('value="5.00"', false)->assertSee('value="50.00"', false)->assertSee('value="14"', false);
         $form->assertDontSee('name="numbered"', false)->assertDontSee('name="donation"', false)->assertDontSee('<option value="once"', false)->assertDontSee('Any amount');
-        $form->assertSeeInOrder(['value="monthly" selected', 'value="5.00"', 'value="yearly" selected', 'value="50.00"', 'id="item-prices-2-amount"', 'id="item-prices-4-amount"'], false);
-        $this->assertSame(5, substr_count((string) $form->getContent(), 'data-testid="priceRow"'), 'A row for each price, and three empty rows.');
+        $form->assertSeeInOrder(['value="monthly" selected', 'value="5.00"', 'value="yearly" selected', 'id="item-prices-1-amount"', 'value="50.00"', 'data-mh-repeater-template', 'id="item-prices-__place__-amount"'], false);
+        $this->assertSame(2, substr_count(self::withoutTemplates((string) $form->getContent()), 'data-testid="priceRow"'), 'A row for each price, and no empty one.');
         $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage bin'));
-        $this->patch('/admin/store/'.$toteId, ['name' => 'Storage bin', 'description' => 'A tote.', 'prices' => [['term' => 'monthly', 'amount' => '6'], ['term' => 'yearly', 'amount' => '50', 'remove' => '1'], ['term' => 'monthly', 'amount' => '']], 'takenBy' => 'adminsAssign', 'gracePeriodDays' => '7', 'etag' => self::TAG])
+        $this->patch('/admin/store/'.$toteId, ['name' => 'Storage bin', 'description' => 'A tote.', 'prices' => [['term' => 'monthly', 'amount' => '6'], ['term' => 'monthly', 'amount' => '']], 'takenBy' => 'adminsAssign', 'gracePeriodDays' => '7', 'etag' => self::TAG])
             ->assertRedirect('/admin/store/'.$toteId);
 
         $this->assertSame(['name' => 'Storage bin', 'description' => 'A tote.', 'prices' => [['term' => 'monthly', 'price' => 600]], 'takenBy' => 'adminsAssign',
@@ -369,7 +431,7 @@ final class StoreScreensTest extends AdminScreenTestCase
         $form->assertSeeInOrder(['value="once" selected', 'value="25.00"', 'value="monthly" selected', 'value="3.00"'], false)->assertSee('<option value="once"', false)->assertDontSee('Any amount');
         $form->assertDontSee('data-mh-shown-when="numbered', false);
         $this->api->answer('PATCH', '/api/v1/items/'.$kitId, 200, S::item('kit', 'Sticker pack', ['numbered' => false]));
-        $this->patch('/admin/store/'.$kitId, ['name' => 'Sticker pack', 'prices' => [['term' => 'once', 'amount' => '25.00'], ['term' => 'monthly', 'amount' => '3.00', 'remove' => '1'], ['term' => 'once', 'amount' => '20'], ['term' => 'once', 'amount' => '']], 'etag' => self::TAG,
+        $this->patch('/admin/store/'.$kitId, ['name' => 'Sticker pack', 'prices' => [['term' => 'once', 'amount' => '25.00'], ['term' => 'once', 'amount' => '20'], ['term' => 'once', 'amount' => '']], 'etag' => self::TAG,
             'takenBy' => 'membersInGoodStanding', 'gracePeriodDays' => '0', 'offered' => '1'])->assertRedirect('/admin/store/'.$kitId);
 
         $this->assertSame(['name' => 'Sticker pack', 'description' => null, 'prices' => [['term' => 'once', 'price' => 2500], ['term' => 'once', 'price' => 2000]], 'takenBy' => 'membersInGoodStanding',

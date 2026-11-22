@@ -26,7 +26,7 @@ use Illuminate\Http\Request;
  * An item form's fields as the item operations take them (createItem, changeItem): its name and
  * description, who can buy it, its prices, each a row of a term and an amount typed in whole units of the
  * organization's currency and sent as the count of minor units the API takes ({@see MoneyAmount}), or
- * "Any amount" where the giver chooses, a row left empty or ticked Remove being ignored, its grace typed in days
+ * "Any amount" where the giver chooses, a row left empty being ignored, its grace typed in days
  * and sent in seconds, and whether it is offered; a new one also whether it is a donation and whether it has
  * numbered units, which never change. A price or a number that is not one, a price both typed and left to
  * the giver, no price at all, or a choice not in the contract's list cannot be sent, so it is answered here
@@ -57,9 +57,6 @@ final readonly class ItemInput
     /** A row's box where the giver chooses the amount. */
     public const string ANY_AMOUNT = 'anyAmount';
 
-    /** A row's box that leaves its price out. */
-    public const string REMOVE = 'remove';
-
     /** The rows of the units included without charge, each by its place: `includedUnits[0][planId]`. */
     public const string INCLUDED = 'includedUnits';
 
@@ -83,9 +80,6 @@ final readonly class ItemInput
 
     /** A row's box that leaves it out. */
     public const string DELETE = 'delete';
-
-    /** How many empty rows the form draws under the prices. */
-    public const int EMPTY_ROWS = 3;
 
     /** What a person is told of a field that cannot be sent. */
     private const string NOT_SENT = 'Some of what you entered is not right.';
@@ -151,7 +145,7 @@ final readonly class ItemInput
             $field = self::PRICES.'.'.$place.'.'.self::AMOUNT;
             $typed = is_string($row[self::AMOUNT] ?? null) ? trim($row[self::AMOUNT]) : '';
             $any = ($row[self::ANY_AMOUNT] ?? null) === '1';
-            if (($row[self::REMOVE] ?? null) === '1' || ($typed === '' && ! $any)) {
+            if ($typed === '' && ! $any) {
                 continue;
             }
             $term = is_string($row[self::TERM] ?? null) ? ItemPriceTerm::tryFrom($row[self::TERM]) : null;

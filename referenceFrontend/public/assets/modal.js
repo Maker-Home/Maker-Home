@@ -5,6 +5,9 @@
 //
 // Open. A press of a link marked data-mh-modal fetches the link's page from the frontend, reads the
 // answer as a document, takes the element marked data-mh-modal-body and moves its nodes into the dialog.
+// The dialog takes the width that element asks for: one marked data-mh-modal-width="full" (<x-modal-page
+// width="full">) gives the dialog the same mark, which the stylesheet makes most of a desktop screen;
+// anything else is shown at the reading width.
 // Nothing is built from text: nodes are adopted from the parsed answer, never written as markup, and a
 // script in it never runs. An answer with no such element (a sign-in page, a refusal, a fault) sends the
 // browser to the link's page instead. A form sent with GET and marked data-mh-modal opens the same way,
@@ -295,11 +298,18 @@
      * @param {string|null} titleId The id of the title among them.
      * @param {string|null} address The address the step added to the history shows, where the page asks
      *     for its own; null for the address of the page under the dialog.
+     * @param {string|null} width The width the page asks for (data-mh-modal-width, `full`); null for the
+     *     reading width every other thing is shown at.
      */
-    const show = (type, nodes, titleId, address = null) => {
+    const show = (type, nodes, titleId, address = null, width = null) => {
         stopAgain();
         frame.replaceChildren(...nodes);
         shown = type;
+        if (width === 'full') {
+            dialog.setAttribute('data-mh-modal-width', width);
+        } else {
+            dialog.removeAttribute('data-mh-modal-width');
+        }
         if (titleId && frame.querySelector(`[id="${CSS.escape(titleId)}"]`)) {
             dialog.setAttribute('aria-labelledby', titleId);
             dialog.removeAttribute('aria-label');
@@ -482,7 +492,7 @@
         openedAt = address;
         saved = false;
         nameOpener(link);
-        show('page', adopted(body), body.getAttribute('data-mh-modal-title-id'), body.hasAttribute('data-mh-modal-address') ? address : null);
+        show('page', adopted(body), body.getAttribute('data-mh-modal-title-id'), body.hasAttribute('data-mh-modal-address') ? address : null, body.getAttribute('data-mh-modal-width'));
     };
 
     /**
@@ -510,7 +520,7 @@
         }
         current = answer && answer.url ? answer.url : address;
         typed = false;
-        show('page', adopted(body), body.getAttribute('data-mh-modal-title-id'));
+        show('page', adopted(body), body.getAttribute('data-mh-modal-title-id'), null, body.getAttribute('data-mh-modal-width'));
     };
 
     /**
@@ -625,7 +635,7 @@
             if (home !== null && answer.url) {
                 current = answer.url;
             }
-            show('page', adopted(body), body.getAttribute('data-mh-modal-title-id'));
+            show('page', adopted(body), body.getAttribute('data-mh-modal-title-id'), null, body.getAttribute('data-mh-modal-width'));
             return;
         }
         if (page) {

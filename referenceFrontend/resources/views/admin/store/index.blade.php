@@ -7,11 +7,15 @@
     the kit's sentence, for a person who may not manage items ($mayManage).
     On a phone the table is a stack of blocks. Edit's save comes back to the list as the person had it and
     redraws it in place (itemsList), with its sentence as the notice; a new item saved goes to its own page.
+    It loads assets/formFits.js, which the form shows and hides its fields by.
 --}}
 @use('App\Http\Controllers\Admin\Store\ListItems')
 @use('App\Support\Admin\StoreWords')
 @use('App\Support\Portal\StoreWords', 'PortalStoreWords')
 <x-layouts.admin :title="ListItems::TITLE">
+    <x-slot:scripts>
+        <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+    </x-slot:scripts>
     <x-page-header :title="ListItems::TITLE">
         <x-slot:actions>
             <x-permitted-action :when="$mayManage" label="New item" testid="addItem">

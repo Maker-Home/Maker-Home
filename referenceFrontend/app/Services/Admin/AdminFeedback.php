@@ -31,6 +31,9 @@ final readonly class AdminFeedback
     /** The session key under which an answer is kept for the next page, by its name. */
     public const string KEPT = 'admin.kept';
 
+    /** The session key of a form sent back to add or remove a row (App\Support\Kit\Repeater), by its name. */
+    public const string SENT_BACK = 'admin.sentBack';
+
     /**
      * @param  Session  $session  The browser's session.
      */
@@ -45,6 +48,17 @@ final readonly class AdminFeedback
     public function refused(ShownRefusal $refusal, ?string $form = null): void
     {
         $this->session->flash(self::REFUSAL, [...($form === null ? [] : ['form' => $form]), 'code' => $refusal->code, 'message' => $refusal->message, 'fields' => $refusal->fields, ...($refusal->permission === null ? [] : ['permission' => $refusal->permission])]);
+    }
+
+    /**
+     * Draw a form again on the next page with what was typed, after a press of Add or Remove that saved
+     * nothing (App\Support\Kit\Repeater), as a refusal draws it but with no refusal.
+     *
+     * @param  string  $form  The form's name on its page.
+     */
+    public function sentBack(string $form): void
+    {
+        $this->session->flash(self::SENT_BACK, $form);
     }
 
     /**

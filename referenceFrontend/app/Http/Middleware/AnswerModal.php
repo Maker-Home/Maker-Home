@@ -23,6 +23,7 @@ use Symfony\Component\HttpFoundation\Response;
  * - where a refusal for the form was kept in this request for the next page (AdminFeedback::REFUSAL, the
  *   one place a refusal is kept), the redirect stands: the script follows it to the form's own page,
  *   drawn again with the server's words and what was typed put back, and shows that page in the modal;
+ *   and so it does where the form was sent back to add or remove a row (AdminFeedback::SENT_BACK);
  * - anything else, a saved form, a form that asks a reauthentication (whose dialog was kept for the page
  *   under the modal, and which keeps no refusal), a sign-in that ran out, becomes `204` with the address
  *   in {@see GO_HEADER}: the script closes the modal and the browser goes there, so the page drawn next
@@ -72,7 +73,7 @@ final readonly class AnswerModal
         if (! ($request->headers->has(self::HEADER) || $request->headers->has(self::TARGET_HEADER)) || ! $response->isRedirect()) {
             return $response;
         }
-        if ($request->hasSession() && self::refusalKept($request->session())) {
+        if ($request->hasSession() && (self::flashedNow($request->session(), AdminFeedback::REFUSAL) || self::flashedNow($request->session(), AdminFeedback::SENT_BACK))) {
             return $response;
         }
         $answer = new PageResponse('', 204);
@@ -108,15 +109,16 @@ final readonly class AnswerModal
     }
 
     /**
-     * Whether this request kept a refusal for the next page: flashed now, and not one an earlier
-     * request left that this one only reads.
+     * Whether this request kept something for the next page, a refusal or a form sent back: flashed now,
+     * and not what an earlier request left that this one only reads.
      *
      * @param  Session  $session  The browser's session.
+     * @param  string  $key  The session key (AdminFeedback::REFUSAL, AdminFeedback::SENT_BACK).
      */
-    private static function refusalKept(Session $session): bool
+    private static function flashedNow(Session $session, string $key): bool
     {
         $flashed = $session->get('_flash.new');
 
-        return is_array($flashed) && in_array(AdminFeedback::REFUSAL, $flashed, true);
+        return is_array($flashed) && in_array($key, $flashed, true);
     }
 }

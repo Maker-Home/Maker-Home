@@ -202,6 +202,8 @@ dialog.mh-confirm::backdrop {
     --mh-side: 16rem;
     --mh-reading: 44rem;
     --mh-full-max: 78rem;
+    --mh-modal-full: 90rem;
+    --mh-modal-group-min: 24rem;
     --mh-card-min: 22rem;
     --mh-tile-min: 11rem;
     --mh-header: 3.5rem;
@@ -2556,7 +2558,10 @@ a.mh-month__day:hover {
  * ---------- The modal: a form's own page over the page it was opened from, and "are you sure" ----------
  *
  * <x-modal-page> writes a form's page as one box (`.mh-modal-page`): the title, the refusal, the fields
- * and the actions, one Save and Cancel. Opened by itself it holds a reading width. assets/modal.js moves
+ * and the actions, one Save and Cancel. It is as wide as its form says (App\Enums\PageWidth): a reading
+ * form holds the reading width, 40rem in the dialog; a full one (`.mh-modal-page--full`, and the dialog
+ * marked data-mh-modal-width="full") takes most of the screen, up to 90rem, and lays the groups its
+ * fields give side by side, each at least 24rem wide, one under another where two do not fit. assets/modal.js moves
  * the same nodes into the shell's one <dialog class="mh-modal">, whose frame is the same box: the title at
  * the top, the fields scrolling, the actions held at the bottom. Below 36rem, a phone, the modal fills the
  * screen. <x-confirm-action> is a <details> whose summary is the button: with script off its body opens
@@ -2577,6 +2582,24 @@ a.mh-month__day:hover {
 
 .mh-modal-page {
     max-width: var(--mh-reading);
+}
+
+.mh-modal-page--full {
+    max-width: var(--mh-modal-full);
+}
+
+.mh-modal-page--full .mh-modal__fields,
+dialog.mh-modal[data-mh-modal-width="full"] .mh-modal__fields {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, var(--mh-modal-group-min)), 1fr));
+    gap: 0 2rem;
+    align-content: start;
+    align-items: start;
+}
+
+.mh-modal-page--full .mh-modal__fields > *,
+dialog.mh-modal[data-mh-modal-width="full"] .mh-modal__fields > * {
+    min-width: 0;
 }
 
 .mh-modal__header {
@@ -2619,6 +2642,19 @@ a.mh-month__day:hover {
 .mh-modal__fields > :last-child,
 .mh-modal__answer > :last-child {
     margin-bottom: 0;
+}
+
+/* The copy of Save a form with a list of rows starts with, so that Enter saves: never seen. */
+.mh-modal__default {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
 }
 
 .mh-modal__actions {
@@ -2673,6 +2709,12 @@ dialog.mh-modal .mh-modal__answer {
 dialog.mh-modal .mh-modal__refusal {
     max-height: 40vh;
     overflow-y: auto;
+}
+
+@media (min-width: 36rem) {
+    dialog.mh-modal[data-mh-modal-width="full"] {
+        width: min(var(--mh-modal-full), calc(100vw - 4 * var(--mh-gutter)));
+    }
 }
 
 @media (width < 36rem) {
@@ -4605,4 +4647,45 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
 .mh-order-row__moves {
     display: inline-flex;
     gap: 0.25rem;
+}
+
+/*
+ * ---------- A list of like rows a person adds to and removes from ----------
+ *
+ * <x-repeater> writes the rows (`.mh-repeater__row`: the row's own fields, then Remove at their foot on
+ * the right), then "+ Add <thing>". A row's fields lay themselves out with the kit's grid; below 36rem,
+ * a phone, Remove stands under them.
+ */
+.mh-repeater {
+    margin-bottom: 1rem;
+}
+
+.mh-repeater__row {
+    display: flex;
+    align-items: flex-end;
+    gap: 0.75rem;
+    padding-bottom: 0.5rem;
+    margin-bottom: 0.5rem;
+    border-bottom: 1px solid var(--mh-line);
+}
+
+.mh-repeater__fields {
+    flex: 1;
+    min-width: 0;
+}
+
+.mh-repeater__remove {
+    flex: none;
+    margin-bottom: 1rem;
+}
+
+@media (width < 36rem) {
+    .mh-repeater__row {
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+
+    .mh-repeater__fields {
+        flex-basis: 100%;
+    }
 }
