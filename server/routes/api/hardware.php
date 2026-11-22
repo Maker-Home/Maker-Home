@@ -1,11 +1,11 @@
 <?php
 
 /*
- * The operations of the hardware tag (docs/design.md D38, R586, R519, R576, INT-14): what the organization
- * attaches or places, where it is located, what it reads, its set-up code, the key the hardware is given for it, what it shows and its
- * demonstration. Loaded under /api/v1 in the api group. The hand-in of a set-up code is at
- * /hardwareKeys, the collection of what it makes, and takes no credential. A check-in tablet is pointed at a
- * class under the class's path, and asked of the class as a check-in is, never of the hardware (HW-11).
+ * The operations of the hardware tag (docs/design.md D38, HW-3, R519, R576, INT-14): what the organization
+ * attaches or places, where it is located, what it reads, what it shows and its demonstration. Loaded
+ * under /api/v1 in the api group. A piece is set up by making an integration key tied to it, under the
+ * integration keys. A check-in tablet is pointed at a class under the class's path, and asked of the
+ * class as a check-in is, never of the hardware (HW-11).
  */
 
 declare(strict_types=1);
@@ -26,13 +26,10 @@ use App\Http\Controllers\Api\Hardware\PointCheckInTablet;
 use App\Http\Controllers\Api\Hardware\ReadHardware;
 use App\Http\Controllers\Api\Hardware\ReleaseCheckInTablet;
 use App\Http\Controllers\Api\Hardware\RetireHardware;
-use App\Http\Controllers\Api\Hardware\RevokeHardwareKey;
 use App\Http\Controllers\Api\Hardware\SetHardwareCredentialTypes;
 use App\Http\Controllers\Api\Hardware\SetHardwareDemonstration;
 use App\Http\Controllers\Api\Hardware\SetHardwareLocation;
 use App\Http\Controllers\Api\Hardware\SetHardwareScreen;
-use App\Http\Controllers\Api\Hardware\SetUpHardware;
-use App\Http\Controllers\Api\Hardware\StartHardwareSetUp;
 use App\Http\Middleware\AnswerStatus;
 use App\Http\Middleware\CheckPermission;
 use App\Http\Middleware\CheckReauthentication;
@@ -73,22 +70,6 @@ Route::patch('/hardware/{hardwareId}', [ChangeHardware::class, '__invoke'])->mid
     RequireIfMatch::of('hardwareId'),
 ]);
 Route::delete('/hardware/{hardwareId}', [RetireHardware::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::AccessHardwareManage),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::Recent),
-    CheckScope::using(TokenScope::Everything),
-    RequireIfMatch::of('hardwareId'),
-]);
-Route::post('/hardware/{hardwareId}/setUps', [StartHardwareSetUp::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::AccessHardwareManage),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::Recent),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::AlreadySetUp, RefusalCode::Unavailable),
-    AnswerStatus::using(201),
-    RequireIfMatch::none(NoIfMatch::MakesRecord),
-]);
-Route::delete('/hardware/{hardwareId}/key', [RevokeHardwareKey::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::AccessHardwareManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
@@ -138,15 +119,6 @@ Route::delete('/hardware/{hardwareId}/demonstration', [ClearHardwareDemonstratio
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     RequireIfMatch::of('hardwareId'),
-]);
-Route::post('/hardwareKeys', [SetUpHardware::class, '__invoke'])->middleware([
-    CheckPermission::public(),
-    RateLimit::using(RateLimitClass::HardwareSetUp),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::NotFound),
-    AnswerStatus::using(201),
-    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // The check-in tablets a class's page points (HW-11): asked of the class, by whoever checks people in to it,
 // and the tablet in the path is resolved under the class, so seeing hardware is not asked.

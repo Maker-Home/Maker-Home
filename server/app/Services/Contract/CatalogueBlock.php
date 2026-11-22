@@ -187,9 +187,8 @@ final readonly class CatalogueBlock
             'hardwareTypes' => fn (): array => $this->each(HardwareType::class, static fn (HardwareType $hardwareType): array => [
                 'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $hardwareType->permissions()),
                 'locationTypes' => array_map(static fn (HardwareLocationType $type): string => $type->value, $hardwareType->locationTypes()),
-                'heartbeatIntervalSeconds' => $hardwareType->heartbeatIntervalSeconds(),
-                'buildingNetworkOnly' => $hardwareType->buildingNetworkOnly(),
                 'layouts' => $hardwareType->layouts() === null ? null : array_map(static fn (HardwareLayout $layout): string => $layout->value, $hardwareType->layouts()),
+                'preset' => $hardwareType->preset()->toCatalogue(),
             ]),
             'hardwareLayouts' => fn (): array => $this->each(HardwareLayout::class, static fn (HardwareLayout $layout): array => [
                 'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $layout->permissions()),

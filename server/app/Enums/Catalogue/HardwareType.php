@@ -6,14 +6,17 @@ namespace App\Enums\Catalogue;
 
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Hardware\HardwareLocationType;
+use App\Support\Hardware\HardwarePreset;
+use App\Support\IntegrationKeys\AllowedNetworks;
 
 /**
- * The types of hardware (docs/design.md D38, ACC-24, SEC-60): the catalogue `x-catalogues.hardwareTypes`.
+ * The types of hardware (docs/design.md D38, HW-3, ACC-24, SEC-60): the catalogue `x-catalogues.hardwareTypes`.
  *
  * Hardware is what the organization attaches or places, and each piece is of one type. A type is the one
- * place its facts are said: its shape, which is the permissions its key holds and no other; the types of
- * thing it may be located at; the layouts it draws, where it states them (HW-9); the types of credential a new piece reads; its pace, how often it is expected to call at least; and that it works
- * only from the building's own network. An operation never names a type, so a type added here is served by every operation as it is.
+ * place its facts are said: its own permissions; the types of thing it may be located at; the layouts it
+ * draws, where it states them (HW-9); the types of credential a new piece reads; and the preset of its
+ * device's key ({@see preset()}), which a page sends to make that key as for any key. An operation never
+ * names a type, so a type added here is served by every operation as it is.
  */
 enum HardwareType: string
 {
@@ -34,8 +37,8 @@ enum HardwareType: string
     case CheckInTablet = 'checkInTablet';
 
     /**
-     * The permissions a key of this type holds, and the only ones it holds, whoever set it up: its fixed
-     * shape (ACC-24). A key reads its own state with no permission.
+     * The type's own permissions, what its device does (ACC-24). A key reads its own state with no
+     * permission.
      *
      * @return list<Permission>
      */
@@ -64,29 +67,19 @@ enum HardwareType: string
     }
 
     /**
-     * Its pace: how often hardware of this type is expected to call at least, in seconds. A piece not
-     * seen for longer than this and ten seconds is offline, and its key reads this as its own.
+     * The preset of a device's key of this type (HW-3, HW-4): what it is given when it is made
+     * ({@see givenAtMaking()}), its pace, how often it is expected to call at least, and the building's
+     * network. The key holds what it was given, and the piece is offline by the key's own pace.
      */
-    public function heartbeatIntervalSeconds(): int
+    public function preset(): HardwarePreset
     {
-        return match ($this) {
+        $pace = match ($this) {
             self::Reader => 30,
             self::WallDisplay,
             self::CheckInTablet => 60,
         };
-    }
 
-    /**
-     * Whether a key of this type is to work only from the building's own network (SEC-60). Every type
-     * does: the rule is the type's, and is not made for one type alone.
-     */
-    public function buildingNetworkOnly(): bool
-    {
-        return match ($this) {
-            self::Reader,
-            self::WallDisplay,
-            self::CheckInTablet => true,
-        };
+        return new HardwarePreset($this->givenAtMaking(), $pace, AllowedNetworks::building());
     }
 
     /**
@@ -108,10 +101,10 @@ enum HardwareType: string
     }
 
     /**
-     * Whether a piece of this type is pointed at one event, and its key holds its shape only there (HW-11):
-     * at that event and the records under it, while the pointing stands and the event's window lasts, and
-     * for no other record and no path that names none. A key of any other type holds its shape for every
-     * record.
+     * Whether a piece of this type is pointed at one event, and the key tied to it holds what it was given
+     * only there (HW-11): at that event and the records under it, while the pointing stands and the event's
+     * window lasts, and for no other record and no path that names none. A key tied to hardware of any
+     * other type holds what it holds for every record.
      */
     public function pointsAtAnEvent(): bool
     {
@@ -139,10 +132,10 @@ enum HardwareType: string
     }
 
     /**
-     * The permissions a key of this type holds while its piece shows a layout: the type's own, together
-     * with those the layout needs where the type states its layouts and the layout is one of them (HW-9).
-     * An empty layout, or one the type does not state, gives nothing beyond the type's own. It is decided
-     * here alone, and read at each call (P5, P6).
+     * The permissions a key tied to hardware of a type that states its layouts may hold, of what it was
+     * given, while its piece shows a layout: the type's own, together with those the layout needs where
+     * the layout is one of them (HW-9). An empty layout, or one the type does not state, allows nothing
+     * beyond the type's own. It is decided here alone, and read at each call (P5, P6).
      *
      * @param  string  $layout  The layout set on the piece's record; empty for none.
      * @return list<Permission>
@@ -158,9 +151,9 @@ enum HardwareType: string
     }
 
     /**
-     * The permissions a key of this type is given when it is made: the type's own and those of every
-     * layout it states, so that whichever is set later, its key holds what that layout needs. What it
-     * holds at a call is {@see shapeShowing()} of those.
+     * The permissions the preset gives a device's key of this type: the type's own and those of every
+     * layout it states, so that whichever is set later, its key holds what that layout needs. Where the
+     * type states its layouts, what it holds at a call is {@see shapeShowing()} of those.
      *
      * @return list<Permission>
      */
@@ -193,7 +186,7 @@ enum HardwareType: string
     }
 
     /**
-     * Whether this type's shape holds the access check, which a demonstration is offered for (R576).
+     * Whether this type's own permissions hold the access check, which a demonstration is offered for (R576).
      */
     public function asksTheAccessCheck(): bool
     {

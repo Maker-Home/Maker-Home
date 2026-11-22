@@ -46,8 +46,8 @@ final class ScreenTest extends TestCase
             'less than' => 'a < b',
             'greater than' => 'a > b',
             'a key' => 'mhk_Ab3dEf6hIj9K_rest',
-            'a set-up code in capitals' => 'MHS_rest',
-            'a code after spaces' => '  mhs_rest',
+            'a key in capitals' => 'MHK_rest',
+            'a key after spaces' => '  mhk_rest',
         ] as $case => $value) {
             $this->assertSame(['values.heading'], array_keys(Screen::faults('welcome', ['heading' => $value])), $case);
         }

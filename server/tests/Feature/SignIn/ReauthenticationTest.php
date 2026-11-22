@@ -143,7 +143,7 @@ final class ReauthenticationTest extends SignInTestCase
     {
         $signedIn = $this->callers->signedIn();
         $verifier = $this->app->make(ReauthenticationVerifier::class);
-        $standing = ['settleChargeByHand', 'settleRefundByHand', 'addHardware', 'startHardwareSetUp', 'createReportSchedule', 'returnToolToService', 'returnAreaToService'];
+        $standing = ['settleChargeByHand', 'settleRefundByHand', 'addHardware', 'createReportSchedule', 'returnToolToService', 'returnAreaToService'];
         $caller = $this->callerOf($signedIn['headers']);
         foreach ($standing as $id) {
             $this->assertFalse($verifier->hasReauthentication($caller, $this->declaredReauthentication($id), $id, ['Record0000000000000000a']), "{$id} is refused with no reauthentication.");

@@ -162,7 +162,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
         $input = ['name' => 'Frontend', 'permissions' => self::MARKED, 'clientId' => A::id('web'), 'expiresAt' => '', 'heartbeatIntervalSeconds' => ''];
 
-        $answer = $this->sendThroughReauthentication('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => self::markedKey('front', 'Frontend', 'web'), 'key' => self::SECRET, 'etag' => '"r83ec8010b9a1493ea4d26cdc3a484940"'], '/admin/keys/new', 'POST', '/admin/keys', $input, 'makeIntegrationKey', []);
+        $answer = $this->sendThroughReauthentication('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => self::markedKey('front', 'Frontend', 'web'), 'key' => self::SECRET, 'serverAddress' => 'https://server.example', 'qrCode' => '<svg></svg>', 'etag' => '"r83ec8010b9a1493ea4d26cdc3a484940"'], '/admin/keys/new', 'POST', '/admin/keys', $input, 'makeIntegrationKey', []);
 
         self::assertAdminPage($answer, 201);
         $answer->assertSee('value="'.self::SECRET.'"', false);
@@ -174,7 +174,7 @@ final class KeysMarkScreensTest extends AdminScreenTestCase
     public function test_a_key_made_with_no_client_chosen_sends_no_client(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
-        $this->api->answer('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => A::integrationKey('door', 'Door reader', ['system.role.view']), 'key' => self::SECRET, 'etag' => '"r83ec8010b9a1493ea4d26cdc3a484940"']);
+        $this->api->answer('POST', '/api/v1/integrationKeys', 201, ['integrationKey' => A::integrationKey('door', 'Door reader', ['system.role.view']), 'key' => self::SECRET, 'serverAddress' => 'https://server.example', 'qrCode' => '<svg></svg>', 'etag' => '"r83ec8010b9a1493ea4d26cdc3a484940"']);
 
         $this->from('/admin/keys/new')->post('/admin/keys', ['name' => 'Door reader', 'permissions' => ['system.role.view'], 'clientId' => '', 'expiresAt' => '', 'heartbeatIntervalSeconds' => ''])->assertCreated();
 

@@ -59,8 +59,8 @@ final readonly class ContractFrame
     /** The shared parameter of the address a frontend states. */
     public const string CALLER_ADDRESS = 'callerAddress';
 
-    /** The shared parameter of a hardware's key a frontend sends for hardware that is a browser (HW-13). */
-    public const string HARDWARE_KEY = 'hardwareKey';
+    /** The shared parameter of another key a frontend carries for a browser, such as a check-in tablet's (HW-13). */
+    public const string CALLER_KEY = 'callerKey';
 
     /** The shared parameter of the address a first-party frontend states, which it must state. */
     public const string FIRST_PARTY_CALLER_ADDRESS = 'firstPartyCallerAddress';
@@ -132,9 +132,9 @@ A personal token travels the same way. An integration key travels in `MH-Integra
 A frontend presents its own key on every call: alone for a public operation, beside the
 person's token for a signed-in one (API-17). It states the address of the person it is
 calling for in `MH-Caller-Address`, and the API believes that header from such a key and from
-nothing else (SEC-54). For hardware that is a browser, such as a check-in tablet, it sends the
-hardware's key in `MH-Hardware-Key` beside its own and no token: the call is the hardware's, and the
-address it states is the one held to the building's network (HW-13, SEC-60). It presents its key and states the browser's address at the token
+nothing else (SEC-54). For a browser that holds a key of its own, such as a check-in tablet, it carries
+that key in `MH-Caller-Key` beside its own and no token: the call is that key's, and the address it
+states is the one that key's allowed networks are held to (HW-13, SEC-60). It presents its key and states the browser's address at the token
 address too, beside its client secret, and the limit there is counted by that address (R109). The API never accepts a cookie as a credential (API-16).
 A client may mark a call that no person asked for, such as a page reading itself again, with
 `MH-Read-Again: 1`. It is answered as any other call, and it does not count as use of the sign-in
@@ -291,7 +291,7 @@ TEXT;
         'access' => 'The access check: whether the person who showed a code may use what it guards now, and if not why not (ACC-1, ACC-3, ACC-8).',
         'accessCards' => 'The access cards people carry, each assigned to one person at a time: listing a person\'s cards, assigning one or replacing one in the same step, and unassigning one. A card\'s number is never shown (ACC-6, ACC-18).',
         'badges' => 'The phones enrolled for a person\'s badge, the QR code a phone makes anew every few seconds: enrolling one\'s own, listing them and revoking one (ACC-5, ACC-26, ACC-28, POR-5).',
-        'hardware' => 'What the organization attaches or places, such as a reader: adding it, setting it up with a one-time code that the hardware hands in for its key, cutting it off and retiring it, what it shows and its demonstration (D38, R586).',
+        'hardware' => 'What the organization attaches or places, such as a reader: adding it, where it is located, what it reads, what it shows, its demonstration and retiring it. A piece is set up by making an integration key tied to it (D38, HW-3, HW-4).',
         'tools' => 'The tools that access is controlled to, each in one area or in none, and taking one out of service (ACC-29, ACC-12, D284).',
         'areas' => 'The places that access is controlled to, each inside another area or at the top, where it is a building or a site, and taking one out of service with everything inside it (ACC-29, ACC-12, D284, D285).',
         // The events part.
@@ -419,11 +419,11 @@ TEXT;
                 'maxLength' => 45,
             ],
         ],
-        'hardwareKey' => [
-            'name' => 'MH-Hardware-Key',
+        'callerKey' => [
+            'name' => 'MH-Caller-Key',
             'in' => 'header',
             'required' => false,
-            'description' => 'The key of a piece of hardware that is a browser, which a frontend calls for (HW-13). It is read only beside a frontend\'s key in `MH-Integration-Key` and with no `Authorization` header; the call is then the hardware\'s, with its type\'s permissions alone, and the address the frontend states in `MH-Caller-Address` is the one held to the building\'s network (SEC-60). Sent any other way, or holding anything but a working key made for hardware, the call is refused as `noCredential`. It is a secret: never logged, never in an address.',
+            'description' => 'Another integration key a frontend carries for a browser that holds a key of its own, such as a check-in tablet (HW-13). It is read only beside a frontend\'s key in `MH-Integration-Key` and with no `Authorization` header; the call is then the carried key\'s, with what it holds, and the address the frontend states in `MH-Caller-Address` is the one the carried key\'s allowed networks are held to (SEC-60). Sent any other way, or holding anything but a working key, the call is refused as `noCredential`. It is a secret: never logged, never in an address.',
             'schema' => [
                 'type' => 'string',
             ],

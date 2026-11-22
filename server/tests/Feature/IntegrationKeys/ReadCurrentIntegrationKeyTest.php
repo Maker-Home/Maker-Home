@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\IntegrationKeys;
 
 use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Models\Permissions\RoleGrant;
@@ -15,6 +16,7 @@ use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\RoleDefinition;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Hardware\BuildingNetwork;
+use Tests\Support\Hardware\DeviceKeys;
 
 /**
  * The operation readCurrentIntegrationKey (docs/design.md API-22, INT-14, D38): a key reads its own state,
@@ -49,16 +51,16 @@ final class ReadCurrentIntegrationKeyTest extends IntegrationKeysTestCase
 
     public function test_a_readers_key_is_answered_its_hardware_whole_with_its_words_byte_for_byte(): void
     {
-        $admin = $this->admin([Area::Access->value => Level::Manage]);
+        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
         $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Sample reader', 'type' => 'reader'], $admin['headers'])->assertStatus(201);
-        $hardwareId = (string) $added->json('hardware.id');
-        $key = (string) $this->callOperation('POST', '/api/v1/hardwareKeys', ['code' => (string) $added->json('setUp.code')])->assertStatus(201)->json('key');
+        $hardwareId = (string) $added->json('id');
+        $key = (string) $this->callOperation('POST', '/api/v1/integrationKeys', DeviceKeys::body($hardwareId, HardwareType::Reader, 'Sample reader'), $admin['headers'])->assertStatus(201)->json('key');
         $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$hardwareId.'/screen', ['layout' => 'welcome', 'values' => ['heading' => 'Welcome', 'place' => 'Sample place', 'link' => 'https://example.org', 'note' => 'Scan your code here']], $admin['headers'])->assertStatus(200);
 
         $read = $this->callOperation('GET', self::PATH, headers: [...$this->withKey($key), 'User-Agent' => 'makerhome-reader/1.4.0']);
 
         $read->assertStatus(200);
-        $this->assertSame('{"etag":'.json_encode((string) $read->json('etag')).',"name":"Sample reader","permissionsHeld":["access.check.start"],"heartbeatIntervalSeconds":30,"expiresAt":null,"hardware":{"id":"'.$hardwareId.'","etag":'.json_encode((string) $read->json('hardware.etag')).',"name":"Sample reader","createdAt":"'.$added->json('hardware.createdAt').'","type":"reader","credentialTypes":["badge","classPass"],"location":null,"area":null,"inService":true,"outOfServiceReason":null,"state":"online","setUpExpiresAt":null,"lastSeenAt":"'.$read->json('hardware.lastSeenAt').'","software":{"name":"makerhome-reader","version":"1.4.0"},"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}},"demonstration":null,"pointedAt":null,"session":null,"key":null,"addedBy":null}}', $read->getContent());
+        $this->assertSame('{"etag":'.json_encode((string) $read->json('etag')).',"name":"Sample reader","permissionsHeld":["access.check.start"],"heartbeatIntervalSeconds":30,"expiresAt":null,"hardware":{"id":"'.$hardwareId.'","etag":'.json_encode((string) $read->json('hardware.etag')).',"name":"Sample reader","createdAt":"'.$added->json('createdAt').'","type":"reader","credentialTypes":["badge","classPass"],"location":null,"area":null,"inService":true,"outOfServiceReason":null,"state":"online","lastSeenAt":"'.$read->json('hardware.lastSeenAt').'","software":{"name":"makerhome-reader","version":"1.4.0"},"screen":{"layout":"welcome","values":{"heading":"Welcome","place":"Sample place","link":"https://example.org","note":"Scan your code here"}},"demonstration":null,"pointedAt":null,"session":null,"key":null,"addedBy":null}}', $read->getContent());
         $this->assertNotNull($read->json('hardware.lastSeenAt'), 'The read is a call of the key, and is seen.');
         foreach (['heartbeat', 'saysItIs', 'place'] as $gone) {
             $this->assertArrayNotHasKey($gone, (array) $read->json('hardware'));

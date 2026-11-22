@@ -18,8 +18,11 @@ final class IntegrationKeyFields
     /** The most permissions one key is given. */
     public const int MOST_PERMISSIONS = 100;
 
-    /** The shortest expectation of how often a key calls: the stamps are a minute apart at most. */
-    public const int FEWEST_EXPECTED_SECONDS = 60;
+    /**
+     * The shortest expectation of how often a key calls: the reader's preset (HW-2), well above the ten
+     * seconds a stamp may lag the call it records.
+     */
+    public const int FEWEST_EXPECTED_SECONDS = 30;
 
     /** The longest expectation of how often a key calls: a year, which fits the column with room to spare. */
     public const int MOST_EXPECTED_SECONDS = 31_536_000;

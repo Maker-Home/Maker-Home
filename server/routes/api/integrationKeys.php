@@ -47,7 +47,7 @@ Route::post('/integrationKeys', [MakeIntegrationKey::class, '__invoke'])->middle
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
     ChangesCredentials::using(CredentialChange::TokenOrKey),
-    DeclareRefusals::using(RefusalCode::PermissionNotHeld, RefusalCode::ExportPermissionNeeded, RefusalCode::EndDateNeeded, RefusalCode::UnknownReference),
+    DeclareRefusals::using(RefusalCode::PermissionNotHeld, RefusalCode::ExportPermissionNeeded, RefusalCode::EndDateNeeded, RefusalCode::UnknownReference, RefusalCode::TakenByAnother),
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);

@@ -193,7 +193,6 @@ final class RefusalCodes
         // The job queue part.
         'notRunnable' => 422,
         // The hardware part.
-        'alreadySetUp' => 422,
         'addressNotAllowed' => 403,
         // The search part.
         'searchRunInProgress' => 409,

@@ -18,14 +18,13 @@ final readonly class Hardware
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  What it is called, 1 to 100 characters.
      * @param  \DateTimeImmutable  $createdAt  When it was added.
-     * @param  HardwareType|string  $type  Its type, a key of x-catalogues.hardwareTypes, which says the permissions its key holds, where it may be located and its pace.
+     * @param  HardwareType|string  $type  Its type, a key of x-catalogues.hardwareTypes, which says its own permissions, where it may be located and the preset of its key.
      * @param  list<AccessCredentialType|string>  $credentialTypes  The types of credential it reads, one or more, in the order of the catalogue: a credential of another type shown to it is answered as one that belongs to nobody.
      * @param  HardwareLocation|null  $location  Where it is located; null for nowhere.
      * @param  AreaSummary|null  $area  The area it belongs to, whose steward looks after it: the area it is located at, or its tool's area; null for none, as where it is located nowhere. Derived.
      * @param  bool  $inService  False while the tool or area it is located at, or an area above that, is marked out of service, when every access check from it is refused; true otherwise, located nowhere as well. Derived.
      * @param  string|null  $outOfServiceReason  The reason given with the nearest of those marks, one line that whoever stands there reads; null while in service. Derived.
      * @param  HardwareState|string  $state  Where it stands. Derived.
-     * @param  \DateTimeImmutable|null  $setUpExpiresAt  Where a set-up code waits to be handed in, when it stops working; null where none waits. Never the code. Derived.
      * @param  \DateTimeImmutable|null  $lastSeenAt  When it last called with its key, stamped at most once every ten seconds; null where it never did. Stamped by the hardware's own calls, and set by no save. Derived.
      * @param  HardwareSoftware|null  $software  The software it said it runs on its last stamped call; null where it said nothing that fits, or never called. Stamped by the hardware's own calls, and set by no save. Derived.
      * @param  HardwareScreen  $screen  What it is told to show while it waits, as an admin set it.
@@ -48,7 +47,6 @@ final readonly class Hardware
         public bool $inService,
         public ?string $outOfServiceReason,
         public HardwareState|string $state,
-        public ?\DateTimeImmutable $setUpExpiresAt,
         public ?\DateTimeImmutable $lastSeenAt,
         public ?HardwareSoftware $software,
         public HardwareScreen $screen,
@@ -81,7 +79,6 @@ final readonly class Hardware
             inService: Decode::asBool(Decode::field($data, 'inService')),
             outOfServiceReason: (Decode::field($data, 'outOfServiceReason')) === null ? null : Decode::asString(Decode::field($data, 'outOfServiceReason')),
             state: Decode::caseOrValue(HardwareState::class, Decode::asString(Decode::field($data, 'state'))),
-            setUpExpiresAt: (Decode::field($data, 'setUpExpiresAt')) === null ? null : Decode::asMoment(Decode::field($data, 'setUpExpiresAt')),
             lastSeenAt: (Decode::field($data, 'lastSeenAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastSeenAt')),
             software: (Decode::field($data, 'software')) === null ? null : HardwareSoftware::fromArray(Decode::asObject(Decode::field($data, 'software'))),
             screen: HardwareScreen::fromArray(Decode::asObject(Decode::field($data, 'screen'))),
@@ -113,7 +110,6 @@ final readonly class Hardware
         $fields['inService'] = $this->inService;
         $fields['outOfServiceReason'] = $this->outOfServiceReason;
         $fields['state'] = ($this->state instanceof HardwareState ? $this->state->value : $this->state);
-        $fields['setUpExpiresAt'] = $this->setUpExpiresAt === null ? null : Decode::moment($this->setUpExpiresAt);
         $fields['lastSeenAt'] = $this->lastSeenAt === null ? null : Decode::moment($this->lastSeenAt);
         $fields['software'] = $this->software === null ? null : $this->software->toArray();
         $fields['screen'] = $this->screen->toArray();

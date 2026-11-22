@@ -50,8 +50,8 @@ final class HardwareLocationTest extends AreasTestCase
         $toolId = $this->tool($admin['headers'], $first);
         $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Laser reader', 'type' => 'reader', 'location' => ['type' => 'tool', 'id' => $toolId]], $admin['headers'])->assertStatus(201);
         $this->assertAnswersAsDeclared($added);
-        $pieceId = (string) $added->json('hardware.id');
-        $this->assertSame($first, $added->json('hardware.area.id'), 'The area its tool is in.');
+        $pieceId = (string) $added->json('id');
+        $this->assertSame($first, $added->json('area.id'), 'The area its tool is in.');
         $this->assertNull($this->stored(Hardware::class)->where('public_id', $pieceId)->value('added_for_area_id'), 'No area is kept apart.');
 
         $this->callOperationFromRead('PATCH', '/api/v1/tools/'.$toolId, ['areaId' => $second], $admin['headers'])->assertStatus(200);

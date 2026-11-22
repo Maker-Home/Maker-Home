@@ -14,9 +14,9 @@ use App\Http\Requests\Access\CheckAccessRequest;
 use App\Http\Requests\Hardware\AddHardwareRequest;
 use App\Http\Requests\Hardware\SetHardwareDemonstrationRequest;
 use App\Http\Requests\Hardware\SetHardwareScreenRequest;
-use App\Http\Requests\Hardware\SetUpHardwareRequest;
 use App\Http\Requests\IntegrationKeys\MakeIntegrationKeyRequest;
 use App\Models\Access\AccessRecord;
+use App\Models\Hardware\Hardware;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Permissions\RoleGrantService;
@@ -46,6 +46,7 @@ use Tests\Support\Badges\BadgeCodes;
 use Tests\Support\Badges\PhoneKey;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Hardware\BuildingNetwork;
+use Tests\Support\Hardware\DeviceKeys;
 use Tests\Support\MemoryLogger;
 use Tests\Support\StaticSettings;
 
@@ -140,7 +141,7 @@ abstract class AccessTestCase extends ApiTestCase
     {
         Once::flush();
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([CheckAccessRequest::class, MakeIntegrationKeyRequest::class, AddHardwareRequest::class, SetUpHardwareRequest::class, SetHardwareScreenRequest::class, SetHardwareDemonstrationRequest::class] as $formRequest) {
+        foreach ([CheckAccessRequest::class, MakeIntegrationKeyRequest::class, AddHardwareRequest::class, SetHardwareScreenRequest::class, SetHardwareDemonstrationRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 
@@ -170,8 +171,8 @@ abstract class AccessTestCase extends ApiTestCase
     }
 
     /**
-     * A reader added and set up through the operations, as an admin adds it and the reader hands in its
-     * code: the hardware's id, its key and the header that presents it.
+     * A reader added through the operation, as an admin adds it, and set up with a key tied to it, given
+     * the reader's preset: the hardware's id, its key and the header that presents it.
      *
      * @param  array<string, string>  $as  The admin's headers.
      * @param  ?string  $name  What it is called; a name of its own where none is given.
@@ -180,9 +181,10 @@ abstract class AccessTestCase extends ApiTestCase
     protected function setUpReader(array $as, ?string $name = null): array
     {
         $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => $name ?? 'Sample reader '.$this->ids->next()->value, 'type' => 'reader'], $as)->assertStatus(201);
-        $key = (string) $this->callOperation('POST', '/api/v1/hardwareKeys', ['code' => (string) $added->json('setUp.code')])->assertStatus(201)->json('key');
+        $hardware = (new Hardware)->newQuery()->where('public_id', (string) $added->json('id'))->sole();
+        $key = DeviceKeys::make($this->app, $hardware, $this->people->person()->publicId())->text->text();
 
-        return ['id' => (string) $added->json('hardware.id'), 'key' => $key, 'headers' => ['MH-Integration-Key' => $key]];
+        return ['id' => $hardware->public_id, 'key' => $key, 'headers' => ['MH-Integration-Key' => $key]];
     }
 
     /**

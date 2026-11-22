@@ -134,7 +134,7 @@ final class HardwarePagesTest extends TestCase
         return $fields + [
             'id' => A::id('frontScreen'),
             'etag' => '"rc763f5dcb898f5387541fc44a685e139"', 'name' => 'Front screen', 'createdAt' => A::MOMENT, 'type' => 'wallDisplay', 'credentialTypes' => ['badge'], 'location' => null, 'area' => null,
-            'inService' => true, 'outOfServiceReason' => null, 'state' => 'online', 'setUpExpiresAt' => null, 'lastSeenAt' => A::MOMENT, 'software' => null, 'pointedAt' => null, 'session' => null,
+            'inService' => true, 'outOfServiceReason' => null, 'state' => 'online', 'lastSeenAt' => A::MOMENT, 'software' => null, 'pointedAt' => null, 'session' => null,
             'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'key' => null, 'addedBy' => null,
         ];
     }

@@ -132,7 +132,7 @@ final readonly class OperationDeclaration
      * Every refusal the operation can answer, the one list the contract, the answer check and the log of
      * an undeclared refusal read: the API layer's own, for every operation (a malformed request, a
      * credential sent that is unknown or ended, a blocked address, a request too large, a rate limit, an
-     * unexpected failure, the server unable to answer, and a hardware's key from outside the building's network), for what it declares (a record its path names, an
+     * unexpected failure, the server unable to answer, and a key from outside its allowed networks), for what it declares (a record its path names, an
      * idempotency key and the refusal of a call without one where it requires one, a permission and its
      * scopes, a reauthentication, a record's version tag missing or stale, and the record then not found), and
      * its own. A first-party operation

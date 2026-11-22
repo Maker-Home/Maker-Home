@@ -220,7 +220,7 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
             'id' => A::id($word),
             'etag' => '"rd36b7b3110816836da70cca8c8386b79"', 'name' => $name, 'createdAt' => P::moment(), 'type' => 'reader', 'credentialTypes' => ['badge'],
             'location' => ['type' => 'tool', 'id' => A::id('laser'), 'etag' => '"rcbb6527118201ee9c502da65cfe2f546"', 'name' => 'Laser cutter'], 'area' => null, 'inService' => true, 'outOfServiceReason' => null,
-            'state' => 'online', 'setUpExpiresAt' => null, 'lastSeenAt' => null, 'software' => null,
+            'state' => 'online', 'lastSeenAt' => null, 'software' => null,
             'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'pointedAt' => null, 'session' => null, 'key' => null, 'addedBy' => null,
         ];
     }

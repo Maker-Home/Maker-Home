@@ -49,7 +49,7 @@ final readonly class AllowedNetworks
     }
 
     /**
-     * The building's network alone: what a key made for hardware is given.
+     * The building's network alone: what a hardware type's preset gives a device's key.
      */
     public static function building(): self
     {

@@ -18,13 +18,14 @@ use Psr\Clock\ClockInterface;
 /**
  * The input of making an integration key (docs/design.md API-22, API-17, PRM-12, INT-14): its name, the
  * permissions it is given from the catalogue, when it stops working, if it should, how often it is
- * expected to call, if it is, the client it serves, for a first-party frontend's key, and where it may be
- * used from. Beyond the rules, an end is still to come, and the ranges are checked as each operation that
+ * expected to call, if it is, the client it serves, for a first-party frontend's key, where it may be
+ * used from, and the piece of hardware it is tied to, for a device's key (HW-3, HW-4). Beyond the rules, an end is still to come, and the ranges are checked as each operation that
  * takes them checks them ({@see AllowedNetworksFields}). Whether the maker may give those permissions, and whether the key may
  * name that client, is the operation's to answer.
  */
 #[Describes('When the key ends by itself, where it should: a moment later than now.', field: 'expiresAt', checkedBeyondRules: true)]
 #[Describes('The id of the registered client a first-party frontend\'s key serves. Sent exactly when the key is given system.signIn.pass, and refused otherwise; a client that is not registered, or was removed, is refused with unknownReference, and one none of whose return addresses is on a host a frontend can state as its own address (a plain host name or number address) is refused as malformed. Set when the key is made and never changed.', field: 'clientId')]
+#[Describes('The id of the piece of hardware the key is tied to, which makes it that device\'s key: the device then calls with it, and what it holds is narrowed by the hardware at each call. Asks access.hardware.manage for that piece. A piece not on record, or retired, is refused with unknownReference, and one that holds a working key with takenByAnother. Kept when the key is replaced. The hardware type\'s preset in x-catalogues.hardwareTypes gives the values a device\'s key is usually made with.', field: 'hardwareId')]
 #[Describes(AllowedNetworksFields::WORDS, field: AllowedNetworksFields::FIELD)]
 #[Describes(AllowedNetworksFields::BUILDING_WORDS, field: AllowedNetworksFields::FIELD.'.buildingNetwork')]
 #[Describes(AllowedNetworksFields::RANGES_WORDS, field: AllowedNetworksFields::FIELD.'.ranges', checkedBeyondRules: true)]
@@ -33,6 +34,9 @@ final class MakeIntegrationKeyRequest extends ApiRequest
 {
     /** The shape of a client's public id. */
     private const string CLIENT_ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
+
+    /** The shape of a piece of hardware's public id. */
+    private const string HARDWARE_ID_PATTERN = 'regex:/^[A-Za-z0-9]{22}$/';
 
     /**
      * The fields.
@@ -49,6 +53,7 @@ final class MakeIntegrationKeyRequest extends ApiRequest
             'expiresAt' => ['sometimes', 'nullable', 'string', 'date_format:'.IntegrationKeyFields::MOMENT_FORMATS],
             'heartbeatIntervalSeconds' => ['sometimes', 'nullable', 'integer:strict', 'min:'.IntegrationKeyFields::FEWEST_EXPECTED_SECONDS, 'max:'.IntegrationKeyFields::MOST_EXPECTED_SECONDS],
             'clientId' => ['sometimes', 'string', self::CLIENT_ID_PATTERN],
+            'hardwareId' => ['sometimes', 'string', self::HARDWARE_ID_PATTERN],
             ...AllowedNetworksFields::rules(AllowedNetworksFields::FIELD.'.'),
         ];
     }
@@ -115,6 +120,16 @@ final class MakeIntegrationKeyRequest extends ApiRequest
     public function allowedNetworks(): ?AllowedNetworks
     {
         return AllowedNetworksFields::of($this, AllowedNetworksFields::FIELD.'.');
+    }
+
+    /**
+     * The public id of the piece of hardware the key is tied to; null where none was sent.
+     */
+    public function hardwareId(): ?string
+    {
+        $hardwareId = $this->validated('hardwareId');
+
+        return is_string($hardwareId) ? $hardwareId : null;
     }
 
     /**

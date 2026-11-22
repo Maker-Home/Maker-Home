@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace Tests\Feature\Access;
 
 use App\Enums\Access\ToolSessionEndReason;
+use App\Enums\Catalogue\HardwareType;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\Audit\MigrationWindow;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
+use Tests\Support\Hardware\DeviceKeys;
 
 /**
  * The acts that end a reader's open tool session as stopped (docs/design.md ACC-9, HW-5, API-22), the clock
@@ -62,8 +64,7 @@ final class ToolSessionStopTest extends ToolSessionsTestCase
         $this->assertNull($this->storedSession($id)->ended_at, 'A key past its end leaves its session open.');
         $this->assertNull($this->stored(IntegrationKey::class)->whereKey($key->id)->value('revoked_at'), 'The key was never revoked.');
 
-        $code = (string) $this->callOperation('POST', '/api/v1/hardware/'.$reader['id'].'/setUps', headers: $this->manager['headers'])->assertStatus(201)->json('code');
-        $this->callOperation('POST', '/api/v1/hardwareKeys', ['code' => $code])->assertStatus(201);
+        $this->callOperation('POST', '/api/v1/integrationKeys', DeviceKeys::body($reader['id'], HardwareType::Reader), $this->manager['headers'])->assertStatus(201);
 
         $this->assertStoppedNow($id);
         $this->assertFalse($this->readTool($tool)->json('inUse'));

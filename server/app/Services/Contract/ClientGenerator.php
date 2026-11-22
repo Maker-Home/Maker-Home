@@ -84,11 +84,11 @@ final class ClientGenerator
     private const string FILE = 'application/octet-stream';
 
     /**
-     * The headers the transport sets itself: the stated address on every call, the hardware's key on a call
-     * for hardware that is a browser, and the browser's handle, its device and the frontend's address on a
+     * The headers the transport sets itself: the stated address on every call, the carried key on a call
+     * for a browser that holds a key of its own, and the browser's handle, its device and the frontend's address on a
      * first-party one.
      */
-    private const array TRANSPORT_HEADERS = ['mh-caller-address', 'mh-hardware-key', 'mh-browser-session', 'mh-caller-device', 'mh-frontend-origin'];
+    private const array TRANSPORT_HEADERS = ['mh-caller-address', 'mh-caller-key', 'mh-browser-session', 'mh-caller-device', 'mh-frontend-origin'];
 
     /** The marker of a call to an operation only a first-party frontend may make. It is never sent. */
     public const string FIRST_PARTY_MARKER = 'MH-First-Party';

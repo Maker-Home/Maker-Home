@@ -147,7 +147,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $form->assertSeeInOrder(['<legend class="form-label">Reads</legend>', 'value="badge" checked', 'Badge', 'value="classPass" checked', 'Class pass', 'value="accessCard"', 'Access card'], false);
         $form->assertDontSee('value="accessCard" checked', false);
         preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $form->getContent(), $key);
-        $added = ['hardware' => $this->piece('new', 'Laser 2', 'notSetUp'), 'setUp' => ['code' => 'mhs_7KQ2XW9MPA4T', 'expiresAt' => $this->at('+10 minutes'), 'qrCode' => self::IMAGE]];
+        $added = ['etag' => '"r62bce6f29e42f29945f9758bf438fa1d"', 'hardware' => $this->piece('new', 'Laser 2', 'notSetUp'), 'setUp' => ['code' => 'mhs_7KQ2XW9MPA4T', 'expiresAt' => $this->at('+10 minutes'), 'qrCode' => self::IMAGE]];
 
         $answer = $this->sendThroughReauthentication('POST', '/api/v1/hardware', 201, $added, '/admin/hardware/new', 'POST', '/admin/hardware', ['name' => 'Laser 2', 'type' => 'reader', 'credentialTypes' => ['badge', 'accessCard'], 'idempotencyKey' => $key[1] ?? ''], 'addHardware', []);
 
@@ -165,7 +165,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
     public function test_add_hardware_left_with_its_starting_ticks_sends_no_types_so_the_server_starts_its_own(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
-        $added = ['hardware' => $this->piece('new', 'Laser 3', 'notSetUp'), 'setUp' => ['code' => 'mhs_7KQ2XW9MPA4V', 'expiresAt' => $this->at('+10 minutes'), 'qrCode' => self::IMAGE]];
+        $added = ['etag' => '"r9a4da71be005e123b480131d6be13f77"', 'hardware' => $this->piece('new', 'Laser 3', 'notSetUp'), 'setUp' => ['code' => 'mhs_7KQ2XW9MPA4V', 'expiresAt' => $this->at('+10 minutes'), 'qrCode' => self::IMAGE]];
         $this->api->answer('POST', '/api/v1/hardware', 201, $added);
 
         $this->from('/admin/hardware/new')->post('/admin/hardware', ['name' => 'Laser 3', 'type' => 'reader', 'credentialTypes' => ['classPass', 'badge'], 'idempotencyKey' => str_repeat('a', 32)])->assertStatus(201);
@@ -580,7 +580,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
             ['lastSeenAt' => $this->at('-8 seconds'), 'software' => ['name' => 'makerhome-reader', 'version' => '1.4.0'], 'screen' => ['layout' => 'welcome', 'values' => new \stdClass]] + $this->piece('front', 'Front door'),
             ['lastSeenAt' => $this->at('-6 minutes'), 'demonstration' => ['name' => 'laserFree', 'endsAt' => $this->at('+1 hour')]] + $this->piece('laser', 'Laser 1', 'offline'),
             $this->piece('mill', 'Mill'),
-            ['setUpExpiresAt' => $this->at('+9 minutes')] + $this->piece('new', 'New reader', 'notSetUp'),
+            $this->piece('new', 'New reader', 'notSetUp'),
             ['lastSeenAt' => $this->at('-2 hours')] + $this->piece('old', 'Old door', 'revoked'),
             $this->piece('gone', 'Gone reader', 'retired'),
         ];
@@ -598,7 +598,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
     {
         return [
             'id' => A::id($word),
-            'etag' => '"r20fcd0d208b55b94bdcadd531e3c3dc7"', 'name' => $name, 'createdAt' => $this->at('-1 day'), 'type' => 'reader', 'credentialTypes' => ['badge', 'classPass'], 'location' => null, 'area' => null, 'inService' => true, 'outOfServiceReason' => null, 'state' => $state, 'setUpExpiresAt' => null,
+            'etag' => '"r20fcd0d208b55b94bdcadd531e3c3dc7"', 'name' => $name, 'createdAt' => $this->at('-1 day'), 'type' => 'reader', 'credentialTypes' => ['badge', 'classPass'], 'location' => null, 'area' => null, 'inService' => true, 'outOfServiceReason' => null, 'state' => $state,
             'lastSeenAt' => null, 'software' => null,
             'screen' => ['layout' => '', 'values' => new \stdClass], 'demonstration' => null, 'pointedAt' => null, 'session' => null, 'key' => null, 'addedBy' => null,
         ];

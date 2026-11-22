@@ -17,7 +17,7 @@ use Tests\TestRun;
  * A later load of the samples where an admin revoked the bench reader's key (docs/design.md ACC-4, D209),
  * in a database of its own made for this test and dropped after it, since the bench reader of the run's
  * own database is the one other tests read. A revoke is an admin's own act, so each later load leaves
- * the reader exactly as it is, makes no key, starts no set-up code, says so, and ends well.
+ * the reader exactly as it is, makes no key, says so, and ends well.
  *
  * The test boots again on that database once it is made, so that every service and every test double
  * its bases bind speaks to it from the first.
@@ -69,7 +69,7 @@ final class BenchReaderRevokedTest extends HardwareTestCase
             $reader = $this->app->make(HardwareService::class)->ofKey($known);
             $this->assertInstanceOf(Hardware::class, $reader);
 
-            $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$reader->public_id.'/key', headers: $this->manager()['headers'])->assertStatus(200)->assertJsonPath('state', 'revoked');
+            $this->callOperationFromRead('DELETE', '/api/v1/integrationKeys/'.$known->public_id, headers: $this->admin()['headers'])->assertStatus(200)->assertJsonPath('state', 'revoked');
             $this->assertNull($keys->liveKeyOf(AccessBenchFixture::KEY));
 
             foreach ([1, 2] as $load) {
@@ -81,8 +81,6 @@ final class BenchReaderRevokedTest extends HardwareTestCase
                 $this->assertSame(0, $this->stored(IntegrationKey::class)->where('hardware_id', $reader->id)->whereNull('revoked_at')->count(), 'The reader has no key that works.');
                 $this->assertSame(1, $this->stored(IntegrationKey::class)->where('hardware_id', $reader->id)->count(), 'No key is made.');
                 $stood = $this->stored(Hardware::class)->whereKey($reader->id)->sole();
-                $this->assertNull($stood->set_up_fingerprint, 'No set-up code is started.');
-                $this->assertNull($stood->set_up_expires_at);
                 $this->assertFalse($this->app->make(HardwareService::class)->factsOf([$stood])[$stood->id]->state->hasWorkingKey());
             }
         } finally {

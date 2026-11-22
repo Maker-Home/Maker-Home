@@ -172,10 +172,10 @@ final class ListPresencesTest extends AreasTestCase
     private function screen(array $as): array
     {
         $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Screen '.$this->ids->next()->value, 'type' => 'wallDisplay'], $as)->assertStatus(201);
-        $key = (string) $this->handIn((string) $added->json('setUp.code'))->assertStatus(201)->json('key');
-        $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$added->json('hardware.id').'/screen', ['layout' => 'whosHere', 'values' => new \stdClass], $as)->assertStatus(200);
+        $key = $this->keyFor((string) $added->json('id'));
+        $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$added->json('id').'/screen', ['layout' => 'whosHere', 'values' => new \stdClass], $as)->assertStatus(200);
 
-        return ['id' => (string) $added->json('hardware.id'), 'key' => $key];
+        return ['id' => (string) $added->json('id'), 'key' => $key];
     }
 
     /**

@@ -18,17 +18,18 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Hardware\BuildingNetwork;
 
 /**
- * Hardware that is a browser (docs/design.md HW-13, HW-2, HW-7, SEC-60, SEC-67, API-17): a frontend sends a
- * wall display's key, its screen showing who's here, in `MH-Hardware-Key` beside its own. With an address it states inside the
- * building's network the call is the screen's, stamped as seen; with one outside, or none, it is refused
- * and counted against the key; the frontend's own key, where its networks are set, is held to its own
- * connection, and the screen's to the address stated for it; beside a general key, beside a person's
- * token, alone, or holding a general key or a revoked hardware's key, it is refused as no credential and
- * counted. The screen's key holds the
- * roster's permission and nothing else, whatever it was given, and reads its own state; a frontend's key
- * gives it nothing more.
+ * A key a frontend carries for a browser (docs/design.md HW-13, HW-2, HW-7, SEC-60, SEC-67, API-17): a
+ * frontend sends a wall display's key, its screen showing who's here, in `MH-Caller-Key` beside its own.
+ * With an address it states inside the building's network the call is the screen's, stamped as seen; with
+ * one outside, or none, it is refused and counted against the key; the frontend's own key, where its
+ * networks are set, is held to its own connection, and the screen's to the address stated for it. Any
+ * working key may be carried: a general key is taken as the caller, held to its own networks against the
+ * stated address. Beside a general key, beside a person's token, alone, or holding a revoked key, it is
+ * refused as no credential and counted; `MH-Hardware-Key` is not read. The screen's key holds the roster's
+ * permission and nothing else, whatever it was given, and reads its own state; a frontend's key gives it
+ * nothing more.
  */
-final class HardwareBehindFrontendTest extends HardwareTestCase
+final class CallerKeyBehindFrontendTest extends HardwareTestCase
 {
     /** The building's network in these tests. */
     private const string RANGE = '192.0.2.1/24';
@@ -90,12 +91,12 @@ final class HardwareBehindFrontendTest extends HardwareTestCase
         $this->assertSame(1, $this->counted(SecurityEventType::KeyAddressNotAllowed, $this->keyIdOf($screen['id']).' '.self::OUTSIDE));
     }
 
-    public function test_beside_a_general_key_or_a_token_alone_or_holding_a_general_or_a_revoked_hardwares_key_is_refused_and_counted(): void
+    public function test_beside_a_general_key_or_a_token_alone_or_holding_a_revoked_key_is_refused_and_counted(): void
     {
         $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage], apart: [Permission::SystemCallerAddressState]);
         $screen = $this->screen($admin['headers']);
         $revoked = $this->screen($admin['headers']);
-        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$revoked['id'].'/key', headers: $admin['headers'])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/integrationKeys/'.$this->keyIdOf($revoked['id']), headers: $admin['headers'])->assertStatus(200);
         $frontend = $this->frontendKey();
         $general = $this->makeKey($admin['headers'], ['access.check.start']);
         $signedIn = $this->callers->signedIn()['headers'];
@@ -105,14 +106,41 @@ final class HardwareBehindFrontendTest extends HardwareTestCase
             'beside a general key' => [$screen['key'], ['MH-Integration-Key' => $general['key']], $this->address],
             "beside a person's token" => [$screen['key'], [...$signedIn, 'MH-Integration-Key' => $frontend['key']], self::INSIDE],
             'alone' => [$screen['key'], [], $this->address],
-            'holding a general key' => [$general['key'], ['MH-Integration-Key' => $frontend['key']], self::INSIDE],
-            "holding a revoked hardware's key" => [$revoked['key'], ['MH-Integration-Key' => $frontend['key']], self::INSIDE],
-        ] as $case => [$hardwareKey, $headers, $countedAt]) {
+            'holding a revoked key' => [$revoked['key'], ['MH-Integration-Key' => $frontend['key']], self::INSIDE],
+        ] as $case => [$carried, $headers, $countedAt]) {
             $before = $this->badCredentials($countedAt);
-            $this->callOperation('GET', '/api/v1/presences', headers: [...$headers, 'MH-Hardware-Key' => $hardwareKey, 'MH-Caller-Address' => self::INSIDE])
+            $this->callOperation('GET', '/api/v1/presences', headers: [...$headers, 'MH-Caller-Key' => $carried, 'MH-Caller-Address' => self::INSIDE])
                 ->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
             $this->assertSame($before + 1, $this->badCredentials($countedAt), "{$case}: counted once, at the address the key beside it may state, or the connection's.");
         }
+    }
+
+    public function test_a_general_key_carried_is_the_caller_held_to_its_own_networks_against_the_stated_address(): void
+    {
+        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage]);
+        $frontend = $this->frontendKey();
+        $general = $this->makeKey($admin['headers'], ['system.job.view'], ['allowedNetworks' => ['buildingNetwork' => false, 'ranges' => ['203.0.113.0/24']]]);
+        $anywhere = $this->makeKey($admin['headers'], ['system.job.view']);
+
+        $current = $this->asBrowser('GET', '/api/v1/integrationKeys/current', $anywhere['key'], $frontend, self::OUTSIDE)->assertStatus(200);
+        $this->asBrowser('GET', '/api/v1/schedulableJobs', $anywhere['key'], $frontend, self::OUTSIDE)->assertStatus(200);
+        $this->asBrowser('GET', '/api/v1/schedulableJobs', $general['key'], $frontend, '203.0.113.9')->assertStatus(200);
+        $this->asBrowser('GET', '/api/v1/schedulableJobs', $general['key'], $frontend, self::OUTSIDE)->assertStatus(403)->assertJsonPath('error.code', 'addressNotAllowed');
+
+        $this->assertSame([['system.job.view'], null], [$current->json('permissionsHeld'), $current->json('hardware')], 'The carried key is the caller.');
+        $this->assertSame(1, $this->counted(SecurityEventType::KeyAddressNotAllowed, $general['id'].' '.self::OUTSIDE), 'The carried key is held to its networks against the address stated for it.');
+    }
+
+    public function test_the_former_header_is_not_read_and_the_call_is_the_frontends_own(): void
+    {
+        $admin = $this->manager();
+        $screen = $this->screen($admin['headers']);
+        $frontend = $this->frontendKey();
+        BuildingNetwork::set([self::RANGE]);
+
+        $read = $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: ['MH-Integration-Key' => $frontend['key'], 'MH-Hardware-Key' => $screen['key'], 'MH-Caller-Address' => self::INSIDE])->assertStatus(200);
+
+        $this->assertSame([['system.callerAddress.state'], null], [$read->json('permissionsHeld'), $read->json('hardware')]);
     }
 
     public function test_the_screens_key_holds_the_rosters_permission_alone_whatever_it_was_given_and_a_frontend_adds_nothing(): void
@@ -144,10 +172,10 @@ final class HardwareBehindFrontendTest extends HardwareTestCase
     private function screen(array $as): array
     {
         $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Screen '.$this->ids->next()->value, 'type' => 'wallDisplay'], $as)->assertStatus(201);
-        $key = (string) $this->handIn((string) $added->json('setUp.code'))->assertStatus(201)->json('key');
-        $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$added->json('hardware.id').'/screen', ['layout' => 'whosHere', 'values' => new \stdClass], $as)->assertStatus(200);
+        $key = $this->keyFor((string) $added->json('id'));
+        $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$added->json('id').'/screen', ['layout' => 'whosHere', 'values' => new \stdClass], $as)->assertStatus(200);
 
-        return ['id' => (string) $added->json('hardware.id'), 'key' => $key];
+        return ['id' => (string) $added->json('id'), 'key' => $key];
     }
 
     /**
@@ -164,20 +192,20 @@ final class HardwareBehindFrontendTest extends HardwareTestCase
     }
 
     /**
-     * Call as a frontend does for hardware that is a browser.
+     * Call as a frontend does for a browser that holds a key of its own.
      *
      * @param  string  $method  The method.
      * @param  string  $uri  The path.
-     * @param  string  $hardwareKey  The hardware's key.
+     * @param  string  $carried  The key it carries.
      * @param  array{id: string, key: string}  $frontend  The frontend's key.
      * @param  ?string  $stated  The address it states for the browser; null for none.
      * @return TestResponse<Response>
      */
-    private function asBrowser(string $method, string $uri, string $hardwareKey, array $frontend, ?string $stated): TestResponse
+    private function asBrowser(string $method, string $uri, string $carried, array $frontend, ?string $stated): TestResponse
     {
         return $this->callOperationFromRead($method, $uri, headers: [
             'MH-Integration-Key' => $frontend['key'],
-            'MH-Hardware-Key' => $hardwareKey,
+            'MH-Caller-Key' => $carried,
             ...($stated === null ? [] : ['MH-Caller-Address' => $stated]),
         ]);
     }

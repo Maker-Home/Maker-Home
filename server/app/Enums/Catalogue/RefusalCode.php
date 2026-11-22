@@ -148,7 +148,10 @@ enum RefusalCode: string
      */
     case NotSchedulable = 'notSchedulable';
 
-    /** Another person has taken the item (QUE-2). */
+    /**
+     * Another holds what was asked for: an item of a queue another person has taken (QUE-2), a tablet in
+     * use at another class (HW-11), or hardware that already has a working key (HW-4).
+     */
     case TakenByAnother = 'takenByAnother';
 
     /** Only a failed item is tried again or given up. */
@@ -847,12 +850,6 @@ enum RefusalCode: string
      */
     case NotRunnable = 'notRunnable';
     /**
-     * The hardware holds a working key, so no set-up code is made for it: it is revoked first to be set
-     * up again (R586).
-     */
-    case AlreadySetUp = 'alreadySetUp';
-
-    /**
      * The call came with a key from outside the networks it may be used from (API-22, SEC-60): its own
      * ranges, or the building's network, which holds only a connection straight from an address on the
      * building's list and never one through the tunnel. The key is kept, and works again from its networks.
@@ -1243,7 +1240,6 @@ enum RefusalCode: string
             // The job queue part.
             self::NotRunnable => RefusalType::Rule,
             // The hardware part.
-            self::AlreadySetUp => RefusalType::Rule,
             self::AddressNotAllowed => RefusalType::Forbidden,
             // The search part.
             self::SearchRunInProgress => RefusalType::Conflict,

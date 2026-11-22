@@ -1472,7 +1472,7 @@ enum Permission: string
     case AccessHardwareView = 'access.hardware.view';
 
     /**
-     * Add hardware, set it up, change it, revoke it and retire it, and set what it shows and its demonstration.
+     * Add hardware, change it and retire it, set what it shows and its demonstration, and tie a key to it to set it up.
      *
      * @summary Add, set up, edit or retire hardware
      *

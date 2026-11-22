@@ -14,6 +14,7 @@ use App\Http\Requests\Hardware\SetHardwareCredentialTypesRequest;
 use App\Http\Requests\Places\OutOfServiceMarkRequest;
 use App\Models\Access\AccessRecord;
 use App\Models\Badges\BadgeEnrollment;
+use App\Models\Hardware\Hardware;
 use App\Models\People\Person;
 use App\Services\Access\AccessCheck;
 use App\Services\AccessCards\AccessCards;
@@ -31,6 +32,7 @@ use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Badges\PhoneKey;
+use Tests\Support\Hardware\DeviceKeys;
 use Tests\Support\TableText;
 
 /**
@@ -377,10 +379,10 @@ final class CardAtReaderTest extends AccessCardsTestCase
     private function cardReader(array $types, ?array $location = null): array
     {
         $body = ['name' => 'Card reader '.$this->ids->next()->value, 'type' => 'reader', 'credentialTypes' => $types, ...($location === null ? [] : ['location' => $location])];
-        $added = $this->callOperation('POST', '/api/v1/hardware', $body, $this->keeper['headers'])->assertStatus(201)->assertJsonPath('hardware.credentialTypes', $types);
-        $key = (string) $this->callOperation('POST', '/api/v1/hardwareKeys', ['code' => (string) $added->json('setUp.code')])->assertStatus(201)->json('key');
+        $added = $this->callOperation('POST', '/api/v1/hardware', $body, $this->keeper['headers'])->assertStatus(201)->assertJsonPath('credentialTypes', $types);
+        $key = DeviceKeys::make($this->app, (new Hardware)->newQuery()->where('public_id', (string) $added->json('id'))->sole(), $this->people->person()->publicId())->text->text();
 
-        return ['id' => (string) $added->json('hardware.id'), 'headers' => ['MH-Integration-Key' => $key]];
+        return ['id' => (string) $added->json('id'), 'headers' => ['MH-Integration-Key' => $key]];
     }
 
     /**

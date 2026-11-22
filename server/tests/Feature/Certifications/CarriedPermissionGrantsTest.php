@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Certifications;
 
+use App\Contracts\People\Suspensions;
 use App\Contracts\Permissions\HeldCertificationSources;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
@@ -13,14 +14,18 @@ use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\People\Person;
+use App\Models\Permissions\RoleGrant;
+use App\Services\Audit\MigrationWindow;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\Permissions\RoleGrantService;
 use App\Support\ActedBy;
 use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\PermissionGiving;
+use App\Support\PublicIdGenerator;
 use App\Support\Refusal;
 use Database\Fixtures\AreaFixture;
 use Illuminate\Support\Facades\DB;
@@ -35,8 +40,8 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * never to themselves (docs/design.md PRM-7, CERT-4, CERT-9): by hand, a holder through a certification is
  * refused, the same one or another, and so is a role held within a smaller limit than the certification's:
  * an area inside its area, a sibling area, another course. A role held everywhere, at its area or an area
- * above, or at its course, and a system admin pass. A key passes only where it holds every one of them
- * and its maker holds them by a role, and never grants its maker; a personal token is its person. A certification that
+ * above, or at its course, and a system admin pass. A key passes where it holds every one of them itself,
+ * whatever its maker now holds or wherever they are, and never grants its maker; a personal token is its person. A certification that
  * carries nothing is granted as before. Renewing a holding that still stands is not guarded, a grant
  * after a lapse or a revocation is, and revoking never is. The system grants as before. The clock is
  * stopped.
@@ -121,23 +126,61 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
         $this->grant($asAdmin, $role, $steward)->assertStatus(200);
     }
 
-    public function test_a_key_grants_it_only_where_its_maker_holds_it_by_a_role_and_never_to_its_maker(): void
+    public function test_a_key_grants_it_where_it_holds_what_it_carries_whatever_its_maker_holds_and_never_to_its_maker(): void
     {
         $steward = $this->carrying([Permission::AccessAreaView]);
         $carried = array_map(static fn (PermissionGiving $giving): Permission => $giving->permission, $this->app->make(HeldCertificationSources::class)->givings($steward));
         $byRole = KeysAlone::make($this->app, $this->people, [...self::GRANTING, ...$carried]);
-        $fewer = KeysAlone::make($this->app, $this->people, [...self::GRANTING, Permission::AccessAreaView]);
+        $fewer = KeysAlone::make($this->app, $this->people, self::GRANTING);
         $maker = $this->people->person();
         $this->give($maker, [Permission::SystemIntegrationKeyManage, ...self::GRANTING]);
         $this->grantTo($maker, $this->carrying([Permission::AccessAreaView]));
         $byCertification = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Key '.bin2hex(random_bytes(6)), [...self::GRANTING, ...$carried], null, null, $maker->publicId()));
         $given = $this->people->person();
 
-        $this->grant(KeysAlone::headers($byCertification), $this->people->person(), $steward)->assertJsonPath('error.code', 'permissionNotHeld');
-        $this->grant(KeysAlone::headers($fewer), $this->people->person(), $steward)->assertJsonPath('error.code', 'permissionNotHeld');
+        $this->grant(KeysAlone::headers($fewer), $this->people->person(), $steward)->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld');
         $this->grant(KeysAlone::headers($byRole), $this->makerOf($byRole), $steward)->assertJsonPath('error.code', 'ownRecord');
         $this->grant(KeysAlone::headers($byRole), $given, $steward)->assertStatus(200);
         $this->assertSame(1, $this->holdingsOf($given, $steward));
+        $this->grant(KeysAlone::headers($byCertification), $this->people->person(), $steward)->assertStatus(200);
+    }
+
+    public function test_a_key_whose_maker_lost_the_role_or_is_suspended_or_gone_still_grants_it_and_one_short_of_it_never_does(): void
+    {
+        $steward = $this->carrying([Permission::AccessAreaView]);
+        $carried = array_map(static fn (PermissionGiving $giving): Permission => $giving->permission, $this->app->make(HeldCertificationSources::class)->givings($steward));
+        $leaving = KeysAlone::make($this->app, $this->people, [...self::GRANTING, ...$carried]);
+        $suspended = KeysAlone::make($this->app, $this->people, [...self::GRANTING, ...$carried]);
+        $gone = KeysAlone::make($this->app, $this->people, [...self::GRANTING, ...$carried]);
+        $short = KeysAlone::make($this->app, $this->people, self::GRANTING);
+        [$admin] = $this->signedIn([Permission::SystemGlobalAdmin]);
+
+        foreach ((new RoleGrant)->newQuery()->where('person_id', $this->makerOf($leaving)->id)->orderBy('id')->get() as $grant) {
+            $this->assertTrue($this->app->make(RoleGrantService::class)->end($grant, ActedBy::system()));
+        }
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Suspensions::class)->suspend($this->makerOf($suspended), 'A test of suspension', ActedBy::person($admin)));
+        foreach ((new RoleGrant)->newQuery()->where('person_id', $this->makerOf($short)->id)->orderBy('id')->get() as $grant) {
+            $this->assertTrue($this->app->make(RoleGrantService::class)->end($grant, ActedBy::system()));
+        }
+
+        $this->grant(KeysAlone::headers($leaving), $this->people->person(), $steward)->assertStatus(200);
+        $this->grant(KeysAlone::headers($suspended), $this->people->person(), $steward)->assertStatus(200);
+        $this->grant(KeysAlone::headers($short), $this->people->person(), $steward)->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld');
+        $this->assertTrue($this->app->make(Suspensions::class)->reinstate($this->makerOf($suspended), ActedBy::person($admin)));
+
+        $person = $this->people->person();
+        DB::beginTransaction();
+        try {
+            $nobody = $this->app->make(PublicIdGenerator::class)->next()->value;
+            $this->app->make(MigrationWindow::class)->during(static function () use ($gone, $nobody): void {
+                DB::table('integration_keys')->where('id', $gone->key->id)->update(['made_by_person' => $nobody]);
+            });
+
+            $this->grant(KeysAlone::headers($gone), $person, $steward)->assertStatus(200);
+            $this->assertSame(1, $this->holdingsOf($person, $steward));
+        } finally {
+            DB::rollBack();
+        }
     }
 
     public function test_a_personal_token_reads_its_person(): void

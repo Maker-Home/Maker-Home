@@ -111,9 +111,9 @@ final class WallDisplayScreensTest extends HardwareTestCase
     private function wallDisplay(array $as): array
     {
         $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Wall display '.$this->ids->next()->value, 'type' => 'wallDisplay'], $as)->assertStatus(201);
-        $key = (string) $this->handIn((string) $added->json('setUp.code'))->assertStatus(201)->json('key');
+        $key = $this->keyFor((string) $added->json('id'));
 
-        return ['id' => (string) $added->json('hardware.id'), 'key' => $key];
+        return ['id' => (string) $added->json('id'), 'key' => $key];
     }
 
     /**

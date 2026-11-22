@@ -17,7 +17,7 @@ final readonly class CurrentIntegrationKey
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $name  What the admin called this key, at most 100 characters.
      * @param  list<string>  $permissionsHeld  The permissions the key holds at this moment: for a key given chosen permissions, what it was given, whatever becomes of its maker.
-     * @param  int|null  $heartbeatIntervalSeconds  Its pace: where set, the server expects a call at least this often. For a hardware's key it is the pace of the hardware's type in x-catalogues.hardwareTypes, and the hardware is offline ten seconds after it; for any other key it is the key's own number, and the key has gone quiet ten seconds after it. Calling at least twice in that time keeps it seen.
+     * @param  int|null  $heartbeatIntervalSeconds  Its pace, the key's own number: where set, the server expects a call at least this often, and ten seconds after it the key has gone quiet and the hardware it is tied to, if any, is offline. Calling at least twice in that time keeps it seen.
      * @param  \DateTimeImmutable|null  $expiresAt  When the key stops working; null for no end.
      * @param  Hardware|null  $hardware  The hardware this key stands for, as its own read gives it, with what it is told to show and the demonstration it is in, which it plays by itself while every access check from it is refused; null for a key that stands for no hardware. It names nobody and no key.
      */

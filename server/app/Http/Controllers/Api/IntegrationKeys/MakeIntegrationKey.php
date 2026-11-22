@@ -4,8 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\IntegrationKeys;
 
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
 use App\Http\Requests\IntegrationKeys\MakeIntegrationKeyRequest;
 use App\Http\Resources\IntegrationKeys\MadeIntegrationKey;
+use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyAnswers;
 use App\Services\IntegrationKeys\KeyGrantRules;
@@ -25,6 +29,13 @@ use App\Support\Refusal;
  * frontend is making it a new key and revoking the old, since a key's permissions and its client never
  * change. A key may be given the networks it may be used from, and is used from anywhere where it is given
  * none. Making a key is closed to a personal token and a key alone (PRM-14).
+ *
+ * A device is set up here (HW-3, HW-4): a key tied to a piece of hardware by `hardwareId`, which asks
+ * `access.hardware.manage` for that piece, so a steward whose holding is limited to an area sets up the
+ * hardware there; a piece out of the maker's reach is answered as one not on record, and a piece that
+ * holds a working key is refused. The page sends its hardware type's
+ * preset; the server fills in nothing. The answer carries the key as text and as a QR code to hold up to
+ * the device, as for every key.
  */
 final readonly class MakeIntegrationKey
 {
@@ -32,20 +43,26 @@ final readonly class MakeIntegrationKey
      * @param  IntegrationKeyService  $keys  Makes the key.
      * @param  KeyGrantRules  $rules  What the maker may give it.
      * @param  KeyAnswers  $answers  The key's answer.
+     * @param  HardwareService  $hardware  Finds the piece of hardware a key is tied to.
+     * @param  PermissionAnswer  $permissions  Whether the maker may manage that piece.
      */
     public function __construct(
         private IntegrationKeyService $keys,
         private KeyGrantRules $rules,
         private KeyAnswers $answers,
+        private HardwareService $hardware,
+        private PermissionAnswer $permissions,
     ) {}
 
     /**
      * Make it.
      *
-     * @param  MakeIntegrationKeyRequest  $request  Its name, permissions, end, expectation, client and networks.
+     * @param  MakeIntegrationKeyRequest  $request  Its name, permissions, end, expectation, client, networks and hardware.
      * @return MadeIntegrationKey|Refusal A refusal with code `malformed`, `permissionNotHeld`,
-     *                                    `exportPermissionNeeded`, `endDateNeeded` or `unknownReference`
-     *                                    (a client that is not registered).
+     *                                    `exportPermissionNeeded`, `endDateNeeded`, `unknownReference` (a
+     *                                    client that is not registered, or hardware not on record or
+     *                                    retired), the refusal of a piece of hardware the maker may not
+     *                                    manage, or `takenByAnother` (hardware that holds a working key).
      *
      * @throws \LogicException When a caller with no person came through, which the closure on making a
      *                         token or a key never lets through (PRM-14).
@@ -55,6 +72,18 @@ final readonly class MakeIntegrationKey
         $maker = Caller::of($request);
         if ($maker->personId === null) {
             throw new \LogicException('Making a key is closed to a key alone: the closure refuses it before this runs.');
+        }
+        $hardwareId = $request->hardwareId();
+        $hardware = $hardwareId === null ? null : $this->hardware->find($hardwareId);
+        if ($hardwareId !== null && ($hardware === null || $hardware->retired_at !== null)) {
+            return IntegrationKeyService::unknownHardware();
+        }
+        if ($hardware !== null) {
+            $manages = $this->permissions->forRecord($maker, Permission::AccessHardwareManage, $hardware);
+            if ($manages instanceof Refusal) {
+                // A piece out of the maker's reach is answered exactly as one that is not on record.
+                return $manages->code === RefusalCode::NotFound ? IntegrationKeyService::unknownHardware() : $manages;
+            }
         }
         $permissions = $request->permissions();
         $expiresAt = $request->expiresAt();
@@ -67,8 +96,13 @@ final readonly class MakeIntegrationKey
         if ($client instanceof Refusal) {
             return $client;
         }
-        $made = $this->keys->make($request->name(), $permissions, $expiresAt, $request->heartbeatIntervalSeconds(), $maker->personId, $clientId, allowedNetworks: $request->allowedNetworks());
+        $made = $hardware === null
+            ? $this->keys->make($request->name(), $permissions, $expiresAt, $request->heartbeatIntervalSeconds(), $maker->personId, $clientId, $request->allowedNetworks())
+            : $this->keys->makeTied($hardware, $request->name(), $permissions, $expiresAt, $request->heartbeatIntervalSeconds(), $maker->personId, $clientId, $request->allowedNetworks());
+        if ($made instanceof Refusal) {
+            return $made;
+        }
 
-        return MadeIntegrationKey::of($made, $this->answers->one($made->key, $maker));
+        return $this->answers->made($made, $maker);
     }
 }

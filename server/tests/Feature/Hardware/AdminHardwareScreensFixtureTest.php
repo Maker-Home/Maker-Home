@@ -10,8 +10,8 @@ use Database\Fixtures\AdminHardwareScreensFixture;
 
 /**
  * The fixture the browser spec of the Hardware page builds with (docs/codingStandards.md, Tests): its
- * admin signs in with the password given and an authenticator app, and adds, sets up, cuts off and
- * retires a reader through the real API; its viewer reads the hardware and is refused adding any.
+ * admin signs in with the password given and an authenticator app, and adds and retires a reader through
+ * the real API; its viewer reads the hardware and is refused adding any.
  */
 final class AdminHardwareScreensFixtureTest extends HardwareTestCase
 {
@@ -23,7 +23,6 @@ final class AdminHardwareScreensFixtureTest extends HardwareTestCase
         $headers = $this->callers->admin($admin['person'])['headers'];
 
         $reader = $this->reader($headers);
-        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$reader['id'].'/key', headers: $headers)->assertStatus(200)->assertJsonPath('state', 'revoked');
         $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$reader['id'], headers: $headers)->assertStatus(200)->assertJsonPath('state', 'retired');
 
         $this->assertTrue($this->app->make(Passwords::class)->matches($admin['person'], self::PASSWORD));

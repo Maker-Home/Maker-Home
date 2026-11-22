@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Access;
 
+use App\Models\Hardware\Hardware;
 use App\Support\Registrations\RegistrationSettings;
 use Database\Fixtures\AccessCardFixture;
 use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Access\ConcurrentAccessCheck;
+use Tests\Support\Hardware\DeviceKeys;
 
 /**
  * The same check sent twice at the same moment, each in a process of its own, released together from a
@@ -26,7 +28,7 @@ final class TwoChecksAtOnceTest extends AccessTestCase
     {
         $as = $this->admin()['headers'];
         $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Card reader '.$this->ids->next()->value, 'type' => 'reader', 'credentialTypes' => ['accessCard']], $as)->assertStatus(201);
-        $key = (string) $this->callOperation('POST', '/api/v1/hardwareKeys', ['code' => (string) $added->json('setUp.code')])->assertStatus(201)->json('key');
+        $key = DeviceKeys::make($this->app, (new Hardware)->newQuery()->where('public_id', (string) $added->json('id'))->sole(), $this->people->person()->publicId())->text->text();
         $person = $this->states->inGrace('Sample Member One');
         $cards = $this->app->make(AccessCardFixture::class);
         $code = $cards->newNumber();

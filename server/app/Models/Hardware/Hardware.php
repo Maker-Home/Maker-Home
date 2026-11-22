@@ -30,11 +30,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * A piece of hardware (docs/design.md D38, R586): what the organization attaches or places, of one type.
- * Added, set up, changed, cut off and retired only through {@see HardwareService}.
+ * Added, changed and retired only through {@see HardwareService}.
  *
- * Its key is one fact about it: the keys made for it name it, and the one that works is its key. A set-up
- * code that waits is its fingerprint, a secret to the audit trail, and the moment it stops working, both
- * null while none waits. What it is told to show while it waits is a layout's name and its values
+ * Its key is one fact about it: the keys tied to it name it, and the one that works is its key (HW-3).
+ * What it is told to show while it waits is a layout's name and its values
  * ({@see Screen}), the values as a list of name and value in the order given, both null while nothing is
  * set. A demonstration it is in ({@see Demonstration}) is a name and an end, both null while it is in
  * none; one past its end is none, read from the clock, and the columns stay. Once retired it is kept on
@@ -58,10 +57,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property string $type A key of the catalogue of hardware types.
  * @property ?int $added_by_person_id Who added it; null where nobody on record did.
  * @property ?int $added_by_integration_key_id The integration key that added it, where a key called alone; null otherwise.
- * @property ?int $set_up_by_person_id Who started its latest set-up; null where nobody on record did.
- * @property ?int $set_up_by_integration_key_id The integration key that started its set-up, where a key called alone; null otherwise.
- * @property ?string $set_up_fingerprint The SHA-256 of a waiting set-up code's whole text; null while none waits.
- * @property ?CarbonImmutable $set_up_expires_at When the waiting code stops working; null while none waits.
  * @property ?string $screen_layout The layout it is told to show; null while nothing is set.
  * @property ?list<array{0: string, 1: string}> $screen_values Each value it is told to show, as its name and the value, in the order given; null while nothing is set.
  * @property ?string $demonstration_name What it plays in a demonstration; null while it is in none.
@@ -81,7 +76,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read ?Area $area
  */
 #[Table('hardware')]
-#[Fillable(['name', 'type', 'added_by_person_id', 'added_by_integration_key_id', 'set_up_by_person_id', 'set_up_by_integration_key_id', 'set_up_fingerprint', 'set_up_expires_at', 'screen_layout', 'screen_values', 'demonstration_name', 'demonstration_ends_at', 'credential_types', 'pointed_event_id', 'pointed_at', 'pointed_by_person_id', 'pointed_by_integration_key_id', 'added_for_area_id', 'tool_id', 'area_id', 'retired_at'])]
+#[Fillable(['name', 'type', 'added_by_person_id', 'added_by_integration_key_id', 'screen_layout', 'screen_values', 'demonstration_name', 'demonstration_ends_at', 'credential_types', 'pointed_event_id', 'pointed_at', 'pointed_by_person_id', 'pointed_by_integration_key_id', 'added_for_area_id', 'tool_id', 'area_id', 'retired_at'])]
 final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
 {
     use Audited;
@@ -90,8 +85,7 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
     use WritesMoments;
 
     /**
-     * Each column's audit class: a set-up code's fingerprint is a secret, so the trail never holds it
-     * (AUD-9), and the rest is ordinary.
+     * Each column's audit class: every one is ordinary.
      *
      * @return array<string, AuditClass>
      */
@@ -104,10 +98,6 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
             'type' => AuditClass::Ordinary,
             'added_by_person_id' => AuditClass::Ordinary,
             'added_by_integration_key_id' => AuditClass::Ordinary,
-            'set_up_by_person_id' => AuditClass::Ordinary,
-            'set_up_by_integration_key_id' => AuditClass::Ordinary,
-            'set_up_fingerprint' => AuditClass::Secret,
-            'set_up_expires_at' => AuditClass::Ordinary,
             'screen_layout' => AuditClass::Ordinary,
             'screen_values' => AuditClass::Ordinary,
             'demonstration_name' => AuditClass::Ordinary,
@@ -137,8 +127,6 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
         return [
             'added_by_person_id' => AuditReference::toRecord(Person::class),
             'added_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
-            'set_up_by_person_id' => AuditReference::toRecord(Person::class),
-            'set_up_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'pointed_event_id' => AuditReference::toRecord(Event::class),
             'pointed_by_person_id' => AuditReference::toRecord(Person::class),
             'pointed_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
@@ -279,16 +267,6 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
     }
 
     /**
-     * When a waiting set-up code stops working, where one still works at a moment; null otherwise.
-     *
-     * @param  \DateTimeInterface  $now  The moment.
-     */
-    public function setUpEndsAfter(\DateTimeInterface $now): ?CarbonImmutable
-    {
-        return $this->set_up_fingerprint !== null && $this->set_up_expires_at !== null && $this->set_up_expires_at > $now ? $this->set_up_expires_at : null;
-    }
-
-    /**
      * The columns' PHP types.
      *
      * @return array<string, string>
@@ -299,8 +277,6 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
         return [
             'added_by_person_id' => 'integer',
             'added_by_integration_key_id' => 'integer',
-            'set_up_by_person_id' => 'integer',
-            'set_up_by_integration_key_id' => 'integer',
             'pointed_event_id' => 'integer',
             'pointed_by_person_id' => 'integer',
             'pointed_by_integration_key_id' => 'integer',
@@ -309,7 +285,6 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
             'area_id' => 'integer',
             'screen_values' => 'array',
             'credential_types' => 'array',
-            'set_up_expires_at' => 'immutable_datetime',
             'demonstration_ends_at' => 'immutable_datetime',
             'pointed_at' => 'immutable_datetime',
             'retired_at' => 'immutable_datetime',

@@ -16,12 +16,11 @@ use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
 use App\Services\Hardware\HardwareService;
 use App\Support\ActedBy;
-use App\Support\Hardware\HardwareKeyMade;
-use App\Support\Hardware\SetUpStarted;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Hardware\BuildingNetwork;
+use Tests\Support\Hardware\DeviceKeys;
 
 /**
  * The base of the tests of a check-in tablet (docs/design.md HW-11, EVT-9, AGR-5): a class that asks the
@@ -108,8 +107,8 @@ abstract class CheckInTabletTestCase extends SignatureRequestsTestCase
     }
 
     /**
-     * A piece of hardware of a type added and set up through the hardware's own service, located nowhere:
-     * its record and its key's text.
+     * A piece of hardware of a type added through the hardware's own service, located nowhere, and set up
+     * with a key tied to it, given its type's preset: its record and its key's text.
      *
      * @param  HardwareType  $type  Its type.
      * @return array{hardware: Hardware, key: string}
@@ -117,17 +116,14 @@ abstract class CheckInTabletTestCase extends SignatureRequestsTestCase
     protected function hardwareOf(HardwareType $type = HardwareType::CheckInTablet): array
     {
         $adder = $this->people->person();
-        $made = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), function () use ($type, $adder): HardwareKeyMade {
-            $service = $this->app->make(HardwareService::class);
-            $started = $service->add(ucfirst($type->value).' '.bin2hex(random_bytes(3)), $type, ActedBy::person($adder));
-            $this->assertInstanceOf(SetUpStarted::class, $started);
-            $made = $service->setUp($started->code->text());
-            $this->assertInstanceOf(HardwareKeyMade::class, $made);
+        $hardware = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), function () use ($type, $adder): Hardware {
+            $added = $this->app->make(HardwareService::class)->add(ucfirst($type->value).' '.bin2hex(random_bytes(3)), $type, ActedBy::person($adder));
+            $this->assertInstanceOf(Hardware::class, $added);
 
-            return $made;
+            return $added;
         });
 
-        return ['hardware' => $made->hardware, 'key' => $made->key->text->text()];
+        return ['hardware' => $hardware, 'key' => DeviceKeys::make($this->app, $hardware, $adder->publicId())->text->text()];
     }
 
     /**

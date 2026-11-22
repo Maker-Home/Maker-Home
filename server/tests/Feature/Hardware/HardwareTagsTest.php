@@ -11,7 +11,6 @@ use App\Http\Requests\Hardware\SetHardwareCredentialTypesRequest;
 use App\Http\Requests\Hardware\SetHardwareDemonstrationRequest;
 use App\Http\Requests\Hardware\SetHardwareLocationRequest;
 use App\Http\Requests\Hardware\SetHardwareScreenRequest;
-use App\Http\Requests\Hardware\SetUpHardwareRequest;
 use App\Http\Requests\Tools\CreateToolRequest;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -22,7 +21,7 @@ use Tests\Support\IntegrationKeys\KeyActsTestCase;
 
 /**
  * The writes of a piece of hardware take its tag (docs/design.md API-26, HW-1, HW-5, ACC-24), the clock
- * stopped: changing it, retiring it, revoking its key, setting and clearing where it is, setting what it
+ * stopped: changing it, retiring it, setting and clearing where it is, setting what it
  * reads, what it shows and its demonstration, and clearing that, are each refused without the tag, and from
  * a tag another admin's change moved past, with nothing written and no audit entry, and taken from the
  * current one, answering the piece with its new tag. A weak tag and `*` are refused as malformed, and a
@@ -50,7 +49,7 @@ final class HardwareTagsTest extends KeyActsTestCase
     {
         return [
             AddHardwareRequest::class, ChangeHardwareRequest::class, SetHardwareCredentialTypesRequest::class, SetHardwareDemonstrationRequest::class,
-            SetHardwareLocationRequest::class, SetHardwareScreenRequest::class, SetUpHardwareRequest::class, CreateToolRequest::class,
+            SetHardwareLocationRequest::class, SetHardwareScreenRequest::class, CreateToolRequest::class,
         ];
     }
 
@@ -86,13 +85,7 @@ final class HardwareTagsTest extends KeyActsTestCase
     private function writes(): array
     {
         $other = $this->other ??= $this->signedIn(self::KEEPER)[1];
-        $reader = fn (): string => '/api/v1/hardware/'.$this->added($other)->json('hardware.id');
-        $setUp = function () use ($other): string {
-            $added = $this->added($other);
-            $this->callOperation('POST', '/api/v1/hardwareKeys', ['code' => $added->json('setUp.code')])->assertStatus(201);
-
-            return '/api/v1/hardware/'.$added->json('hardware.id');
-        };
+        $reader = fn (): string => '/api/v1/hardware/'.$this->added($other)->json('id');
         $toolId = (string) $this->callOperation('POST', '/api/v1/tools', ['name' => 'Tool '.bin2hex(random_bytes(4))], $other)->assertStatus(201)->json('id');
         $located = function () use ($reader, $other, $toolId): string {
             $read = $reader();
@@ -113,7 +106,6 @@ final class HardwareTagsTest extends KeyActsTestCase
         return [
             'changeHardware' => $each($reader, $write('PATCH', '', ['name' => 'Changed reader'])),
             'retireHardware' => $each($reader, $write('DELETE', '')),
-            'revokeHardwareKey' => $each($setUp, $write('DELETE', '/key')),
             'setHardwareLocation' => $each($reader, $write('PUT', '/location', ['type' => 'tool', 'id' => $toolId])),
             'clearHardwareLocation' => $each($located, $write('DELETE', '/location')),
             'setHardwareCredentialTypes' => $each($reader, $write('PUT', '/credentialTypes', ['credentialTypes' => ['badge']])),
@@ -127,7 +119,7 @@ final class HardwareTagsTest extends KeyActsTestCase
      * Add a reader through the operation, not set up yet.
      *
      * @param  array<string, string>  $as  Who adds it.
-     * @return TestResponse<Response> The answer: the reader and its set-up code.
+     * @return TestResponse<Response> The answer: the reader.
      */
     private function added(array $as): TestResponse
     {

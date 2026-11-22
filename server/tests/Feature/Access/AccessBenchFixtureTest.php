@@ -144,7 +144,7 @@ final class AccessBenchFixtureTest extends MembershipsTestCase
         }
     }
 
-    public function test_the_bench_reader_is_hardware_whose_key_holds_the_check_made_by_the_sample_admin_and_is_not_expected_to_call(): void
+    public function test_the_bench_reader_is_hardware_whose_key_holds_the_readers_preset_made_by_the_sample_admin(): void
     {
         $this->runCommand('mh:db:load-samples');
         $keys = $this->app->make(IntegrationKeyService::class);
@@ -152,7 +152,8 @@ final class AccessBenchFixtureTest extends MembershipsTestCase
 
         $this->assertNotNull($key);
         $this->assertSame(AccessBenchFixture::KEY_NAME, $key->name);
-        $this->assertNull($key->heartbeat_interval_seconds);
+        $this->assertSame(30, $key->heartbeat_interval_seconds, 'The reader\'s preset pace.');
+        $this->assertSame(['buildingNetwork' => true, 'ranges' => []], $key->allowedNetworks()?->toStored(), 'The building\'s network.');
         $this->assertNull($key->expires_at);
         $this->assertSame($this->app->make(SampleAdminFixture::class)->sampleAdmin()->public_id, $key->made_by_person);
         $this->assertSame([Permission::AccessCheckStart], $keys->heldBy($key->publicId()));

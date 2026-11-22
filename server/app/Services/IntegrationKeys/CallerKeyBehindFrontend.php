@@ -17,48 +17,46 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Who calls when a frontend calls for hardware that is a browser (docs/design.md HW-13, API-17, SEC-60):
- * the caller identifier asks this for a request that sends `MH-Hardware-Key`, and nothing else reads that
- * header.
+ * Who calls when a frontend carries another key for a browser, such as a check-in tablet's (docs/design.md
+ * HW-13, API-17, SEC-60): the caller identifier asks this for a request that sends `MH-Caller-Key`, and
+ * nothing else reads that header.
  *
  * It is read only beside a frontend's key, one that holds `system.callerAddress.state`, in
- * `MH-Integration-Key`, and with no `Authorization` header. The caller is then the hardware's key, with
- * its type's permissions alone, and the frontend's key is kept on the request only as what vouches for
- * the address it states ({@see VerifiedIntegrationKey::keepAsVouchingForHardware()}). Both keys are
- * checked by the key verifier, so each is stamped as having called, the hardware's as its own call would
- * be (HW-7). Sent any other way, or holding anything but a working key made for hardware, the call is
- * refused as `noCredential`, which the identifying step counts as a refused credential; where a good key
- * came in `MH-Integration-Key`, it is kept beside the refusal, so the refusal is counted at the address
- * that key may state.
+ * `MH-Integration-Key`, and with no `Authorization` header. The caller is then the carried key, any
+ * working key, with what it holds, and the frontend's key is kept on the request only as what vouches for
+ * the address it states ({@see VerifiedIntegrationKey::keepAsVouchingForCallerKey()}), so the carried
+ * key is held to its allowed networks against that address. Both keys are checked by the key verifier,
+ * so each is stamped as having called, the carried key as its own call would be (HW-7). Sent any other
+ * way, or holding anything but a working key, the call is refused as `noCredential`, which the
+ * identifying step counts as a refused credential; where a good key came in `MH-Integration-Key`, it is
+ * kept beside the refusal, so the refusal is counted at the address that key may state.
  */
-final readonly class HardwareBehindFrontend
+final readonly class CallerKeyBehindFrontend
 {
     /**
      * @param  IntegrationKeyVerifier  $verifier  Checks each key.
      * @param  PermissionAnswer  $permissions  Whether the frontend's key may state an address.
-     * @param  IntegrationKeyService  $keys  Whether the hardware's key was made for hardware.
      */
     public function __construct(
         private IntegrationKeyVerifier $verifier,
         private PermissionAnswer $permissions,
-        private IntegrationKeyService $keys,
     ) {}
 
     /**
-     * Whether a request sends a hardware's key in its own header.
+     * Whether a request sends a carried key in its own header.
      *
      * @param  Request  $request  The request.
      */
     public static function asked(Request $request): bool
     {
-        return $request->headers->has(KeyOnlyCallerIdentifier::HARDWARE_KEY_HEADER);
+        return $request->headers->has(KeyOnlyCallerIdentifier::CALLER_KEY_HEADER);
     }
 
     /**
-     * The caller of a request that sends a hardware's key in its own header.
+     * The caller of a request that sends a carried key in its own header.
      *
      * @param  Request  $request  The request, its connection read.
-     * @return Caller|Refusal The hardware's key as the caller, or a refusal with code `noCredential`.
+     * @return Caller|Refusal The carried key as the caller, or a refusal with code `noCredential`.
      */
     public function identify(Request $request): Caller|Refusal
     {
@@ -75,15 +73,15 @@ final readonly class HardwareBehindFrontend
 
             return StandardRefusals::noCredential();
         }
-        $hardware = $this->verifier->verify((string) $request->headers->get(KeyOnlyCallerIdentifier::HARDWARE_KEY_HEADER), $calledFrom, $userAgent);
-        if ($hardware === null || $this->keys->find($hardware->id->value)?->hardware_id === null) {
+        $carried = $this->verifier->verify((string) $request->headers->get(KeyOnlyCallerIdentifier::CALLER_KEY_HEADER), $calledFrom, $userAgent);
+        if ($carried === null) {
             $frontend->keepBesideRefusedToken($request);
 
             return StandardRefusals::noCredential();
         }
-        $frontend->keepAsVouchingForHardware($request);
+        $frontend->keepAsVouchingForCallerKey($request);
 
-        return new Caller(CredentialType::IntegrationKey, integrationKeyId: $hardware->id);
+        return new Caller(CredentialType::IntegrationKey, integrationKeyId: $carried->id);
     }
 
     /**

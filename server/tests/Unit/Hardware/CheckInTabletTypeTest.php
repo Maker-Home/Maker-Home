@@ -14,10 +14,11 @@ use App\Support\Permissions\KeyHolding;
 use PHPUnit\Framework\TestCase;
 
 /**
- * The check-in tablet's type (docs/design.md HW-2, HW-11, SEC-60): its shape is checking in alone, never the
- * roster or taking attendance; it is located at an area or nowhere, called every 60 seconds and held to the
- * building's network; it is the one type pointed at an event; a tablet's key holds of what it was given only
- * its shape, and keeps its type for where it holds it; and a key's holding says where it holds what it holds.
+ * The check-in tablet's type (docs/design.md HW-2, HW-3, HW-11, SEC-60): its own permission is checking in
+ * alone, never the roster or taking attendance; it is located at an area or nowhere, and its preset gives
+ * its key checking in, a pace of 60 seconds and the building's network; it is the one type pointed at an
+ * event; a key tied to a tablet holds what it was given and keeps its hardware's type, which says the
+ * permission function holds it to one event; and a key's holding says where it holds what it holds.
  */
 final class CheckInTabletTypeTest extends TestCase
 {
@@ -29,8 +30,9 @@ final class CheckInTabletTypeTest extends TestCase
         $this->assertNotContains(Permission::EventsRosterView, $type->permissions());
         $this->assertNotContains(Permission::EventsAttendanceTake, $type->permissions());
         $this->assertSame([HardwareLocationType::Area], $type->locationTypes());
-        $this->assertSame(60, $type->heartbeatIntervalSeconds());
-        $this->assertTrue($type->buildingNetworkOnly());
+        $this->assertSame([Permission::EventsCheckInMake], $type->preset()->permissions);
+        $this->assertSame(60, $type->preset()->heartbeatIntervalSeconds);
+        $this->assertTrue($type->preset()->allowedNetworks->buildingNetwork);
         $this->assertFalse($type->asksTheAccessCheck());
     }
 
@@ -41,18 +43,16 @@ final class CheckInTabletTypeTest extends TestCase
         $this->assertSame([HardwareType::CheckInTablet], $pointed);
     }
 
-    public function test_a_tablets_key_holds_its_shape_alone_and_keeps_its_type(): void
+    public function test_a_tablets_key_holds_what_it_was_given_and_keeps_its_type(): void
     {
         $given = [Permission::EventsCheckInMake, Permission::EventsRosterView];
 
-        $working = KeyStanding::of(IntegrationKeyState::Working, IntegrationKeyType::Hardware, $given, null, HardwareType::CheckInTablet);
-        $revoked = KeyStanding::of(IntegrationKeyState::Revoked, IntegrationKeyType::Hardware, $given, null, HardwareType::CheckInTablet);
-        $none = KeyStanding::of(IntegrationKeyState::Working, IntegrationKeyType::Hardware, $given, null, null);
+        $working = KeyStanding::of(IntegrationKeyState::Working, IntegrationKeyType::General, $given, null, HardwareType::CheckInTablet);
+        $revoked = KeyStanding::of(IntegrationKeyState::Revoked, IntegrationKeyType::General, $given, null, HardwareType::CheckInTablet);
 
-        $this->assertSame([Permission::EventsCheckInMake], $working->held);
+        $this->assertSame($given, $working->held);
         $this->assertSame(HardwareType::CheckInTablet, $working->hardwareType);
         $this->assertSame([], $revoked->held);
-        $this->assertSame([], $none->held, 'A key whose hardware is not on file holds nothing.');
     }
 
     public function test_a_holding_says_where_it_holds(): void

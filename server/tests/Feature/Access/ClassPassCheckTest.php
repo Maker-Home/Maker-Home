@@ -19,7 +19,9 @@ use App\Models\Areas\Area as Place;
 use App\Models\Badges\BadgeEnrollment;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
+use App\Models\Hardware\Hardware;
 use App\Models\Imports\ImportLink;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Integrations\PluginRecord;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
@@ -33,6 +35,7 @@ use App\Services\Badges\BadgeEnrollments;
 use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Ledger\Ledger;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Registrations\ClassPasses;
@@ -352,7 +355,7 @@ final class ClassPassCheckTest extends AreasTestCase
             match ($case) {
                 'retired' => $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$this->readerAt($admin['headers'], 'area', $site)['id'], null, $admin['headers'])->assertStatus(200),
                 'never set up' => $this->locate($admin['headers'], $this->addReader($admin['headers'])['id'], 'area', $site)->assertStatus(200),
-                'revoked' => $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$this->readerAt($admin['headers'], 'area', $site)['id'].'/key', null, $admin['headers'])->assertStatus(200),
+                'revoked' => $this->revokeKeyOf($this->readerAt($admin['headers'], 'area', $site)['id']),
                 'at a tool above' => $this->readerAt($admin['headers'], 'tool', $this->tool($admin['headers'], $site)),
                 'two areas above' => $this->readerAt($admin['headers'], 'area', $top),
                 'working' => $this->readerAt($admin['headers'], 'area', $site),
@@ -687,6 +690,17 @@ final class ClassPassCheckTest extends AreasTestCase
     private function personOf(Registration $registration): Person
     {
         return $this->stored(Person::class)->whereKey($registration->person_id)->firstOrFail();
+    }
+
+    /**
+     * Revoke the key a piece of hardware holds now, through the integration keys' service.
+     *
+     * @param  string  $hardwareId  The piece's id.
+     */
+    private function revokeKeyOf(string $hardwareId): void
+    {
+        $piece = (new Hardware)->newQuery()->where('public_id', $hardwareId)->sole();
+        $this->app->make(IntegrationKeyService::class)->revoke((new IntegrationKey)->newQuery()->where('hardware_id', $piece->id)->whereNull('revoked_at')->sole());
     }
 
     /**

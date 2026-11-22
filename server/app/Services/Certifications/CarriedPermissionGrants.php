@@ -37,8 +37,9 @@ use App\Support\Refusal;
  * a role held everywhere; for a limit to a course, a role held limited to that course; for a limit to an
  * area, a role held limited to that area or to an area it sits inside. Holding a permission through a
  * certification never counts, and anything else fails closed. A personal token is its person. A key
- * grants one only where it holds each such permission and its maker holds it everywhere through a role,
- * since a key never holds within a limit.
+ * grants one where it holds each such permission itself, given to it or through the global admin
+ * permission, since a key never holds within a limit: what becomes of its maker is not read, as a key
+ * keeps what it was given whatever becomes of them (PRM-12).
  */
 final readonly class CarriedPermissionGrants
 {
@@ -46,7 +47,7 @@ final readonly class CarriedPermissionGrants
      * @param  CertificationSources  $sources  What a certification carries as stored, and what it gives its holders now.
      * @param  RoleGivings  $roles  What a person holds through their roles alone.
      * @param  KeyPermissions  $keys  What a key holds now.
-     * @param  ResponsiblePerson  $responsible  The person a key acts for: its maker.
+     * @param  ResponsiblePerson  $responsible  The person a key acts for, its maker, read only so that a key never grants one to its maker.
      */
     public function __construct(
         private CertificationSources $sources,
@@ -73,8 +74,9 @@ final readonly class CarriedPermissionGrants
      * @param  Certification  $certification  What, as read inside the grant's transaction.
      * @param  bool  $renewal  Whether the grant renews a holding that still stands, due for renewal or expired.
      * @return ?Refusal A refusal with code `ownRecord` for a grant to oneself, or to a key's maker, or
-     *                  `permissionNotHeld` for a new holder where the actor's roles do not cover what it
-     *                  gives, or where it carries something and gives nothing now.
+     *                  `permissionNotHeld` for a new holder where a person's roles, or a key's own
+     *                  permissions, do not cover what it gives, or where it carries something and gives
+     *                  nothing now.
      */
     public function refusal(ActedBy $by, Person $person, Certification $certification, bool $renewal): ?Refusal
     {
@@ -100,9 +102,9 @@ final readonly class CarriedPermissionGrants
                 'The certification carries permissions as stored and gives none now: its area or course is not in use, or what it carries cannot be limited to its type.',
             );
         }
-        $covered = $actor !== null && ($by->key === null
-            ? $this->coveredByRoles($givings, $this->roles->givenByRoles($actor->id))
-            : $this->coveredForKey($givings, $this->keys->heldBy($by->key->publicId()), $this->roles->givenByRoles($actor->id)));
+        $covered = $by->key === null
+            ? $actor !== null && $this->coveredByRoles($givings, $this->roles->givenByRoles($actor->id))
+            : $this->coveredForKey($givings, $this->keys->heldBy($by->key->publicId()));
 
         return $covered ? null : self::notHeld($certification);
     }
@@ -183,25 +185,18 @@ final readonly class CarriedPermissionGrants
 
     /**
      * Whether a key covers each of a certification's givings: it holds the permission now, given to it or
-     * through the global admin permission, and its maker's roles give it everywhere.
+     * through the global admin permission. Its maker is not read.
      *
      * @param  list<PermissionGiving>  $givings  What the certification gives.
      * @param  list<Permission>  $held  What the key holds now.
-     * @param  list<PermissionGiving>  $byMakersRoles  What the maker's roles give.
      */
-    private function coveredForKey(array $givings, array $held, array $byMakersRoles): bool
+    private function coveredForKey(array $givings, array $held): bool
     {
-        $everywhere = [];
-        foreach ($byMakersRoles as $giving) {
-            if ($giving->limit === null) {
-                $everywhere[$giving->permission->value] = true;
-            }
-        }
         $globalAdmin = in_array(Permission::SystemGlobalAdmin, $held, true);
         foreach ($givings as $giving) {
             $permission = $giving->permission;
             $keyHolds = in_array($permission, $held, true) || ($globalAdmin && ! IntegrationKeyType::ownToAFixedShape($permission));
-            if (! $keyHolds || ! isset($everywhere[$permission->value])) {
+            if (! $keyHolds) {
                 return false;
             }
         }

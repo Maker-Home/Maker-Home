@@ -15,7 +15,7 @@ use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Tools\Tools;
 use App\Support\ActedBy;
-use App\Support\Hardware\HardwareKeyMade;
+use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Refusal;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Database\ConnectionInterface;
@@ -27,8 +27,8 @@ use Tests\Support\FakeActorContext;
  * run together against the run's database, each booting the application afresh, so their transactions
  * truly meet. Started as `php -r` with the run's environment; once booted it says `ready` on a line of
  * its own and waits at the gate, a session lock the test holds, then acts and prints what came of it:
- * `done` for a demonstration set or cleared, a piece pointed or its key revoked, `key` for a set-up code that brought a key,
- * `notFound` for one that did not, and the code of a refusal of a move or a pointing.
+ * `done` for a demonstration set or cleared, a piece pointed or its key revoked, `key` for a key made tied
+ * to the piece, and the code of a refusal of a key, a move or a pointing.
  */
 final class ConcurrentHardwareAct
 {
@@ -38,8 +38,11 @@ final class ConcurrentHardwareAct
     /** Take the piece out of any demonstration. */
     public const string CLEAR = 'clear';
 
-    /** Hand in a set-up code. */
-    public const string SET_UP = 'setUp';
+    /**
+     * Make a key tied to the piece with its type's preset, the subject being the piece's id and the id of
+     * the person who makes it with a colon between.
+     */
+    public const string MAKE_KEY = 'makeKey';
 
     /** Locate the piece at a tool, the subject being the piece's id and the tool's with a colon between. */
     public const string LOCATE = 'locate';
@@ -58,7 +61,7 @@ final class ConcurrentHardwareAct
      *
      * @param  string  $gate  The session lock to wait at before acting.
      * @param  string  $act  One of this class's acts.
-     * @param  string  $subject  The piece's public id, or for a hand-in the code.
+     * @param  string  $subject  The piece's public id, with what the act names after it.
      */
     public static function command(string $gate, string $act, string $subject): string
     {
@@ -70,9 +73,10 @@ final class ConcurrentHardwareAct
      *
      * @param  string  $gate  The session lock to wait at.
      * @param  string  $act  One of this class's acts.
-     * @param  string  $subject  The piece's public id, or for a hand-in the code, or to locate it the piece's
-     *                           id and the tool's with a colon between, or to point it the piece's id, the
-     *                           event's and the person's with a colon between each.
+     * @param  string  $subject  The piece's public id; to make a key, the piece's id and the maker's with a
+     *                           colon between; to locate it the piece's id and the tool's with a colon
+     *                           between; or to point it the piece's id, the event's and the person's with a
+     *                           colon between each.
      *
      * @throws \RuntimeException When the gate did not open within a minute, the piece is not on file, or
      *                           a demonstration's act was refused.
@@ -84,8 +88,8 @@ final class ConcurrentHardwareAct
         $app->make(Kernel::class)->bootstrap();
         $hardware = $app->make(HardwareService::class);
         [$subject, $toolId, $personId] = [...explode(':', $subject, 3), '', ''];
-        $piece = $act === self::SET_UP ? null : $hardware->find($subject);
-        if ($act !== self::SET_UP && ! $piece instanceof Hardware) {
+        $piece = $hardware->find($subject);
+        if (! $piece instanceof Hardware) {
             throw new \RuntimeException('The piece is not on file.');
         }
         $app->make(ActorContext::class)->actAs(FakeActorContext::person());
@@ -96,7 +100,15 @@ final class ConcurrentHardwareAct
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
-        if ($act === self::POINT && $piece !== null) {
+        if ($act === self::MAKE_KEY) {
+            $preset = $piece->typeOf()->preset();
+            $maker = (new Person)->newQuery()->where('public_id', $toolId)->first() ?? throw new \RuntimeException('The maker is not on file.');
+            $made = $app->make(ConnectionInterface::class)->transaction(static fn (): MadeKey|Refusal => $app->make(IntegrationKeyService::class)->makeTied($piece, $piece->name, $preset->permissions, null, $preset->heartbeatIntervalSeconds, $maker->publicId(), null, $preset->allowedNetworks));
+            fwrite(STDOUT, $made instanceof Refusal ? $made->code->value : 'key');
+
+            return;
+        }
+        if ($act === self::POINT) {
             $event = (new Event)->newQuery()->where('public_id', $toolId)->first() ?? throw new \RuntimeException('The event is not on file.');
             $person = (new Person)->newQuery()->where('public_id', $personId)->first() ?? throw new \RuntimeException('The person is not on file.');
             $pointed = $app->make(HardwarePointing::class)->point($piece, $event, ActedBy::person($person));
@@ -104,34 +116,20 @@ final class ConcurrentHardwareAct
 
             return;
         }
-        if ($act === self::REVOKE_KEY && $piece !== null) {
+        if ($act === self::REVOKE_KEY) {
             $key = (new IntegrationKey)->newQuery()->where('hardware_id', $piece->id)->whereNull('revoked_at')->sole();
             $app->make(IntegrationKeyService::class)->revoke($key);
             fwrite(STDOUT, 'done');
 
             return;
         }
-        if ($act === self::LOCATE && $piece !== null) {
+        if ($act === self::LOCATE) {
             $located = $app->make(ConnectionInterface::class)->transaction(static fn (): Hardware|Refusal => $hardware->setLocation($piece, $app->make(Tools::class)->inUseForUpdate($toolId) ?? throw new \RuntimeException('The tool is not on file.')));
             fwrite(STDOUT, $located instanceof Refusal ? $located->code->value : 'done');
 
             return;
         }
-        $done = match (true) {
-            $piece === null => $hardware->setUp($subject),
-            $act === self::CLEAR => $hardware->clearDemonstration($piece),
-            default => $hardware->setDemonstration($piece, 'frontDoor', null),
-        };
-        if ($done instanceof HardwareKeyMade) {
-            fwrite(STDOUT, 'key');
-
-            return;
-        }
-        if ($done instanceof Refusal && $piece === null) {
-            fwrite(STDOUT, 'notFound');
-
-            return;
-        }
+        $done = $act === self::CLEAR ? $hardware->clearDemonstration($piece) : $hardware->setDemonstration($piece, 'frontDoor', null);
         if (! $done instanceof Hardware) {
             throw new \RuntimeException('The act was refused.');
         }

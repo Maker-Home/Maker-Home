@@ -16,7 +16,7 @@ use App\Support\IntegrationKeys\KeyText;
  * characters; an empty layout with no values is nothing set, and the thing shows its own words. There
  * are at most {@see MOST_VALUES} values, each named as a layout is, and each one line of 1 to
  * {@see VALUE_LENGTH} characters with no control character, neither `<` nor `>`, and nothing that begins
- * as a secret this system makes, so that a key or a set-up code just made, still on the clipboard, is
+ * as a secret this system makes, so that a key just made, still on the clipboard, is
  * not pasted onto a screen. Values with no layout are refused. The values keep the order they were given in.
  *
  * A type of hardware may state the layouts it draws (HW-9): for such a type the layout is one of them or
@@ -54,10 +54,10 @@ final readonly class Screen
     private const string VALUE_PATTERN = '/\A[^\p{Cc}<>]*\z/u';
 
     /**
-     * How the texts this system makes as secrets begin: an integration key's and a set-up code's. A
-     * value that begins so, in any case and after any spaces, is refused.
+     * How the texts this system makes as secrets begin: an integration key's. A value that begins so, in
+     * any case and after any spaces, is refused.
      */
-    private const array SECRET_STARTS = [KeyText::PREFIX, SetUpCodeText::PREFIX];
+    private const array SECRET_STARTS = [KeyText::PREFIX];
 
     /**
      * @param  string  $layout  The layout's name; empty for none.

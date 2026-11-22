@@ -78,8 +78,8 @@ use Illuminate\Database\ConnectionInterface;
  * hardware had the key made a reader by its upgrade, so the key is found and left as it is.
  *
  * The key's short id is never given again, so where an admin revoked the reader's key, or retired the
- * reader, it was done on purpose, often to set a real reader up by its own set-up code: the reader is left
- * exactly as it is, no key is made, no set-up code is started, and the lines say so.
+ * reader, it was done on purpose, often to set a real reader up with a key of its own: the reader is left
+ * exactly as it is, no key is made, and the lines say so.
  *
  * Each person stays in their standing for years, whatever the day:
  * a member in good standing is paid for years ahead, one in grace is under a plan whose grace lasts
@@ -245,9 +245,9 @@ final readonly class AccessBenchFixture
 
     /**
      * @param  ConnectionInterface  $database  The one transaction.
-     * @param  IntegrationKeyService  $keys  Makes the key.
-     * @param  HardwareService  $hardware  Adds the reader with its key, and gives it, when it is added,
-     *                                     the words it shows while it waits.
+     * @param  IntegrationKeyService  $keys  Makes the reader's key, tied to it, with its type's preset.
+     * @param  HardwareService  $hardware  Adds the reader, and gives it, when it is added, the words it
+     *                                     shows while it waits.
      * @param  SampleAdminFixture  $sampleAdmin  The key's maker, who suspends.
      * @param  PersonFixture  $people  Makes the people.
      * @param  PersonRecords  $records  Reads a person's address, and gives one found by card their sample address.
@@ -313,6 +313,9 @@ final readonly class AccessBenchFixture
     {
         $this->database->transaction(function (): void {
             $admin = $this->sampleAdmin->sampleAdmin();
+            if ($this->settings->structured(IntegrationKeySettings::BUILDING_NETWORK_RANGES) === []) {
+                $this->setting->set(IntegrationKeySettings::BUILDING_NETWORK_RANGES, self::BUILDING_NETWORK);
+            }
             $this->reader();
             $this->places();
             $this->sessionTools();
@@ -320,9 +323,6 @@ final readonly class AccessBenchFixture
             $this->placeReader();
             $this->wallDisplay($admin);
             $this->checkInTablet($admin);
-            if ($this->settings->structured(IntegrationKeySettings::BUILDING_NETWORK_RANGES) === []) {
-                $this->setting->set(IntegrationKeySettings::BUILDING_NETWORK_RANGES, self::BUILDING_NETWORK);
-            }
             foreach (array_keys(self::PEOPLE) as $key) {
                 $found = $this->personOf($key);
                 if ($found !== null) {
@@ -461,15 +461,20 @@ final readonly class AccessBenchFixture
     /**
      * Add the sample reader with its key of a known text, and give it the words it shows while it waits,
      * where its key's short id was never given: a key revoked, or a reader retired, is left as it is. The
-     * sample admin adds it. The caller holds a transaction and sets who is acting.
+     * sample admin adds it and makes its key, tied to it and given the reader's preset, its permissions,
+     * its pace and the building's network, as making a device's key through the API does (HW-4); the
+     * building's network is set before. The caller holds a transaction and sets who is acting.
      */
     public function reader(): void
     {
         if ($this->keys->withShortId(self::KEY_SHORT_ID) !== null) {
             return;
         }
-        $reader = $this->hardware->addKnown(self::KEY_NAME, HardwareType::Reader, self::text(self::KEY), $this->sampleAdmin->sampleAdmin(), AccessCredentialType::cases());
-        self::accepted($this->hardware->setScreen($reader->hardware, new Screen(self::SCREEN_LAYOUT, self::SCREEN_VALUES)));
+        $admin = $this->sampleAdmin->sampleAdmin();
+        $reader = self::accepted($this->hardware->add(self::KEY_NAME, HardwareType::Reader, ActedBy::person($admin), null, AccessCredentialType::cases()));
+        $preset = HardwareType::Reader->preset();
+        $this->keys->makeKnown(self::text(self::KEY), self::KEY_NAME, $preset->permissions, $admin->publicId(), null, $reader, $preset->heartbeatIntervalSeconds, $preset->allowedNetworks);
+        self::accepted($this->hardware->setScreen($reader, new Screen(self::SCREEN_LAYOUT, self::SCREEN_VALUES)));
     }
 
     /**
@@ -601,7 +606,7 @@ final readonly class AccessBenchFixture
 
     /**
      * Add the sample wall display, located at the sample site, the area at the top, showing who's here,
-     * and not set up, where it is not there yet: a wall display is set up on its own device, with a code
+     * and not set up, where it is not there yet: a wall display is set up on its own device, with a key
      * an admin makes for it then (HW-14).
      *
      * @param  Person  $admin  The sample admin, who adds it.
@@ -613,12 +618,12 @@ final readonly class AccessBenchFixture
             return;
         }
         $added = self::accepted($this->hardware->add(self::WALL_DISPLAY_NAME, HardwareType::WallDisplay, ActedBy::person($admin), self::accepted($this->areas->inUseForUpdate($site->public_id))));
-        self::accepted($this->hardware->setScreen($added->hardware, new Screen(HardwareLayout::WhosHere->value, [])));
+        self::accepted($this->hardware->setScreen($added, new Screen(HardwareLayout::WhosHere->value, [])));
     }
 
     /**
      * Add the sample check-in tablet, located at the bench's area, where the bench reader is, and not set
-     * up, where it is not there yet: a tablet is set up from a browser on the bench, with a code an admin
+     * up, where it is not there yet: a tablet is set up from a browser on the bench, with a key an admin
      * makes for it then.
      *
      * @param  Person  $admin  The sample admin, who adds it.
@@ -721,7 +726,7 @@ final readonly class AccessBenchFixture
         }
         $place = $reader === null ? null : $this->hardware->locationOf($reader);
         $lines[] = $place === null ? 'The sample reader is placed nowhere.' : 'The sample reader is placed at '.$place->name.($place instanceof Area && $place->parent_id === null ? ', the way into the building.' : '.');
-        $lines[] = 'The '.lcfirst(self::WALL_DISPLAY_NAME).' is placed at '.self::SITE.' and is not set up: make a set-up code for it on the hardware page.';
+        $lines[] = 'The '.lcfirst(self::WALL_DISPLAY_NAME).' is placed at '.self::SITE.' and is not set up: set it up with a key on the hardware page.';
         $lines[] = 'Anyone who can reach this server can use this key and these cards, since they are in the repository.';
 
         return $lines;

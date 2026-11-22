@@ -69,12 +69,6 @@ enum RateLimitClass: string
     case IncomingNotification = 'incomingNotification';
 
     /**
-     * A piece of hardware handing in its one-time set-up code for its key (R586). Counted by the address,
-     * since the call brings no credential, and kept low, since it takes a guess at a code.
-     */
-    case HardwareSetUp = 'hardwareSetUp';
-
-    /**
      * An instructor scheduling a class of a course they teach (EVT-11): counted for the person, a number
      * of classes made a day, since each publishes a class at once that opens doors and tools to whoever
      * registers. A move or a cancel an instructor makes at once of a class nobody is signed up for is asked
@@ -110,8 +104,7 @@ enum RateLimitClass: string
         return match ($this) {
             self::PublicReading,
             self::SignInStep,
-            self::IncomingNotification,
-            self::HardwareSetUp => [CountedBy::Address],
+            self::IncomingNotification => [CountedBy::Address],
             self::PublicWriting,
             self::SignIn,
             self::Checkout => [CountedBy::Address, CountedBy::Target],

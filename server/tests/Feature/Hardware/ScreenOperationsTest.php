@@ -115,7 +115,7 @@ final class ScreenOperationsTest extends HardwareTestCase
             'a tab' => ['welcome', ['heading' => "A\ttab"], 'values.heading'],
             'a control character past the first block' => ['welcome', ['heading' => "Next\u{0085}line"], 'values.heading'],
             'the start of a key' => ['welcome', ['heading' => 'mhk_abcdefghijkl_rest'], 'values.heading'],
-            'the start of a set-up code, in capitals and after a space' => ['welcome', ['heading' => ' MHS_abc'], 'values.heading'],
+            'the start of a key, in capitals and after a space' => ['welcome', ['heading' => ' MHK_abc'], 'values.heading'],
             'an empty value' => ['welcome', ['heading' => ''], 'values.heading'],
             'a value of spaces' => ['welcome', ['heading' => '   '], 'values.heading'],
             'a value that is a list' => ['welcome', ['heading' => ['Welcome']], 'values.heading'],
@@ -220,13 +220,13 @@ final class ScreenOperationsTest extends HardwareTestCase
     }
 
     /**
-     * How many changes the trail holds of a reader since it was set up: the hand-in of its code is the
-     * one entry before them.
+     * How many changes the trail holds of a reader since it was added: setting it up writes nothing to
+     * its record.
      *
      * @param  string  $id  The reader's id.
      */
     private function changesAfterSetUp(string $id): int
     {
-        return $this->hardwareEntries($id, 'updated') - 1;
+        return $this->hardwareEntries($id, 'updated');
     }
 }

@@ -17,8 +17,8 @@ use App\Support\Refusal;
  * network, ranges of its own, or both, replacing what was set. From its next call the key is refused with
  * `addressNotAllowed` from anywhere else. It changes where a credential works, so it asks a recent
  * reauthentication, as revoking does. It limits nothing the key may do. Replacing the key keeps its
- * networks. A revoked key is history and is not changed, and nor is a hardware's key, which is changed on
- * its hardware: each is answered as not found. The key is answered with its new tag.
+ * networks. A revoked key is history and is not changed: it is answered as not found. A key tied to
+ * hardware is set as any key is. The key is answered with its new tag.
  */
 final readonly class SetIntegrationKeyAllowedNetworks
 {
@@ -36,7 +36,7 @@ final readonly class SetIntegrationKeyAllowedNetworks
      *
      * @param  SetIntegrationKeyAllowedNetworksRequest  $request  The networks.
      * @param  IntegrationKeyRecord  $integrationKeyId  The key the path named.
-     * @return IntegrationKey|Refusal A refusal with code `notFound` for a revoked key or a hardware's key.
+     * @return IntegrationKey|Refusal A refusal with code `notFound` for a revoked key.
      */
     public function __invoke(SetIntegrationKeyAllowedNetworksRequest $request, IntegrationKeyRecord $integrationKeyId): IntegrationKey|Refusal
     {

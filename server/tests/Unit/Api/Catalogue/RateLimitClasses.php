@@ -22,7 +22,6 @@ final class RateLimitClasses
         'integration' => ['key'],
         'accessCheck' => ['key', 'target'],
         'incomingNotification' => ['address'],
-        'hardwareSetUp' => ['address'],
         'classScheduling' => ['person'],
         'checkIn' => ['person', 'token'],
         'eventWalkInCode' => ['person'],

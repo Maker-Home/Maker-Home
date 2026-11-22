@@ -429,7 +429,7 @@ final readonly class OperationDescriber
             }
         } elseif (! $opaque) {
             $parameters[] = ['$ref' => '#/components/parameters/'.ContractFrame::CALLER_ADDRESS];
-            $parameters[] = ['$ref' => '#/components/parameters/'.ContractFrame::HARDWARE_KEY];
+            $parameters[] = ['$ref' => '#/components/parameters/'.ContractFrame::CALLER_KEY];
         }
         foreach ($query as $field) {
             $shared = ContractFrame::PARAMETERS[$field['name']] ?? null;

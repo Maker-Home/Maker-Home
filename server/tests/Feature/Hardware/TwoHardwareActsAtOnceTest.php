@@ -12,8 +12,8 @@ use Tests\Support\Hardware\ConcurrentHardwareAct;
 
 /**
  * Two acts on one piece of hardware at the same moment, each in a process of its own, released together
- * from a gate (docs/design.md R586, R576, AUD-1). Two hand-ins of one set-up code make one key: one is
- * given it and the other finds the code used. Putting a reader in a demonstration and taking it out at
+ * from a gate (docs/design.md HW-4, R576, AUD-1). Two makings of a key tied to one piece make one key:
+ * one is made and the other is refused as the piece holds a working key. Putting a reader in a demonstration and taking it out at
  * once leave it whole, either in the demonstration or in none, with one audit entry for each change made.
  * Two moves at once to a place with room for one more piece locate one of them (R605).
  *
@@ -22,16 +22,17 @@ use Tests\Support\Hardware\ConcurrentHardwareAct;
 #[Group('races')]
 final class TwoHardwareActsAtOnceTest extends HardwareTestCase
 {
-    public function test_two_hand_ins_of_one_code_at_once_make_one_key(): void
+    public function test_two_makings_of_a_key_for_one_piece_at_once_make_one_key(): void
     {
         $admin = $this->manager();
         foreach (range(1, 3) as $round) {
             $added = $this->addReader($admin['headers']);
+            $subject = $added['id'].':'.$admin['personId'];
 
-            $outcomes = $this->together([[ConcurrentHardwareAct::SET_UP, $added['code']], [ConcurrentHardwareAct::SET_UP, $added['code']]]);
+            $outcomes = $this->together([[ConcurrentHardwareAct::MAKE_KEY, $subject], [ConcurrentHardwareAct::MAKE_KEY, $subject]]);
 
             sort($outcomes);
-            $this->assertSame(['key', 'notFound'], $outcomes, 'One hand-in is given the key, round '.$round.'.');
+            $this->assertSame(['key', 'takenByAnother'], $outcomes, 'One making is given the key, round '.$round.'.');
             $keys = $this->stored(IntegrationKey::class)->whereIn('hardware_id', $this->stored(Hardware::class)->where('public_id', $added['id'])->select('id'))->count();
             $this->assertSame(1, $keys, 'One key is made, round '.$round.'.');
         }

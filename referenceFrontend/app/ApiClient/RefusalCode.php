@@ -199,7 +199,6 @@ enum RefusalCode: string
     case NotTeachingTime = 'notTeachingTime';
     case SettingsNeeded = 'settingsNeeded';
     case NotRunnable = 'notRunnable';
-    case AlreadySetUp = 'alreadySetUp';
     case AddressNotAllowed = 'addressNotAllowed';
     case SearchRunInProgress = 'searchRunInProgress';
     case StillInUse = 'stillInUse';

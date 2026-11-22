@@ -10,7 +10,7 @@ use App\Support\Refusal;
 
 /**
  * The hardware's references to people, for a merge (docs/design.md MEM-14): each piece names who added
- * it, who started its latest set-up and who pointed it at an event, and each moves to the person kept. A piece is never removed, so a
+ * it and who pointed it at an event, and each moves to the person kept. A piece is never removed, so a
  * merge refuses nothing and removes nothing.
  */
 final readonly class HardwareReferenceHolder implements PersonReferenceHolder

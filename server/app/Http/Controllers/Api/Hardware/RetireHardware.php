@@ -13,8 +13,8 @@ use App\Support\Refusal;
 use Illuminate\Http\Request;
 
 /**
- * Retire a piece of hardware that is gone (docs/design.md D38, R586): its key is revoked, a waiting
- * set-up code stops working, and it is kept on record only, to be read and never changed again. An admin
+ * Retire a piece of hardware that is gone (docs/design.md D38, R586): its keys are revoked, and it is
+ * kept on record only, to be read and never changed again. An admin
  * presses Retire on the Hardware page. A piece already retired is answered as it stands.
  */
 final readonly class RetireHardware

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Hardware;
 
-use App\Contracts\RandomSource;
 use App\Contracts\SettingsReader;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Catalogue\HardwareType;
@@ -27,13 +26,9 @@ use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
 use App\Support\Hardware\Demonstration;
 use App\Support\Hardware\HardwareFacts;
-use App\Support\Hardware\HardwareKeyMade;
 use App\Support\Hardware\Screen;
-use App\Support\Hardware\SetUpCodeText;
-use App\Support\Hardware\SetUpStarted;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
 use App\Support\IntegrationKeys\KeyHealthFacts;
-use App\Support\IntegrationKeys\KeyText;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -43,40 +38,31 @@ use Illuminate\Database\QueryException;
 use Psr\Clock\ClockInterface;
 
 /**
- * The hardware (docs/design.md D38, R586, R519, R576, INT-14): the one place a piece is added, set up,
- * changed, located, revoked and retired, told what to show and put in a demonstration, found and
- * listed, and where what its keys say of it is worked out.
+ * The hardware (docs/design.md D38, HW-3, R519, R576, INT-14): the one place a piece is added, changed,
+ * located and retired, told what to show and put in a demonstration, found and listed, and where what
+ * its keys say of it is worked out.
  *
  * A piece is located at one tool or one area, or nowhere (HW-5), and at most eight pieces that are not
  * retired are located at one; the place is locked by the caller before it is counted, so two acts at once
  * count in turn. Moving a piece changes its row and never its key.
  *
- * Adding a piece makes its record and a set-up code. A code is {@see SetUpCodeText}: shown once, kept as
- * its fingerprint alone, good once and for {@see SET_UP_MINUTES} minutes, and a new code takes the place
- * of one that waits. A code is made only for a piece that holds no working key: one that is set up is
- * revoked first. The key is made only when the hardware hands its code in, by the system, holding the type's
- * permissions, so no person ever sees it; any key the hardware still had is revoked then. Handing a code in reads the hardware again under a lock and uses the code in the same
- * transaction as the key is made, so of two hand-ins at once one makes the key and the other finds the
- * code used.
- *
- * Revoking revokes the key, and the record stays: setting it up again brings it back. Revoking, retiring,
- * setting up again, moving a piece and taking it from its place each end, as stopped, the open tool
- * session the piece's key opened, in the act's own transaction, since a reader whose key no longer works cannot end it itself. Retiring is for
- * hardware that is gone: its key is revoked, a waiting code stops working, and nothing is done with it
- * any more but reading it. Every act reads the piece again under a lock inside its transaction and
- * decides from that copy, and writes nothing where nothing changes, so one change is one audit entry
- * under whoever made it.
+ * A piece is set up by making an integration key tied to it, as any key is made
+ * ({@see IntegrationKeyService::makeTied()}), and holds one working key at a time; its key is changed,
+ * replaced and revoked as any key is. Retiring is for hardware that is gone: its keys are revoked, and
+ * nothing is done with it any more but reading it. Retiring, moving a piece and taking it from its place
+ * each end, as stopped, the open tool session the piece's key opened, in the act's own transaction, since
+ * a reader whose key no longer works cannot end it itself. Every act reads the piece again under a lock
+ * inside its transaction and decides from that copy, and writes nothing where nothing changes, so one
+ * change is one audit entry under whoever made it.
  *
  * Where a piece stands is worked out from its record and its keys and is never stored, by the first that
- * fits: retired; not set up where no key was ever made for it; revoked where it had keys and none works;
- * offline where its working key was last seen, or made where never seen, longer ago than its type's pace
- * and the ten seconds a stamp may lag the call it records ({@see KeyHealth}); and otherwise online.
+ * fits: retired; not set up where no key was ever tied to it; revoked where it had keys and none works;
+ * offline where its working key has a pace and was last seen, or made where never seen, longer ago than
+ * that pace and the ten seconds a stamp may lag the call it records ({@see KeyHealth}); and otherwise
+ * online.
  */
 final readonly class HardwareService
 {
-    /** How long a set-up code works, in minutes. */
-    public const int SET_UP_MINUTES = 10;
-
     /** PostgreSQL's code for a table that does not exist. */
     private const string UNDEFINED_TABLE = '42P01';
 
@@ -91,19 +77,17 @@ final readonly class HardwareService
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction of each act. Its default connection is asked at each call.
-     * @param  RandomSource  $random  Makes each set-up code.
      * @param  ClockInterface  $clock  The time now.
      * @param  CursorPager  $pager  Pages the list.
-     * @param  IntegrationKeyService  $keys  Makes and revokes the hardware's keys.
+     * @param  IntegrationKeyService  $keys  Revokes the keys of a piece retired.
      * @param  KeyHealth  $health  When each key last called, and what it said of itself.
      * @param  SettingsReader  $settings  How long a demonstration lasts where no end is given.
-     * @param  KeyColumns  $keyColumns  Writes who added a piece and who started its set-up.
+     * @param  KeyColumns  $keyColumns  Writes who added a piece.
      * @param  CredentialTypesColumn  $credentialTypesColumn  Whether a piece keeps the types of credential it reads yet.
      * @param  ToolSessions  $sessions  Ends the open tool sessions of a piece's keys as it is moved or taken from its place.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
-        private RandomSource $random,
         private ClockInterface $clock,
         private CursorPager $pager,
         private IntegrationKeyService $keys,
@@ -115,23 +99,23 @@ final readonly class HardwareService
     ) {}
 
     /**
-     * Add a piece of hardware, with a set-up code, located where it is to be, or nowhere. The area it
+     * Add a piece of hardware, not set up yet, located where it is to be, or nowhere. The area it
      * belongs to follows from its location and is not kept apart (docs/design.md P6). The caller has its
      * actor set.
      *
      * @param  string  $name  What it is called, 1 to 100 characters.
      * @param  HardwareType  $type  Its type.
-     * @param  ActedBy  $by  Who adds it: a person, or an integration key, who also starts its set-up.
+     * @param  ActedBy  $by  Who adds it: a person, or an integration key.
      * @param  Tool|Area|null  $location  Where it is located, of a type its type allows, not retired and locked; null for nowhere.
      * @param  ?list<AccessCredentialType>  $credentialTypes  The types of credential it reads, one or more;
      *                                                        null for its type's starting list.
-     * @return SetUpStarted|Refusal The code, or a refusal with code `locationFull` where the location has
-     *                              as much hardware as it may, or `unavailable` for types chosen while
-     *                              the update that keeps them has not run.
+     * @return Hardware|Refusal The piece, or a refusal with code `locationFull` where the location has as
+     *                          much hardware as it may, or `unavailable` for types chosen while the
+     *                          update that keeps them has not run.
      */
-    public function add(string $name, HardwareType $type, ActedBy $by, Tool|Area|null $location = null, ?array $credentialTypes = null): SetUpStarted|Refusal
+    public function add(string $name, HardwareType $type, ActedBy $by, Tool|Area|null $location = null, ?array $credentialTypes = null): Hardware|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($name, $type, $by, $location, $credentialTypes): SetUpStarted|Refusal {
+        return $this->connections->connection()->transaction(function () use ($name, $type, $by, $location, $credentialTypes): Hardware|Refusal {
             if ($credentialTypes !== null && ! $this->credentialTypesColumn->isThere()) {
                 return self::credentialTypesPending();
             }
@@ -145,57 +129,16 @@ final readonly class HardwareService
                 'tool_id' => $location instanceof Tool ? $location->id : null,
                 'area_id' => $location instanceof Area ? $location->id : null,
                 ...$this->keyColumns->columns($by, 'hardware', 'added'),
-                'set_up_fingerprint' => null,
-                'set_up_expires_at' => null,
                 'screen_layout' => null,
                 'screen_values' => null,
                 'demonstration_name' => null,
                 'demonstration_ends_at' => null,
-                'retired_at' => null,
-            ]);
-            $this->readsAtFirst($hardware, $type, $credentialTypes);
-
-            return $this->withCode($hardware, $by);
-        });
-    }
-
-    /**
-     * Add a piece of hardware with a key whose text is given, as the development samples add their bench
-     * reader so that a reader running with that text goes on working. The caller has its actor set.
-     *
-     * @param  string  $name  What it is called.
-     * @param  HardwareType  $type  Its type.
-     * @param  KeyText  $text  Its key's text.
-     * @param  Person  $by  Who adds it.
-     * @param  ?list<AccessCredentialType>  $credentialTypes  The types of credential it reads, one or more;
-     *                                                        null for its type's starting list.
-     *
-     * @throws \LogicException In production, where every key's text comes from the random source.
-     */
-    public function addKnown(string $name, HardwareType $type, #[\SensitiveParameter] KeyText $text, Person $by, ?array $credentialTypes = null): HardwareKeyMade
-    {
-        return $this->connections->connection()->transaction(function () use ($name, $type, $text, $by, $credentialTypes): HardwareKeyMade {
-            $hardware = new Hardware([
-                'name' => $name,
-                'type' => $type->value,
-                'added_by_person_id' => $by->id,
-                'set_up_by_person_id' => $by->id,
-                'set_up_fingerprint' => null,
-                'set_up_expires_at' => null,
-                'screen_layout' => null,
-                'screen_values' => null,
-                'demonstration_name' => null,
-                'demonstration_ends_at' => null,
-                'added_for_area_id' => null,
-                'tool_id' => null,
-                'area_id' => null,
                 'retired_at' => null,
             ]);
             $this->readsAtFirst($hardware, $type, $credentialTypes);
             $hardware->save();
-            $key = $this->keys->makeKnown($text, $name, $type->givenAtMaking(), $by->publicId(), null, $hardware->id);
 
-            return new HardwareKeyMade($hardware, $key);
+            return $hardware;
         });
     }
 
@@ -219,105 +162,7 @@ final readonly class HardwareService
     }
 
     /**
-     * Start setting a piece up: a new set-up code, in place of any that waits. Only a piece that holds no
-     * working key is set up, so a key is replaced by revoking the piece first. The caller has its actor
-     * set.
-     *
-     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
-     * @param  ActedBy  $by  Who starts it: a person, who becomes the maker of the key it brings, or an
-     *                       integration key, whose maker becomes the maker of that key.
-     * @return SetUpStarted|Refusal The code, or a refusal with code `notFound` for a piece that is
-     *                              retired, or gone, by the time it is locked, or `alreadySetUp` for
-     *                              one that holds a working key, online or offline.
-     */
-    public function startSetUp(Hardware $hardware, ActedBy $by): SetUpStarted|Refusal
-    {
-        return $this->connections->connection()->transaction(function () use ($hardware, $by): SetUpStarted|Refusal {
-            $locked = $this->locked($hardware);
-            if ($locked === null || $locked->retired_at !== null) {
-                return StandardRefusals::notFound();
-            }
-            if ($this->factsOf([$locked])[$locked->id]->state->hasWorkingKey()) {
-                return new Refusal(
-                    RefusalCode::AlreadySetUp,
-                    'This hardware is already set up. Revoke it first to set it up again.',
-                    'The hardware holds a working key, and a set-up code is made only for hardware that holds none (R586).',
-                );
-            }
-
-            return $this->withCode($locked, $by);
-        });
-    }
-
-    /**
-     * Hand in a set-up code: the hardware it waits for is given a new key, of its type's shape, made by
-     * the person who started the set-up, or for a set-up an integration key started, by that key's maker,
-     * whose authority bounds the key; and any key it had is revoked. The code is used. The caller has its
-     * actor set, and is the system: no person is calling.
-     *
-     * @param  string  $presented  The code, exactly as sent, a secret.
-     * @return HardwareKeyMade|Refusal The key and the hardware, or a refusal with code `notFound` for a
-     *                                 text that is not a code, a code nobody was given, one used, one past
-     *                                 its end, and one of hardware retired, alike.
-     */
-    public function setUp(#[\SensitiveParameter] string $presented): HardwareKeyMade|Refusal
-    {
-        $code = SetUpCodeText::parse($presented);
-        if ($code === null) {
-            return StandardRefusals::notFound();
-        }
-        $fingerprint = $code->fingerprint();
-        $found = Hardware::query()->where('set_up_fingerprint', $fingerprint)->first();
-        if ($found === null) {
-            return StandardRefusals::notFound();
-        }
-
-        return $this->connections->connection()->transaction(function () use ($found, $fingerprint): HardwareKeyMade|Refusal {
-            $locked = $this->locked($found);
-            $now = $this->now();
-            if ($locked === null || $locked->retired_at !== null || $locked->set_up_fingerprint === null
-                || ! hash_equals($locked->set_up_fingerprint, $fingerprint) || $locked->setUpEndsAfter($now) === null) {
-                return StandardRefusals::notFound();
-            }
-            $maker = $this->setUpMaker($locked);
-            if ($maker === null) {
-                throw new \LogicException('A set-up code is made by a person on record, or by a key whose maker is, who stays on record or is merged into one.');
-            }
-            $locked->set_up_fingerprint = null;
-            $locked->set_up_expires_at = null;
-            $locked->save();
-            $this->revokeKeysOf($locked);
-            $type = $locked->typeOf();
-            $key = $this->keys->make($locked->name, $type->givenAtMaking(), null, $type->heartbeatIntervalSeconds(), $maker->publicId(), null, $locked->id);
-
-            return new HardwareKeyMade($locked, $key);
-        });
-    }
-
-    /**
-     * Revoke a piece: its key is revoked, now, and a waiting code is left to be used. A piece with no key
-     * that works is left as it is. The caller has its actor set.
-     *
-     * @param  Hardware  $hardware  The piece the path named, read before the transaction.
-     * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one gone
-     *                          by the time it is locked.
-     */
-    public function revokeKey(Hardware $hardware): Hardware|Refusal
-    {
-        return $this->connections->connection()->transaction(function () use ($hardware): Hardware|Refusal {
-            $locked = $this->locked($hardware);
-            if ($locked === null) {
-                return StandardRefusals::notFound();
-            }
-            $this->revokeKeysOf($locked);
-
-            return $locked;
-        });
-    }
-
-    /**
-     * Retire a piece that is gone: its key is revoked, a waiting code stops working, and it is kept on
-     * record only. A piece already retired is left as it is. The caller has its actor set.
+     * Retire a piece that is gone: its keys are revoked, and it is kept on record only. A piece already retired is left as it is. The caller has its actor set.
      *
      * @param  Hardware  $hardware  The piece the path named, read before the transaction.
      * @return Hardware|Refusal The piece as it now stands, or a refusal with code `notFound` for one gone
@@ -334,8 +179,6 @@ final readonly class HardwareService
                 return $locked;
             }
             $this->revokeKeysOf($locked);
-            $locked->set_up_fingerprint = null;
-            $locked->set_up_expires_at = null;
             $locked->retired_at = $this->now();
             $locked->save();
 
@@ -516,7 +359,7 @@ final readonly class HardwareService
     }
 
     /**
-     * The hardware a key was made for; null for a key made for none. While the table's migration is
+     * The hardware a key is tied to; null for a key tied to none. While the table's migration is
      * pending no key was made for any, so the server still answers.
      *
      * @param  IntegrationKey  $key  The key.
@@ -618,7 +461,7 @@ final readonly class HardwareService
             $keySeen = $key === null ? null : $seen[$key->id] ?? null;
             $state = match (true) {
                 $piece->retired_at !== null => HardwareState::Retired,
-                isset($working[$piece->id]) => $this->isOffline($piece, $working[$piece->id], $keySeen, $now) ? HardwareState::Offline : HardwareState::Online,
+                isset($working[$piece->id]) => $this->isOffline($working[$piece->id], $keySeen, $now) ? HardwareState::Offline : HardwareState::Online,
                 isset($newest[$piece->id]) => HardwareState::Revoked,
                 default => HardwareState::NotSetUp,
             };
@@ -637,7 +480,7 @@ final readonly class HardwareService
     public function moveReferences(Person $from, Person $to): void
     {
         $pointing = $this->keyColumns->isThere('hardware.pointed_by_person_id');
-        $query = Hardware::query()->where('added_by_person_id', $from->id)->orWhere('set_up_by_person_id', $from->id);
+        $query = Hardware::query()->where('added_by_person_id', $from->id);
         if ($pointing) {
             $query->orWhere('pointed_by_person_id', $from->id);
         }
@@ -645,32 +488,11 @@ final readonly class HardwareService
             if ($piece->added_by_person_id === $from->id) {
                 $piece->added_by_person_id = $to->id;
             }
-            if ($piece->set_up_by_person_id === $from->id) {
-                $piece->set_up_by_person_id = $to->id;
-            }
             if ($pointing && $piece->pointed_by_person_id === $from->id) {
                 $piece->pointed_by_person_id = $to->id;
             }
             $piece->save();
         }
-    }
-
-    /**
-     * Give a piece a new set-up code and save it.
-     *
-     * @param  Hardware  $hardware  The piece, new or locked.
-     * @param  ActedBy  $by  Who starts the set-up: a person, or an integration key.
-     */
-    private function withCode(Hardware $hardware, ActedBy $by): SetUpStarted
-    {
-        $code = SetUpCodeText::made($this->random);
-        $endsAt = $this->now()->addMinutes(self::SET_UP_MINUTES);
-        $hardware->set_up_fingerprint = $code->fingerprint();
-        $hardware->set_up_expires_at = $endsAt;
-        $hardware->fill($this->keyColumns->columns($by, 'hardware', 'set_up'));
-        $hardware->save();
-
-        return new SetUpStarted($hardware, $code, $endsAt->toDateTimeImmutable());
     }
 
     /**
@@ -722,20 +544,23 @@ final readonly class HardwareService
     }
 
     /**
-     * Whether a piece with a working key is offline at a moment: its key was last seen, or made where it
-     * was never seen, longer ago than its type's pace and the ten seconds a stamp may lag ({@see KeyHealth::STAMP_EVERY_SECONDS}). The list's
-     * filter asks the same of the database ({@see offlineCondition()}).
+     * Whether a piece with a working key is offline at a moment: its key has a pace, and was last seen, or
+     * made where it was never seen, longer ago than that pace and the ten seconds a stamp may lag
+     * ({@see KeyHealth::STAMP_EVERY_SECONDS}). A key with no pace is never offline. The list's filter asks
+     * the same of the database ({@see offlineCondition()}).
      *
-     * @param  Hardware  $hardware  The piece.
      * @param  IntegrationKey  $working  Its working key.
      * @param  ?KeyHealthFacts  $seen  When that key was last seen; null where it never was.
      * @param  CarbonImmutable  $now  The moment.
      */
-    private function isOffline(Hardware $hardware, IntegrationKey $working, ?KeyHealthFacts $seen, CarbonImmutable $now): bool
+    private function isOffline(IntegrationKey $working, ?KeyHealthFacts $seen, CarbonImmutable $now): bool
     {
+        if ($working->heartbeat_interval_seconds === null) {
+            return false;
+        }
         $since = CarbonImmutable::instance($seen->lastUsedAt ?? $working->created_at);
 
-        return $since->addSeconds($hardware->typeOf()->heartbeatIntervalSeconds() + KeyHealth::STAMP_EVERY_SECONDS) < $now;
+        return $since->addSeconds($working->heartbeat_interval_seconds + KeyHealth::STAMP_EVERY_SECONDS) < $now;
     }
 
     /**
@@ -764,28 +589,23 @@ final readonly class HardwareService
 
     /**
      * Whether a piece with a working key is offline, as SQL over a row of `hardware`, and its values: the
-     * statement of {@see isOffline()} for the database. It is asked only beside a working key.
+     * statement of {@see isOffline()} for the database, by the pace of its newest working key. It is asked
+     * only beside a working key.
      *
      * @param  string  $now  The moment, as the database takes it.
      * @return array{0: literal-string, 1: list<int|string>}
      */
     private function offlineCondition(string $now): array
     {
-        $expected = 'CASE hardware.type';
-        $bindings = [];
-        foreach (HardwareType::cases() as $type) {
-            $expected .= ' WHEN ? THEN ?::integer';
-            $bindings[] = $type->value;
-            $bindings[] = $type->heartbeatIntervalSeconds();
-        }
-        $expected .= ' END';
-        $since = '(SELECT COALESCE(key_activity.last_used_at, integration_keys.created_at) FROM integration_keys LEFT JOIN key_activity ON key_activity.integration_key_id = integration_keys.id '
+        $due = '(SELECT COALESCE(key_activity.last_used_at, integration_keys.created_at) + make_interval(secs => integration_keys.heartbeat_interval_seconds + '.KeyHealth::STAMP_EVERY_SECONDS.') '
+            .'FROM integration_keys LEFT JOIN key_activity ON key_activity.integration_key_id = integration_keys.id '
             .'WHERE integration_keys.hardware_id = hardware.id AND integration_keys.revoked_at IS NULL AND (integration_keys.expires_at IS NULL OR integration_keys.expires_at > ?::timestamptz) '
             .'ORDER BY integration_keys.id DESC LIMIT 1)';
 
+        // A key with no pace leaves the moment null, which is never offline.
         return [
-            "{$since} + make_interval(secs => ({$expected}) + ".KeyHealth::STAMP_EVERY_SECONDS.') < ?::timestamptz',
-            [$now, ...$bindings, $now],
+            "COALESCE({$due} < ?::timestamptz, false)",
+            [$now, $now],
         ];
     }
 
@@ -842,23 +662,6 @@ final readonly class HardwareService
     private function locked(Hardware $hardware): ?Hardware
     {
         return Hardware::query()->whereKey($hardware->id)->lockForUpdate()->first();
-    }
-
-    /**
-     * Who makes the key a piece's set-up code brings: the person who started the set-up, or the maker of the
-     * integration key that started it, read where they were merged into another record; null where neither
-     * is on record.
-     *
-     * @param  Hardware  $hardware  The piece, locked.
-     */
-    private function setUpMaker(Hardware $hardware): ?Person
-    {
-        if ($hardware->set_up_by_person_id !== null) {
-            return Person::query()->whereKey($hardware->set_up_by_person_id)->first();
-        }
-        $key = $hardware->set_up_by_integration_key_id === null ? null : IntegrationKey::query()->whereKey($hardware->set_up_by_integration_key_id)->first();
-
-        return $key === null ? null : ($this->keys->makersOf([$key])[$key->id] ?? null);
     }
 
     /**

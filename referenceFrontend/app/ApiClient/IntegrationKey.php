@@ -36,7 +36,8 @@ final readonly class IntegrationKey
      * @param  string|null  $clientId  The registered client a first-party frontend's key serves, set when it was made and never changed; null for every other key. The client's removal revokes the key (API-17).
      * @param  string|null  $clientName  The name of the program that made the key's last call, as the call stated it, the first product of its `User-Agent`; null where it stated none that fits, or the key never called. Text the caller chose: shown as it is, and never a judgment of the program. Stamped with the last call, at most once a minute.
      * @param  string|null  $clientVersion  The version that program stated beside its name; null where it stated none, or no name.
-     * @param  KeyAllowedNetworks|null  $allowedNetworks  Where the key may be used from; a call from anywhere else is refused with addressNotAllowed. Null where it may be used from anywhere. A hardware's key may be used from the building network.
+     * @param  KeyAllowedNetworks|null  $allowedNetworks  Where the key may be used from; a call from anywhere else is refused with addressNotAllowed. Null where it may be used from anywhere.
+     * @param  KeyHardware|null  $hardware  The piece of hardware the key is tied to, a device's key, whose calls are that device's and whose holdings it narrows; null for a key tied to none. Kept when the key is replaced, and named on a revoked key too.
      */
     public function __construct(
         public string $id,
@@ -62,6 +63,7 @@ final readonly class IntegrationKey
         public ?string $clientName,
         public ?string $clientVersion,
         public ?KeyAllowedNetworks $allowedNetworks,
+        public ?KeyHardware $hardware,
     ) {}
 
     /**
@@ -97,6 +99,7 @@ final readonly class IntegrationKey
             clientName: (Decode::field($data, 'clientName')) === null ? null : Decode::asString(Decode::field($data, 'clientName')),
             clientVersion: (Decode::field($data, 'clientVersion')) === null ? null : Decode::asString(Decode::field($data, 'clientVersion')),
             allowedNetworks: (Decode::field($data, 'allowedNetworks')) === null ? null : KeyAllowedNetworks::fromArray(Decode::asObject(Decode::field($data, 'allowedNetworks'))),
+            hardware: (Decode::field($data, 'hardware')) === null ? null : KeyHardware::fromArray(Decode::asObject(Decode::field($data, 'hardware'))),
         );
     }
 
@@ -131,6 +134,7 @@ final readonly class IntegrationKey
         $fields['clientName'] = $this->clientName;
         $fields['clientVersion'] = $this->clientVersion;
         $fields['allowedNetworks'] = $this->allowedNetworks === null ? null : $this->allowedNetworks->toArray();
+        $fields['hardware'] = $this->hardware === null ? null : $this->hardware->toArray();
 
         return $fields;
     }

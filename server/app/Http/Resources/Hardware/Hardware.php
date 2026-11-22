@@ -21,7 +21,7 @@ use App\Support\PublicId;
 /**
  * A piece of hardware, as the API gives it (docs/design.md D38, R586, R519, R576, INT-14): one shape for
  * its read, a row of its list, every write to it, and its own read of itself through the key in use.
- * What it reads is said beside its type. Never with a key's text or a set-up code. Where it stands, online and offline among them, is worked
+ * What it reads is said beside its type. Never with a key's text. Where it stands, online and offline among them, is worked
  * out when asked, by the server, so a screen shows it and decides none of it. What it is told to show,
  * and the software it said it runs, are shown as they were typed and stated.
  */
@@ -31,14 +31,13 @@ final readonly class Hardware
      * @param  PublicId  $id  The piece's id.
      * @param  string  $name  What it is called, 1 to 100 characters.
      * @param  \DateTimeInterface  $createdAt  When it was added.
-     * @param  HardwareType  $type  Its type, a key of x-catalogues.hardwareTypes, which says the permissions its key holds, where it may be located and its pace.
+     * @param  HardwareType  $type  Its type, a key of x-catalogues.hardwareTypes, which says its own permissions, where it may be located and the preset of its key.
      * @param  list<AccessCredentialType>  $credentialTypes  The types of credential it reads, one or more, in the order of the catalogue: a credential of another type shown to it is answered as one that belongs to nobody.
      * @param  ?HardwareLocation  $location  Where it is located; null for nowhere.
      * @param  ?AreaSummary  $area  The area it belongs to, whose steward looks after it: the area it is located at, or its tool's area; null for none, as where it is located nowhere. Derived.
      * @param  bool  $inService  False while the tool or area it is located at, or an area above that, is marked out of service, when every access check from it is refused; true otherwise, located nowhere as well. Derived.
      * @param  ?string  $outOfServiceReason  The reason given with the nearest of those marks, one line that whoever stands there reads; null while in service. Derived.
      * @param  HardwareState  $state  Where it stands. Derived.
-     * @param  ?\DateTimeInterface  $setUpExpiresAt  Where a set-up code waits to be handed in, when it stops working; null where none waits. Never the code. Derived.
      * @param  ?\DateTimeInterface  $lastSeenAt  When it last called with its key, stamped at most once every ten seconds; null where it never did. Stamped by the hardware's own calls, and set by no save. Derived.
      * @param  ?HardwareSoftware  $software  The software it said it runs on its last stamped call; null where it said nothing that fits, or never called. Stamped by the hardware's own calls, and set by no save. Derived.
      * @param  HardwareScreen  $screen  What it is told to show while it waits, as an admin set it.
@@ -60,7 +59,6 @@ final readonly class Hardware
         #[Derived] public bool $inService,
         #[Derived] public ?string $outOfServiceReason,
         #[Derived] public HardwareState $state,
-        #[Derived] public ?\DateTimeInterface $setUpExpiresAt,
         #[Derived] public ?\DateTimeInterface $lastSeenAt,
         #[Derived] public ?HardwareSoftware $software,
         public HardwareScreen $screen,
@@ -80,7 +78,7 @@ final readonly class Hardware
      * @param  HardwareFacts  $facts  What its keys say of it.
      * @param  ?HardwareKeySummary  $key  Its key that works, where the caller may see it.
      * @param  ?PersonSummary  $addedBy  Who added it, where the caller may see them.
-     * @param  \DateTimeInterface  $now  The moment of the answer, against which a code and a demonstration last.
+     * @param  \DateTimeInterface  $now  The moment of the answer, against which a demonstration lasts.
      * @param  ?PublicId  $addedByKey  The integration key that added it, where the caller may see who added it.
      * @param  ?HardwarePointedAt  $pointedAt  The answer for the event it reaches now; null for none.
      * @param  ?HardwareSession  $session  The open tool session its working key opened; null for none.
@@ -110,7 +108,6 @@ final readonly class Hardware
             $mark === null,
             $mark?->out_of_service_reason,
             $facts->state,
-            $hardware->retired_at === null ? $hardware->setUpEndsAfter($now) : null,
             $seen?->lastUsedAt,
             $seen?->clientName === null ? null : new HardwareSoftware($seen->clientName, $seen->clientVersion),
             HardwareScreen::of($hardware->screen()),

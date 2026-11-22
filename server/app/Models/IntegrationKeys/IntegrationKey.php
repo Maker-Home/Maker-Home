@@ -32,8 +32,9 @@ use Illuminate\Database\Eloquent\Model;
  * what it was given, so such a key holds less and never more; a renamed permission is a migration of
  * the column. A frontend's key that holds the mark of a first-party frontend names the one registered
  * client it serves, set when it is made and never changed; no other key names one (API-17, API-13).
- * A key made for a piece of hardware names it, set when it is made and never changed, and is of the
- * hardware's type whatever its permissions say; no other key names one (D38, R586).
+ * A key made for a piece of hardware, a device's key, names it, set when it is made and kept when it is
+ * replaced; that is data the key's holdings and the access check read, and its type is still told from
+ * its permissions (HW-3).
  *
  * Where it may be used from is its allowed networks ({@see AllowedNetworks()}), null for anywhere.
  *
@@ -48,7 +49,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $made_by_person The public id of the person who made it or last replaced it.
  * @property ?string $client_id The public id of the client a marked frontend's key serves; null for any other key.
  * @property ?CarbonImmutable $revoked_at When it was revoked; null while it is not.
- * @property ?int $hardware_id The hardware it was made for; null for any other key.
+ * @property ?int $hardware_id The hardware it is tied to, a device's key; null for any other key.
  * @property ?array<string, mixed> $allowed_networks Where it may be used from, as {@see AllowedNetworks::toStored()} writes it; null for anywhere.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
@@ -103,7 +104,7 @@ final class IntegrationKey extends Model implements AuditedRecord
 
     /**
      * What each reference column refers to: the client a marked frontend's key serves, by its id, which
-     * is also its key, and the hardware a hardware's key was made for.
+     * is also its key, and the hardware a device's key is tied to.
      *
      * @return array<string, AuditReference>
      */
@@ -133,34 +134,22 @@ final class IntegrationKey extends Model implements AuditedRecord
     }
 
     /**
-     * What it is for: hardware's where it was made for a piece of hardware, and otherwise as its
-     * permissions say (API-17).
+     * What it is for, as its permissions say (API-17).
      *
      * @throws \LogicException When its permissions fit no type, which making a key never allows.
      */
     public function type(): IntegrationKeyType
     {
-        if ($this->hardware_id !== null) {
-            return IntegrationKeyType::Hardware;
-        }
-
         return IntegrationKeyType::of($this->givenPermissions())
             ?? throw new \LogicException('A key\'s permissions fit no type: the frontend\'s permission is held alone or with the mark.');
     }
 
     /**
-     * Where it may be used from (API-22, SEC-60); null for anywhere. A key made for hardware before keys
-     * kept the setting has none stored, and is read as naming the building's network, as every hardware's
-     * key was held to it; a key made for hardware now is given that setting when it is made.
+     * Where it may be used from, as stored (API-22, SEC-60); null for anywhere.
      */
     public function allowedNetworks(): ?AllowedNetworks
     {
-        $stored = AllowedNetworks::fromStored($this->allowed_networks);
-        if ($stored === null && $this->hardware_id !== null) {
-            return AllowedNetworks::building();
-        }
-
-        return $stored;
+        return AllowedNetworks::fromStored($this->allowed_networks);
     }
 
     /**

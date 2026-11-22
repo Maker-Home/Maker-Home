@@ -739,7 +739,6 @@ final readonly class RouteWalk
             'giveSecondFactorAgain' => $proves,
             'registerClient' => 'A client\'s secret lets an outside program ask people to sign in to it, and gives it nothing until a person does; removing the client ends it.',
             'makeCalendarFeedAddress' => 'A calendar feed\'s secret reads the person\'s own calendar alone and signs nobody in; making a new one ends the old.',
-            'startHardwareSetUp' => 'A set-up code becomes a hardware\'s key, whose shape is its type\'s alone (HW-3), and setting hardware up is admin work a script may do.',
             'addWebhookSubscription' => 'A subscription\'s secret signs what is sent to an outside service the admin names, and signs nobody in; removing the subscription ends it.',
             'changeWebhookSubscription' => 'A subscription\'s new secret signs what is sent to an outside service the admin names, and signs nobody in; removing the subscription ends it.',
         ];

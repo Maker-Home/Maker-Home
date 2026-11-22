@@ -12,6 +12,7 @@ use App\Contracts\RandomSource;
 use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\IntegrationKeys\IntegrationKeyState;
 use App\Enums\IntegrationKeys\IntegrationKeyType;
 use App\Models\Hardware\Hardware;
@@ -58,8 +59,9 @@ use Psr\Clock\ClockInterface;
  * from that copy, so two at once never both act on a key. What a maker may give a key is
  * {@see KeyGrantRules}' answer, asked before these write.
  *
- * A key's type follows from its permissions ({@see IntegrationKeyType::of()}), or from the hardware it was
- * made for, and is never stored apart. What a
+ * A key's type follows from its permissions ({@see IntegrationKeyType::of()}), and is never stored apart.
+ * A key may be tied to a piece of hardware when it is made, a device's key ({@see makeTied()}), which a
+ * piece holds one of at a time while it works; the link is kept when the key is replaced. What a
  * key holds, and whether it has outlived its maker, are derived at each call (R71, R239) and decided in
  * {@see KeyStanding} alone, from what this service reads of the key and its maker: a working key that has
  * outlived its maker goes on working with what it was given and is listed for a system admin to replace or
@@ -124,19 +126,63 @@ final readonly class IntegrationKeyService
      * @param  PublicId  $madeBy  The person making it.
      * @param  ?string  $clientId  The public id of the registered client a marked frontend's key serves;
      *                             null for any other key.
-     * @param  ?int  $hardwareId  The row key of the hardware the key is made for, which then holds its
-     *                            type's permissions and may be used from the building's network alone;
-     *                            null for any other key.
-     * @param  ?AllowedNetworks  $allowedNetworks  Where any other key may be used from; null for anywhere.
+     * @param  ?AllowedNetworks  $allowedNetworks  Where it may be used from; null for anywhere.
      *
      * @throws \InvalidArgumentException When the permissions fit no type, or a client is named for a key
      *                                   without the mark or none for a key with it.
      */
-    public function make(string $name, array $permissions, ?\DateTimeImmutable $expiresAt, ?int $heartbeatIntervalSeconds, PublicId $madeBy, ?string $clientId = null, ?int $hardwareId = null, ?AllowedNetworks $allowedNetworks = null): MadeKey
+    public function make(string $name, array $permissions, ?\DateTimeImmutable $expiresAt, ?int $heartbeatIntervalSeconds, PublicId $madeBy, ?string $clientId = null, ?AllowedNetworks $allowedNetworks = null): MadeKey
+    {
+        $text = new KeyText($this->randomText(KeyText::SHORT_ID_LENGTH), $this->randomText(KeyText::SECRET_LENGTH));
+        $made = $this->saveNew($text, $name, $permissions, $expiresAt, $heartbeatIntervalSeconds, $madeBy, $clientId, null, $allowedNetworks);
+        if ($made instanceof Refusal) {
+            throw new \LogicException('A key tied to no hardware is never refused.');
+        }
+
+        return $made;
+    }
+
+    /**
+     * Make a key tied to a piece of hardware, a device's key (HW-3, HW-4): as {@see make()}, with the
+     * piece's row locked in the same transaction, so of two makings at once for one piece one is refused.
+     * What it is given, its pace, its end and its networks are what was sent; nothing is filled in. Its
+     * permissions have passed {@see KeyGrantRules}, and the caller's hold on `access.hardware.manage` for
+     * the piece was asked; the caller has its actor set.
+     *
+     * @param  Hardware  $hardware  The piece, as read before the transaction.
+     * @param  string  $name  What it is called.
+     * @param  list<Permission>  $permissions  What it is given, each once.
+     * @param  ?\DateTimeImmutable  $expiresAt  When it stops working; null for no end.
+     * @param  ?int  $heartbeatIntervalSeconds  How often it is expected to call at least; null for no expectation.
+     * @param  PublicId  $madeBy  The person making it.
+     * @param  ?string  $clientId  The public id of the registered client a marked frontend's key serves;
+     *                             null for any other key.
+     * @param  ?AllowedNetworks  $allowedNetworks  Where it may be used from; null for anywhere.
+     * @return MadeKey|Refusal The key, or a refusal with code `unknownReference` naming `hardwareId` for a
+     *                         piece retired or gone by the time it is locked, or `takenByAnother` while it
+     *                         holds a working key.
+     *
+     * @throws \InvalidArgumentException When the permissions fit no type, or a client is named for a key
+     *                                   without the mark or none for a key with it.
+     */
+    public function makeTied(Hardware $hardware, string $name, array $permissions, ?\DateTimeImmutable $expiresAt, ?int $heartbeatIntervalSeconds, PublicId $madeBy, ?string $clientId = null, ?AllowedNetworks $allowedNetworks = null): MadeKey|Refusal
     {
         $text = new KeyText($this->randomText(KeyText::SHORT_ID_LENGTH), $this->randomText(KeyText::SECRET_LENGTH));
 
-        return $this->saveNew($text, $name, $permissions, $expiresAt, $heartbeatIntervalSeconds, $madeBy, $clientId, $hardwareId, $allowedNetworks);
+        return $this->saveNew($text, $name, $permissions, $expiresAt, $heartbeatIntervalSeconds, $madeBy, $clientId, $hardware, $allowedNetworks);
+    }
+
+    /**
+     * The refusal of a key for a piece of hardware that is not on record or is retired.
+     */
+    public static function unknownHardware(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::UnknownReference,
+            'There is no hardware with that id that is in use.',
+            'hardwareId names no hardware that is on record and not retired.',
+            ['hardwareId' => 'No such hardware.'],
+        );
     }
 
     /**
@@ -150,19 +196,27 @@ final readonly class IntegrationKeyService
      * @param  PublicId  $madeBy  The person making it.
      * @param  ?string  $clientId  The public id of the registered client a marked frontend's key serves;
      *                             null for any other key.
-     * @param  ?int  $hardwareId  The row key of the hardware the key is made for; null for any other key.
+     * @param  ?Hardware  $hardware  The piece of hardware the key is tied to, which holds no working key;
+     *                               null for none.
+     * @param  ?int  $heartbeatIntervalSeconds  How often it is expected to call at least; null for no expectation.
+     * @param  ?AllowedNetworks  $allowedNetworks  Where it may be used from; null for anywhere.
      *
-     * @throws \LogicException In production, where every key's text comes from the random source.
+     * @throws \LogicException In production, where every key's text comes from the random source, and for
+     *                         a piece of hardware retired or holding a working key.
      * @throws \InvalidArgumentException When the permissions fit no type, or a client is named for a key
      *                                   without the mark or none for a key with it.
      */
-    public function makeKnown(KeyText $text, string $name, array $permissions, PublicId $madeBy, ?string $clientId = null, ?int $hardwareId = null): MadeKey
+    public function makeKnown(#[\SensitiveParameter] KeyText $text, string $name, array $permissions, PublicId $madeBy, ?string $clientId = null, ?Hardware $hardware = null, ?int $heartbeatIntervalSeconds = null, ?AllowedNetworks $allowedNetworks = null): MadeKey
     {
         if ($this->environment->isProduction()) {
             throw new \LogicException('A key with a given text is made only in development and in a test run.');
         }
+        $made = $this->saveNew($text, $name, $permissions, null, $heartbeatIntervalSeconds, $madeBy, $clientId, $hardware, $allowedNetworks);
+        if ($made instanceof Refusal) {
+            throw new \LogicException('A key of a given text is tied only to hardware in use that holds no working key.');
+        }
 
-        return $this->saveNew($text, $name, $permissions, null, null, $madeBy, $clientId, $hardwareId, null);
+        return $made;
     }
 
     /**
@@ -175,9 +229,12 @@ final readonly class IntegrationKeyService
      * @param  ?int  $heartbeatIntervalSeconds  How often it is expected to call at least; null for no expectation.
      * @param  PublicId  $madeBy  The person making it.
      * @param  ?string  $clientId  The client a marked frontend's key serves; null for any other key.
-     * @param  ?int  $hardwareId  The hardware the key is made for, which is given the building's network
-     *                            whatever else is sent; null for any other key.
-     * @param  ?AllowedNetworks  $allowedNetworks  Where any other key may be used from; null for anywhere.
+     * @param  ?Hardware  $hardware  The piece of hardware the key is tied to, as read before the
+     *                               transaction; null for none.
+     * @param  ?AllowedNetworks  $allowedNetworks  Where it may be used from; null for anywhere.
+     * @return MadeKey|Refusal A refusal only for a key tied to hardware: with code `unknownReference` for
+     *                         a piece retired or gone by the time it is locked, or `takenByAnother` while
+     *                         it holds a working key.
      *
      * @throws \InvalidArgumentException When the permissions fit no type, or a client is named for a key
      *                                   without the mark or none for a key with it.
@@ -185,10 +242,9 @@ final readonly class IntegrationKeyService
      *                         row is held: its maker asks {@see KeyGrantRules::clientFor()} in the same
      *                         transaction first, which holds the row.
      */
-    private function saveNew(KeyText $text, string $name, array $permissions, ?\DateTimeImmutable $expiresAt, ?int $heartbeatIntervalSeconds, PublicId $madeBy, ?string $clientId, ?int $hardwareId, ?AllowedNetworks $allowedNetworks): MadeKey
+    private function saveNew(#[\SensitiveParameter] KeyText $text, string $name, array $permissions, ?\DateTimeImmutable $expiresAt, ?int $heartbeatIntervalSeconds, PublicId $madeBy, ?string $clientId, ?Hardware $hardware, ?AllowedNetworks $allowedNetworks): MadeKey|Refusal
     {
-        $networks = $hardwareId === null ? $allowedNetworks : AllowedNetworks::building();
-        $type = $hardwareId === null ? IntegrationKeyType::of($permissions) : IntegrationKeyType::Hardware;
+        $type = IntegrationKeyType::of($permissions);
         if ($type === null) {
             throw new \InvalidArgumentException('A frontend\'s key holds system.callerAddress.state, alone or with system.signIn.pass, and nothing else (API-17).');
         }
@@ -196,7 +252,11 @@ final readonly class IntegrationKeyService
             throw new \InvalidArgumentException('A key with system.signIn.pass names the one client it serves, and no other key names one (API-17).');
         }
 
-        return $this->connections->connection()->transaction(function () use ($text, $name, $type, $permissions, $expiresAt, $heartbeatIntervalSeconds, $madeBy, $clientId, $hardwareId, $networks): MadeKey {
+        return $this->connections->connection()->transaction(function () use ($text, $name, $type, $permissions, $expiresAt, $heartbeatIntervalSeconds, $madeBy, $clientId, $hardware, $allowedNetworks): MadeKey|Refusal {
+            $refused = $hardware === null ? null : $this->tyingRefusal($hardware);
+            if ($refused !== null) {
+                return $refused;
+            }
             if ($clientId !== null && Client::query()->where('public_id', $clientId)->where('revoked', false)->sharedLock()->first() === null) {
                 throw new \LogicException('A key names a client that is registered and not removed, read in the transaction that makes it (API-17).');
             }
@@ -210,8 +270,8 @@ final readonly class IntegrationKeyService
                 'made_by_person' => $madeBy->value,
                 'client_id' => $clientId,
                 'revoked_at' => null,
-                'hardware_id' => $hardwareId,
-                'allowed_networks' => $networks?->toStored(),
+                'hardware_id' => $hardware?->id,
+                'allowed_networks' => $allowedNetworks?->toStored(),
             ]);
             $key->save();
             $this->hooks->announce(HookName::IntegrationKeyCreated, [
@@ -227,6 +287,40 @@ final readonly class IntegrationKeyService
     }
 
     /**
+     * Lock a piece of hardware a key is to be tied to, inside the transaction that makes the key, and say
+     * why the key may not be tied to it, where it may not. Where it may, every open tool session an earlier
+     * key of the piece opened ends, as stopped, since a key past its end cannot end it itself (ACC-9).
+     *
+     * @param  Hardware  $hardware  The piece, as read before the transaction.
+     * @return ?Refusal A refusal with code `unknownReference` for a piece retired or gone, or
+     *                  `takenByAnother` while it holds a working key; null where the key may be tied to it.
+     */
+    private function tyingRefusal(Hardware $hardware): ?Refusal
+    {
+        $locked = Hardware::query()->whereKey($hardware->id)->lockForUpdate()->first();
+        if ($locked === null || $locked->retired_at !== null) {
+            return self::unknownHardware();
+        }
+        $now = $this->now();
+        $working = IntegrationKey::query()->where('hardware_id', $locked->id)->whereNull('revoked_at')
+            ->where(static fn (Builder $live): Builder => $live->whereNull('expires_at')->orWhere('expires_at', '>', $now))
+            ->exists();
+
+        if ($working) {
+            return new Refusal(
+                RefusalCode::TakenByAnother,
+                'This hardware already has a working key. Replace or revoke that key first.',
+                'The hardware is tied to a key that is not revoked and not past its end; a piece holds one working key at a time.',
+            );
+        }
+        // A key of the piece past its end cannot end the session it opened, so setting the piece up again does (ACC-9).
+        $earlier = IntegrationKey::query()->where('hardware_id', $locked->id)->orderBy('id')->pluck('id')->all();
+        $this->sessions->stopOpenedBy(array_values(array_map(static fn (mixed $id): int => (int) $id, $earlier)));
+
+        return null;
+    }
+
+    /**
      * Change what was sent of a key. The caller has its actor set.
      *
      * @param  IntegrationKey  $key  The key the path named, read before the transaction.
@@ -234,14 +328,13 @@ final readonly class IntegrationKeyService
      * @param  bool  $changeExpectation  Whether the expectation was sent.
      * @param  ?int  $heartbeatIntervalSeconds  The new expectation, when sent; null for none.
      * @return IntegrationKey|Refusal The key as changed, or a refusal with code `notFound` for a key that
-     *                                is revoked, by the time it is locked: a revoked key is history; and
-     *                                for a hardware's key, which is read here and changed on its hardware.
+     *                                is revoked, by the time it is locked: a revoked key is history.
      */
     public function change(IntegrationKey $key, ?string $name, bool $changeExpectation, ?int $heartbeatIntervalSeconds): IntegrationKey|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($key, $name, $changeExpectation, $heartbeatIntervalSeconds): IntegrationKey|Refusal {
             $locked = $this->locked($key);
-            if ($locked === null || $locked->revoked_at !== null || $locked->hardware_id !== null) {
+            if ($locked === null || $locked->revoked_at !== null) {
                 return StandardRefusals::notFound();
             }
             if ($name !== null) {
@@ -264,14 +357,13 @@ final readonly class IntegrationKeyService
      * @param  IntegrationKey  $key  The key the path named, read before the transaction.
      * @param  ?AllowedNetworks  $networks  Where it may be used from now; null for anywhere.
      * @return IntegrationKey|Refusal The key as it now stands, or a refusal with code `notFound` for a key
-     *                                that is revoked, by the time it is locked: a revoked key is history; and
-     *                                for a hardware's key, which is read here and changed on its hardware.
+     *                                that is revoked, by the time it is locked: a revoked key is history.
      */
     public function setAllowedNetworks(IntegrationKey $key, ?AllowedNetworks $networks): IntegrationKey|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($key, $networks): IntegrationKey|Refusal {
             $locked = $this->locked($key);
-            if ($locked === null || $locked->revoked_at !== null || $locked->hardware_id !== null) {
+            if ($locked === null || $locked->revoked_at !== null) {
                 return StandardRefusals::notFound();
             }
             // Compared as settings, since the column keeps its fields in an order of its own.
@@ -286,8 +378,9 @@ final readonly class IntegrationKeyService
     }
 
     /**
-     * Whether a working key, not revoked and not past its end, may be used from the building's network
-     * ({@see IntegrationKey::allowedNetworks()}): while one may, the building's list is not emptied under it.
+     * Whether a working key, not revoked and not past its end, names the building's network in its stored
+     * setting ({@see IntegrationKey::allowedNetworks()}): while one does, the building's list is not emptied
+     * under it.
      */
     public function anyWorkingKeyNamesBuildingNetwork(): bool
     {
@@ -296,27 +389,27 @@ final readonly class IntegrationKeyService
         return IntegrationKey::query()
             ->whereNull('revoked_at')
             ->where(static fn (Builder $live): Builder => $live->whereNull('expires_at')->orWhere('expires_at', '>', $now))
-            ->where(static fn (Builder $names): Builder => $names->where('allowed_networks->'.AllowedNetworks::BUILDING_NETWORK, true)
-                ->orWhere(static fn (Builder $hardware): Builder => $hardware->whereNotNull('hardware_id')->whereNull('allowed_networks')))
+            ->where('allowed_networks->'.AllowedNetworks::BUILDING_NETWORK, true)
             ->exists();
     }
 
     /**
      * Give a key a new secret: its old text stops working at once, and the replacer becomes its maker
-     * (R71). What the replacer may hold has passed {@see KeyGrantRules}; the caller has its actor set.
+     * (R71). Everything else is kept, the hardware it is tied to and its networks among them, so replacing
+     * a device's key is how the device is set up again. What the replacer may hold has passed
+     * {@see KeyGrantRules}; the caller has its actor set.
      *
      * @param  IntegrationKey  $key  The key the path named, read before the transaction.
      * @param  PublicId  $replacedBy  The person replacing it.
      * @return MadeKey|Refusal The key with its new text, or a refusal with code `notFound` for a key
      *                         that is revoked or past its end, by the time it is locked: its end is not
-     *                         changed (R131), so a new text would never work; and for a hardware's key,
-     *                         whose text no person is ever shown (R586).
+     *                         changed (R131), so a new text would never work.
      */
     public function replace(IntegrationKey $key, PublicId $replacedBy): MadeKey|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($key, $replacedBy): MadeKey|Refusal {
             $locked = $this->locked($key);
-            if ($locked === null || ! $locked->isLiveAt($this->now()) || $locked->hardware_id !== null) {
+            if ($locked === null || ! $locked->isLiveAt($this->now())) {
                 return StandardRefusals::notFound();
             }
             $text = new KeyText($locked->short_code, $this->randomText(KeyText::SECRET_LENGTH));
@@ -482,8 +575,8 @@ final readonly class IntegrationKeyService
 
     /**
      * What a key holds now (R71), as {@see KeyStanding} decides it: nothing once it is revoked or past its
-     * end; while it is live, a key of fixed shape holds its shape, and a general key what it was given,
-     * whatever becomes of its maker (PRM-12).
+     * end; while it is live, what it was given, whatever becomes of its maker (PRM-12), narrowed by the
+     * hardware it is tied to where it is.
      *
      * @param  PublicId  $integrationKeyId  The key's id.
      * @return list<Permission>
@@ -495,7 +588,7 @@ final readonly class IntegrationKeyService
 
     /**
      * A key by its id, revoked or not, and where it stands now ({@see KeyStanding}), for a caller that
-     * needs both, such as the permission function's reading of where a hardware's key holds its shape.
+     * needs both, such as the permission function's reading of where a key tied to hardware holds.
      *
      * @param  PublicId  $integrationKeyId  The key's id.
      * @return ?array{0: IntegrationKey, 1: KeyStanding} Null for a key not on file, or before the keys'
@@ -564,8 +657,8 @@ final readonly class IntegrationKeyService
     }
 
     /**
-     * The type of each hardware some keys were made for, and the layout set on its record, which together
-     * say what it gives a key (HW-9), read in one statement for all of them.
+     * The type of each hardware some keys are tied to, and the layout set on its record, which together
+     * narrow what such a key holds (HW-9, HW-11), read in one statement for all of them.
      *
      * @param  list<IntegrationKey>  $keys  The keys.
      * @return array<int, array{0: HardwareType, 1: string}> By the hardware's row key: its type, and its

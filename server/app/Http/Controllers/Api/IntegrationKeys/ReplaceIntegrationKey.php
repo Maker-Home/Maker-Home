@@ -18,8 +18,9 @@ use Illuminate\Http\Request;
 /**
  * Replace an integration key (docs/design.md API-22, PRM-12, R71), behind a standing reauthentication: the
  * key gets a new value in one step, the old value stops working at once, and the new one is shown this
- * once. Its id, short id, name and permissions stay; the replacer becomes its maker, which is how
- * another admin takes a key over, and the replacement announces `integrationKey.replaced`.
+ * once, as text and as a QR code. Its id, short id, name, permissions, networks and the hardware it is
+ * tied to stay; the replacer becomes its maker, which is how another admin takes a key over, and how a
+ * device is set up again; the replacement announces `integrationKey.replaced`.
  *
  * Whoever replaces a key is shown a credential, so the replacer is held to the rules of making it
  * ({@see KeyGrantRules}), with the key's own permissions and end: never a key that holds more than the
@@ -71,6 +72,6 @@ final readonly class ReplaceIntegrationKey
             return $made;
         }
 
-        return MadeIntegrationKey::of($made, $this->answers->one($made->key, $replacer));
+        return $this->answers->made($made, $replacer);
     }
 }

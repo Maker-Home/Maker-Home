@@ -47,7 +47,7 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
     public function test_an_admin_sets_what_a_reader_reads_and_the_same_types_in_another_order_write_nothing(): void
     {
         [, $as] = $this->signedIn([Permission::AccessHardwareManage]);
-        $pieceId = $this->add($as)->assertJsonPath('hardware.credentialTypes', self::CODES)->json('hardware.id');
+        $pieceId = $this->add($as)->assertJsonPath('credentialTypes', self::CODES)->json('id');
         $updates = $this->updates($pieceId);
 
         $this->set($pieceId, ['accessCard', 'badge'], $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store')
@@ -63,16 +63,16 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
     {
         [, $as] = $this->signedIn([Permission::AccessHardwareManage]);
 
-        $this->add($as, ['credentialTypes' => ['accessCard', 'badge', 'classPass']])->assertJsonPath('hardware.credentialTypes', ['badge', 'classPass', 'accessCard']);
-        $this->add($as, ['credentialTypes' => ['accessCard']])->assertJsonPath('hardware.credentialTypes', ['accessCard']);
-        $this->add($as)->assertJsonPath('hardware.credentialTypes', self::CODES);
+        $this->add($as, ['credentialTypes' => ['accessCard', 'badge', 'classPass']])->assertJsonPath('credentialTypes', ['badge', 'classPass', 'accessCard']);
+        $this->add($as, ['credentialTypes' => ['accessCard']])->assertJsonPath('credentialTypes', ['accessCard']);
+        $this->add($as)->assertJsonPath('credentialTypes', self::CODES);
         $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader of nothing', 'type' => 'reader', 'credentialTypes' => []], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
     }
 
     public function test_a_list_out_of_shape_is_refused_naming_the_field_and_nothing_changes(): void
     {
         [, $as] = $this->signedIn([Permission::AccessHardwareManage]);
-        $pieceId = (string) $this->add($as)->json('hardware.id');
+        $pieceId = (string) $this->add($as)->json('id');
         $updates = $this->updates($pieceId);
 
         foreach ([
@@ -95,7 +95,7 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
     {
         [, $as] = $this->signedIn([Permission::AccessHardwareManage]);
         [, $viewer] = $this->signedIn([Permission::AccessHardwareView]);
-        $pieceId = (string) $this->add($as)->json('hardware.id');
+        $pieceId = (string) $this->add($as)->json('id');
 
         $this->set($pieceId, ['accessCard'], $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->reauthentications->given = false;
@@ -113,8 +113,8 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
         [, $admin] = $this->signedIn([Permission::AccessHardwareManage, Permission::AccessAreaManage]);
         $own = $this->area($admin);
         $other = $this->area($admin);
-        $inside = (string) $this->add($admin, ['location' => ['type' => 'area', 'id' => $own]])->json('hardware.id');
-        $outside = (string) $this->add($admin, ['location' => ['type' => 'area', 'id' => $other]])->json('hardware.id');
+        $inside = (string) $this->add($admin, ['location' => ['type' => 'area', 'id' => $own]])->json('id');
+        $outside = (string) $this->add($admin, ['location' => ['type' => 'area', 'id' => $other]])->json('id');
         $steward = $this->steward($own);
 
         $this->set($inside, ['accessCard'], $steward)->assertStatus(200)->assertJsonPath('credentialTypes', ['accessCard']);
@@ -126,7 +126,7 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
     public function test_a_key_given_the_permission_sets_it_and_is_the_audit_entrys_actor_and_one_without_is_refused(): void
     {
         [, $as] = $this->signedIn([Permission::AccessHardwareManage]);
-        $pieceId = (string) $this->add($as)->json('hardware.id');
+        $pieceId = (string) $this->add($as)->json('id');
         $made = $this->key([Permission::AccessHardwareManage]);
         $without = $this->key([Permission::AccessHardwareView]);
 
@@ -141,7 +141,7 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
     public function test_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_act_as_the_person(): void
     {
         [, $as] = $this->signedIn([Permission::AccessHardwareManage]);
-        $pieceId = (string) $this->add($as)->json('hardware.id');
+        $pieceId = (string) $this->add($as)->json('id');
         [$owner, $token] = $this->withPersonalToken([Permission::AccessHardwareManage]);
         [$beside, $besideHeaders] = $this->besideFrontendKey([Permission::AccessHardwareManage]);
 
@@ -154,14 +154,14 @@ final class HardwareCredentialTypesTest extends KeyActsTestCase
     public function test_while_the_column_is_pending_a_piece_is_added_with_none_chosen_and_a_choice_is_unavailable(): void
     {
         [, $as] = $this->signedIn([Permission::AccessHardwareManage]);
-        $pieceId = (string) $this->add($as)->json('hardware.id');
+        $pieceId = (string) $this->add($as)->json('id');
 
         $this->whileColumnIsPending('hardware', 'credential_types', [CredentialTypesColumn::class, HardwareService::class, HardwareAnswers::class], function () use ($as, $pieceId): void {
             // A route keeps the controller it made, so each is made again and asks the column afresh, as a new process would.
             foreach (Route::getRoutes()->getRoutes() as $route) {
                 $route->flushController();
             }
-            $this->add($as)->assertJsonPath('hardware.credentialTypes', self::CODES);
+            $this->add($as)->assertJsonPath('credentialTypes', self::CODES);
             $this->assertUnavailable($this->callOperation('POST', '/api/v1/hardware', ['name' => 'Card reader', 'type' => 'reader', 'credentialTypes' => ['accessCard']], $as));
             $this->assertUnavailable($this->set($pieceId, ['accessCard'], $as));
             $this->callOperation('GET', '/api/v1/hardware/'.$pieceId, headers: $as)->assertStatus(200)->assertJsonPath('credentialTypes', self::CODES);

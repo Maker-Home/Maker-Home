@@ -5,11 +5,16 @@ declare(strict_types=1);
 namespace App\Services\IntegrationKeys;
 
 use App\Http\Resources\IntegrationKeys\IntegrationKey as IntegrationKeyAnswer;
+use App\Http\Resources\IntegrationKeys\KeyHardware;
+use App\Http\Resources\IntegrationKeys\MadeIntegrationKey;
 use App\Http\Resources\Roles\PersonSummary;
+use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Services\Queues\NamesShown;
 use App\Support\Api\Caller;
 use App\Support\IntegrationKeys\KeyHealthFacts;
+use App\Support\IntegrationKeys\MadeKey;
+use Illuminate\Contracts\Config\Repository;
 
 /**
  * The answers for integration keys (docs/design.md API-22, INT-14, PRM-8, SEC-10, SEC-28): the one place
@@ -17,7 +22,9 @@ use App\Support\IntegrationKeys\KeyHealthFacts;
  * health is {@see KeyHealth}'s, where it stands {@see IntegrationKeyService::standingsOf()}'s, and its
  * recent unusual uses {@see KeyUnusualUses}'. Its maker is named as a person summary, the person kept
  * where they were merged into another record (R73), and only to a caller who may see that person's name:
- * whole or not at all (R129), so no answer about a key brings its maker's record.
+ * whole or not at all (R129), so no answer about a key brings its maker's record. A key just made or
+ * replaced is answered with its text and the server's own address, as text and as a QR code, the same
+ * for every key ({@see made()}).
  */
 final readonly class KeyAnswers
 {
@@ -26,13 +33,28 @@ final readonly class KeyAnswers
      * @param  KeyHealth  $health  When each last called and whether it is quiet.
      * @param  KeyUnusualUses  $uses  The recent unusual uses of each.
      * @param  NamesShown  $names  Whose names the caller may see.
+     * @param  Repository  $config  The server's own address, `app.url`.
      */
     public function __construct(
         private IntegrationKeyService $keys,
         private KeyHealth $health,
         private KeyUnusualUses $uses,
         private NamesShown $names,
+        private Repository $config,
     ) {}
+
+    /**
+     * The answer for a key just made or replaced, which carries its text this once.
+     *
+     * @param  MadeKey  $made  The key and its text.
+     * @param  Caller  $caller  Who made or replaced it.
+     */
+    public function made(MadeKey $made, Caller $caller): MadeIntegrationKey
+    {
+        $address = $this->config->get('app.url');
+
+        return MadeIntegrationKey::of($made, $this->one($made->key, $caller), rtrim(is_string($address) ? $address : '', '/'));
+    }
 
     /**
      * The answer for one key.
@@ -59,6 +81,7 @@ final readonly class KeyAnswers
         $standings = $this->keys->standingsOf($keys, $makers);
         $uses = $this->uses->of($keys);
         $shown = $this->names->for($caller);
+        $hardware = $this->hardwareOf($keys);
         $answers = [];
         foreach ($keys as $key) {
             $maker = $makers[$key->id];
@@ -68,9 +91,27 @@ final readonly class KeyAnswers
                 $standings[$key->id],
                 $maker !== null && $shown($maker) ? PersonSummary::of($maker) : null,
                 $uses[$key->id],
+                $key->hardware_id === null || ! isset($hardware[$key->hardware_id]) ? null : KeyHardware::of($hardware[$key->hardware_id]),
             );
         }
 
         return $answers;
+    }
+
+    /**
+     * The hardware some keys are tied to, read in one statement for all of them.
+     *
+     * @param  list<IntegrationKey>  $keys  The keys.
+     * @return array<int, Hardware> By the piece's row key.
+     */
+    private function hardwareOf(array $keys): array
+    {
+        $ids = array_values(array_unique(array_filter(array_map(static fn (IntegrationKey $key): ?int => $key->hardware_id, $keys), static fn (?int $id): bool => $id !== null)));
+        $pieces = [];
+        foreach ($ids === [] ? [] : Hardware::query()->whereKey($ids)->get() as $piece) {
+            $pieces[$piece->id] = $piece;
+        }
+
+        return $pieces;
     }
 }

@@ -182,7 +182,7 @@ final class MakeIntegrationKeyTest extends IntegrationKeysTestCase
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key', 'permissions' => []], $admin['headers'])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['permissions']]]);
-        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key', 'permissions' => ['system.job.view'], 'heartbeatIntervalSeconds' => 59], $admin['headers'])
+        $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Key', 'permissions' => ['system.job.view'], 'heartbeatIntervalSeconds' => 29], $admin['headers'])
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['heartbeatIntervalSeconds']]]);
     }
 

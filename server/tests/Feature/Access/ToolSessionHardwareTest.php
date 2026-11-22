@@ -8,6 +8,8 @@ use App\Contracts\People\PersonMerger;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Access\ToolSessionEndReason;
+use App\Models\Hardware\Hardware;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Services\Access\AccessRecords;
 use App\Services\Access\ToolSessionActivitySource;
@@ -68,19 +70,21 @@ final class ToolSessionHardwareTest extends ToolSessionsTestCase
         $this->scan($this->states->inGoodStanding(), $readers[2]);
 
         $this->assertSame(1, $this->sessionStatements(fn (): mixed => $this->callOperation('GET', '/api/v1/hardware?limit=100', headers: $this->manager['headers'])->assertStatus(200)));
-        $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader '.$this->ids->next()->value, 'type' => 'reader'], $this->manager['headers'])->assertStatus(201)->json('hardware.id');
+        $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader '.$this->ids->next()->value, 'type' => 'reader'], $this->manager['headers'])->assertStatus(201)->json('id');
         $this->assertSame(0, $this->sessionStatements(fn (): mixed => $this->readHardware((string) $added)), 'A piece with no working key asks nothing of sessions.');
     }
 
     public function test_revoking_or_retiring_a_reader_ends_its_open_session_as_stopped_then(): void
     {
-        foreach (['DELETE key' => '/key', 'DELETE' => ''] as $path) {
+        foreach (['revoking its key' => true, 'retiring it' => false] as $path => $revoking) {
             $tool = $this->tool();
             $reader = $this->readerAt($tool);
             $id = (string) $this->scan($this->states->inGoodStanding(), $reader)->json('sessionId');
             $this->travel(7)->minutes();
+            $piece = (new Hardware)->newQuery()->where('public_id', $reader['id'])->sole();
+            $keyId = (string) (new IntegrationKey)->newQuery()->where('hardware_id', $piece->id)->whereNull('revoked_at')->value('public_id');
 
-            $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$reader['id'].$path, headers: $this->manager['headers'])->assertStatus(200);
+            $this->callOperationFromRead('DELETE', $revoking ? '/api/v1/integrationKeys/'.$keyId : '/api/v1/hardware/'.$reader['id'], headers: $this->manager['headers'])->assertStatus(200);
 
             $session = $this->storedSession($id);
             $this->assertSame(ToolSessionEndReason::Stopped, $session->end_reason, "Ended by {$path}.");

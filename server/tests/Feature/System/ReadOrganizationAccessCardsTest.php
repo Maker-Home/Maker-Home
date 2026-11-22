@@ -12,7 +12,6 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\Hardware\CredentialTypesColumn;
 use App\Services\Hardware\HardwareService;
 use App\Support\ActedBy;
-use App\Support\Hardware\SetUpStarted;
 use Database\Fixtures\AccessBenchFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
@@ -143,9 +142,9 @@ final class ReadOrganizationAccessCardsTest extends SystemTestCase
     private function add(array $types): Hardware
     {
         $added = $this->app->make(HardwareService::class)->add('A reader', HardwareType::Reader, ActedBy::system(), null, $types);
-        $this->assertInstanceOf(SetUpStarted::class, $added);
+        $this->assertInstanceOf(Hardware::class, $added);
 
-        return $added->hardware;
+        return $added;
     }
 
     /**

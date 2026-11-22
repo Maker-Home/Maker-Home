@@ -9,6 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\SignIn\SinglePurposeLinkSubject;
 use App\Enums\SignIn\SinglePurposeLinkType;
+use App\Models\Hardware\Hardware;
 use App\Models\People\Person;
 use App\Services\SignIn\ClientService;
 use App\Services\SignIn\SinglePurposeLinkService;
@@ -18,6 +19,7 @@ use App\Support\PublicIdGenerator;
 use App\Support\Seams\SinglePurposeLinkTypes;
 use App\Support\SignIn\LinkSubject;
 use App\Support\SignIn\LinkSubjects;
+use Tests\Support\Hardware\DeviceKeys;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
@@ -147,18 +149,19 @@ final class AppDataCallersTest extends AppDataTestCase
     }
 
     /**
-     * The header of a hardware's key: a reader added by an admin and set up with its one-time code, called
-     * from an address of the building's network, as this test's own calls are made to be.
+     * The header of a hardware's key: a reader added by an admin and set up with a key tied to it, given
+     * the reader's preset, called from an address of the building's network, as this test's own calls are
+     * made to be.
      *
      * @return array<string, string>
      */
     private function hardwareKey(): array
     {
         $this->settings->set(IntegrationKeySettings::BUILDING_NETWORK_RANGES, ['127.0.0.0/8', '::1', '2001:db8:68::/48']);
-        [, $admin] = $this->signedIn([Permission::AccessHardwareManage]);
+        [$person, $admin] = $this->signedIn([Permission::AccessHardwareManage]);
         $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader '.bin2hex(random_bytes(4)), 'type' => 'reader'], $admin)->assertStatus(201);
 
-        return ['MH-Integration-Key' => (string) $this->callOperation('POST', '/api/v1/hardwareKeys', ['code' => (string) $added->json('setUp.code')])->assertStatus(201)->json('key')];
+        return ['MH-Integration-Key' => DeviceKeys::make($this->app, (new Hardware)->newQuery()->where('public_id', (string) $added->json('id'))->sole(), $person->publicId())->text->text()];
     }
 
     /**

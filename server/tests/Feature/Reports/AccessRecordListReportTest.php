@@ -16,13 +16,11 @@ use App\Http\Requests\Access\CheckAccessRequest;
 use App\Http\Requests\Access\ListAccessRecordsRequest;
 use App\Http\Requests\Areas\CreateAreaRequest;
 use App\Http\Requests\Hardware\AddHardwareRequest;
-use App\Http\Requests\Hardware\SetUpHardwareRequest;
 use App\Http\Requests\Tools\CreateToolRequest;
 use App\Jobs\Reports\SendReportSchedules;
 use App\Models\Access\AccessRecord;
 use App\Models\Areas\Area as AreaRecord;
 use App\Models\Hardware\Hardware;
-use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
 use App\Models\Tools\Tool;
@@ -47,6 +45,7 @@ use Tests\Support\Badges\BadgeCodes;
 use Tests\Support\Badges\PhoneKey;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Hardware\BuildingNetwork;
+use Tests\Support\Hardware\DeviceKeys;
 use Tests\Support\Reports\WithheldForEveryRecord;
 
 /**
@@ -66,7 +65,7 @@ use Tests\Support\Reports\WithheldForEveryRecord;
 final class AccessRecordListReportTest extends ReportsTestCase
 {
     /** The form requests of the list, of a check and of making places and hardware, forgotten after each call. */
-    private const array PLACE_REQUESTS = [ListAccessRecordsRequest::class, CheckAccessRequest::class, CreateAreaRequest::class, CreateToolRequest::class, AddHardwareRequest::class, SetUpHardwareRequest::class];
+    private const array PLACE_REQUESTS = [ListAccessRecordsRequest::class, CheckAccessRequest::class, CreateAreaRequest::class, CreateToolRequest::class, AddHardwareRequest::class];
 
     /** What reading the access record with people's names asks. */
     private const array READS = [Permission::ReportsReportRun, Permission::ReportsScheduleManage, Permission::AccessRecordView, Permission::MembersPersonView];
@@ -522,11 +521,11 @@ final class AccessRecordListReportTest extends ReportsTestCase
     private function reader(array $as): array
     {
         $added = $this->callOperation('POST', '/api/v1/hardware', ['name' => 'Reader '.$this->ids->next()->value, 'type' => 'reader'], $as)->assertStatus(201);
-        $key = (string) $this->callOperation('POST', '/api/v1/hardwareKeys', ['code' => (string) $added->json('setUp.code')])->assertStatus(201)->json('key');
-        $id = (string) $added->json('hardware.id');
+        $id = (string) $added->json('id');
         $hardware = $this->stored(Hardware::class)->where('public_id', $id)->firstOrFail();
+        $made = DeviceKeys::make($this->app, $hardware, $this->people->person()->publicId());
 
-        return ['id' => $id, 'key' => $key, 'keyRow' => $this->stored(IntegrationKey::class)->where('hardware_id', $hardware->id)->firstOrFail()->id];
+        return ['id' => $id, 'key' => $made->text->text(), 'keyRow' => $made->key->id];
     }
 
     /**

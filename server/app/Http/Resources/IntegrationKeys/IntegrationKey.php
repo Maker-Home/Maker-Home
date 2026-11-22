@@ -47,7 +47,8 @@ final readonly class IntegrationKey
      * @param  ?PublicId  $clientId  The registered client a first-party frontend's key serves, set when it was made and never changed; null for every other key. The client's removal revokes the key (API-17).
      * @param  ?string  $clientName  The name of the program that made the key's last call, as the call stated it, the first product of its `User-Agent`; null where it stated none that fits, or the key never called. Text the caller chose: shown as it is, and never a judgment of the program. Stamped with the last call, at most once a minute.
      * @param  ?string  $clientVersion  The version that program stated beside its name; null where it stated none, or no name.
-     * @param  ?KeyAllowedNetworks  $allowedNetworks  Where the key may be used from; a call from anywhere else is refused with addressNotAllowed. Null where it may be used from anywhere. A hardware's key may be used from the building network.
+     * @param  ?KeyAllowedNetworks  $allowedNetworks  Where the key may be used from; a call from anywhere else is refused with addressNotAllowed. Null where it may be used from anywhere.
+     * @param  ?KeyHardware  $hardware  The piece of hardware the key is tied to, a device's key, whose calls are that device's and whose holdings it narrows; null for a key tied to none. Kept when the key is replaced, and named on a revoked key too.
      */
     public function __construct(
         public PublicId $id,
@@ -72,6 +73,7 @@ final readonly class IntegrationKey
         #[Derived] public ?string $clientName,
         #[Derived] public ?string $clientVersion,
         public ?KeyAllowedNetworks $allowedNetworks,
+        public ?KeyHardware $hardware,
     ) {}
 
     /**
@@ -82,10 +84,11 @@ final readonly class IntegrationKey
      * @param  KeyStanding  $standing  Whether it is accepted, what it holds, and whether it outlives its maker.
      * @param  ?PersonSummary  $madeBy  Its maker, where the caller may see their name.
      * @param  list<KeyUnusualUse>  $unusualUses  Its recent unusual uses, the newest first.
+     * @param  ?KeyHardware  $hardware  The piece of hardware it is tied to; null for none.
      *
      * @throws \LogicException When the client the key names has an id of a shape no client is given.
      */
-    public static function of(IntegrationKeyRecord $key, KeyHealthFacts $health, KeyStanding $standing, ?PersonSummary $madeBy, array $unusualUses): self
+    public static function of(IntegrationKeyRecord $key, KeyHealthFacts $health, KeyStanding $standing, ?PersonSummary $madeBy, array $unusualUses, ?KeyHardware $hardware = null): self
     {
         $networks = $key->allowedNetworks();
 
@@ -112,6 +115,7 @@ final readonly class IntegrationKey
             $health->clientName,
             $health->clientVersion,
             $networks === null ? null : KeyAllowedNetworks::of($networks),
+            $hardware,
         );
     }
 

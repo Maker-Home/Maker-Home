@@ -90,8 +90,8 @@ final class RateLimitSettings
      * key a day; a frontend's key past one of its own numbers at once, since each number is set well above
      * honest use; a first-party frontend's key that outlived its maker at once, since it is counted once;
      * a source reaching a failure limit at once, since it is counted once a minute; a challenge
-     * that could not be checked at once, since it is written once a minute and public checkout waits on it; a hardware's key from
-     * outside the building's network at once, since the hardware does not work from there; the rest when
+     * that could not be checked at once, since it is written once a minute and public checkout waits on it; a key called from
+     * outside its allowed networks at once, since it is not meant to work from there; the rest when
      * a window holds more than a mistake would make.
      *
      * @param  SecurityEventType  $type  The type.
@@ -201,8 +201,7 @@ final class RateLimitSettings
      * at once; each account keeps its own waits, which are what hold a guesser of one password. A
      * reader's checks are counted by its own key, so one door never holds another: forty codes that belong
      * to nobody in a minute is more than one card of another system left on a reader sends, which a
-     * person does not reach and a device guessing faster does. A code handed in to set up hardware is
-     * held lowest.
+     * person does not reach and a device guessing faster does.
      *
      * @param  RateLimitClass  $class  The class.
      */
@@ -219,7 +218,6 @@ final class RateLimitSettings
             RateLimitClass::Integration => 60,
             RateLimitClass::AccessCheck => 40,
             RateLimitClass::IncomingNotification => 10,
-            RateLimitClass::HardwareSetUp => 3,
             RateLimitClass::ClassScheduling => 10,
             // One tablet's key is shared by everyone at a class's door, and each person who arrives before
             // check-in opens is refused: a number that a line of early arrivals does not reach.
@@ -288,7 +286,6 @@ final class RateLimitSettings
             RateLimitClass::Integration => 600,
             RateLimitClass::AccessCheck => 60,
             RateLimitClass::IncomingNotification => 300,
-            RateLimitClass::HardwareSetUp => 10,
             RateLimitClass::ClassScheduling => 10,
             RateLimitClass::CheckIn => 120,
             RateLimitClass::EventWalkInCode => 20,

@@ -141,7 +141,7 @@ final class CheckInTabletReachTest extends CheckInTabletTestCase
         $this->point($at['event'], $tablet['hardware']->public_id, $at['teacher'])->assertStatus(200);
         $frontend = FrontendCredentials::fresh();
         $this->app->make(FrontendFixture::class)->registered($frontend->clientId, $frontend->clientSecret, $frontend->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return');
-        $browser = ['MH-Integration-Key' => $frontend->frontendKey, 'MH-Hardware-Key' => $tablet['key'], 'MH-Caller-Address' => '127.0.0.1'];
+        $browser = ['MH-Integration-Key' => $frontend->frontendKey, 'MH-Caller-Key' => $tablet['key'], 'MH-Caller-Address' => '127.0.0.1'];
         $other = $this->eventWithAgeLines([], $this->at(3, 20));
 
         $this->search($at['event'], $this->tailOf($at['people'][0]), $browser)->assertStatus(200)->assertJsonPath('items.0.registrationId', $at['registrations'][0]->public_id);

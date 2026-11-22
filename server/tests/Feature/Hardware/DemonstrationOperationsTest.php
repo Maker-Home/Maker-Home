@@ -233,13 +233,13 @@ final class DemonstrationOperationsTest extends HardwareTestCase
     }
 
     /**
-     * How many changes the trail holds of a reader since it was set up: the hand-in of its code is the
-     * one entry before them.
+     * How many changes the trail holds of a reader since it was added: setting it up writes nothing to
+     * its record.
      *
      * @param  string  $id  The reader's id.
      */
     private function changesAfterSetUp(string $id): int
     {
-        return $this->hardwareEntries($id, 'updated') - 1;
+        return $this->hardwareEntries($id, 'updated');
     }
 }

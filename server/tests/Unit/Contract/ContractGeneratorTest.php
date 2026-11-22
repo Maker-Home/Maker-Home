@@ -49,7 +49,7 @@ final class ContractGeneratorTest extends TestCase
         $this->assertSame(['x-permission', 'x-rateLimitClass', 'x-reauthentication', 'x-scopes', 'x-ownRecords'], array_values(array_filter(array_keys($list), static fn (int|string $key): bool => str_starts_with((string) $key, 'x-'))), 'A permission held for the caller\'s own records alone says so.');
         $this->assertTrue($list['x-ownRecords']);
         $this->assertSame([['personToken' => []], ['personToken' => [], 'integrationKey' => []], ['integrationKey' => []]], $make['security'], 'A key alone stands for a reauthentication.');
-        $this->assertSame([['$ref' => '#/components/parameters/idempotencyKey'], ['$ref' => '#/components/parameters/callerAddress'], ['$ref' => '#/components/parameters/hardwareKey']], $make['parameters']);
+        $this->assertSame([['$ref' => '#/components/parameters/idempotencyKey'], ['$ref' => '#/components/parameters/callerAddress'], ['$ref' => '#/components/parameters/callerKey']], $make['parameters']);
         $this->assertSame(['required' => true, 'content' => ['application/json' => ['schema' => ['$ref' => '#/components/schemas/makeSketchRequest']]]], $make['requestBody']);
 
         $read = $this->contract()['paths']['/api/v1/sketches/{sketchId}']['get'];
@@ -172,7 +172,7 @@ final class ContractGeneratorTest extends TestCase
     {
         $this->assertSame([
             ['$ref' => '#/components/parameters/callerAddress'],
-            ['$ref' => '#/components/parameters/hardwareKey'],
+            ['$ref' => '#/components/parameters/callerKey'],
             ['name' => 'type', 'in' => 'query', 'required' => false, 'schema' => ['$ref' => '#/components/schemas/sketchType']],
             ['name' => 'search', 'in' => 'query', 'required' => false, 'description' => 'Words to find in a title.', 'schema' => ['type' => 'string', 'minLength' => 2, 'maxLength' => 100]],
             ['name' => 'shared', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'boolean']],

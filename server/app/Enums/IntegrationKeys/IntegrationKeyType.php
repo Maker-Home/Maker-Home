@@ -7,17 +7,15 @@ namespace App\Enums\IntegrationKeys;
 use App\Enums\Catalogue\Permission;
 
 /**
- * What an integration key is for (docs/design.md API-17, API-22, PRM-12, D38), worked out whenever it is
- * asked, and never chosen or stored apart: from the hardware it was made for, where it was made for one,
- * and otherwise from what it was given.
+ * What an integration key is for (docs/design.md API-17, API-22, PRM-12), worked out from what it was
+ * given whenever it is asked, and never chosen or stored apart.
  *
  * A frontend's key holds stating the address of the person it calls for, alone or with the mark of a
  * first-party frontend, passing on what a person typed (`system.signIn.pass`, API-13); every other key is
- * general. The mark fits a frontend's key and nothing else: beside any other permission, or without the
- * address, it fits no type. The card system's key has a fixed shape of its own (ACC-21) and works
- * only from the building's own network (SEC-60, D115). It comes with the access part, as a case of this
- * enum: this is the one place a type is added, and {@see self::of()} the one place a key's type is told
- * from its permissions. A reader's key is a hardware's key, made only by setting the hardware up.
+ * general, a device's key among them, which is a general key given its hardware type's preset. The mark
+ * fits a frontend's key and nothing else: beside any other permission, or without the address, it fits no
+ * type. This is the one place a type is added, and {@see self::of()} the one place a key's type is told
+ * from its permissions.
  */
 enum IntegrationKeyType: string
 {
@@ -29,13 +27,6 @@ enum IntegrationKeyType: string
      * nothing else (API-17, API-13).
      */
     case Frontend = 'frontend';
-
-    /**
-     * A piece of hardware's key: made by the system when the hardware hands in a set-up code, and holding
-     * its type's permissions and no other, whatever it was given (D38, R586). A key is hardware's by the
-     * hardware it was made for, and not by its permissions.
-     */
-    case Hardware = 'hardware';
 
     /**
      * The type of a key given these permissions, or null when they fit no type: the permission a

@@ -5,19 +5,21 @@ declare(strict_types=1);
 namespace Tests\Feature\Hardware;
 
 use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Level;
 use App\Http\Requests\Hardware\AddHardwareRequest;
 use App\Http\Requests\Hardware\ChangeHardwareRequest;
 use App\Http\Requests\Hardware\ListHardwareRequest;
 use App\Http\Requests\Hardware\SetHardwareDemonstrationRequest;
 use App\Http\Requests\Hardware\SetHardwareScreenRequest;
-use App\Http\Requests\Hardware\SetUpHardwareRequest;
+use App\Models\Hardware\Hardware;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Models\SignIn\SignInSession;
 use App\Services\Hardware\HardwareAnswers;
 use App\Services\Hardware\HardwareService;
+use Database\Fixtures\PersonFixture;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +27,7 @@ use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\IntegrationKeys\IntegrationKeysTestCase;
 use Tests\Support\Hardware\BuildingNetwork;
+use Tests\Support\Hardware\DeviceKeys;
 
 /**
  * The base of the hardware part's integration and operation tests, on the integration keys part's base:
@@ -58,7 +61,7 @@ abstract class HardwareTestCase extends IntegrationKeysTestCase
     protected function callOperation(string $method, string $uri, ?array $body = null, array $headers = []): TestResponse
     {
         $response = parent::callOperation($method, $uri, $body, $headers);
-        foreach ([ListHardwareRequest::class, AddHardwareRequest::class, ChangeHardwareRequest::class, SetUpHardwareRequest::class, SetHardwareScreenRequest::class, SetHardwareDemonstrationRequest::class] as $formRequest) {
+        foreach ([ListHardwareRequest::class, AddHardwareRequest::class, ChangeHardwareRequest::class, SetHardwareScreenRequest::class, SetHardwareDemonstrationRequest::class] as $formRequest) {
             $this->app->forgetInstance($formRequest);
         }
 
@@ -80,29 +83,19 @@ abstract class HardwareTestCase extends IntegrationKeysTestCase
      *
      * @param  array<string, string>  $as  The admin's headers.
      * @param  ?string  $name  What it is called; a name of its own where none is given.
-     * @return array{id: string, code: string}
+     * @return array{id: string}
      */
     protected function addReader(array $as, ?string $name = null): array
     {
         $response = $this->callOperation('POST', '/api/v1/hardware', ['name' => $name ?? 'Reader '.$this->ids->next()->value, 'type' => 'reader'], $as);
         $response->assertStatus(201);
 
-        return ['id' => (string) $response->json('hardware.id'), 'code' => (string) $response->json('setUp.code')];
+        return ['id' => (string) $response->json('id')];
     }
 
     /**
-     * Hand in a set-up code, as hardware does.
-     *
-     * @param  string  $code  The code.
-     * @return TestResponse<Response>
-     */
-    protected function handIn(string $code): TestResponse
-    {
-        return $this->callOperation('POST', '/api/v1/hardwareKeys', ['code' => $code]);
-    }
-
-    /**
-     * A reader added and set up through the operations: its id and its key.
+     * A reader added through the operation and set up with a key tied to it, given the reader's preset,
+     * made by a person of its own: its id and its key.
      *
      * @param  array<string, string>  $as  The admin's headers.
      * @param  ?string  $name  What it is called; a name of its own where none is given.
@@ -111,9 +104,33 @@ abstract class HardwareTestCase extends IntegrationKeysTestCase
     protected function reader(array $as, ?string $name = null): array
     {
         $added = $this->addReader($as, $name);
-        $handedIn = $this->handIn($added['code'])->assertStatus(201);
 
-        return ['id' => $added['id'], 'key' => (string) $handedIn->json('key')];
+        return ['id' => $added['id'], 'key' => $this->keyFor($added['id'])];
+    }
+
+    /**
+     * Set up a piece of hardware with a key tied to it, given its type's preset, made by a person of its
+     * own: the key's text.
+     *
+     * @param  string  $hardwareId  The piece's id.
+     */
+    protected function keyFor(string $hardwareId): string
+    {
+        return DeviceKeys::make($this->app, $this->stored(Hardware::class)->where('public_id', $hardwareId)->sole(), $this->app->make(PersonFixture::class)->person()->publicId())->text->text();
+    }
+
+    /**
+     * Set up a piece of hardware through `makeIntegrationKey`, with its type's preset.
+     *
+     * @param  array<string, string>  $as  The caller's headers.
+     * @param  string  $hardwareId  The piece's id.
+     * @param  HardwareType  $type  Its type.
+     * @param  array<string, mixed>  $more  Fields of the body in place of the preset's.
+     * @return TestResponse<Response>
+     */
+    protected function setUpWithKey(array $as, string $hardwareId, HardwareType $type = HardwareType::Reader, array $more = []): TestResponse
+    {
+        return $this->callOperation('POST', '/api/v1/integrationKeys', [...DeviceKeys::body($hardwareId, $type), ...$more], $as);
     }
 
     /**

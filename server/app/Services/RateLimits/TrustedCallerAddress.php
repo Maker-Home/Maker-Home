@@ -30,7 +30,7 @@ use Illuminate\Http\Request;
  * `MH_LISTENER` and no caller can set; anywhere else it is ignored. Once the caller is known, an address
  * stated in `MH-Caller-Address` is believed only from an integration key that holds
  * `system.callerAddress.state`, which is a frontend's key (API-17), and is ignored from anyone else. Where
- * a frontend calls for hardware that is a browser (HW-13), the caller is the hardware's key and the
+ * a frontend carries another key for a browser (HW-13), the caller is the carried key and the
  * frontend's key is kept beside it only to vouch: that key is asked, never the caller's. A
  * believed address that is not an address is refused as malformed: what vouched for it is broken. Every
  * address is in its canonical text. A request whose caller's address, or whose connection's, is in a
@@ -91,7 +91,7 @@ final readonly class TrustedCallerAddress implements CallerAddress
 
     /**
      * The facts once the caller is known: a stated address is believed from a key that may state one,
-     * the caller's or, for hardware that is a browser, the frontend's that calls for it.
+     * the caller's or, for a key carried for a browser, the frontend's that carries it.
      *
      * @param  Request  $request  The request, as it arrived.
      * @param  AddressFacts  $connection  What {@see ofConnection()} gave.
@@ -103,7 +103,7 @@ final readonly class TrustedCallerAddress implements CallerAddress
     public function ofCaller(Request $request, AddressFacts $connection, Caller $caller): AddressFacts|Refusal
     {
         $sent = $request->headers->get(self::STATED_ADDRESS_HEADER);
-        $vouching = VerifiedIntegrationKey::vouchingForHardware($request)->id ?? $caller->integrationKeyId;
+        $vouching = VerifiedIntegrationKey::vouchingForCallerKey($request)->id ?? $caller->integrationKeyId;
         if ($sent === null || $vouching === null || ! $this->keyMayState($vouching)) {
             return $connection;
         }
@@ -117,9 +117,9 @@ final readonly class TrustedCallerAddress implements CallerAddress
 
     /**
      * Whether a key holds the permission to state an address. The key is asked alone: the permission is
-     * the key's, never the person's it calls for, nor the hardware's it calls for.
+     * the key's, never the person's it calls for, nor the carried key's.
      *
-     * @param  PublicId  $keyId  The key that would vouch: the caller's, or the frontend's that calls for hardware.
+     * @param  PublicId  $keyId  The key that would vouch: the caller's, or the frontend's that carries another key.
      */
     private function keyMayState(PublicId $keyId): bool
     {

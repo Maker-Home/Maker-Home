@@ -25,7 +25,7 @@ use Symfony\Component\HttpFoundation\Response;
  * The rule by network (docs/design.md API-22, SEC-60), straight after the caller's address: a key whose
  * allowed networks are set works only from them. It is the one place the rule is made, it never asks what
  * type a key is, and it takes away and never gives (D104). A key with none set, a person's token and a
- * call with no credential are not held, and nor is handing in a set-up code, which takes no key.
+ * call with no credential are not held.
  *
  * A call passes a key where either of its networks holds. Its own ranges: the address the key is held to
  * is inside one. The building's network: the key names it, the call did not come on the connector's
@@ -35,7 +35,7 @@ use Symfony\Component\HttpFoundation\Response;
  * tunnel, the front's; and for a frontend's key that states an address for the person it calls for, its
  * own connection's, not the person's.
  *
- * Every key on a call is held. Where a frontend calls for hardware that is a browser (HW-13), the
+ * Every key on a call is held. Where a frontend carries another key for a browser (HW-13), the
  * frontend's own key is held against its connection, and the key it carries for the browser against the
  * address the frontend stated for it: the call passes that key where an address was stated and it is
  * inside one of its networks, the building's included, and is refused where none was stated.
@@ -70,7 +70,7 @@ final readonly class CheckKeyNetwork
             return $next($request);
         }
         $facts = AddressFacts::of($request);
-        $vouching = VerifiedIntegrationKey::vouchingForHardware($request);
+        $vouching = VerifiedIntegrationKey::vouchingForCallerKey($request);
         $refusal = $vouching === null
             ? $this->refusal($keyId, $facts, false)
             : $this->refusal($vouching->id, $facts, false) ?? $this->refusal($keyId, $facts, true);
