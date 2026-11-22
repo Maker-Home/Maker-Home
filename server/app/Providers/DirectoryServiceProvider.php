@@ -6,12 +6,14 @@ namespace App\Providers;
 
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
+use App\Contracts\People\GravatarLookup;
 use App\Contracts\People\PersonPhotoFiles;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Http\Controllers\Api\Directory\ListProfileFields;
 use App\Http\Controllers\Api\Directory\ReadDirectoryListing;
 use App\Http\Resources\Directory\DirectoryListing;
 use App\Http\Resources\Directory\ProfileField as ProfileFieldAnswer;
+use App\Jobs\People\LookUpGravatars;
 use App\Models\People\Person;
 use App\Models\People\ProfileField;
 use App\Models\People\ProfileFieldValue;
@@ -20,6 +22,9 @@ use App\Services\Directory\DirectoryReferenceHolder;
 use App\Services\Files\StoredFiles;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyColumns;
+use App\Services\People\NoGravatarLookup;
+use App\Services\People\OutboundGravatarLookup;
+use App\Services\People\PersonGravatars;
 use App\Services\People\PersonPhotoFileReader;
 use App\Services\People\PersonPhotos;
 use App\Services\People\PersonPrivatePhotos;
@@ -32,11 +37,14 @@ use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Contract\PathParameterSchemas;
+use App\Support\Database\RuntimeEnvironment;
 use App\Support\Directory\DirectorySettings;
 use App\Support\Files\FilePurposes;
 use App\Support\People\PersonReferenceHolders;
+use App\Support\Scheduling\SchedulableJobs;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\ServiceProvider;
@@ -48,6 +56,10 @@ use Psr\Clock\ClockInterface;
  * person gives and the one taken at orientation, each kept through the stored files, a person's choices
  * for the member directory, and the one answer to what the directory shows of whom. The other parts reach
  * the two photos through {@see PersonPhotoFiles}.
+ *
+ * Where a person gave no photo, their Gravatar is their picture in its place ({@see PersonGravatars}): the
+ * part declares its file purpose and its setting, binds its lookup, which reaches nothing on a development
+ * site, and schedules the job that looks pictures up every ten minutes.
  *
  * It declares the two photos' file purposes and the search's limit, a setting of its own, resolves and
  * declares the path parameter `profileFieldKey`,
@@ -65,6 +77,10 @@ final class DirectoryServiceProvider extends ServiceProvider
     {
         $this->app->singleton(ProfileFields::class);
         $this->app->singleton(PersonPhotos::class);
+        $this->app->singleton(PersonGravatars::class);
+        $this->app->singleton(GravatarLookup::class, static fn (Application $app): GravatarLookup => $app->make(RuntimeEnvironment::class)->isDevelopment()
+            ? new NoGravatarLookup
+            : $app->make(OutboundGravatarLookup::class));
         // The two below make the file store only when a file is asked for, so a part that takes them as it
         // is made never makes the store early.
         $this->app->singleton(TakenColumns::class);
@@ -85,7 +101,7 @@ final class DirectoryServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the photos' purposes, the search's limit, the path parameter and the answers a write's
+     * Declare the photos' purposes, the Gravatar's purpose, setting and job, the search's limit, the path parameter and the answers a write's
      * If-Match is compared with (a field's and a person's listing), the holder and the record's person fields.
      */
     public function boot(): void
@@ -98,6 +114,12 @@ final class DirectoryServiceProvider extends ServiceProvider
         }
         $this->app->make(FilePurposes::class)->declare(PersonPhotos::purpose());
         $this->app->make(FilePurposes::class)->declare(PersonPrivatePhotos::purpose());
+        $this->app->make(FilePurposes::class)->declare(PersonGravatars::purpose());
+        $settings->declare(PersonGravatars::declaration());
+        $this->app->make(SchedulableJobs::class)->register(LookUpGravatars::class);
+        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+            $schedule->job(LookUpGravatars::class)->name(LookUpGravatars::key())->everyTenMinutes();
+        });
 
         $paths = $this->app->make(PathRecords::class);
         $paths->register('profileFieldKey', fn (): PathRecordResolver => $this->app->make(ProfileFieldPathResolver::class));

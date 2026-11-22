@@ -11,7 +11,7 @@ use App\Enums\People\StatedAge;
  * details marked as sent are changed, and a detail sent as null is removed. The two names are changed
  * here too, where sent; the date of birth is not: it is corrected under a role (MEM-1, AGE-1). The age
  * saved where no date of birth is known is changed here, where sent, by a caller who may correct the
- * record, as the operation asks (AGR-8, MEM-22).
+ * record, as the operation asks (AGR-8, MEM-22). The person's switch of their Gravatar is changed here, where sent.
  */
 final readonly class DetailsChange
 {
@@ -31,6 +31,7 @@ final readonly class DetailsChange
      *                              it while the two were the same, unless a display name is sent too.
      * @param  bool  $changesStatedAge  Whether the age saved where no date of birth is known is sent.
      * @param  ?StatedAge  $statedAge  The age saved; null removes it.
+     * @param  ?bool  $useGravatar  The person's switch of their Gravatar; null leaves it as it is.
      */
     public function __construct(
         public bool $changesEmail = false,
@@ -46,5 +47,6 @@ final readonly class DetailsChange
         public ?string $legalName = null,
         public bool $changesStatedAge = false,
         public ?StatedAge $statedAge = null,
+        public ?bool $useGravatar = null,
     ) {}
 }

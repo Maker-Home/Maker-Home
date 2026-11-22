@@ -37,6 +37,7 @@ use App\Services\Memberships\MembershipPlans;
 use App\Support\Api\Caller;
 use App\Support\Memberships\PersonStanding;
 use App\Support\People\AgeOnRecord;
+use App\Support\People\GivenPhoto;
 use App\Support\People\GuardianView;
 use App\Support\People\PersonView;
 use App\Support\People\PersonWhole;
@@ -164,7 +165,7 @@ final readonly class PersonViews
         $visible = $this->permissions->visibleClasses($caller, $person->publicId());
         // Whether the person is the caller's student is asked only where it could give a field the caller does not see anyway.
         $asStudent = ! (in_array(VisibilityClass::Profile, $visible, true) && in_array(VisibilityClass::SignIn, $visible, true));
-        $beyond = $asStudent && $this->students->studentsAmong($caller, [$person]) !== [] ? ['hasPhoto', 'photoKeptAt', 'privatePhoto'] : [];
+        $beyond = $asStudent && $this->students->studentsAmong($caller, [$person]) !== [] ? ['hasPhoto', 'photoKeptAt', 'photoSource', 'privatePhoto'] : [];
         // Asked only of a caller who does not see the legal name anyway, so a read stamps no role as used for it.
         if (! in_array(VisibilityClass::Profile, $visible, true)
             && $this->permissions->forRecord($caller, Permission::MembersIdentityCheckRecord, $person) === true) {
@@ -193,7 +194,7 @@ final readonly class PersonViews
             };
         }
 
-        return $this->built($person, $caller, $standing, $standing->membership === null ? null : $this->plans->now($standing->membership), $phone, $this->consents->mayBeTexted([$person], [$person->id => $phone])[$person->id] ?? false, $whole, $this->blockedUntil([$person])[$person->id] ?? null, $this->locks->isLocked($person), $this->privatePhotos->viewsOf([$person->id])[$person->id] ?? null, $this->under18($this->minors->ageOnRecord($person)), $this->photos->givenKeptAt([$person->id])[$person->id] ?? null, null, $beyond, $this->referrals->factsOf([$person->id])[$person->id] ?? null);
+        return $this->built($person, $caller, $standing, $standing->membership === null ? null : $this->plans->now($standing->membership), $phone, $this->consents->mayBeTexted([$person], [$person->id => $phone])[$person->id] ?? false, $whole, $this->blockedUntil([$person])[$person->id] ?? null, $this->locks->isLocked($person), $this->privatePhotos->viewsOf([$person->id])[$person->id] ?? null, $this->under18($this->minors->ageOnRecord($person)), $this->photos->givenPhotos([$person->id])[$person->id] ?? null, null, $beyond, $this->referrals->factsOf([$person->id])[$person->id] ?? null);
     }
 
     /**
@@ -227,7 +228,7 @@ final readonly class PersonViews
         $keys = array_map(static fn (Person $person): int => $person->id, $people);
         $locked = $this->locks->lockedOf($keys);
         $photos = $this->privatePhotos->viewsOf($keys);
-        $given = $this->photos->givenKeptAt($keys);
+        $given = $this->photos->givenPhotos($keys);
         $ages = $this->minors->agesOnRecord($people);
         $students = $people === [] ? [] : array_flip($this->students->studentsAmong($caller, $people));
         $referrals = $this->referrals->factsOf($keys);
@@ -235,9 +236,9 @@ final readonly class PersonViews
         return array_map(function (Person $person) use ($caller, $standings, $plans, $phones, $textable, $blocked, $locked, $photos, $given, $ages, $seen, $students, $nameOnly, $referrals): PersonView {
             $standing = $standings[$person->id] ?? new PersonStanding(null, null);
             $membershipKey = $standing->membership?->id;
-            $beyond = isset($students[$person->id]) ? ['hasPhoto', 'photoKeptAt'] : [];
+            $beyond = isset($students[$person->id]) ? ['hasPhoto', 'photoKeptAt', 'photoSource'] : [];
             if ($nameOnly($person)) {
-                return new PersonView($person, null, null, [], [], [], false, null, null, false, null, null, null, $standing->standing, $this->under18($ages[$person->id]), hasPhoto: isset($given[$person->id]), classesSeen: $seen[$person->public_id] ?? [], seenBeyondClass: $beyond, photoKeptAt: $given[$person->id] ?? null);
+                return new PersonView($person, null, null, [], [], [], false, null, null, false, null, null, null, $standing->standing, $this->under18($ages[$person->id]), hasPhoto: isset($given[$person->id]), classesSeen: $seen[$person->public_id] ?? [], seenBeyondClass: $beyond, photoKeptAt: ($given[$person->id] ?? null)?->keptAt, photoSource: ($given[$person->id] ?? null)?->source);
             }
 
             return $this->built($person, $caller, $standing, $membershipKey === null ? null : ($plans[$membershipKey] ?? null), $phones[$person->id], $textable[$person->id] ?? false, null, $blocked[$person->id] ?? null, isset($locked[$person->id]), $photos[$person->id] ?? null, $this->under18($ages[$person->id]), $given[$person->id] ?? null, $seen[$person->public_id] ?? [], $beyond, $referrals[$person->id] ?? null);
@@ -288,12 +289,12 @@ final readonly class PersonViews
      * @param  bool  $legalNameLocked  Whether an ID check accepted their legal name.
      * @param  ?PrivatePhotoView  $privatePhoto  Their private photo on record; null where there is none.
      * @param  ?bool  $under18  Whether they are under 18 now; null where nothing says how old they are.
-     * @param  ?\DateTimeImmutable  $photoKeptAt  When the photo they gave that is on file now was kept; null where they gave none.
+     * @param  ?GivenPhoto  $photo  The picture they are shown by, the photo they gave or their Gravatar; null where they have none.
      * @param  ?list<VisibilityClass>  $classesSeen  The classes the caller sees of them, read with a page; null where the answer writer asks.
      * @param  list<string>  $seenBeyondClass  The fields the caller is given beyond their class.
      * @param  ?PersonReferralFacts  $referrals  What their record says of their referrals; null where it was not read.
      */
-    private function built(Person $person, Caller $caller, PersonStanding $standing, ?Plan $plan, ?ContactPoint $phone, bool $mayBeTexted, ?PersonWhole $whole, ?\DateTimeImmutable $blockedUntil, bool $legalNameLocked, ?PrivatePhotoView $privatePhoto, ?bool $under18, ?\DateTimeImmutable $photoKeptAt, ?array $classesSeen, array $seenBeyondClass, ?PersonReferralFacts $referrals): PersonView
+    private function built(Person $person, Caller $caller, PersonStanding $standing, ?Plan $plan, ?ContactPoint $phone, bool $mayBeTexted, ?PersonWhole $whole, ?\DateTimeImmutable $blockedUntil, bool $legalNameLocked, ?PrivatePhotoView $privatePhoto, ?bool $under18, ?GivenPhoto $photo, ?array $classesSeen, array $seenBeyondClass, ?PersonReferralFacts $referrals): PersonView
     {
         $email = $this->people->email($person);
         $points = [];
@@ -329,11 +330,12 @@ final readonly class PersonViews
             $legalNameLocked,
             $privatePhoto,
             $this->keys->publicIdOf($suspension?->suspended_by_integration_key_id),
-            $photoKeptAt !== null,
+            $photo !== null,
             $classesSeen,
             $seenBeyondClass,
-            $photoKeptAt,
+            $photo?->keptAt,
             $referrals,
+            $photo?->source,
         );
     }
 

@@ -14,6 +14,7 @@ use App\Services\CheckoutGuard\CheckoutChallenges;
 use App\Services\CheckoutGuard\CheckoutConditions;
 use App\Services\EventGround\WaitlistModes;
 use App\Services\Hardware\AccessCardReaders;
+use App\Services\People\PersonGravatars;
 use App\Services\Settings\SettingsStore;
 use App\Services\System\OrganizationLogos;
 use App\Support\Access\AccessSettings;
@@ -39,7 +40,8 @@ use Illuminate\Http\Request;
  * waits for (MEM-22, ACC-18); and whether public checkout asks this caller a challenge now, so a public page
  * reads the challenge only then and makes no call for it otherwise (SEC-12, SEC-15); and whether referrals
  * are offered, so a page leaves the referral code and the page of referrals out while they are not (REF-1); and the
- * longest an event keeps a door unlocked, which a form that keeps one unlocked offers up to (EVT-39). All of it but the feed's address and the card readers is settings, and none of it is in the code.
+ * longest an event keeps a door unlocked, which a form that keeps one unlocked offers up to (EVT-39); and whether
+ * Gravatars are looked up, so a page offers the switch of one only then (MEM-13). All of it but the feed's address and the card readers is settings, and none of it is in the code.
  */
 final readonly class ReadOrganization
 {
@@ -68,7 +70,7 @@ final readonly class ReadOrganization
 
     /**
      * The organization, as its settings say, whether public checkout asks this caller a challenge,
-     * whether referrals are offered, and the longest a door is kept unlocked.
+     * whether referrals are offered, the longest a door is kept unlocked, and whether Gravatars are looked up.
      *
      * @param  Request  $request  The request, which carries who calls.
      */
@@ -97,6 +99,7 @@ final readonly class ReadOrganization
             ! Caller::of($request)->isSomebody(AddressFacts::of($request)) && $this->challenges->canAsk() && $this->conditions->now()->state === CheckoutGuardState::Challenged,
             $this->settings->boolean(ReferralSettings::ON),
             $this->settings->integer(AccessSettings::DOOR_UNLOCK_MAX_SECONDS),
+            $this->settings->boolean(PersonGravatars::ENABLED_SETTING),
             $logo === null ? null : OrganizationLogo::of(...$logo),
         );
     }

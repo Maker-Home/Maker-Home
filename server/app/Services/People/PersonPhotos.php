@@ -6,6 +6,7 @@ namespace App\Services\People;
 
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Files\StoredFileType;
+use App\Enums\People\PhotoSource;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
 use App\Models\People\PersonPhoto;
@@ -15,6 +16,7 @@ use App\Support\Files\FilePurpose;
 use App\Support\Files\FileRefused;
 use App\Support\Files\PictureMeasure;
 use App\Support\Files\StoredFileDownload;
+use App\Support\People\GivenPhoto;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 
@@ -33,6 +35,10 @@ use Illuminate\Database\ConnectionResolverInterface;
  * roles that see contact details, and answers anyone else as not found, and a key's pull of it is one
  * person exported. The directory gives a photo by its person's own choice instead
  * ({@see shownDownload()}), and asks no class.
+ *
+ * Where a person gave no photo, their Gravatar, where one is kept and given ({@see PersonGravatars}), is
+ * their picture in its place: who has one, when it was kept and its file are read through here, so every
+ * read of a photo gives it. Only a photo the person gave is replaced or removed here.
  */
 final readonly class PersonPhotos
 {
@@ -52,11 +58,13 @@ final readonly class PersonPhotos
      * @param  StoredFiles  $files  Keeps, gives and removes the picture.
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  StandingPeople  $standing  Holds the person's row as every write of the person does.
+     * @param  PersonGravatars  $gravatars  The Gravatar given where no photo was.
      */
     public function __construct(
         private StoredFiles $files,
         private ConnectionResolverInterface $connections,
         private StandingPeople $standing,
+        private PersonGravatars $gravatars,
     ) {}
 
     /**
@@ -182,10 +190,11 @@ final readonly class PersonPhotos
     }
 
     /**
-     * A person's photo as an answer: an attachment that must not be stored.
+     * A person's photo as an answer: an attachment that must not be stored. Where they gave none, their
+     * Gravatar, where one is given.
      *
      * @param  Person  $person  The person.
-     * @return StoredFileDownload|Refusal A refusal with code `notFound` where they have no photo;
+     * @return StoredFileDownload|Refusal A refusal with code `notFound` where they have no picture;
      *                                    `unavailable` when the plugin that keeps it cannot give it now.
      */
     public function download(Person $person): StoredFileDownload|Refusal
@@ -193,7 +202,7 @@ final readonly class PersonPhotos
         $photo = $this->recordOf($person);
         $file = $photo === null ? null : $this->fileOf($person);
         if ($photo === null || $file === null) {
-            return StandardRefusals::notFound();
+            return $this->gravatars->download($person);
         }
 
         return $this->files->download(self::PURPOSE, $photo, $file->public_id, 'photo');
@@ -214,41 +223,38 @@ final readonly class PersonPhotos
     }
 
     /**
-     * Which of some people have a photo.
+     * Which of some people have a picture: a photo they gave, or a Gravatar given in its place.
      *
      * @param  list<int>  $personKeys  The people's row keys.
      * @return array<int, true> By the row keys of those who have one.
      */
     public function holders(array $personKeys): array
     {
-        if ($personKeys === []) {
-            return [];
-        }
-        $found = [];
-        foreach (PersonPhoto::query()->whereIn('person_id', $personKeys)->pluck('person_id') as $key) {
-            $found[(int) $key] = true;
-        }
-
-        return $found;
+        return array_map(static fn (GivenPhoto $photo): true => true, $this->given($personKeys));
     }
 
     /**
-     * When the photo each of some people gave that is on file now was kept: the moment its record was last
-     * touched, which each photo kept in place of another does.
+     * The picture each of some people is shown by: the photo they gave, kept when its record was last
+     * touched, which each photo kept in place of another does; else their Gravatar, kept when its picture
+     * was.
      *
      * @param  list<int>  $personKeys  The people's row keys.
-     * @return array<int, \DateTimeImmutable> By the row keys of those who have one.
+     * @return array<int, GivenPhoto> By the row keys of those who have one.
      */
-    public function keptAt(array $personKeys): array
+    public function given(array $personKeys): array
     {
         if ($personKeys === []) {
             return [];
         }
-        $kept = [];
+        $given = [];
         foreach (PersonPhoto::query()->whereIn('person_id', $personKeys)->get(['person_id', 'updated_at']) as $photo) {
-            $kept[$photo->person_id] = $photo->updated_at->toDateTimeImmutable();
+            $given[$photo->person_id] = new GivenPhoto(PhotoSource::Upload, $photo->updated_at->toDateTimeImmutable());
+        }
+        $rest = array_values(array_filter($personKeys, static fn (int $key): bool => ! isset($given[$key])));
+        foreach ($this->gravatars->keptAt($rest) as $key => $keptAt) {
+            $given[$key] = new GivenPhoto(PhotoSource::Gravatar, $keptAt);
         }
 
-        return $kept;
+        return $given;
     }
 }

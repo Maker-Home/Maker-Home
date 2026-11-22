@@ -8,6 +8,7 @@ use App\Contracts\People\PersonPhotoFiles;
 use App\Models\People\Person;
 use App\Support\Api\StandardRefusals;
 use App\Support\Files\StoredFileDownload;
+use App\Support\People\GivenPhoto;
 use App\Support\Refusal;
 
 /**
@@ -41,15 +42,15 @@ final readonly class PersonPhotoFileReader implements PersonPhotoFiles
     }
 
     /**
-     * When the photo each of some people gave that is on file now was kept.
+     * The picture each of some people is shown by, and when it was kept.
      *
      * @param  list<int>  $personKeys  The people's row keys.
-     * @return array<int, \DateTimeImmutable>
+     * @return array<int, GivenPhoto>
      */
     #[\Override]
-    public function givenKeptAt(array $personKeys): array
+    public function givenPhotos(array $personKeys): array
     {
-        return ($this->given)()->keptAt($personKeys);
+        return ($this->given)()->given($personKeys);
     }
 
     /**

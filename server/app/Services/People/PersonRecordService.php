@@ -79,6 +79,7 @@ final readonly class PersonRecordService implements PersonRecords
     {
         return $this->connections->connection()->transaction(function () use ($details): Person {
             $person = new Person(['date_of_birth' => $details->dateOfBirth?->format('Y-m-d')]);
+            $person->setAttribute('use_gravatar', true);
             $this->fillNames($person, $details->legalName, $details->displayName, null);
             $this->fillPostalAddress($person, $details->postalAddress);
             $this->fillEmergencyContact($person, $details->emergencyContact);
@@ -205,6 +206,12 @@ final readonly class PersonRecordService implements PersonRecords
             }
             if ($person->isDirty('stated_age')) {
                 $changed[] = 'statedAge';
+            }
+            if ($change->useGravatar !== null) {
+                $person->setAttribute('use_gravatar', $change->useGravatar);
+                if ($person->isDirty('use_gravatar')) {
+                    $changed[] = 'useGravatar';
+                }
             }
             if ($person->isDirty()) {
                 $person->save();

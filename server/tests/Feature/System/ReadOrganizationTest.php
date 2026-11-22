@@ -63,6 +63,7 @@ final class ReadOrganizationTest extends SystemTestCase
             'checkoutChallengeRequired' => false,
             'referralsOn' => false,
             'doorUnlockMaxSeconds' => 27000,
+            'gravatarEnabled' => true,
         ], ApiTestCase::withoutTags($answer));
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
     }

@@ -175,7 +175,7 @@ final class WaitlistLinksTest extends PortalTestCase
         $this->holdToken();
         $this->scriptEntry('offered', 1, false);
         $this->scriptEvent();
-        $this->api->answer('GET', '/api/v1/organization', 200, ['etag' => '"rfaf124a2aa7e49160726e7d2c9cfc1b6"', ...A::organization('UTC'), 'checkoutChallengeRequired' => true, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800]);
+        $this->api->answer('GET', '/api/v1/organization', 200, ['etag' => '"rfaf124a2aa7e49160726e7d2c9cfc1b6"', ...A::organization('UTC'), 'checkoutChallengeRequired' => true, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true]);
         $this->api->answer('GET', '/api/v1/checkoutState', 200, ['etag' => '"rce3da5aa90fc8ebabd012ba93e8d010e"', 'state' => 'challenged', 'challenge' => ['challengeId' => 'aChallengeId', 'parameters' => [
             'scriptUrl' => 'https://checks.example.net/api.js', 'widgetClass' => 'service-check', 'renderFunction' => 'checks.render', 'siteKey' => 'aSiteKey',
         ]], 'pausedAt' => null, 'pauseCause' => null]);

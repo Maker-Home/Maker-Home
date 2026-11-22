@@ -14,7 +14,7 @@ use Illuminate\Validation\Rule;
 
 /**
  * The input of changing a person's names, contact details and emergency contact (docs/design.md MEM-13),
- * and the age saved where no date of birth is known (AGR-8, MEM-22): only the fields sent are changed, a
+ * the age saved where no date of birth is known (AGR-8, MEM-22), and the person's switch of their Gravatar: only the fields sent are changed, a
  * detail sent as null is removed, and at least one field is sent. A name is never removed.
  */
 #[MinimumFields(1)]
@@ -25,6 +25,7 @@ use Illuminate\Validation\Rule;
 #[Describes('The name as the person\'s government ID shows it. The display name changes with it while the two are the same. Changed here by the person, a guardian, or a caller who holds members.person.correct for the person; anyone else is refused permissionMissing. Refused while the import source is in charge of the person\'s details. Once an ID check has accepted it (legalNameLocked on the person), a name other than the one stored is refused legalNameLocked, and only an admin changes it, by setPersonLegalName.', field: 'legalName')]
 #[Describes('An ISO 3166 two-letter country code.', field: 'postalAddress.country')]
 #[Describes('The age saved where no date of birth is known: `adult`, 18 or older, or `under18`; null removes it. It decides whether a parent or guardian signs an agreement with the person. Changed only by a caller who holds members.person.correct for the person, never on their own record (ownRecord), and refused while the import source is in charge of the person\'s details. Refused dateOfBirthOnRecord where a date of birth is on record, from which the age is worked out.', field: 'statedAge')]
+#[Describes('Whether the person\'s Gravatar is looked up and shown where they gave no photo. Off removes what was kept at the next lookup run, and the picture stops being given at once; on again looks it up anew.', field: 'useGravatar')]
 final class ChangePersonRequest extends ApiRequest
 {
     use PersonFields;
@@ -42,6 +43,7 @@ final class ChangePersonRequest extends ApiRequest
             'legalName' => $this->nameRules('sometimes'),
             ...$this->detailRules(),
             'statedAge' => ['sometimes', 'nullable', 'string', Rule::enum(StatedAge::class)],
+            'useGravatar' => ['sometimes', 'boolean:strict'],
         ];
     }
 
@@ -79,6 +81,7 @@ final class ChangePersonRequest extends ApiRequest
             legalName: $this->sentName('legalName'),
             changesStatedAge: $this->changesStatedAge(),
             statedAge: is_string($this->validated('statedAge')) ? StatedAge::from((string) $this->validated('statedAge')) : null,
+            useGravatar: $this->sent('useGravatar') ? (bool) $this->validated('useGravatar') : null,
         );
     }
 }

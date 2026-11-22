@@ -31,6 +31,8 @@ final readonly class Person
      * @param  \DateTimeImmutable|null  $importedAt  When the import source last brought this person's details: the end of the last run that read them. Null while no import source is in charge of them, or none has brought them yet (MIG-29).
      * @param  bool|null  $hasPhoto  Whether the person has given a photo, the one readPersonPhoto gives.
      * @param  \DateTimeImmutable|null  $photoKeptAt  When the photo the person gave that is on file now was kept, so a photo kept in place of another is a change of the person; null where they gave none.
+     * @param  PhotoSource|string|null  $photoSource  Where the picture readPersonPhoto gives comes from: `upload`, the photo the person gave, which removePersonPhoto removes; `gravatar`, their Gravatar, which the server looked up and keeps while they gave none, `useGravatar` and the setting `gravatarEnabled` are on. Null where they have no picture.
+     * @param  bool|null  $useGravatar  Whether the person's Gravatar is looked up and shown where they gave no photo: on until they switch it off, and changed by changePerson. Off, or with the setting `gravatarEnabled` off, no Gravatar is given and what was kept is removed.
      * @param  string|null  $dateOfBirth  The day of birth.
      * @param  StatedAge|string|null  $statedAge  The age saved where no date of birth is known, the answer given at onboarding: `adult` or `under18`. Null where none was saved. A date of birth, where one is on record, is read in its place (AGR-8, MEM-22).
      * @param  bool|null  $under18  Whether the person is under 18 now, so a parent or guardian signs an agreement with them: by the date of birth, else the age saved (`statedAge`), else the age band a plan added them as (AGR-8, MEM-22). Null where none of the three is on record, so nothing says how old they are. Derived when read.
@@ -82,6 +84,8 @@ final readonly class Person
         public ?\DateTimeImmutable $importedAt,
         public ?bool $hasPhoto,
         public ?\DateTimeImmutable $photoKeptAt,
+        public PhotoSource|string|null $photoSource,
+        public ?bool $useGravatar,
         public ?string $dateOfBirth,
         public StatedAge|string|null $statedAge,
         public ?bool $under18,
@@ -143,6 +147,8 @@ final readonly class Person
             importedAt: ($data['importedAt'] ?? null) === null ? null : Decode::asMoment($data['importedAt'] ?? null),
             hasPhoto: ($data['hasPhoto'] ?? null) === null ? null : Decode::asBool($data['hasPhoto'] ?? null),
             photoKeptAt: ($data['photoKeptAt'] ?? null) === null ? null : Decode::asMoment($data['photoKeptAt'] ?? null),
+            photoSource: ($data['photoSource'] ?? null) === null ? null : Decode::caseOrValue(PhotoSource::class, Decode::asString($data['photoSource'] ?? null)),
+            useGravatar: ($data['useGravatar'] ?? null) === null ? null : Decode::asBool($data['useGravatar'] ?? null),
             dateOfBirth: ($data['dateOfBirth'] ?? null) === null ? null : Decode::asString($data['dateOfBirth'] ?? null),
             statedAge: ($data['statedAge'] ?? null) === null ? null : Decode::caseOrValue(StatedAge::class, Decode::asString($data['statedAge'] ?? null)),
             under18: ($data['under18'] ?? null) === null ? null : Decode::asBool($data['under18'] ?? null),
@@ -203,6 +209,8 @@ final readonly class Person
         $fields['importedAt'] = $this->importedAt === null ? null : Decode::moment($this->importedAt);
         $fields['hasPhoto'] = $this->hasPhoto;
         $fields['photoKeptAt'] = $this->photoKeptAt === null ? null : Decode::moment($this->photoKeptAt);
+        $fields['photoSource'] = $this->photoSource === null ? null : ($this->photoSource instanceof PhotoSource ? $this->photoSource->value : $this->photoSource);
+        $fields['useGravatar'] = $this->useGravatar;
         $fields['dateOfBirth'] = $this->dateOfBirth;
         $fields['statedAge'] = $this->statedAge === null ? null : ($this->statedAge instanceof StatedAge ? $this->statedAge->value : $this->statedAge);
         $fields['under18'] = $this->under18;

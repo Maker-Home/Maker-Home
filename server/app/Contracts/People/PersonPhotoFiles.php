@@ -6,6 +6,7 @@ namespace App\Contracts\People;
 
 use App\Models\People\Person;
 use App\Support\Files\StoredFileDownload;
+use App\Support\People\GivenPhoto;
 use App\Support\Refusal;
 
 /**
@@ -25,12 +26,13 @@ interface PersonPhotoFiles
     public function givenHolders(array $personKeys): array;
 
     /**
-     * When the photo each of some people gave that is on file now was kept: a replaced photo is kept anew.
+     * The picture each of some people is shown by, the photo they gave or their Gravatar in its place, and
+     * when the one on file now was kept: a replaced picture is kept anew.
      *
      * @param  list<int>  $personKeys  The people's row keys.
-     * @return array<int, \DateTimeImmutable> By the row keys of those who have given one.
+     * @return array<int, GivenPhoto> By the row keys of those who have one.
      */
-    public function givenKeptAt(array $personKeys): array;
+    public function givenPhotos(array $personKeys): array;
 
     /**
      * The photo a person gave, as an attachment that must not be stored.

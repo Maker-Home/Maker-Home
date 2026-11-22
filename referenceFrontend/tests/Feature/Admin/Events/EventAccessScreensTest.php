@@ -322,7 +322,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
 
     public function test_a_door_not_set_starts_cut_at_the_limit_the_organization_answers(): void
     {
-        $this->api->answer('GET', '/api/v1/organization', 200, ['etag' => '"rd4affd1eac5302007633a3b3dd08cbb4"', ...A::organization(self::ZONE), 'doorUnlockMaxSeconds' => 5400]);
+        $this->api->answer('GET', '/api/v1/organization', 200, ['etag' => '"rd4affd1eac5302007633a3b3dd08cbb4"', ...A::organization(self::ZONE), 'doorUnlockMaxSeconds' => 5400, 'gravatarEnabled' => true]);
         $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::access()]));
         $this->scriptPlaces();

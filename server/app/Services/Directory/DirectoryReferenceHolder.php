@@ -6,9 +6,11 @@ namespace App\Services\Directory;
 
 use App\Contracts\People\PersonReferenceHolder;
 use App\Models\Directory\DirectoryListing;
+use App\Models\People\PersonGravatar;
 use App\Models\People\PersonPhoto;
 use App\Models\People\PersonPrivatePhoto;
 use App\Models\People\ProfileFieldValue;
+use App\Services\People\PersonGravatars;
 use App\Services\People\PersonPhotos;
 use App\Services\People\PersonPrivatePhotos;
 use App\Services\People\TakenColumns;
@@ -24,7 +26,8 @@ use App\Support\Refusal;
  * the person kept as its taker. When a photo was taken is never changed by a merge. A
  * listing that moves keeps its choices, and the values it shows stay shown. Where the kept person has a
  * listing of their own, theirs stays and the values that move are not shown, since the kept person never
- * chose them. Nothing refuses a merge.
+ * chose them. The merged person's Gravatar is removed, file first, and never moved: the kept person's is
+ * looked up by their own address. Nothing refuses a merge.
  */
 final readonly class DirectoryReferenceHolder implements PersonReferenceHolder
 {
@@ -32,11 +35,13 @@ final readonly class DirectoryReferenceHolder implements PersonReferenceHolder
      * @param  PersonPhotos  $photos  Removes a photo with its file.
      * @param  PersonPrivatePhotos  $privatePhotos  Removes a private photo with its file.
      * @param  TakenColumns  $takenColumns  Whether a private photo keeps who took it yet.
+     * @param  PersonGravatars  $gravatars  Removes a Gravatar with its file.
      */
     public function __construct(
         private PersonPhotos $photos,
         private PersonPrivatePhotos $privatePhotos,
         private TakenColumns $takenColumns,
+        private PersonGravatars $gravatars,
     ) {}
 
     /**
@@ -51,7 +56,8 @@ final readonly class DirectoryReferenceHolder implements PersonReferenceHolder
     }
 
     /**
-     * Move, or remove where the kept person has one already, each value, the two photos and the listing.
+     * Move, or remove where the kept person has one already, each value, the two photos and the listing, and
+     * remove the merged person's Gravatar.
      *
      * @param  PersonMerge  $merge  The merge.
      */
@@ -79,6 +85,10 @@ final readonly class DirectoryReferenceHolder implements PersonReferenceHolder
         } elseif ($photo !== null) {
             $photo->person_id = $to;
             $photo->save();
+        }
+        $gravatar = PersonGravatar::query()->where('person_id', $from)->first();
+        if ($gravatar !== null) {
+            $this->gravatars->removeRecord($gravatar);
         }
         $privatePhoto = PersonPrivatePhoto::query()->where('person_id', $from)->first();
         if ($privatePhoto !== null && PersonPrivatePhoto::query()->where('person_id', $to)->exists()) {

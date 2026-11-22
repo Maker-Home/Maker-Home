@@ -13,10 +13,10 @@ use App\Support\Contract\MayBeLeftOut;
 /**
  * What the organization calls itself, how it counts time and money, which of those nobody has set, the
  * headline of its public home and the line under it, its reasons to join, what it says of teaching there, where a problem with the system's
- * security is reported, its logo, its age groups, the address of its public calendar feed, and whether any of its hardware reads access cards (docs/design.md OPS-9, SEC-31, AGE-2, POR-18, POR-12, EVT-14, MEM-22): all of it but the last two settings, which a frontend
+ * security is reported, its logo, its age groups, the address of its public calendar feed, whether any of its hardware reads access cards, and whether Gravatars are looked up (docs/design.md OPS-9, SEC-31, AGE-2, POR-18, POR-12, EVT-14, MEM-22): all of it but the last two settings, which a frontend
  * needs before anyone signs in, and publishes at its own `/.well-known/security.txt`.
  */
-#[Example(['name' => 'Organization name', 'timeZone' => 'Etc/UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'notSet' => ['name', 'timeZone'], 'ageBands' => [0, 16, 18], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800])]
+#[Example(['name' => 'Organization name', 'timeZone' => 'Etc/UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'notSet' => ['name', 'timeZone'], 'ageBands' => [0, 16, 18], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true])]
 final readonly class Organization
 {
     /**
@@ -36,6 +36,7 @@ final readonly class Organization
      * @param  bool  $checkoutChallengeRequired  Whether public checkout asks this caller a challenge before a payment now, worked out at each read (SEC-12, SEC-15): false while no challenge plugin is in use, while checkout is open or paused, and for a caller who is somebody, a person signed in, a personal token or a key calling for itself. A page that may draw the check reads the challenge itself only while this is true.
      * @param  bool  $referralsOn  Whether referrals are offered now, as its setting says, read at each read (REF-1): while it is false, no referral code is given and a join records no referral, so a page leaves out the field of a referral code and the page of referrals.
      * @param  int  $doorUnlockMaxSeconds  The longest an event keeps a door unlocked by itself, in seconds, as its setting says, read at each read (EVT-39). A form that keeps a door unlocked offers up to this.
+     * @param  bool  $gravatarEnabled  Whether pictures are looked up from Gravatar for people who gave no photo, as its setting says, read at each read (MEM-13): while it is false, no Gravatar is given and a page offers no switch of one.
      * @param  ?OrganizationLogo  $logo  The organization's logo, which a page draws in place of its name with the name as its text alternative, read by its own operation as a file (OPS-9); left out for none, when a page shows the name.
      */
     public function __construct(
@@ -55,6 +56,7 @@ final readonly class Organization
         #[Derived] public bool $checkoutChallengeRequired,
         #[Derived] public bool $referralsOn,
         #[Derived] public int $doorUnlockMaxSeconds,
+        #[Derived] public bool $gravatarEnabled,
         #[MayBeLeftOut] public ?OrganizationLogo $logo = null,
     ) {}
 }

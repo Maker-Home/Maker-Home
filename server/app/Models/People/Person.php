@@ -53,6 +53,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $emergency_contact_phone
  * @property ?string $emergency_contact_relationship
  * @property ?int $merged_into_person_id The person this one was merged into; null while it stands.
+ * @property bool $use_gravatar Whether their Gravatar is looked up and shown where they gave no photo, their own switch (MEM-13).
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
@@ -92,6 +93,7 @@ final class Person extends Model implements AuditedRecord, AuditedTogether
             'date_of_birth' => AuditClass::Sensitive,
             'stated_age' => AuditClass::Sensitive,
             'merged_into_person_id' => AuditClass::Ordinary,
+            'use_gravatar' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -217,6 +219,7 @@ final class Person extends Model implements AuditedRecord, AuditedTogether
     {
         return [
             'merged_into_person_id' => 'integer',
+            'use_gravatar' => 'boolean',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];
