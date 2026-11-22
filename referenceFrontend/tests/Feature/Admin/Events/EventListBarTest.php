@@ -35,10 +35,10 @@ final class EventListBarTest extends EventsScreenTestCase
         $this->assertEquals(EventList::declaration(), $list);
         $this->assertSame(['listEvents', EventList::class, 'managedEventList', null, []], [$list->operation, $list->neighbors, $list->report, $list->search, $list->orders]);
         $this->assertSame(
-            [['state', 'Status', true], ['categoryId', 'Category', true], ['from', 'Meets', true], ['audience', 'Who it is for', false], ['courseId', 'Course', false], ['areaId', 'Area', false], ['needsTeacher', 'Needs a teacher', false]],
+            [['state', 'Status', true], ['categoryId', 'Category', true], ['from', 'Meets', true], ['audience', 'Who it is for', false], ['courseId', 'Course', false], ['areaId', 'Area', false], ['needsTeacher', 'Needs a teacher', false], ['firstOfRunId', 'One run', false]],
             array_map(static fn (ListFilter $filter): array => [$filter->field, $filter->label, $filter->shown], $list->filters),
         );
-        $this->assertSame(['from', 'until', 'datePreset', 'audience', 'courseId', 'areaId', 'needsTeacher'], array_slice($list->filterFields(), 2));
+        $this->assertSame(['from', 'until', 'datePreset', 'audience', 'courseId', 'areaId', 'needsTeacher', 'firstOfRunId'], array_slice($list->filterFields(), 2));
         foreach ($list->filters as $filter) {
             $this->assertSame([], $filter->shownWith, 'The contract names no permission on any filter.');
         }

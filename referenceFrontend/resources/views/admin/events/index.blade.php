@@ -11,7 +11,9 @@
     not manage events; each saves into the new event's page, so it is a page of its own. Posting defaults
     opens where each place posts a class and a general event by default (EVT-38) in a modal, drawn
     disabled in the same way, and its save redraws the list's results under it. Each row names the event, which leads to its page carrying the list's address ($bar->from), so
-    that page steps through this list. A table that stacks on a phone.
+    that page steps through this list. A table that stacks on a phone. The run, set only by an event's
+    All events of the run (EventList::RUN), is drawn above the bar as "One run" with Remove filter, a part
+    of its own (ListBar::ELSEWHERE) whose link draws the list again in place.
 --}}
 @use('App\Support\Admin\Events\EventWords')
 @php
@@ -43,6 +45,12 @@
     @include('admin.shared.done')
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
+
+    <div id="{{ \App\Support\Admin\Lists\ListBar::ELSEWHERE }}" data-mh-part>
+        @foreach ($bar->setElsewhere as $run)
+            <p class="mb-3" data-testid="oneRun"><span class="badge bg-secondary-lt">One run</span> <a href="{{ $run->clear }}" data-mh-target="listElsewhere listBar listResults listExport" data-testid="removeRun">Remove filter</a></p>
+        @endforeach
+    </div>
 
     <x-list-bar :bar="$bar" label="Events" class="mb-3" />
 

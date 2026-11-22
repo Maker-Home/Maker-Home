@@ -22,7 +22,6 @@ use App\Http\Controllers\Admin\Events\Listings\ShowListingDefaults;
 use App\Http\Controllers\Admin\Events\Listings\ShowMarkListing;
 use App\Http\Controllers\Admin\Events\PublishEvent;
 use App\Http\Controllers\Admin\Events\RepeatEvent;
-use App\Http\Controllers\Admin\Events\ReviewRepeat;
 use App\Http\Controllers\Admin\Events\SetEventMeetings;
 use App\Http\Controllers\Admin\Events\ShowChangeEvent;
 use App\Http\Controllers\Admin\Events\ShowEvent;
@@ -46,7 +45,6 @@ Route::prefix('admin/events')->middleware(RequireSignIn::ALIAS)->name('admin.eve
     Route::post('/{eventId}/publication', PublishEvent::class)->where('eventId', $id)->name('publish');
     Route::post('/{eventId}/cancellation', CancelEvent::class)->where('eventId', $id)->name('cancel');
     Route::get('/{eventId}/repeats/new', ShowRepeatEvent::class)->where('eventId', $id)->name('repeat');
-    Route::post('/{eventId}/repeats/review', ReviewRepeat::class)->where('eventId', $id)->name('reviewRepeat');
     Route::post('/{eventId}/repeats', RepeatEvent::class)->where('eventId', $id)->name('makeRepeats');
     Route::get('/postingDefaults', ShowListingDefaults::class)->name('postingDefaults');
     Route::put('/postingDefaults', SetListingDefaults::class)->name('setPostingDefaults');

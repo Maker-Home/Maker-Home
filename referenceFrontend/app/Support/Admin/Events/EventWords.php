@@ -9,10 +9,14 @@ use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarPlace;
 use App\ApiClient\EventAudience;
 use App\ApiClient\EventPlaceType;
+use App\ApiClient\EventRange;
+use App\ApiClient\EventRecurrence;
 use App\ApiClient\EventRegistration;
 use App\ApiClient\EventSeatsStanding;
 use App\ApiClient\EventState;
 use App\ApiClient\EventType;
+use App\ApiClient\RecurrenceFrequency;
+use App\ApiClient\RepeatEventRequestRecurrence;
 use App\ApiClient\WaitlistMode;
 use App\ApiClient\WhoCanComeLine;
 use App\Support\Admin\Words;
@@ -20,7 +24,7 @@ use App\Support\Admin\Words;
 /**
  * The values the events operations answer, as the admins' event screens say them in plain words
  * (docs/design.md EVT-1, EVT-26, EVT-28, EVT-29): a state, an audience, how a person comes, a place,
- * a type, how seats stand, a pattern of repeats and an age line. Each says what the API answered and
+ * a type, how seats stand, a recurrence, which events a cancel or a move reaches, and an age line. Each says what the API answered and
  * works nothing out. A value a newer server sends that this frontend's client does not know reads as
  * its text ({@see Words}).
  */
@@ -166,33 +170,142 @@ final class EventWords
         };
     }
 
+    /** The weekdays as the calendar standard writes them, Monday first, with their names. */
+    public const array WEEKDAYS = ['MO' => 'Monday', 'TU' => 'Tuesday', 'WE' => 'Wednesday', 'TH' => 'Thursday', 'FR' => 'Friday', 'SA' => 'Saturday', 'SU' => 'Sunday'];
+
+    /** The weekdays of "Every weekday (Monday to Friday)", as the standard writes them. */
+    public const array WORKDAYS = ['MO', 'TU', 'WE', 'TH', 'FR'];
+
+    /** A weekday's place in its month as the standard numbers it, in words. */
+    private const array PLACES = [1 => 'first', 2 => 'second', 3 => 'third', 4 => 'fourth', -1 => 'last'];
+
     /**
-     * A choice of how an event repeats.
+     * How often a recurrence repeats, the unit of "Repeat every", said with the number it follows.
      *
-     * @param  RepeatChoice  $pattern  The choice.
+     * @param  RecurrenceFrequency  $frequency  How often.
+     * @param  int  $interval  The number before it.
      */
-    public static function pattern(RepeatChoice $pattern): string
+    public static function unit(RecurrenceFrequency $frequency, int $interval): string
     {
-        return match ($pattern) {
-            RepeatChoice::EveryWeeks => 'Every so many weeks',
-            RepeatChoice::MonthlySameWeekday => 'Each month on the same weekday',
-            RepeatChoice::MonthlyLastWeekday => 'Each month on the last such weekday',
+        $one = match ($frequency) {
+            RecurrenceFrequency::Daily => 'day',
+            RecurrenceFrequency::Weekly => 'week',
+            RecurrenceFrequency::Monthly => 'month',
+            RecurrenceFrequency::Yearly => 'year',
+        };
+
+        return $interval === 1 ? $one : $one.'s';
+    }
+
+    /**
+     * A numbered weekday as the standard writes it, such as `2TU` or `-1FR`, in words: "second
+     * Tuesday", "last Friday". A code this frontend does not know reads as itself.
+     *
+     * @param  string  $code  The numbered weekday.
+     */
+    public static function numberedWeekday(string $code): string
+    {
+        if (preg_match('/^(-1|[1-4])(MO|TU|WE|TH|FR|SA|SU)$/', $code, $parts) !== 1) {
+            return $code;
+        }
+
+        return self::PLACES[(int) $parts[1]].' '.self::WEEKDAYS[$parts[2]];
+    }
+
+    /**
+     * How a recurrence repeats, as the usual calendars say it, without its end: "Daily", "Every 3 days",
+     * "Weekly on Tuesday", "Every 2 weeks on Monday, Wednesday", "Every weekday (Monday to Friday)",
+     * "Monthly on day 10", "Monthly on the second Tuesday", "Annually on November 24". A weekly rule that
+     * names no weekday, and a yearly rule, take theirs from `$day`; without it they say how often alone.
+     *
+     * @param  EventRecurrence|RepeatEventRequestRecurrence  $rule  The recurrence, as answered or as the repeat form built it.
+     * @param  ?\DateTimeInterface  $day  The day of an event of the run, where the organization is; null where none is known.
+     */
+    public static function repeats(EventRecurrence|RepeatEventRequestRecurrence $rule, ?\DateTimeInterface $day): string
+    {
+        $interval = is_int($rule->interval) ? $rule->interval : 1;
+        $byDay = is_array($rule->byDay) ? $rule->byDay : [];
+        $byMonthDay = is_array($rule->byMonthDay) ? $rule->byMonthDay : [];
+        $frequency = $rule->frequency;
+        if (is_string($frequency)) {
+            $known = RecurrenceFrequency::tryFrom($frequency);
+            if ($known === null) {
+                return Words::of($frequency);
+            }
+            $frequency = $known;
+        }
+        $every = $interval === 1 ? null : 'Every '.$interval.' '.self::unit($frequency, $interval);
+        if ($frequency === RecurrenceFrequency::Weekly && $every === null && $byDay === self::WORKDAYS) {
+            return 'Every weekday (Monday to Friday)';
+        }
+
+        return match ($frequency) {
+            RecurrenceFrequency::Daily => $every ?? 'Daily',
+            RecurrenceFrequency::Weekly => ($every ?? 'Weekly').self::onWeekdays($byDay, $day),
+            RecurrenceFrequency::Monthly => ($every ?? 'Monthly').match (true) {
+                $byMonthDay !== [] => ' on day '.$byMonthDay[0],
+                $byDay !== [] => ' on the '.self::numberedWeekday($byDay[0]),
+                default => '',
+            },
+            RecurrenceFrequency::Yearly => ($every ?? 'Annually').($day === null ? '' : ' on '.$day->format('F j')),
         };
     }
 
     /**
-     * What a choice of how an event repeats does, in one sentence, with the weeks where it has them.
+     * A recurrence in words, as the event's page says it: how it repeats, then ", 13 times" for a count,
+     * ", until December 31" for an end day (with its year where that is not the year of `$day`), or
+     * nothing for one that never ends.
      *
-     * @param  RepeatChoice  $pattern  The choice.
-     * @param  ?int  $weeks  The weeks between two repeats, for every so many weeks.
+     * @param  EventRecurrence|RepeatEventRequestRecurrence  $rule  The recurrence.
+     * @param  ?\DateTimeInterface  $day  The day of an event of the run, where the organization is; null where none is known.
      */
-    public static function patternDoes(RepeatChoice $pattern, ?int $weeks): string
+    public static function recurrence(EventRecurrence|RepeatEventRequestRecurrence $rule, ?\DateTimeInterface $day): string
     {
-        return match ($pattern) {
-            RepeatChoice::EveryWeeks => $weeks === 1 ? 'every week' : 'every '.(int) $weeks.' weeks',
-            RepeatChoice::MonthlySameWeekday => 'each month on the same weekday of the month',
-            RepeatChoice::MonthlyLastWeekday => 'each month on the last such weekday of the month',
+        $until = is_string($rule->until) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $rule->until) : false;
+
+        return self::repeats($rule, $day).match (true) {
+            is_int($rule->count) => ', '.$rule->count.' times',
+            $until instanceof \DateTimeImmutable => ', until '.$until->format($day !== null && $day->format('Y') === $until->format('Y') ? 'F j' : 'F j, Y'),
+            is_string($rule->until) => ', until '.$rule->until,
+            default => '',
         };
+    }
+
+    /**
+     * One of the three choices of which events of a run a cancel or a move reaches, as a calendar names
+     * it.
+     *
+     * @param  EventRange  $range  The choice.
+     */
+    public static function range(EventRange $range): string
+    {
+        return match ($range) {
+            EventRange::ThisEvent => 'This event',
+            EventRange::ThisAndFollowing => 'This and following events',
+            EventRange::AllEvents => 'All events',
+        };
+    }
+
+    /**
+     * " on Monday, Wednesday" for a weekly rule's weekdays, Monday first, or the day's own weekday where
+     * it names none.
+     *
+     * @param  list<string>  $byDay  The weekdays, `MO` to `SU`.
+     * @param  ?\DateTimeInterface  $day  The day of an event of the run.
+     */
+    private static function onWeekdays(array $byDay, ?\DateTimeInterface $day): string
+    {
+        $names = [];
+        foreach (self::WEEKDAYS as $code => $name) {
+            if (in_array($code, $byDay, true)) {
+                $names[] = $name;
+            }
+        }
+        if ($names === [] && $day !== null) {
+            $names[] = $day->format('l');
+        }
+
+        return $names === [] ? '' : ' on '.implode(', ', $names);
     }
 
     /**

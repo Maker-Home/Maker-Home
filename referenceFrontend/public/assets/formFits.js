@@ -10,6 +10,12 @@
 // listed is read: a door's line is shown only while that door is ticked. It is only an enhancement: with script off every field shows, and the frontend's
 // server sends nothing that does not fit. It works on a form drawn in the page and on one a modal shows,
 // stores nothing and talks to no address.
+// Two more marks keep a form's words and numbers with its choices, as the repeat form's "Repeat every 2
+// weeks" does. A select marked data-mh-plural-of="name" says each option's data-mh-one while the number
+// field of that name in its form holds 1, and its data-mh-many otherwise. A number field marked
+// data-mh-value-by="name" with data-mh-values, a JSON object by value, takes the number listed for the
+// choice of that name as the choice changes, until the person types in it; a choice not listed leaves it
+// as it is. With script off the words stand as drawn and the number as drawn.
 'use strict';
 
 (() => {
@@ -39,7 +45,62 @@
         }
     };
 
-    document.addEventListener('change', () => apply(document));
-    new MutationObserver(() => apply(document)).observe(document.body, { childList: true, subtree: true });
+    /**
+     * Say each marked select's options in the number's form, and give each marked number field the
+     * number its choice lists, under a root.
+     *
+     * @param {ParentNode} root Where to look.
+     * @param {Element|null} changed The field the person just changed, or null.
+     */
+    const follow = (root, changed) => {
+        for (const select of root.querySelectorAll('select[data-mh-plural-of]')) {
+            const number = select.form?.elements.namedItem(select.getAttribute('data-mh-plural-of') || '');
+            if (!(number instanceof HTMLInputElement)) {
+                continue;
+            }
+            const one = number.value.trim() === '1';
+            for (const option of select.options) {
+                const words = option.getAttribute(one ? 'data-mh-one' : 'data-mh-many');
+                if (words !== null && option.textContent !== words) {
+                    option.textContent = words;
+                }
+            }
+        }
+        for (const number of root.querySelectorAll('input[data-mh-value-by]')) {
+            if (!(number instanceof HTMLInputElement) || number.dataset.mhTyped === '1' || !number.form) {
+                continue;
+            }
+            const name = number.getAttribute('data-mh-value-by') || '';
+            if (!(changed instanceof HTMLInputElement || changed instanceof HTMLSelectElement) || changed.name !== name || changed.form !== number.form) {
+                continue;
+            }
+            let values = {};
+            try {
+                values = JSON.parse(number.getAttribute('data-mh-values') || '{}');
+            } catch {
+                continue;
+            }
+            const value = values[changed.value];
+            if (typeof value === 'number' || typeof value === 'string') {
+                number.value = String(value);
+            }
+        }
+    };
+
+    document.addEventListener('input', (event) => {
+        if (event.target instanceof HTMLInputElement && event.target.hasAttribute('data-mh-value-by')) {
+            event.target.dataset.mhTyped = '1';
+        }
+        follow(document, null);
+    });
+    document.addEventListener('change', (event) => {
+        apply(document);
+        follow(document, event.target instanceof Element ? event.target : null);
+    });
+    new MutationObserver(() => {
+        apply(document);
+        follow(document, null);
+    }).observe(document.body, { childList: true, subtree: true });
     apply(document);
+    follow(document, null);
 })();

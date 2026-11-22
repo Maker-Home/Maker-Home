@@ -16,11 +16,11 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/events/{eventId}/repeats`: repeat an event as one act (repeatEvent, docs/design.md
- * EVT-15), from the step that said how many events it makes, its choice sent as a recurrence
- * ({@see EventInput::toRepeat()}). Each repeat is an event of its own, in the
- * state of the one repeated, at the same time of day where the organization is; one area another event
- * holds then makes none of them, and the server's words name that event. The event's page then shows the
- * day its run ends. The idempotency key the step drew makes a second press make one set.
+ * EVT-15), from the repeat form's Save, its choice sent as a recurrence ({@see EventInput::toRepeat()}).
+ * Each repeat is an event of its own, in the state of the one repeated, at the same time of day where the
+ * organization is; one area another event holds then makes none of them, and the server's words name
+ * that event. The page then says how many events were created, or, for a repeat that never ends, that
+ * the event now repeats. The idempotency key the form drew makes a second press make one set.
  */
 final readonly class RepeatEvent
 {
@@ -43,12 +43,12 @@ final readonly class RepeatEvent
     /**
      * Make the repeats.
      *
-     * @param  Request  $request  The step's form.
+     * @param  Request  $request  The repeat form.
      * @param  string  $eventId  The event's id, from the path.
      */
     public function __invoke(Request $request, string $eventId): RedirectResponse
     {
-        // The event is read only for a monthly choice, whose weekday is its first meeting's.
+        // The event is read only for a weekly or monthly choice, whose days are its first meeting's.
         $event = null;
         $repeat = (new EventInput($request, $this->time))->toRepeat(function () use ($eventId, &$event): ?\DateTimeInterface {
             $event = $this->api->readEvent($eventId);
@@ -63,7 +63,9 @@ final readonly class RepeatEvent
             return $this->outcome->refused($request, $made, 'repeatEvent', self::FORM, $this->urls->route('admin.events.repeat', ['eventId' => $eventId]));
         }
         $count = count($made->items);
+        $endless = ! is_int($repeat->recurrence->count) && ! is_string($repeat->recurrence->until);
 
-        return $this->outcome->done($request, $this->urls->route('admin.events.show', ['eventId' => $eventId]), $count === 1 ? 'One more event was created.' : $count.' more events were created.');
+        return $this->outcome->done($request, $this->urls->route('admin.events.show', ['eventId' => $eventId]),
+            $endless ? 'The event now repeats.' : 'Created '.($count === 1 ? '1 event' : $count.' events').'.');
     }
 }

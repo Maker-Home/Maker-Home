@@ -9,10 +9,16 @@
     text, meetings, who teaches it (admin/events/instructors.blade.php), for a class where $pay is given how
     they are paid (admin/instructorPay/card.blade.php), place and what it asks, every word from what
     readEvent answered: $event. A move and a canceling are said
-    with their reasons; an event of a run says the day its run ends; a request of an instructor's to move
+    with their reasons; an event of a run says, under its meetings, one line as a calendar does, its
+    recurrence in words with its end ("Repeats weekly on Tuesday, 13 times"), and All events in this
+    series, which leads to the list of events kept to the run (EVT-15); a request of an instructor's to move
     or cancel it that waits is a line that leads to the request's page. A refusal of publishing, which names
     what the event lacks, is drawn at the top in the server's words. $publishKey and $cancelKey are the
-    boxes' idempotency keys. Under the rest, who is registered (admin/events/registrations.blade.php), then
+    boxes' idempotency keys. For an event of a run, Cancel first asks which events
+    (admin/events/rangeChoice.blade.php): This event, This and following events or All events. The
+    button carries the count the read answered ($event->ranges), "Cancel event" or "Cancel 4 events", and
+    one line under the choice, where anyone is registered, how many will be told and refunded; each
+    follows the choice. Under the rest, who is registered (admin/events/registrations.blade.php), then
     who is waiting (admin/events/waitlist.blade.php), then the seats being held (admin/events/holds.blade.php).
     For an event people register for here, what a registration lets its holder into stands after its place
     (admin/events/accessCard.blade.php), and who came in on its passes after who is registered
@@ -44,6 +50,7 @@
     marks redraw it alone (ShowEvent::LISTINGS).
 --}}
 @use('App\ApiClient\EventPlaceType')
+@use('App\ApiClient\EventRange')
 @use('App\ApiClient\EventRegistration')
 @use('App\ApiClient\EventState')
 @use('App\Http\Controllers\Admin\Events\RemoveEventPicture')
@@ -59,6 +66,9 @@
     $cancelRefusal = $faults->refusalFor(ShowEvent::CANCEL_FORM);
     $lines = preg_split('/\r\n|\r|\n/', $event->description) ?: [];
     $here = route('admin.events.show', ['eventId' => $event->id]);
+    $runRanges = $event->ranges !== null && $event->ranges->thisAndFollowing !== null ? $event->ranges : null;
+    $firstOfRun = $event->firstOfRunId ?? $event->id;
+    $ruleDay = $event->meetings === [] ? null : (\DateTimeImmutable::createFromFormat('!Y-m-d', $event->meetings[0]->day) ?: null);
 @endphp
 <x-layouts.admin :title="$event->title">
     <x-slot:scripts>
@@ -104,15 +114,33 @@
             @endif
             @if ($actions->cancel)
                 <x-permitted-action :when="$mayManage" label="Cancel the event" testid="cancelBox">
-                    <x-confirm-action id="cancelEvent" testid="cancelBox" label="Cancel the event" title="Cancel this event?" confirm="Cancel it" :action="route('admin.events.cancel', ['eventId' => $event->id])" :keep="$here" :opens="$cancelRefusal !== null" :target="\App\Http\Controllers\Admin\Events\ShowEvent::WHOLE"
-                                      :etag="RecordTags::forForm(request(), ShowEvent::CANCEL_FORM, $event->etag)">
+                    <x-confirm-action id="cancelEvent" testid="cancelBox" label="Cancel the event" title="Cancel this event?" :confirm="$runRanges !== null ? 'Cancel event' : 'Cancel it'" :action="route('admin.events.cancel', ['eventId' => $event->id])" :keep="$here" :opens="$cancelRefusal !== null" :target="\App\Http\Controllers\Admin\Events\ShowEvent::WHOLE"
+                                      :etag="RecordTags::forForm(request(), ShowEvent::CANCEL_FORM, $event->etag)" :confirmShownWhen="$runRanges !== null ? 'range:'.EventRange::ThisEvent->value : null">
                         <x-slot:fields>
                             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $cancelKey }}">
                         </x-slot:fields>
+                        @if ($runRanges !== null)
+                            <x-slot:actions>
+                                @foreach ([EventRange::ThisAndFollowing->value => $runRanges->thisAndFollowing, EventRange::AllEvents->value => $runRanges->allEvents] as $range => $rangeCount)
+                                    @if ($rangeCount !== null && $rangeCount->events > 0)
+                                        <button type="submit" class="btn btn-danger" data-mh-shown-when="range:{{ $range }}" data-testid="cancelRange-{{ $range }}">Cancel {{ $rangeCount->events === 1 ? '1 event' : $rangeCount->events.' events' }}</button>
+                                    @endif
+                                @endforeach
+                            </x-slot:actions>
+                        @endif
                         @if ($cancelRefusal !== null)
                             <div data-testid="cancelRefused"><x-refusal :refusal="$cancelRefusal" /></div>
                         @endif
-                        <p>It frees its area. A published event stays on the calendar, marked canceled with your reason, until it is over. This cannot be undone.</p>
+                        @if ($runRanges !== null)
+                            @include('admin.events.rangeChoice', ['form' => ShowEvent::CANCEL_FORM, 'ranges' => $runRanges, 'nothingLeft' => 'Nothing left to cancel'])
+                            @foreach ([EventRange::ThisEvent->value => $runRanges->thisEvent, EventRange::ThisAndFollowing->value => $runRanges->thisAndFollowing, EventRange::AllEvents->value => $runRanges->allEvents] as $range => $rangeCount)
+                                @if ($rangeCount !== null && $rangeCount->events > 0 && $rangeCount->people > 0)
+                                    <p data-mh-shown-when="range:{{ $range }}" data-testid="cancelPeople-{{ $range }}">{{ $rangeCount->people === 1 ? '1 registered person' : $rangeCount->people.' registered people' }} will be told and refunded.</p>
+                                @endif
+                            @endforeach
+                        @else
+                            <p>It frees its area. A published event stays on the calendar, marked canceled with your reason, until it is over. This cannot be undone.</p>
+                        @endif
                         @include('admin.shared.field', ['form' => ShowEvent::CANCEL_FORM, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'required' => true, 'hint' => 'People read it on the calendar.'])
                     </x-confirm-action>
                 </x-permitted-action>
@@ -209,15 +237,6 @@
                         <dd data-testid="materialsFee">{{ $event->prices->materialsFee === null ? 'None' : $money($event->prices->materialsFee) }}</dd>
                         <dt>Categories</dt>
                         <dd data-testid="categories">{{ implode(', ', array_map(static fn ($category): string => $category->name, $event->categories ?? [])) ?: 'None' }}</dd>
-                        @if ($event->runEndsOn !== null)
-                            <dt>Its run</dt>
-                            <dd data-testid="runEnds">
-                                The run ends on {{ EventWords::day($event->runEndsOn) }}.
-                                @if ($event->firstOfRunId !== null && $event->firstOfRunId !== $event->id)
-                                    <a href="{{ route('admin.events.show', ['eventId' => $event->firstOfRunId]) }}">The first of the run</a>
-                                @endif
-                            </dd>
-                        @endif
                         <dt>Created</dt>
                         <dd><x-moment :at="$event->createdAt" /></dd>
                         <dt>Published</dt>
@@ -248,6 +267,14 @@
                             </tr>
                         @endforeach
                     </x-table>
+                @endif
+                @if ($event->runEndsOn !== null || $event->recurrence !== null)
+                    <div class="card-footer" data-testid="run">
+                        @if ($event->recurrence !== null)
+                            <span data-testid="runRule">Repeats {{ lcfirst(EventWords::recurrence($event->recurrence, $ruleDay)) }}</span> ·
+                        @endif
+                        <a href="{{ route('admin.events.index', ['firstOfRunId' => $firstOfRun]) }}" data-testid="runEvents">All events in this series</a>
+                    </div>
                 @endif
             </x-card>
 

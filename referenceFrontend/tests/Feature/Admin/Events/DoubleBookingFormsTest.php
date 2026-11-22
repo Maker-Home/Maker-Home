@@ -65,18 +65,20 @@ final class DoubleBookingFormsTest extends EventsScreenTestCase
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeats', 409, self::refused('areaClash', self::WORDS, ['recurrence' => self::WORDS]));
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeats', 201, ['items' => [self::managed()]]);
 
-        $this->post('/admin/events/'.self::EVENT.'/repeats', ['idempotencyKey' => self::KEY, 'pattern' => 'everyWeeks', 'weeks' => '1', 'times' => '1'])
+        $typed = ['repeat' => 'weekly', 'recurrence' => ['count' => '2'], 'ends' => 'after'];
+        $this->post('/admin/events/'.self::EVENT.'/repeats', ['idempotencyKey' => self::KEY, ...$typed])
             ->assertRedirect('http://localhost/admin/events/'.self::EVENT.'/repeats/new');
         $page = $this->get('/admin/events/'.self::EVENT.'/repeats/new')->assertOk();
         $key = [];
         preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $page->getContent(), $key);
-        $this->post('/admin/events/'.self::EVENT.'/repeats', ['idempotencyKey' => $key[1] ?? '', 'pattern' => 'everyWeeks', 'weeks' => '1', 'times' => '1', 'allowDoubleBooking' => '1'])
+        $this->post('/admin/events/'.self::EVENT.'/repeats', ['idempotencyKey' => $key[1] ?? '', ...$typed, 'allowDoubleBooking' => '1'])
             ->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
-        $page->assertSee(self::WORDS)->assertSee('formaction="http://localhost/admin/events/'.self::EVENT.'/repeats"', false);
-        $this->assertMatchesRegularExpression('/name="times"\s+value="1"/', (string) $page->getContent(), 'What was typed is kept.');
+        $page->assertSee(self::WORDS)->assertSee('action="http://localhost/admin/events/'.self::EVENT.'/repeats"', false)->assertSee('data-testid="saveAnyway">Save anyway</button>', false);
+        $this->assertMatchesRegularExpression('/name="recurrence\[count\]" value="2"/', (string) $page->getContent(), 'What was typed is kept.');
         $this->assertNotSame(self::KEY, $key[1] ?? self::KEY, 'Save anyway sends a key of its own.');
         $call = $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/repeats')[1];
-        $this->assertSame(['recurrence' => ['frequency' => 'weekly', 'interval' => 1, 'count' => 2], 'allowDoubleBooking' => true], $call['body']);
+        $weekday = strtoupper(substr((new \DateTimeImmutable(self::at('+2 days')))->setTimezone(new \DateTimeZone(self::ZONE))->format('D'), 0, 2));
+        $this->assertSame(['recurrence' => ['frequency' => 'weekly', 'interval' => 1, 'byDay' => [$weekday], 'count' => 2], 'allowDoubleBooking' => true], $call['body']);
     }
 }

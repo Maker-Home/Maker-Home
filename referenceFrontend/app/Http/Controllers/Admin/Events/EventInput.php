@@ -18,6 +18,7 @@ use App\ApiClient\CreateEventRequestPricesMember;
 use App\ApiClient\CreateEventRequestPricesNonmember;
 use App\ApiClient\EventAudience;
 use App\ApiClient\EventPlaceType;
+use App\ApiClient\EventRange;
 use App\ApiClient\EventRegistration;
 use App\ApiClient\Omitted;
 use App\ApiClient\RecurrenceFrequency;
@@ -32,7 +33,11 @@ use App\ApiClient\SetEventMeetingsRequestPlace;
 use App\ApiClient\WaitlistMode;
 use App\Http\Controllers\Admin\Events\Listings\ListingChoices;
 use App\Services\Admin\OrganizationTime;
-use App\Support\Admin\Events\RepeatChoice;
+use App\Support\Admin\Events\EventWords;
+use App\Support\Admin\Events\MonthlyRepeat;
+use App\Support\Admin\Events\RepeatEnd;
+use App\Support\Admin\Events\RepeatPreset;
+use App\Support\Admin\Events\RepeatStart;
 use App\Support\Admin\Events\WhoCanComeForm;
 use App\Support\Admin\MoneyAmount;
 use App\Support\Api\ShownRefusal;
@@ -78,6 +83,18 @@ final readonly class EventInput
 
     /** The empty rows the times form adds for new meetings. */
     public const int NEW_ROWS = 3;
+
+    /** The repeat form's field of when it ends ({@see RepeatEnd}). */
+    public const string REPEAT_ENDS = 'ends';
+
+    /** The repeat form's field of how it repeats ({@see RepeatPreset}). */
+    public const string REPEAT = 'repeat';
+
+    /** The repeat form's field of how a custom monthly repeat falls ({@see MonthlyRepeat}). */
+    public const string MONTHLY = 'monthlyOn';
+
+    /** The field of which events of a run a cancel or a move reaches ({@see EventRange}). */
+    public const string RANGE = 'range';
 
     /** What a person is told of a field that cannot be sent. */
     private const string NOT_SENT = 'Some of what was entered needs another look.';
@@ -215,7 +232,8 @@ final readonly class EventInput
     }
 
     /**
-     * The event's meetings and place, with the reason for a move.
+     * The event's meetings and place, with the reason for a move, and for an event of a run which of its
+     * events take them, as the form's choice sent it.
      *
      * A row that carries a meeting's id moves that meeting, so it keeps its row; a row with no id and
      * no time is an empty row the form offered, and is left out; a row whose Remove was ticked is left
@@ -259,6 +277,7 @@ final readonly class EventInput
         if ($type === null && ! isset($faults['place.type'])) {
             $faults['place.type'] = 'Choose where it is.';
         }
+        $range = $this->choice(self::RANGE, EventRange::class, $faults);
         if ($faults !== [] || $type === null) {
             return self::malformed($faults);
         }
@@ -269,59 +288,102 @@ final readonly class EventInput
             new SetEventMeetingsRequestPlace($type, ...$this->placeFacts($type)),
             $reason === '' ? Omitted::Field : $reason,
             $this->doubleBooking(),
+            $range ?? Omitted::Field,
         );
     }
 
     /**
-     * The repeats to make, as a recurrence in the calendar standard's terms built from the form's three
-     * choices: every so many weeks is weekly with that interval; each month on the same weekday is monthly
-     * on the first meeting's numbered weekday, such as the second Saturday; each month on the last such
-     * weekday is monthly on that weekday's last. The count holds the event repeated with the repeats.
+     * Which events of its run a cancel reaches, as its box's choice sent it: left out where the box drew
+     * no choice, for an event of no run.
      *
-     * @param  \Closure(): ?\DateTimeInterface  $firstStart  The event's first meeting, read only for a monthly choice; null for none.
-     * @return RepeatEventRequest|Refusal Malformed, on the field, for a pattern not chosen or a number
-     *                                    that is not a whole number, and on the pattern for a monthly
-     *                                    choice the first meeting's day cannot take.
+     * @return EventRange|Omitted|Refusal Malformed, on the choice, for a value that is not one of the three.
+     */
+    public function range(): EventRange|Omitted|Refusal
+    {
+        $faults = [];
+        $range = $this->choice(self::RANGE, EventRange::class, $faults);
+
+        return $faults !== [] ? self::malformed($faults) : ($range ?? Omitted::Field);
+    }
+
+    /**
+     * The repeats to make, as a recurrence in the calendar standard's terms, from the repeat form as the
+     * usual calendars draw it: one of the listed choices ({@see RepeatPreset}), each a rule worked out
+     * from the first meeting, or a custom one: how often and every so many of them, for weeks the
+     * weekdays pressed, the first meeting's own always among them, and for months the first meeting's
+     * day of the month, its numbered weekday or the last such weekday; then when it ends, never, on a day,
+     * or after a number of occurrences, this event counted. The first meeting is read only where the rule
+     * needs its day, and its day is read where the organization is.
+     *
+     * @param  \Closure(): ?\DateTimeInterface  $firstStart  The event's first meeting; null for none.
+     * @return RepeatEventRequest|Refusal Malformed, on the field, for a choice not made, a number that is
+     *                                    not a whole number, a day that is not a day, and a monthly
+     *                                    choice the first meeting's day cannot take; everything else is
+     *                                    the server's to judge.
      */
     public function toRepeat(\Closure $firstStart): RepeatEventRequest|Refusal
     {
         $faults = [];
-        $pattern = $this->choice('pattern', RepeatChoice::class, $faults);
-        if ($pattern === null && ! isset($faults['pattern'])) {
-            $faults['pattern'] = 'Choose how it repeats.';
+        $preset = $this->choice(self::REPEAT, RepeatPreset::class, $faults);
+        if ($preset === null && ! isset($faults[self::REPEAT])) {
+            $faults[self::REPEAT] = 'Choose how often it repeats.';
         }
-        $times = $this->whole('times', $faults);
-        if ($times === null && ! isset($faults['times'])) {
-            $faults['times'] = 'Give how many events to create.';
+        $custom = $preset === RepeatPreset::Custom;
+        $frequency = $custom ? $this->choice('recurrence.frequency', RecurrenceFrequency::class, $faults) : $preset?->frequency();
+        if ($custom && $frequency === null && ! isset($faults['recurrence.frequency'])) {
+            $faults['recurrence.frequency'] = 'Choose how often it repeats.';
         }
-        $weeks = $pattern === RepeatChoice::EveryWeeks ? $this->whole('weeks', $faults) : null;
-        if ($pattern === RepeatChoice::EveryWeeks && $weeks === null && ! isset($faults['weeks'])) {
-            $faults['weeks'] = 'Give how many weeks apart.';
+        $interval = $custom ? $this->whole('recurrence.interval', $faults) : 1;
+        if ($interval === null && ! isset($faults['recurrence.interval'])) {
+            $faults['recurrence.interval'] = 'Give how often it repeats, from 1 to 99.';
         }
-        if ($faults !== [] || ! $pattern instanceof RepeatChoice || $times === null) {
+        $end = $this->choice(self::REPEAT_ENDS, RepeatEnd::class, $faults);
+        if ($end === null && ! isset($faults[self::REPEAT_ENDS])) {
+            $faults[self::REPEAT_ENDS] = 'Choose when it ends.';
+        }
+        $count = $end === RepeatEnd::After ? $this->whole('recurrence.count', $faults) : null;
+        if ($end === RepeatEnd::After && $count === null && ! isset($faults['recurrence.count'])) {
+            $faults['recurrence.count'] = 'Give after how many occurrences it ends.';
+        }
+        $until = $end === RepeatEnd::On ? $this->day('recurrence.until', $faults) : null;
+        if ($end === RepeatEnd::On && $until === null && ! isset($faults['recurrence.until'])) {
+            $faults['recurrence.until'] = 'Give the day it ends.';
+        }
+        $monthly = $custom && $frequency === RecurrenceFrequency::Monthly ? $this->choice(self::MONTHLY, MonthlyRepeat::class, $faults) : null;
+        if ($custom && $frequency === RecurrenceFrequency::Monthly && $monthly === null && ! isset($faults[self::MONTHLY])) {
+            $faults[self::MONTHLY] = 'Choose which day of the month.';
+        }
+        $ticked = $custom && $frequency === RecurrenceFrequency::Weekly ? $this->values('recurrence.byDay') : [];
+        if (array_diff($ticked, array_keys(EventWords::WEEKDAYS)) !== []) {
+            $faults['recurrence.byDay'] = 'Choose one of the choices offered.';
+        }
+        if ($faults !== [] || ! $preset instanceof RepeatPreset || ! $frequency instanceof RecurrenceFrequency || $interval === null) {
             return self::malformed($faults);
         }
-        if ($pattern === RepeatChoice::EveryWeeks) {
-            return new RepeatEventRequest(new RepeatEventRequestRecurrence(RecurrenceFrequency::Weekly, interval: (int) $weeks, count: $times + 1), $this->doubleBooking());
+        $start = null;
+        $needsStart = $custom
+            ? $frequency === RecurrenceFrequency::Weekly || $frequency === RecurrenceFrequency::Monthly
+            : in_array($preset, [RepeatPreset::Weekly, RepeatPreset::MonthlyWeekday, RepeatPreset::MonthlyLast, RepeatPreset::MonthlyDay], true);
+        if ($needsStart) {
+            $first = $firstStart();
+            if ($first === null) {
+                return self::malformed([self::REPEAT => 'This event has no meeting to repeat.']);
+            }
+            $start = RepeatStart::of($first, $this->time->zone());
         }
-        $start = $firstStart();
-        if ($start === null) {
-            return self::malformed(['pattern' => 'This event has no meeting to repeat.']);
+        $days = $custom ? $this->customDays($frequency, $monthly, $ticked, $start) : ['byDay' => $preset->byDay($start), 'byMonthDay' => $preset->byMonthDay($start)];
+        if ($days instanceof Refusal) {
+            return $days;
         }
-        $local = \DateTimeImmutable::createFromInterface($start)->setTimezone($this->time->zone());
-        $weekday = strtoupper(substr($local->format('D'), 0, 2));
-        $day = (int) $local->format('j');
-        $place = intdiv($day - 1, 7) + 1;
-        $last = $day + 7 > (int) $local->format('t');
-        if ($pattern === RepeatChoice::MonthlyLastWeekday && ! $last) {
-            return self::malformed(['pattern' => 'This event is not on the last such weekday of its month: choose the same weekday instead.']);
-        }
-        if ($pattern === RepeatChoice::MonthlySameWeekday && $place > 4) {
-            return self::malformed(['pattern' => 'A fifth weekday repeats only as the last such weekday of each month.']);
-        }
-        $byDay = ($pattern === RepeatChoice::MonthlyLastWeekday ? '-1' : (string) $place).$weekday;
 
-        return new RepeatEventRequest(new RepeatEventRequestRecurrence(RecurrenceFrequency::Monthly, byDay: [$byDay], count: $times + 1), $this->doubleBooking());
+        return new RepeatEventRequest(new RepeatEventRequestRecurrence(
+            $frequency,
+            $interval,
+            $days['byDay'],
+            $days['byMonthDay'],
+            $count ?? Omitted::Field,
+            $until ?? Omitted::Field,
+        ), $this->doubleBooking());
     }
 
     /**
@@ -414,6 +476,41 @@ final readonly class EventInput
             array_key_exists('nonmember', $amounts) ? ($amounts['nonmember'] === null ? null : new ChangeEventRequestPricesNonmember($amounts['nonmember'], $currency)) : Omitted::Field,
             array_key_exists('materialsFee', $amounts) ? ($amounts['materialsFee'] === null ? null : new ChangeEventRequestPricesMaterialsFee($amounts['materialsFee'], $currency)) : Omitted::Field,
         );
+    }
+
+    /**
+     * The days a custom repeat sends: for weeks the weekdays pressed with the first meeting's own, Monday
+     * first; for months the first meeting's day of the month, its numbered weekday or the last such
+     * weekday, as chosen.
+     *
+     * @param  RecurrenceFrequency  $frequency  How often.
+     * @param  ?MonthlyRepeat  $monthly  How a monthly one falls; null for another.
+     * @param  list<string>  $ticked  The weekdays pressed.
+     * @param  ?RepeatStart  $start  The first meeting's day; null where the rule needs none.
+     * @return array{byDay: list<string>|Omitted, byMonthDay: list<int>|Omitted}|Refusal Malformed, on the
+     *                                                                                   monthly choice, for one
+     *                                                                                   the day cannot take.
+     */
+    private function customDays(RecurrenceFrequency $frequency, ?MonthlyRepeat $monthly, array $ticked, ?RepeatStart $start): array|Refusal
+    {
+        if ($start !== null && $frequency === RecurrenceFrequency::Weekly) {
+            return ['byDay' => array_values(array_filter(array_keys(EventWords::WEEKDAYS), static fn (string $code): bool => $code === $start->weekday || in_array($code, $ticked, true))), 'byMonthDay' => Omitted::Field];
+        }
+        if ($start !== null && $monthly === MonthlyRepeat::Day) {
+            return ['byDay' => Omitted::Field, 'byMonthDay' => [$start->day]];
+        }
+        if ($start !== null && ($monthly === MonthlyRepeat::Weekday || $monthly === MonthlyRepeat::Last)) {
+            $weekday = $monthly === MonthlyRepeat::Last ? $start->lastWeekday() : $start->numberedWeekday();
+            if ($weekday === null) {
+                return self::malformed([self::MONTHLY => $monthly === MonthlyRepeat::Last
+                    ? 'This event is not on the last such weekday of its month. Choose another day of the month.'
+                    : 'A fifth weekday repeats only as the last such weekday of the month.']);
+            }
+
+            return ['byDay' => [$weekday], 'byMonthDay' => Omitted::Field];
+        }
+
+        return ['byDay' => Omitted::Field, 'byMonthDay' => Omitted::Field];
     }
 
     /**
@@ -510,6 +607,27 @@ final readonly class EventInput
             '0' => false,
             default => self::fault($faults, $field, 'Choose yes or no.'),
         };
+    }
+
+    /**
+     * A field typed as a day, as a date field sends it, `Y-m-d`.
+     *
+     * @param  string  $field  The field, as the operation names it.
+     * @param  array<string, string>  $faults  The fields at fault.
+     * @return ?string Null where it is empty or not a day.
+     */
+    private function day(string $field, array &$faults): ?string
+    {
+        $typed = trim($this->text($field));
+        if ($typed === '') {
+            return null;
+        }
+        $read = \DateTimeImmutable::createFromFormat('!Y-m-d', $typed);
+        if ($read === false || $read->format('Y-m-d') !== $typed) {
+            return self::fault($faults, $field, 'Give a day, or leave it empty.');
+        }
+
+        return $typed;
     }
 
     /**

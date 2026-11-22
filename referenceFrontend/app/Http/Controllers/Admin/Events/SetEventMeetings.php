@@ -19,7 +19,9 @@ use Illuminate\Http\Request;
  * where the organization is and sent as a moment in UTC ({@see EventInput}); a time the clocks skip is
  * refused on its field before anything is sent. An area another event holds then is refused by the
  * server in words that name that event and its time, which the form then shows. It goes with the event's
- * version tag the form was drawn with ({@see RecordTags}).
+ * version tag the form was drawn with ({@see RecordTags}). For an event of a run, the form's choice says
+ * which of its events take them (EVT-15), sent as `range`: each other event gets the same times moved by
+ * its own distance in days, and the same place.
  */
 final readonly class SetEventMeetings
 {

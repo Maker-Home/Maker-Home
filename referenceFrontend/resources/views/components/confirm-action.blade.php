@@ -22,9 +22,12 @@
     public/assets/signOut.js forgets what the browser kept as it is sent; such a form is always a page of its
     own and carries no target. `etag` is the version of the record the box's form changes, as
     App\Support\Admin\RecordTags::forForm() gave it, drawn beside the forgery token (<x-record-tag>);
-    null for a box that changes no record of its own.
+    null for a box that changes no record of its own. `confirmShownWhen` marks the real button as shown only
+    while a choice of the form fits it (data-mh-shown-when, public/assets/formFits.js), where a further
+    button in `actions`, a slot drawn before it, stands for each other choice; with script off all are
+    drawn, as a form's own page draws them (<x-modal-page>'s `saveShownWhen`).
 --}}
-@props(['id', 'label', 'title', 'action', 'confirm', 'method' => 'post', 'tone' => 'danger', 'small' => false, 'keep' => null, 'testid' => null, 'fields' => null, 'level' => 2, 'open' => false, 'keepLabel' => 'Cancel', 'signOut' => false, 'opens' => false, 'target' => null, 'page' => false, 'etag' => null])
+@props(['id', 'label', 'title', 'action', 'confirm', 'method' => 'post', 'tone' => 'danger', 'small' => false, 'keep' => null, 'testid' => null, 'fields' => null, 'level' => 2, 'open' => false, 'keepLabel' => 'Cancel', 'signOut' => false, 'opens' => false, 'target' => null, 'page' => false, 'etag' => null, 'confirmShownWhen' => null, 'actions' => null])
 @php
     $verb = strtoupper($method);
     $keepHref = $keep ?? request()->getPathInfo();
@@ -49,7 +52,10 @@
             </div>
             <footer class="mh-modal__actions">
                 <a class="btn btn-link" href="{{ $keepHref }}" data-mh-modal-close>{{ $keepLabel }}</a>
-                <button type="submit" class="btn btn-{{ $tone }}">{{ $confirm }}</button>
+                @if ($actions !== null && trim((string) $actions) !== '')
+                    {{ $actions }}
+                @endif
+                <button type="submit" class="btn btn-{{ $tone }}"@if ($confirmShownWhen !== null) data-mh-shown-when="{{ $confirmShownWhen }}"@endif>{{ $confirm }}</button>
             </footer>
         </form>
     </div>

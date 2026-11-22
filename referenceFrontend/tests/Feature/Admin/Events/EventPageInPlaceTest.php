@@ -96,12 +96,12 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $this->assertMatchesRegularExpression('#data-mh-modal data-mh-page data-testid="duplicateEvent"#', $html, 'Duplicate saves into the new event\'s page.');
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeats', 201, ['items' => [self::managed()]]);
 
-        $this->call('POST', self::PAGE.'/repeats', ['idempotencyKey' => str_repeat('b', 32), 'pattern' => 'everyWeeks', 'weeks' => '1', 'times' => '1'], [], [], InPlace::fromModal(self::PAGE))
+        $this->call('POST', self::PAGE.'/repeats', ['idempotencyKey' => str_repeat('b', 32), 'repeat' => 'daily', 'recurrence' => ['count' => '2'], 'ends' => 'after'], [], [], InPlace::fromModal(self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
         $read = $this->read(ShowEvent::WHOLE);
 
         InPlace::parts($read, ShowEvent::WHOLE);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">One more event was created.</div>', $read);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Created 1 event.</div>', $read);
     }
 
     public function test_a_registrations_cancel_redraws_the_list_the_summary_the_waiting_list_and_the_seats_held(): void

@@ -19,6 +19,8 @@ interface NeighborsRead
      *
      * @param  string  $recordId  The record's id, from its page's path.
      * @param  ListQuery  $query  The list's query, as its reader kept it.
+     * @return ListNeighbors|Refusal|null Null where the query holds a filter the read does not take, so
+     *                                    the record's page offers Back alone.
      */
-    public function neighbors(string $recordId, ListQuery $query): ListNeighbors|Refusal;
+    public function neighbors(string $recordId, ListQuery $query): ListNeighbors|Refusal|null;
 }

@@ -8,7 +8,12 @@
     hour. $event is the event as readEvent answered it, $areas what the
     API gave or a ShownRefusal. It is a form's own page (<x-modal-page>). A double booking is shown as a
     warning at the place, with Save anyway beside Save (admin.events.doubleBooking).
+    For an event of a run, the form first asks which events take them (admin/events/rangeChoice.blade.php,
+    EVT-15): This event, This and following events or All events. The button alone carries the count
+    the read answered ($event->ranges), "Save" or "Save 4 events", and follows the choice by
+    data-mh-shown-when.
 --}}
+@use('App\ApiClient\EventRange')
 @use('App\ApiClient\EventState')
 @use('App\ApiClient\RefusalCode')
 @use('App\Http\Controllers\Admin\Events\SetEventMeetings')
@@ -39,18 +44,32 @@
         'place.words' => $place?->words ?? '',
     ];
     $fault = static fn (string $field): ?string => $faults->fieldFor($form, $field);
+    $runRanges = $event->ranges !== null && $event->ranges->thisAndFollowing !== null ? $event->ranges : null;
 @endphp
 <x-layouts.admin :title="$title" width="reading">
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-modal-page :title="$title" id="eventMeetings" testid="eventMeetingsForm" :save="$isMove ? 'Move it' : 'Save the times and location'" method="put"
+    <x-modal-page :title="$title" id="eventMeetings" testid="eventMeetingsForm" :save="$isMove ? 'Move it' : ($runRanges !== null ? 'Save' : 'Save the times and location')" method="put"
                   :back="route('admin.events.show', ['eventId' => $event->id])"
                   :action="route('admin.events.setMeetings', ['eventId' => $event->id])"
                   :refusal="$doubleBooked ? null : $refusal"
-                  :etag="\App\Support\Admin\RecordTags::forForm(request(), SetEventMeetings::FORM, $event->etag)">
-        <x-slot:actions>@include('admin.events.saveAnyway', ['refusal' => $refusal])</x-slot:actions>
+                  :etag="\App\Support\Admin\RecordTags::forForm(request(), SetEventMeetings::FORM, $event->etag)"
+                  :saveShownWhen="$runRanges !== null ? 'range:'.EventRange::ThisEvent->value : null">
+        <x-slot:actions>
+            @if ($runRanges !== null)
+                @foreach ([EventRange::ThisAndFollowing->value => $runRanges->thisAndFollowing, EventRange::AllEvents->value => $runRanges->allEvents] as $range => $rangeCount)
+                    @if ($rangeCount !== null && $rangeCount->events > 0)
+                        <button type="submit" class="btn btn-primary" data-mh-shown-when="range:{{ $range }}" data-testid="saveRange-{{ $range }}">Save {{ $rangeCount->events === 1 ? '1 event' : $rangeCount->events.' events' }}</button>
+                    @endif
+                @endforeach
+            @endif
+            @include('admin.events.saveAnyway', ['refusal' => $refusal])
+        </x-slot:actions>
         <x-slot:line>{{ $event->title }}.{{ $isMove ? ' The calendar shows that it moved, and why.' : '' }}</x-slot:line>
+        @if ($runRanges !== null)
+            @include('admin.events.rangeChoice', ['form' => $form, 'ranges' => $runRanges, 'nothingLeft' => 'Nothing left to move'])
+        @endif
         <fieldset class="mb-3" data-testid="meetingRows">
             <legend class="form-label">Meetings</legend>
             <p class="form-hint mt-0">Each meeting of a series is a row. Leave a new row empty to add nothing. An end left empty is the start and the event's duration.</p>

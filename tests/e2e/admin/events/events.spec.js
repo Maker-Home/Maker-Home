@@ -98,14 +98,12 @@ test('an open night repeated weekly is on the public calendar each week and its 
 
     await page.getByRole('link', { name: 'Repeat' }).click();
     const dialog = page.getByTestId('modalDialog');
-    await dialog.getByLabel('Every so many weeks').check();
-    await dialog.getByLabel('How many weeks apart').fill('1');
-    await dialog.getByLabel('How many more events').fill('2');
-    await dialog.getByRole('button', { name: 'Continue' }).click();
-    await expect(dialog.getByTestId('repeatCount')).toHaveText('This creates 2 more events, every week, after this one.');
-    await dialog.getByRole('button', { name: 'Create 2 events' }).click();
-    await expect(page.getByTestId('notice').filter({ hasText: '2 more events were created.' })).toBeVisible();
-    await expect(page.getByTestId('runEnds')).toContainText('The run ends on');
+    await expect(dialog.getByLabel('Repeat', { exact: true })).toHaveValue('weekly');
+    await dialog.getByLabel('After').check();
+    await dialog.getByLabel('Occurrences').fill('3');
+    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByTestId('notice').filter({ hasText: 'Created 2 events.' })).toBeVisible();
+    await expect(page.getByTestId('runRule')).toContainText(', 3 times');
 
     await openAdminPage(page, '/admin/events?state=published');
     const ids = await page.getByTestId('events').getByRole('link', { name: night.title }).evaluateAll((links) => links.map((link) => new URL(link.href).pathname.split('/').pop()));

@@ -159,7 +159,7 @@ final class EventPagesTest extends EventsScreenTestCase
         $page->assertSee('>Repeat</a>', false)->assertSee('Duplicate');
     }
 
-    public function test_an_event_of_a_run_says_the_day_its_run_ends_and_leads_to_the_first(): void
+    public function test_an_event_of_a_run_leads_to_all_events_in_its_series(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll);
         $day = substr(self::at('+300 days'), 0, 10);
@@ -167,8 +167,8 @@ final class EventPagesTest extends EventsScreenTestCase
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
-        $page->assertSee('The run ends on '.(new \DateTimeImmutable($day))->format('l j F Y').'.');
-        $page->assertSee('href="http://localhost/admin/events/FirstFirstFirstFirst01">The first of the run', false);
+        $page->assertSee('href="http://localhost/admin/events?firstOfRunId=FirstFirstFirstFirst01" data-testid="runEvents">All events in this series</a>', false);
+        $page->assertDontSee('The run ends on')->assertDontSee('The first of the run');
     }
 
     public function test_an_online_event_shows_its_link_and_a_place_elsewhere_its_words_as_plain_text(): void
@@ -216,7 +216,7 @@ final class EventPagesTest extends EventsScreenTestCase
     /**
      * Every admin page of an event, each as a person opens it: its method, its address and what it sends.
      *
-     * @return array<string, array{0: string, 1: string, 2: array<string, string>}>
+     * @return array<string, array{0: string, 1: string, 2: array<string, mixed>}>
      */
     public static function eventPages(): array
     {
@@ -231,7 +231,6 @@ final class EventPagesTest extends EventsScreenTestCase
             'times and location' => ['GET', $event.'/meetings', []],
             'access' => ['GET', $event.'/access', []],
             'repeat the event' => ['GET', $event.'/repeats/new', []],
-            'review the repeat' => ['POST', $event.'/repeats/review', ['pattern' => 'everyWeeks', 'weeks' => '1', 'times' => '2']],
             'mark as posted' => ['GET', $event.'/listings/'.A::id('publisher').'/posting', []],
             'a change request' => ['GET', $event.'/changeRequests/'.A::id('changeRequest'), []],
             'the roster' => ['GET', $event.'/attendance', []],
@@ -245,7 +244,7 @@ final class EventPagesTest extends EventsScreenTestCase
     /**
      * @param  string  $method  The page's method.
      * @param  string  $path  Its address.
-     * @param  array<string, string>  $body  What it sends.
+     * @param  array<string, mixed>  $body  What it sends.
      */
     #[DataProvider('eventPages')]
     public function test_an_admin_page_of_an_event_asks_for_the_role_before_it_reads_anything(string $method, string $path, array $body): void
