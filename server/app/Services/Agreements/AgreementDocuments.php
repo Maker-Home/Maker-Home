@@ -188,15 +188,16 @@ final readonly class AgreementDocuments
     }
 
     /**
-     * Why signing may not be cleared from an agreement now, or null where it may: it holds memberships, or the
-     * setting that names the waiver events ask names it (MEM-6, AGR-4). Cleared, it would be signed by nobody, so
-     * a membership would wait on it unseen, and the doors, which ask the waiver, would refuse everyone.
+     * Why signing may not be cleared from an agreement now, or null where it may: the setting that names the
+     * waiver events ask names it (AGR-4). Cleared, it would be signed by nobody while the setting still named
+     * it, and the doors, which ask the waiver, would refuse everyone. An agreement that holds memberships may be
+     * cleared: clearing its signing ends the hold with it, so no membership is left waiting on it.
      *
      * @param  Document  $agreement  The agreement, locked to be written.
      */
     public function refusalToClearSigning(Document $agreement): ?Refusal
     {
-        return $this->refusalWhileAsked($agreement, 'You can\'t turn off signing while it holds memberships. Stop holding memberships first.', 'You can\'t turn off signing for the waiver. Choose another waiver in the registration settings first.');
+        return $this->refusalAsTheWaiver($agreement, 'You can\'t turn off signing for the waiver. Choose another waiver in the registration settings first.');
     }
 
     /**
@@ -212,8 +213,21 @@ final readonly class AgreementDocuments
         if ($agreement->signing_holds_memberships_from !== null) {
             return new Refusal(RefusalCode::DocumentInUse, $whileHoldingMemberships, 'The agreement holds memberships at pending until it is signed.');
         }
+
+        return $this->refusalAsTheWaiver($agreement, $whileTheWaiver);
+    }
+
+    /**
+     * The refusal `documentInUse` while the setting that names the waiver events ask names an agreement, in the
+     * words of the act refused, or null where it names another or none.
+     *
+     * @param  Document  $agreement  The agreement, locked to be written.
+     * @param  string  $words  The words a person reads.
+     */
+    private function refusalAsTheWaiver(Document $agreement, string $words): ?Refusal
+    {
         if ($this->settings->text(RegistrationSettings::WAIVER_AGREEMENT) === $agreement->public_id) {
-            return new Refusal(RefusalCode::DocumentInUse, $whileTheWaiver, 'The setting '.RegistrationSettings::WAIVER_AGREEMENT.' names the agreement.');
+            return new Refusal(RefusalCode::DocumentInUse, $words, 'The setting '.RegistrationSettings::WAIVER_AGREEMENT.' names the agreement.');
         }
 
         return null;

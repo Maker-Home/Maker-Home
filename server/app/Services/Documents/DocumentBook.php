@@ -473,8 +473,8 @@ final readonly class DocumentBook
      * @return Document|Refusal The document; the permission function's refusal where the caller may not clear it
      *                          now; a refusal with code `documentRetired` for a retired document,
      *                          `documentHasSignatures` for one that anyone has signed, `documentIsPdf` for one
-     *                          that stands at a version given as a PDF, or `documentInUse` for one that holds
-     *                          memberships or is the waiver.
+     *                          that stands at a version given as a PDF, or `documentInUse` for one that is the
+     *                          waiver events ask.
      */
     public function clearSigning(Document $document, ?Caller $caller): Document|Refusal
     {

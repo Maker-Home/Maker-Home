@@ -151,7 +151,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
         }
     }
 
-    public function test_signing_is_not_cleared_from_an_agreement_that_holds_memberships_or_is_the_waiver_and_is_from_one_that_is_neither(): void
+    public function test_signing_is_not_cleared_from_the_waiver_and_is_from_an_agreement_that_holds_memberships_and_from_one_that_does_neither(): void
     {
         [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
         $holding = $this->agreement(holdsMemberships: true);
@@ -160,11 +160,11 @@ final class AgreementOperationsTest extends AgreementsTestCase
         $before = $this->settings->text(RegistrationSettings::WAIVER_AGREEMENT);
         $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $waiver->public_id);
         try {
-            $refused = $this->callOperation('DELETE', "/api/v1/documents/{$holding->public_id}/signing", headers: $this->withTagOf("/api/v1/documents/{$holding->public_id}", $as))->assertStatus(409)->assertJsonPath('error.code', 'documentInUse');
-            $this->assertSame('You can\'t turn off signing while it holds memberships. Stop holding memberships first.', $refused->json('error.message'));
             $refused = $this->callOperation('DELETE', "/api/v1/documents/{$waiver->public_id}/signing", headers: $this->withTagOf("/api/v1/documents/{$waiver->public_id}", $as))->assertStatus(409)->assertJsonPath('error.code', 'documentInUse');
             $this->assertSame('You can\'t turn off signing for the waiver. Choose another waiver in the registration settings first.', $refused->json('error.message'));
-            $this->assertSame(2, $this->stored(Document::class)->whereKey([$holding->id, $waiver->id])->where('signing', true)->count());
+            $this->assertSame(1, $this->stored(Document::class)->whereKey($waiver->id)->where('signing', true)->count());
+            $this->callOperation('DELETE', "/api/v1/documents/{$holding->public_id}/signing", headers: $this->withTagOf("/api/v1/documents/{$holding->public_id}", $as))->assertStatus(200)->assertJsonPath('signing', null);
+            $this->assertNull($this->stored(Document::class)->whereKey($holding->id)->value('signing_holds_memberships_from'), 'Clearing signing ends the hold with it.');
             $this->callOperation('DELETE', "/api/v1/documents/{$plain->public_id}/signing", headers: $this->withTagOf("/api/v1/documents/{$plain->public_id}", $as))->assertStatus(200)->assertJsonPath('signing', null);
         } finally {
             $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $before);
