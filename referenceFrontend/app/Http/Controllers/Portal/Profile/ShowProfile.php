@@ -45,14 +45,12 @@ use Illuminate\Http\Response;
  * so in the server's words.
  *
  * Their photo, drawn into the page (`readPersonPhoto`, read only where their record says they have one,
- * `hasPhoto`), with Change and Remove, or Add a photo; a picture the server looked up from Gravatar
- * (`photoSource`) says so, with Add a photo and nothing to remove; where the organization looks pictures
- * up from Gravatar (`gravatarEnabled`), the box Use my Gravatar, ticked from `useGravatar`, which saves
- * in place ({@see SetGravatar}); under it their private photo, the one the
- * organization took, where their record says it has one (`privatePhoto`, read by
- * `readPersonPrivatePhoto`), drawn into the page alike with nothing to press (MEM-13, MEM-18); a
- * refusal of either read is drawn in the card; and their values of the fields the
- * organization defines for itself, as their record carries them (MEM-13), with Edit.
+ * `hasPhoto`), to look at; a picture the server looked up from Gravatar (`photoSource`) says so; under it
+ * their private photo, the one the organization took, where their record says it has one (`privatePhoto`,
+ * read by `readPersonPrivatePhoto`), drawn into the page alike (MEM-13, MEM-18); a refusal of either read
+ * is drawn in the card. The photo is changed on the form of their details ({@see ShowProfileForm}). Their
+ * values of the fields the organization defines for itself, as their record carries them (MEM-13), with
+ * Edit.
  *
  * The certifications they hold (POR-9, `listPersonCertificationHoldings`), each with when it ends, those
  * that have stopped counting below, muted, and a link to the refresher course where one may be renewed
@@ -62,24 +60,20 @@ use Illuminate\Http\Response;
  * the record that carries the agreements.
  *
  * Every press acts in place (public/assets/parts.js), and each form opens in the modal: Edit your details
- * and Add one redraw the two cards of details ({@see self::DETAILS}), the photo's Change, Add and Remove
- * its card ({@see self::PHOTO}), as does Use my Gravatar, Edit and Add details the fields' card ({@see self::FIELDS}), and each
- * signing page opened from Agreements that card ({@see self::AGREEMENTS}).
+ * and Add one redraw the two cards of details and the photo's ({@see self::DETAILS}), Edit and Add details
+ * the fields' card ({@see self::FIELDS}), and each signing page opened from Agreements that card
+ * ({@see self::AGREEMENTS}).
  */
 final readonly class ShowProfile
 {
-    /**
-     * The parts a change of the details redraws: the contact details and the emergency contact, and the
-     * photo's card, whose Remove carries the record's version tag (App\Support\Admin\RecordTags), so a
-     * press there after the change sends the new one.
-     */
-    public const string DETAILS = 'profileDetails profileContact profilePhoto';
+    /** The parts a save of the details form redraws: the contact details, the emergency contact and the photo's card ({@see PHOTO}). */
+    public const string DETAILS = 'profileDetails profileContact '.self::PHOTO;
 
-    /** The part a photo saved or removed, or Use my Gravatar saved, redraws: the card of the photo, with the refusal of its forms. */
+    /** The card of the photo, a part of the page with nothing to press. */
     public const string PHOTO = 'profilePhoto';
 
-    /** The parts the organization's fields saved redraw: their card, and the photo's card, for its tag as for {@see DETAILS}. */
-    public const string FIELDS = 'profileFields profilePhoto';
+    /** The part the organization's fields saved redraw: their card. */
+    public const string FIELDS = 'profileFields';
 
     /** The part an agreement signed from the profile redraws: the card of agreements. */
     public const string AGREEMENTS = 'profileAgreements';
@@ -93,7 +87,7 @@ final readonly class ShowProfile
      * @param  PortalAnswers  $answers  The page when the API refuses.
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
-     * @param  OrganizationTime  $time  The day a signature was given or a certification revoked, in the organization's time, and whether it looks pictures up from Gravatar.
+     * @param  OrganizationTime  $time  The day a signature was given or a certification revoked, in the organization's time.
      * @param  RefusalsForPeople  $refusals  A refusal of the agreements or the certifications, as the card shows it.
      * @param  UrlGenerator  $urls  The page that signs an agreement, and a refresher course's page.
      */
@@ -131,7 +125,6 @@ final readonly class ShowProfile
             'agreements' => $agreements instanceof PersonAgreementList ? array_map(fn (PersonAgreement $agreement): array => $this->agreementLine($agreement, $record->displayName), $agreements->items) : [],
             'agreementsRefused' => $agreements instanceof Refusal ? $this->refusals->forPerson($agreements, 'listPersonAgreements') : null,
             'photo' => $photo instanceof FileAnswer ? PictureData::of($photo) : null,
-            'gravatarOffered' => $this->time->organization()?->gravatarEnabled === true,
             'photoRefused' => $photo instanceof Refusal ? $this->refusals->forPerson($photo, 'readPersonPhoto') : null,
             'privatePhoto' => $privatePhoto instanceof FileAnswer ? PictureData::of($privatePhoto) : null,
             'privatePhotoRefused' => $privatePhoto instanceof Refusal ? $this->refusals->forPerson($privatePhoto, 'readPersonPrivatePhoto') : null,

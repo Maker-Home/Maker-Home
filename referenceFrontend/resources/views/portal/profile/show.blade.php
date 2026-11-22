@@ -11,11 +11,12 @@
     (portal.profile.edit) in a modal over this one, and is that page with script off; while the old member
     system still keeps the details (MIG-25) it is offered too, for what the import does not bring. The sentence that says a change was
     saved, or that an agreement was signed, is shown here. The photo and the organization's own fields
-    are two cards of their own (portal.profile.more). The page loads public/assets/camera.js, which takes
-    a picture with the device's camera on the photo's form when that form opens in the modal here.
+    are two cards of their own (portal.profile.more); the photo is changed on the form of the details. The
+    page loads public/assets/camera.js, which takes a picture with the device's camera on that form's
+    photo when the form opens in the modal here.
 
     Every press acts in place (public/assets/parts.js): Edit your details redraws the two cards of details
-    (ShowProfile::DETAILS), and each way to sign an agreement opens its page in the modal and redraws the
+    and the photo's card (ShowProfile::DETAILS), and each way to sign an agreement opens its page in the modal and redraws the
     card of agreements (ShowProfile::AGREEMENTS) once signed.
 --}}
 @php

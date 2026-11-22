@@ -4597,7 +4597,7 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     margin-bottom: 0.5rem;
 }
 
-/* ---------- A person's photos: the private photo and an instructor's small photo ---------- */
+/* ---------- A person's photos: the private photo, an instructor's small photo and the one on a person's own form ---------- */
 
 /* The private photo, on the admin's person page and the member's profile: at most 12rem wide. */
 .mh-private-photo {
@@ -4623,6 +4623,15 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     flex: none;
     width: 2.5rem;
     height: 2.5rem;
+    object-fit: cover;
+    border-radius: 50%;
+}
+
+/* The picture a person is shown by now, small, on the form of their own details. */
+.mh-form-photo {
+    display: block;
+    width: 4rem;
+    height: 4rem;
     object-fit: cover;
     border-radius: 50%;
 }

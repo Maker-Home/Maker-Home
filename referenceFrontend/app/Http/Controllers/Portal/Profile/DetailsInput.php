@@ -8,6 +8,7 @@ use App\ApiClient\ChangePersonRequest;
 use App\ApiClient\EmergencyContactInput;
 use App\ApiClient\Omitted;
 use App\ApiClient\PostalAddressInput;
+use App\Support\Admin\FormInput;
 use Illuminate\Http\Request;
 
 /**
@@ -19,6 +20,8 @@ use Illuminate\Http\Request;
  * sent where the API would refuse a change of it. The email address and the phone are sent only where the
  * form carried them, so a field drawn disabled while the old member system keeps it (MIG-25) is left out
  * of the change. A part of the contact details left empty is sent as none; nothing is checked here that the API checks, so a value at fault is answered in the API's words.
+ * Use my Gravatar is sent, ticked or clear, only where the form drew it, which it marks under
+ * {@see DRAWN}, so a form that offers no such box changes nothing of it.
  */
 final readonly class DetailsInput
 {
@@ -28,14 +31,17 @@ final readonly class DetailsInput
     /** The field under which the form carries the names its page was drawn with. */
     public const string DRAWN = 'drawn';
 
+    /** The box Use my Gravatar: `1` where it is ticked; a box left clear sends nothing. */
+    public const string USE_GRAVATAR = 'useGravatar';
+
     /**
      * @param  Request  $request  The form's request.
      */
     public function __construct(private Request $request) {}
 
     /**
-     * The change the form asks for: each name that changed, and every part of the contact details, as
-     * typed.
+     * The change the form asks for: each name that changed, every part of the contact details, as
+     * typed, and Use my Gravatar where the form drew it.
      */
     public function change(): ChangePersonRequest
     {
@@ -46,7 +52,20 @@ final readonly class DetailsInput
             phone: $this->textOrNoneIfSent('phone'),
             postalAddress: $this->postalAddress(),
             emergencyContact: $this->emergencyContact(),
+            useGravatar: $this->useGravatar(),
         );
+    }
+
+    /**
+     * Use my Gravatar, ticked or clear, where the form drew the box.
+     *
+     * @return bool|Omitted Omitted when the form had no such box.
+     */
+    private function useGravatar(): bool|Omitted
+    {
+        $drawn = $this->request->request->all()[self::DRAWN] ?? null;
+
+        return is_array($drawn) && array_key_exists(self::USE_GRAVATAR, $drawn) ? FormInput::ticked($this->request, self::USE_GRAVATAR) : Omitted::Field;
     }
 
     /**

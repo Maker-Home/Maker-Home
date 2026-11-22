@@ -85,24 +85,25 @@ test('the mailing lists page says what the member gets, and Join or Leave acts i
     expect(await notLoaded(page)).toBe(true);
 });
 
-test('a photo is added on the profile, shows there, and is removed', async ({ page, request }) => {
+test('a photo is added with the details, shows on the profile, and is removed the same way', async ({ page, request }) => {
     await signInAsPortalMember(page, request, '/portal/profile');
     await openPortalPage(page, '/portal/profile');
 
     await mark(page);
-    await page.getByTestId('photo').getByRole('link', { name: /photo/ }).first().click();
-    const modal = page.getByTestId('modalDialog');
+    await page.getByTestId('editDetails').click();
+    let modal = page.getByTestId('modalDialog');
     await expect(modal).toBeVisible();
     await modal.getByLabel('Picture').setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: PIXEL });
-    await modal.getByRole('button', { name: 'Save the photo' }).click();
+    await modal.getByRole('button', { name: 'Save the details' }).click();
 
-    await expect(page.getByTestId('notice').filter({ hasText: 'Your photo was saved.' })).toBeVisible();
+    await expect(page.getByTestId('notice').filter({ hasText: 'Your details were saved.' })).toBeVisible();
     await expect(page.getByTestId('ownPhoto')).toBeVisible();
     expect(await notLoaded(page)).toBe(true);
 
-    await page.getByTestId('removePhoto').locator('summary').click();
-    await page.getByRole('button', { name: 'Remove the photo' }).last().click();
-    await expect(page.getByTestId('notice').filter({ hasText: 'Your photo was removed.' })).toBeVisible();
+    await page.getByTestId('editDetails').click();
+    modal = page.getByTestId('modalDialog');
+    await modal.getByLabel('Remove my photo').check();
+    await modal.getByRole('button', { name: 'Save the details' }).click();
     await expect(page.getByTestId('noPhoto')).toBeVisible();
     expect(await notLoaded(page)).toBe(true);
 });

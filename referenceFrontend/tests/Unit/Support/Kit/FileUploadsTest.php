@@ -27,7 +27,7 @@ final class FileUploadsTest extends TestCase
         'Admin/Settings/SetOrganizationLogo.php',
         'Admin/Store/AddItemPicture.php',
         'Portal/Onboarding/SetPrivatePhoto.php',
-        'Portal/Profile/SetPhoto.php',
+        'Portal/Profile/UpdateProfile.php',
     ];
 
     public function test_a_file_that_arrived_whole_is_its_bytes_and_its_name(): void

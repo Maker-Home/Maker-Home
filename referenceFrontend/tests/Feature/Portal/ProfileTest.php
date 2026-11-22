@@ -90,7 +90,7 @@ final class ProfileTest extends PortalTestCase
         $this->assertSame(1, substr_count($html, 'data-mh-modal-body'), 'One body for the modal.');
         $page->assertSee('<title>Edit your details · ', false)->assertSee('mh-page--reading', false);
         $page->assertSee('<section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="Edit your details"', false);
-        $page->assertSee('action="http://localhost/portal/profile" data-testid="detailsForm">', false)->assertSee('name="_method" value="PATCH"', false);
+        $page->assertSee('action="http://localhost/portal/profile" enctype="multipart/form-data"', false)->assertSee('data-testid="detailsForm">', false)->assertSee('name="_method" value="PATCH"', false);
         $page->assertSee('value="member@example.org"', false)->assertSee('value="+15555550100"', false);
         $page->assertSee('value="1 Sample Street"', false)->assertSee('value="Sample Contact"', false)->assertSee('value="Friend"', false);
         $page->assertSee('We send messages here. Your sign-in email is set under Sign-in and security.')->assertSee('The two-letter code, such as US.');
