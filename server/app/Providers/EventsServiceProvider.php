@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Access\AccessUnlocks;
 use App\Contracts\EventGround\AreaBook;
 use App\Contracts\Events\Teaching;
 use App\Contracts\HookAnnouncer;
@@ -27,6 +28,7 @@ use App\Services\Events\EventPictures;
 use App\Services\Events\EventPicturesTable;
 use App\Services\Events\EventRecordAnswer;
 use App\Services\Events\EventsSearchSource;
+use App\Services\Events\EventUnlocks;
 use App\Services\Files\StoredFiles;
 use App\Services\Metrics\MetricSources;
 use App\Support\Api\PathRecords;
@@ -57,13 +59,15 @@ use Illuminate\Support\ServiceProvider;
  * an event's picture is kept under ({@see EventPictures}); and schedules, hourly, the job that
  * records what each class that is over ran at ({@see RecordWhatClassesRanAt}). Who teaches an event names
  * a person, so it registers that holder of references to people, and answers whether a person teaches now
- * ({@see Teaching}). It declares the notice to the events role of a class an instructor scheduled
+ * ({@see Teaching}). It answers the access part the spans a door is kept unlocked by itself for
+ * ({@see AccessUnlocks}). It declares the notice to the events role of a class an instructor scheduled
  * ({@see ClassScheduledNotice}).
  */
 final class EventsServiceProvider extends ServiceProvider
 {
     /**
-     * Keep one registry of what takes a seat, read the areas events are held in, and answer who teaches.
+     * Keep one registry of what takes a seat, read the areas events are held in, answer who teaches, and
+     * answer the spans a door is kept unlocked for.
      */
     #[\Override]
     public function register(): void
@@ -71,6 +75,7 @@ final class EventsServiceProvider extends ServiceProvider
         $this->app->singleton(SeatsTaken::class);
         $this->app->singleton(RosterTypes::class);
         $this->app->singleton(AreaBook::class, EventAreas::class);
+        $this->app->singleton(AccessUnlocks::class, EventUnlocks::class);
         $this->app->singleton(Teaching::class, EventInstructors::class);
         $this->app->singleton(EventPicturesTable::class);
         // Makes the file store only when a file is asked for, so a part that takes it as it is made never

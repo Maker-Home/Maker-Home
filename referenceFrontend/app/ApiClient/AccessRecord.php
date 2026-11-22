@@ -17,8 +17,8 @@ final readonly class AccessRecord
      * @param  string  $id  The entry's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  \DateTimeImmutable  $checkedAt  The moment the check was answered for.
-     * @param  AccessAction|string  $action  What the caller was doing: `start`, acting on the answer, or `ask`, acting on nothing.
-     * @param  bool  $allowed  Whether the check allowed.
+     * @param  AccessAction|string  $action  What the caller was doing: `start`, acting on the answer, or `ask`, acting on nothing; or `unlock`, a door kept unlocked by itself for an event.
+     * @param  bool  $allowed  Whether the check allowed; true for an unlock entry.
      * @param  AccessReason|string|null  $reason  Why it refused; null when it allowed.
      * @param  AccessCredentialType|string|null  $credentialType  The type of credential shown; null where it belongs to nobody on record, and where a person was asked about.
      * @param  PersonSummary|null  $person  The person the credential belongs to, or the person asked about; null where it belongs to nobody on record, or the caller may not see that person's name.
@@ -27,6 +27,8 @@ final readonly class AccessRecord
      * @param  HardwareSummary|null  $hardware  The hardware whose key asked; null where the key was made for no hardware, or the caller may not see that hardware (`access.hardware.view`).
      * @param  string|null  $eventRegistrationId  The registration whose class pass was shown; null for every other credential, and where the caller may not see that registration.
      * @param  AccessRuleRefusal|null  $ruleRefusal  The plugin's rule that refused the check first, with its own code, none where it could not answer; null where no rule refused it.
+     * @param  EventSummary|null  $event  The event a door was kept unlocked for; null for a check, and where the caller may not read that event.
+     * @param  \DateTimeImmutable|null  $unlockedUntil  The moment the door stopped, or stops, being kept unlocked; null for a check.
      */
     public function __construct(
         public string $id,
@@ -42,6 +44,8 @@ final readonly class AccessRecord
         public ?HardwareSummary $hardware,
         public ?string $eventRegistrationId,
         public ?AccessRuleRefusal $ruleRefusal,
+        public ?EventSummary $event,
+        public ?\DateTimeImmutable $unlockedUntil,
     ) {}
 
     /**
@@ -67,6 +71,8 @@ final readonly class AccessRecord
             hardware: (Decode::field($data, 'hardware')) === null ? null : HardwareSummary::fromArray(Decode::asObject(Decode::field($data, 'hardware'))),
             eventRegistrationId: (Decode::field($data, 'eventRegistrationId')) === null ? null : Decode::asString(Decode::field($data, 'eventRegistrationId')),
             ruleRefusal: (Decode::field($data, 'ruleRefusal')) === null ? null : AccessRuleRefusal::fromArray(Decode::asObject(Decode::field($data, 'ruleRefusal'))),
+            event: (Decode::field($data, 'event')) === null ? null : EventSummary::fromArray(Decode::asObject(Decode::field($data, 'event'))),
+            unlockedUntil: (Decode::field($data, 'unlockedUntil')) === null ? null : Decode::asMoment(Decode::field($data, 'unlockedUntil')),
         );
     }
 
@@ -91,6 +97,8 @@ final readonly class AccessRecord
         $fields['hardware'] = $this->hardware === null ? null : $this->hardware->toArray();
         $fields['eventRegistrationId'] = $this->eventRegistrationId;
         $fields['ruleRefusal'] = $this->ruleRefusal === null ? null : $this->ruleRefusal->toArray();
+        $fields['event'] = $this->event === null ? null : $this->event->toArray();
+        $fields['unlockedUntil'] = $this->unlockedUntil === null ? null : Decode::moment($this->unlockedUntil);
 
         return $fields;
     }

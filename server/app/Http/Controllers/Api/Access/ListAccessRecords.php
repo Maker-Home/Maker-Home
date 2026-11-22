@@ -35,7 +35,9 @@ use App\Support\Refusal;
  * see, since an entry gives that record only to such a caller: from anyone else, for a record that is
  * there or one that is not, it is refused, naming the permission that shows it, and counted as a
  * security event. Each reading is recorded as a sensitive read on each person it names, and on the person a filter
- * looks up, whatever the page holds, but for the caller themselves. The admin's access record
+ * looks up, whatever the page holds, but for the caller themselves. An entry that a door was kept unlocked
+ * by itself for an event (EVT-39) is listed among the checks, naming no person, with until when and the
+ * event, given only to a caller who may read that event. The admin's access record
  * page reads it when it opens, and again with each filter.
  */
 final readonly class ListAccessRecords

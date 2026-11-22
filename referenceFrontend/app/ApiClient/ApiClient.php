@@ -9901,8 +9901,8 @@ final readonly class ApiClient
      * @param  string|null  $toolId  Only the checks made at this tool, by its id. It asks the permission to view that tool.
      * @param  string|null  $areaId  Only the checks made at this area, at an area inside it, or at a tool of either, by its id. It asks the permission to view that area.
      * @param  string|null  $hardwareId  Only the checks this piece of hardware asked for, by its id. It asks the permission to view that hardware.
-     * @param  AccessAction|null  $action  Only the checks made with this action: start, acted on, or ask, acted on nothing.
-     * @param  bool|null  $allowed  Only the checks that allowed, or only those that refused.
+     * @param  AccessAction|null  $action  Only the entries made with this action: start, acted on; ask, acted on nothing; or unlock, a door kept unlocked by itself for an event.
+     * @param  bool|null  $allowed  Only the checks that allowed, or only those that refused. An unlock entry counts as allowed.
      * @param  ListAccessRecordsReason|null  $reason  Only the checks refused for this reason.
      * @param  \DateTimeImmutable|null  $checkedAtFrom  Only the checks answered at or after this moment.
      * @param  \DateTimeImmutable|null  $checkedAtBefore  Only the checks answered before this moment.

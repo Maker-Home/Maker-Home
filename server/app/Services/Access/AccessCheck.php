@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Services\Access;
 
+use App\Contracts\NamedLock;
 use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Enums\Access\ToolSessionMode;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Access\AccessRecord;
 use App\Models\Areas\Area;
+use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
@@ -20,13 +23,16 @@ use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessCheckOutcome;
 use App\Support\Access\AccessQuestion;
+use App\Support\Access\AccessUnlock;
 use App\Support\Access\AccessWords;
 use App\Support\Access\RuleVerdict;
 use App\Support\Access\ToolSessionState;
+use App\Support\Access\UnlockQuestion;
 use App\Support\Api\StandardRefusals;
 use App\Support\Areas\AreaChain;
 use App\Support\PublicId;
 use App\Support\Refusal;
+use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
 
@@ -96,9 +102,26 @@ use Psr\Log\LoggerInterface;
  * The scanned text is a secret: it is passed as a sensitive parameter, and no record, session, log line,
  * job or answer holds it or anything worked out from it. The record is written in the caller's
  * transaction, by whoever is acting, as every record is.
+ *
+ * The read of a reader's own state ({@see stateRead()}, EVT-39, HW-7) asks the decider's second question:
+ * whether the area the hardware is located at is kept unlocked by itself now, and until when, at the read's
+ * own moment. Only a key that holds the access check (`access.check.start`, which a reader's preset gives)
+ * is told: a key without it (a wall display at the same area, a reader whose key lost it) is answered
+ * locked, so only a key whose read writes the entry is ever told to hold a latch. The access record's
+ * unlock entry is written once for each key, area, event and moment the door is kept unlocked until. The
+ * entry is looked for first, and where it is there nothing is locked or written. Where it is not, the
+ * named lock `access.unlock.{key's row key}` is tried for the read's transaction without waiting, taken
+ * alone: a read that does not get it answers as decided and writes nothing, since the read that holds it
+ * writes the entry, and a read that gets it looks again and writes the entry only where none is. A read
+ * never waits, so its answer is never older than the read. A read run again whole, its first try rolled
+ * back, writes it again in its own transaction, so it is written once. A span that grows has a new end,
+ * another event or a reader moved to another door another entry. Nobody who comes in is recorded.
  */
 final readonly class AccessCheck
 {
+    /** The named lock that lets one state read of a key at a time write its unlock entry, before the key's row key. */
+    private const string UNLOCK_LOCK = 'access.unlock.';
+
     /**
      * @param  CredentialScan  $scan  Whose a credential is, and its use.
      * @param  AccessDecision  $decision  The one decider.
@@ -109,6 +132,8 @@ final readonly class AccessCheck
      * @param  EventDays  $days  The moment of the check on the organization's clock, for the words.
      * @param  WaiverNotAskedColumn  $waiverColumn  Whether the record keeps whether the waiver was not asked yet.
      * @param  ToolSessions  $sessions  The sessions at a tool.
+     * @param  NamedLock  $locks  Puts two state reads of one key one after the other.
+     * @param  ConnectionResolverInterface  $connections  The connection whose transaction holds that lock. Its default connection is asked at each call.
      */
     public function __construct(
         private CredentialScan $scan,
@@ -120,6 +145,8 @@ final readonly class AccessCheck
         private EventDays $days,
         private WaiverNotAskedColumn $waiverColumn,
         private ToolSessions $sessions,
+        private NamedLock $locks,
+        private ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -267,6 +294,102 @@ final readonly class AccessCheck
         $this->record(AccessAction::Ask, $key, $person, $type, $answer, $at, $place, $credentialKey, $integrationKeyId);
 
         return new AccessCheckOutcome($answer, AccessWords::of($answer, $person === null ? '' : $person->display_name, $mark->out_of_service_reason ?? '', null, $this->days->local($at)));
+    }
+
+    /**
+     * The read of a piece of hardware's own state by its key (HW-7): whether the area it is located at is
+     * kept unlocked by itself at the moment, and until when, as the one decider answers it at that moment,
+     * for a key that holds the access check; and, where it is, the access record's unlock entry written once
+     * for the key, the area, the event and that end, in the caller's transaction.
+     *
+     * @param  IntegrationKey  $key  The key reading its own state, tied to the hardware.
+     * @param  Hardware  $hardware  The hardware the key stands for.
+     * @param  \DateTimeImmutable  $at  The moment of the read.
+     * @return ?AccessUnlock Null where the door is locked, for hardware located at a tool or nowhere, and for
+     *                       a key that does not hold the access check.
+     *
+     * @throws \LogicException When no transaction is open, which the API layer opens around every operation.
+     */
+    public function stateRead(IntegrationKey $key, Hardware $hardware, \DateTimeImmutable $at): ?AccessUnlock
+    {
+        $place = $this->hardware->locationOf($hardware);
+        if (! $place instanceof Area || ! in_array(Permission::AccessCheckStart, $this->keys->standingOf($key)->held, true)) {
+            // Only an area is ever unlocked, and only a key that writes the entry is told to hold a latch.
+            return null;
+        }
+        $unlock = $this->decision->unlocked(UnlockQuestion::atPlace($place, $place->chain(), $at, $hardware->demonstrationAt($at) !== null));
+        if ($unlock !== null) {
+            $this->recordUnlock($key, $place, $unlock, $at);
+        }
+
+        return $unlock;
+    }
+
+    /**
+     * Write the access record's unlock entry of a key, an area, an event and an end, where none is written
+     * yet: looked for first, and where it is not, written under the key's named lock, tried without waiting
+     * and taken alone, after a second look. Where another read holds the lock, nothing is written, since
+     * that read writes it.
+     *
+     * @param  IntegrationKey  $key  The key that read its state.
+     * @param  Area  $area  The area the hardware was located at.
+     * @param  AccessUnlock  $unlock  Until when, and for which event.
+     * @param  \DateTimeImmutable  $at  The moment of the read.
+     */
+    private function recordUnlock(IntegrationKey $key, Area $area, AccessUnlock $unlock, \DateTimeImmutable $at): void
+    {
+        $until = $unlock->until->setTimezone(new \DateTimeZone('UTC'))->format(IntegrationKey::MOMENT_FORMAT);
+        if (self::unlockWritten($key, $area, $unlock->eventKey, $until)) {
+            return;
+        }
+        if (! $this->locks->takeForTransaction(self::UNLOCK_LOCK.$key->id, 0.0, $this->connections->connection())) {
+            $this->log->info('A door kept unlocked is recorded by another read of the same key', ['integrationKeyId' => $key->public_id, 'unlockedUntil' => $until]);
+
+            return;
+        }
+        // Another read may have written it, and let go of the lock, since the first look.
+        if (self::unlockWritten($key, $area, $unlock->eventKey, $until)) {
+            return;
+        }
+        (new AccessRecord([
+            'integration_key_id' => $key->id,
+            'action' => AccessAction::Unlock,
+            'person_id' => null,
+            'credential_type' => null,
+            'allowed' => true,
+            'reason' => null,
+            'checked_at' => $at,
+            'tool_id' => null,
+            'area_id' => $area->id,
+            'class_pass_id' => null,
+            ...($this->waiverColumn->isThere() ? ['waiver_not_asked' => false] : []),
+            'rule_plugin' => null,
+            'rule_code' => null,
+            'event_id' => $unlock->eventKey,
+            'unlocked_until' => $unlock->until,
+        ]))->save();
+        $this->log->info('Door kept unlocked', ['integrationKeyId' => $key->public_id, 'unlockedUntil' => $until]);
+    }
+
+    /**
+     * Whether the access record holds the unlock entry of a key, an area, an event and an end: one statement.
+     *
+     * @param  IntegrationKey  $key  The key that read its state.
+     * @param  Area  $area  The area the hardware was located at.
+     * @param  int  $eventKey  The row key of the event.
+     * @param  string  $until  The end, in UTC, as the column is compared.
+     *
+     * @phpstan-impure
+     */
+    private static function unlockWritten(IntegrationKey $key, Area $area, int $eventKey, string $until): bool
+    {
+        return AccessRecord::query()
+            ->where('integration_key_id', $key->id)
+            ->where('action', AccessAction::Unlock->value)
+            ->where('area_id', $area->id)
+            ->where('event_id', $eventKey)
+            ->where('unlocked_until', $until)
+            ->exists();
     }
 
     /**

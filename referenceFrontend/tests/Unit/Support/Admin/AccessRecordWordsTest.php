@@ -43,7 +43,7 @@ final class AccessRecordWordsTest extends TestCase
 
     public function test_each_action_has_its_word(): void
     {
-        $this->assertSame(['Start', 'Ask'], array_map(AccessRecordWords::action(...), AccessAction::cases()));
+        $this->assertSame(['Start', 'Ask', 'Unlock'], array_map(AccessRecordWords::action(...), AccessAction::cases()));
         $this->assertSame('Ask', AccessRecordWords::action('ask'));
     }
 

@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Services\Access;
 
 use App\Contracts\Access\AccessRegistrations;
+use App\Contracts\Access\AccessUnlocks;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\LimitedReach;
 use App\Contracts\Permissions\VisibleClassesOfMany;
+use App\Enums\Access\AccessAction;
 use App\Enums\Access\AccessReason;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
@@ -50,7 +52,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * see that registration: one who is given the entry's person and either is that person or may see every
  * registration for events (`events.registration.viewAll`), and is otherwise null (EVT-37, R129). Each other record an
  * entry names is given only to a caller who may be given that record, and is otherwise null, as for none: the person to a caller who may see their name, the tool, the area and the hardware
- * each to a caller who may see it. Looking up who came in is recorded (AUD-2): one sensitive read on
+ * each to a caller who may see it, and the event a door was kept unlocked for to a caller who may read
+ * that event, as its read decides (EVT-39). Looking up who came in is recorded (AUD-2): one sensitive read on
  * each person a page names, but for the caller themselves, in the request's transaction.
  */
 final readonly class AccessRecords
@@ -66,6 +69,7 @@ final readonly class AccessRecords
      * @param  AuditPath  $audit  Records the reading.
      * @param  AccessRegistrations  $registrations  The registration each class pass shown is for.
      * @param  PermissionAnswer  $permissions  Whether the caller may see every registration for events.
+     * @param  AccessUnlocks  $unlocks  The event each unlock entry names, to a caller who may read it.
      */
     public function __construct(
         private CursorPager $pager,
@@ -75,6 +79,7 @@ final readonly class AccessRecords
         private AuditPath $audit,
         private AccessRegistrations $registrations,
         private PermissionAnswer $permissions,
+        private AccessUnlocks $unlocks,
     ) {}
 
     /**
@@ -164,8 +169,17 @@ final readonly class AccessRecords
         foreach ([$filters->within, $filters->inAreas] as $keys) {
             self::keepToAreas($query, $keys);
         }
-        if ($filters->classPasses !== null) {
-            $filters->classPasses === [] ? $query->whereRaw('false') : $query->whereIn('class_pass_id', $filters->classPasses);
+        if ($filters->unlocksOfEvent === null) {
+            self::keepChecks($query, $filters);
+        } else {
+            $eventKey = $filters->unlocksOfEvent;
+            $query->where(static function (Builder $kept) use ($filters, $eventKey): void {
+                $kept->where(static function (Builder $checks) use ($filters): void {
+                    self::keepChecks($checks, $filters);
+                })->orWhere(static function (Builder $unlocks) use ($eventKey): void {
+                    $unlocks->where('action', AccessAction::Unlock->value)->where('event_id', $eventKey);
+                });
+            });
         }
         if ($filters->person !== null) {
             $query->where('person_id', $filters->person->id);
@@ -176,9 +190,6 @@ final readonly class AccessRecords
         if ($filters->hardware !== null) {
             $hardwareId = $filters->hardware->id;
             $query->whereIn('integration_key_id', static fn (QueryBuilder $keys): QueryBuilder => $keys->select('id')->from('integration_keys')->where('hardware_id', $hardwareId));
-        }
-        if ($filters->action !== null) {
-            $query->where('action', $filters->action->value);
         }
         if ($filters->allowed !== null) {
             $query->where('allowed', $filters->allowed);
@@ -194,6 +205,22 @@ final readonly class AccessRecords
         }
 
         return $query->orderByDesc('checked_at')->orderByDesc('id');
+    }
+
+    /**
+     * Keep a query of the entries to the class passes and the action the filters name.
+     *
+     * @param  Builder<AccessRecord>  $query  The query; changed in place.
+     * @param  AccessRecordFilters  $filters  Which entries are kept.
+     */
+    private static function keepChecks(Builder $query, AccessRecordFilters $filters): void
+    {
+        if ($filters->classPasses !== null) {
+            $filters->classPasses === [] ? $query->whereRaw('false') : $query->whereIn('class_pass_id', $filters->classPasses);
+        }
+        if ($filters->action !== null) {
+            $query->where('action', $filters->action->value);
+        }
     }
 
     /**
@@ -219,6 +246,7 @@ final readonly class AccessRecords
         $hardwareReach = $this->reach($caller, Permission::AccessHardwareView);
         $seesRegistrations = $this->permissions->forOperation($caller, Permission::EventsRegistrationViewAll) === true;
         $registrationIds = $this->registrations->registrationIdsOf(array_values(array_filter(array_map(static fn (AccessRecord $record): ?int => $record->class_pass_id, $records), static fn (?int $key): bool => $key !== null)));
+        $events = $this->unlocks->summariesFor(array_values(array_filter(array_map(static fn (AccessRecord $record): ?int => $record->event_id, $records), static fn (?int $key): bool => $key !== null)), $caller);
         $shown = $lookedUp === null ? [] : [$lookedUp->id => $lookedUp];
         $answers = [];
         foreach ($records as $record) {
@@ -246,6 +274,8 @@ final readonly class AccessRecords
                 $piece !== null && self::reaches($hardwareReach, $piece->tool_id !== null ? $piece->tool?->area_id : $piece->area_id) ? HardwareSummary::of($piece) : null,
                 $record->class_pass_id === null || $person === null || ! ($seesRegistrations || $caller->personId?->value === $person->public_id) ? null : $registrationIds[$record->class_pass_id] ?? null,
                 AccessRuleRefusal::of($record),
+                $record->event_id === null ? null : $events[$record->event_id] ?? null,
+                $record->unlocked_until,
             );
         }
         foreach ($shown as $person) {

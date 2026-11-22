@@ -28,7 +28,8 @@ final readonly class AccessRecordFilters
      * @param  ?\DateTimeImmutable  $checkedAtFrom  Only entries answered at or after this moment; null for no bound.
      * @param  ?\DateTimeImmutable  $checkedAtBefore  Only entries answered before this moment; null for no bound.
      * @param  ?list<int>  $classPasses  Only entries of these class passes, by row key; null for any.
-     * @param  ?AccessAction  $action  Only entries made with this action; null for both.
+     * @param  ?AccessAction  $action  Only entries made with this action; null for any.
+     * @param  ?int  $unlocksOfEvent  Beside the entries the other filters keep, the unlock entries naming this event, by its row key; null for none.
      */
     public function __construct(
         public ?array $within,
@@ -42,5 +43,6 @@ final readonly class AccessRecordFilters
         public ?\DateTimeImmutable $checkedAtBefore = null,
         public ?array $classPasses = null,
         public ?AccessAction $action = null,
+        public ?int $unlocksOfEvent = null,
     ) {}
 }

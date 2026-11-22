@@ -44,7 +44,7 @@ final class CheckAccessRequest extends ApiRequest
         return [
             'credential' => ['required_without:personId', 'string', 'min:1', 'max:'.self::LONGEST_CREDENTIAL],
             'personId' => ['required_without:credential', 'string', PlaceFields::ID_PATTERN],
-            'action' => ['required', Rule::enum(AccessAction::class)],
+            'action' => ['required', Rule::enum(AccessAction::class)->only([AccessAction::Start, AccessAction::Ask])],
             'toolId' => ['sometimes', 'string', PlaceFields::ID_PATTERN],
             'areaId' => ['sometimes', 'string', PlaceFields::ID_PATTERN],
         ];

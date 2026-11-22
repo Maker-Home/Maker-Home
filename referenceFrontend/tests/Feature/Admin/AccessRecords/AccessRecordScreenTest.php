@@ -346,6 +346,8 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
             'hardware' => $hardware,
             'eventRegistrationId' => null,
             'ruleRefusal' => null,
+            'event' => null,
+            'unlockedUntil' => null,
         ];
     }
 

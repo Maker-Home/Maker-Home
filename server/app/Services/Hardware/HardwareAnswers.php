@@ -19,12 +19,15 @@ use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\Hardware\Hardware;
 use App\Models\People\Person;
+use App\Services\Access\AccessDecision;
 use App\Services\Access\ToolSessions;
 use App\Services\Events\EarlyStarts;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventRules;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Queues\NamesShown;
+use App\Support\Access\AccessUnlock;
+use App\Support\Access\UnlockQuestion;
 use App\Support\Api\Caller;
 use App\Support\Areas\AreaChain;
 use Illuminate\Database\Eloquent\Collection;
@@ -45,6 +48,15 @@ use Psr\Clock\ClockInterface;
  * statement, and in none where no piece has a working key, naming nobody (ACC-9, HW-7): by its own read a
  * reader that restarted learns the session it holds.
  *
+ * Whether the door each piece located at an area stands at is kept unlocked by itself now for an event,
+ * and until when, is the one decider's second question, asked once for every piece of an answer at the
+ * answer's moment ({@see AccessDecision::unlockedAmong()}), so a page costs one statement more; a piece at a
+ * tool or nowhere is answered locked. The piece's own read is given the answer its state read worked out,
+ * which wrote the access record's entry, and does not ask again, so the answer and the entry agree. A key
+ * that does not hold the access check, which writes no entry, is told of no unlock of the piece it is tied
+ * to, on its own read and on its read of the hardware alike, so only a key that writes the entry is ever
+ * told to hold a latch; a person's read, and a key's read of another piece, still show it.
+ *
  * Two fields name another record, and each is given only to a caller who may be given that record,
  * and is otherwise null, as for none: its key, to a caller who may see integration keys, and who added
  * it, to a caller who may see that piece of hardware and that person's name, whole or not at all. So the hardware
@@ -63,6 +75,7 @@ final readonly class HardwareAnswers
      * @param  EarlyStarts  $early  From when a check-in at a meeting is taken.
      * @param  EventDays  $days  The day a meeting starts on where the organization is.
      * @param  ToolSessions  $sessions  The open tool session each piece's working key opened.
+     * @param  AccessDecision  $decision  Whether the door each piece stands at is kept unlocked by itself now.
      */
     public function __construct(
         private HardwareService $hardware,
@@ -75,6 +88,7 @@ final readonly class HardwareAnswers
         private EarlyStarts $early,
         private EventDays $days,
         private ToolSessions $sessions,
+        private AccessDecision $decision,
     ) {}
 
     /**
@@ -91,14 +105,15 @@ final readonly class HardwareAnswers
     /**
      * The answer for a piece as it reads itself with its own key: as {@see self::one()} gives it, and, while
      * it reaches a class, with that class's meetings and when check-in opens and closes at the one on now or
-     * next.
+     * next; and with whether its door is kept unlocked as its state read worked it out, not asked again.
      *
      * @param  Hardware  $hardware  The piece the calling key stands for, saved.
      * @param  Caller  $caller  The piece's own key.
+     * @param  ?AccessUnlock  $unlock  Until when its door is kept unlocked, as the state read worked it out; null while it is locked.
      */
-    public function own(Hardware $hardware, Caller $caller): HardwareAnswer
+    public function own(Hardware $hardware, Caller $caller, ?AccessUnlock $unlock): HardwareAnswer
     {
-        return $this->of([$hardware], $caller, true)[0];
+        return $this->of([$hardware], $caller, true, $unlock)[0];
     }
 
     /**
@@ -107,9 +122,10 @@ final readonly class HardwareAnswers
      * @param  list<Hardware>  $hardware  The pieces, saved.
      * @param  Caller  $caller  Who is asking.
      * @param  bool  $own  Whether it is the one piece reading itself with its own key.
+     * @param  ?AccessUnlock  $ownUnlock  For the piece reading itself, until when its door is kept unlocked, as its state read worked it out; null while it is locked, and for any other answer.
      * @return list<HardwareAnswer>
      */
-    public function of(array $hardware, Caller $caller, bool $own = false): array
+    public function of(array $hardware, Caller $caller, bool $own = false, ?AccessUnlock $ownUnlock = null): array
     {
         $facts = $this->hardware->factsOf($hardware);
         (new Collection($hardware))->load(['tool.area', 'area']);
@@ -156,8 +172,9 @@ final readonly class HardwareAnswers
             }
         }
         $sessions = $this->sessions->openOfKeys($workingKeys, $now);
+        $unlocks = $own ? [$ownUnlock] : $this->withoutOwnUnlock($this->unlocksOf($hardware, $chains, $now), $hardware, $caller);
         $answers = [];
-        foreach ($hardware as $piece) {
+        foreach ($hardware as $index => $piece) {
             $pieceFacts = $facts[$piece->id];
             $adder = $piece->added_by_person_id === null || ! $seesAdder[$piece->id] ? null : $adders[$piece->added_by_person_id] ?? null;
             $answers[] = HardwareAnswer::of(
@@ -170,10 +187,69 @@ final readonly class HardwareAnswers
                 $piece->added_by_integration_key_id === null || ! $seesAdder[$piece->id] ? null : ($keyIds[$piece->added_by_integration_key_id] ?? null),
                 isset($reached[$piece->id]) ? $this->pointedAt($reached[$piece->id], $rules[$reached[$piece->id]->id]->title, $own) : null,
                 self::session($pieceFacts->workingKey === null ? null : $sessions[$pieceFacts->workingKey->id] ?? null),
+                ($unlocks[$index] ?? null)?->until,
             );
         }
 
         return $answers;
+    }
+
+    /**
+     * The unlocks of some pieces, less that of the piece the calling key is tied to where that key does not
+     * hold the access check, so a key that writes no unlock entry is never told to hold a latch. Read only
+     * where some piece is unlocked and the caller is a key.
+     *
+     * @param  array<int, ?AccessUnlock>  $unlocks  By the piece's place in the list; null while it is locked.
+     * @param  list<Hardware>  $hardware  The pieces.
+     * @param  Caller  $caller  Who is asking.
+     * @return array<int, ?AccessUnlock> The same, by the piece's place in the list.
+     */
+    private function withoutOwnUnlock(array $unlocks, array $hardware, Caller $caller): array
+    {
+        if ($caller->integrationKeyId === null || array_filter($unlocks) === []) {
+            return $unlocks;
+        }
+        $standing = $this->keys->keyAndStanding($caller->integrationKeyId);
+        if ($standing === null || $standing[0]->hardware_id === null || in_array(Permission::AccessCheckStart, $standing[1]->held, true)) {
+            return $unlocks;
+        }
+        foreach ($hardware as $index => $piece) {
+            if ($piece->id === $standing[0]->hardware_id) {
+                $unlocks[$index] = null;
+            }
+        }
+
+        return $unlocks;
+    }
+
+    /**
+     * Whether the door each piece located at an area stands at is kept unlocked by itself at a moment, asked
+     * of the one decider once for all of them; a piece at a tool or nowhere is not asked about and is locked.
+     *
+     * @param  list<Hardware>  $hardware  The pieces, their tools and areas read.
+     * @param  array<int, AreaChain>  $chains  Each piece's area and every area above it, by its row key.
+     * @param  \DateTimeInterface  $now  The answer's moment.
+     * @return array<int, ?AccessUnlock> By the piece's place in the list; null while it is locked.
+     */
+    private function unlocksOf(array $hardware, array $chains, \DateTimeInterface $now): array
+    {
+        $at = \DateTimeImmutable::createFromInterface($now);
+        $questions = [];
+        foreach ($hardware as $index => $piece) {
+            if ($piece->area_id !== null && $piece->area !== null) {
+                $questions[$index] = UnlockQuestion::atArea($piece->area, $chains[$piece->id], $at, $piece->demonstrationAt($at) !== null);
+            }
+        }
+        if ($questions === []) {
+            return [];
+        }
+        $answers = $this->decision->unlockedAmong(array_values($questions));
+        $unlocks = [];
+        foreach (array_keys($questions) as $asked => $index) {
+            $unlocks[$index] = $answers[$asked];
+        }
+
+        return $unlocks;
     }
 
     /**

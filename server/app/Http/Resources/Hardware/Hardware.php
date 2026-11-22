@@ -44,6 +44,7 @@ final readonly class Hardware
      * @param  ?HardwareDemonstration  $demonstration  The demonstration it is in, during which every access check from its key is refused; null where it is in none, or the one it was in has ended. Derived.
      * @param  ?HardwarePointedAt  $pointedAt  The class a check-in tablet reaches now, which its key checks people in to: pointed there, not canceled, and before the end of its last meeting and the time after it that access lasts. Null while it reaches none, and for hardware of every other type. Derived.
      * @param  ?HardwareSession  $session  The open tool session its key that works opened, naming nobody: by it a reader that restarted learns the session it holds. Null where none is open. Derived.
+     * @param  ?\DateTimeInterface  $unlockedUntil  The moment the door this hardware is located at stops being kept unlocked by itself for an event, while it is unlocked now; null while it is locked, for hardware located at a tool or nowhere, and to the key tied to it where that key may not make the access check. Worked out at each read.
      * @param  ?HardwareKeySummary  $key  Its key that works; null where none works, or the caller may not see integration keys (`system.integrationKey.view`).
      * @param  ?PersonSummary  $addedBy  Who added it; null where they are gone, or the caller may not see hardware (`access.hardware.view`) or that person's name. So the hardware reading itself is never given it.
      * @param  ?PublicId  $addedByIntegrationKeyId  The integration key that added it, where a key did, under the same rule as `addedBy`; null where a person did. Given only to a caller who may see integration keys.
@@ -65,6 +66,7 @@ final readonly class Hardware
         #[Derived] public ?HardwareDemonstration $demonstration,
         #[Derived] public ?HardwarePointedAt $pointedAt,
         #[Derived] public ?HardwareSession $session,
+        #[Derived] public ?\DateTimeInterface $unlockedUntil,
         public ?HardwareKeySummary $key,
         public ?PersonSummary $addedBy,
         #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $addedByIntegrationKeyId = null,
@@ -82,11 +84,12 @@ final readonly class Hardware
      * @param  ?PublicId  $addedByKey  The integration key that added it, where the caller may see who added it.
      * @param  ?HardwarePointedAt  $pointedAt  The answer for the event it reaches now; null for none.
      * @param  ?HardwareSession  $session  The open tool session its working key opened; null for none.
+     * @param  ?\DateTimeInterface  $unlockedUntil  Until when the door it is located at is kept unlocked by itself now; null while it is locked.
      *
      * @throws \InvalidArgumentException When its screen or demonstration holds what no setting of it writes.
      * @throws \LogicException When its type, or a type of credential it reads, is not in the catalogue.
      */
-    public static function of(HardwareRecord $hardware, AreaChain $chain, HardwareFacts $facts, ?HardwareKeySummary $key, ?PersonSummary $addedBy, \DateTimeInterface $now, ?PublicId $addedByKey = null, ?HardwarePointedAt $pointedAt = null, ?HardwareSession $session = null): self
+    public static function of(HardwareRecord $hardware, AreaChain $chain, HardwareFacts $facts, ?HardwareKeySummary $key, ?PersonSummary $addedBy, \DateTimeInterface $now, ?PublicId $addedByKey = null, ?HardwarePointedAt $pointedAt = null, ?HardwareSession $session = null, ?\DateTimeInterface $unlockedUntil = null): self
     {
         $seen = $facts->seen;
         $place = $hardware->tool_id !== null ? $hardware->tool : ($hardware->area_id !== null ? $hardware->area : null);
@@ -114,6 +117,7 @@ final readonly class Hardware
             HardwareDemonstration::of($hardware->demonstrationAt($now)),
             $pointedAt,
             $session,
+            $unlockedUntil,
             $key,
             $addedBy,
             $addedByKey,

@@ -20,12 +20,14 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * List an event's access record (docs/design.md EVT-37, ACC-13, AUD-2): every check made with start of a
- * class pass of a registration for the event, allowed or refused, an ask left out since it acted on nothing, newest first, each the access record's entry as
- * listAccessRecords gives it, with the registration the pass is for. A replaced pass's checks are kept.
+ * List an event's access record (docs/design.md EVT-37, EVT-39, ACC-13, AUD-2): every check made with start of a
+ * class pass of a registration for the event, allowed or refused, an ask left out since it acted on nothing,
+ * and every entry that a door was kept unlocked by itself for the event, together, newest first, each the
+ * access record's entry as listAccessRecords gives it, with the registration the pass is for. A replaced pass's checks are kept.
  * Whoever sees every registration of events reads it, with a recent reauthentication, as the access
  * record is read (SEC-8, SEC-59). It shows no more than the class's registrations show the same caller:
- * an entry whose person the caller may not see is left out, as their registration is (R129). Those are
+ * an entry whose person the caller may not see is left out, as their registration is (R129); an unlock
+ * entry names no person and is never left out for one. Those are
  * left out of a page after it is read, so the filter by result is taken only from a caller who sees the
  * name of everyone, and is otherwise refused, as the list of people refuses a filter on a field the
  * caller may not see: a page's size would tell how many checks of people the caller is not given the
@@ -78,12 +80,13 @@ final readonly class ListEventAccessRecords
             allowed: $request->allowed(),
             classPasses: $this->registrations->classPassKeysOfEvent($eventId->id),
             action: AccessAction::Start,
+            unlocksOfEvent: $eventId->id,
         ));
         if ($page instanceof Refusal) {
             return $page;
         }
 
-        $shown = array_values(array_filter($this->records->answers($page->items, $caller), static fn (AccessRecord $entry): bool => $entry->person !== null));
+        $shown = array_values(array_filter($this->records->answers($page->items, $caller), static fn (AccessRecord $entry): bool => $entry->action === AccessAction::Unlock || $entry->person !== null));
 
         return new AccessRecordList($shown, $page->nextCursor);
     }

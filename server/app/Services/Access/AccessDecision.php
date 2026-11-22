@@ -14,6 +14,7 @@ use App\Contracts\Access\AccessPlans;
 use App\Contracts\Access\AccessPresence;
 use App\Contracts\Access\AccessRegistrations;
 use App\Contracts\Access\AccessRules;
+use App\Contracts\Access\AccessUnlocks;
 use App\Contracts\Capabilities\AccessRuleRequest;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\Guardianships;
@@ -36,6 +37,7 @@ use App\Services\Memberships\MembershipDays;
 use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessQuestion;
 use App\Support\Access\AccessSettings;
+use App\Support\Access\AccessUnlock;
 use App\Support\Access\AgeLineInForce;
 use App\Support\Access\AreaHoursInForce;
 use App\Support\Access\CertificationShortfall;
@@ -44,6 +46,8 @@ use App\Support\Access\PlaceCertifications;
 use App\Support\Access\PlanGrant;
 use App\Support\Access\RegistrationAccess;
 use App\Support\Access\RuleVerdict;
+use App\Support\Access\UnlockCandidate;
+use App\Support\Access\UnlockQuestion;
 use App\Support\Areas\AreaChain;
 use App\Support\Hours\WeeklyHours;
 use App\Support\Memberships\PersonStanding;
@@ -150,6 +154,21 @@ use App\Support\Memberships\PersonStanding;
  *
  * Each later step of ACC-2 is one more step of this class, taken in its place in the order: never a
  * second path.
+ *
+ * The second question ({@see unlockedAmong()}, EVT-39): whether the area a piece of hardware is located at
+ * is kept unlocked by itself at a moment, and until when, with no person asked about. It reads the spans
+ * through {@see AccessUnlocks}, which the events part implements, in one statement for every question of
+ * one moment. An area is unlocked when all hold: no out-of-service mark is on it or on an area above it
+ * (ACC-12); the hardware asking is in no demonstration (HW-9); an event that is published or private, and
+ * not canceled, names the area with a set time; and the moment is inside a span of it. A span runs from
+ * the opening of a meeting's window for the time stored, cut at the setting
+ * {@see AccessSettings::DOOR_UNLOCK_MAX_SECONDS} as it stands now, its opening included and its end not;
+ * spans at one area that overlap or meet run as one, so the answer's end is the end of the joined span
+ * that holds the moment. The event it names is the one whose own span holds the moment and ends last, the
+ * lower row key on a tie. Neither an area's hours nor a plan's apply, and nobody is asked. Only the area
+ * the hardware is located at counts, exactly, as for a pass: hardware located at a tool or nowhere is never
+ * unlocked, and an area inside or above the one named is not it. No offline path asks it (P9). It reads
+ * and never writes: the access record's one entry for each reader and span is {@see AccessCheck}'s.
  */
 final readonly class AccessDecision
 {
@@ -169,6 +188,7 @@ final readonly class AccessDecision
      * @param  AccessPlans  $plans  What each membership in good standing or grace that covers a person grants them.
      * @param  AccessHours  $hours  The hours of each area of a place's chain.
      * @param  AccessRules  $rules  The answers of the rules plugins add.
+     * @param  AccessUnlocks  $unlocks  The spans a door might be kept unlocked by itself for.
      */
     public function __construct(
         private MembershipStandings $standings,
@@ -186,6 +206,7 @@ final readonly class AccessDecision
         private AccessPlans $plans,
         private AccessHours $hours,
         private AccessRules $rules,
+        private AccessUnlocks $unlocks,
     ) {}
 
     /**
@@ -236,6 +257,100 @@ final readonly class AccessDecision
         }
 
         return $answer;
+    }
+
+    /**
+     * The second question for one place: whether it is kept unlocked by itself at the moment, and until when.
+     *
+     * @param  UnlockQuestion  $question  Where, when, whether it is in service, and whether the hardware is in a demonstration.
+     * @return ?AccessUnlock Null where it is locked.
+     */
+    public function unlocked(UnlockQuestion $question): ?AccessUnlock
+    {
+        return $this->unlockedAmong([$question])[0];
+    }
+
+    /**
+     * The second question for each of some places (see the class comment): the spans of every area asked
+     * about at one moment read in one statement.
+     *
+     * @param  list<UnlockQuestion>  $questions  The questions.
+     * @return array<int, ?AccessUnlock> By the question's place in the list; null where its place is locked.
+     */
+    public function unlockedAmong(array $questions): array
+    {
+        $answers = [];
+        $asked = [];
+        foreach ($questions as $index => $question) {
+            $answers[$index] = null;
+            if ($question->place instanceof Area && $question->inService && ! $question->inDemonstration) {
+                $asked[$question->at->format('U.u')][$index] = $question;
+            }
+        }
+        if ($asked === []) {
+            return $answers;
+        }
+        $limit = $this->settings->integer(AccessSettings::DOOR_UNLOCK_MAX_SECONDS);
+        foreach ($asked as $atOnce) {
+            $first = $atOnce[array_key_first($atOnce)];
+            $areaKeys = array_values(array_unique(array_map(static fn (UnlockQuestion $question): int => $question->place instanceof Area ? $question->place->id : 0, $atOnce)));
+            $spans = [];
+            foreach ($this->unlocks->candidatesAt($areaKeys, $first->at) as $candidate) {
+                if (self::unlocks($candidate)) {
+                    $spans[$candidate->areaKey][] = [$candidate->opensAt, $candidate->opensAt->modify('+'.min($candidate->unlockSeconds, $limit).' seconds'), $candidate->eventKey];
+                }
+            }
+            foreach ($atOnce as $index => $question) {
+                $answers[$index] = $question->place instanceof Area ? self::spanHolding($spans[$question->place->id] ?? [], $question->at) : null;
+            }
+        }
+
+        return $answers;
+    }
+
+    /**
+     * Whether a span's event keeps a door unlocked at all: published or private, and not canceled. A draft
+     * keeps nothing unlocked.
+     *
+     * @param  UnlockCandidate  $candidate  The span.
+     */
+    private static function unlocks(UnlockCandidate $candidate): bool
+    {
+        return ! $candidate->canceled && ($candidate->published || $candidate->private);
+    }
+
+    /**
+     * The joined span of some spans at one area that holds a moment: its end, after every span that
+     * overlaps or meets it is joined, and the event whose own span holds the moment and ends last, the lower
+     * row key on a tie.
+     *
+     * @param  list<array{0: \DateTimeImmutable, 1: \DateTimeImmutable, 2: int}>  $spans  Each span's opening, its end once cut at the limit, and its event's row key.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return ?AccessUnlock Null where no span holds the moment.
+     */
+    private static function spanHolding(array $spans, \DateTimeImmutable $at): ?AccessUnlock
+    {
+        $named = null;
+        foreach ($spans as [$opens, $ends, $eventKey]) {
+            if ($opens <= $at && $at < $ends && ($named === null || $ends > $named[0] || (($ends <=> $named[0]) === 0 && $eventKey < $named[1]))) {
+                $named = [$ends, $eventKey];
+            }
+        }
+        if ($named === null) {
+            return null;
+        }
+        $until = $named[0];
+        do {
+            $grown = false;
+            foreach ($spans as [$opens, $ends]) {
+                if ($opens <= $until && $ends > $until) {
+                    $until = $ends;
+                    $grown = true;
+                }
+            }
+        } while ($grown);
+
+        return new AccessUnlock($until, $named[1]);
     }
 
     /**
