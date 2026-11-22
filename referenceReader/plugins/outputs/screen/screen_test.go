@@ -520,3 +520,24 @@ func TestADeviceDrawsItsClassLinkAsACodeWithItsNote(t *testing.T) {
 		t.Fatal("a refusal with the class's link does not draw it")
 	}
 }
+
+func TestTheFirstHoursTwoLinesAreDrawnInPlaceOfTheWaitingScreen(t *testing.T) {
+	screen := plugins.NewScreen("welcome", []plugins.Value{{Name: "note", Text: "Hello"}})
+	if got := texts(plugins.Status{State: plugins.Ready, Screen: screen, Line1: "Ready, or set up by a key", Line2: "Scan a key within 40 minutes"}); got != "Ready, or set up by a key | Scan a key within 40 minutes" {
+		t.Fatalf("drew %q", got)
+	}
+}
+
+func TestAKeyNotTakenIsDrawnWhereTheScreenShowsNoAnswers(t *testing.T) {
+	panel := &countingPanel{}
+	output := &Output{Panel: panel, Words: words}
+	_ = output.Show(plugins.Status{State: plugins.Ready})
+	_ = output.Show(plugins.Status{State: plugins.Refused, Line1: "Not certified", Line2: "Take Laser Basics"})
+	if panel.draws != 1 {
+		t.Fatalf("an answer was drawn on a screen that shows none: %d draws", panel.draws)
+	}
+	_ = output.Show(plugins.Status{State: plugins.Refused, SetUp: true, Line1: "Set-up is closed", Line2: "Turn the reader off and on, then scan the key within an hour"})
+	if panel.draws != 2 {
+		t.Fatal("a key not taken was not drawn")
+	}
+}

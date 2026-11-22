@@ -610,6 +610,7 @@ func TestAScannedKeyIsCheckedByTheStateReadWithTheKeyInItsHeaderAlone(t *testing
 		{http.StatusOK, `{"name":"Front door","permissionsHeld":[],"hardware":{"id":"hw_1","state":"revoked"}}`, core.ErrKeyRefused},
 		{http.StatusForbidden, `{"error":{"code":"addressNotAllowed","message":"x","devMessage":"y","fields":{}}}`, core.ErrAddressNotAllowed},
 		{http.StatusTooManyRequests, `{"error":{"code":"overLimit","message":"x","devMessage":"y","fields":{}}}`, core.ErrOverLimit},
+		{http.StatusOK, `not an answer`, core.ErrAnswerUnreadable},
 	} {
 		status, answer = c.status, c.answer
 		err := keys.CheckKey(context.Background(), stand.URL, key)

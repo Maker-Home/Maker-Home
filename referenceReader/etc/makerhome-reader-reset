@@ -1,12 +1,13 @@
 #!/bin/sh
 # Resets the MakerHome reader at the device, so it can be set up again by scanning a key: it stops the
-# reader, clears the key it took from a scan and the server it learned, and starts it again. Nothing
+# reader, clears the key it took from a scan and the server it learned or took, and starts it again. Nothing
 # else is touched: not the settings, a key loaded by hand, the release key or what an update fetched.
 # etc/install.sh puts it in place. Run it as root:
 #
 #   sudo makerhome-reader-reset
 #
-# Nothing scanned and nothing the server sends resets a reader. This is the one way.
+# Nothing scanned and nothing the server sends resets a reader. A key scanned in the first hour after
+# the Pi starts replaces its key and server; this clears them at any time.
 set -eu
 
 [ "$(id -u)" = 0 ] || { echo "reset: run it as root, with sudo" >&2; exit 1; }

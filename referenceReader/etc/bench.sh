@@ -18,7 +18,9 @@
 # A pair's settings must name its server. A reader whose settings name none takes the server of the
 # first key it is shown and keeps it in /var/lib/makerhome-reader, which is no part of a pair,
 # so a pair with no server would not say where the reader points. While the settings name a server, a
-# server the reader learned is not used.
+# server the reader learned is not used. A key scanned in the first hour after the Pi started, and the
+# server it named, stand over the settings and the key of any pair, so a pair is put in place only once
+# a reset has cleared them.
 set -eu
 
 folder=/etc/makerhome-reader
@@ -40,6 +42,10 @@ named() {
 
 # learned is the server the reader learned from a scanned key, where it learned one.
 learned=/var/lib/makerhome-reader/server
+
+# taken says whether the reader holds a key or a server taken in the first hour after the Pi started.
+# It reads only the mark on the key's file, and never prints it.
+taken() { grep -qs '^\(taken\|pending\) ' "$learned" /var/lib/makerhome-reader/key; }
 
 # whole checks that a pair has both its files, and that its settings name its server.
 whole() {
@@ -73,6 +79,9 @@ save)
 use)
 	named "${2:-}"
 	whole "$2"
+	if taken; then
+		fail "the reader holds a key scanned in the first hour after the Pi started, which stands over any pair: clear it first with: sudo makerhome-reader-reset"
+	fi
 	if [ "$current" = "$2" ]; then
 		say "the pair $2 is already in use, pointing at $(server "$folder/settings.json"); nothing changed"
 		exit 0
@@ -108,8 +117,10 @@ show)
 			say "the pair $name is missing its settings or its key"
 		fi
 	done
-	if [ -f "$learned" ]; then
-		say "the reader also learned the server $(cat "$learned") from a scanned key; it is used only while the settings name none"
+	if taken; then
+		say "the reader holds a key scanned in the first hour after the Pi started, which stands over every pair until: sudo makerhome-reader-reset"
+	elif [ -f "$learned" ]; then
+		say "the reader also learned the server $(head -n 1 "$learned") from a scanned key; it is used only while the settings name none"
 	fi
 	;;
 *)

@@ -394,8 +394,8 @@ func paceOf(given ...json.RawMessage) *int {
 // unreadable is an answer that came back and could not be read as JSON.
 type unreadable struct{ err error }
 
-func (u *unreadable) Error() string { return "reading the server's answer: " + u.err.Error() }
-func (u *unreadable) Unwrap() error { return u.err }
+func (u *unreadable) Error() string   { return "reading the server's answer: " + u.err.Error() }
+func (u *unreadable) Unwrap() []error { return []error{u.err, core.ErrAnswerUnreadable} }
 
 // StatusError is an answer from the server that is not a decision: a refusal of the caller, or a
 // failure of the server's. Code is the refusal's code from the server's one catalogue, where the answer

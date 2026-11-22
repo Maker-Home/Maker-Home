@@ -32,7 +32,7 @@ It also switches on the Pi's own hardware watchdog, so a Pi that hangs whole res
 
 ## Settings
 
-Start from [`etc/settings.example.json`](etc/settings.example.json). Each input, output and latch is a block with a `type`, and the rest of the block is that plugin's own. A settings file written with `kind` where it now says `type` is still read as it is, so a reader's file doesn't need changing; a block that gives both, with different values, is refused. `server` may be left out. Then the reader belongs to no server until it's set up: it takes the server named by the first key it's shown, and keeps it until it's reset at the reader. Where `server` is set, that's the reader's server for good, whatever a key says. An older settings file that still names `setUpLink` is read as it is, and the word is not used. `timing.updateCheck` is how often, in seconds, the reader asks which version to run; it's 300 if left out. `timing.callTimeout` is how long one call to the server may take, 5 seconds if left out and 20 at most, so that one call always ends well within the watchdog's 30 seconds.
+Start from [`etc/settings.example.json`](etc/settings.example.json). Each input, output and latch is a block with a `type`, and the rest of the block is that plugin's own. A settings file written with `kind` where it now says `type` is still read as it is, so a reader's file doesn't need changing; a block that gives both, with different values, is refused. `server` may be left out. Then the reader belongs to no server until it's set up: it takes the server named by the first key it's shown, and keeps it until it's reset at the reader. Where `server` is set, that's the reader's server, whatever a key says after the first hour from the Pi's start; a key scanned in that hour can name another, which then stands over it (see Setting a reader up). An older settings file that still names `setUpLink` is read as it is, and the word is not used. `timing.updateCheck` is how often, in seconds, the reader asks which version to run; it's 300 if left out. `timing.callTimeout` is how long one call to the server may take, 5 seconds if left out and 20 at most, so that one call always ends well within the watchdog's 30 seconds.
 
 | Type | Is a | Does |
 |---|---|---|
@@ -81,17 +81,41 @@ An admin sets the reader up on the server's Hardware page. The server makes the 
 
 The QR code carries the server's address after the key, like `mhk_AbCdEfGh1234_<32 letters and digits> https://members.example.org`. A reader whose settings name no server takes that one, saves it in `/var/lib/makerhome-reader/server`, and keeps it. So a fresh reader takes the first server whose key it sees: set it up before it's wired to a door, or put `server` in its settings when you install it. The key goes only to that server, only after the reader has checked the server's certificate, and never on to an address the server redirects to.
 
-A reader whose key works won't take another. It says "Already set up" and changes nothing, so nobody can walk up to a working door with a key and move its reader to another record. To set one up again, replace or revoke its key on the server first. Its next heartbeat is refused, it says it isn't set up, and then it takes the new key. A key the server refuses gets "Key not good, Ask for the key to be shown again on the Hardware page", and the reader goes on waiting. It never checks a key twice by itself: if something fails, scan it again.
+For the first hour after the Pi starts, by its own uptime, a scanned key is taken whatever the reader holds: a working key, a server fixed in its settings, a server it learned. The waiting screen says "Ready, or set up by a key" and how many minutes are left. The key is checked at the server it names, or at the reader's own where it names none, and only once that server takes it are the key and the server replaced, both or neither. That server then stands over the one in the settings, which aren't rewritten. The reader locks the door while it changes over and reads its state afresh. So a reader is set up again, or moved to another server, by turning the Pi off and on and scanning. A restart of the reader's service alone, by its watchdog, an update or by hand, doesn't open the hour again, and nor does setting the clock.
 
-A key for another server gets "Wrong server". A reader holding a key that can't reach its server keeps the key, and a key scanned there gets "Cannot reach its server, To set it up again, reset it at the reader". Both mean a reset at the Pi:
+After that hour a reader whose key works won't take another. It says "Set-up is closed, Turn the reader off and on, then scan the key within an hour" and changes nothing, so nobody can walk up to a working door with a key and move its reader to another record. Replacing or revoking its key on the server works too: its next heartbeat is refused, it says it isn't set up, and then it takes the new key. It never checks a key twice by itself: if something fails, scan it again.
+
+A key that isn't taken is never ignored. The screen says why as a refusal, for as long as any refusal shows, a buzzer set for refusals sounds, the journal gives the reason and never the key, and nothing of the reader's key or server changes:
+
+| The screen says | When |
+|---|---|
+| Set-up is closed, Turn the reader off and on, then scan the key within an hour | After the first hour, at a reader whose key works |
+| Wrong server, To move it, turn it off and on, then scan the key within an hour | After the first hour, a key that names another server |
+| Cannot reach its server, Turn the reader off and on, then scan the key within an hour | After the first hour, at a reader whose key can't reach its server |
+| Key has no server, Scan the key from the Hardware page | A key alone, at a reader that belongs to no server |
+| Key not read, Scan the key again | Text that begins as a key and isn't one |
+| Key not good, Ask for the key to be shown again on the Hardware page | The server refused the key (401, or its hardware revoked) |
+| Key not taken, Not on the building's network: check its network | The server takes calls only from the building's network (403) |
+| Key not taken, Ask for the key to be shown again, or tell an admin | Any other refusal of the call |
+| Too many tries, Wait a minute, then scan the key again | Over the server's limit (429) |
+| Server not reached, Scan the key again in a minute | No answer, or a failure of the server's |
+| Server not reached, No network: check the cable or Wi-Fi | The Pi has no network |
+| Server not trusted, Check the address, or tell an admin | A certificate the Pi doesn't trust |
+| Not ready yet, Waiting for the clock: scan again in a minute | The Pi's clock isn't set yet |
+| Key not taken, The server sent it elsewhere: check the address | A redirect, which is never followed |
+| Key not taken, The server's answer could not be read: tell an admin | An answer the reader can't read |
+| Key not saved, The reader needs a look: tell an admin | The key could not be written |
+| Key not taken, This reader cannot take a key | A reader built with no way to take a key |
+
+A reset at the Pi moves a reader too, at any time:
 
 ```sh
 sudo makerhome-reader-reset
 ```
 
-It stops the reader, clears the saved key and the server it learned, starts it again, and says what it cleared. It leaves the settings alone, so a reader with `server` in its settings stays with that server until you change them, and it tells you if a key loaded by hand in `/etc/makerhome-reader/key` is there, which the reader would use again. Nothing scanned and nothing the server sends resets a reader.
+It stops the reader, clears the saved key and the server it learned or took, starts it again, and says what it cleared. It leaves the settings alone, so a reader with `server` in its settings goes back to that server, and it tells you if a key loaded by hand in `/etc/makerhome-reader/key` is there, which the reader would use again. Nothing scanned and nothing the server sends resets a reader.
 
-While it isn't set up, the screen says so and says to scan the key the Hardware page shows. The Pi's address is at the foot, for loading a key by hand into `/etc/makerhome-reader/key` instead. The reader looks there first, then at the key it saved.
+While it isn't set up, the screen says so and says to scan the key the Hardware page shows. The Pi's address is at the foot, for loading a key by hand into `/etc/makerhome-reader/key` instead. The reader looks there first, then at the key it saved, except that a key taken in the first hour comes first.
 
 ## Updates from the server
 
@@ -188,7 +212,7 @@ sudo sh bench.sh use real        # and back
 sudo sh bench.sh show
 ```
 
-The stand-in's pair is made by hand: its settings, with `"server": "https://localhost:8443"`, and a key go in `/etc/makerhome-reader/bench/standIn/` as `settings.json` and `key`. Each pair's settings must name its server, or the script refuses it: a server the reader learned from a scanned key isn't part of a pair, and isn't used while the settings name one. The stand-in takes any key but `revoked` and `notReader`, until you revoke its hardware or set it up: from then on it refuses every key it had.
+The stand-in's pair is made by hand: its settings, with `"server": "https://localhost:8443"`, and a key go in `/etc/makerhome-reader/bench/standIn/` as `settings.json` and `key`. Each pair's settings must name its server, or the script refuses it: a server the reader learned from a scanned key isn't part of a pair, and isn't used while the settings name one. A key scanned in the first hour after the Pi started stands over every pair, so the script refuses to switch until `sudo makerhome-reader-reset` has cleared it. The stand-in takes any key but `revoked` and `notReader`, until you revoke its hardware or set it up: from then on it refuses every key it had.
 
 Before it switches it saves the settings and key in use back into their own pair, so a change to the settings made in between stays with that pair. A key the reader took from a scan, in `/var/lib/makerhome-reader/key`, isn't part of either pair. The reader only uses it when `/etc/makerhome-reader/key` is missing or refused.
 

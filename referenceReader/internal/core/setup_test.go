@@ -43,11 +43,11 @@ func keyBench(t *testing.T) (*bench, *fakeKeys, *[]string, *bytes.Buffer) {
 	logged := &bytes.Buffer{}
 	b.machine.o.Log = slog.New(slog.NewTextHandler(logged, nil))
 	b.machine.o.TakeKey = taker
-	b.machine.o.SaveKey = func(key, learned string) error {
+	b.machine.o.SaveKey = func(key, server string, _ bool) error {
 		*saved = append(*saved, key)
 		b.hasKey = true
-		if learned != "" {
-			b.server = learned
+		if server != "" {
+			b.server = server
 		}
 		return nil
 	}
@@ -213,6 +213,8 @@ func TestAKeyTheServerDoesNotTakeSaysSoOnceAndIsNotTriedAgain(t *testing.T) {
 		{errors.New("connection refused"), "192.0.2.1", "Server not reached", "Scan the key again in a minute"},
 		{errors.New("no route"), NoNetwork, "Server not reached", "No network: check the cable or Wi-Fi"},
 		{fmt.Errorf("403 addressBlocked: %w", ErrAddressBlocked), "192.0.2.1", "Key not taken", "Ask for the key to be shown again, or tell an admin"},
+		{fmt.Errorf("503: %w", errors.New("the server answered 503")), "192.0.2.1", "Server not reached", "Scan the key again in a minute"},
+		{fmt.Errorf("reading the server's answer: %w", ErrAnswerUnreadable), "192.0.2.1", "Key not taken", "The server's answer could not be read: tell an admin"},
 	} {
 		b, taker, saved, logged := keyBench(t)
 		b.address = c.address
@@ -220,7 +222,7 @@ func TestAKeyTheServerDoesNotTakeSaysSoOnceAndIsNotTriedAgain(t *testing.T) {
 		b.start()
 		lasting := b.last()
 		b.scan(goodKey)
-		if line1, line2 := b.lines(); line1 != c.line1 || line2 != c.line2 || b.state() != plugins.NotSetUp {
+		if line1, line2 := b.lines(); line1 != c.line1 || line2 != c.line2 || b.state() != plugins.Refused || !b.last().SetUp {
 			t.Fatalf("%v: shown %+v", c.err, b.last())
 		}
 		for range 10 {
@@ -256,7 +258,7 @@ func TestAReaderWhoseKeyWorksNeverTakesAKey(t *testing.T) {
 	if len(taker.keys) != 0 || len(*saved) != 0 || b.latch.on {
 		t.Fatalf("checked %d keys, saved %d", len(taker.keys), len(*saved))
 	}
-	if line1, line2 := b.lines(); line1 != "Already set up" || line2 != "To set it up again, replace its key on the server first" {
+	if line1, line2 := b.lines(); line1 != "Set-up is closed" || line2 != "Turn the reader off and on, then scan the key within an hour" || b.state() != plugins.Refused {
 		t.Fatalf("shown %+v", b.last())
 	}
 	noKeyShown(t, b, logged, goodKey)
@@ -274,7 +276,7 @@ func TestInADemonstrationAKeyChangesNothing(t *testing.T) {
 	b.machine.o.TakeKey = taker
 	from := len(b.shown)
 	b.scan(goodKey)
-	if len(taker.keys) != 0 || len(b.checker.started) != 0 || b.latch.on || b.last().Line1 != "Already set up" {
+	if len(taker.keys) != 0 || len(b.checker.started) != 0 || b.latch.on || b.last().Line1 != "Set-up is closed" {
 		t.Fatalf("checked %d keys, sent %d checks, shown %+v", len(taker.keys), len(b.checker.started), b.last())
 	}
 	noKeyShown(t, b, logged, goodKey)
@@ -306,10 +308,10 @@ func TestAReaderWhoseKeyIsRefusedIsNotSetUpAndTakesANewKey(t *testing.T) {
 
 func TestAKeyThatCannotBeSavedLeavesTheReaderNotSetUpAndSaysSo(t *testing.T) {
 	b, _, _, _ := keyBench(t)
-	b.machine.o.SaveKey = func(string, string) error { return errors.New("read-only file system") }
+	b.machine.o.SaveKey = func(string, string, bool) error { return errors.New("read-only file system") }
 	b.start()
 	b.scan(goodKey)
-	if b.last().Line1 != "Key not saved" || b.state() != plugins.NotSetUp {
+	if b.last().Line1 != "Key not saved" || b.state() != plugins.Refused || b.machine.checker != nil {
 		t.Fatalf("shown %+v", b.last())
 	}
 }
@@ -397,7 +399,7 @@ func TestAReaderThatBelongsToNoServerAsksNothingAndTakesTheServerOfTheFirstKeyTh
 		t.Fatalf("a reader with no server asked something: state read %d times, checked %q", b.checker.stateCalls, b.checker.started)
 	}
 	b.scan(goodKey)
-	if line1, line2 := b.lines(); len(taker.keys) != 0 || line1 != "Key has no server" || line2 != "Scan the key from the Hardware page" || b.state() != plugins.NotSetUp {
+	if line1, line2 := b.lines(); len(taker.keys) != 0 || line1 != "Key has no server" || line2 != "Scan the key from the Hardware page" || b.state() != plugins.Refused {
 		t.Fatalf("a bare key at a reader with no server: checked %d, shown %+v", len(taker.keys), b.last())
 	}
 	b.after(10 * time.Second)
@@ -415,7 +417,7 @@ func TestAReaderWhoseServerIsFixedUsesNothingFromAKeyThatNamesAnother(t *testing
 	b, taker, saved, _ := keyBench(t)
 	b.start()
 	b.scan(goodKey + " " + otherServer)
-	if line1, line2 := b.lines(); len(taker.keys) != 0 || line1 != "Wrong server" || line2 != "It belongs to another server: reset it at the reader to move it" || b.state() != plugins.NotSetUp {
+	if line1, line2 := b.lines(); len(taker.keys) != 0 || line1 != "Wrong server" || line2 != "To move it, turn it off and on, then scan the key within an hour" || b.state() != plugins.Refused {
 		t.Fatalf("checked %d, shown %+v", len(taker.keys), b.last())
 	}
 	if b.server != benchServer || len(*saved) != 0 {
@@ -438,7 +440,7 @@ func TestAReaderSetUpShownAnotherServersKeySaysItBelongsToAnother(t *testing.T) 
 	}
 	b.after(10 * time.Second)
 	b.scan(otherKey + " " + benchServer)
-	if line1, _ := b.lines(); len(taker.keys) != 0 || line1 != "Already set up" {
+	if line1, _ := b.lines(); len(taker.keys) != 0 || line1 != "Set-up is closed" {
 		t.Fatalf("its own server's key: checked %d, shown %+v", len(taker.keys), b.last())
 	}
 }
@@ -496,7 +498,7 @@ func TestAReaderWhoseKeyCannotReachItsServerKeepsItAndSaysToResetIt(t *testing.T
 		}
 		b.scan(goodKey + named)
 		shown := b.last()
-		if shown.Line1 != "Cannot reach its server" || shown.Line2 != "To set it up again, reset it at the reader" || shown.State != plugins.Unreachable {
+		if shown.Line1 != "Cannot reach its server" || shown.Line2 != "Turn the reader off and on, then scan the key within an hour" || shown.State != plugins.Refused {
 			t.Fatalf("%q: shown %+v", named, shown)
 		}
 		for range 10 {
@@ -508,7 +510,7 @@ func TestAReaderWhoseKeyCannotReachItsServerKeepsItAndSaysToResetIt(t *testing.T
 		b.checker.stateErr = nil
 		b.after(10 * time.Second)
 		b.scan(otherKey + named)
-		if line1, _ := b.lines(); line1 != "Already set up" || len(taker.keys) != 0 {
+		if line1, _ := b.lines(); line1 != "Set-up is closed" || len(taker.keys) != 0 {
 			t.Fatalf("%q: back in reach, shown %+v", named, b.last())
 		}
 	}

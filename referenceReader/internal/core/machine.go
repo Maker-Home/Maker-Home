@@ -48,6 +48,8 @@ var (
 	// The server answers such a check with a 200 whose reason is that code, which the reader takes the
 	// same way: it asks its state at once, and enters the demonstration it finds.
 	ErrInDemonstration = errors.New("the server says the reader is in a demonstration")
+	// ErrAnswerUnreadable is an answer that came back and could not be read.
+	ErrAnswerUnreadable = errors.New("the server's answer could not be read")
 	// ErrRedirected is an answer that sends the reader to another address, which it never follows, so
 	// its key is never sent anywhere but its server.
 	ErrRedirected = errors.New("the server answered with a redirect, which the reader does not follow")
@@ -146,12 +148,18 @@ type Options struct {
 	// one it learned from the first key it took, and empty while it belongs to none. A reader that
 	// belongs to none takes the server a scanned key names.
 	Server func() string
-	// TakeKey checks a key scanned at a reader that is not set up, at its server, and is nil where the
-	// reader cannot take one. It needs no screen. SaveKey saves a key it took, where the reader reads it
-	// again, with learned, the server the key named at a reader that belonged to none, which is then its
-	// server; learned is empty otherwise.
+	// TakeKey checks a scanned key at a server, and is nil where the reader cannot take one. It needs no
+	// screen. SaveKey saves a key it took, where the reader reads it again, with server, the server the
+	// key was checked at where the reader is to belong to it from now on, and empty where its server
+	// stays. firstHour says the key was taken in the first hour after the computer started: the key and
+	// server then stand over a key loaded by hand and a server fixed in the settings, and are kept both
+	// or neither. Otherwise server is the one a reader that belonged to none learns.
 	TakeKey KeyChecker
-	SaveKey func(key, learned string) error
+	SaveKey func(key, server string, firstHour bool) error
+	// Uptime is how long since the computer started, by its own count since boot, which no setting of
+	// the clock moves. The first hour of it is when a scanned key is taken whatever the reader holds. It
+	// is nil, or answers an error, where it cannot be read, and the hour is then closed.
+	Uptime func() (time.Duration, error)
 	// KeyRefused is told that the server refused the key Connect last gave, so that it is not given
 	// again.
 	KeyRefused func()
@@ -253,6 +261,11 @@ type Machine struct {
 	unlockSaid     time.Time
 	unlockHeard    time.Time
 	unreadableSaid bool
+	// hourOver is set once the first hour since the computer started has passed, or its uptime could
+	// not be read, and never cleared. hourNext is when the minutes left that the waiting screen shows
+	// next change, and zero while it shows none.
+	hourOver bool
+	hourNext time.Time
 	// atToolSaid is set once a state read that places the reader at a tool and says the door is
 	// unlocked has been logged, until a read no longer says both.
 	atToolSaid bool
@@ -293,6 +306,7 @@ func NewMachine(o Options) *Machine {
 func (m *Machine) Start(now time.Time) {
 	m.startedAt = now
 	m.latchOff()
+	m.sayFirstHour()
 	m.lasting = m.notSetUp("")
 	m.lookForKey(now)
 	m.started = true
@@ -351,6 +365,9 @@ func (m *Machine) Next() time.Time {
 	}
 	if m.unlocked() {
 		next = earliest(next, m.unlockEnds, m.unlockDeadline())
+	}
+	if !m.hourNext.IsZero() {
+		next = earliest(next, m.hourNext)
 	}
 	return next
 }
@@ -1030,6 +1047,13 @@ func (m *Machine) publish(now time.Time) {
 	}
 	if status.State == plugins.Ready && m.inputDown() {
 		status = plugins.Status{State: plugins.Fault, Reason: "inputDown", Line1: "Out of order", Line2: "The scanner or a button is not answering"}
+	}
+	m.hourNext = time.Time{}
+	if status.State == plugins.Ready && m.demo == "" {
+		if left := m.setUpLeft(now); left > 0 {
+			status.Reason = "setUpOpen"
+			status.Line1, status.Line2 = firstHourWords(left)
+		}
 	}
 	if m.unlocked() {
 		status = unlockedStatus

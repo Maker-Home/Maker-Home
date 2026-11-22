@@ -87,13 +87,18 @@ type Status struct {
 	Line1  string
 	Line2  string
 	// Screen is the layout the server named and its values, for an output that draws. For ready it is
-	// the waiting screen, and is empty while the server has sent none. For allowed and refused it names
+	// the waiting screen, and is empty while the server has sent none. Ready has Line1 and Line2 only in
+	// the first hour after the computer started, to say a key can be scanned to set the reader up, and
+	// a screen then draws the two lines in place of the waiting screen. For allowed and refused it names
 	// the answer's layout and has no values: the answer's words are Line1 and Line2. For every other
 	// state it is empty, since what the reader shows with no server is its own.
 	Screen Screen
 	// Session is set while an allowed answer has opened a session on a device, which lasts until Done,
 	// a scan that ends it, or Until.
 	Session bool
+	// SetUp is set on the answer to a scanned key that was not taken, a refusal that a screen draws
+	// whether or not it shows answers, since the person holding the key has no other answer.
+	SetUp bool
 	// Until is when the latch goes off, set only for a session. It is a clock time to show, not a count.
 	Until time.Time
 	// Place is the name of the place the server says the reader is at, set for ready where it names

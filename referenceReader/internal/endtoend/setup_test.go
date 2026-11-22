@@ -95,11 +95,11 @@ func (s *settingUp) rig(r *rig, o *core.Options) {
 		return accesscheck.New(server, key, "", "endToEnd", r.web.Client())
 	}
 	o.KeyRefused = func() { s.mu.Lock(); s.key = ""; s.mu.Unlock() }
-	o.SaveKey = func(key, learned string) error {
+	o.SaveKey = func(key, server string, _ bool) error {
 		s.mu.Lock()
 		defer s.mu.Unlock()
-		if learned != "" {
-			s.learned = learned
+		if server != "" {
+			s.learned = server
 		}
 		s.key, s.saved = key, append(s.saved, key)
 		return nil
@@ -206,8 +206,8 @@ func TestAReaderWhoseKeyWorksNeverTakesAKeyNorSendsItToTheAccessCheck(t *testing
 	r := start(t, standin.Options{Seconds: 1}, "", "", s.rig)
 	r.waitForState(plugins.Ready)
 	r.scan(benchKeyForm)
-	already := r.waitFor("already set up", func(st plugins.Status) bool { return st.Reason == "alreadySetUp" })
-	if already.Line1 != "Already set up" || r.latch.IsOn() {
+	already := r.waitFor("set-up closed", func(st plugins.Status) bool { return st.Reason == "setUpClosed" })
+	if already.Line1 != "Set-up is closed" || already.State != plugins.Refused || r.latch.IsOn() {
 		t.Fatalf("shown %+v", already)
 	}
 	r.waitForState(plugins.Ready)
@@ -217,11 +217,27 @@ func TestAReaderWhoseKeyWorksNeverTakesAKeyNorSendsItToTheAccessCheck(t *testing
 	r.neverShown(s, benchKeyForm)
 }
 
+func TestInTheFirstHourAReaderWhoseKeyWorksTakesANewKeyAndReadsItsStateWithIt(t *testing.T) {
+	s := &settingUp{key: "benchKey"}
+	r := start(t, standin.Options{Seconds: 1}, "", "", s.rig, startedAfter(20*time.Minute))
+	open := r.waitFor("the first hour", func(st plugins.Status) bool { return st.Reason == "setUpOpen" })
+	if open.State != plugins.Ready || open.Line1 != "Ready, or set up by a key" || open.Line2 != "Scan a key within 40 minutes" {
+		t.Fatalf("shown %+v", open)
+	}
+	key := r.stand.SetUp()
+	r.scan(keyNaming(key, r.web.URL))
+	r.waitFor("the new key", func(st plugins.Status) bool { return s.current() == key && st.State == plugins.Ready })
+	if r.stand.Checks() != 0 || r.everOn.Load() != 0 || r.stand.HardwareState() != "working" {
+		t.Fatalf("checks %d, latch on %d times, the stand-in's hardware is %s", r.stand.Checks(), r.everOn.Load(), r.stand.HardwareState())
+	}
+	r.neverShown(s, key)
+}
+
 func TestInADemonstrationAKeyChangesNothing(t *testing.T) {
 	s := &settingUp{key: "benchKey"}
 	r := demonstrating(t, "laserFree", s.rig)
 	r.scan(benchKeyForm)
-	already := r.waitFor("already set up", func(st plugins.Status) bool { return st.Reason == "alreadySetUp" })
+	already := r.waitFor("set-up closed", func(st plugins.Status) bool { return st.Reason == "setUpClosed" })
 	if already.Demonstration != "laserFree" {
 		t.Fatalf("shown %+v", already)
 	}
@@ -504,7 +520,7 @@ func TestAReaderWhoseServerIsFixedIgnoresTheOtherAddressAKeyCarries(t *testing.T
 	before := r.calls.Load()
 	r.scan(keyNaming(key, "https://192.0.2.1:8443"))
 	wrong := r.waitFor("another server's key", func(st plugins.Status) bool { return st.Reason == "setUpAnotherServer" })
-	if wrong.Line1 != "Wrong server" || wrong.Line2 != "It belongs to another server: reset it at the reader to move it" || r.calls.Load() != before || s.current() != "" {
+	if wrong.Line1 != "Wrong server" || wrong.Line2 != "To move it, turn it off and on, then scan the key within an hour" || r.calls.Load() != before || s.current() != "" {
 		t.Fatalf("shown %+v, calls %d", wrong, r.calls.Load()-before)
 	}
 	r.waitFor("not set up again", func(st plugins.Status) bool { return st.Reason == "notSetUp" })
@@ -548,7 +564,7 @@ func TestAReaderWhoseKeyCannotReachItsServerSaysToResetItAndKeepsTheKey(t *testi
 	r.waitForState(plugins.Unreachable)
 	r.scan(benchKeyForm)
 	stuck := r.waitFor("the stuck words", func(st plugins.Status) bool { return st.Reason == "setUpCannotReachServer" })
-	if stuck.Line1 != "Cannot reach its server" || stuck.Line2 != "To set it up again, reset it at the reader" || stuck.State != plugins.Unreachable {
+	if stuck.Line1 != "Cannot reach its server" || stuck.Line2 != "Turn the reader off and on, then scan the key within an hour" || stuck.State != plugins.Refused {
 		t.Fatalf("shown %+v", stuck)
 	}
 	r.waitFor("out of reach again", func(st plugins.Status) bool { return st.Reason == "unreachable" })
@@ -593,7 +609,7 @@ func TestAServerTheReaderDoesNotTrustIsNeverSentTheKey(t *testing.T) {
 	other, reached := untrusted(t)
 	r.scan(keyNaming(benchKeyForm, other.URL))
 	refused := r.waitFor("not trusted", func(st plugins.Status) bool { return st.Reason == "setUpNotTrusted" })
-	if refused.Line1 != "Server not trusted" || refused.State != plugins.NotSetUp {
+	if refused.Line1 != "Server not trusted" || refused.State != plugins.Refused {
 		t.Fatalf("shown %+v", refused)
 	}
 	if reached.Load() != 0 || s.server(r) != "" || s.current() != "" {

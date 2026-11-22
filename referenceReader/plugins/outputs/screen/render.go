@@ -255,7 +255,8 @@ func render(bounds image.Rectangle, words Words, status plugins.Status, blackAnd
 
 // chosen is the layout a status is drawn with and what it is given. The screens the reader shows with
 // no server, such as not set up, are its own, drawn with the plain layout, and the server's screen
-// never takes their place. A name no layout has, or a waiting layout named for an answer, or an answer
+// never takes their place. So is a waiting screen with two lines of the reader's own, in the first hour
+// after the computer started. A name no layout has, or a waiting layout named for an answer, or an answer
 // layout named for the waiting screen, is drawn with the plain layout too.
 func chosen(words Words, status plugins.Status) (Layout, Content) {
 	content := Content{State: status.State, Line1: status.Line1, Line2: status.Line2, Until: status.Until, Place: words.Place,
@@ -265,6 +266,9 @@ func chosen(words Words, status plugins.Status) (Layout, Content) {
 	case plugins.NotSetUp:
 		return plain, content
 	case plugins.Ready:
+		if status.Line1 != "" || status.Line2 != "" {
+			return plain, content
+		}
 		content.Named = status.Place
 		content.Screen = status.Screen
 		if content.Screen.IsZero() {

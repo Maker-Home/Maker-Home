@@ -112,6 +112,10 @@ type bench struct {
 	server string
 	shown  []plugins.Status
 	now    time.Time
+	// uptime is how long since the computer started, which moves with now, and uptimeErr what reading
+	// it answers. A bench starts long after the computer did unless a test says otherwise.
+	uptime    time.Duration
+	uptimeErr error
 }
 
 // benchServer is the server a bench's reader belongs to unless a test says otherwise.
@@ -119,7 +123,7 @@ const benchServer = "https://members.example.org"
 
 func newBench(t *testing.T) *bench {
 	t.Helper()
-	b := &bench{latch: &fakeLatch{}, checker: &fakeChecker{inService: true}, hasKey: true, address: "192.0.2.1", server: benchServer, now: time.Unix(1000, 0)}
+	b := &bench{latch: &fakeLatch{}, checker: &fakeChecker{inService: true}, hasKey: true, address: "192.0.2.1", server: benchServer, now: time.Unix(1000, 0), uptime: 5 * time.Hour}
 	b.machine = NewMachine(Options{
 		Latch: b.latch,
 		Show:  func(status plugins.Status) { b.shown = append(b.shown, status) },
@@ -131,6 +135,7 @@ func newBench(t *testing.T) *bench {
 		},
 		Address:     func() string { return b.address },
 		Server:      func() string { return b.server },
+		Uptime:      func() (time.Duration, error) { return b.uptime, b.uptimeErr },
 		Log:         slog.New(slog.NewTextHandler(io.Discard, nil)),
 		Heartbeat:   60 * time.Second,
 		Misses:      2,
@@ -143,8 +148,11 @@ func newBench(t *testing.T) *bench {
 	return b
 }
 
-func (b *bench) start()                { b.machine.Start(b.now) }
-func (b *bench) after(d time.Duration) { b.now = b.now.Add(d); b.machine.Tick(b.now) }
+func (b *bench) start() { b.machine.Start(b.now) }
+func (b *bench) after(d time.Duration) {
+	b.now, b.uptime = b.now.Add(d), b.uptime+d
+	b.machine.Tick(b.now)
+}
 func (b *bench) scan(credential string) {
 	b.machine.Handle(b.now, plugins.Event{Credential: credential})
 }

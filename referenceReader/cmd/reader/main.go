@@ -5,7 +5,6 @@ package main
 
 import (
 	"context"
-	"crypto/sha256"
 	"errors"
 	"flag"
 	"fmt"
@@ -17,7 +16,6 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
-	"strings"
 	"sync"
 	"syscall"
 	"time"
@@ -45,7 +43,7 @@ func main() {
 	swap := flag.String("swap", "/var/lib/makerhome-update", "the folder of the step that swaps the program, which the reader only reads")
 	showVersion := flag.Bool("version", false, "print the version and stop")
 	latchOff := flag.Bool("latchOff", false, "make the latch, which switches it off, and stop; the service manager runs it after every stop of the reader, a kill included")
-	reset := flag.Bool("reset", false, "clear the key the reader took from a scan and the server it learned, say what was cleared, and stop; run it as root with the reader stopped")
+	reset := flag.Bool("reset", false, "clear the key the reader took from a scan and the server it learned or took, say what was cleared, and stop; run it as root with the reader stopped")
 	flag.Parse()
 	if *showVersion {
 		fmt.Println(version)
@@ -124,10 +122,12 @@ func run(path, state, swap string, log *slog.Logger) error {
 
 	seconds := func(n int) time.Duration { return time.Duration(n) * time.Second }
 	client := &http.Client{Timeout: seconds(s.Timing.CallTimeout), Transport: &healthy{next: http.DefaultTransport, mark: filepath.Join(state, "healthy"), log: log}}
-	keys := &keys{files: []string{s.KeyFile, filepath.Join(state, keyFile)}, saved: filepath.Join(state, keyFile)}
-	home := home{fixed: s.Server, file: filepath.Join(state, serverFile)}
-	switch server := home.server(); {
-	case s.Server != "":
+	keys := &keys{files: []string{s.KeyFile, filepath.Join(state, keyFile)}, byHand: s.KeyFile, saved: filepath.Join(state, keyFile)}
+	home := home{fixed: s.Server, file: filepath.Join(state, serverFile), keyFile: filepath.Join(state, keyFile)}
+	switch server, from := home.find(); {
+	case from == fromTaken:
+		log.Info("the reader's server is the one a key scanned in a first hour named, over any in its settings", "server", server)
+	case from == fromSettings:
 		log.Info("the reader's server is fixed in its settings", "server", s.Server)
 	case server == core.ServerUnreadable:
 		log.Error("the server the reader learned cannot be read: reset it at the reader to set it up again", "file", home.file)
@@ -147,30 +147,8 @@ func run(path, state, swap string, log *slog.Logger) error {
 		KeyCheck:    seconds(s.Timing.KeyCheck),
 		CallTimeout: seconds(s.Timing.CallTimeout),
 		OpenFor:     seconds(s.Timing.OpenFor),
-		Connect: func() (core.Checker, error) {
-			server, err := home.connectTo()
-			if err != nil {
-				return nil, err
-			}
-			key, err := keys.current()
-			if err != nil {
-				return nil, err
-			}
-			return accesscheck.New(server, key, s.Device, version, client)
-		},
-		Server:  home.server,
-		TakeKey: accesscheck.Keys{Device: s.Device, Version: version, HTTP: client},
-		SaveKey: func(key, learned string) error {
-			// The server is saved before the key, so a key is never kept with no server to use it at.
-			if learned != "" {
-				if err := home.learn(learned); err != nil {
-					return err
-				}
-			}
-			return keys.save(key)
-		},
-		KeyRefused: keys.refused,
 	}
+	wireStore(&options, home, keys, s.Device, client, log)
 	if watchdog := newNotifier(os.Getenv("NOTIFY_SOCKET")); watchdog != nil {
 		log.Info("the reader tells the service manager's watchdog it is alive on each pass of its loop")
 		failing := false
@@ -223,82 +201,13 @@ func newFetcher(publicKeyPath, state, swap string, s settings.Settings, home hom
 		Running: version, Folder: filepath.Join(state, "update"), Own: swap, PublicKey: publicKey,
 		DownloadFor: 15 * time.Minute, Log: log,
 		Source: func() (update.Source, error) {
-			server, err := home.connectTo()
-			if err != nil {
-				return nil, err
-			}
-			key, err := keys.current()
+			server, key, err := pair(home, keys)
 			if err != nil {
 				return nil, err
 			}
 			return accesscheck.New(server, key, s.Device, version, client)
 		},
 	}
-}
-
-// The files in the reader's own folder that a scanned key brings: the key, and the server it learned
-// where its settings fix none. A reset clears these two and nothing else.
-const (
-	keyFile    = "key"
-	serverFile = "server"
-)
-
-// home is whose reader this is: the server fixed in its settings, or else the one it learned from the
-// first key it took, kept in its own folder, or none yet.
-type home struct {
-	fixed string
-	file  string
-}
-
-// server is the reader's server, empty for none, and core.ServerUnreadable where the one it learned
-// cannot be read.
-func (h home) server() string {
-	if h.fixed != "" {
-		return h.fixed
-	}
-	text, err := os.ReadFile(h.file)
-	if errors.Is(err, fs.ErrNotExist) {
-		return ""
-	}
-	if err != nil {
-		return core.ServerUnreadable
-	}
-	server, err := core.ServerAddress(strings.TrimSpace(string(text)))
-	if err != nil {
-		return core.ServerUnreadable
-	}
-	return server
-}
-
-// connectTo is the server to call, or why there is none.
-func (h home) connectTo() (string, error) {
-	switch server := h.server(); server {
-	case "":
-		return "", core.ErrNoServer
-	case core.ServerUnreadable:
-		return "", fmt.Errorf("the server the reader learned, in %s, cannot be read: reset it at the reader", h.file)
-	default:
-		return server, nil
-	}
-}
-
-// learn keeps the server a scanned key named, in one step, readable by the reader's user alone.
-func (h home) learn(server string) error {
-	if _, err := core.ServerAddress(server); err != nil {
-		return fmt.Errorf("keeping the server: %w", err)
-	}
-	if err := os.MkdirAll(filepath.Dir(h.file), 0o700); err != nil {
-		return fmt.Errorf("making the reader's folder: %w", err)
-	}
-	next := h.file + ".new"
-	_ = os.Remove(next)
-	if err := os.WriteFile(next, []byte(server+"\n"), 0o600); err != nil {
-		return fmt.Errorf("keeping the server: %w", err)
-	}
-	if err := os.Rename(next, h.file); err != nil {
-		return fmt.Errorf("keeping the server: %w", err)
-	}
-	return nil
 }
 
 // resetReader clears the key the reader took from a scan and the server it learned, and nothing
@@ -311,7 +220,7 @@ func resetReader(settingsPath, state string, out io.Writer) error {
 		say("the settings could not be read, so only the reader's own folder is cleared: %v", err)
 		s.KeyFile = filepath.Join(filepath.Dir(settingsPath), "key")
 	}
-	learned := home{file: filepath.Join(state, serverFile)}.server()
+	learned, from := home{file: filepath.Join(state, serverFile), keyFile: filepath.Join(state, keyFile)}.find()
 	clear := func(name string) (bool, error) {
 		found := false
 		for _, path := range []string{filepath.Join(state, name), filepath.Join(state, name+".new")} {
@@ -340,6 +249,8 @@ func resetReader(settingsPath, state string, out io.Writer) error {
 		return err
 	case found && learned == core.ServerUnreadable:
 		say("cleared the server it had learned, which could not be read")
+	case found && from == fromTaken:
+		say("cleared the server a key scanned in a first hour named, %s", learned)
 	case found:
 		say("cleared the server it had learned, %s", learned)
 	default:
@@ -351,87 +262,11 @@ func resetReader(settingsPath, state string, out io.Writer) error {
 		}
 	}
 	if s.Server != "" {
-		say("its server is fixed in %s as %s, and stays: a key that names another server is refused until that is changed or taken out", settingsPath, s.Server)
+		say("its server is fixed in %s as %s, and stays: a key that names another server is taken only in the first hour after the computer starts", settingsPath, s.Server)
 	} else {
 		say("it now takes the server named by the first key it is shown")
 	}
 	say("kept the settings, the release key and what an update fetched")
-	return nil
-}
-
-// keys finds the reader's key. It looks first in the settings' key file, which a person loads by
-// hand, then in the key the reader took from a scan, which it saved in its own folder. A key the
-// server refused is not given again: a saved one is removed, and one loaded by hand is passed over
-// until the file holds another.
-type keys struct {
-	files []string
-	saved string
-
-	mu      sync.Mutex
-	refuse  map[[sha256.Size]byte]bool
-	last    [sha256.Size]byte
-	lastWas string
-}
-
-func (k *keys) current() (string, error) {
-	k.mu.Lock()
-	defer k.mu.Unlock()
-	for _, path := range k.files {
-		text, err := os.ReadFile(path)
-		if errors.Is(err, fs.ErrNotExist) {
-			continue
-		}
-		if err != nil {
-			return "", fmt.Errorf("reading the key in %s: %w", path, err)
-		}
-		key := strings.TrimSpace(string(text))
-		sum := sha256.Sum256([]byte(key))
-		if key == "" || k.refuse[sum] {
-			continue
-		}
-		k.last, k.lastWas = sum, path
-		return key, nil
-	}
-	return "", core.ErrNoKey
-}
-
-func (k *keys) refused() {
-	k.mu.Lock()
-	defer k.mu.Unlock()
-	if k.refuse == nil {
-		k.refuse = map[[sha256.Size]byte]bool{}
-	}
-	k.refuse[k.last] = true
-	if k.lastWas == k.saved {
-		_ = os.Remove(k.saved)
-	}
-}
-
-// save writes the key the reader took from a scan where only the reader's user can read it, in one step.
-func (k *keys) save(key string) error {
-	if err := os.MkdirAll(filepath.Dir(k.saved), 0o700); err != nil {
-		return fmt.Errorf("making the reader's folder: %w", err)
-	}
-	next := k.saved + ".new"
-	_ = os.Remove(next)
-	file, err := os.OpenFile(next, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o400)
-	if err != nil {
-		return fmt.Errorf("saving the key: %w", err)
-	}
-	if _, err := file.WriteString(key + "\n"); err != nil {
-		file.Close()
-		return fmt.Errorf("saving the key: %w", err)
-	}
-	if err := file.Sync(); err != nil {
-		file.Close()
-		return fmt.Errorf("saving the key: %w", err)
-	}
-	if err := file.Close(); err != nil {
-		return fmt.Errorf("saving the key: %w", err)
-	}
-	if err := os.Rename(next, k.saved); err != nil {
-		return fmt.Errorf("saving the key: %w", err)
-	}
 	return nil
 }
 
