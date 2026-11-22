@@ -24,11 +24,13 @@ use App\Enums\People\ContactPointType;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Models\Referrals\Referral;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventLists;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
+use App\Services\Referrals\ReferralStanding;
 use App\Services\Registrations\CertificationsOnTheWay;
 use App\Services\Settings\SettingsStore;
 use App\Services\Settings\StoredSettings;
@@ -50,6 +52,7 @@ use Database\Fixtures\Samples\EventPlan;
 use Database\Fixtures\Samples\IncludedSourceSamples;
 use Database\Fixtures\Samples\NoShowSamples;
 use Database\Fixtures\Samples\OrganizationSamples;
+use Database\Fixtures\Samples\ReferralSamples;
 use Database\Fixtures\Samples\SampleAgreements;
 use Database\Fixtures\Samples\SamplePerson;
 use Database\Fixtures\Samples\SampleRoster;
@@ -111,6 +114,25 @@ final class SampleSetTest extends ApiTestCase
         $this->assertSame(0, $exit, $output);
     }
 
+    public function test_the_referrals_of_the_set_stand_each_way(): void
+    {
+        $standings = [];
+        foreach (ReferralSamples::JOINERS as $joiner) {
+            $referred = DB::table('people')->where('legal_name', $joiner['firstName'].' '.SampleSetWords::FAMILY_NAME)->value('id');
+            $referral = (new Referral)->newQuery()->where('referred_person_id', $referred)->sole();
+            $view = $this->app->make(ReferralStanding::class)->of([$referral])[$referral->id];
+            $standings[$joiner['firstName']] = [$view->status->value, $view->detail?->value, $view->reward?->type->value];
+        }
+
+        $this->assertSame([
+            'Tamsin' => ['pending', null, null],
+            'Ulric' => ['rewarded', null, 'freeMonths'],
+            'Vesna' => ['rewarded', null, 'credit'],
+            'Wynn' => ['noReward', 'refunded', null],
+            'Zev' => ['noReward', 'samePlan', null],
+        ], $standings);
+    }
+
     public function test_a_load_makes_each_chapter_and_a_second_load_on_the_same_day_adds_no_row(): void
     {
         $before = $this->counts();
@@ -135,7 +157,7 @@ final class SampleSetTest extends ApiTestCase
         foreach (SampleSetWords::PLANS as [$name, , , , $description]) {
             $this->assertSame($description, DB::table('plans')->where('name', $name)->value('description'), "{$name} says what it is.");
         }
-        $this->assertSame(15 + count(ShadowBillingSamples::PROFILES), DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', 'like', '%.sample@example.org')->count());
+        $this->assertSame(15 + count(ShadowBillingSamples::PROFILES) + count(ReferralSamples::JOINERS), DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', 'like', '%.sample@example.org')->count());
         $titles = array_column(SampleSetWords::EVENTS, 'title');
         $this->assertGreaterThan(60, DB::table('events')->leftJoin('courses', 'courses.id', '=', 'events.course_id')
             ->where(static fn (Builder $named): Builder => $named->whereIn('events.title', $titles)->orWhereIn('courses.name', $titles))->count());

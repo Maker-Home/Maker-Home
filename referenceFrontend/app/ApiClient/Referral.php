@@ -20,7 +20,7 @@ final readonly class Referral
      * @param  PersonSummary|null  $referred  The person who joined with the code; null where the caller may not see their name.
      * @param  string  $code  The code as it was used.
      * @param  string  $joinedOn  The day they joined, in the organization's time zone: the day of the referral.
-     * @param  ReferralStatus|string  $status  Where it stands now: pending until the new member has stayed long enough, then rewarded, or noReward where their membership lapsed, ended or was refunded first or it was settled without a reward.
+     * @param  ReferralStatus|string  $status  Where it stands now: pending until the new member has stayed long enough and the daily job has settled it, then rewarded, or noReward where their membership lapsed, ended or was refunded first, its first yearly term charged nothing, or it was settled without a reward.
      * @param  ReferralDetail|string|null  $detail  Why it earned no reward; null while it is pending or where it was rewarded.
      * @param  string|null  $qualifiesOn  The day it qualifies, in the organization's time zone, while it is pending and the day is known; null otherwise.
      * @param  \DateTimeImmutable|null  $settledAt  When it was settled; null until it is.
@@ -59,7 +59,7 @@ final readonly class Referral
             status: Decode::caseOrValue(ReferralStatus::class, Decode::asString(Decode::field($data, 'status'))),
             detail: ($data['detail'] ?? null) === null ? null : Decode::caseOrValue(ReferralDetail::class, Decode::asString($data['detail'] ?? null)),
             qualifiesOn: ($data['qualifiesOn'] ?? null) === null ? null : Decode::asString($data['qualifiesOn'] ?? null),
-            settledAt: (Decode::field($data, 'settledAt')) === null ? null : Decode::asMoment(Decode::field($data, 'settledAt')),
+            settledAt: ($data['settledAt'] ?? null) === null ? null : Decode::asMoment($data['settledAt'] ?? null),
             reward: ($data['reward'] ?? null) === null ? null : ReferralReward::fromArray(Decode::asObject($data['reward'] ?? null)),
         );
     }

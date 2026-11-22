@@ -37,11 +37,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $given_back_of_line_id The line whose paid money it gives back, when that line was voided.
  * @property bool $awaiting_decision Whether it waits for the treasurer's decision, and is not spent until then.
  * @property bool $brought_by_import Whether an import brought it (MIG-22).
+ * @property ?string $source_record The record elsewhere the system gave it for, once, such as a referral; null for every other credit.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('credits')]
-#[Fillable(['payer_person_id', 'amount', 'currency', 'reason', 'from_payment_id', 'from_line_id', 'given_back_of_line_id', 'awaiting_decision', 'brought_by_import'])]
+#[Fillable(['payer_person_id', 'amount', 'currency', 'reason', 'from_payment_id', 'from_line_id', 'given_back_of_line_id', 'awaiting_decision', 'brought_by_import', 'source_record'])]
 final class Credit extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited, KeptAsWritten {
@@ -71,6 +72,7 @@ final class Credit extends Model implements AuditedRecord, RecordOfPerson
             'given_back_of_line_id' => AuditClass::Ordinary,
             'awaiting_decision' => AuditClass::Ordinary,
             'brought_by_import' => AuditClass::Ordinary,
+            'source_record' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];

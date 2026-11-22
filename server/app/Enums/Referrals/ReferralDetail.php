@@ -19,6 +19,9 @@ enum ReferralDetail: string
     /** A payment of the new member's membership was refunded before it qualified. */
     case Refunded = 'refunded';
 
+    /** The new member's first yearly term charged nothing, so no payment of it can qualify the referral. */
+    case NotCharged = 'notCharged';
+
     /** When it qualified, the two people shared a plan or a household. */
     case SamePlan = 'samePlan';
 

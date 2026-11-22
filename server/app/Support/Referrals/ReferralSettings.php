@@ -11,8 +11,9 @@ use App\Support\Settings\SettingChecks;
 
 /**
  * The settings of referrals (docs/design.md REF-1 to REF-4): whether they are offered, which reward a
- * referral gives and how much, how long the new member stays before it qualifies, who counts as new, and
- * whether people of one household may refer each other. Referrals start off.
+ * referral gives and how much, how long the new member stays before it qualifies, who counts as new,
+ * whether people of one household may refer each other, and whether the referring member is told of a reward.
+ * Referrals and the notice start off.
  */
 final readonly class ReferralSettings
 {
@@ -44,6 +45,12 @@ final readonly class ReferralSettings
     public const string WITHIN_HOUSEHOLD = 'referralsWithinHousehold';
 
     /**
+     * Whether the referring member is told when a referral gives them its reward. It starts off, since the
+     * system sends it by itself.
+     */
+    public const string REWARD_NOTICES_ENABLED = 'referralRewardNoticesEnabled';
+
+    /**
      * The declarations.
      *
      * @return list<SettingDeclaration>
@@ -59,6 +66,7 @@ final readonly class ReferralSettings
             new SettingDeclaration(self::ANNUAL_DAYS, SettingType::Integer, 30),
             new SettingDeclaration(self::NEW_AFTER_DAYS, SettingType::Integer, 0),
             new SettingDeclaration(self::WITHIN_HOUSEHOLD, SettingType::Boolean, false),
+            new SettingDeclaration(self::REWARD_NOTICES_ENABLED, SettingType::Boolean, false),
         ];
     }
 

@@ -938,21 +938,29 @@ final readonly class Ledger
     }
 
     /**
-     * Give a payer credit (PAY-41): an amount in their favor, spent against what they owe.
+     * Give a payer credit (PAY-41): an amount in their favor, spent against what they owe. A credit given
+     * for a record elsewhere, such as a referral's reward (REF-4), names that record and is given once for
+     * it: under the payer's lock the credit that names it is read first and answered, and nothing more is
+     * given. It is ordinary credit in every other way.
      *
      * @param  Person  $payer  The payer.
      * @param  Money  $amount  How much, above nothing.
      * @param  string  $reason  Why.
+     * @param  ?string  $sourceRecord  The record it is given for, which names it once; null for a credit given by hand, which a repeat gives again.
      * @return Credit|Refusal A refusal with code `currencyRefused` for an amount in another currency, or
      *                        `notFound` for a payer merged into another person.
      *
-     * @throws \LogicException When an import run calls it, or the amount is not above nothing.
+     * @throws \LogicException When an import run calls it, the amount is not above nothing, the source
+     *                         record is blank, or the credit given for it is of another payer or another amount.
      */
-    public function giveCredit(Person $payer, Money $amount, string $reason): Credit|Refusal
+    public function giveCredit(Person $payer, Money $amount, string $reason, ?string $sourceRecord = null): Credit|Refusal
     {
         $this->refuseImport();
         if ($amount->amount <= 0) {
             throw new \LogicException('A credit is above nothing.');
+        }
+        if ($sourceRecord !== null && trim($sourceRecord) === '') {
+            throw new \LogicException('A credit names a record only by its id.');
         }
         $refusal = $this->currencyRefusal([$amount]);
         if ($refusal !== null) {
@@ -960,10 +968,14 @@ final readonly class Ledger
         }
 
         try {
-            return $this->connections->connection()->transaction(function () use ($payer, $amount, $reason): Credit {
+            return $this->connections->connection()->transaction(function () use ($payer, $amount, $reason, $sourceRecord): Credit {
                 $this->lock($payer);
+                $existing = $sourceRecord === null ? null : $this->existingCredit($payer, $amount, $sourceRecord);
+                if ($existing !== null) {
+                    return $existing;
+                }
 
-                return $this->credit($payer, $amount->amount, $reason, awaitingDecision: false, silent: false);
+                return $this->credit($payer, $amount->amount, $reason, awaitingDecision: false, silent: false, sourceRecord: $sourceRecord);
             });
         } catch (PayerNoLongerStands) {
             return StandardRefusals::notFound();
@@ -1556,10 +1568,30 @@ final readonly class Ledger
      * @param  string  $reason  Why.
      * @param  bool  $awaitingDecision  Whether it waits for the treasurer's decision.
      * @param  bool  $silent  Whether it is the import's.
+     * @param  ?string  $sourceRecord  The record it is given for; null for none.
      */
-    private function credit(Person $payer, int $amount, string $reason, bool $awaitingDecision, bool $silent): Credit
+    private function credit(Person $payer, int $amount, string $reason, bool $awaitingDecision, bool $silent, ?string $sourceRecord): Credit
     {
-        return $this->create(new Credit, ['payer_person_id' => $payer->id, 'amount' => $amount, 'currency' => $this->reader->currency(), 'reason' => $reason, 'from_payment_id' => null, 'from_line_id' => null, 'given_back_of_line_id' => null, 'awaiting_decision' => $awaitingDecision, 'brought_by_import' => $silent]);
+        return $this->create(new Credit, ['payer_person_id' => $payer->id, 'amount' => $amount, 'currency' => $this->reader->currency(), 'reason' => $reason, 'from_payment_id' => null, 'from_line_id' => null, 'given_back_of_line_id' => null, 'awaiting_decision' => $awaitingDecision, 'brought_by_import' => $silent, 'source_record' => $sourceRecord]);
+    }
+
+    /**
+     * The credit given before for a record; null for none. Read under the payer's lock.
+     *
+     * @param  Person  $payer  The payer it is given to now.
+     * @param  Money  $amount  The amount it is given now.
+     * @param  string  $sourceRecord  The record.
+     *
+     * @throws \LogicException When the record names a credit of another payer or another amount.
+     */
+    private function existingCredit(Person $payer, Money $amount, string $sourceRecord): ?Credit
+    {
+        $existing = Credit::query()->where('source_record', $sourceRecord)->first();
+        if ($existing !== null && ($existing->payer_person_id !== $payer->id || $existing->amount !== $amount->amount)) {
+            throw new \LogicException('A credit\'s source record names one credit, of one payer and one amount.');
+        }
+
+        return $existing;
     }
 
     /**

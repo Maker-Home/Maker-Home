@@ -66,6 +66,7 @@ final readonly class SampleSetLoader
      * @param  ReportedPaymentSamples  $reportedPayments  The disputes and the payment held, as the development payment plugin reports them.
      * @param  MailingListSamples  $mailingLists  The mailing lists and the blasts, every one a draft.
      * @param  AnnouncementSamples  $announcements  The announcements on the homes, none sent anywhere else.
+     * @param  ReferralSamples  $referrals  The referral codes of three members, and referrals in each standing.
      * @param  SearchSamples  $search  The search engine of a development site, given its copy.
      */
     public function __construct(
@@ -103,9 +104,10 @@ final readonly class SampleSetLoader
         ReportedPaymentSamples $reportedPayments,
         MailingListSamples $mailingLists,
         AnnouncementSamples $announcements,
+        ReferralSamples $referrals,
         SearchSamples $search,
     ) {
-        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $toolSessions, $registrations, $instructors, $payouts, $classRequests, $teachingOffers, $instructorApplications, $changeRequests, $shadowBilling, $recovery, $certifications, $payArrangements, $attendance, $noShows, $timeEntries, $instructorEarnings, $instructorPayments, $instructorEarningQuestions, $queues, $reportedPayments, $mailingLists, $announcements, $search];
+        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $toolSessions, $registrations, $instructors, $payouts, $classRequests, $teachingOffers, $instructorApplications, $changeRequests, $shadowBilling, $recovery, $certifications, $payArrangements, $attendance, $noShows, $timeEntries, $instructorEarnings, $instructorPayments, $instructorEarningQuestions, $queues, $reportedPayments, $mailingLists, $announcements, $referrals, $search];
     }
 
     /**

@@ -17,7 +17,7 @@ use Tests\Feature\Memberships\MembershipsTestCase;
  * listPersonReferrals, listReferrals and readReferral, and what a person's record and the organization's
  * read say of referrals (docs/design.md REF-1, REF-4, SEC-10): a member lists the referrals they made, the
  * newest first, and is never told who joined, why one earned nothing, the day one qualifies or the reward,
- * which an admin who lists every membership is shown; every referral is listed and read with that
+ * nor when one was settled, which an admin who lists every membership is shown; every referral is listed and read with that
  * permission, kept to a member, a new member or some statuses; a person's record carries their code, the
  * counts of their referrals and, to that admin, the referral they joined by; and the list of people reads
  * no more however many referrals its people made.
@@ -38,14 +38,13 @@ final class ReferralListsTest extends MembershipsTestCase
 
         $this->assertSame([$second->public_id, $first->public_id], array_column((array) $listed->json('items'), 'id'));
         $listed->assertJsonPath('items.0.status', 'pending')->assertJsonPath('items.0.referrer.id', $member->public_id)
-            ->assertJsonPath('items.0.code', $second->code)->assertJsonPath('items.0.joinedOn', $this->app->make(MembershipDays::class)->today())
-            ->assertJsonPath('items.0.settledAt', null);
-        foreach (['referred', 'detail', 'qualifiesOn', 'reward'] as $hidden) {
+            ->assertJsonPath('items.0.code', $second->code)->assertJsonPath('items.0.joinedOn', $this->app->make(MembershipDays::class)->today());
+        foreach (['referred', 'detail', 'qualifiesOn', 'settledAt', 'reward'] as $hidden) {
             $listed->assertJsonMissingPath('items.0.'.$hidden);
         }
         $this->callOperation('GET', $this->personPath($member), null, $admin)->assertStatus(200)
             ->assertJsonPath('items.0.referred.id', $this->stored(Person::class)->whereKey($second->referred_person_id)->value('public_id'))
-            ->assertJsonPath('items.0.detail', null)->assertJsonPath('items.0.qualifiesOn', null)->assertJsonPath('items.0.reward', null);
+            ->assertJsonPath('items.0.detail', null)->assertJsonPath('items.0.qualifiesOn', null)->assertJsonPath('items.0.settledAt', null)->assertJsonPath('items.0.reward', null);
     }
 
     public function test_a_persons_list_is_paged_and_kept_to_some_statuses(): void
