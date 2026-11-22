@@ -61,9 +61,9 @@ final class QueueDeclarationsTest extends TestCase
 
         $this->assertSame([QueueKey::GuardianMissing, QueueKey::SystemFaults, QueueKey::PaymentsWithNoMember], array_map(static fn (QueueDeclaration $declaration): QueueKey => $declaration->key, $declarations->all()));
 
-        $declarations->declare(self::declaration(QueueKey::Leaving));
+        $declarations->declare(self::declaration(QueueKey::PaymentsToRecover));
 
-        $this->assertSame([QueueKey::GuardianMissing, QueueKey::SystemFaults, QueueKey::Leaving, QueueKey::PaymentsWithNoMember], array_map(static fn (QueueDeclaration $declaration): QueueKey => $declaration->key, $declarations->all()));
+        $this->assertSame([QueueKey::GuardianMissing, QueueKey::SystemFaults, QueueKey::PaymentsToRecover, QueueKey::PaymentsWithNoMember], array_map(static fn (QueueDeclaration $declaration): QueueKey => $declaration->key, $declarations->all()));
     }
 
     public function test_declarations_are_given_in_the_catalogue_s_order_whatever_order_they_came_in(): void

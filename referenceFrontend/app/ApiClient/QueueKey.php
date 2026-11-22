@@ -17,7 +17,6 @@ enum QueueKey: string
     case SystemFaults = 'systemFaults';
     case SecurityEvents = 'securityEvents';
     case PaymentsToRecover = 'paymentsToRecover';
-    case Leaving = 'leaving';
     case SourceOutOfStep = 'sourceOutOfStep';
     case ExpiredItems = 'expiredItems';
     case Disputes = 'disputes';

@@ -204,7 +204,7 @@ final class InstructorPayQuestionsTest extends AdminScreenTestCase
             'id' => A::id('item'),
             'etag' => '"r83632acbc33fc0a161873ff7ec652a85"', 'queueKey' => 'instructorPay', 'record' => ['type' => 'instructorEarning', 'id' => A::id('asked'), 'etag' => '"r93b569260c5a5f084dc3b731fc8bb371"'],
             'person' => A::personSummary('instructor', 'Sample Instructor'), 'since' => A::MOMENT, 'takenBy' => null, 'takenAt' => null, 'notes' => [],
-            'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null,
+            'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null,
             'instructorEarning' => ['eventId' => A::id('laser'), 'eventTitle' => 'Laser cutter basics', 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'status' => 'paid', 'questioned' => true],
             'eventListing' => null, 'sourceRoll' => null,
         ]]));

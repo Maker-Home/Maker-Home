@@ -31,11 +31,6 @@ enum QueueKey: string
     /** A case of a failed payment that has come to the admins (PAY-23, PAY-26). */
     case PaymentsToRecover = 'paymentsToRecover';
 
-    // The membership changes part.
-
-    /** A membership that ended or lapsed with something still held, such as a unit of a service (MEM-19). */
-    case Leaving = 'leaving';
-
     // The billing switch part.
 
     /** A membership whose status at the import source no longer agrees with its standing here (MIG-42). */
@@ -122,8 +117,6 @@ enum QueueKey: string
             self::GoneQuiet, self::SystemFaults, self::SecurityEvents => [],
             // The recovery part.
             self::PaymentsToRecover => [VisibilityClass::Name, VisibilityClass::Money],
-            // The membership changes part.
-            self::Leaving => [VisibilityClass::Name, VisibilityClass::Account],
             // The billing switch part.
             self::SourceOutOfStep => [VisibilityClass::Name, VisibilityClass::Account],
             // The services part.
@@ -166,8 +159,6 @@ enum QueueKey: string
             self::SecurityEvents => 'System admin',
             // The recovery part.
             self::PaymentsToRecover => 'Membership',
-            // The membership changes part.
-            self::Leaving => 'Membership',
             // The billing switch part.
             self::SourceOutOfStep => 'Membership',
             // The services part.

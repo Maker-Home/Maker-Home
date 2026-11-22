@@ -23,8 +23,7 @@ use App\Support\Queues\QueueItemState;
  * worked is given as far as the caller may see it (W-62): an item of security events gives its counts,
  * what they were counted against only to a caller who may see what is limited; a plugin's fault names
  * its plugin to a caller who may see plugins; and a line of the log says whether it is the backup
- * watch's to a caller who may see backups. An item of the Leaving queue counts what the person still
- * holds, by type. An item of the queue of offers to teach says what the offer is for, and one of the
+ * watch's to a caller who may see backups. An item of the queue of offers to teach says what the offer is for, and one of the
  * queue of instructor applications names the course applied for. A payment's item of the queue of payments
  * with no member whose refund for a canceled event was not made says what is owed back and why. An item of
  * the queue of instructor pay says what the line of earnings is: its class, its amount and its status. An
@@ -45,7 +44,6 @@ final readonly class QueueItem
      * @param  ?QueueItemSecurityEvent  $securityEvent  The counts of an item of security events; null for any other item. Derived.
      * @param  ?PublicId  $pluginId  The plugin a plugin's fault was at; null for any other item, and when the caller may not see plugins.
      * @param  ?bool  $staleBackup  For a line of the log, whether it is the backup watch's report that the backup is stale, which Backups shows; null for any other item, and when the caller may not see backups. Derived.
-     * @param  ?list<QueueItemHeld>  $held  For an item of the Leaving queue, how many things of each type the person still holds; null for any other item. Derived.
      * @param  ?QueueItemTeachingOffer  $teachingOffer  For an item of the queue of offers to teach, what the offer is for; null for any other item. Derived.
      * @param  ?QueueItemInstructorApplication  $instructorApplication  For an item of the queue of instructor applications, what the application is for; null for any other item. Derived.
      * @param  ?QueueItemRefundNotMade  $refundNotMade  For a payment's item of the queue of payments with no member whose refund for a canceled event was not made, what is owed back and why; null for any other item. Derived.
@@ -65,7 +63,6 @@ final readonly class QueueItem
         #[Derived] public ?QueueItemSecurityEvent $securityEvent,
         public ?PublicId $pluginId,
         #[Derived] public ?bool $staleBackup,
-        #[Derived] public ?array $held,
         #[Derived] public ?QueueItemTeachingOffer $teachingOffer,
         #[Derived] public ?QueueItemInstructorApplication $instructorApplication,
         #[Derived] public ?QueueItemRefundNotMade $refundNotMade,
@@ -100,7 +97,6 @@ final readonly class QueueItem
             $fact->securityEvent === null ? null : QueueItemSecurityEvent::of($fact->securityEvent, $factsShown->subjects),
             $factsShown->plugins ? $fact->pluginId : null,
             $fact->type === QueueRecordType::LogEntry && $factsShown->backups ? $fact->staleBackup : null,
-            $queueKey === QueueKey::Leaving ? array_map(QueueItemHeld::of(...), $fact->held) : null,
             $queueKey === QueueKey::TeachingOffers && $fact->teachingOffer !== null ? QueueItemTeachingOffer::of($fact->teachingOffer) : null,
             $queueKey === QueueKey::InstructorApplications && $fact->instructorApplication !== null ? QueueItemInstructorApplication::of($fact->instructorApplication) : null,
             $queueKey === QueueKey::PaymentsWithNoMember && $fact->refundNotMade !== null ? QueueItemRefundNotMade::of($fact->refundNotMade) : null,

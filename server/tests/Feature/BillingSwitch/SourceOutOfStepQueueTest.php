@@ -16,20 +16,21 @@ use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Memberships\PlanTerm;
+use App\Enums\People\NotWorkingReason;
 use App\Enums\Queues\QueueRecordType;
-use App\Models\Badges\BadgeEnrollment;
 use App\Models\Memberships\Membership;
 use App\Models\Memberships\Plan;
+use App\Models\People\ContactPoint;
 use App\Models\People\Household;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
-use App\Services\Badges\BadgeEnrollments;
 use App\Services\BillingSwitch\SourceOutOfStepQueue;
 use App\Services\Imports\ImportedMembershipRecords;
 use App\Services\Imports\ImportLinks;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\PlanService;
+use App\Services\Notifications\DoNotSendList;
 use App\Support\ActedBy;
 use App\Support\Billing\BillingDay;
 use App\Support\Imports\ImportedMembership;
@@ -44,7 +45,6 @@ use App\Support\Seams\WaitingSeams;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
 use Tests\Feature\Billing\MembershipTermDays;
-use Tests\Support\Badges\PhoneKey;
 
 /**
  * The queue Out of step with the source (docs/design.md MIG-42, QUE-2, QUE-3), with the clock stopped:
@@ -237,23 +237,24 @@ final class SourceOutOfStepQueueTest extends BillingSwitchTestCase
     {
         $today = $this->billingToday();
         [$payer, $membership] = $this->switched(MembershipTermDays::after($today, -1));
-        $this->assertInstanceOf(BadgeEnrollment::class, $this->app->make(BadgeEnrollments::class)->enroll($payer, PhoneKey::make()->publicKey(), 'Sample phone'));
+        $email = (string) (new ContactPoint)->newQuery()->where('person_id', $payer->id)->where('for_messages', true)->where('type', 'email')->value('value');
+        $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(DoNotSendList::class)->add($email, NotWorkingReason::Bounced, null)));
         $this->onDay(MembershipTermDays::after($today, 7));
         [$worker, $as] = $this->signedIn([Permission::MembersPersonView, Permission::MembersMembershipView]);
         [, $manager] = $this->signedIn([Permission::SystemQueueManage]);
         $role = $this->stored(Role::class)->whereKey($this->stored(RoleGrant::class)->where('person_id', $worker->id)->sole()->role_id)->sole();
-        foreach ([QueueKey::SourceOutOfStep, QueueKey::Leaving] as $queue) {
+        foreach ([QueueKey::SourceOutOfStep, QueueKey::Unreachable] as $queue) {
             $this->callOperationFromRead('PATCH', '/api/v1/queues/'.$queue->value, ['roleIds' => [$role->public_id]], $manager)->assertStatus(200);
         }
 
         $item = $this->itemIn(QueueKey::SourceOutOfStep, $payer->public_id, $as);
-        $leaving = $this->itemIn(QueueKey::Leaving, $payer->public_id, $as);
+        $unreachable = $this->itemIn(QueueKey::Unreachable, $payer->public_id, $as);
 
         $this->assertSame(['type' => 'person', 'id' => $payer->public_id], ApiTestCase::withoutTags($item['record']));
         $this->assertSame($payer->public_id, $item['person']['id'] ?? null);
         $this->assertSame(['membershipId' => $membership->public_id, 'wanted' => 'notInForce', 'sourcePaidThrough' => MembershipTermDays::after($today, -1), 'paidThroughHere' => MembershipTermDays::after($today, -1), 'judgedBy' => 'person', 'lastWrite' => null], ApiTestCase::withoutTags($item['sourceRoll']));
-        $this->assertArrayHasKey('sourceRoll', $leaving);
-        $this->assertNull($leaving['sourceRoll'], 'An item of another queue answers none.');
+        $this->assertArrayHasKey('sourceRoll', $unreachable);
+        $this->assertNull($unreachable['sourceRoll'], 'An item of another queue answers none.');
     }
 
     public function test_every_read_costs_the_same_however_many_memberships_households_and_people_are_billed_here(): void

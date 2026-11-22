@@ -18,11 +18,9 @@ use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Contracts\PermissionAnswer;
-use App\Contracts\Queues\QueueReader;
 use App\Contracts\Search\SearchSource;
 use App\Enums\Activity\ActivityType;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Catalogue\QueueKey;
 use App\Enums\Catalogue\SearchGroup;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Payments\PaymentsChargeOrigin;
@@ -73,7 +71,6 @@ use App\Services\Memberships\PlanSearchSource;
 use App\Services\Memberships\PlanService;
 use App\Services\Memberships\StandingService;
 use App\Services\Metrics\MetricSources;
-use App\Services\Queues\Facts\Leaving;
 use App\Services\Scheduling\ScheduledJobEvents;
 use App\Support\Api\Caller;
 use App\Support\Api\LockedRowAnswer;
@@ -86,8 +83,6 @@ use App\Support\Memberships\PlanPeopleSettings;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\People\PersonReferenceHolders;
-use App\Support\Queues\QueueDeclaration;
-use App\Support\Queues\QueueDeclarations;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\Seams\SinglePurposeLinkTypes;
 use App\Support\Search\SearchSources;
@@ -189,7 +184,6 @@ final class MembershipsServiceProvider extends ServiceProvider
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(MembershipReferenceHolder::class));
         $this->app->make(PersonFieldRecords::class)->add(Membership::class);
         $this->app->make(PersonRecordReferences::class)->add(Membership::class);
-        $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::Leaving, 'Leaving', [QueueKey::Leaving->startingRole()], fn (): QueueReader => $this->app->make(Leaving::class)));
 
         $catalogue = $this->app->make(NotificationCatalogue::class);
         foreach ([...MembershipNotices::entries(), ...PlanChangeNotices::entries(), ...PlanPeopleNotices::entries(), ...FreeMonthNotices::entries()] as $entry) {

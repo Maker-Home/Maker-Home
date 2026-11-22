@@ -11,11 +11,9 @@ use App\Contracts\Metrics\MetricSource;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
-use App\Contracts\Queues\LeavingSource;
 use App\Contracts\Search\SearchSource;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\SearchGroup;
-use App\Enums\Queues\HeldType;
 use App\Jobs\Events\RecordWhatClassesRanAt;
 use App\Services\Courses\CoursePictures;
 use App\Services\EventGround\EventAreas;
@@ -29,10 +27,8 @@ use App\Services\Events\EventPictures;
 use App\Services\Events\EventPicturesTable;
 use App\Services\Events\EventRecordAnswer;
 use App\Services\Events\EventsSearchSource;
-use App\Services\Events\LeavingInstructorDuties;
 use App\Services\Files\StoredFiles;
 use App\Services\Metrics\MetricSources;
-use App\Services\Queues\Facts\LeavingSources;
 use App\Support\Api\PathRecords;
 use App\Support\Events\EventsSettings;
 use App\Support\Events\RosterTypes;
@@ -90,7 +86,7 @@ final class EventsServiceProvider extends ServiceProvider
 
     /**
      * Declare the settings, the path parameters, the pictures' purpose and the notice, offer the events to search, add the metric
-     * of the seats filled this week, count the coming events a leaving person teaches, and schedule the record of what classes ran at.
+     * of the seats filled this week, and schedule the record of what classes ran at.
      */
     public function boot(): void
     {
@@ -113,7 +109,6 @@ final class EventsServiceProvider extends ServiceProvider
         $this->app->make(SearchSources::class)->add(SearchGroup::Events, fn (): SearchSource => $this->app->make(EventsSearchSource::class));
         $this->app->make(MetricSources::class)->add(fn (): MetricSource => $this->app->make(EventMetrics::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(EventInstructorReferenceHolder::class));
-        $this->app->make(LeavingSources::class)->add(HeldType::InstructorDuty, fn (): LeavingSource => $this->app->make(LeavingInstructorDuties::class));
 
         $this->app->make(NotificationCatalogue::class)->declare(ClassScheduledNotice::entry());
 

@@ -15,8 +15,8 @@ use Tests\Feature\Courses\StudentsTestCase;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * The list of people kept to whether each has a coming registration (docs/design.md ADM-1, API-5,
- * MEM-19): one not canceled, for an event not canceled that has a meeting not yet ended. It asks
+ * The list of people kept to whether each has a coming registration (docs/design.md ADM-1,
+ * API-5): one not canceled, for an event not canceled that has a meeting not yet ended. It asks
  * events.registration.viewAll for every person, on the list and on a person's place in it, and a caller
  * without it is refused naming it, the refusal counted as a security event; a personal token is answered
  * as its person, a key as its permissions, and an instructor reaching only their students is refused it.

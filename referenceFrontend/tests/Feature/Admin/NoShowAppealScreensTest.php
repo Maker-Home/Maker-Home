@@ -216,7 +216,7 @@ final class NoShowAppealScreensTest extends EventsScreenTestCase
     public function test_the_queues_item_names_the_appeal_and_leads_to_its_page(): void
     {
         $this->holding(...self::EVERY);
-        $item = ['queueKey' => 'noShows', 'since' => self::at('-1 day'), 'takenBy' => null, 'takenAt' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'held' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'sourceRoll' => null];
+        $item = ['queueKey' => 'noShows', 'since' => self::at('-1 day'), 'takenBy' => null, 'takenAt' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null, 'sourceRoll' => null];
         $this->api->answer('GET', '/api/v1/queues/noShows/items', 200, A::list([
             ['id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"', 'record' => ['type' => 'noShowAppeal', 'id' => self::APPEAL, 'etag' => '"r43b818c843acb011d0606f455de827a1"'], 'person' => ['id' => self::PERSON, 'etag' => '"raf94bb2cf76a1d1f26540a69398e13d7"', 'name' => 'Sample Appealing'], ...$item],
             ['id' => 'AppealAppealAppealAp02', 'etag' => '"rbe20bc764cc0a17eadccdd0f29026872"', 'record' => ['type' => 'noShowAppeal', 'id' => 'AppealAppealAppealAp02', 'etag' => '"rbe20bc764cc0a17eadccdd0f29026872"'], 'person' => null, ...$item],

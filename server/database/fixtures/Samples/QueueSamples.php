@@ -40,7 +40,6 @@ use Illuminate\Database\ConnectionInterface;
  *
  * - Expired services (SVC-4, SVC-6): lockers given by the sample admin without charge, two months before
  *   the real now or as the walk begins, and never paid for again, so each has expired with its unit held.
- * - Leaving (MEM-19): the lapsed members who hold one of those lockers.
  * - Guardian missing (AGE-8): the member of seventeen who joined alone, and two young members of
  *   households whose guardian was taken off their record.
  * - Unreachable (NTF-6): people with no number whose email bounced for good, as the transport reports it.

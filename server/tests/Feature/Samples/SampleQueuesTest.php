@@ -38,8 +38,8 @@ use Tests\Support\Badges\PhoneKey;
 
 /**
  * The work the small sample set leaves in the queues an admin opens (docs/design.md QUE-1 to QUE-4),
- * each item made as the part makes it when the real event comes: a locker given two months ago and never paid for again in Expired services
- * and, held by a lapsed member, in Leaving, a bounced address in Unreachable, a payment kept awaiting a
+ * each item made as the part makes it when the real event comes: a locker given two months ago and never paid for again in Expired services,
+ * a bounced address in Unreachable, a payment kept awaiting a
  * decision in Payments with no member, the sample instructor's offer in Offers to teach, a sample member's application in Instructor applications, two keys that never called in Gone quiet, and two runs of wrong
  * passwords in Security events. A second load on the same day leaves every queue as it was, and a person
  * the set did not make, with their membership, their invoice and their own queue items, is left as they
@@ -72,7 +72,6 @@ final class SampleQueuesTest extends ApiTestCase
         $about = fn (QueueKey $key, string $firstName): bool => array_filter($this->items($key), fn (QueueFact $fact): bool => $fact->person?->id === $this->person($firstName)->id) !== [];
 
         $this->assertTrue($about(QueueKey::ExpiredItems, 'Cora'), 'The locker given two months ago has expired with its unit held.');
-        $this->assertTrue($about(QueueKey::Leaving, 'Cora'), 'The lapsed member still holds a locker.');
         $this->assertTrue($about(QueueKey::Unreachable, $this->firstName(104)), 'The address with no number beside it bounced for good.');
         $this->assertTrue($about(QueueKey::PaymentsWithNoMember, 'Dev'), 'A payment of the member is kept awaiting a decision.');
         $this->assertTrue($about(QueueKey::InstructorRequests, SampleRoster::people()[2]->firstName), 'The sample member who teaches the class after next asks for it to be moved a week on.');

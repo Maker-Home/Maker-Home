@@ -68,6 +68,21 @@ final class QueueOperationsTest extends QueuesTestCase
         $this->callOperation('GET', '/api/v1/queues?cursor=notOneOfOurs', headers: $worker['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
     }
 
+    public function test_a_worker_given_every_queue_is_answered_no_leaving_queue(): void
+    {
+        $manager = $this->manager();
+        $worker = $this->signedIn();
+        foreach ($this->declaredKeys() as $queue) {
+            $this->giveQueue($queue, [$worker['role']], $manager['headers']);
+        }
+
+        $listed = $this->callOperation('GET', '/api/v1/queues?limit=200', headers: $worker['headers']);
+
+        $listed->assertStatus(200);
+        $this->assertNull($listed->json('nextCursor'));
+        $this->assertNotContains('leaving', array_column((array) $listed->json('items'), 'key'));
+    }
+
     public function test_the_next_page_goes_on_from_the_cursor_s_queue_when_the_caller_no_longer_reaches_it(): void
     {
         $manager = $this->manager();

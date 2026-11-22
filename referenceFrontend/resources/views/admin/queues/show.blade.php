@@ -13,7 +13,7 @@
     each drawn disabled where the person may not refund ($mayRefund). An item of instructor pay says whose
     pay it is, how much, for which class and where it stands (QueueWords::instructorEarning()). An item of the
     listings to post names its event and what is due at its place (QueueWords::eventListing()), and leads to the event's card "Posted to". An item out of step with the source says what the source should show of its
-    person, the two days paid through where both are given, whose record at the source judges them and what the hourly write of the roll last did for them (QueueWords::sourceRollWanted(), sourceRollDays(), sourceRollJudgedBy(), sourceRollWrite()), and leads to the membership's page. An item of the Leaving queue says how many of each type of thing its person still holds (QueueWords::held()), with nothing to press. List settings opens the queue's settings in a modal, and
+    person, the two days paid through where both are given, whose record at the source judges them and what the hourly write of the roll last did for them (QueueWords::sourceRollWanted(), sourceRollDays(), sourceRollJudgedBy(), sourceRollWrite()), and leads to the membership's page. List settings opens the queue's settings in a modal, and
     is drawn disabled where the person may not change them ($mayManage). Every form carries the filter and the page it was sent from, a note's form its
     idempotency key (App\Support\Admin\IdempotencyKeys), and an answer about an item no longer on this
     page is shown at the top of the items.
@@ -124,9 +124,6 @@
                                 @endif
                                 @if (($notEarned[$item->id]['line'] ?? null) !== null)
                                     <p data-testid="itemRegistration">{{ $notEarned[$item->id]['line'] }}</p>
-                                @endif
-                                @if (QueueWords::held($item->held) !== null)
-                                    <p data-testid="itemHeld">{{ QueueWords::held($item->held) }}</p>
                                 @endif
                                 <dl class="row mb-3">
                                     @if ($item->securityEvent !== null)

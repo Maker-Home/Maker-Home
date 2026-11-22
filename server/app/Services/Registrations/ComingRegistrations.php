@@ -11,10 +11,9 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 use Psr\Clock\ClockInterface;
 
 /**
- * The coming registrations (docs/design.md ADM-1, MEM-19): a registration that is not canceled, for an
+ * The coming registrations (docs/design.md ADM-1): a registration that is not canceled, for an
  * event that is not canceled, that has a meeting that has not ended. This is the one place that says what
- * a coming registration is: the Leaving queue counts what a person still holds by it, and the list of
- * people keeps to those who have, or have not, one by it.
+ * a coming registration is: the list of people keeps to those who have, or have not, one by it.
  */
 final readonly class ComingRegistrations
 {

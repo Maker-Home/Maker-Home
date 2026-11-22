@@ -10,20 +10,17 @@ use App\Contracts\Ledger\PaidLineHandler;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
-use App\Contracts\Queues\LeavingSource;
 use App\Contracts\Queues\QueueReader;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Memberships\MembershipBiller;
 use App\Enums\Payments\PaymentsChargeOrigin;
-use App\Enums\Queues\HeldType;
 use App\Jobs\Items\AnnounceItemMoments;
 use App\Jobs\Items\CoverIncludedItems;
 use App\Models\Payments\Charge;
 use App\Services\Items\ExpiredItemsQueue;
 use App\Services\Items\HeldUnits;
 use App\Services\Items\IncludedUnitsTable;
-use App\Services\Items\LeavingUnits;
 use App\Services\Items\RecurringItemDues;
 use App\Services\Items\RecurringItemNotices;
 use App\Services\Items\RecurringItemPaidLines;
@@ -33,7 +30,6 @@ use App\Services\Items\RecurringItemRecordAnswer;
 use App\Services\Items\RecurringItems;
 use App\Services\Items\RecurringItemsReferenceHolder;
 use App\Services\Ledger\PaidLineHandlers;
-use App\Services\Queues\Facts\LeavingSources;
 use App\Support\Api\PathRecords;
 use App\Support\Items\RecurringItemSettings;
 use App\Support\Notifications\NotificationCatalogue;
@@ -95,7 +91,6 @@ final class RecurringItemsServiceProvider extends ServiceProvider
         $this->app->make(PathRecords::class)->register('recurringItemId', fn (): PathRecordResolver => $this->app->make(RecurringItemPathResolver::class));
         $this->app->make(PathRecords::class)->registerAnswer(RecurringItemRecordAnswer::PARAMETER, fn (): PathRecordAnswer => $this->app->make(RecurringItemRecordAnswer::class));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(RecurringItemsReferenceHolder::class));
-        $this->app->make(LeavingSources::class)->add(HeldType::Unit, fn (): LeavingSource => $this->app->make(LeavingUnits::class));
 
         foreach (RecurringItemSettings::declarations() as $declaration) {
             $this->app->make(SettingDeclarations::class)->declare($declaration);

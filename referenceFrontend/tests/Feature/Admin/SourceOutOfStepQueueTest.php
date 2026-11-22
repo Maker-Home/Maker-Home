@@ -89,7 +89,7 @@ final class SourceOutOfStepQueueTest extends AdminTestCase
             'id' => $id,
             'etag' => '"rb7ad1d9ee74a996e5d017cc24d1ad402"', 'queueKey' => 'sourceOutOfStep', 'record' => ['type' => 'person', 'id' => $personId, 'etag' => '"r4260c90c2c0045d6e8f7504dd6d53b92"'], 'person' => ['id' => $personId, 'etag' => '"r4260c90c2c0045d6e8f7504dd6d53b92"', 'name' => $name],
             'since' => self::at('-1 day'), 'takenBy' => null, 'takenAt' => null, 'notes' => [], 'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null,
-            'held' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null,
+            'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null, 'instructorEarning' => null, 'eventListing' => null,
             // The hourly write of the roll has done nothing yet for the person, unless a test says what it did.
             'sourceRoll' => ['judgedBy' => null, 'lastWrite' => null, ...$roll],
         ];

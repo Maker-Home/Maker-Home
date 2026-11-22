@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 use App\ApiClient\EventListingDue;
-use App\ApiClient\HeldType;
 use App\ApiClient\InstructorEarningStatus;
 use App\ApiClient\QueueItemEventListing;
-use App\ApiClient\QueueItemHeld;
 use App\ApiClient\QueueItemInstructorEarning;
 use App\ApiClient\QueueItemRefundNotMade;
 use App\ApiClient\QueueItemSourceRoll;
@@ -29,7 +27,7 @@ use App\ApiClient\SourceRollWriteOutcome;
  * item of the queue out of step with the source says what the source should show of its person, the
  * two days paid through where both are given, whose record at the source judges them, and what the
  * hourly write of the roll last did for them. An item of the listings to post names its event and what is
- * due at its place. An item of the Leaving queue says how many of each type of thing its person still holds.
+ * due at its place.
  */
 final class QueueWords
 {
@@ -223,43 +221,5 @@ final class QueueWords
             EventListingDue::Cancel => 'cancel at '.$place,
             default => 'post to '.$place,
         };
-    }
-
-    /**
-     * What an item of the Leaving queue says its person still holds (docs/design.md MEM-19): each type's
-     * count with its words, in the order the server gives them; null where it holds nothing to say.
-     *
-     * @param  list<QueueItemHeld>|null  $held  The item's counts, by type.
-     */
-    public static function held(?array $held): ?string
-    {
-        if ($held === null || $held === []) {
-            return null;
-        }
-        $parts = array_map(static fn (QueueItemHeld $one): string => self::heldPart($one), $held);
-        $last = array_pop($parts);
-
-        return 'Still holds: '.($parts === [] ? $last : implode(', ', $parts).' and '.$last).'.';
-    }
-
-    /**
-     * One type's count of what a leaving person still holds, with its words for one or for several; a
-     * type this frontend does not know reads as its key in words.
-     *
-     * @param  QueueItemHeld  $one  The count of one type.
-     */
-    private static function heldPart(QueueItemHeld $one): string
-    {
-        $several = $one->count !== 1;
-        $words = match ($one->type) {
-            HeldType::Unit => $several ? 'units of a service' : 'unit of a service',
-            HeldType::Registration => $several ? 'coming registrations' : 'coming registration',
-            HeldType::Phone => $several ? 'phones with their badge' : 'phone with their badge',
-            HeldType::InstructorDuty => $several ? 'coming classes they teach' : 'coming class they teach',
-            HeldType::AccessCard => $several ? 'access cards' : 'access card',
-            default => Words::of($one->type),
-        };
-
-        return $one->count.' '.$words;
     }
 }

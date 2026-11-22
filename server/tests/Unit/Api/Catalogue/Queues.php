@@ -21,7 +21,6 @@ final class Queues
         'systemFaults' => ['startingRole' => 'System admin', 'tells' => []],
         'securityEvents' => ['startingRole' => 'System admin', 'tells' => []],
         'paymentsToRecover' => ['startingRole' => 'Membership', 'tells' => ['name', 'money']],
-        'leaving' => ['startingRole' => 'Membership', 'tells' => ['name', 'account']],
         'sourceOutOfStep' => ['startingRole' => 'Membership', 'tells' => ['name', 'account']],
         'expiredItems' => ['startingRole' => 'Membership', 'tells' => ['name', 'account']],
         'disputes' => ['startingRole' => 'Treasurer', 'tells' => ['name', 'money']],

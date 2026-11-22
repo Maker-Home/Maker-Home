@@ -227,23 +227,6 @@ final readonly class RecurringItemReader
     }
 
     /**
-     * The holdings that hold a unit now, of some holders or of everyone, the oldest first: those whose
-     * unit is still to be found empty, whatever became of the holding (MEM-19).
-     *
-     * @param  ?list<int>  $holderKeys  The holders' row keys; null for every holder.
-     * @return list<RecurringItem>
-     */
-    public function holdingUnits(?array $holderKeys): array
-    {
-        $query = $this->holding();
-        if ($holderKeys !== null) {
-            $query->whereIn('holder_person_id', $holderKeys);
-        }
-
-        return array_values($query->orderBy('id')->get()->all());
-    }
-
-    /**
      * The holding that holds a unit now; null where none does.
      *
      * @param  ItemUnit  $unit  The unit.

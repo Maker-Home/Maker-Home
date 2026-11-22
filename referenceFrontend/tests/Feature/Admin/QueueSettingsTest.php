@@ -27,7 +27,7 @@ final class QueueSettingsTest extends AdminTestCase
     private const string QUEUE = '/api/v1/queues/securityEvents';
 
     /** A queue of the catalogue that the scripted server declares no part for, so it answers not found. */
-    private const string UNDECLARED = 'leaving';
+    private const string UNDECLARED = 'classDemand';
 
     private const string HELPERS = 'RoleHelpersHelpers0001';
 

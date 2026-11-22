@@ -26,7 +26,6 @@ final readonly class QueueItem
      * @param  QueueItemSecurityEvent|null  $securityEvent  The counts of an item of security events; null for any other item. Derived.
      * @param  string|null  $pluginId  The plugin a plugin's fault was at; null for any other item, and when the caller may not see plugins.
      * @param  bool|null  $staleBackup  For a line of the log, whether it is the backup watch's report that the backup is stale, which Backups shows; null for any other item, and when the caller may not see backups. Derived.
-     * @param  list<QueueItemHeld>|null  $held  For an item of the Leaving queue, how many things of each type the person still holds; null for any other item. Derived.
      * @param  QueueItemTeachingOffer|null  $teachingOffer  For an item of the queue of offers to teach, what the offer is for; null for any other item. Derived.
      * @param  QueueItemInstructorApplication|null  $instructorApplication  For an item of the queue of instructor applications, what the application is for; null for any other item. Derived.
      * @param  QueueItemRefundNotMade|null  $refundNotMade  For a payment's item of the queue of payments with no member whose refund for a canceled event was not made, what is owed back and why; null for any other item. Derived.
@@ -47,7 +46,6 @@ final readonly class QueueItem
         public ?QueueItemSecurityEvent $securityEvent,
         public ?string $pluginId,
         public ?bool $staleBackup,
-        public ?array $held,
         public ?QueueItemTeachingOffer $teachingOffer,
         public ?QueueItemInstructorApplication $instructorApplication,
         public ?QueueItemRefundNotMade $refundNotMade,
@@ -78,7 +76,6 @@ final readonly class QueueItem
             securityEvent: (Decode::field($data, 'securityEvent')) === null ? null : QueueItemSecurityEvent::fromArray(Decode::asObject(Decode::field($data, 'securityEvent'))),
             pluginId: (Decode::field($data, 'pluginId')) === null ? null : Decode::asString(Decode::field($data, 'pluginId')),
             staleBackup: (Decode::field($data, 'staleBackup')) === null ? null : Decode::asBool(Decode::field($data, 'staleBackup')),
-            held: (Decode::field($data, 'held')) === null ? null : array_map(static fn (mixed $item): QueueItemHeld => QueueItemHeld::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'held'))),
             teachingOffer: (Decode::field($data, 'teachingOffer')) === null ? null : QueueItemTeachingOffer::fromArray(Decode::asObject(Decode::field($data, 'teachingOffer'))),
             instructorApplication: (Decode::field($data, 'instructorApplication')) === null ? null : QueueItemInstructorApplication::fromArray(Decode::asObject(Decode::field($data, 'instructorApplication'))),
             refundNotMade: (Decode::field($data, 'refundNotMade')) === null ? null : QueueItemRefundNotMade::fromArray(Decode::asObject(Decode::field($data, 'refundNotMade'))),
@@ -108,7 +105,6 @@ final readonly class QueueItem
         $fields['securityEvent'] = $this->securityEvent === null ? null : $this->securityEvent->toArray();
         $fields['pluginId'] = $this->pluginId;
         $fields['staleBackup'] = $this->staleBackup;
-        $fields['held'] = $this->held === null ? null : array_map(static fn (QueueItemHeld $item): array => $item->toArray(), $this->held);
         $fields['teachingOffer'] = $this->teachingOffer === null ? null : $this->teachingOffer->toArray();
         $fields['instructorApplication'] = $this->instructorApplication === null ? null : $this->instructorApplication->toArray();
         $fields['refundNotMade'] = $this->refundNotMade === null ? null : $this->refundNotMade->toArray();
