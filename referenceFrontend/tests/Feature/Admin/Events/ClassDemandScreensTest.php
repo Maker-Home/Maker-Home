@@ -15,7 +15,8 @@ use Tests\Support\InPlace;
 
 /**
  * Class demand on the admin's side (docs/design.md EVT-17, EVT-18, EVT-20, EVT-41, REP-10, QUE-3), with
- * the client faked: each tab drawn with its rows and empty; the Demand tab on the list's bar (ADM-1): its
+ * the client faked: each tab and the people interested in a course drawn with their rows and empty; a
+ * course's row leading to its people, its offers and Schedule a class; the Demand tab on the list's bar (ADM-1): its
  * declaration, its two filters shown from the start and asked of the API, a queue's link drawing its
  * pill, the mend after the tab and role checks, and a refusal above the rows;
  * Close, Set course, Accept for a class and for a course with a double booking's second press, Decline,
@@ -156,8 +157,11 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->holding(...self::EVERY);
         $next = ['id' => self::EVENT, 'etag' => '"r5c141daad4a4c378e807588fe13f9e92"', 'title' => 'Safety class one', 'startsAt' => self::at('+2 days')];
         $this->api->answer('GET', '/api/v1/courses', 200, A::list([
-            ['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::course(self::COURSE, 'Sample course'), 'demand' => self::demand(), 'nextClass' => $next],
-            ['etag' => '"r832e36e3437ba910fa9ab2a0b25c6f7f"', ...self::course('CourseCourseCourseCo02', 'Quiet course'), 'demand' => self::demand(['recentClassCount' => 0, 'lastTaughtAt' => null, 'needsTeacher' => false, 'notMeetingDemand' => false])],
+            ['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::course(self::COURSE, 'Sample course'), 'demand' => self::demand(['weekdays' => ['monday' => 1, 'saturday' => 4, 'sunday' => 3]]), 'nextClass' => $next],
+            ['etag' => '"r832e36e3437ba910fa9ab2a0b25c6f7f"', ...self::course('CourseCourseCourseCo02', 'Quiet course'), 'needsMoreInstructors' => true,
+                'demand' => self::demand(['requestCount' => 0, 'weekdays' => ['monday' => 0], 'timesOfDay' => ['evening' => 0], 'recentClassCount' => 0, 'lastTaughtAt' => null, 'needsTeacher' => false, 'notMeetingDemand' => false])],
+            ['etag' => '"r832e36e3437ba910fa9ab2a0b25c6f03"', ...self::course('CourseCourseCourseCo03', 'Open course'),
+                'demand' => self::demand(['requestCount' => 2, 'weekdays' => array_fill_keys(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'], 2), 'timesOfDay' => ['morning' => 2, 'afternoon' => 2, 'evening' => 2], 'needsTeacher' => false, 'notMeetingDemand' => false])],
         ]));
 
         $page = $this->get('/admin/classDemand');
@@ -165,12 +169,16 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         self::assertAdminPage($page);
         self::assertMenuOffers($page, 'Class demand');
         $page->assertSee('href="http://localhost/admin/classDemand"', false);
-        $page->assertSeeInOrder(['Course', 'Interested', 'Certifications expiring', 'Waitlist', 'Recent classes', 'Last taught', 'Next class', 'Status']);
+        $page->assertSeeInOrder(['Course', 'Interested', 'Days and times', 'Certifications expiring', 'Waitlist', 'Offers', 'Last taught', 'Next class', 'Status', 'Actions']);
+        $page->assertDontSeeText('Recent classes');
         $page->assertSee('href="http://localhost/admin/courses/'.self::COURSE.'">Sample course</a>', false);
-        $page->assertSeeTextInOrder(['Sample course', '5', '3', '4', '2 of 3 had a waitlist', self::shown(self::at('-40 days')), 'Safety class one', 'Needs a teacher', 'Not meeting demand',
-            'Quiet course', 'None', 'Never', 'None']);
+        $page->assertSeeTextInOrder(['Sample course', '5', 'Saturday 4, Sunday 3', 'Evening 5', '3', '4', '1', self::shown(self::at('-40 days')), 'Safety class one', 'Needs a teacher', 'Not meeting demand', '2 of 3 recent classes had a waitlist', 'Schedule a class',
+            'Quiet course', '0', 'Never', 'None', 'Needs more instructors', 'Schedule a class', 'Open course', 'Any day', 'Any time']);
+        $page->assertSee('href="http://localhost/admin/classDemand/requests?courseId='.self::COURSE.'" data-mh-target="tabStrip tabPanel" data-mh-tab="" data-testid="interested">5</a>', false);
+        $page->assertSee('href="http://localhost/admin/classDemand/offers?courseId='.self::COURSE.'" data-mh-target="tabStrip tabPanel" data-mh-tab="" data-testid="offers">1</a>', false);
+        $page->assertSee('href="http://localhost/admin/events/new?course='.self::COURSE.'" data-mh-modal="" data-mh-page="" data-testid="scheduleClass">Schedule a class</a>', false);
         $page->assertSee('href="http://localhost/admin/events/'.self::EVENT.'">Safety class one</a>', false);
-        $page->assertSee('href="http://localhost/admin/classDemand/offers"', false);
+        $page->assertSee('href="http://localhost/admin/classDemand/offers"', false)->assertDontSee('href="http://localhost/admin/classDemand/requests"', false);
     }
 
     public function test_while_the_setting_is_off_the_demand_tab_and_a_courses_card_draw_no_expiring_certifications(): void
@@ -214,6 +222,10 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
         $page->assertSeeText('Sample course')->assertSeeText('Safety class one');
         $page->assertDontSee('href="http://localhost/admin/courses/'.self::COURSE.'"', false)->assertDontSee('href="http://localhost/admin/events/'.self::EVENT.'"', false);
+        foreach (['interested">5', 'offers">1', 'scheduleClass">Schedule a class'] as $control) {
+            $page->assertSee('title="'.NoPermission::WORDS.'" data-testid="'.$control.'<span', false);
+        }
+        $page->assertDontSee('/admin/classDemand/requests?', false)->assertDontSee('/admin/events/new', false);
     }
 
     public function test_the_demand_tab_with_no_course_says_so(): void
@@ -298,9 +310,10 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $page->assertDontSee('data-testid="noDemand"', false)->assertDontSee('data-testid="demandRow"', false);
     }
 
-    public function test_the_requests_tab_draws_each_open_request_for_the_course_asked(): void
+    public function test_the_people_interested_in_a_course_are_drawn_under_demand_with_its_days_and_times_and_schedule_a_class(): void
     {
-        $this->holding(...self::EVERY);
+        $this->holding(...[...self::EVERY, PermissionKey::MembersPersonView]);
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::course(self::COURSE, 'Sample course'), 'demand' => self::demand(['weekdays' => ['monday' => 2, 'saturday' => 1]])]);
         $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([self::asked(), array_diff_key(self::asked(['id' => 'RequestRequestRequest02', 'etag' => '"rfd4a6a10786506b62a479e146e26f289"', 'weekdays' => [], 'timesOfDay' => []]), ['person' => true])]));
 
         $page = $this->get('/admin/classDemand/requests?courseId='.self::COURSE);
@@ -308,17 +321,33 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         self::assertAdminPage($page);
         $query = $this->api->callsTo('GET', '/api/v1/classRequests')[0]['query'];
         $this->assertSame(['courseId' => self::COURSE, 'status' => 'open', 'suggestion' => 'false'], $query);
-        $page->assertSeeTextInOrder(['Sample course', 'Sample Asker', 'Monday, Saturday', 'Evening', self::shown(self::at('-3 days')), 'Close', 'Any day', 'Any time']);
+        $page->assertSeeTextInOrder(['People interested in Sample course', 'All courses', 'Days', 'Monday 2, Tuesday 0, Wednesday 0, Thursday 0, Friday 0, Saturday 1, Sunday 0',
+            'Times', 'Morning 0, Afternoon 0, Evening 5', 'Schedule a class', 'Person', 'Days', 'Times', 'Since',
+            'Sample Asker', 'Monday, Saturday', 'Evening', self::shown(self::at('-3 days')), 'Close', 'Any day', 'Any time']);
+        $page->assertDontSee('<th scope="col">Course</th>', false);
+        $page->assertSee('href="http://localhost/admin/people/'.A::id('asker').'">Sample Asker</a>', false);
+        $page->assertSee('href="http://localhost/admin/events/new?course='.self::COURSE.'" data-mh-modal data-mh-page data-testid="scheduleClass">Schedule a class</a>', false);
+        $page->assertSee('href="http://localhost/admin/classDemand" data-mh-target="tabStrip tabPanel" data-mh-tab data-testid="allCourses">All courses</a>', false);
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="close"'));
-        $page->assertSee('href="http://localhost/admin/classDemand/requests" data-mh-target="classRequests" data-testid="everyCourse"', false);
+        $this->assertMatchesRegularExpression('#<a href="http://localhost/admin/classDemand" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab\s+id="tab-admin-classDemand-index"\s+aria-current="page"\s*>Demand</a>#', (string) $page->getContent(), 'The strip keeps Demand marked.');
+    }
+
+    public function test_the_people_interested_with_no_course_lead_to_the_demand_tab(): void
+    {
+        $this->holding(...self::EVERY);
+
+        $this->get('/admin/classDemand/requests')->assertRedirect('http://localhost/admin/classDemand');
+
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/classRequests'));
     }
 
     public function test_the_requests_and_suggestions_tabs_with_none_open_say_so(): void
     {
         $this->holding(...self::EVERY);
         $this->api->fallback('GET', '/api/v1/classRequests', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(self::COURSE, 'Sample course'));
 
-        $this->get('/admin/classDemand/requests')->assertOk()->assertSeeText('Nobody is interested yet.');
+        $this->get('/admin/classDemand/requests?courseId='.self::COURSE)->assertOk()->assertSeeText('Nobody is interested yet.');
         $this->get('/admin/classDemand/suggestions')->assertOk()->assertSeeText('No open suggestions.');
     }
 
@@ -338,7 +367,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
     public function test_the_offers_tab_draws_each_open_offer_each_row_its_own_anchor(): void
     {
-        $this->holding(...self::EVERY);
+        $this->holding(...[...self::EVERY, PermissionKey::MembersPersonView]);
         $this->api->answer('GET', '/api/v1/teachingOffers', 200, A::list([self::offer(), self::classOffer()]));
 
         $page = $this->get('/admin/classDemand/offers');
@@ -349,6 +378,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $page->assertSeeTextInOrder(['Sample course', 'Sample Teacher', self::shown(self::at('+10 days')), self::shown(self::at('+17 days')), 'Evenings suit me.',
             'Safety class one', self::shown(self::at('+2 days')), 'Sample Teacher']);
         $page->assertSee('href="http://localhost/admin/classDemand/offers/'.self::COURSE_OFFER.'/accept"', false)->assertSee('data-testid="accept">Accept</a>', false);
+        $this->assertSame(2, substr_count((string) $page->getContent(), 'href="http://localhost/admin/people/'.A::id('teacher').'">Sample Teacher</a>'));
         $page->assertSee('action="http://localhost/admin/classDemand/offers/'.self::CLASS_OFFER.'/acceptance"', false);
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="decline"'));
     }
@@ -553,10 +583,13 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->holding(...self::EVERY);
         $this->api->answer('DELETE', '/api/v1/classRequests/'.self::REQUEST, 404, self::refused('notFound', 'That request is not on record.'));
 
-        $this->from('/admin/classDemand/requests')->delete('/admin/classDemand/requests/'.self::REQUEST, ['etag' => self::ROW_TAG, 'reason' => 'Done.', 'from' => 'requests'])->assertRedirect('http://localhost/admin/classDemand/requests');
-        $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([self::asked()]));
+        $people = 'http://localhost/admin/classDemand/requests?courseId='.self::COURSE;
 
-        $this->get('/admin/classDemand/requests')->assertOk()->assertSee('data-testid="rowRefused"', false)->assertSeeText('That request is not on record.');
+        $this->from($people)->delete('/admin/classDemand/requests/'.self::REQUEST, ['etag' => self::ROW_TAG, 'reason' => 'Done.', 'from' => 'requests'])->assertRedirect($people);
+        $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([self::asked()]));
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(self::COURSE, 'Sample course'));
+
+        $this->get($people)->assertOk()->assertSee('data-testid="rowRefused"', false)->assertSeeText('That request is not on record.');
     }
 
     public function test_set_course_offers_the_courses_and_sends_the_one_chosen(): void
@@ -630,6 +663,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
     public function test_accept_for_a_course_sends_the_start_the_end_and_the_area_and_leads_to_the_class_made(): void
     {
         $this->holding(...self::EVERY);
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::course(self::COURSE, 'Sample course'), 'demand' => self::demand(['weekdays' => ['monday' => 1, 'saturday' => 4, 'sunday' => 3]])]);
         $this->scriptChoices();
         $this->api->answer('GET', '/api/v1/teachingOffers', 200, A::list([self::offer()]));
         $this->api->answer('POST', '/api/v1/teachingOffers/'.self::COURSE_OFFER.'/acceptance', 200, ['etag' => '"r9a95218036f3ea58d0d6eeadbb39684d"', ...self::offer(), 'status' => 'accepted', 'event' => ['id' => self::MADE, 'etag' => '"r9bf8a2f8e8ca141fa16213e5e8fd9329"', 'title' => 'Sample course', 'startsAt' => self::at('+17 days')]]);
@@ -637,7 +671,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
 
         $page = $this->get($form);
         self::assertAdminPage($page);
-        $page->assertSeeTextInOrder(['Accept the offer', 'Sample course, Sample Teacher', 'Start', self::shown(self::at('+10 days')), self::shown(self::at('+17 days')), 'Another start', 'End', 'Left empty, 2 hours after the start.', 'Area', 'Not yet', 'Area one', 'Accept']);
+        $page->assertSeeTextInOrder(['Accept the offer', 'Sample course, Sample Teacher', '5 people interested · Saturday 4, Sunday 3 · Evening 5', 'Start', self::shown(self::at('+10 days')), self::shown(self::at('+17 days')), 'Another start', 'End', 'Left empty, 2 hours after the start.', 'Area', 'Not yet', 'Area one', 'Accept']);
         $chosen = (new \DateTimeImmutable(self::at('+17 days')))->format(\DateTimeInterface::ATOM);
 
         $this->from($form)->post('/admin/classDemand/offers/'.self::COURSE_OFFER.'/acceptance', ['etag' => self::TAG, 'idempotencyKey' => str_repeat('b', 32), 'start' => $chosen, 'endsAt' => '', 'areaId' => self::AREA])
@@ -744,8 +778,9 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->assertControlsDisabledNotLeftOut('/admin/classDemand/suggestions', [PermissionKey::EventsClassRequestView], function (): void {
             $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([self::suggestion()]));
         });
-        $this->assertControlsDisabledNotLeftOut('/admin/classDemand/requests', [PermissionKey::EventsClassRequestView], function (): void {
+        $this->assertControlsDisabledNotLeftOut('/admin/classDemand/requests?courseId='.self::COURSE, [PermissionKey::EventsClassRequestView], function (): void {
             $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([self::asked()]));
+            $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::course(self::COURSE, 'Sample course'), 'demand' => self::demand()]);
         });
         $this->holding(PermissionKey::EventsClassRequestView);
         $this->api->answer('GET', '/api/v1/classRequests', 200, A::list([self::suggestion()]));
@@ -765,7 +800,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $this->get('/admin/classDemand')->assertRedirect('http://localhost/admin/classDemand/offers');
         $page = $this->get('/admin/classDemand/offers')->assertOk();
 
-        foreach (['Demand', 'Interested', 'Suggestions'] as $tab) {
+        foreach (['Demand', 'Suggestions'] as $tab) {
             $page->assertSee('<a class="opacity-50" aria-disabled="true" title="You do not have permission for this.">'.$tab.'<span class="visually-hidden">', false);
         }
         $page->assertSee('href="http://localhost/admin/classDemand/offers"', false);
@@ -821,7 +856,7 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $page->assertSee('href="http://localhost/admin/queues/teachingOffers"', false);
     }
 
-    public function test_a_courses_page_shows_its_demand_and_leads_to_its_requests(): void
+    public function test_a_courses_page_shows_its_demand_and_its_interested_fact_leads_to_its_people(): void
     {
         $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsDemandView, PermissionKey::EventsClassRequestView);
         $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::course(self::COURSE, 'Sample course'), 'demand' => self::demand(['openOfferCount' => 2])]);
@@ -832,7 +867,17 @@ final class ClassDemandScreensTest extends EventsScreenTestCase
         $page->assertSee('data-testid="courseDemand"', false);
         $page->assertSeeTextInOrder(['Demand', 'Interested', '5', 'Certifications expiring', '3', 'Waitlist', '4', 'Recent classes', '2 of 3 had a waitlist', 'Last taught', self::shown(self::at('-40 days')),
             'Status', 'Needs a teacher, Not meeting demand']);
-        $page->assertSee('href="http://localhost/admin/classDemand/requests?courseId='.self::COURSE.'">5 people interested</a>', false);
+        $page->assertSee('<dd class="mh-fact__value" data-testid="demandRequests"><a href="http://localhost/admin/classDemand/requests?courseId='.self::COURSE.'">5</a></dd>', false);
+        $page->assertDontSeeText('people interested');
         $page->assertSeeText('2 open offers to teach')->assertDontSee('href="http://localhost/admin/classDemand/offers?courseId=', false);
+    }
+
+    public function test_a_retired_courses_page_still_draws_its_demand(): void
+    {
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsDemandView, PermissionKey::EventsClassRequestView);
+        $this->api->answer('GET', '/api/v1/courses/'.self::COURSE, 200, ['etag' => '"rfc998e1e5d19dd79ae6da556e9002fa8"', ...self::course(self::COURSE, 'Sample course'), 'retiredAt' => self::at('-1 day'), 'demand' => self::demand()]);
+
+        $this->get('/admin/courses/'.self::COURSE)->assertOk()->assertSee('data-testid="courseDemand"', false)
+            ->assertSee('href="http://localhost/admin/classDemand/requests?courseId='.self::COURSE.'">5</a>', false);
     }
 }

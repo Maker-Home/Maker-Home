@@ -22,7 +22,8 @@ use Illuminate\Http\Response;
  * listTeachingOffers): each open offer to teach, paged by the API's cursor and narrowed to one course
  * where the query names it (`courseId`, from a course's page), each row its own anchor, so a queue's item
  * leads to it. Accept, for an offer for a class, asks first in the confirm box; for an offer for a
- * course it opens its form ({@see ShowAcceptOffer}). Decline asks the reason. Each sends the key its row
+ * course it opens its form ({@see ShowAcceptOffer}). The instructor's name leads to their page where the
+ * person may open people. Decline asks the reason. Each sends the key its row
  * drew, so a second press decides it once; both are drawn disabled for a person who may not decide offers.
  */
 final readonly class ShowOffers
@@ -32,7 +33,7 @@ final readonly class ShowOffers
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  ClassDemandTabs  $tabs  The tabs the person may not open.
-     * @param  ClassDemandLinks  $links  Where a course's or a class's name leads.
+     * @param  ClassDemandLinks  $links  Where a course's, a class's or an instructor's name leads.
      * @param  IdempotencyKeys  $keys  The key each row's forms carry.
      * @param  Factory  $views  Blade.
      */
@@ -79,6 +80,7 @@ final readonly class ShowOffers
             'mayDecide' => $this->access->holds(PermissionKey::EventsTeachingOfferDecide),
             'courseLinks' => $this->links->courses(array_map(static fn (TeachingOffer $offer): string => $offer->course->id, $listed->items)),
             'classLinks' => $this->links->classes(array_map(static fn (TeachingOffer $offer): ?string => $offer->event?->id, $listed->items)),
+            'personLinks' => $this->links->people(array_map(static fn (TeachingOffer $offer): ?string => $offer->person?->id, $listed->items)),
         ])->render());
     }
 }

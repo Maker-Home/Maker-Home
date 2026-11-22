@@ -17,8 +17,8 @@ use Illuminate\Http\Request;
 
 /**
  * `DELETE /admin/classDemand/requests/{classRequestId}`: Close, from the confirm box of a row of the
- * Requests or the Suggestions tab (`withdrawClassRequest`, docs/design.md EVT-17), with the reason its
- * person is told. The tab it was sent from (`from`) then says "Request closed" once; a refusal is shown
+ * people interested in a course or of the Suggestions tab (`withdrawClassRequest`, docs/design.md EVT-17),
+ * with the reason its person is told. The page it was sent from (`from`) then says "Request closed" once; a refusal is shown
  * at the top of that tab in the server's words. It goes with the version tag of the request's row as the list
  * drew it ({@see RecordTags}).
  */

@@ -1,10 +1,15 @@
 {{--
-    The Interested tab of Class demand (App\Http\Controllers\Admin\ClassDemand\ShowClassRequests, EVT-17):
-    each open request for a course ($listed, paged by the API's cursor), narrowed to one course where
-    $courseId names it, with the course, leading to its page where $courseLinks has its address
-    (ClassDemandLinks) and plain words where not, the person as the server names them or nothing where it names
-    nobody, the days and the times that suit, since when, and Close (admin.classDemand.close). The list is
-    the part #classRequests, which Close redraws in place, with a refusal at its top.
+    The people interested in one course (App\Http\Controllers\Admin\ClassDemand\ShowClassRequests, EVT-17,
+    EVT-20), opened from the course's row of the Demand tab or from the course's page, under the strip
+    with Demand marked. Its title names the course ($course, null where it could not be read). Over the
+    rows: All courses, back to the Demand tab; the course's days and times, every day and every time with
+    how many named it (ClassDemandWords), where its demand is given; and Schedule a class, on a course not
+    retired, which opens the event form with the course chosen in a modal, drawn disabled where the person
+    may not manage events ($maySchedule). Then each open request for the course ($listed, paged by the
+    API's cursor): the person as the server names them, leading to their page where $personLinks has its
+    address, or nothing where it names nobody; the days and the times that suit; since when; and Close
+    (admin.classDemand.close). The list is the part #classRequests, which Close redraws in place, with a
+    refusal at its top.
 --}}
 @use('App\Http\Controllers\Admin\ClassDemand\ClassDemandWords')
 <x-layouts.admin title="Class demand">
@@ -15,27 +20,39 @@
 
     <x-tab-panel>
         @include('admin.shared.done')
-        <x-card title="People interested" id="requestsTitle" part="classRequests" flush testid="requests">
+        <x-card :title="$course !== null ? 'People interested in '.$course->name : 'People interested'" id="requestsTitle" part="classRequests" flush testid="requests">
             @include('admin.classDemand.rowRefusal')
-            @if ($courseId !== null)
-                <div class="card-body pb-0"><a href="{{ route('admin.classDemand.requests') }}" data-mh-target="classRequests" data-testid="everyCourse">Show every course</a></div>
-            @endif
+            <div class="card-body">
+                <a href="{{ route('admin.classDemand.index') }}" data-mh-target="tabStrip tabPanel" data-mh-tab data-testid="allCourses">All courses</a>
+                @if ($course !== null)
+                    <div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mt-3">
+                        @if ($course->demand !== null)
+                            <dl class="mb-0" data-testid="courseDaysAndTimes">
+                                <div><dt class="d-inline text-secondary">Days</dt> <dd class="d-inline mb-0">{{ ClassDemandWords::everyDay($course->demand) }}</dd></div>
+                                <div><dt class="d-inline text-secondary">Times</dt> <dd class="d-inline mb-0">{{ ClassDemandWords::everyTime($course->demand) }}</dd></div>
+                            </dl>
+                        @endif
+                        @if ($course->retiredAt === null)
+                            <x-permitted-action :when="$maySchedule" label="Schedule a class" testid="scheduleClass">
+                                <a class="btn btn-primary" href="{{ route('admin.events.new', ['course' => $course->id]) }}" data-mh-modal data-mh-page data-testid="scheduleClass">Schedule a class</a>
+                            </x-permitted-action>
+                        @endif
+                    </div>
+                @endif
+            </div>
             @if ($listed->items === [])
                 <x-empty icon="inbox" testid="noRequests">Nobody is interested yet.</x-empty>
             @else
-                <x-table label="People interested" :headings="['Course', 'Person', 'Days', 'Times', 'Since', 'Close']" actions>
+                <x-table label="People interested" :headings="['Person', 'Days', 'Times', 'Since', 'Close']" actions>
                     @foreach ($listed->items as $asked)
                         <tr data-testid="requestRow">
                             <td>
-                                @if ($asked->course === null)
-                                    —
-                                @elseif (isset($courseLinks[$asked->course->id]))
-                                    <a href="{{ $courseLinks[$asked->course->id] }}">{{ $asked->course->name }}</a>
+                                @if ($asked->person !== null && isset($personLinks[$asked->person->id]))
+                                    <a href="{{ $personLinks[$asked->person->id] }}">{{ $asked->person->name }}</a>
                                 @else
-                                    {{ $asked->course->name }}
+                                    {{ $asked->person?->name }}
                                 @endif
                             </td>
-                            <td>{{ $asked->person?->name }}</td>
                             <td>{{ ClassDemandWords::days($asked->weekdays) }}</td>
                             <td>{{ ClassDemandWords::times($asked->timesOfDay) }}</td>
                             <td><x-moment :at="$asked->createdAt" /></td>

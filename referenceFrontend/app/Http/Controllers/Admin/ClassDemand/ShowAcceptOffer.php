@@ -21,8 +21,10 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * a course (docs/design.md EVT-18, EVT-25, acceptTeachingOffer), a form's own page that the Offers tab
  * opens in a modal: the course and the instructor; Start, one of the starts offered or another typed;
  * End, needed where the course states no length and otherwise left to it; and Area, which the area
- * choices of the admin's event form offer. It opens only for a person whose role decides offers. An offer
- * for a class has no form: it is accepted from its row.
+ * choices of the admin's event form offer. Over the choice of start, how many people are interested in
+ * the course and the days and times that suit most of them, read from the course, drawn only where the
+ * API gives the person the course's demand (docs/design.md EVT-20). It opens only for a person whose role
+ * decides offers. An offer for a class has no form: it is accepted from its row.
  */
 final readonly class ShowAcceptOffer
 {
@@ -31,7 +33,7 @@ final readonly class ShowAcceptOffer
 
     /**
      * @param  OpenRecords  $records  Finds the offer.
-     * @param  ApiClient  $api  The API, for the course's length.
+     * @param  ApiClient  $api  The API, for the course's length and its demand.
      * @param  EventChoices  $choices  The areas to choose from.
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  IdempotencyKeys  $keys  The key the form carries, so a second press makes no second class.
@@ -72,6 +74,7 @@ final readonly class ShowAcceptOffer
         return new Response($this->views->make('admin.classDemand.accept', [
             'offer' => $offer,
             'length' => $course instanceof Course ? $course->lengthSeconds : null,
+            'demand' => $course instanceof Course ? $course->demand : null,
             'areas' => $this->choices->areas(),
             'idempotencyKey' => $this->keys->forForm($request, AcceptOffer::form($offer->id)),
         ])->render());

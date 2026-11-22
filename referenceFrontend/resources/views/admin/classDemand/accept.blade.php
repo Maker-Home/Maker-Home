@@ -1,6 +1,8 @@
 {{--
     The form that accepts an offer to teach a course (App\Http\Controllers\Admin\ClassDemand\ShowAcceptOffer,
-    EVT-18, EVT-25), a form's own page (<x-modal-page>): the course and the instructor ($offer); Start,
+    EVT-18, EVT-20, EVT-25), a form's own page (<x-modal-page>): the course and the instructor ($offer);
+    how many people are interested in the course and the days and times that suit most of them, where
+    $demand, the course's demand, is given (ClassDemandWords); Start,
     one of the starts offered or another, typed; End, needed where the course states no length ($length,
     null for none) and otherwise left empty for its length; Area, a choice among $areas (what
     listEventAreas gave, or a ShownRefusal), or none yet; and Accept. A double booking is the warning the
@@ -11,6 +13,7 @@
 --}}
 @use('App\ApiClient\RefusalCode')
 @use('App\Http\Controllers\Admin\ClassDemand\AcceptOffer')
+@use('App\Http\Controllers\Admin\ClassDemand\ClassDemandWords')
 @use('App\Http\Controllers\Admin\ClassDemand\ShowAcceptOffer')
 @use('App\Http\Controllers\Admin\Courses\CourseWords')
 @use('App\Http\Controllers\Admin\Events\EventInput')
@@ -45,6 +48,9 @@
         </x-slot:actions>
         <x-slot:line>{{ $offer->course->name }}{{ $offer->person !== null ? ', '.$offer->person->name : '' }}</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+        @if ($demand !== null)
+            <p class="text-secondary mb-3" data-testid="acceptInterest">{{ ClassDemandWords::interest($demand) }}</p>
+        @endif
         <div class="mb-3">
             <x-choices name="start" :id="$form.'-start'" label="Start" :choices="$starts" :value="$startNow" stacked />
             @if ($faults->fieldFor($form, 'startsAt') !== null && $startNow !== AcceptOffer::TYPED)

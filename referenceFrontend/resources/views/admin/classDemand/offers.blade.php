@@ -2,7 +2,8 @@
     The Offers tab of Class demand (App\Http\Controllers\Admin\ClassDemand\ShowOffers, EVT-18): each open
     offer to teach ($listed, paged by the API's cursor), narrowed to one course where $courseId names it,
     each row its own anchor (`offer-` and its id). Its course, or its class with the class's first start;
-    the instructor as the server names them, or nothing; for an offer for a course, the starts offered;
+    the instructor as the server names them, leading to their page where $personLinks has its address, or
+    nothing; for an offer for a course, the starts offered;
     the note; and when it was offered. A course's or a class's name leads to its page where $courseLinks or
     $classLinks has its address (ClassDemandLinks), and is plain words where not. Accept: for a class's offer behind the confirm box, for a course's
     a link to its form (admin.classDemand.offers.accept), opened in a modal. Decline asks the reason
@@ -46,7 +47,13 @@
                                     {{ $offer->course->name }}
                                 @endif
                             </td>
-                            <td>{{ $offer->person?->name }}</td>
+                            <td>
+                                @if ($offer->person !== null && isset($personLinks[$offer->person->id]))
+                                    <a href="{{ $personLinks[$offer->person->id] }}">{{ $offer->person->name }}</a>
+                                @else
+                                    {{ $offer->person?->name }}
+                                @endif
+                            </td>
                             <td data-testid="offerStarts">
                                 @foreach ($offer->starts as $start)
                                     <div><x-moment :at="$start" /></div>

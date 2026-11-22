@@ -1,8 +1,9 @@
 <?php
 
 /*
- * Class demand on the admin's side (docs/design.md EVT-17, EVT-18, EVT-20, EVT-41, REP-10): its five
- * tabs, Demand, Requests, Suggestions, Offers and Applications; closing a request with a reason; putting a
+ * Class demand on the admin's side (docs/design.md EVT-17, EVT-18, EVT-20, EVT-41, REP-10): its four
+ * tabs, Demand, Suggestions, Offers and Applications; the people interested in one course, opened from
+ * its row of Demand and no tab; closing a request with a reason; putting a
  * suggestion under a course; accepting or declining an offer to teach, an offer for a course from a form
  * of its own; and accepting or declining an instructor application.
  * App\Providers\ClassDemandAdminServiceProvider adds the menu entry.

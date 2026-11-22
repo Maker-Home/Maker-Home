@@ -34,11 +34,11 @@ final class KitNoPermissionTest extends TestCase
 
         $disabled = NoPermission::tabs([
             'admin.classDemand.index' => PermissionKey::EventsDemandView,
-            'admin.classDemand.requests' => PermissionKey::EventsClassRequestView,
+            'admin.classDemand.suggestions' => PermissionKey::EventsClassRequestView,
             'admin.classDemand.offers' => PermissionKey::EventsTeachingOfferView,
         ], $holds);
 
-        $this->assertSame(['admin.classDemand.requests' => NoPermission::WORDS, 'admin.classDemand.offers' => NoPermission::WORDS], $disabled);
+        $this->assertSame(['admin.classDemand.suggestions' => NoPermission::WORDS, 'admin.classDemand.offers' => NoPermission::WORDS], $disabled);
     }
 
     public function test_a_permitted_action_draws_the_working_control_or_a_disabled_button_that_says_why(): void
