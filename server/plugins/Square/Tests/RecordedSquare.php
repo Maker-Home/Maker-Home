@@ -60,6 +60,9 @@ final class RecordedSquare
     /** The register's application, which takes the sales at the front desk. */
     public const string REGISTER_APPLICATION_ID = 'sq0idp-RegisterApplication99';
 
+    /** The application of Square's own that takes the payments made on the seller's invoices. */
+    public const string INVOICES_APPLICATION_ID = 'sq0idp-InvoicesApplication77';
+
     /** The location online payments are taken at. */
     public const string LOCATION = 'LMAIN0001ONLINE';
 
@@ -250,11 +253,44 @@ final class RecordedSquare
      */
     public function registerSaleInParts(array $amounts, int $tax, ?string $customerId = null, ?string $email = null, array $lines = []): array
     {
+        return $this->paidInParts($amounts, $tax, $customerId, $email, $lines, self::REGISTER_APPLICATION_ID, 'SQUARE_POS');
+    }
+
+    /**
+     * A payment made on one of the seller's Square invoices, sent from the register's location, in one
+     * payment of the invoice's order, which collected tax. Square's own invoices application took it.
+     *
+     * @param  int  $amount  What was taken, tax included, in cents.
+     * @param  int  $tax  The tax the invoice's order collected, in cents.
+     * @param  ?string  $customerId  The invoice's customer.
+     * @return string The payment's id.
+     */
+    public function invoicePaid(int $amount, int $tax, ?string $customerId = null): string
+    {
+        return $this->paidInParts([$amount], $tax, $customerId, null, [], self::INVOICES_APPLICATION_ID, 'INVOICES')[0];
+    }
+
+    /**
+     * Payments at the register's location, one for each part, all of one order whose tenders name them in
+     * turn, made through a product of Square's.
+     *
+     * @param  list<int>  $amounts  What each payment took, tax included, in cents.
+     * @param  int  $tax  The tax the order collected, in cents.
+     * @param  ?string  $customerId  The customer, where one is known.
+     * @param  ?string  $email  The buyer's email address, where given.
+     * @param  list<array{0: ?string, 1: int}>  $lines  The order's lines, each the catalogue variation it
+     *                                                  names (none for a custom amount) and its total in cents.
+     * @param  string  $application  The application that took them.
+     * @param  string  $product  The product of Square's they were made through.
+     * @return list<string> The payments' ids.
+     */
+    private function paidInParts(array $amounts, int $tax, ?string $customerId, ?string $email, array $lines, string $application, string $product): array
+    {
         $order = $this->id('ORD');
         $ids = [];
         $tenders = [];
         foreach ($amounts as $amount) {
-            $payment = $this->payment(self::REGISTER_LOCATION, $amount, 'COMPLETED', null, $customerId, null, $order, self::REGISTER_APPLICATION_ID, 'SQUARE_POS');
+            $payment = $this->payment(self::REGISTER_LOCATION, $amount, 'COMPLETED', null, $customerId, null, $order, $application, $product);
             if ($email !== null) {
                 $payment['buyer_email_address'] = $email;
                 $this->payments[(string) $payment['id']] = $payment;

@@ -11,6 +11,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerInvoiceType;
 use App\Enums\Ledger\LedgerPaymentMethod;
+use App\Enums\ReadIn\OutsideSaleChannel;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\People\Person;
@@ -46,10 +47,11 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\PaymentReports\PaymentReportsTestCase;
 
 /**
- * The sales read in from a payment company's own register in the money reports (docs/design.md PAY-61,
- * PAY-63, PAY-18, PAY-69, PAY-15, REP-1, D310), each figure worked out by hand: a sale counts once, beside
- * the ledger's rows, on the day it was taken, its price, its tax and its donation apart, and what was given
- * back of it on the day it went back; income by type, the tax report, the accounting file, refunds and the
+ * The sales read in from a payment company outside this system in the money reports (docs/design.md
+ * PAY-61, PAY-63, PAY-64, PAY-18, PAY-69, PAY-15, REP-1, D310), each figure worked out by hand: a sale
+ * counts once, beside the ledger's rows, on the day it was taken, its price, its tax and its donation
+ * apart, and what was given back of it on the day it went back; one paid on the company's own invoice
+ * counts under accounts of its own beside the register's, and the totals over both hold; income by type, the tax report, the accounting file, refunds and the
  * board summary each count it under its own accounts, and their totals still agree; what is owed and
  * income by item are unchanged by it; and a reader without the permission that reads those sales is given
  * no row of them and no total over one, nor any total of a run cut before them. A sale the ledger comes to
@@ -137,6 +139,56 @@ final class OutsideSalesInMoneyReportsTest extends PaymentReportsTestCase
             $byAccount[$key] = ($byAccount[$key] ?? 0) + (int) self::cents($row->cells['amount']);
         }
         $this->assertSame([$month.' Fee' => 5000, $month.' Sales at a register' => 1360, $month.' Tax collected at a register' => 140, $month.' Donation' => 500, $next.' Sales at a register' => -244, $next.' Tax collected at a register' => -56, $next.' Donation' => -500], $byAccount, 'The file\'s rows of an account and a month add up to that row of income by type.');
+    }
+
+    public function test_an_invoice_paid_elsewhere_counts_under_the_invoice_accounts_beside_a_register_sale_and_the_totals_over_both_hold(): void
+    {
+        $first = $this->startAfresh();
+        $plugin = $this->fakePlugin();
+        $soldAt = CarbonImmutable::now()->toDateTimeImmutable();
+        $this->sell($plugin, 2000, tax: 140, donation: 500, at: $soldAt);
+        $invoiceId = $this->sell($plugin, 5350, tax: 350, donation: 300, at: $soldAt, channel: OutsideSaleChannel::Invoice);
+        $month = substr($first, 0, 7);
+
+        $this->assertSame([
+            [$month, 'Donation', 800, 0, 800],
+            [$month, 'Sales at a register', 1360, 0, 1360],
+            [$month, 'Invoices paid elsewhere', 4700, 0, 4700],
+            [$month, 'Tax collected at a register', 140, 0, 140],
+            [$month, 'Tax collected on invoices elsewhere', 350, 0, 350],
+        ], $this->table(IncomeByTypeReport::class, $first, $first), 'An invoice\'s price and tax have accounts of their own; a donation of either is a donation.');
+        $this->assertSame(array_fill(0, 5, Permission::MoneyOutsideSaleView), $this->shownWith(IncomeByTypeReport::class, $first, $first));
+        $this->assertSame([
+            ['Sales at a register', true, 1360, 0, null, null, null, null],
+            ['Sales at a register', false, 500, 0, null, null, null, null],
+            ['Invoices paid elsewhere', true, 4700, 0, null, null, null, null],
+            ['Invoices paid elsewhere', false, 300, 0, null, null, null, null],
+            [null, null, null, null, 'Collected at a register', null, 140, 0],
+            [null, null, null, null, 'Collected on invoices elsewhere', null, 350, 0],
+        ], $this->table(SalesTaxReport::class, $first, $first));
+        $ofInvoice = array_values(array_filter($this->app->make(AccountingExportReport::class)->rows($this->periodQuery($first, $first), 1000), static fn (ReportRowValues $row): bool => $row->cells['companyReference'] === $invoiceId));
+        $this->assertSame([['Invoices paid elsewhere', 4700], ['Tax collected on invoices elsewhere', 350], ['Donation', 300]], array_map(static fn (ReportRowValues $row): array => [$row->cells['account'], self::cents($row->cells['amount'])], $ofInvoice));
+        $this->assertSame(['Donation' => 800, 'Sales at a register' => 1360, 'Invoices paid elsewhere' => 4700, 'Tax collected at a register' => 140, 'Tax collected on invoices elsewhere' => 350, 'Total' => 7350], array_map(static fn (array $line): int => $line[0], $this->boardIncome($first, $first)));
+
+        // In the next month, 1070 of the invoice is given back, 70 of it tax.
+        $this->travelTo(CarbonImmutable::now()->addMonthsNoOverflow(1)->setDay(15));
+        $later = $this->days()->today();
+        $next = substr($later, 0, 7);
+        $this->sell($plugin, 5350, tax: 350, donation: 300, at: $soldAt, givenBack: 1070, givenBackTax: 70, id: $invoiceId, channel: OutsideSaleChannel::Invoice);
+
+        $this->assertSame([[$next, 'Invoices paid elsewhere', 0, 1000, -1000], [$next, 'Tax collected on invoices elsewhere', 0, 70, -70]], $this->table(IncomeByTypeReport::class, $later, $later));
+        $this->assertSame([
+            ['Invoices paid elsewhere', true, 0, 1000, null, null, null, null],
+            [null, null, null, null, 'Collected on invoices elsewhere', null, 0, 70],
+        ], $this->table(SalesTaxReport::class, $later, $later));
+        $refunds = $this->app->make(RefundsAndDisputesReport::class)->rows($this->periodQuery($later, $later), 1000);
+        $this->assertSame([['Refund of an invoice paid elsewhere', 1070, Permission::MoneyOutsideSaleView]], array_map(static fn (ReportRowValues $row): array => [$row->cells['type'], self::cents($row->cells['refunded']), $row->shownWith], $refunds));
+        $this->assertSame(['Invoices paid elsewhere' => -1000, 'Tax collected on invoices elsewhere' => -70], $this->fileByAccount($later, $later));
+
+        foreach ([[$first, $first, 2000 + 5350], [$later, $later, -1070], [$first, $later, 2000 + 5350 - 1070]] as [$from, $to, $net]) {
+            $this->assertEquals([new Money($net, 'USD')], $this->app->make(IncomeByTypeReport::class)->moneyTotals($this->periodQuery($from, $to))['net'], 'Income by type counts both channels, '.$from.' to '.$to);
+            $this->assertEquals([new Money($net, 'USD')], $this->app->make(AccountingExportReport::class)->moneyTotals($this->periodQuery($from, $to))['amount'], 'The accounting file counts both channels, '.$from.' to '.$to);
+        }
     }
 
     public function test_a_members_register_sale_names_them_in_the_accounting_file_by_their_legal_name_as_it_is_now(): void
@@ -301,15 +353,16 @@ final class OutsideSalesInMoneyReportsTest extends PaymentReportsTestCase
      * @param  ?int  $givenBackTax  The tax given back.
      * @param  ?int  $givenBackDonation  What of the donation was given back.
      * @param  ?string  $id  The company's id for it; a new one when not given.
+     * @param  OutsideSaleChannel  $channel  Where it was taken: at the register unless given.
      * @return string The company's id for it.
      */
-    private function sell(InstalledPlugin $plugin, int $amount, ?int $tax = null, ?int $donation = null, ?string $address = null, ?\DateTimeImmutable $at = null, ?int $givenBack = null, ?int $givenBackTax = null, ?int $givenBackDonation = null, ?string $id = null): string
+    private function sell(InstalledPlugin $plugin, int $amount, ?int $tax = null, ?int $donation = null, ?string $address = null, ?\DateTimeImmutable $at = null, ?int $givenBack = null, ?int $givenBackTax = null, ?int $givenBackDonation = null, ?string $id = null, OutsideSaleChannel $channel = OutsideSaleChannel::Register): string
     {
         $this->assertNotNull($plugin->recordId);
         $id ??= 'REGISTER'.strtoupper(bin2hex(random_bytes(6)));
         $money = static fn (?int $cents): ?Money => $cents === null ? null : new Money($cents, 'USD');
         $now = CarbonImmutable::now()->toDateTimeImmutable();
-        $payment = new PaymentOutsidePayment($id, null, new Money($amount, 'USD'), $money($tax), $at ?? $now, 'Front desk', $address, null, $money($givenBack), $money($givenBackTax), $money($donation), $money($givenBackDonation), $givenBack === null ? null : $now);
+        $payment = new PaymentOutsidePayment($id, null, new Money($amount, 'USD'), $money($tax), $at ?? $now, 'Front desk', $address, null, $money($givenBack), $money($givenBackTax), $money($donation), $money($givenBackDonation), $givenBack === null ? null : $now, $channel);
         $this->assertNotSame([], $this->app->make(OutsideSales::class)->record($plugin->recordId, $payment), 'The reading writes it.');
 
         return $id;

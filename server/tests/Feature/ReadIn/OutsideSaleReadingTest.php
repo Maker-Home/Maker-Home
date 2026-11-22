@@ -10,6 +10,7 @@ use App\Contracts\Capabilities\PaymentOutsidePayment;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PaymentAbility;
 use App\Enums\Integrations\PluginState;
+use App\Enums\ReadIn\OutsideSaleChannel;
 use App\Enums\ReadIn\ReadInType;
 use App\Jobs\ReadIn\ReadOutsideSales;
 use App\Models\ReadIn\OutsideSaleRefund;
@@ -99,6 +100,26 @@ final class OutsideSaleReadingTest extends IntegrationsTestCase
         $this->assertNotNull($sale);
         $this->assertSame([500], array_map(static fn (OutsideSaleRefund $refund): int => $refund->amount, $this->app->make(OutsideSales::class)->refundsOf($sale)), 'A sale changed after it was read is read again by its change, and what was given back is written once.');
         $this->assertSame($payments, DB::table('payments')->count(), 'Nothing is written to the ledger.');
+    }
+
+    public function test_each_sale_is_written_on_the_channel_its_plugin_reports_and_one_that_reports_none_on_register_once_however_often_it_runs(): void
+    {
+        $plugin = $this->payments();
+        $installed = $this->now();
+        $this->company->outside = [
+            $this->sale('sq-channel-register', $installed->modify('+1 day'), 1_000),
+            new PaymentOutsidePayment('sq-channel-invoice', null, new Money(4_000, 'USD'), null, $installed->modify('+1 day'), 'Front desk', channel: OutsideSaleChannel::Invoice),
+        ];
+        Carbon::setTestNow(Carbon::instance($installed->modify('+2 days')));
+
+        $this->runJob();
+        $this->runJob();
+
+        $this->assertSame(
+            ['sq-channel-invoice' => 'invoice', 'sq-channel-register' => 'register'],
+            DB::table('outside_sales')->where('plugin_id', $this->key($plugin))->orderBy('company_reference')->pluck('channel', 'company_reference')->all(),
+            'Each sale is written once, on the channel its plugin reported, and on register where it reported none.',
+        );
     }
 
     public function test_a_refusal_fault_or_slow_answer_of_one_plugin_stops_its_reading_alone_and_leaves_its_mark(): void

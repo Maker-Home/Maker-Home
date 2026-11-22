@@ -87,7 +87,7 @@ final readonly class AccountingExportReport implements ReportDefinition, RowPerm
     #[\Override]
     public function description(): string
     {
-        return 'Every amount of every payment, refund, payout of credit and move of credit in a period, one row each, with its account, for the accounting package\'s import. Sales at a register are counted with the rest.';
+        return 'Every amount of every payment, refund, payout of credit and move of credit in a period, one row each, with its account, for the accounting package\'s import. Sales made elsewhere, at a register or on an invoice, are counted with the rest.';
     }
 
     /**

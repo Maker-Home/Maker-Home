@@ -32,13 +32,17 @@ use App\Support\Reports\ReportRowValues;
  * price in the class row "Sales at a register", taxable for a sale whose tax is above nothing and untaxed
  * otherwise, their donation in its untaxed row, since no tax is collected on a donation; and their tax in
  * the tax row "Collected at a register", with no rate, since the payment company reports a sum and
- * neither a name nor a rate. Each with what was given back of it. Such a row asks the permission that
- * reads those sales ({@see MoneyReportWords::shownWith()}).
+ * neither a name nor a rate. The invoices paid elsewhere (PAY-64) are counted so in rows of their own
+ * after the register's, "Invoices paid elsewhere" and "Collected on invoices elsewhere". Each with what was
+ * given back of it. Such a row asks the permission that reads those sales ({@see MoneyReportWords::shownWith()}).
  */
 final readonly class SalesTaxReport implements ReportDefinition, RowPermissionReport
 {
     /** The tax row of the sales read in from a register. */
     public const string OUTSIDE_TAX = 'Collected at a register';
+
+    /** The tax row of the invoices paid elsewhere, read in. */
+    public const string OUTSIDE_INVOICE_TAX = 'Collected on invoices elsewhere';
 
     /**
      * @param  LedgerPeriods  $periods  The ledger over a period.
@@ -69,7 +73,7 @@ final readonly class SalesTaxReport implements ReportDefinition, RowPermissionRe
     #[\Override]
     public function description(): string
     {
-        return 'The sales of a period by tax class, taxable and untaxed apart, and the tax collected under each tax and rate, each with what was refunded of it. Sales at a register are counted with the rest.';
+        return 'The sales of a period by tax class, taxable and untaxed apart, and the tax collected under each tax and rate, each with what was refunded of it. Sales made elsewhere, at a register or on an invoice, are counted with the rest.';
     }
 
     /**
@@ -235,7 +239,7 @@ final readonly class SalesTaxReport implements ReportDefinition, RowPermissionRe
         foreach ($groups as $group) {
             $money = static fn (?int $amount): ?Money => $amount === null ? null : new Money($amount, $group['currency']);
             $rows[] = new ReportRowValues(null, [
-                'taxClass' => $group['tax'] !== null ? null : ($group['outside'] ? MoneyReportWords::OUTSIDE_SALES : ($group['class'] === null ? 'No class' : (string) ($names[$group['class']] ?? $group['class']))),
+                'taxClass' => $group['tax'] !== null ? null : ($group['outside'] ? ($group['invoice'] ? MoneyReportWords::OUTSIDE_INVOICE_SALES : MoneyReportWords::OUTSIDE_SALES) : ($group['class'] === null ? 'No class' : (string) ($names[$group['class']] ?? $group['class']))),
                 'taxable' => $group['taxable'],
                 'sales' => $money($group['sales']),
                 'salesRefunded' => $money($group['salesRefunded']),
@@ -255,11 +259,11 @@ final readonly class SalesTaxReport implements ReportDefinition, RowPermissionRe
     /**
      * The movements of a period's lines grouped: their prices by currency, class and whether taxed, and
      * their taxes by currency, name and rate, in the order the rows are shown; the sales read in after the
-     * ledger's in each, their prices and donations by whether the sale was taxed, their tax in one. Credit
-     * is no sale.
+     * ledger's in each, their prices and donations by whether the sale was taxed, their tax in one, those at
+     * a register before the invoices paid elsewhere. Credit is no sale.
      *
      * @param  ReportQuery  $query  The period.
-     * @return list<array{currency: string, outside: bool, class: ?string, taxable: ?bool, tax: ?string, rate: ?int, sales: ?int, salesRefunded: ?int, taxCollected: ?int, taxRefunded: ?int}>
+     * @return list<array{currency: string, outside: bool, invoice: bool, class: ?string, taxable: ?bool, tax: ?string, rate: ?int, sales: ?int, salesRefunded: ?int, taxCollected: ?int, taxRefunded: ?int}>
      */
     private function groups(ReportQuery $query): array
     {
@@ -269,17 +273,18 @@ final readonly class SalesTaxReport implements ReportDefinition, RowPermissionRe
                 continue;
             }
             $outside = $movement->isOutside();
+            $invoice = $movement->isOutsideInvoice();
             if ($movement->isTax()) {
-                $key = implode("\0", ['1', $movement->currency, $outside ? '1' : '0', (string) $movement->taxName, sprintf('%010d', (int) $movement->rateMillionths)]);
-                $groups[$key] ??= ['currency' => $movement->currency, 'outside' => $outside, 'class' => null, 'taxable' => null, 'tax' => $outside ? self::OUTSIDE_TAX : $movement->taxName, 'rate' => $movement->rateMillionths, 'sales' => null, 'salesRefunded' => null, 'taxCollected' => 0, 'taxRefunded' => 0];
+                $key = implode("\0", ['1', $movement->currency, $outside ? ($invoice ? '2' : '1') : '0', (string) $movement->taxName, sprintf('%010d', (int) $movement->rateMillionths)]);
+                $groups[$key] ??= ['currency' => $movement->currency, 'outside' => $outside, 'invoice' => $invoice, 'class' => null, 'taxable' => null, 'tax' => $outside ? ($invoice ? self::OUTSIDE_INVOICE_TAX : self::OUTSIDE_TAX) : $movement->taxName, 'rate' => $movement->rateMillionths, 'sales' => null, 'salesRefunded' => null, 'taxCollected' => 0, 'taxRefunded' => 0];
                 $groups[$key]['taxCollected'] += $movement->received;
                 $groups[$key]['taxRefunded'] += $movement->givenBack;
 
                 continue;
             }
             $taxed = $movement->lineTaxed && ! ($outside && $movement->type !== null);
-            $key = implode("\0", ['0', $movement->currency, $outside ? '2' : ($movement->taxClassKey === null ? '1' : '0'), (string) $movement->taxClassKey, $taxed ? '0' : '1']);
-            $groups[$key] ??= ['currency' => $movement->currency, 'outside' => $outside, 'class' => $movement->taxClassKey, 'taxable' => $taxed, 'tax' => null, 'rate' => null, 'sales' => 0, 'salesRefunded' => 0, 'taxCollected' => null, 'taxRefunded' => null];
+            $key = implode("\0", ['0', $movement->currency, $outside ? ($invoice ? '3' : '2') : ($movement->taxClassKey === null ? '1' : '0'), (string) $movement->taxClassKey, $taxed ? '0' : '1']);
+            $groups[$key] ??= ['currency' => $movement->currency, 'outside' => $outside, 'invoice' => $invoice, 'class' => $movement->taxClassKey, 'taxable' => $taxed, 'tax' => null, 'rate' => null, 'sales' => 0, 'salesRefunded' => 0, 'taxCollected' => null, 'taxRefunded' => null];
             $groups[$key]['sales'] += $movement->received;
             $groups[$key]['salesRefunded'] += $movement->givenBack;
         }

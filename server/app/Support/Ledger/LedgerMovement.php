@@ -6,6 +6,7 @@ namespace App\Support\Ledger;
 
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerMovementSource;
+use App\Enums\ReadIn\OutsideSaleChannel;
 use App\Services\Ledger\LedgerPeriods;
 
 /**
@@ -15,8 +16,9 @@ use App\Services\Ledger\LedgerPeriods;
  * an amount that moves between accounts is received under the one and taken from what was received
  * under the other, so the movements of a period add up to its payments less its refunds.
  *
- * A sale read in from a payment company's own register (PAY-61, PAY-63), and what was given back of it,
- * is counted beside the ledger's rows, never as one of them: its source says so ({@see isOutside()}). Its
+ * A sale read in from a payment company outside this system (PAY-61, PAY-63), at its register or on one of
+ * its invoices (PAY-64), and what was given back of it, is counted beside the ledger's rows, never as one of
+ * them: its source says so ({@see isOutside()}), and its channel where it was taken. Its
  * price has no type, its tax no name and no rate, since the company reports a sum and neither, and its
  * donation has the type Donation; it names the sale, or the sale's refund, and no payment, invoice or line,
  * and its payer is the member the sale belongs to, or nobody.
@@ -48,6 +50,8 @@ final readonly class LedgerMovement
      * @param  ?int  $outsideSaleKey  The row key of the sale read in, for a sale or what was given back of one.
      * @param  ?int  $outsideSaleRefundKey  The row key of what was given back of a sale read in, for that.
      * @param  bool  $outsideTax  Whether it is the tax of a sale read in, or of what was given back of one.
+     * @param  ?OutsideSaleChannel  $outsideChannel  Where the sale read in was taken, for a sale or what was
+     *                                               given back of one; null for an amount of the ledger.
      */
     public function __construct(
         public string $day,
@@ -71,7 +75,17 @@ final readonly class LedgerMovement
         public ?int $outsideSaleKey = null,
         public ?int $outsideSaleRefundKey = null,
         public bool $outsideTax = false,
+        public ?OutsideSaleChannel $outsideChannel = null,
     ) {}
+
+    /**
+     * Whether it is of a sale read in that was paid on one of the payment company's own invoices, or of
+     * what was given back of one.
+     */
+    public function isOutsideInvoice(): bool
+    {
+        return $this->isOutside() && $this->outsideChannel === OutsideSaleChannel::Invoice;
+    }
 
     /**
      * Whether it is of a sale read in, or of what was given back of one, and not of a row of the ledger.

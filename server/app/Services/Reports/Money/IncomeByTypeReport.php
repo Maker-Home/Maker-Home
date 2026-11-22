@@ -61,7 +61,7 @@ final readonly class IncomeByTypeReport implements ReportDefinition, RowPermissi
     #[\Override]
     public function description(): string
     {
-        return 'For each month of a period, what was received and refunded of each type of line, of each tax and of credit, counted on the day the money moved. Sales at a register are counted with the rest.';
+        return 'For each month of a period, what was received and refunded of each type of line, of each tax and of credit, counted on the day the money moved. Sales made elsewhere, at a register or on an invoice, are counted with the rest.';
     }
 
     /**

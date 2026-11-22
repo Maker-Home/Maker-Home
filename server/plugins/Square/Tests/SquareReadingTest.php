@@ -15,6 +15,7 @@ use App\Contracts\Capabilities\PaymentPeriodRequest;
 use App\Contracts\Capabilities\PaymentSettlement;
 use App\Contracts\Capabilities\PaymentSettlementPage;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\ReadIn\OutsideSaleChannel;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Illuminate\Http\Client\Request;
@@ -67,6 +68,23 @@ final class SquareReadingTest extends TestCase
         $this->assertSame([], $pages[1]->payments, 'Nothing made before the period changed in it.');
         $this->assertSame([$own[1], $untagged], self::ids($pages[2]->payments), 'A payment of its own whose reference Square kept only as its digest is left out, since it cannot be marked as its own; one of the application with no reference of the system\'s is read in.');
         $this->assertSame([$own[0], 'Online', null], [$pages[2]->payments[0]->reference, $pages[2]->payments[0]->place, $pages[2]->payments[1]->reference], 'A payment the member system started carries its reference, so it is not read in again.');
+    }
+
+    /**
+     * A payment made on a Square invoice is read on the channel Invoice and a register sale on Register.
+     */
+    public function test_a_payment_made_on_a_square_invoice_is_read_on_the_channel_invoice_and_a_register_sale_on_register(): void
+    {
+        $sale = $this->harness->square->registerSale(2140, 140);
+        $invoice = $this->harness->square->invoicePaid(5350, 350);
+        $this->harness->clock->advance(60);
+
+        $page = $this->readAll($this->period())[0];
+
+        $this->assertSame([$sale, $invoice], self::ids($page->payments));
+        $this->assertSame([OutsideSaleChannel::Register, OutsideSaleChannel::Invoice], array_map(static fn (PaymentOutsidePayment $payment): OutsideSaleChannel => $payment->channel, $page->payments));
+        $this->assertSame([5350, 350, 'Front desk', null], [$page->payments[1]->amount->amount, $page->payments[1]->tax?->amount, $page->payments[1]->place, $page->payments[1]->reference], 'It is read as any other payment of the location, with its order\'s tax.');
+        $this->assertSame([], array_values(array_filter($this->harness->square->requests(), static fn (Request $request): bool => str_contains($request->url(), '/invoices'))), 'Nothing of the invoice is asked of Square.');
     }
 
     /**

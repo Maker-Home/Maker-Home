@@ -31,7 +31,7 @@ use Psr\Log\LoggerInterface;
  * or whose company id the ledger holds for a payment of the same plugin, of any type: a charge taken here,
  * a payment of a subscription the company runs itself, or a payment the import brought. A sale read again
  * is the one already written, whatever it says the second time, but for what was given back of it, which
- * can only grow; where its amount, tax, donation or place now differ, a warning says so.
+ * can only grow; where its amount, tax, donation, place or channel now differ, a warning says so.
  *
  * The person a sale belongs to is found once, when it is first written, from the customer's address the
  * company gives: the one person on file for it who holds a membership at the sale's moment (PAY-61, MEM-6).
@@ -149,6 +149,7 @@ final readonly class OutsideSales
                 'tax' => $payment->tax?->amount,
                 'donation' => $payment->donation?->amount,
                 'place' => $payment->place,
+                'channel' => $payment->channel,
                 'person_id' => $this->memberOf($payment)?->id,
             ]);
             $sale->save();
@@ -246,7 +247,7 @@ final readonly class OutsideSales
     }
 
     /**
-     * Say where a sale read again differs from what was written of it: its amount, tax, donation or place,
+     * Say where a sale read again differs from what was written of it: its amount, tax, donation, place or channel,
      * as where the company's order was edited or a tip added. The row stays as it was written; the warning
      * names the sale by its public id here and which values differ, never an amount.
      *
@@ -260,6 +261,7 @@ final readonly class OutsideSales
             'tax' => $payment->tax?->amount !== $sale->tax,
             'donation' => $payment->donation?->amount !== $sale->donation,
             'place' => $payment->place !== $sale->place,
+            'channel' => $payment->channel !== $sale->channel,
         ]));
         if ($differ !== []) {
             $this->log->warning('A sale read again differs from what was written of it, which is kept as it was', ['sale' => $sale->public_id, 'values' => $differ]);

@@ -7,6 +7,7 @@ namespace App\Services\ReadIn;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
+use App\Enums\ReadIn\OutsideSaleChannel;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Models\Integrations\PluginRecord;
@@ -19,18 +20,23 @@ use App\Support\Reports\ReportNumber;
 use App\Support\Reports\ReportParameter;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
+use Illuminate\Database\Eloquent\Builder;
 
 /**
- * The sales taken at a payment company outside this system, such as at its own register, declared as a
- * report for the treasurer (docs/design.md PAY-61, PAY-63, PAY-18, REP-1): each sale taken on a day of a
- * period, and each refund of one given back on a day of it, on the day it went back, with the payment
- * company, the place, the member it belongs to where one matched, and its amount, tax and donation, a
- * refund's below nothing. A run for a past period shows only what was read by its end. It is worked out
- * from the sales read in each time it is run; nothing of it is stored. A row may name a person, so it
- * holds personal data, and a row tells what its person paid, which is of the class `money` (SEC-10).
+ * The sales made at a payment company outside this system, at its own register or on one of its own
+ * invoices, declared as a report for the treasurer (docs/design.md PAY-61, PAY-63, PAY-64, PAY-18, REP-1):
+ * each sale taken on a day of a period, and each refund of one given back on a day of it, on the day it
+ * went back, with the payment company, the place, the channel, the member it belongs to where one matched,
+ * and its amount, tax and donation, a refund's below nothing. A run may keep to one channel. A run for a
+ * past period shows only what was read by its end. It is worked out from the sales read in each time it is
+ * run; nothing of it is stored. A row may name a person, so it holds personal data, and a row tells what
+ * its person paid, which is of the class `money` (SEC-10).
  */
 final readonly class OutsideSalesReport implements ReportDefinition
 {
+    /** The parameter that keeps the rows to one channel. */
+    private const string CHANNEL = 'channel';
+
     /** The columns of money, each totaled, each currency apart. */
     private const array MONEY_COLUMNS = ['amount', 'tax', 'donation'];
 
@@ -54,7 +60,7 @@ final readonly class OutsideSalesReport implements ReportDefinition
     #[\Override]
     public function name(): string
     {
-        return 'Sales at a register';
+        return 'Sales made elsewhere';
     }
 
     /**
@@ -63,7 +69,7 @@ final readonly class OutsideSalesReport implements ReportDefinition
     #[\Override]
     public function description(): string
     {
-        return 'The sales made outside the member system, such as at a payment company\'s own register, read in from the payment company. They are never dues and pay no invoice. Money given back counts on the day it went back.';
+        return 'The sales made outside the member system, at a payment company\'s own register or on its own invoices, read in from the payment company. They are never dues and pay no invoice of the member system. Money given back counts on the day it went back.';
     }
 
     /**
@@ -77,21 +83,22 @@ final readonly class OutsideSalesReport implements ReportDefinition
         return [
             new ReportNumber('Sale', 'A payment taken at the payment company outside the member system, as the company reported it and the system read it, on the day it was taken. A payment the member system itself took there is a payment of the ledger, and is not a sale here.'),
             new ReportNumber('Refund', 'What was given back of a sale, on the day it went back, below nothing. A sale given back in parts has a refund for each part the system read.'),
-            new ReportNumber('Person', 'The member the sale belongs to, where the payment company knew its customer\'s email address and exactly one member is on file for it. Most sales at a register belong to nobody.'),
+            new ReportNumber('Channel', 'Where the sale was made: Register, at the payment company\'s own register, or Invoice, on an invoice the payment company sent and was paid on.'),
+            new ReportNumber('Person', 'The member the sale belongs to, where the payment company knew its customer\'s email address and exactly one member is on file for it. Most sales made elsewhere belong to nobody.'),
             new ReportNumber('Tax', 'The tax the payment company collected, where it reports it.'),
             new ReportNumber('Donation', 'What of the sale was a donation, as the payment plugin\'s settings name the items that are donations.'),
         ];
     }
 
     /**
-     * It takes none.
+     * One channel, to keep the rows to.
      *
      * @return list<ReportParameter>
      */
     #[\Override]
     public function parameters(): array
     {
-        return [];
+        return [new ReportParameter(self::CHANNEL, 'Only the sales made on this channel, and what was given back of them.', array_map(static fn (OutsideSaleChannel $channel): string => $channel->value, OutsideSaleChannel::cases()))];
     }
 
     /**
@@ -106,6 +113,7 @@ final readonly class OutsideSalesReport implements ReportDefinition
             new ReportColumn('day', 'Date', ReportColumnType::Date, VisibilityClass::Money),
             new ReportColumn('company', 'Payment company', ReportColumnType::Text),
             new ReportColumn('place', 'Place', ReportColumnType::Text, VisibilityClass::Money),
+            new ReportColumn('channel', 'Channel', ReportColumnType::Text),
             new ReportColumn('type', 'Type', ReportColumnType::Text),
             new ReportColumn('person', 'Person', ReportColumnType::Text, VisibilityClass::Name),
             new ReportColumn('amount', 'Amount', ReportColumnType::Money, VisibilityClass::Money, true),
@@ -151,7 +159,7 @@ final readonly class OutsideSalesReport implements ReportDefinition
     }
 
     /**
-     * It is light: a period's sales at a register are few.
+     * It is light: a period's sales made elsewhere are few.
      */
     #[\Override]
     public function isHeavy(): bool
@@ -227,6 +235,7 @@ final readonly class OutsideSalesReport implements ReportDefinition
                 'day' => $row['day'],
                 'company' => (string) $plugins->get($row['pluginKey'], ''),
                 'place' => $row['place'],
+                'channel' => $row['channel']->words(),
                 'type' => $row['type'],
                 'person' => $person?->display_name,
             ];
@@ -241,12 +250,13 @@ final readonly class OutsideSalesReport implements ReportDefinition
 
     /**
      * The rows before their people and payment companies are named: each sale taken on a day of the
-     * period and each refund given back on one, read by the query's moment. A sale the ledger holds now
-     * is left out, with its refunds ({@see OutsideSales::ledgerHolds()}).
+     * period and each refund given back on one, read by the query's moment, of the channel the query keeps
+     * to where it keeps to one. A sale the ledger holds now is left out, with its refunds
+     * ({@see OutsideSales::ledgerHolds()}).
      *
      * @param  ReportQuery  $query  The period.
      * @param  ?int  $limit  The most of each type read; null for every one.
-     * @return list<array{day: string, at: string, order: int, type: string, pluginKey: int, place: ?string, personKey: ?int, currency: string, amount: int, tax: ?int, donation: ?int}>
+     * @return list<array{day: string, at: string, order: int, type: string, pluginKey: int, place: ?string, channel: OutsideSaleChannel, personKey: ?int, currency: string, amount: int, tax: ?int, donation: ?int}>
      */
     private function found(ReportQuery $query, ?int $limit): array
     {
@@ -255,9 +265,16 @@ final readonly class OutsideSalesReport implements ReportDefinition
         }
         $at = $query->atText();
         $notOnLedger = OutsideSales::ledgerHolds('outside_sales.plugin_id', 'outside_sales.company_reference');
-        $sales = OutsideSale::query()->whereBetween('sold_on', [$query->from, $query->to])->where('created_at', '<=', $at)->whereNot($notOnLedger)->orderBy('sold_at')->orderBy('id');
+        $channel = OutsideSaleChannel::tryFrom((string) $query->parameter(self::CHANNEL));
+        /** @param  Builder<OutsideSale>  $sales */
+        $ofChannel = static function (Builder $sales) use ($channel): void {
+            if ($channel !== null) {
+                $sales->where('outside_sales.channel', $channel->value);
+            }
+        };
+        $sales = OutsideSale::query()->whereBetween('sold_on', [$query->from, $query->to])->where('created_at', '<=', $at)->whereNot($notOnLedger)->where($ofChannel)->orderBy('sold_at')->orderBy('id');
         $refunds = OutsideSaleRefund::query()->whereBetween('refunded_on', [$query->from, $query->to])->where('created_at', '<=', $at)
-            ->whereIn('outside_sale_id', OutsideSale::query()->select('outside_sales.id')->whereNot($notOnLedger))->orderBy('refunded_at')->orderBy('id');
+            ->whereIn('outside_sale_id', OutsideSale::query()->select('outside_sales.id')->whereNot($notOnLedger)->where($ofChannel))->orderBy('refunded_at')->orderBy('id');
         if ($limit !== null) {
             $sales->limit($limit);
             $refunds->limit($limit);
@@ -293,7 +310,7 @@ final readonly class OutsideSalesReport implements ReportDefinition
      * @param  string  $at  The row's moment in UTC, as compared.
      * @param  string  $type  `Sale` or `Refund`.
      * @param  int  $order  Its order among rows of the same moment: a sale before its refund.
-     * @return array{day: string, at: string, order: int, type: string, pluginKey: int, place: ?string, personKey: ?int, currency: string, amount: int, tax: ?int, donation: ?int}
+     * @return array{day: string, at: string, order: int, type: string, pluginKey: int, place: ?string, channel: OutsideSaleChannel, personKey: ?int, currency: string, amount: int, tax: ?int, donation: ?int}
      */
     private static function saleRow(OutsideSale $sale, string $day, string $at, string $type, int $order): array
     {
@@ -304,6 +321,7 @@ final readonly class OutsideSalesReport implements ReportDefinition
             'type' => $type,
             'pluginKey' => $sale->plugin_id,
             'place' => $sale->place,
+            'channel' => $sale->channel,
             'personKey' => $sale->person_id,
             'currency' => $sale->currency,
             'amount' => $sale->amount,

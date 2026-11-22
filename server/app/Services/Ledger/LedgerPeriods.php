@@ -6,6 +6,7 @@ namespace App\Services\Ledger;
 
 use App\Enums\Ledger\InvoiceLineType;
 use App\Enums\Ledger\LedgerMovementSource;
+use App\Enums\ReadIn\OutsideSaleChannel;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\CreditPayout;
 use App\Models\Ledger\CreditPayoutOrder;
@@ -53,12 +54,13 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * what it took of what moved before, so a line paid in parts gives each tax to the minor unit, as it was
  * charged.
  *
- * A sale read in from a payment company's own register (PAY-61, PAY-63, PAY-18, PAY-69) is counted beside
- * the ledger's rows and never as one of them, once, on the day it was taken: its price, the amount less
- * its tax and its donation, under no type; its tax, under no name and no rate, since the company reports
- * a sum and neither; and its donation as a donation. What was given back of it counts the same three
- * parts on the day it went back. Each names the member the sale belongs to, or nobody. Nothing of them
- * pays a line, moves credit or is owed, so what is owed is the ledger's alone.
+ * A sale read in from a payment company outside this system, at its own register or on one of its own
+ * invoices (PAY-61, PAY-63, PAY-64, PAY-18, PAY-69), is counted beside the ledger's rows and never as
+ * one of them, once, on the day it was taken: its price, the amount less its tax and its donation, under
+ * no type; its tax, under no name and no rate, since the company reports a sum and neither; and its
+ * donation as a donation. What was given back of it counts the same three parts on the day it went back.
+ * Each names the member the sale belongs to, or nobody, and the sale's channel. Nothing of them pays a
+ * line, moves credit or is owed, so what is owed is the ledger's alone.
  */
 final readonly class LedgerPeriods
 {
@@ -212,8 +214,8 @@ final readonly class LedgerPeriods
     }
 
     /**
-     * The sales read in from a payment company's own register that were taken on the days of a period, and
-     * what was given back of any sale on those days, each with the sale it is of (PAY-61, D310): a sale on
+     * The sales read in from a payment company outside this system that were taken on the days of a period,
+     * and what was given back of any sale on those days, each with the sale it is of (PAY-61, D310): a sale on
      * the day it was taken, a refund on the day it went back, each in the order of its day and then of its
      * row. A sale the ledger holds now is left out, with what was given back of it, since its money is
      * counted there ({@see OutsideSales::ledgerHolds()}). Nothing while the tables are not there yet, since
@@ -484,8 +486,8 @@ final readonly class LedgerPeriods
      * What the sales read in took and gave back on the days of a period, as movements ({@see self::outsideSales()}):
      * for each sale on the day it was taken, its price, the amount less its tax and its donation, under no
      * type, its tax where it has one, and its donation where it has one, as a donation; for each refund on
-     * the day it went back, the same three parts as given back. A part of nothing is left out. Its words are
-     * the company's name for the place it was taken, or else what it is.
+     * the day it went back, the same three parts as given back. A part of nothing is left out. Each carries
+     * the sale's channel. Its words are the company's name for the place it was taken, or else what it is.
      *
      * @param  string  $from  The first day, `Y-m-d`.
      * @param  string  $to  The last day, `Y-m-d`.
@@ -497,13 +499,13 @@ final readonly class LedgerPeriods
         $movements = [];
         $parts = static function (string $day, OutsideSale $sale, int $amount, ?int $tax, ?int $donation, bool $received, ?int $refundKey) use (&$movements): void {
             $source = $refundKey === null ? LedgerMovementSource::OutsideSale : LedgerMovementSource::OutsideSaleRefund;
-            $words = $sale->place ?? ($refundKey === null ? 'Sale at a register' : 'Refund at a register');
+            $words = $sale->place ?? self::outsideWords($sale->channel, $refundKey === null);
             $price = $amount - ($tax ?? 0) - ($donation ?? 0);
             $taxed = ($sale->tax ?? 0) > 0;
             foreach ([[null, $price, false], [null, (int) $tax, true], [InvoiceLineType::Donation, (int) $donation, false]] as [$type, $part, $isTax]) {
                 if ($part !== 0) {
                     $movements[] = new LedgerMovement($day, $sale->currency, $type, null, null, $received ? $part : 0, $received ? 0 : $part, $source, $sale->person_id, null, null, null, null, null, null, $taxed, $words,
-                        outsideSaleKey: $sale->id, outsideSaleRefundKey: $refundKey, outsideTax: $isTax);
+                        outsideSaleKey: $sale->id, outsideSaleRefundKey: $refundKey, outsideTax: $isTax, outsideChannel: $sale->channel);
                 }
             }
         };
@@ -515,6 +517,20 @@ final readonly class LedgerPeriods
         }
 
         return $movements;
+    }
+
+    /**
+     * What a sale read in, or what was given back of one, is, for a person, where the company named no place.
+     *
+     * @param  OutsideSaleChannel  $channel  Where the sale was taken.
+     * @param  bool  $sale  Whether it is the sale; false for what was given back of it.
+     */
+    public static function outsideWords(OutsideSaleChannel $channel, bool $sale): string
+    {
+        return match ($channel) {
+            OutsideSaleChannel::Register => $sale ? 'Sale at a register' : 'Refund at a register',
+            OutsideSaleChannel::Invoice => $sale ? 'Invoice paid elsewhere' : 'Refund of an invoice paid elsewhere',
+        };
     }
 
     /**

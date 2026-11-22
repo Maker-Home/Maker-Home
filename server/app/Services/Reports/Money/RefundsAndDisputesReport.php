@@ -37,7 +37,8 @@ use Illuminate\Database\Eloquent\Builder;
  * paid and was given back, which is of the class `money` (SEC-10).
  *
  * What was given back of a sale read in from a register (PAY-61) is a refund of its own among the rest, on
- * the day it went back ({@see LedgerPeriods::outsideSales()}), of the type "Refund at a register", with
+ * the day it went back ({@see LedgerPeriods::outsideSales()}), of the type "Refund at a register", or
+ * "Refund of an invoice paid elsewhere" for one paid on the payment company's own invoice (PAY-64), with
  * the place the sale was taken as its reason and no payment or reference of the system's. It is about the
  * member the sale belongs to, or about nobody, and asks the permission that reads those sales.
  */
@@ -80,7 +81,7 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition, RowPe
     #[\Override]
     public function description(): string
     {
-        return 'Every refund given back in a period, with the dispute it answers, and every dispute still open at the end of the period. Sales at a register are counted with the rest.';
+        return 'Every refund given back in a period, with the dispute it answers, and every dispute still open at the end of the period. Sales made elsewhere, at a register or on an invoice, are counted with the rest.';
     }
 
     /**
@@ -317,7 +318,7 @@ final readonly class RefundsAndDisputesReport implements ReportDefinition, RowPe
                 'paidBy' => null,
                 'outside' => true,
                 'day' => $given->refunded_on,
-                'type' => 'Refund at a register',
+                'type' => LedgerPeriods::outsideWords($sale->channel, false),
                 'payment' => null,
                 'reference' => null,
                 'reason' => $sale->place,

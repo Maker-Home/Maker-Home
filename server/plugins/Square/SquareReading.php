@@ -13,6 +13,7 @@ use App\Contracts\Capabilities\PluginFailure;
 use App\Contracts\Capabilities\PluginNonsense;
 use App\Contracts\Capabilities\PluginTimedOut;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\ReadIn\OutsideSaleChannel;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
@@ -67,6 +68,12 @@ use Square\Types\PayoutEntry;
  * Square kept only as its digest is left out, since it is the system's own and cannot be marked so; any
  * other payment of the application is read in with no reference.
  *
+ * A payment made on one of the seller's Square invoices is a payment at the invoice's location like any
+ * other, so it is read with the rest where that location is one the settings name. It is reported on the
+ * channel Invoice where Square says the product it was made through is its invoices
+ * (`application_details.square_product`, INVOICES, as Square's reference of the payment's application
+ * details documents it), and on the channel Register otherwise. Nothing of the invoice itself is read.
+ *
  * Where the settings name the catalogue items or categories whose sales are donations (docs/design.md
  * PAY-18), a payment carries its share of its order's donation lines, shared as the tax is, and the
  * donation lines its own refunds' return orders gave back, held to its share and to what it gave back;
@@ -83,6 +90,9 @@ use Square\Types\PayoutEntry;
  */
 final readonly class SquareReading
 {
+    /** The product of Square's a payment made on one of the seller's invoices names as the one it was made through. */
+    private const string INVOICES = 'INVOICES';
+
     /** The most payouts read for one page, since each is read with its entries. */
     private const int PAYOUTS_PER_PAGE = 20;
 
@@ -406,8 +416,8 @@ final readonly class SquareReading
      * A completed payment as one taken outside: with its share of its order's tax, what was given back
      * of it, what its own refunds' return orders gave back of the tax and of the donation as each return
      * was given out ({@see allotted()}), held to its share of each and to what it gave back
-     * ({@see heldTo()}), its share of its order's donation, when Square last changed it, and the buyer's
-     * address, else its customer's.
+     * ({@see heldTo()}), its share of its order's donation, when Square last changed it, the buyer's
+     * address, else its customer's, and its channel: Invoice where it was made through Square's invoices.
      *
      * @param  SquarePayment  $payment  The payment, as Square's SDK reads it.
      * @param  array<string, array{id: string, amount: Money, tax: ?Money, donation: ?Money, givenBack: ?Money}>  $figures  What each payment of the page took, by its id ({@see figures()}).
@@ -448,6 +458,7 @@ final readonly class SquareReading
             $figure['donation'],
             $givenBackDonation,
             $changedAt !== null && $changedAt >= $at ? $changedAt : null,
+            $payment->getApplicationDetails()?->getSquareProduct() === self::INVOICES ? OutsideSaleChannel::Invoice : OutsideSaleChannel::Register,
         );
     }
 

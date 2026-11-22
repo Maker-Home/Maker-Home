@@ -7,6 +7,7 @@ namespace Tests\Feature\ReadIn;
 use App\Contracts\Capabilities\PaymentOutsidePayment;
 use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\Permission;
+use App\Enums\ReadIn\OutsideSaleChannel;
 use App\Services\Memberships\MembershipDays;
 use App\Services\ReadIn\OutsideSales;
 use App\Services\ReadIn\OutsideSalesReport;
@@ -17,16 +18,19 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Support\Carbon;
 use Tests\ApiTestCase;
 use Tests\Feature\PaymentReports\PaymentReportsTestCase;
+use Tests\Support\Files\LocalStorageInTest;
 
 /**
  * The report of the sales taken outside this system (docs/design.md PAY-61, PAY-63, REP-1): each sale on
  * the day it was taken and each refund of one on the day it went back, below nothing, with the payment
- * company, the place, the member it belongs to where one matched, and its amount, tax and donation,
- * totalled each currency apart; only the sales read by a past period's end; and refused to a caller
- * without the permission that views them.
+ * company, the place, the channel, the member it belongs to where one matched, and its amount, tax and
+ * donation, totalled each currency apart; a run kept to one channel, and its export with the channel; only
+ * the sales read by a past period's end; and refused to a caller without the permission that views them.
  */
 final class OutsideSalesReportTest extends PaymentReportsTestCase
 {
+    use LocalStorageInTest;
+
     #[\Override]
     protected function setUp(): void
     {
@@ -84,6 +88,48 @@ final class OutsideSalesReportTest extends PaymentReportsTestCase
         $this->assertContains(['column' => 'type', 'value' => 'Sale', 'currency' => null], ApiTestCase::withoutTags((array) $run->json('result.rows.0.cells')));
     }
 
+    public function test_it_lists_both_channels_keeps_to_one_when_asked_and_exports_the_channel(): void
+    {
+        $plugin = $this->fakePlugin();
+        $desk = 'Desk '.bin2hex(random_bytes(4));
+        $billed = 'Billing '.bin2hex(random_bytes(4));
+        $soldAt = $this->onDay(-2, 11);
+        $this->record($plugin, $this->payment('sq-channel-desk', 1_500, $soldAt, place: $desk));
+        $this->record($plugin, $this->payment('sq-channel-billed', 5_350, $soldAt, tax: 350, place: $billed, channel: OutsideSaleChannel::Invoice));
+        $this->record($plugin, $this->payment('sq-channel-billed', 5_350, $soldAt, tax: 350, place: $billed, givenBack: 1_070, givenBackTax: 70, changedAt: $this->onDay(-1, 9), channel: OutsideSaleChannel::Invoice));
+        $report = $this->app->make(OutsideSalesReport::class);
+        $ours = static fn (array $rows): array => array_values(array_map(
+            static fn (ReportRowValues $row): array => [$row->cells['place'], $row->cells['channel'], $row->cells['type'], self::cents($row->cells['amount'])],
+            array_filter($rows, static fn (ReportRowValues $row): bool => in_array($row->cells['place'], [$desk, $billed], true)),
+        ));
+
+        $this->assertSame([[$desk, 'Register', 'Sale', 1_500], [$billed, 'Invoice', 'Sale', 5_350], [$billed, 'Invoice', 'Refund', -1_070]], $ours($report->rows($this->week(), 1000)), 'Both channels are listed, a refund on its sale\'s.');
+        $this->assertSame([[$billed, 'Invoice', 'Sale', 5_350], [$billed, 'Invoice', 'Refund', -1_070]], $ours($report->rows($this->week(['channel' => 'invoice']), 1000)));
+        $this->assertSame([[$desk, 'Register', 'Sale', 1_500]], $ours($report->rows($this->week(['channel' => 'register']), 1000)));
+
+        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MoneyOutsideSaleView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
+        $days = $this->app->make(MembershipDays::class);
+        $run = $this->callOperation('POST', '/api/v1/reports/outsideSales/runs', ['from' => Carbon::parse($days->today())->subDays(6)->format('Y-m-d'), 'to' => $days->today(), 'parameters' => ['channel' => 'invoice']], $admin)->assertStatus(202);
+        $this->assertAnswersAsDeclared($run);
+        $channels = [];
+        foreach ((array) $run->json('result.rows') as $row) {
+            foreach ((array) (is_array($row) ? $row['cells'] : []) as $cell) {
+                if (is_array($cell) && $cell['column'] === 'channel') {
+                    $channels[] = $cell['value'];
+                }
+            }
+        }
+        $this->assertNotSame([], $channels);
+        $this->assertSame(['Invoice'], array_values(array_unique($channels)), 'A run kept to a channel lists that channel alone.');
+
+        $this->useLocalStorageRoot();
+        $this->placeLocalStorage();
+        $csv = (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$run->json('id').'/personalExports', null, $admin)->assertStatus(200)->streamedContent();
+        $this->assertStringContainsString('Channel', strtok($csv, "\n") ?: '', 'The export has the column.');
+        $this->assertStringContainsString($billed, $csv);
+        $this->assertStringNotContainsString($desk, $csv);
+    }
+
     /**
      * Write a payment as the reading does.
      *
@@ -109,12 +155,14 @@ final class OutsideSalesReportTest extends PaymentReportsTestCase
      * @param  ?int  $givenBackTax  The tax given back.
      * @param  ?int  $givenBackDonation  What of the donation was given back.
      * @param  ?\DateTimeImmutable  $changedAt  When the company last changed it.
+     * @param  string  $place  Where it was taken.
+     * @param  OutsideSaleChannel  $channel  On which channel.
      */
-    private function payment(string $id, int $amount, \DateTimeImmutable $at, ?int $tax = null, ?int $donation = null, ?string $address = null, ?int $givenBack = null, ?int $givenBackTax = null, ?int $givenBackDonation = null, ?\DateTimeImmutable $changedAt = null): PaymentOutsidePayment
+    private function payment(string $id, int $amount, \DateTimeImmutable $at, ?int $tax = null, ?int $donation = null, ?string $address = null, ?int $givenBack = null, ?int $givenBackTax = null, ?int $givenBackDonation = null, ?\DateTimeImmutable $changedAt = null, string $place = 'Front desk', OutsideSaleChannel $channel = OutsideSaleChannel::Register): PaymentOutsidePayment
     {
         $money = static fn (?int $cents): ?Money => $cents === null ? null : new Money($cents, 'USD');
 
-        return new PaymentOutsidePayment($id, null, new Money($amount, 'USD'), $money($tax), $at, 'Front desk', $address, null, $money($givenBack), $money($givenBackTax), $money($donation), $money($givenBackDonation), $changedAt);
+        return new PaymentOutsidePayment($id, null, new Money($amount, 'USD'), $money($tax), $at, $place, $address, null, $money($givenBack), $money($givenBackTax), $money($donation), $money($givenBackDonation), $changedAt, $channel);
     }
 
     /**
@@ -132,13 +180,15 @@ final class OutsideSalesReportTest extends PaymentReportsTestCase
 
     /**
      * The query of the last week up to now.
+     *
+     * @param  array<string, string>  $parameters  The run's parameters.
      */
-    private function week(): ReportQuery
+    private function week(array $parameters = []): ReportQuery
     {
         $days = $this->app->make(MembershipDays::class);
         $today = $days->today();
 
-        return new ReportQuery(Carbon::parse($today)->subDays(6)->format('Y-m-d'), $today, $days->momentOf($today));
+        return new ReportQuery(Carbon::parse($today)->subDays(6)->format('Y-m-d'), $today, $days->momentOf($today), $parameters);
     }
 
     /**

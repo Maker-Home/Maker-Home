@@ -129,7 +129,7 @@ final readonly class BoardSummaryReport implements RowPermissionReport, WholeRep
     #[\Override]
     public function description(): string
     {
-        return 'One page for the board: members by plan and standing, joins and departures, income by type, failed payments and their recovery, and class activity, each beside the period before. Sales at a register are counted with the rest.';
+        return 'One page for the board: members by plan and standing, joins and departures, income by type, failed payments and their recovery, and class activity, each beside the period before. Sales made elsewhere, at a register or on an invoice, are counted with the rest.';
     }
 
     /**

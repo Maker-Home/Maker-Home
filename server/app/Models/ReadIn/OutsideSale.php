@@ -6,6 +6,7 @@ namespace App\Models\ReadIn;
 
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
+use App\Enums\ReadIn\OutsideSaleChannel;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\KeptAsWritten;
@@ -23,7 +24,8 @@ use Illuminate\Database\Eloquent\Model;
  * One sale a payment plugin reported as taken at its payment company outside this system, such as at its
  * own register (docs/design.md PAY-61, PAY-18): the company's own id for it, when and where it was taken,
  * its amount, tax and donation as the plugin reported them when it was first read, and the member it
- * belongs to where exactly one matched the company's customer. What was given back of it later is its
+ * belongs to where exactly one matched the company's customer, and where it was taken, at the company's
+ * register or on one of its own invoices (PAY-64), as the plugin reported it. What was given back of it later is its
  * {@see OutsideSaleRefund} rows. It is not a payment of the ledger: it pays no invoice and counts for
  * nobody's standing (PAY-63). Written once, by the reading job, through {@see OutsideSales}, and never
  * changed but by a merge moving its person (MEM-14).
@@ -39,12 +41,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $tax The tax the company collected, in minor units; null where it reported none.
  * @property ?int $donation What of it was a donation, in minor units; null where none was.
  * @property ?string $place The company's name for where it was taken.
+ * @property OutsideSaleChannel $channel Where it was taken: at a register or on an invoice of the company's.
  * @property ?int $person_id The member it belongs to; null for nobody.
  * @property CarbonImmutable $created_at When it was read.
  * @property CarbonImmutable $updated_at
  */
 #[Table('outside_sales')]
-#[Fillable(['plugin_id', 'company_reference', 'sold_at', 'sold_on', 'currency', 'amount', 'tax', 'donation', 'place', 'person_id'])]
+#[Fillable(['plugin_id', 'company_reference', 'sold_at', 'sold_on', 'currency', 'amount', 'tax', 'donation', 'place', 'channel', 'person_id'])]
 final class OutsideSale extends Model implements AuditedRecord
 {
     use Audited, KeptAsWritten {
@@ -74,6 +77,7 @@ final class OutsideSale extends Model implements AuditedRecord
             'tax' => AuditClass::Ordinary,
             'donation' => AuditClass::Ordinary,
             'place' => AuditClass::Ordinary,
+            'channel' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -119,6 +123,7 @@ final class OutsideSale extends Model implements AuditedRecord
             'amount' => 'integer',
             'tax' => 'integer',
             'donation' => 'integer',
+            'channel' => OutsideSaleChannel::class,
             'person_id' => 'integer',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

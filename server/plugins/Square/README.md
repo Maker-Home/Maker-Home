@@ -18,7 +18,7 @@ So the application is made for this system alone, and no other tool takes paymen
 | `sandbox` | No | On only for a test account in Square's sandbox |
 | `signatureKey` | No | The signature key of the application's webhook subscription, from its Webhooks page. Until it is set, notifications cannot be proven, and the door answers that it cannot take them now |
 | `notificationUrl` | No | The notification address of that subscription, exactly as Square holds it: the plugin's incoming webhook address, as its page here shows it |
-| `registerLocationIds` | No | The locations whose register payments are read in, separated by commas. Empty reads the online location |
+| `registerLocationIds` | No | The locations whose register payments are read in, separated by commas. Empty reads the online location. The location Square invoices are sent from must be listed for the payments on those invoices to be read in |
 | `donationCatalogIds` | No | The ids of the catalogue items or categories whose register sales are donations, separated by commas. A donation is read from the items or categories it names, which needs the token's `ITEMS_READ`. Empty reads no sale as a donation |
 
 The plugin cannot be put in use while a needed setting is unset. The refusal names each one.

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts\Capabilities;
 
+use App\Enums\ReadIn\OutsideSaleChannel;
 use App\Support\Integrations\PaymentFields;
 use App\Support\Memberships\Money;
 
@@ -19,6 +20,10 @@ use App\Support\Memberships\Money;
  * records, as its settings tell it to (docs/design.md PAY-18), with what of that donation was given back. The
  * core decides nothing from a name the payment company gives a sale: it takes the donation as the plugin
  * reports it.
+ *
+ * Where it was taken, at the payment company's register or on one of its own invoices, is the channel the
+ * plugin reads from the payment company's records (docs/design.md PAY-64): a plugin that does not tell
+ * them apart reports none, and the payment is read as one taken at a register.
  */
 final readonly class PaymentOutsidePayment
 {
@@ -42,6 +47,8 @@ final readonly class PaymentOutsidePayment
      *                                     was, and always where there is no donation.
      * @param  ?\DateTimeImmutable  $changedAt  When the payment company last changed it, not before it was
      *                                          taken; null where the payment company does not say.
+     * @param  OutsideSaleChannel  $channel  Where it was taken: at a register, unless the plugin reads it as
+     *                                       paid on one of the payment company's own invoices.
      *
      * @throws PluginNonsense When a value is not of its shape.
      */
@@ -59,6 +66,7 @@ final readonly class PaymentOutsidePayment
         public ?Money $donation = null,
         public ?Money $givenBackDonation = null,
         public ?\DateTimeImmutable $changedAt = null,
+        public OutsideSaleChannel $channel = OutsideSaleChannel::Register,
     ) {
         if (! PaymentFields::isCompanyRecordId($companyReference) || ($reference !== null && ! PaymentFields::isReference($reference))
             || ($companyCustomerReference !== null && ! PaymentFields::isCompanyReference($companyCustomerReference))) {
