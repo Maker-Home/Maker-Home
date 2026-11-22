@@ -276,6 +276,7 @@ TEXT;
         'itemWaitlists' => 'Waiting for a unit of an extra service, and the offer of a unit that frees (SVC-10).',
         'billing' => 'A payer\'s account, the billing day and the billing runs (PAY-6 to PAY-8, PAY-32, PAY-33).',
         'membershipChanges' => 'Changing a plan, canceling and the people a membership covers (MEM-2, MEM-7, MEM-9).',
+        'referrals' => 'Members\' referral codes, and the people who joined with one (REF-1 to REF-4).',
         'recovery' => 'Cases of failed payments, as a member reads them (PAY-21 to PAY-31).',
         'recoveryWork' => 'The admins\' work on cases of failed payments and the steps of the sequence (PAY-26, ADM-12).',
         'paymentReports' => 'Refunds, disputes and what the payment companies report (PAY-10, PAY-11, PAY-14).',

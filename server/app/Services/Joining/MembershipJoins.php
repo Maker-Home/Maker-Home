@@ -113,6 +113,8 @@ final readonly class MembershipJoins
      * @param  bool  $buyerSignedIn  Whether the buyer on record is signed in, not on a screen handed over.
      * @param  ?\DateTimeImmutable  $buyerDateOfBirth  The date of birth a buyer on record whose record holds
      *                                                 none gave; null otherwise.
+     * @param  ?string  $referralCode  The referral code sent, as typed, kept with what was typed and read when the
+     *                                 join is placed; null where none was.
      * @return StartedPurchase|Refusal|RefusalResponse A refusal with code `notFound` for a plan not joined
      *                                                 online; `paymentUnderWay` while a charge for an
      *                                                 earlier purchase let go is not settled;
@@ -125,7 +127,7 @@ final readonly class MembershipJoins
      *
      * @throws \LogicException When both a buyer and a visitor's details are given, or neither.
      */
-    public function start(Plan $plan, ?Person $buyer, ?VisitorDetails $visitor, string $callerAddress, ?Purchase $replacing = null, bool $buyerSignedIn = false, ?\DateTimeImmutable $buyerDateOfBirth = null): StartedPurchase|Refusal|RefusalResponse
+    public function start(Plan $plan, ?Person $buyer, ?VisitorDetails $visitor, string $callerAddress, ?Purchase $replacing = null, bool $buyerSignedIn = false, ?\DateTimeImmutable $buyerDateOfBirth = null, ?string $referralCode = null): StartedPurchase|Refusal|RefusalResponse
     {
         if (($buyer === null) === ($visitor === null)) {
             throw new \LogicException('A join is started by a person on record or by a visitor\'s details, never both.');
@@ -134,7 +136,7 @@ final readonly class MembershipJoins
             return StandardRefusals::notFound();
         }
         try {
-            return $this->connections->connection()->transaction(fn (): StartedPurchase|Refusal|RefusalResponse => $this->opening($plan, $buyer, $visitor, $callerAddress, $replacing, $buyerSignedIn, $buyerDateOfBirth));
+            return $this->connections->connection()->transaction(fn (): StartedPurchase|Refusal|RefusalResponse => $this->opening($plan, $buyer, $visitor, $callerAddress, $replacing, $buyerSignedIn, $buyerDateOfBirth, $referralCode));
         } catch (JoiningRefused $refused) {
             return $refused->refusal;
         }
@@ -151,10 +153,11 @@ final readonly class MembershipJoins
      * @param  ?Purchase  $replacing  The earlier purchase proved.
      * @param  bool  $buyerSignedIn  Whether the buyer on record is signed in.
      * @param  ?\DateTimeImmutable  $buyerDateOfBirth  The date of birth a buyer on record gave.
+     * @param  ?string  $referralCode  The referral code sent, as typed.
      *
      * @throws JoiningRefused For a refusal after an earlier purchase was let go.
      */
-    private function opening(Plan $plan, ?Person $buyer, ?VisitorDetails $visitor, string $callerAddress, ?Purchase $replacing, bool $buyerSignedIn, ?\DateTimeImmutable $buyerDateOfBirth): StartedPurchase|Refusal|RefusalResponse
+    private function opening(Plan $plan, ?Person $buyer, ?VisitorDetails $visitor, string $callerAddress, ?Purchase $replacing, bool $buyerSignedIn, ?\DateTimeImmutable $buyerDateOfBirth, ?string $referralCode): StartedPurchase|Refusal|RefusalResponse
     {
         $subject = new PurchaseSubject(PurchaseSubjectType::Plan, $plan->public_id, $plan->name);
         $earlier = [...($replacing === null ? [] : [$replacing]), ...($buyer !== null && $buyerSignedIn ? $this->purchases->openOfBuyer($buyer, $subject) : [])];
@@ -174,6 +177,9 @@ final readonly class MembershipJoins
         $item = new DueItem(InvoiceLineType::MembershipTerm, $plan->public_id, "{$plan->name} membership, {$today} to {$term->lastDay}", $plan->price(), new LineTerm($today, $term->lastDay));
         $now = $this->days->now();
         $typed = $visitor !== null ? $visitor->typed() : ($buyerDateOfBirth === null ? [] : ['dateOfBirth' => $buyerDateOfBirth->format('Y-m-d')]);
+        if ($referralCode !== null) {
+            $typed[MembershipPurchaseType::REFERRAL_CODE] = $referralCode;
+        }
         $started = $this->purchases->open(new NewPurchase(
             PurchaseType::Membership,
             $subject,

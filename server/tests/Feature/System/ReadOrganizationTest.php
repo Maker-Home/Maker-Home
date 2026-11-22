@@ -59,6 +59,7 @@ final class ReadOrganizationTest extends SystemTestCase
             'calendarFeedAddress' => $answer['calendarFeedAddress'],
             'readsAccessCards' => $answer['readsAccessCards'],
             'checkoutChallengeRequired' => false,
+            'referralsOn' => false,
         ], ApiTestCase::withoutTags($answer));
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
     }

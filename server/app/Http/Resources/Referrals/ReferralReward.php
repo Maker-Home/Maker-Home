@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Referrals;
+
+use App\Enums\Referrals\ReferralRewardType;
+use App\Http\Resources\Memberships\Money;
+use App\Support\PublicId;
+use App\Support\Referrals\ReferralReward as RewardView;
+
+/**
+ * The reward a referral gave the referring member, as the API gives it (docs/design.md REF-2, REF-4): free
+ * months, by the grant that gave them, or credit, by the credit given. Never cash.
+ */
+final readonly class ReferralReward
+{
+    /**
+     * @param  ReferralRewardType  $type  Which reward it was.
+     * @param  ?int  $months  How many free months it gave; null for credit.
+     * @param  ?Money  $amount  How much credit it gave; null for free months.
+     * @param  ?PublicId  $freeMonthGrantId  The grant of free months it made, which the referring member's membership lists; null for credit.
+     * @param  ?PublicId  $creditId  The credit it gave, which the referring member's account shows; null for free months.
+     */
+    public function __construct(
+        public ReferralRewardType $type,
+        public ?int $months,
+        public ?Money $amount,
+        public ?PublicId $freeMonthGrantId,
+        public ?PublicId $creditId,
+    ) {}
+
+    /**
+     * The answer for a reward; null for none.
+     *
+     * @param  ?RewardView  $reward  The reward.
+     */
+    public static function of(?RewardView $reward): ?self
+    {
+        return $reward === null ? null : new self($reward->type, $reward->months, $reward->amount === null ? null : Money::of($reward->amount), $reward->freeMonthGrantId, $reward->creditId);
+    }
+}

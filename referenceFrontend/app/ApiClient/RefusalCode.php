@@ -240,4 +240,5 @@ enum RefusalCode: string
     case AlreadyQuestioned = 'alreadyQuestioned';
     case SourceRecordStale = 'sourceRecordStale';
     case SourceStillRenews = 'sourceStillRenews';
+    case ReferralsOff = 'referralsOff';
 }

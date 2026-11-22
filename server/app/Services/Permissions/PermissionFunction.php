@@ -476,6 +476,9 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         if ($everyRecord === true) {
             return true;
         }
+        if ($this->ownInGoodStanding($caller, $permission, $record)) {
+            return true;
+        }
         if (! self::cameWithToken($caller)) {
             if ($this->pointedAt($caller, $permission, $record)) {
                 return true;
@@ -1045,6 +1048,20 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     }
 
     /**
+     * Whether the caller holds a permission that good standing gives for one's own record alone, for a record
+     * that is their own person, by being in good standing or grace now (REF-1, SEC-10).
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The permission.
+     * @param  object  $record  The record a path id was resolved to.
+     */
+    private function ownInGoodStanding(Caller $caller, Permission $permission, object $record): bool
+    {
+        return $permission->heldInGoodStandingForOwnRecordAlone() && $record instanceof Person && $caller->personId !== null
+            && $caller->personId->equals($record->publicId()) && $this->inGoodStanding($caller, $permission);
+    }
+
+    /**
      * The permissions held in good standing that the person holds now by their standing alone.
      *
      * @param  Person  $person  The person.
@@ -1453,11 +1470,12 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             return StandardRefusals::permissionMissing($permission);
         }
         $held = $this->held($caller);
+        $byStanding = fn (): bool => ! $permission->heldInGoodStandingForOwnRecordAlone() && $this->inGoodStanding($caller, $permission);
         if (! $held->gives($permission)) {
-            return $this->inGoodStanding($caller, $permission) ? true : StandardRefusals::permissionMissing($permission);
+            return $byStanding() ? true : StandardRefusals::permissionMissing($permission);
         }
         if (! $this->powers->areLive($caller)) {
-            return $this->inGoodStanding($caller, $permission) ? true : self::secondFactorNeeded($permission);
+            return $byStanding() ? true : self::secondFactorNeeded($permission);
         }
 
         return true;

@@ -6,6 +6,7 @@ namespace App\Http\Resources\People;
 
 use App\Contracts\PersonRecordSight;
 use App\Contracts\RowAnswer;
+use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Memberships\Standing;
@@ -16,6 +17,8 @@ use App\Http\Resources\Directory\ProfileFieldValue;
 use App\Http\Resources\Ledger\LedgerBalance;
 use App\Http\Resources\Memberships\Membership;
 use App\Http\Resources\Memberships\PlanSummary;
+use App\Http\Resources\Referrals\ReferralCounts;
+use App\Http\Resources\Referrals\ReferredBy;
 use App\Http\Resources\Roles\GivenRole;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Services\People\PersonViews;
@@ -26,6 +29,7 @@ use App\Support\Contract\Derived;
 use App\Support\Contract\Format;
 use App\Support\Contract\IncludeDependent;
 use App\Support\Contract\ReadAlone;
+use App\Support\Contract\ShownWith;
 use App\Support\Includes\Included;
 use App\Support\People\PersonView;
 use App\Support\People\PersonWhole;
@@ -168,6 +172,18 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     #[Visibility(VisibilityClass::Account)] #[Derived]
     public ?\DateTimeInterface $registrationBlockedUntil;
 
+    /** @var ?string Their referral code, which a member hands on with its link (setReferralCode makes it); null until they asked for one. Derived (REF-1). */
+    #[Visibility(VisibilityClass::Account)] #[Derived]
+    public ?string $referralCode;
+
+    /** @var ?ReferralCounts How many of the referrals they made stand each way now, worked out at each read (REF-4). */
+    #[Visibility(VisibilityClass::Account)] #[Derived]
+    public ?ReferralCounts $referrals;
+
+    /** @var ?ReferredBy The referral they joined by, with the member who referred them and where it stands now, worked out at each read; null where they joined by none (REF-1, REF-4). */
+    #[Visibility(VisibilityClass::Account)] #[ShownWith(Permission::MembersMembershipList, countsAsUse: false)] #[Derived]
+    public ?ReferredBy $referredBy;
+
     /** @var ?Suspension The suspension that holds now. */
     #[Visibility(VisibilityClass::Admin)]
     public ?Suspension $suspension;
@@ -288,6 +304,9 @@ final readonly class Person implements PersonRecordSight, RowAnswer
         $this->plan = $view->plan === null ? null : PlanSummary::of($view->plan);
         $this->paidThrough = $view->paidThrough;
         $this->registrationBlockedUntil = $view->registrationBlockedUntil;
+        $this->referralCode = $view->referrals?->code;
+        $this->referrals = $view->referrals === null ? null : ReferralCounts::of($view->referrals);
+        $this->referredBy = ReferredBy::of($view->referrals);
         $this->suspension = Suspension::of($view->suspension, $view->suspendedBy, $view->suspendedByIntegrationKeyId);
         $this->createdAt = $person->created_at;
         $this->updatedAt = $person->updated_at;

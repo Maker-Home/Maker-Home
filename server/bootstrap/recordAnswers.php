@@ -181,6 +181,7 @@ return [
     'App\\Http\\Resources\\Recovery\\RecoveryCaseNote' => null,
     'App\\Http\\Resources\\RecurringItems\\ItemUnitHolding' => null,
     'App\\Http\\Resources\\RecurringItems\\RecurringItem' => null,
+    'App\\Http\\Resources\\Referrals\\Referral' => null,
     'App\\Http\\Resources\\Registrations\\EventCheckIn' => null,
     'App\\Http\\Resources\\Registrations\\EventCheckInList' => null,
     'App\\Http\\Resources\\Registrations\\EventWalkInCode' => null,

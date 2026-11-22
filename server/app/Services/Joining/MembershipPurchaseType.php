@@ -13,6 +13,7 @@ use App\Contracts\People\Households;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\Purchases\PurchaseType;
+use App\Contracts\Referrals\JoinReferrals;
 use App\Contracts\SignInPages\SetUpLinks;
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Enums\Catalogue\RefusalCode;
@@ -61,11 +62,15 @@ use Psr\Log\LoggerInterface;
  * confirmed, and pushes the job that sends their set-up link; where another record took that address in
  * the meantime the person keeps it for messages alone and is sent no link. It then opens the membership on
  * the plan with no paid span, covering the household on a family plan, and bills its first term from that
- * day: the payment records the span and the billing day. Once paid, the start of the membership is
- * announced, which sends the welcome.
+ * day: the payment records the span and the billing day. Where a referral code was typed, the join is
+ * recorded as a referral, in the same transaction, where every rule of a referral holds (REF-1). Once paid,
+ * the start of the membership is announced, which sends the welcome.
  */
 final readonly class MembershipPurchaseType implements PurchaseType
 {
+    /** The key of the referral code typed, among what was typed. */
+    public const string REFERRAL_CODE = 'referralCode';
+
     /** How long the lock of one address's or one person's joinings is waited for, in seconds. */
     private const float LOCK_WAIT_SECONDS = 10.0;
 
@@ -81,6 +86,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
      * @param  MembershipAnnouncements  $announcements  Announces the start.
      * @param  Households  $households  The household a family plan covers.
      * @param  SetUpLinks  $setUpLinks  The new person's link.
+     * @param  JoinReferrals  $referrals  Records the join as a referral where a code was typed.
      * @param  NamedLock  $locks  One joining of an address or a person at a time.
      * @param  MembershipDays  $days  The time now and today.
      * @param  LoggerInterface  $log  The log.
@@ -97,6 +103,7 @@ final readonly class MembershipPurchaseType implements PurchaseType
         private MembershipAnnouncements $announcements,
         private Households $households,
         private SetUpLinks $setUpLinks,
+        private JoinReferrals $referrals,
         private NamedLock $locks,
         private MembershipDays $days,
         private LoggerInterface $log,
@@ -207,6 +214,8 @@ final readonly class MembershipPurchaseType implements PurchaseType
         $term = new Term(new BillingDay($today), $plan->term, $today);
         $item = new DueItem(InvoiceLineType::MembershipTerm, $membership->public_id, "{$plan->name} membership, {$today} to {$term->lastDay}", $plan->price(), new LineTerm($today, $term->lastDay));
         $this->log->info('A membership was opened for a purchase', ['purchaseId' => $purchase->purchase->public_id, 'membershipId' => $membership->public_id]);
+        $code = $purchase->typed()[self::REFERRAL_CODE] ?? null;
+        $this->referrals->recordJoin($person, $membership, is_string($code) ? $code : null, $purchase->buyer === null, $purchase->purchase->public_id);
 
         return new PlacedPurchase($person, [0 => $person], LedgerInvoiceType::Joining, [$item], AgreementSigningPlace::Joining, [new PurchaseMadeItem(PurchaseMadeType::Membership, $membership->public_id)]);
     }

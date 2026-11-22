@@ -233,6 +233,7 @@ enum PermissionKey: string
     case AccessPresenceView = 'access.presence.view';
     case MembersIdentityCheckRecord = 'members.identityCheck.record';
     case MembersIdentityCheckView = 'members.identityCheck.view';
+    case MembersReferralOwn = 'members.referral.own';
     case CertificationsCertificationView = 'certifications.certification.view';
     case CertificationsCertificationManage = 'certifications.certification.manage';
     case CertificationsHoldingView = 'certifications.holding.view';
@@ -247,6 +248,7 @@ enum PermissionKey: string
         return match ($this) {
             self::MembersDirectorySearch => true,
             self::AccessToolView => true,
+            self::MembersReferralOwn => true,
             default => false,
         };
     }

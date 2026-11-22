@@ -8440,6 +8440,115 @@ final readonly class ApiClient
     }
 
     /**
+     * Get a person's referral code.
+     *
+     * `PUT /api/v1/people/{personId}/referralCode`, permission members.referral.own.
+     *
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setReferralCode(string $personId): ReferralCode|Refusal
+    {
+        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/referralCode', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ReferralCode::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the referrals a person made, the newest first.
+     *
+     * `GET /api/v1/people/{personId}/referrals`, permission members.referral.own.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string|null  $status  Only referrals that stand one of these ways now, by their values with a comma between, as `pending,rewarded`. Left out for every referral. A page kept to some may hold fewer than asked, and its cursor reads on.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPersonReferrals(string $personId, ?string $status = null, ?string $cursor = null, ?int $limit = null): ReferralList|Refusal
+    {
+        $query = [];
+        if ($status !== null) {
+            $query['status'] = $status;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/referrals', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ReferralList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List every referral, the newest first.
+     *
+     * `GET /api/v1/referrals`, permission members.membership.list.
+     *
+     * @param  string|null  $referrerId  Only the referrals this member made. An id that names nobody lists nothing.
+     * @param  string|null  $referredId  Only the referral of this person. An id that names nobody lists nothing.
+     * @param  string|null  $status  Only referrals that stand one of these ways now, by their values with a comma between, as `pending,rewarded`. Left out for every referral. A page kept to some may hold fewer than asked, and its cursor reads on.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listReferrals(?string $referrerId = null, ?string $referredId = null, ?string $status = null, ?string $cursor = null, ?int $limit = null): ReferralList|Refusal
+    {
+        $query = [];
+        if ($referrerId !== null) {
+            $query['referrerId'] = $referrerId;
+        }
+        if ($referredId !== null) {
+            $query['referredId'] = $referredId;
+        }
+        if ($status !== null) {
+            $query['status'] = $status;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/referrals', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ReferralList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read a referral.
+     *
+     * `GET /api/v1/referrals/{referralId}`, permission members.membership.list.
+     *
+     * @param  string  $referralId  The referral's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readReferral(string $referralId): Referral|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/referrals/{referralId}', ['{referralId}' => rawurlencode((string) $referralId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Referral::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the cases of failed payments a person pays for, the newest first, each with where it stands now.
      *
      * `GET /api/v1/people/{personId}/recoveryCases`, permission money.recovery.view.

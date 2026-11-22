@@ -90,6 +90,26 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $this->assertRefused('permissionMissing', $answers->forOperation(new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId), Permission::MembersDirectorySearch), 'Nor can a key, even one given it.');
     }
 
+    public function test_good_standing_gives_referrals_for_the_persons_own_record_alone_and_a_key_given_it_holds_it_for_everyone(): void
+    {
+        $keyId = $this->ids->next();
+        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::MembersReferralOwn]]));
+        $answers = $this->answers();
+        $good = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->inGoodStanding()));
+        $other = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->inGoodStanding()));
+        $lapsed = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->lapsed()));
+        $key = new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId);
+
+        $this->assertTrue($answers->forOperation($this->callerOf($good), Permission::MembersReferralOwn));
+        $this->assertTrue($answers->forRecord($this->callerOf($good), Permission::MembersReferralOwn, $good));
+        $this->assertTrue($answers->forRecord($this->personalTokenCallerOf($good), Permission::MembersReferralOwn, $good), 'A personal token reaches its person\'s own.');
+        $this->assertRefused('notFound', $answers->forRecord($this->callerOf($good), Permission::MembersReferralOwn, $other));
+        $this->assertRefused('permissionMissing', $answers->holdsForEveryRecord($this->callerOf($good), Permission::MembersReferralOwn), 'Good standing gives it for no record but the person\'s own.');
+        $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($lapsed), Permission::MembersReferralOwn));
+        $this->assertRefused('notFound', $answers->forRecord($this->callerOf($lapsed), Permission::MembersReferralOwn, $lapsed));
+        $this->assertTrue($answers->forRecord($key, Permission::MembersReferralOwn, $other), 'A key given it holds it for every person.');
+    }
+
     public function test_a_record_for_a_set_of_people_is_reached_by_the_people_in_it_and_refused_to_others_with_the_set_named(): void
     {
         $answers = $this->answers();
@@ -143,7 +163,8 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $this->assertSame([
             ['permission' => Permission::MembersDirectorySearch->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => true],
             ['permission' => Permission::AccessToolView->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => true],
-        ], ApiTestCase::withoutTags($items), 'A member in grace may search the directory and see the tools, with no role.');
+            ['permission' => Permission::MembersReferralOwn->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => true],
+        ], ApiTestCase::withoutTags($items), 'A member in grace may search the directory, see the tools and refer new members, with no role.');
         $this->assertSame([], $this->callOperation('GET', '/api/v1/people/'.$lapsed->public_id.'/permissions?limit=200', headers: $this->signedIn($lapsed))->assertStatus(200)->json('items'), 'A lapsed member holds nothing by standing.');
     }
 

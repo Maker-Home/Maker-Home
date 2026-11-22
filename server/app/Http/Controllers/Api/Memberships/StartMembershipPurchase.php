@@ -53,6 +53,10 @@ use App\Support\Refusal;
  * against the caller's address and counted once, as a failure of the class by the rate limit step: together
  * these hold how many addresses one caller can try. A person
  * under 18 is refused `guardianNeeded`, since a guardian signs for them, and joins at the space.
+ *
+ * Anyone who joins may send the referral code they were given. It is kept with the purchase, never answered
+ * and never refused, so the answer says nothing of whether it belongs to anyone; once the join is paid, it is
+ * recorded as a referral where every rule of a referral holds (REF-1).
  */
 final readonly class StartMembershipPurchase
 {
@@ -116,7 +120,7 @@ final readonly class StartMembershipPurchase
                 return StandardRefusals::malformed(['dateOfBirth' => 'Your date of birth is on your record already, so it is not sent.'], 'The person\'s record holds a date of birth.');
             }
             $signedIn = Caller::of($request)->signedInPersonId()?->value === $person->public_id;
-            $started = $this->joins->start($planId, $person, null, $address, buyerSignedIn: $signedIn, buyerDateOfBirth: $dateOfBirth);
+            $started = $this->joins->start($planId, $person, null, $address, buyerSignedIn: $signedIn, buyerDateOfBirth: $dateOfBirth, referralCode: $request->referralCode());
         } else {
             $visitor = $request->visitor();
             if ($visitor === null) {
@@ -127,7 +131,7 @@ final readonly class StartMembershipPurchase
             if ($earlier instanceof Refusal) {
                 return $earlier;
             }
-            $started = $this->joins->start($planId, null, $visitor, $address, $earlier);
+            $started = $this->joins->start($planId, null, $visitor, $address, $earlier, referralCode: $request->referralCode());
         }
 
         return $started instanceof Refusal || $started instanceof RefusalResponse ? $started : PurchaseStarted::of($started);

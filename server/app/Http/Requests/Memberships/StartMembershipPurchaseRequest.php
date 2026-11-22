@@ -33,11 +33,15 @@ use App\Support\Purchases\PurchaseReplacement;
 #[Describes('The earlier purchase this one replaces, sent by a caller not signed in who started it: its id and the secret it was made with. It is canceled before this one is opened, and stays open where this one is refused. Another plan\'s purchase is refused, and a wrong secret is answered as a purchase that does not exist. Left out, no other purchase is touched.', field: 'replacementFor')]
 #[Describes('The earlier purchase\'s id.', field: 'replacementFor.purchaseId')]
 #[Describes('The secret the earlier purchase was made with.', field: 'replacementFor.secret')]
+#[Describes('A referral code the person was given, as typed or carried by a link, sent by anyone who joins, a person on record among them. It is kept with the purchase and never answered. It is never refused for its value, nothing says whether it belongs to anyone, and no join is blocked by it: once the join is paid, it is recorded as a referral of the member who holds it where every rule of a referral holds.', field: 'referralCode')]
 #[Example(['legalName' => 'Example Person', 'email' => 'person@example.org', 'dateOfBirth' => '1990-01-01'])]
 final class StartMembershipPurchaseRequest extends ApiRequest
 {
     /** The fields only a visitor sends, each asked of them. */
     private const array ASKED = ['legalName', 'email', 'dateOfBirth'];
+
+    /** The longest referral code taken as typed. */
+    private const int REFERRAL_CODE_MAX_LENGTH = 20;
 
     /** The fields a visitor may send besides. */
     private const array MAY_SEND = ['displayName', 'phone', 'postalAddress', 'emergencyContact', 'replacementFor'];
@@ -62,6 +66,7 @@ final class StartMembershipPurchaseRequest extends ApiRequest
             'replacementFor' => ['sometimes', 'array', 'min:1'],
             'replacementFor.purchaseId' => ['required_with:replacementFor', 'string', StartCheckoutRequest::ID_PATTERN],
             'replacementFor.secret' => ['required_with:replacementFor', 'string', 'max:'.PurchaseSecretRequest::SECRET_MAX_LENGTH],
+            'referralCode' => ['sometimes', 'string', 'max:'.self::REFERRAL_CODE_MAX_LENGTH],
         ];
     }
 
@@ -93,6 +98,16 @@ final class StartMembershipPurchaseRequest extends ApiRequest
         $secret = $this->validated('replacementFor.secret');
 
         return is_string($id) && is_string($secret) ? new PurchaseReplacement($id, $secret) : null;
+    }
+
+    /**
+     * The referral code sent, as typed; null where none was.
+     */
+    public function referralCode(): ?string
+    {
+        $code = $this->validated('referralCode');
+
+        return is_string($code) ? $code : null;
     }
 
     /**

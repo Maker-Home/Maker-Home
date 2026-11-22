@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\Referrals;
+
+use App\Contracts\People\PersonRecords;
+use App\Http\Requests\Referrals\ListReferralsRequest;
+use App\Http\Resources\Referrals\Referral;
+use App\Services\Referrals\ReferralAnswers;
+use App\Support\Api\Caller;
+use App\Support\Api\Page;
+use App\Support\Refusal;
+
+/**
+ * List every referral (docs/design.md REF-4), the newest first: the admin's memberships page draws them, each
+ * with who referred whom, the day the new member joined, where it stands now, why one earned nothing and the
+ * reward one gave. Kept to one member's referrals, to one new member's, or to some statuses, where asked. A
+ * person is named only to a caller who may see their name.
+ */
+final readonly class ListReferrals
+{
+    /**
+     * @param  ReferralAnswers  $answers  The referrals, paged.
+     * @param  PersonRecords  $people  The people the filters name.
+     */
+    public function __construct(
+        private ReferralAnswers $answers,
+        private PersonRecords $people,
+    ) {}
+
+    /**
+     * One page of the referrals.
+     *
+     * @param  ListReferralsRequest  $request  The filters and the page.
+     * @return Page<Referral>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function __invoke(ListReferralsRequest $request): Page|Refusal
+    {
+        $keys = [];
+        foreach (['referrer' => $request->referrerId(), 'referred' => $request->referredId()] as $filter => $id) {
+            if ($id === null) {
+                $keys[$filter] = null;
+
+                continue;
+            }
+            $person = $this->people->find($id);
+            if ($person === null) {
+                return new Page([], null);
+            }
+            $keys[$filter] = $person->id;
+        }
+
+        return $this->answers->page($keys['referrer'], $keys['referred'], $request->statuses(), $request->page(), Caller::of($request));
+    }
+}

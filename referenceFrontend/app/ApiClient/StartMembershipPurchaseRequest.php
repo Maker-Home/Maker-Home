@@ -18,6 +18,7 @@ final readonly class StartMembershipPurchaseRequest
      * @param  string|null|Omitted  $phone  A phone number, where the visitor gives one.
      * @param  string|null|Omitted  $dateOfBirth  The day the person who joins was born: a day no later than today. Asked of a visitor, and of a person on record whose record holds no date of birth, which it is then written to once paid; sent by nobody else. A person under 18 is refused.
      * @param  ReplacementForInput|Omitted  $replacementFor  The earlier purchase this one replaces, sent by a caller not signed in who started it: its id and the secret it was made with. It is canceled before this one is opened, and stays open where this one is refused. Another plan's purchase is refused, and a wrong secret is answered as a purchase that does not exist. Left out, no other purchase is touched.
+     * @param  string|Omitted  $referralCode  A referral code the person was given, as typed or carried by a link, sent by anyone who joins, a person on record among them. It is kept with the purchase and never answered. It is never refused for its value, nothing says whether it belongs to anyone, and no join is blocked by it: once the join is paid, it is recorded as a referral of the member who holds it where every rule of a referral holds.
      */
     public function __construct(
         public string|Omitted $legalName = Omitted::Field,
@@ -28,6 +29,7 @@ final readonly class StartMembershipPurchaseRequest
         public EmergencyContactInput|null|Omitted $emergencyContact = Omitted::Field,
         public string|null|Omitted $dateOfBirth = Omitted::Field,
         public ReplacementForInput|Omitted $replacementFor = Omitted::Field,
+        public string|Omitted $referralCode = Omitted::Field,
     ) {}
 
     /**
@@ -48,6 +50,7 @@ final readonly class StartMembershipPurchaseRequest
             emergencyContact: array_key_exists('emergencyContact', $data) ? (($data['emergencyContact']) === null ? null : EmergencyContactInput::fromArray(Decode::asObject($data['emergencyContact']))) : Omitted::Field,
             dateOfBirth: array_key_exists('dateOfBirth', $data) ? (($data['dateOfBirth']) === null ? null : Decode::asString($data['dateOfBirth'])) : Omitted::Field,
             replacementFor: array_key_exists('replacementFor', $data) ? (ReplacementForInput::fromArray(Decode::asObject($data['replacementFor']))) : Omitted::Field,
+            referralCode: array_key_exists('referralCode', $data) ? (Decode::asString($data['referralCode'])) : Omitted::Field,
         );
     }
 
@@ -82,6 +85,9 @@ final readonly class StartMembershipPurchaseRequest
         }
         if ($this->replacementFor !== Omitted::Field) {
             $fields['replacementFor'] = $this->replacementFor->toArray();
+        }
+        if ($this->referralCode !== Omitted::Field) {
+            $fields['referralCode'] = $this->referralCode;
         }
 
         return $fields;

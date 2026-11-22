@@ -23,6 +23,7 @@ use App\Contracts\Permissions\CourseFieldDecider;
 use App\Contracts\Permissions\RecordReach;
 use App\Contracts\Permissions\StudentReach;
 use App\Contracts\Permissions\VisibleClassesOfMany;
+use App\Contracts\Referrals\PersonReferrals;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Courses\InstructorEditableField;
@@ -42,6 +43,7 @@ use App\Support\People\PersonWhole;
 use App\Support\People\PrivatePhotoView;
 use App\Support\People\ReachablePoint;
 use App\Support\Permissions\CourseFieldReach;
+use App\Support\Referrals\PersonReferralFacts;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -71,6 +73,10 @@ use Psr\Clock\ClockInterface;
  * who took them. Whether a person has given a photo is read for a page in one statement, by the rule the
  * directory follows ({@see PersonPhotoFiles::givenHolders()}); who is told it is the answer writer's, by
  * the class the photo's purpose declares.
+ *
+ * A person's referral code, the counts of the referrals they made and the referral they joined by are of
+ * the class `account` too, and a page reads them for everyone on it in a fixed number of statements
+ * ({@see PersonReferrals}).
  *
  * One person read alone is read whole: with what a row of a list leaves out ({@see PersonWholeFields}).
  *
@@ -111,6 +117,7 @@ final readonly class PersonViews
      * @param  StudentReach  $students  Whose instructor the caller is, who is given what a roster shows of them.
      * @param  CourseFieldDecider  $courseFields  Which fields a course the caller teaches the person in lets them set, and so read.
      * @param  RecordReach  $reach  Whether the caller may set the private photo, asked without counting as a use.
+     * @param  PersonReferrals  $referrals  Their referral code, the counts of the referrals they made and the referral they joined by.
      */
     public function __construct(
         private PersonRecords $people,
@@ -138,6 +145,7 @@ final readonly class PersonViews
         private StudentReach $students,
         private CourseFieldDecider $courseFields,
         private RecordReach $reach,
+        private PersonReferrals $referrals,
     ) {}
 
     /**
@@ -185,7 +193,7 @@ final readonly class PersonViews
             };
         }
 
-        return $this->built($person, $caller, $standing, $standing->membership === null ? null : $this->plans->now($standing->membership), $phone, $this->consents->mayBeTexted([$person], [$person->id => $phone])[$person->id] ?? false, $whole, $this->blockedUntil([$person])[$person->id] ?? null, $this->locks->isLocked($person), $this->privatePhotos->viewsOf([$person->id])[$person->id] ?? null, $this->under18($this->minors->ageOnRecord($person)), $this->photos->givenKeptAt([$person->id])[$person->id] ?? null, null, $beyond);
+        return $this->built($person, $caller, $standing, $standing->membership === null ? null : $this->plans->now($standing->membership), $phone, $this->consents->mayBeTexted([$person], [$person->id => $phone])[$person->id] ?? false, $whole, $this->blockedUntil([$person])[$person->id] ?? null, $this->locks->isLocked($person), $this->privatePhotos->viewsOf([$person->id])[$person->id] ?? null, $this->under18($this->minors->ageOnRecord($person)), $this->photos->givenKeptAt([$person->id])[$person->id] ?? null, null, $beyond, $this->referrals->factsOf([$person->id])[$person->id] ?? null);
     }
 
     /**
@@ -222,8 +230,9 @@ final readonly class PersonViews
         $given = $this->photos->givenKeptAt($keys);
         $ages = $this->minors->agesOnRecord($people);
         $students = $people === [] ? [] : array_flip($this->students->studentsAmong($caller, $people));
+        $referrals = $this->referrals->factsOf($keys);
 
-        return array_map(function (Person $person) use ($caller, $standings, $plans, $phones, $textable, $blocked, $locked, $photos, $given, $ages, $seen, $students, $nameOnly): PersonView {
+        return array_map(function (Person $person) use ($caller, $standings, $plans, $phones, $textable, $blocked, $locked, $photos, $given, $ages, $seen, $students, $nameOnly, $referrals): PersonView {
             $standing = $standings[$person->id] ?? new PersonStanding(null, null);
             $membershipKey = $standing->membership?->id;
             $beyond = isset($students[$person->id]) ? ['hasPhoto', 'photoKeptAt'] : [];
@@ -231,7 +240,7 @@ final readonly class PersonViews
                 return new PersonView($person, null, null, [], [], [], false, null, null, false, null, null, null, $standing->standing, $this->under18($ages[$person->id]), hasPhoto: isset($given[$person->id]), classesSeen: $seen[$person->public_id] ?? [], seenBeyondClass: $beyond, photoKeptAt: $given[$person->id] ?? null);
             }
 
-            return $this->built($person, $caller, $standing, $membershipKey === null ? null : ($plans[$membershipKey] ?? null), $phones[$person->id], $textable[$person->id] ?? false, null, $blocked[$person->id] ?? null, isset($locked[$person->id]), $photos[$person->id] ?? null, $this->under18($ages[$person->id]), $given[$person->id] ?? null, $seen[$person->public_id] ?? [], $beyond);
+            return $this->built($person, $caller, $standing, $membershipKey === null ? null : ($plans[$membershipKey] ?? null), $phones[$person->id], $textable[$person->id] ?? false, null, $blocked[$person->id] ?? null, isset($locked[$person->id]), $photos[$person->id] ?? null, $this->under18($ages[$person->id]), $given[$person->id] ?? null, $seen[$person->public_id] ?? [], $beyond, $referrals[$person->id] ?? null);
         }, $people);
     }
 
@@ -282,8 +291,9 @@ final readonly class PersonViews
      * @param  ?\DateTimeImmutable  $photoKeptAt  When the photo they gave that is on file now was kept; null where they gave none.
      * @param  ?list<VisibilityClass>  $classesSeen  The classes the caller sees of them, read with a page; null where the answer writer asks.
      * @param  list<string>  $seenBeyondClass  The fields the caller is given beyond their class.
+     * @param  ?PersonReferralFacts  $referrals  What their record says of their referrals; null where it was not read.
      */
-    private function built(Person $person, Caller $caller, PersonStanding $standing, ?Plan $plan, ?ContactPoint $phone, bool $mayBeTexted, ?PersonWhole $whole, ?\DateTimeImmutable $blockedUntil, bool $legalNameLocked, ?PrivatePhotoView $privatePhoto, ?bool $under18, ?\DateTimeImmutable $photoKeptAt, ?array $classesSeen, array $seenBeyondClass): PersonView
+    private function built(Person $person, Caller $caller, PersonStanding $standing, ?Plan $plan, ?ContactPoint $phone, bool $mayBeTexted, ?PersonWhole $whole, ?\DateTimeImmutable $blockedUntil, bool $legalNameLocked, ?PrivatePhotoView $privatePhoto, ?bool $under18, ?\DateTimeImmutable $photoKeptAt, ?array $classesSeen, array $seenBeyondClass, ?PersonReferralFacts $referrals): PersonView
     {
         $email = $this->people->email($person);
         $points = [];
@@ -323,6 +333,7 @@ final readonly class PersonViews
             $classesSeen,
             $seenBeyondClass,
             $photoKeptAt,
+            $referrals,
         );
     }
 

@@ -2176,6 +2176,19 @@ enum Permission: string
      */
     case MembersIdentityCheckView = 'members.identityCheck.view';
 
+    // The referrals part.
+
+    /**
+     * Get one's referral code and its link, and list the referrals one made. Every person in good standing or
+     * in their grace period has it for their own record alone; a role or an integration key that carries it by
+     * name has it for every person. Apart: it is in no starting role.
+     *
+     * @summary Refer new members
+     *
+     * @see docs/design.md REF-1, REF-4
+     */
+    case MembersReferralOwn = 'members.referral.own';
+
     // The certifications part.
 
     /**
@@ -2523,6 +2536,8 @@ enum Permission: string
             // The identity checks part.
             self::MembersIdentityCheckRecord,
             self::MembersIdentityCheckView => Area::Members,
+            // The referrals part.
+            self::MembersReferralOwn => Area::Members,
 
             // The certifications part.
             self::CertificationsCertificationView,
@@ -2820,6 +2835,8 @@ enum Permission: string
             // orientation can be given the check without the rest of the members area (MEM-22).
             self::MembersIdentityCheckRecord,
             self::MembersIdentityCheckView => null,
+            // The referrals part: it stands apart from the levels, and good standing gives it for one's own record.
+            self::MembersReferralOwn => null,
 
             // The certifications part.
             self::CertificationsCertificationView,
@@ -3093,6 +3110,8 @@ enum Permission: string
             // The identity checks part: listing reads whose checks they are; recording reads nothing.
             self::MembersIdentityCheckView => true,
             self::MembersIdentityCheckRecord => false,
+            // The referrals part: a member reads their own referrals, which name nobody they joined with.
+            self::MembersReferralOwn => false,
             // A course's fields: its holder reads the present value of each field they may set.
             self::MembersCourseFieldSet => true,
             // The registrations part: a registration names its person, and so does the roster attendance is
@@ -3146,12 +3165,15 @@ enum Permission: string
 
     /**
      * Whether a person holds the permission by being in good standing or in grace, with no role and no
-     * relationship to a record (DIR-2, R190). A key holds none of these, since no role gives them (PRM-12).
+     * relationship to a record (DIR-2, R190). A key holds none of these that no role gives (PRM-12); one a role
+     * may carry by name, as referring new members, a key given it holds for every record.
      */
     public function heldInGoodStanding(): bool
     {
         return match ($this) {
             self::MembersDirectorySearch => true,
+            // The referrals part: for one's own record alone ({@see heldInGoodStandingForOwnRecordAlone()}).
+            self::MembersReferralOwn => true,
             // The access part.
             self::AccessCheckStart => false,
             // The hardware part.
@@ -3171,6 +3193,16 @@ enum Permission: string
             self::CertificationsHoldingRevoke => false,
             default => false,
         };
+    }
+
+    /**
+     * Whether good standing gives the permission for the person's own record alone, and not for every record
+     * as it gives the others it gives (REF-1, SEC-10): a member gets their own referral code and lists their own
+     * referrals, and reaches nobody else's. A role or a key that holds it holds it for every record.
+     */
+    public function heldInGoodStandingForOwnRecordAlone(): bool
+    {
+        return $this === self::MembersReferralOwn;
     }
 
     /**

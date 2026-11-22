@@ -18,6 +18,7 @@ use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
 use App\Support\CalendarFeeds\CalendarFeedAddresses;
 use App\Support\People\AgeBand;
+use App\Support\Referrals\ReferralSettings;
 use App\Support\System\SystemSettings;
 use Illuminate\Http\Request;
 
@@ -33,7 +34,8 @@ use Illuminate\Http\Request;
  * that makes an event offers chosen (EVT-31); and the address of the public calendar feed, as a browser reaches
  * the server, which a frontend that knows the server only by an address inside the hosting cannot build (EVT-14); and whether any of its hardware reads access cards, which onboarding's card step
  * waits for (MEM-22, ACC-18); and whether public checkout asks this caller a challenge now, so a public page
- * reads the challenge only then and makes no call for it otherwise (SEC-12, SEC-15). All of it but the feed's address and the card readers is settings, and none of it is in the code.
+ * reads the challenge only then and makes no call for it otherwise (SEC-12, SEC-15); and whether referrals
+ * are offered, so a page leaves the referral code and the page of referrals out while they are not (REF-1). All of it but the feed's address and the card readers is settings, and none of it is in the code.
  */
 final readonly class ReadOrganization
 {
@@ -59,7 +61,8 @@ final readonly class ReadOrganization
     ) {}
 
     /**
-     * The organization, as its settings say, and whether public checkout asks this caller a challenge.
+     * The organization, as its settings say, whether public checkout asks this caller a challenge, and
+     * whether referrals are offered.
      *
      * @param  Request  $request  The request, which carries who calls.
      */
@@ -85,6 +88,7 @@ final readonly class ReadOrganization
             $this->feedAddresses->publicFeed(),
             $this->accessCardReaders->any(),
             ! Caller::of($request)->isSomebody(AddressFacts::of($request)) && $this->challenges->canAsk() && $this->conditions->now()->state === CheckoutGuardState::Challenged,
+            $this->settings->boolean(ReferralSettings::ON),
         );
     }
 }

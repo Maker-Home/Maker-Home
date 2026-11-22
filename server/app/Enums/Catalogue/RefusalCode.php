@@ -1015,6 +1015,11 @@ enum RefusalCode: string
     /** The import source still renews the membership automatically, or does not say: stop the renewal there, then refresh it (MIG-14). */
     case SourceStillRenews = 'sourceStillRenews';
 
+    // The referrals part.
+
+    /** Referrals are not offered now, so no referral code is given (REF-1). */
+    case ReferralsOff = 'referralsOff';
+
     /**
      * The type of refusal this code is, so one code always leaves with one status.
      */
@@ -1297,6 +1302,8 @@ enum RefusalCode: string
             // The billing switch part.
             self::SourceRecordStale => RefusalType::Conflict,
             self::SourceStillRenews => RefusalType::Rule,
+            // The referrals part.
+            self::ReferralsOff => RefusalType::Rule,
         };
     }
 }

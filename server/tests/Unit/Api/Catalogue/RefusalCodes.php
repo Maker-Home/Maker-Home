@@ -276,5 +276,7 @@ final class RefusalCodes
         // The billing switch part.
         'sourceRecordStale' => 409,
         'sourceStillRenews' => 422,
+        // The referrals part.
+        'referralsOff' => 422,
     ];
 }

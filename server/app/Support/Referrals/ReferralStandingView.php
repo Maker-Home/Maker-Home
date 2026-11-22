@@ -1,0 +1,30 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Referrals;
+
+use App\Enums\Referrals\ReferralDetail;
+use App\Enums\Referrals\ReferralStatus;
+use App\Services\Referrals\ReferralStanding;
+
+/**
+ * Where one referral stands now, as {@see ReferralStanding} works it out at each read (docs/design.md
+ * REF-3, REF-4, P6): its status, why it earned nothing where it did not, the day it qualifies, and the
+ * reward it gave.
+ */
+final readonly class ReferralStandingView
+{
+    /**
+     * @param  ReferralStatus  $status  Where it stands.
+     * @param  ?ReferralDetail  $detail  Why it earned nothing; null otherwise.
+     * @param  ?string  $qualifiesOn  The day it qualifies while it is pending, `Y-m-d`; null where it is not pending or the day is not known yet.
+     * @param  ?ReferralReward  $reward  The reward it gave; null where it gave none.
+     */
+    public function __construct(
+        public ReferralStatus $status,
+        public ?ReferralDetail $detail = null,
+        public ?string $qualifiesOn = null,
+        public ?ReferralReward $reward = null,
+    ) {}
+}
