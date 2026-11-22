@@ -10,13 +10,15 @@ use App\ApiClient\Money;
 use App\ApiClient\PlanChangeDirection;
 use App\ApiClient\PlanChangeRefundTo;
 use App\ApiClient\PlanChangeState;
+use App\ApiClient\PlanChangeTimeframe;
 use App\Support\Admin\MembershipWords;
 use App\Support\Payments\AmountShown;
 
 /**
  * The sentences of a change of plan (docs/design.md MEM-7, PAY-39, PAY-41), for the member's pages and the
  * admin's, read from what the API answers: what is charged today; for an admin's move down, its two ways; the
- * next renewal; and a change that waits or has been made.
+ * next renewal; a change the API holds for the end of the present term, which charges nothing; and a change
+ * that waits or has been made.
  */
 final class PlanChangeWords
 {
@@ -42,6 +44,27 @@ final class PlanChangeWords
     public static function isDown(MembershipPlanChangePreview $preview): bool
     {
         return $preview->direction === PlanChangeDirection::Down;
+    }
+
+    /**
+     * Whether the API holds the change for the end of the present term whatever way is chosen, as it does while
+     * a free month covers that term: it charges and gives back nothing, and its price has no lines.
+     *
+     * @param  MembershipPlanChangePreview  $preview  The preview.
+     */
+    public static function waitsForTermEnd(MembershipPlanChangePreview $preview): bool
+    {
+        return $preview->takesEffect === PlanChangeTimeframe::TermEnd;
+    }
+
+    /**
+     * The day a change held for the end of the present term takes effect, and that nothing is due now.
+     *
+     * @param  MembershipPlanChangePreview  $preview  The preview, of a change held for the end of the term.
+     */
+    public static function takesEffectOn(MembershipPlanChangePreview $preview): string
+    {
+        return 'The change takes effect on '.MembershipWords::day($preview->effectiveOn).'. Nothing is due now.';
     }
 
     /**

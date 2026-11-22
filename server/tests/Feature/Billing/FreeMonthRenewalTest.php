@@ -393,7 +393,8 @@ final class FreeMonthRenewalTest extends BillingTestCase
         $this->assertSame(PlanChangeState::Removed, $change->state);
         $this->assertNothingMovedFor($payer, $change, $next, PlanChangeState::Removed);
         $this->assertSame(1, $this->left($membership), 'The month left stays.');
-        $this->callOperationFromRead('POST', $path.'/planChangePreviews', ['planId' => $bigger->public_id], $as)->assertStatus(200)->assertJsonPath('takesEffect', 'termEnd');
+        $preview = $this->callOperationFromRead('POST', $path.'/planChangePreviews', ['planId' => $bigger->public_id], $as)->assertStatus(200);
+        $this->assertSame(['termEnd', $next, $next, null, [], 0, 0, 0], [$preview->json('takesEffect'), $preview->json('effectiveOn'), $preview->json('atTermEnd'), $preview->json('now'), $preview->json('price.lines'), $preview->json('price.total.amount'), $preview->json('creditApplied.amount'), $preview->json('amountDue.amount')], 'The preview says when the change takes effect, with no line and nothing due.');
         $run = $this->bill($payer, $next);
         $this->assertInstanceOf(BillingRun::class, $run);
         $line = $this->linesOf($run->invoice)[0];

@@ -29,7 +29,7 @@ final readonly class MembershipPlanChangePreview
      * @param  PlanChangeDirection  $direction  Up, down or the same, from the change made today; a move down is made only by a caller who may change another person's membership.
      * @param  ?PlanChangeTimeframe  $takesEffect  Now, for a move up or the same. Null for a move down, whose way the caller chooses and sends as changeMembershipPlan's takesEffect. termEnd for any change while a free month covers the present term: it takes effect at the term's end whatever way is sent, and charges and gives back nothing.
      * @param  string  $effectiveOn  The day the change takes effect, which changeMembershipPlan is sent for it: today for a change made now, and atTermEnd while a free month covers the present term; a move down at the end of the paid term is sent atTermEnd.
-     * @param  PricingQuote  $price  The change made today: its two lines, the credit for the old plan's days still to come and the charge for the new plan over the same days, or over a whole new term from today where the term length changes, each stating its days and the rate it was worked from, and their total. Above nothing it is charged to the saved payment method now; below nothing it is what a move down made now gives back.
+     * @param  PricingQuote  $price  The change made today: its two lines, the credit for the old plan's days still to come and the charge for the new plan over the same days, or over a whole new term from today where the term length changes, each stating its days and the rate it was worked from, and their total. Above nothing it is charged to the saved payment method now; below nothing it is what a move down made now gives back. No lines and a total of nothing while a free month covers the present term, since nothing is charged.
      * @param  ?string  $atTermEnd  For a move down, the day after the paid-through day, when it takes effect if the member finishes the term they paid for, with nothing given back; for any change while a free month covers the present term, the day it takes effect. Null for any other.
      * @param  ?PlanChangeRefund  $now  For a move down, what it gives back if it takes effect now, how much of that is refunded to the payment method that paid, and how much is left as credit. Null for any other, and while a free month covers the present term.
      * @param  string  $renewalOn  The next billing day after the change made today, when the membership next renews.
@@ -59,13 +59,16 @@ final readonly class MembershipPlanChangePreview
      */
     public static function of(PlanChangePreview $preview): self
     {
+        $nothing = new Money(0, $preview->renewalPrice->currency);
+        $free = $preview->timeframe === PlanChangeTimeframe::TermEnd;
+
         return new self(
             PlanSummary::of($preview->from),
             PlanSummary::of($preview->to),
             $preview->direction,
             $preview->timeframe,
             $preview->effectiveOn,
-            PricingQuote::of($preview->lines),
+            $free ? new PricingQuote([], $nothing, $nothing, $nothing) : PricingQuote::of($preview->lines),
             $preview->atTermEnd,
             $preview->refundTo === null ? null : new PlanChangeRefund(Money::of(new MoneyValue(-$preview->dueNow(), $preview->renewalPrice->currency)), $preview->refundTo, Money::of(new MoneyValue($preview->refundAmount, $preview->renewalPrice->currency))),
             $preview->renewalOn,

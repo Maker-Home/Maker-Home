@@ -16,7 +16,8 @@ use PHPUnit\Framework\Attributes\DataProvider;
  * two ways, the chosen one sent with its day and the refund the review showed, each way back to the payment
  * method or as credit worded as the preview answers it, the way that refunds disabled for an admin who may not
  * refund payments, a move made now with a refund led to the refund's page, and a refund that has moved drawn
- * again in the API's words; Confirm through a recent reauthentication, sent once with its key;
+ * again in the API's words; a change the API holds for the end of a free term, with its day, nothing due and no
+ * line; Confirm through a recent reauthentication, sent once with its key;
  * a change scheduled, with Cancel change.
  */
 final class MembershipPlanChangeTest extends AdminTestCase
@@ -174,6 +175,25 @@ final class MembershipPlanChangeTest extends AdminTestCase
         $calls = $this->api->callsTo('POST', $path.'/planChanges');
         $this->assertSame(['planId' => self::FAMILY, 'effectiveOn' => self::on('+21 days'), 'expectedTotal' => ['amount' => 0, 'currency' => 'USD'], 'takesEffect' => 'termEnd'], $calls[0]['body']);
         $this->assertSame(['planId' => self::FAMILY, 'effectiveOn' => self::on('+0 days'), 'expectedTotal' => ['amount' => 0, 'currency' => 'USD'], 'takesEffect' => 'now', 'refundAmount' => ['amount' => 0, 'currency' => 'USD']], $calls[1]['body']);
+    }
+
+    public function test_a_move_down_the_api_holds_for_the_end_of_a_free_term_says_its_day_and_nothing_due_with_no_line_and_is_sent_for_that_day(): void
+    {
+        $this->holding(PermissionKey::MembersMembershipView, PermissionKey::MembersMembershipChange);
+        $path = '/api/v1/memberships/'.self::MEMBERSHIP;
+        $money = static fn (int $amount): array => ['amount' => $amount, 'currency' => 'USD'];
+        $this->api->always('GET', $path, 200, self::membership(self::MEMBERSHIP));
+        $this->api->answer('POST', $path.'/planChangePreviews', 200, ['takesEffect' => 'termEnd', 'effectiveOn' => self::on('+21 days'), 'price' => ['lines' => [], 'beforeTax' => $money(0), 'tax' => $money(0), 'total' => $money(0)], 'now' => null] + self::down(667, 'credit', 0));
+        $this->api->answer('POST', $path.'/planChanges', 202, self::regular('scheduled'));
+
+        $page = $this->get(self::REVIEW)->assertOk();
+
+        $page->assertSeeInOrder(['Sample plan to Regular', 'The change takes effect on '.MembershipWords::day(self::on('+21 days')).'. Nothing is due now.', 'Confirm'])
+            ->assertDontSee('data-testid="reviewLines"', false)->assertDontSee('Total, tax included')->assertDontSee('$')->assertDontSee('data-testid="reviewWays"', false)
+            ->assertSee('name="takesEffect" value="termEnd"', false)->assertSee('name="shownTotal" value="0 USD"', false);
+        $this->post(self::CHANGES, ['etag' => '"rTestTag"', 'idempotencyKey' => str_repeat('ab', 16), 'planId' => self::FAMILY, 'effectiveOn' => self::on('+21 days'), 'atTermEnd' => self::on('+21 days'), 'shownTotal' => '0 USD', 'takesEffect' => 'termEnd'])
+            ->assertRedirect('http://localhost/admin/memberships/'.self::MEMBERSHIP);
+        $this->assertSame(['planId' => self::FAMILY, 'effectiveOn' => self::on('+21 days'), 'expectedTotal' => ['amount' => 0, 'currency' => 'USD'], 'takesEffect' => 'termEnd'], $this->api->callsTo('POST', $path.'/planChanges')[0]['body']);
     }
 
     /**

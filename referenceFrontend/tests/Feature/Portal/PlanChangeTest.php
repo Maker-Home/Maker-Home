@@ -15,7 +15,8 @@ use Tests\Support\InPlace;
  * card on Billing offers it for a membership that renews and is paid up; the plans, only the dearer ones and the
  * yearly ones where they pay monthly, each with Upgrade, and the sentence that says how to move to a
  * lower-priced plan; the review, with what is charged today and its two lines, or that nothing is charged for a
- * plan of the same price, and the next renewal; Confirm, sent once with its key, leading to the payment's page or
+ * plan of the same price, and the next renewal, or for a change the API holds for the end of a free term its day
+ * and that nothing is due, with no line; Confirm, sent once with its key, leading to the payment's page or
  * back to Billing; the payment's outcome; and a change scheduled, which offers Cancel change to the person the
  * membership is theirs to change, and disabled to anyone else.
  */
@@ -218,6 +219,19 @@ final class PlanChangeTest extends PortalTestCase
 
         $this->get('/portal/membership/plan/'.A::id('family'))->assertOk()
             ->assertSeeText('Your plan changes today. Nothing is charged.')->assertDontSee('Charged to your saved card');
+    }
+
+    public function test_the_review_of_a_change_the_api_holds_for_the_end_of_a_free_term_says_its_day_and_nothing_due_with_no_line(): void
+    {
+        $this->signInAsMember([], [self::membershipAnswer('good')]);
+        $this->api->answer('POST', self::api().'/planChangePreviews', 200, ['takesEffect' => 'termEnd', 'effectiveOn' => self::day('+21 days'), 'atTermEnd' => self::day('+21 days'),
+            'price' => ['lines' => [], 'beforeTax' => self::money(0), 'tax' => self::money(0), 'total' => self::money(0)], 'amountDue' => self::money(0)] + self::preview(true));
+
+        $page = $this->get('/portal/membership/plan/'.A::id('family'))->assertOk();
+
+        $page->assertSeeInOrder(['Sample plan to Family', 'The change takes effect on '.MembershipWords::day(self::day('+21 days')).'. Nothing is due now.', 'Confirm'])
+            ->assertDontSee('data-testid="reviewLines"', false)->assertDontSee('Total, tax included')->assertDontSee('data-testid="reviewRenewal"', false)->assertDontSee('$')
+            ->assertSee('name="effectiveOn" value="'.self::day('+21 days').'"', false)->assertSee('name="shownTotal" value="0 USD"', false);
     }
 
     public function test_a_review_the_api_refuses_shows_its_words_and_no_confirm(): void

@@ -4,7 +4,9 @@
     two lines, each with its days and rate, and the next renewal. For a move down, its two lines and the two ways
     it can go, one chosen before Confirm: "At the end of the paid term ([day]), no refund", or now with what goes
     back to the payment method that paid and what stays as the payer's credit, each as the preview answers it,
-    with a sentence under them. The way now is disabled where it would refund and the admin may not refund
+    with a sentence under them. A change the API holds for the end of the present term, as it does while a free
+    month covers that term, says the day it takes effect and that nothing is due now, with no line, no amount and
+    no choice of way, and is sent to take effect then. The way now is disabled where it would refund and the admin may not refund
     payments ($nowDisabled). The form carries the refund the preview showed, which the API checks again, and
     the membership's version tag as the page read it (App\Support\Admin\RecordTags).
     Confirm sends it with $changeKey once, and may ask the admin to confirm it is them;
@@ -23,23 +25,27 @@
         <x-refusal :refusal="$refused" />
     @else
         <x-card title="{{ $preview->fromPlan->name }} to {{ $preview->toPlan->name }}" id="reviewTitle" testid="planReview">
-            @if (! PlanChangeWords::isDown($preview))
-                <p class="h3" data-testid="reviewDue">{{ PlanChangeWords::dueNow($preview, false) }}</p>
-            @endif
-            <ul class="list-unstyled mb-2" data-testid="reviewLines">
-                @foreach ($preview->price->lines as $line)
-                    <li class="d-flex justify-content-between gap-2"><span>{{ $line->words }}</span><span>{{ MembershipWords::money($line->total) }}</span></li>
-                @endforeach
-            </ul>
-            <p class="fw-bold d-flex justify-content-between"><span>Total, tax included</span><span data-testid="reviewTotal">{{ MembershipWords::money($preview->price->total) }}</span></p>
-            <x-credit-off :credit="$preview->creditApplied" :due="$preview->amountDue" testid="review" />
-            @if (PlanChangeWords::isDown($preview))
-                <p class="text-secondary">This is a move to a lower-priced plan. Choose when it takes effect.</p>
+            @if (PlanChangeWords::waitsForTermEnd($preview))
+                <p class="h3" data-testid="reviewDue">{{ PlanChangeWords::takesEffectOn($preview) }}</p>
             @else
-                @if ($preview->amountDue->amount > 0)
-                    <p class="text-secondary">Charged to the payer's saved card. The plan changes as soon as the payment goes through.</p>
+                @if (! PlanChangeWords::isDown($preview))
+                    <p class="h3" data-testid="reviewDue">{{ PlanChangeWords::dueNow($preview, false) }}</p>
                 @endif
-                <p data-testid="reviewRenewal">{{ PlanChangeWords::renewal($preview) }}</p>
+                <ul class="list-unstyled mb-2" data-testid="reviewLines">
+                    @foreach ($preview->price->lines as $line)
+                        <li class="d-flex justify-content-between gap-2"><span>{{ $line->words }}</span><span>{{ MembershipWords::money($line->total) }}</span></li>
+                    @endforeach
+                </ul>
+                <p class="fw-bold d-flex justify-content-between"><span>Total, tax included</span><span data-testid="reviewTotal">{{ MembershipWords::money($preview->price->total) }}</span></p>
+                <x-credit-off :credit="$preview->creditApplied" :due="$preview->amountDue" testid="review" />
+                @if (PlanChangeWords::isDown($preview))
+                    <p class="text-secondary">This is a move to a lower-priced plan. Choose when it takes effect.</p>
+                @else
+                    @if ($preview->amountDue->amount > 0)
+                        <p class="text-secondary">Charged to the payer's saved card. The plan changes as soon as the payment goes through.</p>
+                    @endif
+                    <p data-testid="reviewRenewal">{{ PlanChangeWords::renewal($preview) }}</p>
+                @endif
             @endif
             <p class="text-secondary">The payer is not asked. You may be asked to confirm it is you.</p>
             <div class="d-flex flex-wrap gap-2 mt-3">
@@ -50,7 +56,10 @@
                     <input type="hidden" name="planId" value="{{ $planId }}">
                     <input type="hidden" name="effectiveOn" value="{{ $preview->effectiveOn }}">
                     <input type="hidden" name="{{ PlanChangeWords::SHOWN }}" value="{{ PlanChangeWords::shownTotal($preview) }}">
-                    @if (PlanChangeWords::isDown($preview))
+                    @if (PlanChangeWords::waitsForTermEnd($preview))
+                        <input type="hidden" name="takesEffect" value="termEnd">
+                        <input type="hidden" name="atTermEnd" value="{{ $preview->atTermEnd }}">
+                    @elseif (PlanChangeWords::isDown($preview))
                         <input type="hidden" name="atTermEnd" value="{{ $preview->atTermEnd }}">
                         <fieldset class="mb-3" data-testid="reviewWays">
                             <legend class="form-label required">When does it take effect?</legend>
