@@ -514,8 +514,8 @@ This is built on the documents' screens: the list shows and filters Signing, a d
 
 ### W-19 Recording a waiver signed on paper
 **Who:** admins.
-1. Open the person, choose the agreement and version, enter when it was signed, attach the scan.
-2. For a person under 18, enter both names as signed: the person's own, and the guardian on record or the guardian's name. An old form with one name is recorded with that one, and the person is not current until the other part is given. A guardian on record is chosen and their name as signed entered too. A part already on record is refused, and where one part is refused neither is kept. Recording both is built, on the server and on the admin's paper form, which takes two parts where the person's agreements take a guardian's and one otherwise, where either part may be left empty and the scan is put on each signature.
+1. Open the person, choose the agreement and version, enter when it was signed.
+2. For a person under 18, enter both names as signed: the person's own, and the guardian on record or the guardian's name. An old form with one name is recorded with that one, and the person is not current until the other part is given. A guardian on record is chosen and their name as signed entered too. A part already on record is refused, and where one part is refused neither is kept. Recording both is built, on the server and on the admin's paper form, which takes two parts where the person's agreements take a guardian's and one otherwise, where either part may be left empty.
 
 **Needs:** AGR-7, AGR-8.
 
@@ -1047,8 +1047,7 @@ Built, every step (`design.md` INS-5 to INS-8). A payment is voided on the Paid 
 
 ### W-98 An instructor checks what they taught and were paid
 1. The instructor opens Your pay, from Teaching in the portal: each class they taught in a year, its times, what it earned, and whether that is waiting, approved or paid, and the payments made to them.
-2. If a line looks wrong they press Ask about this on it, with a note. It goes to the treasurer's queue and to the Questions tab.
-3. The treasurer answers with a note, and changes the amount where the line was wrong (W-97). The line shows the answer, and can be asked about again.
+2. If a line looks wrong they tell the treasurer, who changes the amount (W-97).
 
 Built, every step.
 
@@ -1095,9 +1094,11 @@ Each event of a run of repeats is moved or canceled by itself. A week that is sk
 ### W-50 Asking for a class
 1. On the portal's Classes page, which lists the courses with a class scheduled first (POR-8), a person opens a course that has nothing scheduled and chooses "I'm interested!", with the days and times that suit them. Or they suggest a class that does not exist.
 2. The request counts on the demand board. Past a threshold the events role and the instructors channel are told.
-3. If a class is scheduled, everyone who asked is told first.
+3. An admin who manages events opens the course's row on the demand board, sees how many people are interested and the days and times that suit most of them, and schedules a class from the row, or accepts an instructor's offer (W-51).
+4. When the class is published, everyone who asked is told first.
+5. A suggestion goes to the events role, who are told of it. An admin puts it under a course, after which it counts for that course, or closes it with a reason, which the person is told.
 
-Steps 1 and 3 are built, on the server and in the portal (EVT-17).
+Steps 1, 4 and 5 are built, on the server and on the screens (EVT-17).
 
 **Needs:** EVT-17, EVT-20, POR-8, SLK-5. **Open:** question 25.
 
@@ -1153,12 +1154,12 @@ This is built, on the server, the admin's forms and the public calendar's month 
 
 ### W-55 Declaring a closure
 **Who:** a board member. **Starts when:** the board decides to close, as for a storm.
-1. They enter the period and the announcement.
+1. They enter the period and the reason, and the closure's announcement (MSG-12): its title and body, filled in from the period and the reason, the website choice and where else it is sent.
 2. They see every event in the period and choose for each, or for all: cancel, or ask the instructor to decide.
-3. They confirm. Registered people are told and refunded where owed, outside listings update, and the announcement goes to every member on the channel each chose for it, email unless they chose otherwise.
-4. When the closure is lifted, the reopening announcement goes out the same way.
+3. They confirm. Registered people are told and refunded where owed, outside listings update, and the announcement is posted, running until the closure ends.
+4. When the closure is lifted early, its announcement ends and a reopening announcement is posted the same way.
 
-**Needs:** EVT-27, EVT-8, MSG-4, SLK-5.
+**Needs:** EVT-27, EVT-8, MSG-12, SLK-5.
 
 ## Messages
 
@@ -1449,7 +1450,7 @@ The bands' default lines are built: the Age groups page shows each band's defaul
 The hand-over, in which the admin passes their device to the person, is a future feature and is not designed (`design.md` section 22.8). Until it is built the person is served by what exists:
 1. The admin finds the person or makes the record and, where the person is joining, assigns the membership (W-13).
 2. The person is sent the link that sets up their sign-in (W-107). Signed in on their own device, they bring their details up to date, sign and pay (W-8).
-3. A person with no device signs the waiver on paper, and an admin records it with its scan (W-19).
+3. A person with no device signs the waiver on paper, and an admin records it (W-19).
 4. The person is checked in (W-45).
 
 **Needs:** ADM-10, MEM-11, API-13, AGR-7.
