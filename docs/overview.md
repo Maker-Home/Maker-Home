@@ -25,10 +25,10 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 271 of 344. Partly built: 31. Not started: 42.
+In the whole section, built: 277 of 343. Partly built: 27. Not started: 39.
 
 ### Members and plans
-Built: 28 of 34.
+Built: 28 of 33.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -54,7 +54,6 @@ Built: 28 of 34.
 | An admin assigns a membership: sponsored, without charge, or to be paid, which the person pays by invoice | Launch | Asked | MEM-11 | ✓ |
 | An admin ends a membership, paid or sponsored, at once or from a later last day, with a reason that only admins read. Ending moves no money: a refund is an act of its own | Launch | Useful | MEM-9, MEM-11 | ✓ |
 | Duplicate warning and merge | Launch | WA | MEM-14 | ✓ |
-| What a departing member still holds | Launch | Hand | MEM-19 | Part: the Leaving queue lists who has left and still holds a unit, a registration, a phone, a coming event they teach or host, or an access card, and each item says in one line how many of each; things handed over outside the system have no record |
 | Age bands (under 16, 16 to 17, 18 and over) worked out from date of birth; an account is the same at any age | Launch | Asked | AGE-1 to AGE-3 | ✓ |
 | A guardian on record for a person under 18, who signs the waiver with them | Launch | Asked | AGE-8, AGR-8 | ✓ |
 | A child sees who their guardians are, with each one's name and contact details. A person under 18 on a family account sees who is on it, who pays and which plan it is, and nothing more of the account | Launch | Asked | PRM-15 | ✓ |
@@ -66,14 +65,14 @@ Built: 28 of 34.
 | Nonmember sign-in at a visit, and nonmembers a member brings | Next | Useful | MEM-15 | |
 | Member directory, by each member's choice: a list of members' names, and for each member an entry that shows their photo, name, pronouns and completed courses. It shows no email address. A member under 18, or one whose date of birth is not on record, is not shown in it. Its pages are out of the website for now, and it is to come back in a different form, which is not decided | Launch | Asked | DIR-1 to DIR-5, POR-14, question 101 | Part: built on the server: the list of names and the entry, with no email address and each field its person chose to show; the entry gives no completed courses yet, though completion is recorded; pronouns are not part of every entry; listing choices are not imported (DIR-5). No page of the website shows it |
 | Finding a member by skill or certification | Launch | Useful | DIR-3 | Part: on the server, by name, skill or interest; not by certification |
-| Referrals: a member who brings a new member earns credit, cash or free months once the new member has stayed | Launch | Asked | REF-1 to REF-4 | |
+| Referrals: a member who brings a new member earns credit or free months once the new member has stayed | Launch | Asked | REF-1 to REF-4 | |
 
 ### Liability waiver and agreements
-Built: 7 of 9.
+Built: 8 of 9.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Versioned agreements, written as safe, limited formatted text or given as a PDF, each version kept exactly as it was signed. A web address is never the agreement, only a link inside its text. A PDF is never drawn inside a page: the page gives its title, that it is a PDF, its size and a link that opens it in the device's own viewer | Launch | Asked | AGR-1, AGR-2 | Part: a signature made at a check-in tablet does not say whether the person showed a credential |
+| Versioned agreements, written as safe, limited formatted text or given as a PDF, each version kept exactly as it was signed. A web address is never the agreement, only a link inside its text. A PDF is never drawn inside a page: the page gives its title, that it is a PDF, its size and a link that opens it in the device's own viewer | Launch | Asked | AGR-1, AGR-2 | ✓ |
 | An admin writes agreements on the documents' screens: the list shows which must be signed, a document's Signing card requires signing, changes its terms or stops it, and its Text card publishes a new version and reads any version whole | Launch | Useful | AGR-1, AGR-3, CNT-7 | ✓ |
 | Who has signed, and which version. An admin who publishes a new version can require everyone to sign again by a day, and people are told and reminded until then, a person under 18 and each guardian on record each while their own part is missing. A signature expires only where the agreement is set to | Launch | Asked | AGR-3 | ✓ |
 | Required by default for classes, events, membership and access. A member who is not current is refused by each thing that asks for the agreement, a class's check-in, a door or a tool, and stays a member in good standing | Launch | Asked | AGR-4, AGR-3 | ✓ |
@@ -100,7 +99,7 @@ Built: 9 of 10.
 | A service that opens a door | Next | Useful | SVC-9 | |
 
 ### Payments
-Built: 25 of 28.
+Built: 27 of 28.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -111,7 +110,7 @@ Built: 25 of 28.
 | A purchase: what a person buys before an invoice or a record of them exists, a seat at a class or a membership. Nothing of the person is made until it is paid, and a form that is filled in and left leaves nothing of a person behind | Launch | Safe | PAY-24, PAY-16 | ✓ |
 | A legacy PayPal subscription is recorded and never run. PayPal runs it as the member set it up, and the member system never charges it, retries it or changes its amount: it records each payment PayPal reports against the right member, in place of the legacy program. The PayPal plugin keeps the membership paid by itself, and no screen is planned for it | Launch | Asked | PAY-52 to PAY-58 | ✓ |
 | A legacy PayPal subscriber moves to a saved card by saving one as any member does and canceling at PayPal. PayPal's own notice ends the subscription, then dues renew on the card. Never charged twice, and no screen tracks the move | Launch | Asked | PAY-59 | ✓ |
-| Sales at the Square register read in as sales made elsewhere, kept beside the ledger and counted with it in the money reports, with no payer and no effect on anyone's standing; the store stays in Square | Launch | Asked | PAY-61 to PAY-64 | Part: Square's register sales are read in daily, kept beside the ledger with no payer, listed in the report Sales at a register and counted in the money reports; not the reading of Square's storage invoices (PAY-64) |
+| Sales at the Square register, and payments on its storage invoices, read in as sales made elsewhere, kept beside the ledger and counted with it in the money reports, with no payer and no effect on anyone's standing; the store stays in Square | Launch | Asked | PAY-61 to PAY-64 | ✓ |
 | Sales tax worked out by the member system from a table the treasurer keeps: untaxed until switched on, shown as its own amount, with a report for the return | Launch | Asked | PAY-65 to PAY-72 | ✓ |
 | Append-only ledger of invoices, payments, refunds, credits. The database itself refuses a change to a row, but for the move that a merge of two records makes | Launch | WA | PAY-5 | ✓ |
 | A payer's billing in one place, a part of the person's page: membership, every service, method, history. It is the member's Billing, and the Billing tab of the admin's person page | Launch | Asked | PAY-32 | ✓ |
@@ -130,7 +129,7 @@ Built: 25 of 28.
 | Plain file export for accounting | Launch | WA | PAY-15 | ✓ |
 | Direct export to the accounting package, QuickBooks Online first | Next | Hand | PAY-15 | |
 | Discount codes | Launch | WA | PAY-17 | ✓ |
-| A free month of membership | Launch | Asked | PAY-73 | |
+| A free month of membership | Launch | Asked | PAY-73 | ✓ |
 | Donations taken by the member system: a donate page, buttons there for small set amounts toward a named purpose, such as snacks for the space, and a line at checkout, with receipts; register donations read in | Launch | Asked | PAY-18 | ✓ |
 
 ### Failed payments
@@ -171,7 +170,7 @@ Built: 11 of 13.
 | Regular use counts as a refresher | Later | Useful | question 24 | |
 
 ### Access to tools and areas
-Built: 17 of 34.
+Built: 16 of 34.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -196,17 +195,17 @@ Built: 17 of 34.
 | A shop steward sets up the tools and the areas inside their own area, and adds the hardware there; a system admin does the same for an area at the top and for what is in no area. Setting a piece up and revoking it make and revoke its key, as for any key | Launch | Asked | ACC-7, ACC-29, HW-3, HW-6 | Part: the Hardware page setting up and revoking by the key's own operations is not built |
 | Tools and areas are records, each with its page. An area is the one record for a place that access is controlled to. Areas nest: an area sits inside another or inside none, and one inside none is a building or a site. A tool belongs to an area. Hardware is located at a tool or an area, and moving it never changes its key. Retiring an area asks where what is inside it moves | Launch | Asked | ACC-29, HW-5 | ✓ |
 | A piece of hardware is set up by the operation that makes any key, with its type's preset and the building's network filled in. The key is shown once, as text and as a QR code the device scans. Which hardware a key belongs to is a link on the key | Launch | Asked | HW-3, HW-4 | Part: the link from a key to its hardware is built; setting up by the operation that makes any key, and the QR code that carries the key, are not built |
-| One Hardware page for all of it, with the status of each piece seen: online or offline, and when it was last seen. A tool's page and an area's page show the hardware located there | Launch | Asked | ADM-16, HW-2 | ✓ |
+| One Hardware page for all of it, with the status of each piece seen: online or offline, and when it was last seen. A tool's page and an area's page show the hardware located there | Launch | Asked | ADM-16, HW-2 | Part: the page, its status and last seen, read again every five seconds, and the hardware on a tool's and an area's page; not the mark that beats each time a piece is seen, Set up making the key by the regular operation with its QR code, the key's line on a piece's record, or leaving a hardware's key out of the list of keys |
 | Hardware talks with the server by plain requests alone. Its heartbeat is a call made every so often, and each answer carries what the server wants of it | Launch | Asked | HW-7, D260 | ✓ |
 | A connection that hardware holds open, as a second and optional way to hear the server at once | Future | Asked | HW-8, D260, `design.md` section 22.6 | |
 | What a piece of hardware shows while it waits, typed by an admin; and a demonstration, in which a reader plays by itself and lets nobody in | Launch | Asked | HW-9 | ✓ |
 | Who is in the building: a safety roster of everyone inside, each by name with no exception, so that in an emergency it is known who is inside. Only a wall display showing it and whoever holds the permission read it: an admin given it, their personal token, or a key given it | Launch | Asked | HW-10, SEC-67 | ✓ |
-| A wall display: hardware of its own, a program on its own device with a full-screen kiosk browser, showing on a TV the screen chosen for it on the Hardware page: who's here, or the events to come. Its key reads only what its screen needs, and the browser never holds it | Launch | Asked | HW-14, HW-9, HW-10 | ✓ |
+| A wall display: hardware of its own, a program on its own device with a full-screen kiosk browser, showing on a TV the screen chosen for it on the Hardware page: who's here, or the events to come. Its key reads only what its screen needs, and the browser never holds it | Launch | Asked | HW-14, HW-9, HW-10 | Part: the program, its two screens and the choice of screen on the Hardware page; not setting it up with its key and the server's address |
 | Room kept for a tool's power lock-out, a usage sensor and hardware that only reports | Later | Asked | HW-2 | |
 | Every rate limit class also limits failures, by a much lower number | Launch | Asked | SEC-7 | ✓ |
 | Chosen behavior when the network is down | Launch | Safe | ACC-11 | |
-| The access record | Launch | Useful | ACC-13 | Part: each check is recorded, an admin reads the Access record page, and scans are on a person's activity list; the offline, new-address and doubtful marks are not recorded |
-| Asking "may this person use this?", for other systems | Launch | Asked | ACC-14 | |
+| The access record | Launch | Useful | ACC-13 | Part: each check is recorded, an ask marked as one, an admin reads the Access record page, and scans are on a person's activity list; the offline, new-address and doubtful marks are not recorded |
+| Asking "may this person use this?", for other systems | Launch | Asked | ACC-14 | ✓ |
 | Pushing access into an outside door system | Later | Useful | ACC-15 | |
 | Readers that verify the badge with no server | Later | Useful | section 10.5 | |
 | Holding a tool while its class runs | Next | Hand | section 11.5 | |
@@ -319,7 +318,7 @@ Built: 19 of 23.
 | A Store in the portal laid out as a shop, each item with its picture, its name and its price and a page of its own, paid once or recurring, and a list named Recurring with the membership that shows every recurring item a person has: a storage tote, a monthly donation | Launch | Asked | POR-20, D307 | ✓ |
 
 ### Notifications, mailing lists and blasts
-Built: 15 of 16.
+Built: 16 of 16.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -333,7 +332,7 @@ Built: 15 of 16.
 | Mailing lists that follow the roll by themselves | Launch | WA | MSG-3 | ✓ |
 | Subscribed lists with confirmed opt-in | Launch | WA | MSG-3 | ✓ |
 | Blasts: preview, test, schedule, results | Launch | Asked | MSG-4 | ✓ |
-| Announcements: an announcement shows on the homepage, and whoever posts it ticks where else it goes, the website and each messaging plugin's own places one by one, with no level or type | Launch | Asked | MSG-12 | |
+| Announcements: an announcement shows on the homepage, and whoever posts it ticks where else it goes, the website and each messaging plugin's own places one by one, with no level or type | Launch | Asked | MSG-12 | ✓ |
 | One-click unsubscribe and consent records | Launch | Safe | MSG-5 | ✓ |
 | Bounce and complaint handling | Launch | Safe | MSG-6 | ✓ |
 | Text messages for the urgent few: a payment problem, a waitlist place to confirm, a closure. A text goes only to a confirmed number of a person who agreed to texts | Launch | Asked | MSG-9 | ✓ |
@@ -358,11 +357,11 @@ Built: 8 of 9.
 | Commands typed in Slack: my standing, what can I use, coming classes | Later | Useful | SLK-8 | |
 
 ### Admin screens, queues and reports
-Built: 19 of 23.
+Built: 21 of 23.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Lists with search, filters, saved views | Launch | WA | ADM-1 | Part: the recurring items are listed on each Store item's page, with no search; whether one list of them all is built waits for the project lead |
+| Lists with search, filters, saved views | Launch | WA | ADM-1 | Part: the recurring items are listed on each Store item's page with no search |
 | A list has one bar. It shows its most used filters from the start, not set, and nothing set in it, a filter, the search or the order, is sent until its one Apply. The Views menu holds the built-in views, then a person's own and the shared views, with Share or Unshare and Delete on a row of the person's own, and Save view and Save as new view at its foot. Whoever may open a list keeps views of it: their own to change, and other people's shared ones to read. Stepping from one record to the next keeps the view and the filters, and Back, Previous and Next stand together as the one way back | Launch | Asked | ADM-1, REP-3 | ✓ |
 | One search box across the system: it finds people, events, certifications, courses, invoices, pages and the rest, with the results under a heading for each type. A name finds the person, and an invoice or a payment is found by an identifier alone | Launch | Asked | ADM-13, ADM-14 | ✓ |
 | A Search page for admins: whether search is working, how many records of each type there are and how many its copy holds, and a rebuild of the copy | Launch | Useful | ADM-15 | ✓ |
@@ -373,7 +372,7 @@ Built: 19 of 23.
 | Only a system admin gives, changes or ends a role | Launch | Asked | PRM-7 | ✓ |
 | Of the roles that are given levels, only the treasurer's creates or changes a membership plan, its price included | Launch | Asked | PRM-3 | ✓ |
 | The System admin always has all. A person who holds the global admin permission passes every permission check, money included, and a change of the levels of a role that carries that permission is refused | Launch | Asked | PRM-3 | ✓ |
-| Who may do what, and which role or certification gives it | Launch | Useful | PRM-8 | Part: for a role and a certification in the answers and on a person's page, a person's permissions and a permission's holders; the report of every admin does not name a certification yet |
+| Who may do what, and which role or certification gives it | Launch | Useful | PRM-8 | ✓ |
 | A permission held through a certification: a certification carries levels and permissions apart as a role does, everywhere, within its area or within its course, and never the global admin permission. What it carries ends when it stops counting, and asks for the second factor as a role's permissions do. Only a system admin sets what it carries. It is granted only by a person who holds what it carries through a role, never to themselves, and its holders cannot pass it on. Within its course, what it carries about a person reaches the course's students, and the hackerspace's orientation course's carries the steps of onboarding this way | Launch | Asked | PRM-1, PRM-3, PRM-5, PRM-7, CERT-2, CERT-4 | ✓ |
 | A role that needs a certification counts only while the certification does. A role that carries the global admin permission keeps working past a lapse, and the board and the other system admins are told | Launch | Asked | PRM-7, CERT-8 | ✓ |
 | Age bands set on the same permission screen, as limits no role lifts | Launch | Asked | PRM-9, PRM-10 | ✓ |
@@ -381,7 +380,7 @@ Built: 19 of 23.
 | A role's home in three bands: shortcuts, cards under "Needs Attention" only while something waits, then the numbers | Launch | Asked | QUE-1 | ✓ |
 | Reports with written definitions | Launch | Asked | REP-1 | ✓ |
 | Any report for any past date | Launch | Asked | REP-2 | ✓ |
-| The report catalogue, board summary first | Launch | Asked | REP-4 | Part: the board summary, queues waiting too long, the money reports, the list reports, the voting roll, four reports of the Store's items, course demand and shadow billing, the failed payments reports, four waiver reports, three of certifications, three of events, six of membership, three of age, five of access, three of messages, four of the system and security, and renewals expected in the coming weeks; not yet reader uptime, which needs a record the server does not keep |
+| The report catalogue, board summary first | Launch | Asked | REP-4 | ✓ |
 | Reports sent on a schedule, by email or to a Slack channel | Launch | Asked | REP-5, SLK-10 | ✓ |
 | Reports through the API | Launch | Asked | REP-6 | ✓ |
 | A station at the entrance, for signing the waiver and for being recorded as a visitor | Next | Asked | ADM-8, HW-12, HW-2 | |
@@ -434,7 +433,7 @@ Built: 23 of 34.
 | Full audit of every change and of sensitive reading, which nobody can alter | Launch | Asked | AUD-1 to AUD-9 | ✓ |
 | Detailed logs, tied together by one id for each request | Launch | Asked | LOG-1 to LOG-6 | ✓ |
 | All secrets from environment variables; none in code or the repository | Launch | Asked | SEC-4 | ✓ |
-| Data export and deletion on request. Deleting a person's data never deletes a liability waiver they signed | Launch | Safe | SEC-5, AGR-2 | |
+| Deletion of a person's details on request. Deleting a person's data never deletes a liability waiver they signed | Launch | Safe | SEC-5, AGR-2 | |
 | One-step emergency actions, written down in one place for the admin who has to act | Launch | Safe | SEC-29 | ✓ |
 | A written threat review, signed off before real people's data is imported and brought up to date before each later phase | Launch | Safe | MIG-30, SEC-30 | Part: written; not signed off |
 | Independent security test before taking money | Launch | Safe | SEC-30 | |
@@ -446,7 +445,7 @@ Built: 23 of 34.
 | Signing in with a passkey in place of a password | Next | Safe | question 32 | |
 
 ### The integration platform
-Built: 14 of 15.
+Built: 15 of 15.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -464,7 +463,7 @@ Built: 14 of 15.
 | A save made from an older version of a record is refused by the API, so two people on one form never silently undo each other's change. Every record carries a version tag, and a change sends back the tag it was drawn from | Launch | Asked | API-26, D314 | ✓ |
 | App data: an app keeps what it needs to remember about a person, as one JSON object for that app and that person, which the server stores and never reads into. The first use is the website remembering that a person took a guided tour. It is shown on no profile and no admin screen | Launch | Asked | API-27, POR-21 | ✓ |
 | Every integration key, a hardware's included, shows when it last called, and going quiet is announced | Launch | Safe | INT-14, ACC-10 | ✓ |
-| An integration key does whatever its permissions allow, money included, never more than its maker holds when it is made, keeps what it was given when its maker leaves, and stands for proving again who it is; it is closed only to making a token or a key. Where an act records who did it, it records the key. A key given the permission registers people for an event, and the registration shows the key as who registered it | Launch | Asked | API-22, PRM-12, PRM-14, EVT-3 | Part: a key keeping what it was given when its maker leaves, is suspended or loses a permission is not built |
+| An integration key does whatever its permissions allow, money included, never more than its maker holds when it is made, keeps what it was given when its maker leaves, and stands for proving again who it is; it is closed only to making a token or a key. Where an act records who did it, it records the key. A key given the permission registers people for an event, and the registration shows the key as who registered it | Launch | Asked | API-22, PRM-12, PRM-14, EVT-3 | ✓ |
 
 ### Leaving Wild Apricot
 Built: 17 of 26.

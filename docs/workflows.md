@@ -41,10 +41,10 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-18 | Publishing a new waiver version | Board |
 | W-19 | Recording a waiver signed on paper | Admins |
 | W-130 | Signing the waiver at the door | Instructor, attendee |
-| **Extra services** | | |
+| **Store items** | | |
 | W-20 | Taking a storage tote or pallet | Member |
 | W-21 | No unit is free | Member |
-| W-22 | A service expires | System, shop steward |
+| W-22 | A recurring item expires | System, shop steward |
 | W-23 | A tote that comes with a plan, a role or a certification | Admins |
 | W-24 | "Whose tote is this?" | Shop steward |
 | **Access** | | |
@@ -129,7 +129,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-83 | Who is behind on what | Membership, treasurer |
 | W-66 | Adding a plugin | Volunteer developer, system admin |
 | W-67 | Telling an outside system when something happens | System admin |
-| W-68 | A person asks for their data, or to be forgotten | Person, system admin |
+| W-68 | A person asks to be forgotten | Person, system admin |
 | W-69 | Someone is testing stolen cards on the checkout | System, system admin |
 | W-70 | A reader is stolen or a key leaks | System admin |
 | W-112 | Someone tries codes at a reader | System, admins |
@@ -230,7 +230,7 @@ The end of a person's own membership as they take a place is built, on the serve
 
 ### W-5 A renewal succeeds
 **Who:** the system. **Starts when:** a membership's renewal falls due.
-1. The system raises the invoice, including any services that fall due on the same day.
+1. The system raises the invoice, including any recurring items that fall due on the same day.
 2. It asks the payment company to charge the saved method.
 3. The paid-through date moves forward. A receipt is sent.
 
@@ -245,7 +245,7 @@ A term that falls due is invoiced on its due day whatever the plan's grace, and 
 ### W-6 A renewal fails and is recovered
 **Who:** the member, the system, and admins if it comes to that. **Starts when:** the payment company declines a renewal charge, or a renewal by invoice is still not paid on the day after its invoice was due.
 1. The system reads the reason. "Try again later" schedules retries on days 3 and 7; "this method will never work" skips them. "Payment company fault" is retried the same way, and "the payer must act" is not retried (proposed, PAY-21).
-2. A recovery case opens for the dues, and a separate one for each service that was on the same charge (PAY-34). The membership's standing becomes **grace** for 14 days: the member still gets in.
+2. A recovery case opens for the dues, and a separate one for each recurring item that was on the same charge (PAY-34). The membership's standing becomes **grace** for 14 days: the member still gets in.
 3. The member is told on every channel they have, whatever they chose (NTF-9): an email, a banner in the portal, a Slack direct message where they have linked Slack, and a text where they agreed to texts, at a confirmed number. Each carries a one-tap link.
 4. If nothing changes, the next steps tell them again, on every channel each time.
 5. Each time the member badges in, the reader's display says a payment is due.
@@ -268,11 +268,10 @@ While a payment is still due, every portal page shows a banner for it, with what
 2. The grace period ends. Standing is **lapsed** by the date alone. Readers refuse with `membershipLapsed`. What is left of the unpaid term's bill is dropped: the invoice stays on the ledger and is voided by an entry of its own (PAY-29). While Wild Apricot is still used, their membership there is ended the same day, so the card system stops their card (MIG-42).
 3. What the member holds beside the membership, a tote or a monthly donation, is not touched: each goes on by its own payments (SVC-5).
 4. The member is removed from the members' channel automatically, and told (W-60).
-5. The "Leaving" queue shows what the person still holds: a tote, registrations.
-6. The member gets a short series of messages with a one-tap way back (W-12).
+5. The member gets a short series of messages with a one-tap way back (W-12).
 
 **Ends with:** a lapsed membership, nothing left dangling, and a count in the failed-payment report.
-**Needs:** MEM-6, MEM-19, SVC-5, PAY-23, PAY-28, PAY-29, MSG-9, NTF-7, QUE-3, SLK-4.
+**Needs:** MEM-6, SVC-5, PAY-23, PAY-28, PAY-29, MSG-9, NTF-7, SLK-4.
 
 ### W-8 A card is about to expire, or a member changes how they pay
 **Who:** a member. **Starts when:** the saved card's expiry falls before the next renewal, or the member opens their Billing page.
@@ -306,7 +305,7 @@ A member's invoice paid with the saved card needs none of this: it is charged fr
 1. For a move up, the page shows the proration: the credit, the charge, the difference charged today and what the next renewal will be. For a move down, the admin's page shows both ways: the day the paid term ends, with nothing refunded, and the amount refunded if it changes today.
 2. The member confirms a move up. The admin chooses one of the two ways for a move down and confirms, proving again who they are where a refund is made.
 3. Moving up: the difference is charged at once and the plan changes. Moving down at the end of the paid term: the plan changes on the day after the paid-through day, and until then an admin can take the change back. Moving down at once: the plan changes and the prorated difference is refunded to the method that paid.
-4. The ledger gains one invoice for the proration (PAY-42), and for a move down made at once the refund that names it. Included services are added or end.
+4. The ledger gains one invoice for the proration (PAY-42), and for a move down made at once the refund that names it. Included units are added or end.
 
 **Goes wrong:** the charge for moving up is declined (the plan stays as it was and the member is told why); a member asks for a move down (refused: it is an admin's, MEM-7); an admin's refund for a move down made at once cannot go back to the method that paid (the difference stays as the payer's credit, PAY-41).
 **Needs:** MEM-7, MEM-3, PAY-38 to PAY-44, SVC-11.
@@ -316,12 +315,11 @@ A member's invoice paid with the saved card needs none of this: it is charged fr
 1. The page shows the last day of access and what they still hold.
 2. The member confirms. No further charge is made.
 3. On the last paid day, standing becomes **ended**, and they are removed from the members' channel automatically (W-60). While Wild Apricot is still used, their membership there is ended the same day (MIG-42).
-4. The "Leaving" queue lists what is left: storage to empty, the card, registrations.
 
-The member's own cancel in the portal is built. The "Leaving" queue is built: it lists each person who has left and still holds a unit, a registration, a phone, a coming event they teach or host, or an access card, and each item says in one line how many of each they hold (`design.md` MEM-19). Not built yet: a record of what was handed over outside the system. An admin ending a membership is built, and is W-124.
+The member's own cancel in the portal is built. An admin ending a membership is built, and is W-124.
 
 **Ends with:** a clean departure and a person record that keeps its history.
-**Needs:** MEM-9, MEM-19, SVC-8, QUE-3, SLK-4.
+**Needs:** MEM-9, SVC-8, SLK-4.
 
 ### W-12 A lapsed member comes back
 **Who:** a former member. **Starts when:** they tap the link in a come-back message or sign in.
@@ -359,7 +357,7 @@ This is built, on the server and on the admin's membership page, and its browser
 
 **Ends with:** a membership with a last day and a reason, and nothing more charged for it.
 **Goes wrong:** the import source is still in charge of the membership (refused: it is ended there, MIG-25); the membership has ended already (an end at once is answered with the membership as it stands, and a named day is refused); the person wants to come back later (they join again, W-12).
-**Needs:** MEM-9, MEM-11, MEM-19, PAY-7, PAY-10, PAY-28, SEC-59, MIG-25.
+**Needs:** MEM-9, MEM-11, PAY-7, PAY-10, PAY-28, SEC-59, MIG-25.
 
 ### W-14 Suspending and reinstating a person
 **Who:** a board member. **Starts when:** the board decides to suspend.
@@ -414,7 +412,7 @@ Both ways are built, on the server and on the admin's payment page, and the queu
 1. Open the reconciliation for the month: the payments on the ledger beside each payment company's, and, where its API reports them, each payout, the lump it sent to the bank for many payments less its fees.
 2. Look into each difference.
 3. Export the totals for the books, which are kept in QuickBooks Online. At launch the export is a plain file.
-4. Run the tax report for the period (W-106), and read the sales at the Square register in Sales at a register (W-103).
+4. Run the tax report for the period (W-106), and read the sales at the Square register and on its invoices in Sales made elsewhere (W-103).
 
 The reconciliation of step 1 is built. Square's and PayPal's payouts are read daily and set beside the ledger in two reports, each difference named. AffiniPay's API reports no payouts, so its list of charges and refunds is read daily and the ledger is compared with it payment by payment, in the same report of differences (`design.md` PAY-14). The register's sales of step 4 are built, and are counted in the tax report, the export and the other money reports that count them (W-103).
 
@@ -476,7 +474,7 @@ Where the move stands is worked out from the saved method and the subscription's
 **Who:** the system; the treasurer reads the result. **Starts when:** someone buys something at the store, or gives a donation there.
 1. Square takes the payment at its own register, as it does today.
 2. The member system reads the payment in as a sale made elsewhere, kept beside the ledger's rows and written once (PAY-61), with the person if Square knows the customer and exactly one member matches. It has no payer, pays no invoice and changes nobody's standing (PAY-63).
-3. It is listed in the report Sales at a register, and counted beside the ledger's rows in income by type, the tax report, the accounting export, refunds and disputes and the board summary, beside dues and class fees. It is no payment of the ledger, so payments collected leaves it out. Money given back of it later is written as its refund, on the day it went back.
+3. It is listed in the report Sales made elsewhere, on the channel Register, and counted beside the ledger's rows in income by type, the tax report, the accounting export, refunds and disputes and the board summary, beside dues and class fees. It is no payment of the ledger, so payments collected leaves it out. Money given back of it later is written as its refund, on the day it went back. A payment made on a Square invoice, as storage is paid today, is read in the same way on the channel Invoice and counted on lines of its own, Invoices paid elsewhere and Tax collected on invoices elsewhere, and is tied to no storage unit (PAY-64).
 
 **Ends with:** one place to see what came in, with the store still run in Square.
 **Goes wrong:** the payment was one the member system itself started at Square (it is known by its id and is not counted again); Square cannot be reached (the payment is read in on the next run, and nothing is lost).
@@ -535,13 +533,13 @@ Built, on the server and on the reference frontend: the code and the link, the p
 
 **Needs:** AGR-5, AGR-6, AGR-2, AGR-8, SEC-32, SEC-14, EVT-9, POR-12, EVT-11, MEM-21, CNT-7.
 
-## Extra services
+## Store items
 
 ### W-20 Taking a storage tote or pallet
 **Who:** a member in good standing. **Starts when:** they open Storage in the portal.
 1. They see what is offered, the price and how many units are free.
 2. They choose one and confirm. A free unit is assigned and shown: "Tote 14, rack B".
-3. They are charged for the days up to their next billing day. From then on the service is billed on that day, on its own term, with whatever else is due then (PAY-33).
+3. They are charged for the days up to their next billing day. From then on the item is billed on that day, on its own term, with whatever else is due then (PAY-33).
 
 **Ends with:** a unit with a known holder and a paid-through date, in the payer's billing with the membership.
 **Needs:** SVC-1 to SVC-4, SVC-12, PAY-5, PAY-32, PAY-33. **Open:** question 14.
@@ -555,21 +553,21 @@ Built, every step.
 
 **Needs:** SVC-10.
 
-### W-22 A service expires
-**Who:** the system and a shop steward. **Starts when:** a service's paid-through date passes without renewal.
+### W-22 A recurring item expires
+**Who:** the system and a shop steward. **Starts when:** a recurring item's paid-through date passes without renewal.
 1. The member was told ahead, and is told again now. In grace, or once expired, they or their payer may renew it (`design.md` SVC-4). A unit no longer included is renewed by Keep it on the card Recurring; there is no screen yet to renew any other.
-2. After the grace period the service is **expired**. It appears in the "Expired services" queue and the admin channel, with its unit and how long it has been expired.
+2. After the grace period the recurring item is **expired**. It appears in the "Expired items" queue and the admin channel, with its unit and how long it has been expired.
 3. A steward deals with the contents under the storage policy and confirms the unit is empty. The unit is free again.
 
 **Needs:** SVC-4, SVC-6, SVC-7, SVC-8, QUE-3, SLK-6.
 
 ### W-23 A tote that comes with a plan, a role or a certification
 1. A member moves to a plan that includes totes, or is given a role or a certification that does. A role held for one area counts. They can take that many units without charge. A plan's units are for the membership as a whole: any person on the plan takes one until all are taken, so a Family plan's household shares them.
-2. A plan's included units stop when the membership's paid time on that plan runs out, then have the item's usual grace. A role's end when the role is no longer held, and a certification's when it stops counting. The holder is told before the unit can expire. The included units then appear in the "Leaving" queue, and the member can keep one by renewing it, which charges it.
+2. A plan's included units stop when the membership's paid time on that plan runs out, then have the item's usual grace. A role's end when the role is no longer held, and a certification's when it stops counting. The holder is told before the unit can expire. The member can keep one by renewing it, which charges it.
 
 Built, on the server: a plan's, a role's and a certification's included units, the take that charges nothing, the term, the notice when one is no longer included, and keeping one by renewing it. On the screens: the rows of plans, roles and certifications on the item form, what each holding is included with, and Keep it, which charges the total it showed (`design.md` SVC-4, SVC-11).
 
-**Needs:** SVC-11, MEM-19.
+**Needs:** SVC-11.
 
 ### W-24 "Whose tote is this?"
 1. A steward looks up the unit number on their phone and sees the holder and whether it is paid.
@@ -715,7 +713,7 @@ This is built: the wall display on the server, its screen chosen on the Hardware
 2. It makes the same access check a reader makes, saying it is only asking, with a scanned credential or with the person and the tool or area. It gets the same answer and reasons.
 3. Nothing opens, and no tool session starts, is extended or ends. The check is recorded in the access record, marked as an ask, and left out of what counts visits.
 
-Asking with no scan comes with phase 4: the first slice of access does not build it (`design.md` section 18).
+This is built, on the server and on the Access record page, which marks an ask and filters by it (`design.md` ACC-14).
 
 **Goes wrong:** the code belongs to nobody (answered and recorded as at any check).
 **Needs:** ACC-13, ACC-14, ACC-24, API-7.
@@ -986,7 +984,7 @@ This is built, on the server and on the teacher card (EVT-11, POR-12).
 
 An instructor who opens the roster page on a tablet of their own is signed in as themselves. That is the roster page of step 1, and the tablet is not hardware.
 
-The check-in tablet is built, on the server and as pages of the reference frontend, with Point here and Release on the teaching card and the event's page (`design.md` HW-11). The line that offers the waiver stays 15 seconds and is cleared by any new scan, search or press. A signing page left with no input for 60 seconds goes back to check-in. The 60 seconds are not counted while the page is hidden, and a page hidden ten minutes in one stretch goes back as well. The code the tablet keeps for the signing lives while the signing page is shown and read, and a hidden page keeps it at most ten minutes from when it was hidden. With script off it runs out 60 seconds after it was made or after the last Sign. A tablet is set never to sleep while it is in use, since a screen that sleeps hides the page. A person who comes too early is told when check-in opens.
+The check-in tablet is built, on the server and as pages of the reference frontend, with Point here and Release on the teaching card and the event's page (`design.md` HW-11). The line that offers the waiver stays 15 seconds and is cleared by any new scan, search or press. A signing page left with no input for 60 seconds goes back to check-in. The 60 seconds are not counted while the page is hidden, and a page hidden ten minutes in one stretch goes back as well. The code the tablet keeps for the signing lives while the signing page is shown and read, and a hidden page keeps it at most ten minutes from when it was hidden. With script off it runs out 60 seconds after it was made or after the last Sign. A tablet is set never to sleep while it is in use, since a screen that sleeps hides the page. A person who comes too early is told when check-in opens. A signature made at the tablet records the type of credential the person was checked in by, or none, and who pointed the tablet, and the admin's Agreements card of the person says both (`design.md` AGR-2).
 
 The teacher card, with its roster and marks, is W-95.
 
@@ -1457,7 +1455,7 @@ The hand-over, in which the admin passes their device to the person, is a future
 
 ### W-83 Who is behind on what
 **Who:** the membership role or the treasurer. **Starts when:** they open the payments board.
-1. One list shows everyone who owes anything, dues or a service: the amount, how many days, what is affected, and where the recovery case stands (W-6).
+1. One list shows everyone who owes anything, dues or a recurring item: the amount, how many days, what is affected, and where the recovery case stands (W-6).
 2. They filter (storage only, more than a week, no contact yet) and open the person's Billing tab.
 3. They log a contact, send a message from a template, or record a promise to pay. While a membership is in grace, they can extend its grace to a day with a reason, from the case's page (`design.md` PAY-26).
 
@@ -1482,12 +1480,11 @@ The hand-over, in which the admin passes their device to the person, is a future
 **Goes wrong:** the address resolves to a private address, such as the server itself or something inside the building (refused, at every delivery and not only when it is saved); the address answers with a redirect (not followed).
 **Needs:** INT-7, INT-8, REP-7, PRM-8, SEC-59, SEC-65.
 
-### W-68 A person asks for their data, or to be forgotten
-1. The person requests a copy from the portal, signed in, and reauthenticates (W-108). They receive a download.
-2. For deletion, a system admin reviews what must be kept and confirms. Personal details are removed, and what the ledger and the law require remains, detached from the person. Every liability waiver the person signed is kept as it is, with the name as signed: deleting a person's data never deletes one (SEC-5). The audit trail keeps its entries, without the values that were kept apart from them.
+### W-68 A person asks to be forgotten
+1. The person asks for the deletion of their details.
+2. A system admin reviews what must be kept and confirms. Personal details are removed, and what the ledger and the law require remains, detached from the person. Every liability waiver the person signed is kept as it is, with the name as signed: deleting a person's data never deletes one (SEC-5). The audit trail keeps its entries, without the values that were kept apart from them.
 
-**Goes wrong:** the copy is asked for from a link in a message (refused: a link cannot reauthenticate).
-**Needs:** SEC-5, SEC-3, SEC-59, AUD-8. **Open:** question 37.
+**Needs:** SEC-5, SEC-3, AUD-8. **Open:** question 37.
 
 ### W-69 Someone is testing stolen cards on the checkout
 1. Declines pile up. Every decline on a public payment form is counted: an event's checkout, the donation page, joining, a payment link and paying one invoice another way.
