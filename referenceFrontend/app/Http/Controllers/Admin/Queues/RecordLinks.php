@@ -27,9 +27,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * filtered to courses like it; a class that needs a teacher to its page; an offer to teach to its row of
  * the Offers tab; an instructor application to its row of the Applications tab; a block from registering
  * to its page, and an appeal of a no-show to its page; a line of what an instructor earned to its row of
- * the Waiting tab of instructor pay while it waits for approval, and of the Approved tab once approved;
- * a paid line to the Paid tab, filtered to its instructor where the item names them; and a line whose
- * instructor's question waits for an answer to its row of the Questions tab, whatever its status.
+ * the Waiting tab of instructor pay while it waits for approval, and of the Approved tab once approved.
  * An item of the queue out of step with the source, about the person a membership billed here covers,
  * leads to that membership's page (MIG-42), beside the person's own page its heading leads to. A listing
  * of an event waiting to be posted by hand leads to its event's page, at its card "Posted to" (EVT-38).
@@ -60,8 +58,6 @@ final readonly class RecordLinks
         'instructorApplication' => ['admin.classDemand.applications', PermissionKey::EventsInstructorApplicationView, 'The application'],
         'instructorEarning' => ['admin.instructorPay.index', PermissionKey::MoneyInstructorPayView, 'The instructor\'s pay'],
         'instructorEarningApproved' => ['admin.instructorPay.approved', PermissionKey::MoneyInstructorPayView, 'The instructor\'s pay'],
-        'instructorEarningPaid' => ['admin.instructorPay.paid', PermissionKey::MoneyInstructorPayView, 'The instructor\'s payments'],
-        'instructorEarningQuestioned' => ['admin.instructorPay.questions', PermissionKey::MoneyInstructorPayView, 'The question'],
         'sourceRoll' => ['admin.memberships.show', PermissionKey::MembersMembershipView, 'The membership'],
         'eventListing' => ['admin.events.show', PermissionKey::EventsEventViewAll, 'The event'],
     ];
@@ -120,9 +116,7 @@ final readonly class RecordLinks
             $type === 'course' && $queue === QueueKey::ClassDemand->value => 'courseNotMeetingDemand',
             $type === 'course' && $queue === QueueKey::NeedsTeacher->value => 'courseNeedsTeacher',
             $type === 'event' && $queue === QueueKey::NeedsTeacher->value => 'classNeedsTeacher',
-            $type === 'instructorEarning' && $item->instructorEarning?->questioned === true => 'instructorEarningQuestioned',
             $type === 'instructorEarning' && $item->instructorEarning?->status === InstructorEarningStatus::Approved => 'instructorEarningApproved',
-            $type === 'instructorEarning' && $item->instructorEarning?->status === InstructorEarningStatus::Paid => 'instructorEarningPaid',
             default => $type,
         };
         $to = self::SCREENS[$screen] ?? null;
@@ -145,7 +139,6 @@ final readonly class RecordLinks
             'classNeedsTeacher' => ['eventId' => $id],
             'registrationBlock' => ['registrationBlockId' => $id],
             'noShowAppeal' => ['noShowAppealId' => $id],
-            'instructorEarningPaid' => $item->person === null ? [] : ['personId' => $item->person->id],
             'sourceRoll' => ['membershipId' => (string) $item->sourceRoll?->membershipId],
             'eventListing' => ['eventId' => $item->eventListing === null ? $id : $item->eventListing->eventId],
             default => [],
@@ -155,7 +148,7 @@ final readonly class RecordLinks
         $anchor = match ($screen) {
             'teachingOffer' => '#offer-'.$id,
             'instructorApplication' => '#application-'.$id,
-            'instructorEarning', 'instructorEarningApproved', 'instructorEarningQuestioned' => '#earning-'.$id,
+            'instructorEarning', 'instructorEarningApproved' => '#earning-'.$id,
             'eventListing' => '#'.ShowEvent::LISTINGS,
             default => '',
         };

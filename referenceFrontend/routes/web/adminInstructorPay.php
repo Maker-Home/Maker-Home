@@ -7,29 +7,25 @@
  * asks first. The treasurer's page of instructor pay (docs/design.md INS-4, INS-5): its Waiting tab, a
  * line's Approve, and Change amount, a form of its own that the tab opens in a modal, with its save; its
  * Approved tab, with Record payment, a form of its own that a card opens in a modal, and its save; and its
- * Paid tab, with a payment's own page and Void, a form of its own, each opened in a modal (INS-6); and its
- * Questions tab, with Answer, a form of its own that a row opens in a modal, and its send (INS-7).
+ * Paid tab, with a payment's own page and Void, a form of its own, each opened in a modal (INS-6).
  * App\Providers\AdminInstructorPayServiceProvider adds the page to the menu. Each is behind the sign-in
  * door, and the API says who may.
  */
 
 declare(strict_types=1);
 
-use App\Http\Controllers\Admin\InstructorPay\AnswerQuestion;
 use App\Http\Controllers\Admin\InstructorPay\ApproveEarning;
 use App\Http\Controllers\Admin\InstructorPay\ChangeEarningAmount;
 use App\Http\Controllers\Admin\InstructorPay\ClearEventPayArrangement;
 use App\Http\Controllers\Admin\InstructorPay\RecordInstructorPayment;
 use App\Http\Controllers\Admin\InstructorPay\SetCoursePayArrangement;
 use App\Http\Controllers\Admin\InstructorPay\SetEventPayArrangement;
-use App\Http\Controllers\Admin\InstructorPay\ShowAnswerQuestion;
 use App\Http\Controllers\Admin\InstructorPay\ShowApprovedEarnings;
 use App\Http\Controllers\Admin\InstructorPay\ShowChangeEarningAmount;
 use App\Http\Controllers\Admin\InstructorPay\ShowCoursePayArrangement;
 use App\Http\Controllers\Admin\InstructorPay\ShowEventPayArrangement;
 use App\Http\Controllers\Admin\InstructorPay\ShowInstructorPayment;
 use App\Http\Controllers\Admin\InstructorPay\ShowInstructorPayments;
-use App\Http\Controllers\Admin\InstructorPay\ShowQuestionedEarnings;
 use App\Http\Controllers\Admin\InstructorPay\ShowRecordInstructorPayment;
 use App\Http\Controllers\Admin\InstructorPay\ShowVoidInstructorPayment;
 use App\Http\Controllers\Admin\InstructorPay\ShowWaitingEarnings;
@@ -56,7 +52,4 @@ Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(
     Route::get('/instructorPay/payments/{instructorPaymentId}', ShowInstructorPayment::class)->where('instructorPaymentId', $id)->name('instructorPay.payments.show');
     Route::get('/instructorPay/payments/{instructorPaymentId}/void', ShowVoidInstructorPayment::class)->where('instructorPaymentId', $id)->name('instructorPay.payments.voidForm');
     Route::post('/instructorPay/payments/{instructorPaymentId}/void', VoidInstructorPayment::class)->where('instructorPaymentId', $id)->name('instructorPay.payments.void');
-    Route::get('/instructorPay/questions', ShowQuestionedEarnings::class)->name('instructorPay.questions');
-    Route::get('/instructorPay/classes/{eventId}/earnings/{instructorEarningId}/answer', ShowAnswerQuestion::class)->where(['eventId' => $id, 'instructorEarningId' => $id])->name('instructorPay.answerForm');
-    Route::put('/instructorPay/classes/{eventId}/earnings/{instructorEarningId}/answer', AnswerQuestion::class)->where(['eventId' => $id, 'instructorEarningId' => $id])->name('instructorPay.answer');
 });

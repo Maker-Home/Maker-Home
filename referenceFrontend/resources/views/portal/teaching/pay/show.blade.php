@@ -10,12 +10,7 @@
 
     The part #payEarnings: the person's lines ($earnings, listPersonInstructorEarnings), a page at a time
     in the server's order, each its own anchor (`earning-` and its id), with Class, Worked from (the words
-    of the treasurer's page, EarningWords), Amount, Status (Waiting, Approved, "Paid {date}") and Question.
-    A line with no question, or whose last question is answered, offers Ask about this, which opens its
-    form in a modal (portal.teaching.pay.ask) carrying the page and the year, and redraws this part when
-    it closes. An open question says "Asked {date}. The treasurer will answer here." An answered one says
-    "The treasurer answered: {answer}" under the line's words, and Ask about this again. Ask about this is
-    the instructor's own act on their own line and is never drawn disabled.
+    of the treasurer's page, EarningWords), Amount and Status (Waiting, Approved, "Paid {date}").
 
     The part #payTaught: the classes taught in the year ($taught, listPersonTaughtEvents), each its title,
     then each meeting: Meeting (its day), Scheduled (start to end) and, for a class paid by the hours taught
@@ -36,7 +31,6 @@
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyWords')
 @php
-    $kept = array_filter([ShowPay::CURSOR => $cursor, ShowPay::YEAR_FIELD => $year === $years[0] ? null : (string) $year]);
     $otherPages = array_filter([ShowPay::CURSOR => request()->query(ShowPay::CURSOR), ShowPay::PAYMENTS_CURSOR => request()->query(ShowPay::PAYMENTS_CURSOR)], static fn (mixed $value): bool => is_string($value) && $value !== '');
 @endphp
 <x-layouts.portal :title="$title">
@@ -78,23 +72,13 @@
         @elseif ($earnings === null || $earnings->items === [])
             <div class="card-body"><x-empty icon="inbox" testid="payNoEarnings">You have no earnings yet.</x-empty></div>
         @else
-            <x-table label="Your earnings" :headings="['Class', 'Worked from', 'Amount', 'Status', 'Question']">
+            <x-table label="Your earnings" :headings="['Class', 'Worked from', 'Amount', 'Status']">
                 @foreach ($earnings->items as $line)
                     <tr id="earning-{{ $line->id }}" data-testid="payEarning">
                         <td data-testid="earningClass">{{ $line->event->title }}</td>
                         <td data-testid="workedFrom">{{ EarningWords::workedFrom($line) }}</td>
                         <td data-testid="earningAmount">{{ EarningWords::amount($line) }}</td>
                         <td data-testid="earningStatus">{{ EarningWords::status($line) }}</td>
-                        <td data-testid="earningQuestion">
-                            @if (EarningWords::questionOpen($line->question))
-                                <span data-testid="questionAsked">{{ PayWords::asked($line->question, $zone) }} {{ PayWords::WILL_ANSWER }}</span>
-                            @else
-                                @if ($line->question !== null)
-                                    <p class="mb-2" data-testid="questionAnswered">The treasurer answered: {{ $line->question->answer }}</p>
-                                @endif
-                                <a class="btn btn-sm btn-outline-primary" href="{{ route('portal.teaching.pay.ask', ['instructorEarningId' => $line->id, ...$kept]) }}" data-mh-modal data-mh-target="payEarnings" data-testid="askAboutLine">{{ $line->question === null ? 'Ask about this' : 'Ask about this again' }}<span class="visually-hidden">: {{ $line->event->title }}, {{ EarningWords::amount($line) }}</span></a>
-                            @endif
-                        </td>
                     </tr>
                 @endforeach
             </x-table>

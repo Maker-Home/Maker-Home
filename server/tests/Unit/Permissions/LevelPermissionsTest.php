@@ -94,7 +94,7 @@ final class LevelPermissionsTest extends TestCase
             'events.class.schedule', 'events.registration.register', 'events.registration.confirmAddress', 'events.calendarFeed.manage',
             'events.classRequest.request', 'events.teachingOffer.offer', 'events.teachingOffer.manage', 'events.instructorApplication.apply',
             'events.instructorApplication.manage', 'events.changeRequest.make', 'events.registration.appealNoShow', 'events.timeEntry.record',
-            'events.walkInCode.make', 'money.instructorEarning.question',
+            'events.walkInCode.make',
         ], $none);
         $this->assertCount(193, LevelPermissions::givenByAnyRole(), 'A role, and so a key, may be given 193 permissions.');
         $this->assertContains(Permission::SystemSearchOwn, LevelPermissions::givenByAnyRole(), 'A key may be given the permission to search.');

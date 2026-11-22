@@ -4,8 +4,7 @@
     approval ($listed, paged by the API's cursor), grouped under each class ($groups, the oldest line
     first), the class's title leading to its admin page. Each row is its own anchor (`earning-` and its
     id), so a queue's item leads to it: the instructor, leading to their admin page; what the line was
-    worked from; its amount with its sign, with the badge Question while its instructor's question waits
-    for an answer (INS-7); and its type, a correction naming the line it corrects where
+    worked from; its amount with its sign; and its type, a correction naming the line it corrects where
     $read holds it (EarningWords). Approve sends the row's line at once; Change amount opens its form in a
     modal (admin.instructorPay.changeAmount), carrying the page of the list shown ($cursor) so its Save
     comes back to it. Both are drawn disabled, with the kit's sentence, for
@@ -37,7 +36,7 @@
                                 <tr id="earning-{{ $line->id }}" data-testid="waitingRow">
                                     <td><a href="{{ route('admin.people.show', ['personId' => $line->instructor->id]) }}" data-testid="instructor">{{ $line->instructor->name }}</a></td>
                                     <td data-testid="workedFrom">{{ EarningWords::workedFrom($line) }}</td>
-                                    <td data-testid="earningAmount">{{ EarningWords::amount($line) }}@if (EarningWords::questionOpen($line->question)) <span class="badge bg-warning-lt ms-1" data-testid="questionBadge">Question</span>@endif</td>
+                                    <td data-testid="earningAmount">{{ EarningWords::amount($line) }}</td>
                                     <td data-testid="earningType">{{ EarningWords::type($line, $read) }}</td>
                                     <td>
                                         <div class="btn-list flex-nowrap">

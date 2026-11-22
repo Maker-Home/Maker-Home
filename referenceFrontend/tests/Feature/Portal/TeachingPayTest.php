@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
-use App\Http\Controllers\Portal\Teaching\Pay\AskAboutEarning;
 use App\Http\Controllers\Portal\Teaching\Pay\ShowPay;
 use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
@@ -14,17 +13,12 @@ use Tests\Support\InPlace;
 /**
  * Your pay, the instructor's own page of pay (docs/design.md INS-7), with the client faked: the three
  * figures, each the server's amount for each currency, and the year chooser redrawing them and the
- * classes in place; the lines' columns and each status; Ask about this, its form, the question sent and
- * the row's words after; an answer shown with Ask about this again; a refusal drawn in the form; another
- * person's line answered as not found; the classes taught, with times for a timed class, "Not recorded"
+ * classes in place; the lines' columns and each status; the classes taught, with times for a timed class, "Not recorded"
  * for a time missing and no time columns for a class not timed; the payments; and a person who never
  * taught.
  */
 final class TeachingPayTest extends PortalTestCase
 {
-    /** The version tag a form sends back, as the record's read answers it. */
-    private const string TAG = '"r0000000000000000000000000000a5a5"';
-
     /** The page. */
     private const string PAGE = '/portal/teaching/pay';
 
@@ -103,26 +97,7 @@ final class TeachingPayTest extends PortalTestCase
             ],
             'status' => 'waiting',
             'payment' => null,
-            'question' => null,
             ...$fields,
-        ];
-    }
-
-    /**
-     * A question on a line, open or answered.
-     *
-     * @param  ?string  $answer  The treasurer's answer; null while it waits.
-     * @return array<string, mixed>
-     */
-    private function question(?string $answer = null): array
-    {
-        return [
-            'note' => 'Was the second meeting counted?',
-            'askedAt' => $this->now->modify('-2 days')->format(DATE_ATOM),
-            'answer' => $answer,
-            'answeredAt' => $answer === null ? null : $this->now->modify('-1 day')->format(DATE_ATOM),
-            'answeredBy' => null,
-            'answeredByIntegrationKeyId' => null,
         ];
     }
 
@@ -194,95 +169,22 @@ final class TeachingPayTest extends PortalTestCase
         $this->get(self::PAGE.'?year='.($year - 9))->assertOk()->assertSee('Paid in '.$year);
     }
 
-    public function test_each_line_shows_its_class_what_it_was_worked_from_its_amount_its_status_and_its_question(): void
+    public function test_each_line_shows_its_class_what_it_was_worked_from_its_amount_and_its_status(): void
     {
         $this->signInAsMember();
         $this->scriptPage([], [
             $this->line('waits'),
-            $this->line('approved', ['status' => 'approved', 'question' => $this->question()]),
-            $this->line('paid', ['status' => 'paid', 'payment' => ['id' => A::id('payment'), 'etag' => '"re7f5d48339648b263ad8676a7db61fbc"', 'paidOn' => $this->now->format('Y-m-d')], 'question' => $this->question('Yes, both meetings are in it.')]),
+            $this->line('approved', ['status' => 'approved']),
+            $this->line('paid', ['status' => 'paid', 'payment' => ['id' => A::id('payment'), 'etag' => '"re7f5d48339648b263ad8676a7db61fbc"', 'paidOn' => $this->now->format('Y-m-d')]]),
         ], [], [], 'nextLines');
 
         $page = $this->get(self::PAGE);
 
-        $page->assertSeeInOrder(['Class', 'Worked from', 'Amount', 'Status', 'Question',
-            'Laser cutter basics', 'Flat fee: $50.00 for the class', '$50.00', 'Waiting', 'Ask about this',
-            'Approved', 'Asked '.$this->now->modify('-2 days')->format('j M Y').'. The treasurer will answer here.',
-            'Paid '.$this->now->format('j M Y'), 'The treasurer answered: Yes, both meetings are in it.', 'Ask about this again']);
-        $document = HTMLDocument::createFromString((string) $page->getContent(), LIBXML_NOERROR);
-        $this->assertNull($document->getElementById('earning-'.A::id('approved'))?->querySelector('[data-testid="askAboutLine"]'), 'A line with an open question offers no second question.');
-        $page->assertSee('href="http://localhost/portal/teaching/pay/earnings/'.A::id('waits').'/question" data-mh-modal="" data-mh-target="'.ShowPay::EARNINGS.'"', false);
+        $page->assertSeeInOrder(['Class', 'Worked from', 'Amount', 'Status',
+            'Laser cutter basics', 'Flat fee: $50.00 for the class', '$50.00', 'Waiting',
+            'Approved', 'Paid '.$this->now->format('j M Y')]);
         $page->assertSee('href="http://localhost/portal/teaching/pay?cursor=nextLines" rel="next" data-testid="nextPage" data-mh-target="'.ShowPay::EARNINGS.'"', false);
         $this->assertSame('25', (string) $this->lastQuery('instructorEarnings')['limit']);
-    }
-
-    public function test_ask_about_this_sends_the_question_and_the_line_says_when_it_was_asked(): void
-    {
-        $this->signInAsMember();
-        $form = '/portal/teaching/pay/earnings/'.A::id('waits').'/question?cursor=pageTwo';
-        $this->api->answer('GET', $this->path('instructorEarnings'), 200, A::list([$this->line('other', ['amount' => self::money(9900)]), $this->line('waits', ['status' => 'approved'])]));
-
-        $shown = $this->get($form);
-        $shown->assertOk()->assertSeeInOrder(['Ask the treasurer about this line', 'Class', 'Laser cutter basics', 'Amount', '$50.00', 'Status', 'Approved', 'Your question', 'Send']);
-        $shown->assertDontSee('$99.00');
-        $this->assertSame(['cursor' => 'pageTwo', 'limit' => '25'], $this->lastQuery('instructorEarnings'));
-        $shown->assertSee('<input type="hidden" name="_method" value="PUT">', false)->assertSee('<input type="hidden" name="cursor" value="pageTwo">', false);
-
-        $this->drawAfresh();
-        $this->signInAsMember();
-        $this->api->answer('PUT', '/api/v1/instructorEarnings/'.A::id('waits').'/question', 200, $this->line('waits', ['question' => $this->question()]));
-        $this->call('PUT', '/portal/teaching/pay/earnings/'.A::id('waits').'/question', ['etag' => self::TAG, 'note' => '  Was the second meeting counted?  ', 'cursor' => 'pageTwo'], [], [], InPlace::fromModal(url(self::PAGE.'?cursor=pageTwo')))
-            ->assertNoContent()->assertHeader('MH-Go', url(self::PAGE.'?cursor=pageTwo'));
-        $this->assertSame(['note' => 'Was the second meeting counted?'], $this->api->callsTo('PUT', '/api/v1/instructorEarnings/'.A::id('waits').'/question')[0]['body']);
-
-        $this->drawAfresh();
-        $this->signInAsMember();
-        $this->scriptPage([], [$this->line('waits', ['question' => $this->question()])]);
-        $html = (string) $this->get(self::PAGE.'?cursor=pageTwo', InPlace::read(ShowPay::EARNINGS))->assertOk()->getContent();
-        $this->assertStringContainsString('The treasurer will answer here.', InPlace::part($html, ShowPay::EARNINGS));
-        $this->assertMatchesRegularExpression('/data-mh-notice[^>]*>\s*'.preg_quote(AskAboutEarning::SENT, '/').'/', $html);
-        $this->assertSame('pageTwo', $this->lastQuery('instructorEarnings')['cursor']);
-    }
-
-    public function test_a_refusal_of_ask_is_drawn_in_its_form_in_the_servers_words_and_an_empty_question_is_not_sent(): void
-    {
-        $this->signInAsMember();
-        $send = '/portal/teaching/pay/earnings/'.A::id('waits').'/question';
-        $form = $send;
-        $this->api->answer('PUT', '/api/v1/instructorEarnings/'.A::id('waits').'/question', 409, A::refusal('alreadyQuestioned', 'You asked about this line already. The treasurer will answer it.'));
-
-        $this->from($form)->put($send, ['etag' => self::TAG, 'note' => 'Again?'])->assertRedirect($form);
-        $this->get($form)->assertSee('You asked about this line already. The treasurer will answer it.')->assertSee('Again?')->assertDontSee('A developer\'s message the page never shows.');
-
-        $this->from($form)->put($send, ['etag' => self::TAG, 'note' => '   '])->assertRedirect($form);
-        $this->get($form)->assertSee('Write your question.');
-        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/instructorEarnings/'.A::id('waits').'/question'));
-    }
-
-    public function test_another_persons_line_is_answered_as_not_found_and_the_form_shows_nothing_of_it(): void
-    {
-        $this->signInAsMember();
-        $form = '/portal/teaching/pay/earnings/'.A::id('theirs').'/question';
-
-        $this->api->answer('GET', $this->path('instructorEarnings'), 200, A::list([$this->line('mine')]));
-        $theirs = (string) $this->get($form)->assertOk()->getContent();
-        $this->api->answer('GET', $this->path('instructorEarnings'), 200, A::list([$this->line('mine')]));
-        $madeUp = (string) $this->get('/portal/teaching/pay/earnings/'.A::id('nobody').'/question')->assertOk()->getContent();
-
-        $this->assertStringNotContainsString('data-testid="askLine"', $theirs);
-        $this->assertStringNotContainsString('Laser cutter basics', $theirs);
-        $body = static function (string $html): string {
-            preg_match('#<section class="mh-modal-page".*?</section>#s', $html, $found);
-
-            return $found[0] ?? '';
-        };
-        $this->assertStringContainsString('Your question', $body($theirs));
-        $this->assertSame(str_replace(A::id('nobody'), A::id('theirs'), $body($madeUp)), $body($theirs), 'Another person\'s line draws what an id that names none draws.');
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/instructorEarnings'));
-
-        $this->api->answer('PUT', '/api/v1/instructorEarnings/'.A::id('theirs').'/question', 404, A::refusal('notFound', 'There is no such line.'));
-        $this->from($form)->put($form, ['etag' => self::TAG, 'note' => 'Whose is this?'])->assertRedirect($form);
-        $this->get($form)->assertSee('There is no such line.');
     }
 
     public function test_the_classes_taught_show_the_times_of_a_timed_class_not_recorded_where_none_and_no_time_columns_for_a_class_not_timed(): void

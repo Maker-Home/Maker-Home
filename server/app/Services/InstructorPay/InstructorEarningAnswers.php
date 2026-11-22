@@ -9,13 +9,10 @@ use App\Http\Resources\InstructorPay\EarningClass;
 use App\Http\Resources\InstructorPay\EarningFacts;
 use App\Http\Resources\InstructorPay\EarningInstructor;
 use App\Http\Resources\InstructorPay\EarningPayment;
-use App\Http\Resources\InstructorPay\EarningQuestion;
 use App\Http\Resources\InstructorPay\InstructorEarning as Answer;
 use App\Http\Resources\Memberships\Money;
-use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Events\Event;
 use App\Models\InstructorPay\InstructorEarning;
-use App\Models\InstructorPay\InstructorEarningQuestion;
 use App\Models\People\Person;
 use App\Services\Events\EventRules;
 use App\Services\IntegrationKeys\IntegrationKeyService;
@@ -23,16 +20,16 @@ use App\Support\PublicId;
 
 /**
  * The answer for each of some lines of what instructors earned (docs/design.md INS-4, INS-5, INS-6,
- * INS-7, API-22): its instructor, its class by its title, the line it corrects, the key that made it, its
- * status, the key that approved it, the payment it is on and its latest question with who answered it, read for a page in a fixed number of statements however
- * many lines it holds.
+ * API-22): its instructor, its class by its title, the line it corrects, the key that made it, its status,
+ * the key that approved it and the payment it is on, read for a page in a fixed number of statements
+ * however many lines it holds.
  */
 final readonly class InstructorEarningAnswers
 {
     /**
      * @param  InstructorEarningReader  $reader  The approvals, the payments and the lines corrected.
      * @param  EventRules  $rules  What each class is called.
-     * @param  IntegrationKeyService  $keys  The public id of a key that made or approved a line, or answered a question.
+     * @param  IntegrationKeyService  $keys  The public id of a key that made or approved a line.
      */
     public function __construct(
         private InstructorEarningReader $reader,
@@ -62,18 +59,11 @@ final readonly class InstructorEarningAnswers
             return [];
         }
         $keys = array_map(static fn (InstructorEarning $line): int => $line->id, $earnings);
-        $questions = $this->reader->latestQuestionsOf($keys);
         $personKeys = array_map(static fn (InstructorEarning $line): int => $line->person_id, $earnings);
         $approvingKeys = $this->reader->approvingKeysOf($keys);
         $keyKeys = array_values($approvingKeys);
         foreach ($earnings as $line) {
             $keyKeys[] = $line->madeByKey();
-        }
-        foreach ($questions as $question) {
-            if ($question->answered_by_person_id !== null) {
-                $personKeys[] = $question->answered_by_person_id;
-            }
-            $keyKeys[] = $question->answered_by_integration_key_id;
         }
         $people = Person::query()->whereKey(array_values(array_unique($personKeys)))->get()->keyBy('id');
         $keyIds = $this->keys->publicIdsOf($keyKeys);
@@ -99,7 +89,7 @@ final readonly class InstructorEarningAnswers
             $corrected[$key] = $line->publicId();
         }
 
-        return array_map(static function (InstructorEarning $line) use ($people, $byKey, $titles, $approved, $approvingKeys, $payments, $corrected, $questions, $keyIds): Answer {
+        return array_map(static function (InstructorEarning $line) use ($people, $byKey, $titles, $approved, $approvingKeys, $payments, $corrected, $keyIds): Answer {
             $person = $people->get($line->person_id);
             if (! $person instanceof Person) {
                 throw new \LogicException('An instructor of a line of earnings is never removed.');
@@ -125,7 +115,6 @@ final readonly class InstructorEarningAnswers
                 $status,
                 self::keyIdOf($approvingKeys[$line->id] ?? null, $keyIds),
                 $payment === null ? null : new EarningPayment($payment->publicId(), $payment->paid_on),
-                self::questionOf($questions[$line->id] ?? null, $people->all(), $keyIds),
             );
         }, $earnings);
     }
@@ -139,29 +128,5 @@ final readonly class InstructorEarningAnswers
     private static function keyIdOf(?int $keyKey, array $keyIds): ?PublicId
     {
         return $keyKey === null ? null : ($keyIds[$keyKey] ?? null);
-    }
-
-    /**
-     * The answer of a line's latest question; null for none.
-     *
-     * @param  ?InstructorEarningQuestion  $question  The question.
-     * @param  array<int, Person>  $people  The people read, by row key, who answered among them.
-     * @param  array<int, PublicId>  $keyIds  The public id of each key that answered, by row key.
-     */
-    private static function questionOf(?InstructorEarningQuestion $question, array $people, array $keyIds): ?EarningQuestion
-    {
-        if ($question === null) {
-            return null;
-        }
-        $answeredBy = $question->answered_by_person_id === null ? null : ($people[$question->answered_by_person_id] ?? null);
-
-        return new EarningQuestion(
-            $question->note,
-            $question->created_at,
-            $question->answer,
-            $question->answered_at,
-            $answeredBy === null ? null : PersonSummary::of($answeredBy),
-            $question->answered_by_integration_key_id === null ? null : ($keyIds[$question->answered_by_integration_key_id] ?? null),
-        );
     }
 }

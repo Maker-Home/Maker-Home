@@ -31,12 +31,12 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * integration keys. A key without the permission is refused and nothing is written. A person's act is
  * unchanged and names the person, and so does one by a personal token and one by the frontend's key beside
  * a person's token. The treasurer approves and sets their own lines as anyone's, so a key approves and sets
- * a line that pays its maker as any other. A line a key approved is paid, voided and questioned as one a
- * person approved. Until the migrations that keep the key have run, a key is refused and a person's act is
+ * a line that pays its maker as any other. A line a key approved is paid and voided as one a person
+ * approved. Until the migrations that keep the key have run, a key is refused and a person's act is
  * taken. A figure a key set stands when a fact changes after it, as one a person set does, and a line the
  * system works out names nobody. Money is at stake, so the clock is stopped and each protection has its test.
  */
-final class KeyInstructorEarningTest extends InstructorEarningQuestionsTestCase
+final class KeyInstructorEarningTest extends InstructorPaymentsTestCase
 {
     public function test_a_key_given_the_permission_approves_a_line_once_named_as_the_key_and_one_without_is_refused(): void
     {
@@ -179,7 +179,7 @@ final class KeyInstructorEarningTest extends InstructorEarningQuestionsTestCase
         $this->assertSame(4500, $this->totalsOf($event)[$teacher->id], 'The treasurer sets their own line, as the key sets its maker\'s.');
     }
 
-    public function test_a_line_a_key_approved_is_paid_voided_and_questioned_as_one_a_person_approved(): void
+    public function test_a_line_a_key_approved_is_paid_and_voided_as_one_a_person_approved(): void
     {
         $this->freezeTime();
         $teacher = $this->people->withSignIn();
@@ -189,8 +189,6 @@ final class KeyInstructorEarningTest extends InstructorEarningQuestionsTestCase
 
         $paymentId = (string) $this->record($teacher, [$line], $as)->assertStatus(201)->assertJsonPath('earnings.0.status', 'paid')->json('id');
         $this->voidPayment($paymentId, $as)->assertStatus(201)->assertJsonPath('earnings.0.status', 'approved');
-        $this->ask($line, $this->asInstructor($teacher))->assertStatus(200)->assertJsonPath('status', 'approved')->assertJsonPath('question.answer', null);
-        $this->answer($line, $as)->assertStatus(200)->assertJsonPath('question.answer', self::ANSWER);
         $this->record($teacher, [$line], $as)->assertStatus(201)->assertJsonPath('earnings.0.status', 'paid');
     }
 

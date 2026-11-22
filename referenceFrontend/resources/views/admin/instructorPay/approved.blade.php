@@ -4,8 +4,7 @@
     currency owed approved lines not paid yet ($due, in the API's order), titled with the instructor,
     leading to their admin page, and the amount the server answers. Each line is its own anchor
     (`earning-` and its id), so a queue's item leads to it: its class, leading to the class's page, what it
-    was worked from (EarningWords) and its amount, with the badge Question while its instructor's question
-    waits for an answer (INS-7). Where the server says the total can be paid, each line
+    was worked from (EarningWords) and its amount. Where the server says the total can be paid, each line
     has a box, ticked to start with, and Record payment opens the payment's form in a modal with the lines
     ticked: the boxes belong to its form, which is sent with GET, so with script off it is the form's own
     page. The figure owed in all under the lines is the server's and does not follow the boxes. Where the total cannot
@@ -51,7 +50,7 @@
                                     @endif
                                     <td><a href="{{ route('admin.events.show', ['eventId' => $line->event->id]) }}" data-testid="dueClass">{{ $line->event->title }}</a></td>
                                     <td data-testid="workedFrom">{{ EarningWords::workedFrom($line) }}</td>
-                                    <td data-testid="earningAmount">{{ EarningWords::amount($line) }}@if (EarningWords::questionOpen($line->question)) <span class="badge bg-warning-lt ms-1" data-testid="questionBadge">Question</span>@endif</td>
+                                    <td data-testid="earningAmount">{{ EarningWords::amount($line) }}</td>
                                 </tr>
                             @endforeach
                         </x-table>

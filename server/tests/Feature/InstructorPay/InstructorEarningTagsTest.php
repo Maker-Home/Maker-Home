@@ -16,20 +16,20 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * The writes of a line of an instructor's earnings take the tag of its row, since a line has no read of one
- * (docs/design.md API-26, PAY-21), the clock stopped: the treasurer's approval, answer and figure set, and the
- * instructor's question, are each refused without the tag, and from a tag another's act on the line moved
- * past, with nothing written and no audit entry, and taken from the current one, an approval, a question and
- * an answer answering the line with its new tag. An integration key is held to it as a person is.
+ * (docs/design.md API-26, PAY-21), the clock stopped: the treasurer's approval and figure set are each
+ * refused without the tag, and from a tag another's act on the line moved past, with nothing written and no
+ * audit entry, and taken from the current one, an approval answering the line with its new tag. An
+ * integration key is held to it as a person is.
  *
  * Its tests take seconds, so they are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
  */
 #[Group('slow')]
-final class InstructorEarningTagsTest extends InstructorEarningQuestionsTestCase
+final class InstructorEarningTagsTest extends InstructorPaymentsTestCase
 {
     use GuardedWrites;
 
-    /** What a key that approves, answers and sets the lines holds, as the treasurer does. */
+    /** What a key that approves and sets the lines holds, as the treasurer does. */
     private const array TREASURER = [Permission::MoneyInstructorPayView, Permission::MoneyInstructorPayManage, Permission::EventsCourseView, Permission::EventsEventViewAll, Permission::MembersPersonView];
 
     public function test_each_of_the_treasurers_writes_is_refused_without_the_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
@@ -39,22 +39,6 @@ final class InstructorEarningTagsTest extends InstructorEarningQuestionsTestCase
 
         $this->assertRefusedWithoutTag($this->treasurers($teacher), $as);
         $this->assertStaleRefusedAndCurrentTaken($this->treasurers($teacher), $as);
-    }
-
-    public function test_the_instructors_question_is_refused_without_the_tag_and_from_a_stale_one_and_taken_from_the_current_one(): void
-    {
-        $teacher = $this->people->withSignIn();
-        $own = '/api/v1/people/'.$teacher->public_id.'/instructorEarnings';
-        $writes = ['questionInstructorEarning' => [
-            'record' => fn (): string => $this->pathOf($this->taughtLine($teacher, approved: false)[1]),
-            'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/question', ['note' => self::NOTE], $headers),
-            'meanwhile' => $this->approved(...),
-            'stored' => $this->storedOf(...),
-            'row' => $own,
-        ]];
-
-        $this->assertRefusedWithoutTag($writes, $this->asInstructor($teacher));
-        $this->assertStaleRefusedAndCurrentTaken($writes, $this->asInstructor($teacher));
     }
 
     public function test_an_integration_key_is_held_to_the_tag_as_a_person_is(): void
@@ -74,21 +58,11 @@ final class InstructorEarningTagsTest extends InstructorEarningQuestionsTestCase
     private function treasurers(Person $teacher): array
     {
         $waiting = fn (): string => $this->pathOf($this->taughtLine($teacher, approved: false)[1]);
-        $questioned = function () use ($waiting, $teacher): string {
-            $read = $waiting();
-            $this->callOperationFromRead('PUT', $read.'/question', ['note' => self::NOTE], $this->asInstructor($teacher))->assertStatus(200);
-
-            return $read;
-        };
-        $asked = function (string $read) use ($teacher): void {
-            $this->callOperationFromRead('PUT', $read.'/question', ['note' => 'Was the second hour counted?'], $this->asInstructor($teacher))->assertStatus(200);
-        };
         $row = '/api/v1/instructorEarnings';
 
         return [
-            'approveInstructorEarning' => ['record' => $waiting, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/approval', headers: $headers), 'meanwhile' => $asked, 'stored' => $this->storedOf(...), 'row' => $row],
-            'answerInstructorEarningQuestion' => ['record' => $questioned, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/question/answer', ['note' => self::ANSWER], $headers), 'meanwhile' => $this->approved(...), 'stored' => $this->storedOf(...), 'row' => $row],
-            'correctInstructorEarning' => ['record' => $waiting, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/corrections', ['amount' => $this->amount(4000), 'reason' => 'The second hour was cut short.'], [...$headers, 'Idempotency-Key' => 'change-'.$this->unknownId()->value]), 'meanwhile' => $asked, 'stored' => $this->storedOf(...), 'row' => $row, 'answersOther' => true],
+            'approveInstructorEarning' => ['record' => $waiting, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('PUT', $read.'/approval', headers: $headers), 'meanwhile' => $this->corrected(...), 'stored' => $this->storedOf(...), 'row' => $row],
+            'correctInstructorEarning' => ['record' => $waiting, 'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('POST', $read.'/corrections', ['amount' => $this->amount(4000), 'reason' => 'The second hour was cut short.'], [...$headers, 'Idempotency-Key' => 'change-'.$this->unknownId()->value]), 'meanwhile' => $this->approved(...), 'stored' => $this->storedOf(...), 'row' => $row, 'answersOther' => true],
         ];
     }
 
@@ -113,7 +87,17 @@ final class InstructorEarningTagsTest extends InstructorEarningQuestionsTestCase
     }
 
     /**
-     * What is stored of a line, its approval and its questions, and how many lines its class has.
+     * Set the figure of a line's class as another treasurer, meanwhile, which approves the line.
+     *
+     * @param  string  $read  The path of the line.
+     */
+    private function corrected(string $read): void
+    {
+        $this->callOperationFromRead('POST', $read.'/corrections', ['amount' => $this->amount(3000), 'reason' => 'The class ran short.'], [...$this->treasurer()[1], 'Idempotency-Key' => 'meanwhile-'.$this->unknownId()->value])->assertStatus(201);
+    }
+
+    /**
+     * What is stored of a line and its approval, and how many lines its class has.
      *
      * @param  string  $read  The path of the line.
      * @return array<string, mixed>
@@ -126,7 +110,6 @@ final class InstructorEarningTagsTest extends InstructorEarningQuestionsTestCase
             'line' => (array) $line,
             'lines' => DB::table('instructor_earnings')->where('event_id', $line?->event_id)->count(),
             'approvals' => DB::table('instructor_earning_approvals')->where('instructor_earning_id', $line?->id)->count(),
-            'questions' => DB::table('instructor_earning_questions')->where('instructor_earning_id', $line?->id)->get()->map(static fn (object $row): array => (array) $row)->all(),
         ];
     }
 }

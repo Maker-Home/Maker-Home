@@ -224,7 +224,6 @@ enum PermissionKey: string
     case MoneyPayArrangementSet = 'money.payArrangement.set';
     case MoneyInstructorPayView = 'money.instructorPay.view';
     case MoneyInstructorPayManage = 'money.instructorPay.manage';
-    case MoneyInstructorEarningQuestion = 'money.instructorEarning.question';
     case SystemSearchOwn = 'system.search.own';
     case SystemSearchView = 'system.search.view';
     case SystemSearchManage = 'system.search.manage';

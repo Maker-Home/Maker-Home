@@ -50,7 +50,6 @@ final class InstructorPayWaitingTest extends AdminScreenTestCase
             'facts' => self::facts(['type' => 'flat', 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'per' => 'class']),
             'status' => 'waiting',
             'payment' => null,
-            'question' => null,
             ...$fields,
         ];
     }

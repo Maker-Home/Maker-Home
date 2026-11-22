@@ -112,8 +112,8 @@ final class QueueWords
 
     /**
      * What an item of the queue of instructor pay says (docs/design.md INS-5, INS-6, QUE-3): the
-     * instructor, the line's amount and its class, whether it waits for approval, is approved and not
-     * paid yet, or is paid, and whether its instructor's question waits for an answer (INS-7).
+     * instructor, the line's amount and its class, and whether it waits for approval or is approved and
+     * not paid yet.
      *
      * @param  QueueItemInstructorEarning  $earning  The item's line.
      * @param  ?string  $instructor  The instructor's name; null where the item names nobody the person may see.
@@ -124,9 +124,8 @@ final class QueueWords
 
         return $line.match ($earning->status) {
             InstructorEarningStatus::Approved => ', approved, not paid',
-            InstructorEarningStatus::Paid => ', paid',
             default => ', waiting for approval',
-        }.($earning->questioned ? ', with a question' : '');
+        };
     }
 
     /**

@@ -16,7 +16,6 @@ use App\Support\PublicId;
  * a `pay` line worked out when the class's attendance was submitted, or a `correction` that names the line
  * it corrects and says why. Lines are only ever added, so what an instructor is owed for a class is the
  * total of their lines. Its status is worked out from the treasurer's approval and the payments it is on.
- * Its instructor may question it, and the latest question is given with it (INS-7).
  */
 final readonly class InstructorEarning
 {
@@ -33,7 +32,6 @@ final readonly class InstructorEarning
      * @param  InstructorEarningStatus  $status  Whether it waits for the treasurer's approval, is approved and owed, or is paid.
      * @param  ?PublicId  $approvedByIntegrationKeyId  The integration key that approved it, where a key did; null otherwise. Given only to a caller who may see integration keys.
      * @param  ?EarningPayment  $payment  The payment it is on, while it is paid; null otherwise.
-     * @param  ?EarningQuestion  $question  The latest question its instructor asked on it, answered or not; null where it was never questioned.
      */
     public function __construct(
         public PublicId $id,
@@ -48,6 +46,5 @@ final readonly class InstructorEarning
         public InstructorEarningStatus $status,
         #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $approvedByIntegrationKeyId,
         public ?EarningPayment $payment,
-        public ?EarningQuestion $question,
     ) {}
 }

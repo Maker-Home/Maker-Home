@@ -4,18 +4,16 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Portal\Teaching\Pay;
 
-use App\ApiClient\EarningQuestion;
 use App\ApiClient\Money;
 use App\ApiClient\TaughtMeeting;
 use App\Http\Controllers\Admin\Events\ClassTimeCard;
-use App\Support\Admin\MembershipWords;
 use App\Support\Admin\MoneyAmount;
 
 /**
  * What the instructor's page of their pay says (docs/design.md INS-7): a figure the server added up, each
  * currency apart and in the server's order, never added to another; a meeting's day, its scheduled times
- * and the times this instructor recorded, in the organization's time zone; and where a question on a line
- * stands. Nothing here adds, subtracts or works anything out.
+ * and the times this instructor recorded, in the organization's time zone. Nothing here adds, subtracts or
+ * works anything out.
  */
 final class PayWords
 {
@@ -24,9 +22,6 @@ final class PayWords
 
     /** What a time this instructor did not record says. */
     public const string NOT_RECORDED = 'Not recorded. The scheduled time stands.';
-
-    /** What a line with an open question says. */
-    public const string WILL_ANSWER = 'The treasurer will answer here.';
 
     /**
      * Amounts the server gave, one for each currency, each as a page shows it, joined in the order given.
@@ -60,17 +55,6 @@ final class PayWords
             'started' => self::time($meeting->startedAt, $starts, $zone),
             'ended' => self::time($meeting->stoppedAt, $starts, $zone),
         ];
-    }
-
-    /**
-     * When a question was asked, as "Asked" and its day, in the organization's time zone.
-     *
-     * @param  EarningQuestion  $question  The question.
-     * @param  \DateTimeZone  $zone  The organization's zone.
-     */
-    public static function asked(EarningQuestion $question, \DateTimeZone $zone): string
-    {
-        return 'Asked '.MembershipWords::day($question->askedAt->setTimezone($zone)->format('Y-m-d')).'.';
     }
 
     /**

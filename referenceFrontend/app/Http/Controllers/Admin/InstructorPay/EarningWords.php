@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\InstructorPay;
 
 use App\ApiClient\EarningFacts;
-use App\ApiClient\EarningQuestion;
 use App\ApiClient\FlatPayPer;
 use App\ApiClient\InstructorEarning;
 use App\ApiClient\InstructorEarningStatus;
@@ -24,8 +23,7 @@ use App\Support\Admin\Words;
  * the hour, the people of pay by the head, the fees of a percent of them, and the instructor's share of
  * what the class earned as a whole where it is not all of it. A correction says its reason instead. A
  * correction names the line it corrects by that line's type and amount, where the page has read it. A
- * line's status reads Waiting, Approved, or Paid with the day of its payment (INS-6). A line's question
- * is open while the server gives it no answer (INS-7).
+ * line's status reads Waiting, Approved, or Paid with the day of its payment (INS-6).
  */
 final class EarningWords
 {
@@ -72,16 +70,6 @@ final class EarningWords
             InstructorEarningStatus::Paid => $line->payment === null ? 'Paid' : 'Paid '.MembershipWords::day($line->payment->paidOn),
             default => Words::of($line->status),
         };
-    }
-
-    /**
-     * Whether a line's latest question waits for the treasurer's answer.
-     *
-     * @param  ?EarningQuestion  $question  The line's latest question; null where it was never questioned.
-     */
-    public static function questionOpen(?EarningQuestion $question): bool
-    {
-        return $question !== null && $question->answer === null;
     }
 
     /**

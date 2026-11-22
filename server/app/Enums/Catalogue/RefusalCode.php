@@ -1001,9 +1001,6 @@ enum RefusalCode: string
     /** The payment to an instructor is voided already (INS-6). */
     case PaymentVoided = 'paymentVoided';
 
-    /** The line of earnings has a question of its instructor's that waits for the treasurer's answer; it may be questioned again once that is answered (INS-7). */
-    case AlreadyQuestioned = 'alreadyQuestioned';
-
     // The billing switch part.
 
     /** The import source has not brought the membership in the last 15 minutes: refresh it from the source, then switch it (MIG-14). */
@@ -1293,8 +1290,7 @@ enum RefusalCode: string
             self::LegalNameConflict => RefusalType::Conflict,
             // The instructor pay part.
             self::EarningNotPayable,
-            self::PaymentVoided,
-            self::AlreadyQuestioned => RefusalType::Conflict,
+            self::PaymentVoided => RefusalType::Conflict,
             // The billing switch part.
             self::SourceRecordStale => RefusalType::Conflict,
             self::SourceStillRenews => RefusalType::Rule,

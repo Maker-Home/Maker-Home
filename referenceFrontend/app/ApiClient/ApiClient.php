@@ -14442,13 +14442,12 @@ final readonly class ApiClient
      * @param  string|null  $personId  Only the lines of this instructor. An id that names nobody lists nothing.
      * @param  string|null  $eventId  Only the lines of this class. An id that names no class lists nothing.
      * @param  InstructorEarningStatus|null  $status  Only the lines waiting for approval, only those approved and not paid yet, or only those paid.
-     * @param  bool|null  $questioned  With true, only the lines whose instructor's question waits for an answer, the latest question first; with false, only the others.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listInstructorEarnings(?string $personId = null, ?string $eventId = null, ?InstructorEarningStatus $status = null, ?bool $questioned = null, ?string $cursor = null, ?int $limit = null): InstructorEarningList|Refusal
+    public function listInstructorEarnings(?string $personId = null, ?string $eventId = null, ?InstructorEarningStatus $status = null, ?string $cursor = null, ?int $limit = null): InstructorEarningList|Refusal
     {
         $query = [];
         if ($personId !== null) {
@@ -14459,9 +14458,6 @@ final readonly class ApiClient
         }
         if ($status !== null) {
             $query['status'] = $status->value;
-        }
-        if ($questioned !== null) {
-            $query['questioned'] = $questioned ? 'true' : 'false';
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;
@@ -14517,52 +14513,6 @@ final readonly class ApiClient
         $headers['Idempotency-Key'] = $idempotencyKey;
         $headers['If-Match'] = $ifMatch;
         $response = $this->transport->send('POST', strtr('/api/v1/instructorEarnings/{instructorEarningId}/corrections', ['{instructorEarningId}' => rawurlencode((string) $instructorEarningId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return InstructorEarning::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Question a line of what one earned.
-     *
-     * `PUT /api/v1/instructorEarnings/{instructorEarningId}/question`, permission money.instructorEarning.question.
-     *
-     * @param  string  $instructorEarningId  The instructor earning's id.
-     * @param  QuestionInstructorEarningRequest  $body  What the operation takes.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function questionInstructorEarning(string $instructorEarningId, QuestionInstructorEarningRequest $body, string $ifMatch): InstructorEarning|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/instructorEarnings/{instructorEarningId}/question', ['{instructorEarningId}' => rawurlencode((string) $instructorEarningId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return InstructorEarning::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Answer an instructor's question on a line of what they earned.
-     *
-     * `PUT /api/v1/instructorEarnings/{instructorEarningId}/question/answer`, permission money.instructorPay.manage.
-     *
-     * @param  string  $instructorEarningId  The instructor earning's id.
-     * @param  AnswerInstructorEarningQuestionRequest  $body  What the operation takes.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function answerInstructorEarningQuestion(string $instructorEarningId, AnswerInstructorEarningQuestionRequest $body, string $ifMatch): InstructorEarning|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/instructorEarnings/{instructorEarningId}/question/answer', ['{instructorEarningId}' => rawurlencode((string) $instructorEarningId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

@@ -28,7 +28,7 @@ use Psr\Clock\ClockInterface;
  * server's amount for each currency, with the year chooser: this year, where the organization is, and
  * the four before it (`year`; any other value is this year). Then the person's lines
  * (`listPersonInstructorEarnings`), a page at a time in the server's order, each with its class, what it
- * was worked from, its amount, its status and its question; the classes they taught in the year
+ * was worked from, its amount and its status; the classes they taught in the year
  * (`listPersonTaughtEvents`), each meeting with its scheduled times and, for a class paid by the hours
  * taught, the times they recorded, and what the class's lines earned, are approved and are paid; and their
  * payments (`listPersonInstructorPayments`). Each list pages by a cursor of its own, so one pages apart
@@ -124,7 +124,6 @@ final readonly class ShowPay
             'zone' => $zone,
             'years' => $years,
             'year' => $year,
-            'cursor' => $cursor,
             'figures' => $figures instanceof Refusal ? null : $figures,
             'figuresRefused' => $figures instanceof Refusal ? $this->refusals->forPerson($figures, 'readPersonInstructorPay') : null,
             'earnings' => $earnings instanceof Refusal ? null : $earnings,

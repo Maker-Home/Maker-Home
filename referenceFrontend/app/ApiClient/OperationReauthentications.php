@@ -600,8 +600,6 @@ final class OperationReauthentications
         'listInstructorEarnings' => Reauthentication::None,
         'approveInstructorEarning' => Reauthentication::Recent,
         'correctInstructorEarning' => Reauthentication::Recent,
-        'questionInstructorEarning' => Reauthentication::None,
-        'answerInstructorEarningQuestion' => Reauthentication::None,
         'listInstructorPayments' => Reauthentication::None,
         'recordInstructorPayment' => Reauthentication::Recent,
         'readInstructorPayment' => Reauthentication::None,

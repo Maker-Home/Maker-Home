@@ -56,7 +56,6 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
             ],
             'status' => 'approved',
             'payment' => null,
-            'question' => null,
             ...$fields,
         ];
     }
@@ -423,15 +422,14 @@ final class InstructorPayApprovedPaidTest extends AdminScreenTestCase
             'etag' => '"r17c932f4646ad209ec641eb0556be9f0"', 'queueKey' => 'instructorPay', 'record' => ['type' => 'instructorEarning', 'id' => A::id($word), 'etag' => '"r8ff7bc754e05eb9d931f014b2c096561"'],
             'person' => A::personSummary('instructor', 'Sample Instructor'), 'since' => A::MOMENT, 'takenBy' => null, 'takenAt' => null, 'notes' => [],
             'securityEvent' => null, 'pluginId' => null, 'staleBackup' => null, 'teachingOffer' => null, 'instructorApplication' => null, 'refundNotMade' => null,
-            'instructorEarning' => ['eventId' => A::id('laser'), 'eventTitle' => 'Laser cutter basics', 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'status' => $status, 'questioned' => false],
+            'instructorEarning' => ['eventId' => A::id('laser'), 'eventTitle' => 'Laser cutter basics', 'amount' => ['amount' => 5000, 'currency' => 'USD'], 'status' => $status],
             'eventListing' => null, 'sourceRoll' => null,
         ];
-        $this->api->answer('GET', '/api/v1/queues/instructorPay/items', 200, A::list([$item('waits', 'waiting'), $item('owed', 'approved'), $item('done', 'paid')]));
+        $this->api->answer('GET', '/api/v1/queues/instructorPay/items', 200, A::list([$item('waits', 'waiting'), $item('owed', 'approved')]));
 
         $page = $this->get('/admin/queues/instructorPay');
 
-        $page->assertSeeInOrder(['Sample Instructor: $50.00 for Laser cutter basics, waiting for approval', 'Sample Instructor: $50.00 for Laser cutter basics, approved, not paid', 'Sample Instructor: $50.00 for Laser cutter basics, paid']);
-        $page->assertSee('href="http://localhost/admin/instructorPay/paid?personId='.A::id('instructor').'" data-testid="itemLeadsTo"', false);
+        $page->assertSeeInOrder(['Sample Instructor: $50.00 for Laser cutter basics, waiting for approval', 'Sample Instructor: $50.00 for Laser cutter basics, approved, not paid']);
         $page->assertSee('href="http://localhost/admin/instructorPay#earning-'.A::id('waits').'" data-testid="itemLeadsTo"', false);
         $page->assertSee('href="http://localhost/admin/instructorPay/approved#earning-'.A::id('owed').'" data-testid="itemLeadsTo"', false);
     }

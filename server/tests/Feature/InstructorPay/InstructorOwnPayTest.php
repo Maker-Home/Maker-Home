@@ -24,7 +24,7 @@ use Tests\ApiTestCase;
  * as not found; a caller with the permission to view instructor pay reads anyone's. A page is read in a
  * fixed number of statements. Pay is told, so the clock is stopped and each protection has its test.
  */
-final class InstructorOwnPayTest extends InstructorEarningQuestionsTestCase
+final class InstructorOwnPayTest extends InstructorOwnPayTestCase
 {
     public function test_the_summary_adds_up_what_waits_what_is_due_and_what_was_paid_in_the_year(): void
     {

@@ -10,8 +10,7 @@
  * instructor is to have for the class, with a reason (INS-5). The treasurer records a payment made outside
  * the system against approved lines, and voids one recorded by mistake; what is owed and not paid is read
  * by instructor, and the payments are read by a role that sees money and by a person their own (INS-6).
- * An instructor questions a line of theirs, which puts it in the treasurer's queue until the treasurer
- * answers, and reads what they are owed and were paid and the classes they taught with their own times
+ * An instructor reads what they are owed and were paid and the classes they taught with their own times
  * (INS-7). Loaded under /api/v1 in the api group.
  */
 
@@ -23,7 +22,6 @@ use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Contract\NoIfMatch;
-use App\Http\Controllers\Api\InstructorPay\AnswerInstructorEarningQuestion;
 use App\Http\Controllers\Api\InstructorPay\ApproveInstructorEarning;
 use App\Http\Controllers\Api\InstructorPay\ClearEventPayArrangement;
 use App\Http\Controllers\Api\InstructorPay\CorrectInstructorEarning;
@@ -33,7 +31,6 @@ use App\Http\Controllers\Api\InstructorPay\ListInstructorPaymentsDue;
 use App\Http\Controllers\Api\InstructorPay\ListPersonInstructorEarnings;
 use App\Http\Controllers\Api\InstructorPay\ListPersonInstructorPayments;
 use App\Http\Controllers\Api\InstructorPay\ListPersonTaughtEvents;
-use App\Http\Controllers\Api\InstructorPay\QuestionInstructorEarning;
 use App\Http\Controllers\Api\InstructorPay\ReadInstructorPayment;
 use App\Http\Controllers\Api\InstructorPay\ReadPersonInstructorPay;
 use App\Http\Controllers\Api\InstructorPay\RecordInstructorPayment;
@@ -167,24 +164,6 @@ Route::get('/people/{personId}/instructorPayments', [ListPersonInstructorPayment
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-]);
-// Only the line's own instructor questions it, through the relationship own, which no role gives; a
-// question waits for the treasurer's answer, and the line may be questioned again once it is answered.
-Route::put('/instructorEarnings/{instructorEarningId}/question', [QuestionInstructorEarning::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MoneyInstructorEarningQuestion),
-    RateLimit::using(RateLimitClass::SignedInMember),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::AlreadyQuestioned, RefusalCode::Unavailable),
-    RequireIfMatch::of('instructorEarningId'),
-]);
-// The treasurer answers, once; a key that holds the permission answers, named as the key.
-Route::put('/instructorEarnings/{instructorEarningId}/question/answer', [AnswerInstructorEarningQuestion::class, '__invoke'])->middleware([
-    CheckPermission::namingPerson(Permission::MoneyInstructorPayManage),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    RequireIfMatch::of('instructorEarningId'),
 ]);
 // What a person is owed and was paid in a year; a person reads their own.
 Route::get('/people/{personId}/instructorPay', [ReadPersonInstructorPay::class, '__invoke'])->middleware([
