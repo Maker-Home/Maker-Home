@@ -158,7 +158,8 @@ final class ListFilterSchemasTest extends TestCase
             $asked[$field] = $permission->value;
         }
         // Asked of each certification the course grants, a holding limited to the course counting.
-        $asked['courseCompleted'] = 'certifications.holding.view';
+        $asked['completedCourseId'] = 'certifications.holding.view';
+        $asked['notCompletedCourseId'] = 'certifications.holding.view';
         $sort = $named['sort'];
         unset($named['sort']);
         ksort($named);

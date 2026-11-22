@@ -21,8 +21,9 @@ use App\Support\Contract\ShownWith;
 #[Describes('Only people who have, or have not, a sign-in.', field: 'hasSignIn')]
 #[Describes('Only people whose saved payment method is so now: none that can be charged, one that can be charged, or one kept by a payment company that the payment settings do not offer at checkout. It asks the permission to view payment methods for everyone.', field: 'savedMethod')]
 #[Describes('Only people who do, or do not, hold every certification required to enter, each current now as the access decider counts a holding. Where nothing is required to enter, everyone holds it.', field: 'holdsCertificationsToEnter')]
-#[Describes('Only the people of this course, by its id: for a caller who lists every person, the people its instructors would see, everyone registered for a class of it and, where its roster scope is `notCompleted`, every member in good standing who has not completed it; for an instructor, their students through it. A course not on record is refused with unknownReference. A course whose roster scope is `notCompleted` tells who is in good standing, so it is named only by a caller who may see standing (the permission a person\'s membership asks for every person), or it is refused with permissionMissing naming it.', field: 'course')]
-#[Describes('Only people who have, or have not, completed the course `course` names: who hold, counting now, every certification it grants, so nobody has completed a course that grants none. Sent without `course` it is refused with malformed. It asks the permission certifications.holding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.', field: 'courseCompleted', checkedBeyondRules: true)]
+#[Describes('Only the people registered for a class of this course, by its id: a registration not canceled, of any class of it, past or coming. A course not on record is refused with unknownReference.', field: 'registeredForCourseId')]
+#[Describes('Only the people who have completed this course, by its id: who hold, counting now, every certification it grants, so nobody has completed a course that grants none. It reaches everyone the list holds. A course not on record is refused with unknownReference. It asks the permission certifications.holding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.', field: 'completedCourseId')]
+#[Describes('Only the people who have not completed this course, by its id, as completedCourseId says what completing is: with standing good, the members who still need it. It reaches everyone the list holds. A course not on record is refused with unknownReference. It asks the permission certifications.holding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.', field: 'notCompletedCourseId')]
 #[Describes('Only people who have, or have not, a coming registration: one not canceled, for an event not canceled that has a meeting not yet ended. It asks events.registration.viewAll for every person, or it is refused with permissionMissing naming it.', field: 'hasComingRegistration')]
 #[Describes('The field to sort on. A leading minus sorts from last to first.', field: 'sort')]
 #[Filter('search', reads: 'displayName')]
@@ -32,8 +33,9 @@ use App\Support\Contract\ShownWith;
 #[Filter('hasSignIn', reads: 'signInAddress')]
 #[Filter('savedMethod', shownWith: new ShownWith(Permission::MoneyPaymentMethodView))]
 #[Filter('holdsCertificationsToEnter', shownWith: new ShownWith(Permission::CertificationsHoldingView))]
-#[Filter('course', reads: 'id')]
-#[Filter('courseCompleted', shownWith: new ShownWith(Permission::CertificationsHoldingView))]
+#[Filter('registeredForCourseId', reads: 'id')]
+#[Filter('completedCourseId', shownWith: new ShownWith(Permission::CertificationsHoldingView))]
+#[Filter('notCompletedCourseId', shownWith: new ShownWith(Permission::CertificationsHoldingView))]
 #[Filter('hasComingRegistration', shownWith: new ShownWith(Permission::EventsRegistrationViewAll))]
 final class ReadPersonNeighborsRequest extends ApiRequest
 {

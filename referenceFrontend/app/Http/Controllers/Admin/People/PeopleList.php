@@ -24,15 +24,16 @@ use App\Support\Admin\MembershipWords;
 /**
  * The list of people as it declares itself (docs/design.md ADM-1, listPeople, readPersonNeighbors): the
  * search by name or email; the standing, the plan, whether suspended and whether the person can sign in,
- * shown from the start; their saved payment method, the course, whether it was completed and whether they
- * are registered for a coming class, under Add filter; the six orders, by display name, by legal name and by when the record was made, each both ways; and the built-in views. Each filter and order names the permissions the
- * contract says show its field. The course gives the people of it as the API gives them: everyone
- * registered for one of its classes and, for a course whose roster is everyone who has not completed it,
- * the members in good standing who have not; the API refuses that second scope to a person who may not see
- * standing, and the refusal is drawn above the list. The course is chosen among those the person may list
- * ({@see CourseChoices}). Whether it was completed is offered only beside a course. A coming registration is
- * one for any event, not only that course's. It asks the API for a page of the list, and for a person's
- * neighbors in it, with the query as the list's reader kept it.
+ * shown from the start; their saved payment method, Registered for course, Completed course, Did not
+ * complete course and Registered for a coming class, under Add filter; the six orders, by display name, by
+ * legal name and by when the record was made, each both ways; and the built-in views. Each filter and
+ * order names the permissions the contract says show its field. Each filter on a course stands alone and
+ * takes a course of its own, chosen among those the person may list ({@see CourseChoices}): the people
+ * registered for one of its classes, or the people who have, or have not, completed it, out of everyone
+ * on the list. The members who still need a course are Did not complete course with Standing: Good. The
+ * kit has no filter of a course and a yes or no together, so completing is two filters. A coming
+ * registration is one for any event. It asks the API for a page of the list, and for a person's neighbors
+ * in it, with the query as the list's reader kept it.
  */
 final readonly class PeopleList implements NeighborsRead
 {
@@ -74,8 +75,9 @@ final readonly class PeopleList implements NeighborsRead
                     SavedMethodFilter::Chargeable->value => 'Can be charged',
                     SavedMethodFilter::NotOfferedAtCheckout->value => 'At a company not offered at checkout',
                 ], PermissionKey::MoneyPaymentMethodView),
-                ListFilter::record('course', 'People of a course', CourseChoices::class, $person),
-                ListFilter::yesOrNo('courseCompleted', 'Completed it', PermissionKey::CertificationsHoldingView)->onlyWith('course', 'Choose a course first.'),
+                ListFilter::record('registeredForCourseId', 'Registered for course', CourseChoices::class, $person),
+                ListFilter::record('completedCourseId', 'Completed course', CourseChoices::class, PermissionKey::CertificationsHoldingView),
+                ListFilter::record('notCompletedCourseId', 'Did not complete course', CourseChoices::class, PermissionKey::CertificationsHoldingView),
                 ListFilter::yesOrNo('hasComingRegistration', 'Registered for a coming class', PermissionKey::EventsRegistrationViewAll),
             ],
             orders: [
@@ -110,8 +112,9 @@ final readonly class PeopleList implements NeighborsRead
             suspended: $query->bool('suspended'),
             hasSignIn: $query->bool('hasSignIn'),
             savedMethod: SavedMethodFilter::tryFrom($query->get('savedMethod') ?? ''),
-            course: $query->get('course'),
-            courseCompleted: $query->bool('courseCompleted'),
+            registeredForCourseId: $query->get('registeredForCourseId'),
+            completedCourseId: $query->get('completedCourseId'),
+            notCompletedCourseId: $query->get('notCompletedCourseId'),
             hasComingRegistration: $query->bool('hasComingRegistration'),
             sort: PersonSort::tryFrom($query->get(ListDeclaration::SORT) ?? ''),
             cursor: $query->get(ListDeclaration::CURSOR),
@@ -135,8 +138,9 @@ final readonly class PeopleList implements NeighborsRead
             suspended: $query->bool('suspended'),
             hasSignIn: $query->bool('hasSignIn'),
             savedMethod: SavedMethodFilter::tryFrom($query->get('savedMethod') ?? ''),
-            course: $query->get('course'),
-            courseCompleted: $query->bool('courseCompleted'),
+            registeredForCourseId: $query->get('registeredForCourseId'),
+            completedCourseId: $query->get('completedCourseId'),
+            notCompletedCourseId: $query->get('notCompletedCourseId'),
             hasComingRegistration: $query->bool('hasComingRegistration'),
             sort: PersonSort::tryFrom($query->get(ListDeclaration::SORT) ?? ''),
         );

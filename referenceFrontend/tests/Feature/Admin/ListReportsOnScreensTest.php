@@ -218,12 +218,12 @@ final class ListReportsOnScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('data-testid="pill-billedBy"', $html, 'Who bills it has no pill.');
     }
 
-    public function test_a_view_saved_on_the_people_list_sends_the_course_whether_completed_and_a_coming_registration(): void
+    public function test_a_view_saved_on_the_people_list_sends_each_filter_on_a_course_and_a_coming_registration(): void
     {
         $this->signInHolding(['members.person.list', 'members.person.view', 'certifications.holding.view', 'events.registration.viewAll', self::RUN]);
         $course = A::id('courseOne');
-        $address = '/admin/people?course='.$course.'&courseCompleted=no&hasComingRegistration=yes';
-        $parameters = ['course' => $course, 'courseCompleted' => 'false', 'hasComingRegistration' => 'true'];
+        $address = '/admin/people?registeredForCourseId='.$course.'&notCompletedCourseId='.$course.'&hasComingRegistration=yes';
+        $parameters = ['registeredForCourseId' => $course, 'notCompletedCourseId' => $course, 'hasComingRegistration' => 'true'];
         $this->api->answer('POST', '/api/v1/savedViews', 201, [
             'id' => A::id('viewOne'), 'etag' => '"r84fe720a95b01122194fced796bbc777"', 'reportKey' => 'peopleList', 'name' => 'Waiting', 'groupBy' => null,
             'parameters' => $parameters, 'sort' => null, 'shared' => false, 'madeBy' => null, 'yours' => ['mayChange' => true],
@@ -232,7 +232,7 @@ final class ListReportsOnScreensTest extends AdminScreenTestCase
 
         $this->post('/admin/listViews', ['name' => 'Waiting', 'from' => $address, 'idempotencyKey' => str_repeat('c', 32)])->assertRedirect('http://localhost'.$address.'&view='.A::id('viewOne'));
 
-        $this->assertSame(['reportKey' => 'peopleList', 'name' => 'Waiting', 'shared' => false, 'parameters' => $parameters], $this->api->callsTo('POST', '/api/v1/savedViews')[0]['body'], 'The report takes the three by the same names.');
+        $this->assertSame(['reportKey' => 'peopleList', 'name' => 'Waiting', 'shared' => false, 'parameters' => $parameters], $this->api->callsTo('POST', '/api/v1/savedViews')[0]['body'], 'The report takes them by the same names.');
     }
 
     /**

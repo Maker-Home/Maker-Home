@@ -37,9 +37,9 @@ final class PeopleRegistrationFilterStatementsTest extends StudentsTestCase
         [, $as] = $this->signedIn([Permission::MembersPersonList, Permission::MembersMembershipView, Permission::EventsRegistrationViewAll, Permission::ReportsReportRun]);
         [$fewCourse, $fewPerson] = $this->courseWith(1);
         [$manyCourse, $manyPerson] = $this->courseWith(30);
-        $filter = static fn (Course $course): PersonFilter => $courses->forCourse(new PersonFilter(hasComingRegistration: true), $course, null);
+        $filter = static fn (Course $course): PersonFilter => $courses->forCourses(new PersonFilter(hasComingRegistration: true), [PersonCourseFilters::REGISTERED_FOR => $course]);
         $run = fn (Course $course): int => $this->statementsOf(function () use ($course, $as): void {
-            $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['parameters' => ['hasComingRegistration' => 'true', 'course' => $course->public_id]], $as)->assertStatus(202)->assertJsonPath('state', 'done');
+            $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['parameters' => ['hasComingRegistration' => 'true', 'registeredForCourseId' => $course->public_id]], $as)->assertStatus(202)->assertJsonPath('state', 'done');
         });
 
         $page = $listing->page($filter($manyCourse), new PageRequest(limit: 100));

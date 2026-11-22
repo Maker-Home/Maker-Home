@@ -117,19 +117,16 @@ final readonly class CourseStudentSets implements CourseStudents
     }
 
     /**
-     * The people a course's instructors would see: every registration of a class of it that is not canceled, and the members
-     * not completed where its scope says so.
+     * The people registered for a class of a course: every registration of a class of it that is not canceled.
      *
      * @param  int  $courseKey  The course.
      */
     #[\Override]
-    public function seenByInstructorsOf(int $courseKey): StudentSet
+    public function registeredFor(int $courseKey): QueryBuilder
     {
-        $registered = $this->connections->connection()->table('event_registrations')->select('event_registrations.person_id')
+        return $this->connections->connection()->table('event_registrations')->select('event_registrations.person_id')
             ->whereNull('event_registrations.canceled_at')
             ->whereIn('event_registrations.event_id', $this->connections->connection()->table('events')->select('events.id')->where('events.course_id', $courseKey));
-
-        return $this->set($registered, $this->notCompletedCourses([$courseKey]));
     }
 
     /**

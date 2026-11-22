@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\Reports;
 
 use App\Enums\Catalogue\Permission;
-use App\Enums\Courses\RosterScope;
 use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
@@ -16,7 +15,6 @@ use App\Services\Certifications\Certifications;
 use App\Services\Courses\Courses;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Certifications\CertificationFacts;
-use App\Support\Courses\CourseChange;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
 use Database\Fixtures\RegistrationFixture;
@@ -27,10 +25,10 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 /**
  * The people's report takes every filter and order of the list of people (docs/design.md REP-3, ADM-1,
  * API-5), through the whole API layer: for each filter it keeps exactly the people the list keeps, words
- * found in the email address among them, and in an order it gives them as the list does. A course, who
- * completed it, who holds what entry requires and a coming registration keep the rows the list keeps, and
- * each asks for everyone what the list asks: whether they completed a course is asked only with a course
- * on record, or no row is found.
+ * found in the email address among them, and in an order it gives them as the list does. Who registered
+ * for a class of a course, who has or has not completed one, who holds what entry requires and a coming
+ * registration keep the rows the list keeps, and each asks for everyone what the list asks; a course not
+ * on record finds no row.
  */
 final class PeopleListReportFiltersTest extends ReportsTestCase
 {
@@ -65,7 +63,7 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
         $this->assertEqualsCanonicalizing([$member->public_id, $signsIn->public_id], array_values(array_intersect($this->reported($as, ['suspended' => 'false']), $made)));
     }
 
-    public function test_a_course_who_completed_it_what_entry_requires_and_a_coming_registration_keep_what_the_list_keeps(): void
+    public function test_a_courses_registrants_who_completed_it_what_entry_requires_and_a_coming_registration_keep_what_the_list_keeps(): void
     {
         [$course, $certification, $class] = $this->classOfACourse();
         $admin = $this->people->withSignIn();
@@ -77,9 +75,9 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
         [, $as] = $this->signedIn([...self::SEES_EVERY_FILTER, Permission::MembersMembershipView, Permission::CertificationsHoldingView, Permission::EventsRegistrationViewAll]);
         $made = [$completed->public_id, $registered->public_id, $elsewhere->public_id];
         $filters = [
-            [['course' => $course->public_id], [$completed, $registered]],
-            [['course' => $course->public_id, 'courseCompleted' => 'true'], [$completed]],
-            [['course' => $course->public_id, 'courseCompleted' => 'false'], [$registered]],
+            [['registeredForCourseId' => $course->public_id], [$completed, $registered]],
+            [['completedCourseId' => $course->public_id], [$completed]],
+            [['notCompletedCourseId' => $course->public_id], [$registered, $elsewhere]],
             [['hasComingRegistration' => 'true'], [$completed, $registered]],
             [['hasComingRegistration' => 'false'], [$elsewhere]],
             [['holdsCertificationsToEnter' => 'true'], null],
@@ -94,32 +92,15 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
             }
             $this->assertEqualsCanonicalizing($listed, array_values(array_intersect($this->reported($as, $query), $made)), "The report kept to {$what} as the list is.");
         }
-        $this->assertSame([], $this->reported($as, ['courseCompleted' => 'true']), 'Whether they completed a course is asked with one.');
-        $this->assertSame([], $this->reported($as, ['course' => $this->unknownId()->value]), 'A course not on record finds nobody.');
-    }
-
-    public function test_a_course_whose_instructors_see_the_members_not_completed_keeps_those_in_good_standing_as_the_list_does(): void
-    {
-        [$course] = $this->classOfACourse();
-        $changed = $this->app->make(Courses::class)->change($course, new CourseChange(null, null, false, null, false, null, false, null, false, null, false, null, null, rosterScope: RosterScope::NotCompleted));
-        $this->assertInstanceOf(Course::class, $changed);
-        $good = $this->stored(Person::class)->whereKey($this->fixture->inGoodStanding()->person_id)->sole();
-        $lapsed = $this->stored(Person::class)->whereKey($this->fixture->lapsed()->person_id)->sole();
-        [, $as] = $this->signedIn([...self::SEES_EVERY_FILTER, Permission::MembersMembershipView]);
-        $made = [$good->public_id, $lapsed->public_id];
-        $query = ['course' => $course->public_id];
-
-        $reported = array_values(array_intersect($this->reported($as, $query), $made));
-        $this->assertSame([$good->public_id], $reported, 'The member in good standing who has not completed it, and not the lapsed one.');
-        $this->assertSame(array_values(array_intersect($this->listed($as, $query), $made)), $reported, 'The report keeps the course\'s people as the list does.');
+        $this->assertSame([], $this->reported($as, ['notCompletedCourseId' => $this->unknownId()->value]), 'A course not on record finds nobody.');
     }
 
     public function test_a_run_given_a_course_its_completion_what_entry_requires_or_a_coming_registration_asks_what_each_asks_for_everyone(): void
     {
         [$course] = $this->classOfACourse();
         $asks = [
-            'course' => [$course->public_id, Permission::MembersMembershipView],
-            'courseCompleted' => ['true', Permission::CertificationsHoldingView],
+            'completedCourseId' => [$course->public_id, Permission::CertificationsHoldingView],
+            'notCompletedCourseId' => [$course->public_id, Permission::CertificationsHoldingView],
             'holdsCertificationsToEnter' => ['true', Permission::CertificationsHoldingView],
             'hasComingRegistration' => ['true', Permission::EventsRegistrationViewAll],
         ];
@@ -131,7 +112,7 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
             $this->assertContains($permission->value, $declared[$name], "{$name} asks {$permission->value}.");
             // A key holds exactly what it is given, so it can lack one permission of an area level a role gives whole.
             $without = KeysAlone::headers(KeysAlone::make($this->app, $this->people, array_values(array_filter($every, static fn (Permission $held): bool => $held !== $permission))));
-            $parameters = $name === 'courseCompleted' ? ['course' => $course->public_id, $name => $value] : [$name => $value];
+            $parameters = [$name => $value];
             $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['parameters' => $parameters], $without)->assertStatus(403)
                 ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', $permission->value);
             $this->callOperation('POST', '/api/v1/reports/peopleList/runs', ['parameters' => $parameters], KeysAlone::headers(KeysAlone::make($this->app, $this->people, $every)))->assertStatus(202);

@@ -62,7 +62,7 @@ final class StudentListStatementsTest extends StudentsTestCase
     private function statementsOf(array $instructor): int
     {
         [$as, $courseId] = $instructor;
-        $path = '/api/v1/people?limit=100&course='.$courseId;
+        $path = '/api/v1/people?limit=100&registeredForCourseId='.$courseId;
         $this->callOperation('GET', $path, headers: $as)->assertStatus(200);
         $count = 0;
         DB::listen(static function () use (&$count): void {

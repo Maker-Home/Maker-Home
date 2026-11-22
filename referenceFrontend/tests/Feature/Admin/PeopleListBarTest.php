@@ -23,9 +23,9 @@ use PHPUnit\Framework\Attributes\DataProvider;
  * sending nothing, an address the reader mends answered with a redirect, a row's link
  * carrying the list's address, the person's page asking the neighbors with the same filters and order and
  * drawing Back first in the group beside Previous and Next, and a page opened another way, or with a
- * carried address that fails a check, drawing Back alone. People of a course, Completed it, offered only
- * beside a course, and Registered for a coming class each send their field, the server's refusal of a
- * course is drawn in place of the list, and the neighbors are asked with them.
+ * carried address that fails a check, drawing Back alone. Registered for course, Completed course, Did not
+ * complete course and Registered for a coming class each stand alone and send their field, the server's
+ * refusal of a course is drawn in place of the list, and the neighbors are asked with them.
  */
 final class PeopleListBarTest extends AdminTestCase
 {
@@ -209,7 +209,7 @@ final class PeopleListBarTest extends AdminTestCase
         $this->assertSame([], $this->api->callsTo('GET', self::PEOPLE));
     }
 
-    public function test_add_filter_holds_people_of_a_course_completed_it_and_registered_for_a_coming_class_and_apply_sends_each(): void
+    public function test_add_filter_holds_registered_for_course_completed_course_did_not_complete_course_and_registered_for_a_coming_class_and_apply_sends_each(): void
     {
         $this->holding(...self::SEES_ALL, ...self::SEES_COURSES);
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
@@ -217,24 +217,22 @@ final class PeopleListBarTest extends AdminTestCase
         $this->api->always('GET', '/api/v1/courses', 200, self::page([self::course(self::COURSE, 'Course one'), self::course(self::COURSE_TWO, 'Course two')]));
 
         $plain = (string) $this->get('/admin/people')->assertOk()->getContent();
-        $chosen = (string) $this->get('/admin/people?course='.self::COURSE)->assertOk()->getContent();
-        $this->get('/admin/people?course='.self::COURSE.'&courseCompleted=no&hasComingRegistration=yes')->assertOk();
+        $chosen = (string) $this->get('/admin/people?completedCourseId='.self::COURSE_TWO)->assertOk()->getContent();
+        $this->get('/admin/people?registeredForCourseId='.self::COURSE.'&completedCourseId='.self::COURSE_TWO.'&notCompletedCourseId='.self::COURSE.'&hasComingRegistration=yes')->assertOk();
 
         $more = self::menu($plain, 'addFilter');
-        $course = self::between($more, 'data-testid="more-course"', '</div>'."\n".'                                            </div>');
-        $this->assertStringContainsString('data-mh-add-pick hidden>People of a course</button>', $course);
-        $this->assertMatchesRegularExpression('#name="course" value=""\s*checked>\s*<span>Any</span>.*name="course" value="'.self::COURSE.'"\s*>\s*<span>Course one</span>.*name="course" value="'.self::COURSE_TWO.'"\s*>\s*<span>Course two</span>#s', $course, 'The courses the API lists, Any first.');
+        foreach (['registeredForCourseId' => 'Registered for course', 'completedCourseId' => 'Completed course', 'notCompletedCourseId' => 'Did not complete course'] as $field => $label) {
+            $course = self::between($more, 'data-testid="more-'.$field.'"', '</div>'."\n".'                                            </div>');
+            $this->assertStringContainsString('data-mh-add-pick hidden>'.$label.'</button>', $course);
+            $this->assertMatchesRegularExpression('#name="'.$field.'" value=""\s*checked>\s*<span>Any</span>.*name="'.$field.'" value="'.self::COURSE.'"\s*>\s*<span>Course one</span>.*name="'.$field.'" value="'.self::COURSE_TWO.'"\s*>\s*<span>Course two</span>#s', $course, "{$label} offers the courses the API lists, Any first.");
+        }
         $this->assertSame([['limit' => '200']], array_column(array_slice($this->api->callsTo('GET', '/api/v1/courses'), 0, 1), 'query'));
-        $this->assertStringContainsString('<button type="button" class="mh-bar__choice btn btn-link" disabled title="Choose a course first." data-testid="more-courseCompleted">Completed it<span class="visually-hidden">, Choose a course first.</span></button>', $more, 'Completed it waits on a course.');
-        $this->assertStringNotContainsString('name="courseCompleted"', $more);
         $this->assertStringContainsString('data-mh-add-pick hidden>Registered for a coming class</button>', self::between($more, 'data-testid="more-hasComingRegistration"', '</div>'."\n".'                                            </div>'));
-        $this->assertStringContainsString('>People of a course: Course one', self::menu($chosen, 'pill-course'));
-        $completed = self::between(self::menu($chosen, 'addFilter'), 'data-testid="more-courseCompleted"', '</div>'."\n".'                                            </div>');
-        $this->assertMatchesRegularExpression('#name="courseCompleted" value=""\s*checked>.*name="courseCompleted" value="yes"\s*>.*name="courseCompleted" value="no"\s*>#s', $completed, 'With a course set, Completed it is yes or no.');
-        $this->assertSame([[], ['course' => self::COURSE], ['course' => self::COURSE, 'courseCompleted' => 'false', 'hasComingRegistration' => 'true']], array_column($this->api->callsTo('GET', self::PEOPLE), 'query'));
+        $this->assertStringContainsString('>Completed course: Course two', self::menu($chosen, 'pill-completedCourseId'), 'Completed course stands alone.');
+        $this->assertSame([[], ['completedCourseId' => self::COURSE_TWO], ['registeredForCourseId' => self::COURSE, 'completedCourseId' => self::COURSE_TWO, 'notCompletedCourseId' => self::COURSE, 'hasComingRegistration' => 'true']], array_column($this->api->callsTo('GET', self::PEOPLE), 'query'));
     }
 
-    public function test_without_the_permissions_completed_it_and_registered_for_a_coming_class_are_drawn_disabled_and_people_of_a_course_is_still_offered(): void
+    public function test_without_the_permissions_completed_course_did_not_complete_course_and_registered_for_a_coming_class_are_drawn_disabled_and_registered_for_course_is_still_offered(): void
     {
         $this->holding(...self::SEES_ALL);
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
@@ -242,37 +240,28 @@ final class PeopleListBarTest extends AdminTestCase
         $words = NoPermission::WORDS;
 
         $plain = self::menu((string) $this->get('/admin/people')->assertOk()->getContent(), 'addFilter');
-        $set = (string) $this->get('/admin/people?course='.self::COURSE)->assertOk()->getContent();
+        $this->get('/admin/people?registeredForCourseId='.self::COURSE)->assertOk();
 
         $this->assertStringContainsString('disabled title="'.$words.'" data-testid="more-hasComingRegistration">Registered for a coming class<span class="visually-hidden">, '.$words.'</span></button>', $plain);
-        $this->assertStringContainsString('disabled title="'.$words.'" data-testid="more-courseCompleted">Completed it<span class="visually-hidden">, '.$words.'</span></button>', $plain, 'A missing permission is said first.');
-        $this->assertMatchesRegularExpression('#name="course" value=""\s*checked>\s*<span>Any</span>#', self::between($plain, 'data-testid="more-course"', '</div>'."\n".'                                            </div>'), 'A person who may not see courses is offered Any alone.');
-        $this->assertStringContainsString('disabled title="'.$words.'" data-testid="more-courseCompleted">Completed it<', self::menu($set, 'addFilter'));
+        $this->assertStringContainsString('disabled title="'.$words.'" data-testid="more-completedCourseId">Completed course<span class="visually-hidden">, '.$words.'</span></button>', $plain);
+        $this->assertStringContainsString('disabled title="'.$words.'" data-testid="more-notCompletedCourseId">Did not complete course<span class="visually-hidden">, '.$words.'</span></button>', $plain);
+        $this->assertMatchesRegularExpression('#name="registeredForCourseId" value=""\s*checked>\s*<span>Any</span>#', self::between($plain, 'data-testid="more-registeredForCourseId"', '</div>'."\n".'                                            </div>'), 'A person who may not see courses is offered Any alone.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/courses'));
-        $this->assertSame([[], ['course' => self::COURSE]], array_column($this->api->callsTo('GET', self::PEOPLE), 'query'));
+        $this->assertSame([[], ['registeredForCourseId' => self::COURSE]], array_column($this->api->callsTo('GET', self::PEOPLE), 'query'));
     }
 
     public function test_the_servers_refusal_of_a_course_is_drawn_in_place_of_the_list(): void
     {
         $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersPersonView);
-        $this->api->answer('GET', self::PEOPLE, 403, self::refusal('permissionMissing', 'You don\'t have permission to see who is in good standing.'));
+        $this->api->answer('GET', self::PEOPLE, 422, self::refusal('unknownReference', 'That course is not on record.'));
 
-        $page = (string) $this->get('/admin/people?course='.self::COURSE)->assertForbidden()->getContent();
+        $page = (string) $this->get('/admin/people?registeredForCourseId='.self::COURSE)->assertStatus(422)->getContent();
 
-        $words = strpos($page, 'You don&#039;t have permission to see who is in good standing.');
+        $words = strpos($page, 'That course is not on record.');
         $this->assertNotFalse($words);
         $this->assertGreaterThan(strpos($page, 'data-testid="listBar"'), $words, 'The refusal is drawn in the list\'s place, under the bar, as every list\'s is.');
-        $this->assertStringContainsString('>People of a course<', self::menu($page, 'pill-course'), 'The bar still holds the course.');
-        $this->assertSame([['course' => self::COURSE]], array_column($this->api->callsTo('GET', self::PEOPLE), 'query'));
-    }
-
-    public function test_an_address_with_completed_it_and_no_course_is_redirected_without_it(): void
-    {
-        $this->holding(...self::SEES_ALL, ...self::SEES_COURSES);
-
-        $this->get('/admin/people?courseCompleted=yes&hasSignIn=no')->assertStatus(303)->assertRedirect(self::LIST.'?hasSignIn=no');
-
-        $this->assertSame([], $this->api->callsTo('GET', self::PEOPLE));
+        $this->assertStringContainsString('>Registered for course<', self::menu($page, 'pill-registeredForCourseId'), 'The bar still holds the course.');
+        $this->assertSame([['registeredForCourseId' => self::COURSE]], array_column($this->api->callsTo('GET', self::PEOPLE), 'query'));
     }
 
     public function test_an_address_the_reader_mends_is_answered_with_a_redirect_to_the_address_as_mended_before_anything_is_read(): void
@@ -399,15 +388,15 @@ final class PeopleListBarTest extends AdminTestCase
         self::assertNothingInline($page);
     }
 
-    public function test_the_persons_page_asks_the_neighbors_with_the_course_whether_completed_and_a_coming_registration(): void
+    public function test_the_persons_page_asks_the_neighbors_with_each_filter_on_a_course_and_a_coming_registration(): void
     {
         $this->openablePerson();
         $this->api->answer('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors', 200, self::neighbors(null, null, 1, 1));
-        $from = '/admin/people?course='.self::COURSE.'&courseCompleted=yes&hasComingRegistration=no';
+        $from = '/admin/people?registeredForCourseId='.self::COURSE.'&completedCourseId='.self::COURSE.'&notCompletedCourseId='.self::COURSE_TWO.'&hasComingRegistration=no';
 
         $this->get('/admin/people/'.self::OTHER.'?from='.rawurlencode($from))->assertOk();
 
-        $this->assertSame(['course' => self::COURSE, 'courseCompleted' => 'true', 'hasComingRegistration' => 'false'], $this->api->callsTo('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors')[0]['query']);
+        $this->assertSame(['registeredForCourseId' => self::COURSE, 'completedCourseId' => self::COURSE, 'notCompletedCourseId' => self::COURSE_TWO, 'hasComingRegistration' => 'false'], $this->api->callsTo('GET', self::PEOPLE.'/'.self::OTHER.'/neighbors')[0]['query']);
     }
 
     public function test_past_the_counts_limit_the_place_says_more_than_and_a_person_no_longer_in_the_list_says_so(): void

@@ -30,11 +30,13 @@ use App\Support\Refusal;
  *
  * A caller who may not see everyone's names but reaches people through the relationship `student`, an
  * instructor, is answered their students alone, as the permission function gives them: searched by the
- * display name, ordered by it or by when each was made, and kept to one course where `course` names it;
- * any other filter is refused as for a caller who reaches nobody. Where the course is named, a caller who
- * lists every person is answered the people its instructors would see. `courseCompleted` keeps to those
- * who have, or have not, completed it, for a caller who may view the holdings of every certification it
- * grants, a holding limited to the course counting. `hasComingRegistration` keeps to those who have, or
+ * display name, ordered by it or by when each was made, and kept to those registered for a class of a
+ * course or who have, or have not, completed one; any other filter is refused as for a caller who reaches
+ * nobody; with `registeredForCourseId`, their students through that course. `registeredForCourseId` keeps
+ * to the people registered for a class of its course.
+ * `completedCourseId` and `notCompletedCourseId` keep to those who have, or have not, completed theirs, out
+ * of everyone the list holds, for a caller who may view the holdings of every certification it grants, a
+ * holding limited to the course counting. `hasComingRegistration` keeps to those who have, or
  * have not, a coming registration, as the registrations part says what one is, for a caller who may view
  * every event's registrations; an instructor reaching only their students is refused it as any other
  * filter beyond the name.
@@ -50,7 +52,7 @@ final readonly class ListPeople
      * @param  PersonListSight  $sight  Whether the caller may read the list as asked.
      * @param  PermissionAnswer  $permissions  Whether the caller sees everyone's names.
      * @param  StudentReach  $students  The caller's students, where they reach any.
-     * @param  PersonCourseFilters  $courses  The course named, and who completed it.
+     * @param  PersonCourseFilters  $courses  The courses named, and who registered for or completed each.
      */
     public function __construct(
         private PersonListing $listing,
@@ -68,9 +70,7 @@ final readonly class ListPeople
      * @return Page<Person>|Refusal A refusal with code `permissionMissing` for a filter or an order on a
      *                              field the caller may not see, `secondFactorNeeded` where only their
      *                              roles would let them see it and those powers are not live,
-     *                              `unknownReference` naming `course` for a course not on record,
-     *                              `permissionMissing` for a course whose roster scope is `notCompleted`
-     *                              named by a caller who lists everyone and may not see standing, or
+     *                              `unknownReference` naming the field of a course not on record, or
      *                              `malformed` for a cursor this list did not give.
      */
     public function __invoke(ListPeopleRequest $request): Page|Refusal
@@ -88,23 +88,19 @@ final readonly class ListPeople
         if ($may !== true) {
             return $may;
         }
-        $course = $this->courses->course($request->courseId());
-        if ($course instanceof Refusal) {
-            return $course;
+        $courses = $this->courses->courses($request->courseIds());
+        if ($courses instanceof Refusal) {
+            return $courses;
         }
-        // A course whose instructors see the members not completed tells who is in good standing, so a caller who lists
-        // everyone names it only where they may see standing; its instructors see those members by its setting.
-        $standing = $among === null ? $this->courses->standingRefusal($caller, $course) : null;
-        if ($standing !== null) {
-            return $standing;
-        }
-        if ($among !== null && $course !== null) {
-            $among = $this->students->studentsOf($caller, $course->id);
+        // An instructor learns of a registration only through the course their student is theirs through.
+        $registeredFor = $courses[PersonCourseFilters::REGISTERED_FOR];
+        if ($among !== null && $registeredFor !== null) {
+            $among = $this->students->studentsOf($caller, $registeredFor->id);
             if ($among instanceof Refusal) {
                 return $among;
             }
         }
-        $filter = $this->courses->keptTo($caller, $request->filter($among === null && $this->sight->searchesProfile($caller)), $course, $request->courseCompleted(), $among);
+        $filter = $this->courses->keptTo($caller, $request->filter($among === null && $this->sight->searchesProfile($caller)), $courses, $among);
         if ($filter instanceof Refusal) {
             return $filter;
         }

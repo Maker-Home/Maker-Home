@@ -47,8 +47,8 @@ use Illuminate\Http\Response;
  * For a caller who does not list every person, an instructor, the page is drawn by course: it reads the
  * courses they are on the list of instructors of (`listCourses` with their id) and keeps those whose roster
  * type is Onboarding and whose roster scope shows members who have not completed them. For each, Waiting is
- * the list of people of that course who have not completed it, newest first, and the name typed is searched
- * among the people of that course; with more than one such course, each has a section of its own, whose
+ * the list of their students who have not completed that course, newest first, and the name typed is
+ * searched among those same students; with more than one such course, each has a section of its own, whose
  * cards are titled "{course} · Results" and "{course} · Waiting". Each row opens the person's page with the course in its address
  * ({@see OnboardingFrom}). Where no course they teach is so set, the page says so in place of Waiting.
  *
@@ -212,7 +212,7 @@ final readonly class ShowOnboarding
     }
 
     /**
-     * The people of a course found by the name, as the list answers an instructor.
+     * The instructor's students who have not completed a course, found by the name, as the list answers an instructor.
      *
      * @param  string  $courseId  The course.
      * @param  string  $name  The name typed.
@@ -220,7 +220,7 @@ final readonly class ShowOnboarding
      */
     private function courseResults(string $courseId, string $name): array
     {
-        $found = $this->api->listPeople(search: $name, course: $courseId, limit: self::PAGE);
+        $found = $this->api->listPeople(search: $name, notCompletedCourseId: $courseId, limit: self::PAGE);
 
         return $found instanceof PersonList
             ? ['rows' => $this->rows($found->items, false, $courseId), 'refusal' => null]
@@ -228,7 +228,7 @@ final readonly class ShowOnboarding
     }
 
     /**
-     * A course's Waiting: the people of it who have not completed it, newest first, the first page and
+     * A course's Waiting: the instructor's students who have not completed it, newest first, the first page and
      * each page already shown after it, and the address of More where another page follows.
      *
      * @param  string  $courseId  The course.
@@ -243,7 +243,7 @@ final readonly class ShowOnboarding
         $read = [];
         $next = null;
         foreach ([null, ...$after] as $cursor) {
-            $page = $this->api->listPeople(sort: PersonSort::MinusCreatedAt, course: $courseId, courseCompleted: false, cursor: $cursor, limit: self::PAGE);
+            $page = $this->api->listPeople(sort: PersonSort::MinusCreatedAt, notCompletedCourseId: $courseId, cursor: $cursor, limit: self::PAGE);
             if ($page instanceof Refusal) {
                 return ['rows' => $rows, 'more' => null, 'refusal' => $this->refusals->forPerson($page, 'listPeople'), 'empty' => self::NOBODY_WAITING];
             }

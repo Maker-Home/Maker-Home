@@ -71,13 +71,13 @@ final class OnboardingByCourseTest extends PortalTestCase
         $this->assertSame(['instructorId' => $this->personId, 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/courses')[0]['query']);
         $calls = $this->api->callsTo('GET', self::PEOPLE);
         $this->assertCount(1, $calls, 'Only the course that is Onboarding and shows members who have not completed it is read.');
-        $this->assertSame(['sort' => '-createdAt', 'course' => A::id('orientation'), 'courseCompleted' => 'false', 'limit' => '25'], $calls[0]['query']);
+        $this->assertSame(['sort' => '-createdAt', 'notCompletedCourseId' => A::id('orientation'), 'limit' => '25'], $calls[0]['query']);
         $waiting = InPlace::part((string) $page->getContent(), ShowOnboarding::WAITING);
         $this->assertStringContainsString('<h2 class="card-title" id="waitingTitle-'.A::id('orientation').'">Waiting</h2>', $waiting);
         $this->assertMatchesRegularExpression('#data-testid="personName">Sam</span>\s*</span>\s*<a class="btn btn-outline-primary" href="http://localhost/portal/onboarding/'.A::id('newMember').'\?course='.A::id('orientation').'" data-testid="personOpen">#', $waiting, 'A student\'s row draws no day joined, and opens with the course.');
     }
 
-    public function test_an_instructors_search_is_by_name_among_the_people_of_each_course(): void
+    public function test_an_instructors_search_is_by_name_among_their_students_who_have_not_completed_each_course(): void
     {
         $this->signInAsMember(permissions: self::GUIDE);
         $this->api->answer('GET', '/api/v1/courses', 200, A::list([self::onboardingCourse('orientation', 'New member orientation')]));
@@ -86,7 +86,7 @@ final class OnboardingByCourseTest extends PortalTestCase
 
         $page = $this->get(self::PAGE.'?q=Sam')->assertOk();
 
-        $this->assertSame(['search' => 'Sam', 'course' => A::id('orientation'), 'limit' => '25'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
+        $this->assertSame(['search' => 'Sam', 'notCompletedCourseId' => A::id('orientation'), 'limit' => '25'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
         $results = InPlace::part((string) $page->getContent(), ShowOnboarding::RESULTS);
         $this->assertStringContainsString('>Results</h2>', $results);
         $this->assertStringContainsString('href="http://localhost/portal/onboarding/'.A::id('newMember').'?course='.A::id('orientation').'"', $results);
@@ -103,7 +103,7 @@ final class OnboardingByCourseTest extends PortalTestCase
 
         $html = (string) $this->get(self::PAGE.'?q=Sam')->assertOk()->getContent();
 
-        $this->assertSame([A::id('orientation'), A::id('orientation'), A::id('woodshop'), A::id('woodshop')], array_map(static fn (array $call): string => $call['query']['course'], $this->api->callsTo('GET', self::PEOPLE)));
+        $this->assertSame([A::id('orientation'), A::id('orientation'), A::id('woodshop'), A::id('woodshop')], array_map(static fn (array $call): string => $call['query']['notCompletedCourseId'], $this->api->callsTo('GET', self::PEOPLE)));
         $this->assertMatchesRegularExpression('#>New member orientation · Results</h2>.*>Woodshop orientation · Results</h2>#s', InPlace::part($html, ShowOnboarding::RESULTS));
         $this->assertMatchesRegularExpression('#>New member orientation · Waiting</h2>.*>Woodshop orientation · Waiting</h2>#s', InPlace::part($html, ShowOnboarding::WAITING));
     }

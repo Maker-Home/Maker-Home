@@ -1053,15 +1053,16 @@ final readonly class ApiClient
      * @param  SavedMethodFilter|null  $savedMethod  Only people whose saved payment method is so now: none that can be charged, one that can be charged, or one kept by a payment company that the payment settings do not offer at checkout. It asks the permission to view payment methods for everyone.
      * @param  bool|null  $holdsCertificationsToEnter  Only people who do, or do not, hold every certification required to enter, each current now as the access decider counts a holding. Where nothing is required to enter, everyone holds it.
      * @param  PersonSort|null  $sort  The field to sort on. A leading minus sorts from last to first.
-     * @param  string|null  $course  Only the people of this course, by its id: for a caller who lists every person, the people its instructors would see, everyone registered for a class of it and, where its roster scope is `notCompleted`, every member in good standing who has not completed it; for an instructor, their students through it. A course not on record is refused with unknownReference. A course whose roster scope is `notCompleted` tells who is in good standing, so a caller who lists every person names it only where they may see standing (the permission a person's membership asks for every person), or it is refused with permissionMissing naming it; its instructors are not asked it.
-     * @param  bool|null  $courseCompleted  Only people who have, or have not, completed the course `course` names: who hold, counting now, every certification it grants, so nobody has completed a course that grants none. Sent without `course` it is refused with malformed. It asks the permission certifications.holding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.
+     * @param  string|null  $registeredForCourseId  Only the people registered for a class of this course, by its id: a registration not canceled, of any class of it, past or coming. For an instructor, their students alone. A course not on record is refused with unknownReference.
+     * @param  string|null  $completedCourseId  Only the people who have completed this course, by its id: who hold, counting now, every certification it grants, so nobody has completed a course that grants none. It reaches everyone the list holds. A course not on record is refused with unknownReference. It asks the permission certifications.holding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.
+     * @param  string|null  $notCompletedCourseId  Only the people who have not completed this course, by its id, as completedCourseId says what completing is: with standing good, the members who still need it. It reaches everyone the list holds. A course not on record is refused with unknownReference. It asks the permission certifications.holding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.
      * @param  bool|null  $hasComingRegistration  Only people who have, or have not, a coming registration: one not canceled, for an event not canceled that has a meeting not yet ended. It asks events.registration.viewAll for every person, or it is refused with permissionMissing naming it.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPeople(?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $course = null, ?bool $courseCompleted = null, ?bool $hasComingRegistration = null, ?string $cursor = null, ?int $limit = null): PersonList|Refusal
+    public function listPeople(?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $registeredForCourseId = null, ?string $completedCourseId = null, ?string $notCompletedCourseId = null, ?bool $hasComingRegistration = null, ?string $cursor = null, ?int $limit = null): PersonList|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -1088,11 +1089,14 @@ final readonly class ApiClient
         if ($sort !== null) {
             $query['sort'] = $sort->value;
         }
-        if ($course !== null) {
-            $query['course'] = $course;
+        if ($registeredForCourseId !== null) {
+            $query['registeredForCourseId'] = $registeredForCourseId;
         }
-        if ($courseCompleted !== null) {
-            $query['courseCompleted'] = $courseCompleted ? 'true' : 'false';
+        if ($completedCourseId !== null) {
+            $query['completedCourseId'] = $completedCourseId;
+        }
+        if ($notCompletedCourseId !== null) {
+            $query['notCompletedCourseId'] = $notCompletedCourseId;
         }
         if ($hasComingRegistration !== null) {
             $query['hasComingRegistration'] = $hasComingRegistration ? 'true' : 'false';
@@ -1351,13 +1355,14 @@ final readonly class ApiClient
      * @param  SavedMethodFilter|null  $savedMethod  Only people whose saved payment method is so now: none that can be charged, one that can be charged, or one kept by a payment company that the payment settings do not offer at checkout. It asks the permission to view payment methods for everyone.
      * @param  bool|null  $holdsCertificationsToEnter  Only people who do, or do not, hold every certification required to enter, each current now as the access decider counts a holding. Where nothing is required to enter, everyone holds it.
      * @param  PersonSort|null  $sort  The field to sort on. A leading minus sorts from last to first.
-     * @param  string|null  $course  Only the people of this course, by its id: for a caller who lists every person, the people its instructors would see, everyone registered for a class of it and, where its roster scope is `notCompleted`, every member in good standing who has not completed it; for an instructor, their students through it. A course not on record is refused with unknownReference. A course whose roster scope is `notCompleted` tells who is in good standing, so it is named only by a caller who may see standing (the permission a person's membership asks for every person), or it is refused with permissionMissing naming it.
-     * @param  bool|null  $courseCompleted  Only people who have, or have not, completed the course `course` names: who hold, counting now, every certification it grants, so nobody has completed a course that grants none. Sent without `course` it is refused with malformed. It asks the permission certifications.holding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.
+     * @param  string|null  $registeredForCourseId  Only the people registered for a class of this course, by its id: a registration not canceled, of any class of it, past or coming. A course not on record is refused with unknownReference.
+     * @param  string|null  $completedCourseId  Only the people who have completed this course, by its id: who hold, counting now, every certification it grants, so nobody has completed a course that grants none. It reaches everyone the list holds. A course not on record is refused with unknownReference. It asks the permission certifications.holding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.
+     * @param  string|null  $notCompletedCourseId  Only the people who have not completed this course, by its id, as completedCourseId says what completing is: with standing good, the members who still need it. It reaches everyone the list holds. A course not on record is refused with unknownReference. It asks the permission certifications.holding.view for each certification the course grants, a holding of it limited to the course counting, or it is refused with permissionMissing.
      * @param  bool|null  $hasComingRegistration  Only people who have, or have not, a coming registration: one not canceled, for an event not canceled that has a meeting not yet ended. It asks events.registration.viewAll for every person, or it is refused with permissionMissing naming it.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readPersonNeighbors(string $personId, ?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $course = null, ?bool $courseCompleted = null, ?bool $hasComingRegistration = null): ListNeighbors|Refusal
+    public function readPersonNeighbors(string $personId, ?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $registeredForCourseId = null, ?string $completedCourseId = null, ?string $notCompletedCourseId = null, ?bool $hasComingRegistration = null): ListNeighbors|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -1384,11 +1389,14 @@ final readonly class ApiClient
         if ($sort !== null) {
             $query['sort'] = $sort->value;
         }
-        if ($course !== null) {
-            $query['course'] = $course;
+        if ($registeredForCourseId !== null) {
+            $query['registeredForCourseId'] = $registeredForCourseId;
         }
-        if ($courseCompleted !== null) {
-            $query['courseCompleted'] = $courseCompleted ? 'true' : 'false';
+        if ($completedCourseId !== null) {
+            $query['completedCourseId'] = $completedCourseId;
+        }
+        if ($notCompletedCourseId !== null) {
+            $query['notCompletedCourseId'] = $notCompletedCourseId;
         }
         if ($hasComingRegistration !== null) {
             $query['hasComingRegistration'] = $hasComingRegistration ? 'true' : 'false';

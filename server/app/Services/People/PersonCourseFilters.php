@@ -8,8 +8,6 @@ use App\Contracts\Courses\CourseStudents;
 use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Catalogue\VisibilityClass;
-use App\Enums\Courses\RosterScope;
 use App\Models\Courses\Course;
 use App\Services\Courses\CourseCertifications;
 use App\Services\Courses\Courses;
@@ -20,79 +18,78 @@ use App\Support\People\PersonFilter;
 use App\Support\Refusal;
 
 /**
- * The course a list of people keeps to, and whether they completed it (docs/design.md EVT-1, API-5): the
- * one reading of `course` and `courseCompleted` for the list and a person's place in it. A course named
- * keeps an instructor to their students through it, and a caller who lists every person to the people its
- * instructors would see, as the courses part says. Who completed it is asked only by a caller who may view
- * the holdings of every certification it grants, a holding limited to the course counting.
+ * The courses a list of people keeps to (docs/design.md ADM-1, EVT-1, API-5): the one reading of
+ * `registeredForCourseId`, `completedCourseId` and `notCompletedCourseId` for the list, a person's place
+ * in it and the people's report. Each stands alone and may name a course of its own. The first keeps to
+ * the people registered for a class of the course; the other two to those who have, or have not,
+ * completed it, out of everyone the list holds, which a caller asks only where they may view the
+ * holdings of every certification the course grants, a holding limited to the course counting. An
+ * instructor's list stays kept to their students, whatever the filters say (PRM-15).
  */
 final readonly class PersonCourseFilters
 {
+    /** The field of the course whose registrants the list keeps to. */
+    public const string REGISTERED_FOR = 'registeredForCourseId';
+
+    /** The field of the course whose completers the list keeps to. */
+    public const string COMPLETED = 'completedCourseId';
+
+    /** The field of the course whose completers the list leaves out. */
+    public const string NOT_COMPLETED = 'notCompletedCourseId';
+
+    /** The three fields, in the order the list reads them. */
+    public const array FIELDS = [self::REGISTERED_FOR, self::COMPLETED, self::NOT_COMPLETED];
+
     /**
-     * @param  Courses  $courses  The course named.
-     * @param  CourseCertifications  $certifications  What it grants.
-     * @param  CourseStudents  $students  The people its instructors would see, and who completed it.
+     * @param  Courses  $courses  The courses named.
+     * @param  CourseCertifications  $certifications  What each grants.
+     * @param  CourseStudents  $students  Who registered for a class of each, and who completed it.
      * @param  PermissionAnswer  $permissions  Whether the caller may view the holdings of what it grants.
-     * @param  PersonListSight  $sight  Whether the caller may see standing, for a course that tells it.
      */
     public function __construct(
         private Courses $courses,
         private CourseCertifications $certifications,
         private CourseStudents $students,
         private PermissionAnswer $permissions,
-        private PersonListSight $sight,
     ) {}
 
     /**
-     * Why a caller who lists every person may not name a course: its roster scope is `notCompleted`, so its
-     * people are, beside its registrants, the members in good standing alone, which tells who is in good
-     * standing; it asks what a filter on standing asks, as the list of people asks it. A course that keeps
-     * to its registrants asks nothing more. An instructor reaching only their students is not asked it.
+     * The courses named, retired or not, by the field that names each.
      *
-     * @param  Caller  $caller  A caller who lists every person.
-     * @param  ?Course  $course  The course named; null for none.
-     * @return ?Refusal A refusal with code `permissionMissing` naming the permission that shows standing, or `secondFactorNeeded`; null where it may be named.
+     * @param  array<string, ?string>  $ids  Each course's public id as sent, by its field of {@see self::FIELDS}; null where none was.
+     * @return array<string, ?Course>|Refusal A refusal with code `unknownReference` naming the field of a course not on record.
      */
-    public function standingRefusal(Caller $caller, ?Course $course): ?Refusal
+    public function courses(array $ids): array|Refusal
     {
-        if ($course === null || $course->rosterScope() !== RosterScope::NotCompleted) {
-            return null;
+        $named = [];
+        foreach (self::FIELDS as $field) {
+            $id = $ids[$field] ?? null;
+            $course = $id === null ? null : $this->courses->record($id);
+            if ($id !== null && $course === null) {
+                return new Refusal(RefusalCode::UnknownReference, 'That course is not on record.', $field.' names no course on record.', [$field => 'It is not a course on record.']);
+            }
+            $named[$field] = $course;
         }
-        $may = $this->sight->mayRead($caller, [VisibilityClass::Account]);
 
-        return $may === true ? null : $may;
+        return $named;
     }
 
     /**
-     * The course named, retired or not; null where none was.
-     *
-     * @param  ?string  $courseId  Its public id as sent; null where none was.
-     * @return Course|Refusal|null A refusal with code `unknownReference` naming `course` for one not on record.
-     */
-    public function course(?string $courseId): Course|Refusal|null
-    {
-        if ($courseId === null) {
-            return null;
-        }
-
-        return $this->courses->record($courseId) ?? new Refusal(RefusalCode::UnknownReference, 'That course is not on record.', 'course names no course on record.', ['course' => 'It is not a course on record.']);
-    }
-
-    /**
-     * A filter kept to a set of people and to who completed the course: the set given, or for a course
-     * named and no set the people its instructors would see.
+     * A filter kept to the courses named, for a caller who may ask each.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  PersonFilter  $filter  The filter as asked.
-     * @param  ?Course  $course  The course named; null for none.
-     * @param  ?bool  $completed  Whether they completed it; null where it was not asked.
+     * @param  array<string, ?Course>  $courses  The courses named, as {@see self::courses()} answers them.
      * @param  ?StudentSet  $among  The caller's students, for a caller who reaches only them; null otherwise.
      * @return PersonFilter|Refusal A refusal with code `permissionMissing` naming certifications.holding.view,
-     *                              or `secondFactorNeeded`, for a caller who may not ask who completed it.
+     *                              or `secondFactorNeeded`, for a caller who may not ask who completed a course.
      */
-    public function keptTo(Caller $caller, PersonFilter $filter, ?Course $course, ?bool $completed, ?StudentSet $among): PersonFilter|Refusal
+    public function keptTo(Caller $caller, PersonFilter $filter, array $courses, ?StudentSet $among): PersonFilter|Refusal
     {
-        if ($course !== null && $completed !== null) {
+        foreach ([$courses[self::COMPLETED] ?? null, $courses[self::NOT_COMPLETED] ?? null] as $course) {
+            if ($course === null) {
+                continue;
+            }
             foreach ($this->certifications->grantedOf([$course->id])[$course->id] ?? [] as $certification) {
                 $may = $this->permissions->forRecord($caller, Permission::CertificationsHoldingView, $certification);
                 if ($may !== true) {
@@ -101,21 +98,24 @@ final readonly class PersonCourseFilters
             }
         }
 
-        return $this->forCourse($filter, $course, $completed, $among);
+        return $this->forCourses($filter, $courses, $among);
     }
 
     /**
-     * A filter kept to the people of a course and to who completed it: the one place the filter for a
-     * course is built, for the list, a person's place in it and the people's report. Whether the caller may
-     * ask it is the caller's to check first.
+     * A filter kept to the courses named: the one place the filter for a course is built, for the list, a
+     * person's place in it and the people's report. Whether the caller may ask it is the caller's to check
+     * first.
      *
      * @param  PersonFilter  $filter  The filter as asked.
-     * @param  ?Course  $course  The course named; null for none.
-     * @param  ?bool  $completed  Whether they completed it; null where it was not asked, and not read without a course.
-     * @param  ?StudentSet  $among  The set to keep to in place of the people its instructors would see, as an instructor's students; null for none.
+     * @param  array<string, ?Course>  $courses  The courses named, by the field that names each.
+     * @param  ?StudentSet  $among  The set to keep to, as an instructor's students; null for none.
      */
-    public function forCourse(PersonFilter $filter, ?Course $course, ?bool $completed, ?StudentSet $among = null): PersonFilter
+    public function forCourses(PersonFilter $filter, array $courses, ?StudentSet $among = null): PersonFilter
     {
+        $registeredFor = $courses[self::REGISTERED_FOR] ?? null;
+        $completed = $courses[self::COMPLETED] ?? null;
+        $notCompleted = $courses[self::NOT_COMPLETED] ?? null;
+
         return new PersonFilter(
             words: $filter->words,
             searchesProfile: $filter->searchesProfile,
@@ -127,9 +127,10 @@ final readonly class PersonCourseFilters
             savedMethod: $filter->savedMethod,
             holdsCertificationsToEnter: $filter->holdsCertificationsToEnter,
             hasComingRegistration: $filter->hasComingRegistration,
-            among: $among ?? ($course === null ? null : $this->students->seenByInstructorsOf($course->id)),
-            completers: $course === null || $completed === null ? null : $this->students->completed($course->id),
-            courseCompleted: $completed,
+            among: $among,
+            registered: $registeredFor === null ? null : $this->students->registeredFor($registeredFor->id),
+            completed: $completed === null ? null : $this->students->completed($completed->id),
+            notCompleted: $notCompleted === null ? null : $this->students->completed($notCompleted->id),
         );
     }
 }

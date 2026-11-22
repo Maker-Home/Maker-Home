@@ -30,7 +30,7 @@ final readonly class ReadPersonNeighbors
     /**
      * @param  PersonListing  $listing  The roll.
      * @param  PersonListSight  $sight  Whether the caller may read the list as asked.
-     * @param  PersonCourseFilters  $courses  The course named, and who completed it.
+     * @param  PersonCourseFilters  $courses  The courses named, and who registered for or completed each.
      */
     public function __construct(
         private PersonListing $listing,
@@ -46,7 +46,7 @@ final readonly class ReadPersonNeighbors
      * @return ListNeighbors|Refusal A refusal with code `permissionMissing` for a filter or an order on a
      *                               field the caller may not see, or `secondFactorNeeded` where only
      *                               their roles would let them see it and those powers are not live, or
-     *                               `unknownReference` naming `course` for a course not on record.
+     *                               `unknownReference` naming the field of a course not on record.
      */
     public function __invoke(ReadPersonNeighborsRequest $request, Person $personId): ListNeighbors|Refusal
     {
@@ -55,15 +55,11 @@ final readonly class ReadPersonNeighbors
         if ($may !== true) {
             return $may;
         }
-        $course = $this->courses->course($request->courseId());
-        if ($course instanceof Refusal) {
-            return $course;
+        $courses = $this->courses->courses($request->courseIds());
+        if ($courses instanceof Refusal) {
+            return $courses;
         }
-        $standing = $this->courses->standingRefusal($caller, $course);
-        if ($standing !== null) {
-            return $standing;
-        }
-        $filter = $this->courses->keptTo($caller, $request->filter($this->sight->searchesProfile($caller)), $course, $request->courseCompleted(), null);
+        $filter = $this->courses->keptTo($caller, $request->filter($this->sight->searchesProfile($caller)), $courses, null);
         if ($filter instanceof Refusal) {
             return $filter;
         }

@@ -9,8 +9,8 @@
 // has Back alone, to the list with nothing set, and no other way back on the page. The page never scrolls sideways and passes the accessibility check. The same with script off,
 // since every field is in the bar's form and every view and step is a link the server drew. On the
 // invoices, a range of days set to Last 30 days sends the preset alone by Apply, in place, and its pill
-// reads it. An admin adds People of a course and applies a course, then sets Completed it, offered only
-// beside a course, to No, and the bar names both.
+// reads it. An admin adds Registered for course and applies a course, then adds Did not complete course,
+// which stands alone, for the same course, and the bar names both.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { runFixture } from '../../helpers/fixtures.js';
@@ -200,9 +200,29 @@ test('a range of days set to Last 30 days is sent alone by Apply, in place, and 
     expect(await page.evaluate(() => window.mhNotLoaded === true)).toBe(true);
 });
 
-test('an admin filters by a course, then by whether it was completed, and the bar names both', async ({ page, request }) => {
+test('an admin filters by who registered for a course, then by who did not complete it, and the bar names both', async ({ page, request }) => {
     const word = ownWord('Bound');
     await runFixture(request, 'adminCourseDocumentsScreens', 'course', { word });
+    await signInAsAdmin(page, request, AS_ADMIN);
+    await openPage(page, '/admin/people');
+    const bar = page.getByTestId('listBar');
+    const add = bar.getByTestId('addFilter');
+
+    await add.locator('summary').click();
+    await add.getByRole('button', { name: 'Registered for course', exact: true }).click();
+    await bar.locator('details[data-field="registeredForCourseId"]').getByLabel(new RegExp(word)).check();
+    await bar.getByTestId('apply').click();
+    await expect(page).toHaveURL(/\/admin\/people\?registeredForCourseId=[A-Za-z0-9]+$/);
+
+    await page.getByTestId('addFilter').locator('summary').click();
+    await page.getByTestId('addFilter').getByRole('button', { name: 'Did not complete course', exact: true }).click();
+    await page.locator('details[data-field="notCompletedCourseId"]').getByLabel(new RegExp(word)).check();
+    await page.getByTestId('apply').click();
+
+    await expect(page).toHaveURL(/\/admin\/people\?registeredForCourseId=[A-Za-z0-9]+&notCompletedCourseId=[A-Za-z0-9]+$/);
+    await expect(page.getByTestId('pill-registeredForCourseId').locator('summary')).toHaveText(new RegExp(`^Registered for course: .*${word}`));
+    await expect(page.getByTestId('pill-notCompletedCourseId').locator('summary')).toHaveText(new RegExp(`^Did not complete course: .*${word}`));
+});
     await signInAsAdmin(page, request, AS_ADMIN);
     await openPage(page, '/admin/people');
     const bar = page.getByTestId('listBar');

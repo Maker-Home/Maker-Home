@@ -11,18 +11,18 @@ use App\Enums\People\PersonSort;
 use App\Enums\People\SavedMethodFilter;
 use App\Http\Requests\Courses\CourseFields;
 use App\Http\Requests\Memberships\PlanFields;
+use App\Services\People\PersonCourseFilters;
 use App\Support\Contract\QueryBoolean;
 use App\Support\People\PersonFilter;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
 
 /**
  * The fields that say which people a list of them keeps and in what order (docs/design.md ADM-1, API-5):
  * words to search for, the filters and the order, each optional, as a list of people and a person's
  * place in it both read them. Each filter and the order is on a field of a person, whose visibility class
  * {@see asked()} names, so the operation can refuse one the caller may not see; a filter on what no
- * visibility class shows names the permission it asks for everyone ({@see permissionsAsked()}). A course
- * named keeps to its people, and whether they completed it is asked only with it (EVT-1).
+ * visibility class shows names the permission it asks for everyone ({@see permissionsAsked()}). Each of the
+ * three filters on a course names a course of its own (EVT-1, {@see PersonCourseFilters}).
  */
 trait PersonListFields
 {
@@ -33,8 +33,8 @@ trait PersonListFields
         'planId' => VisibilityClass::Account,
         'suspended' => VisibilityClass::Account,
         'hasSignIn' => VisibilityClass::SignIn,
-        // A course keeps to its people, whom an instructor sees by name.
-        'course' => VisibilityClass::Name,
+        // Who registered for a class of a course, which an instructor sees of their students by name.
+        PersonCourseFilters::REGISTERED_FOR => VisibilityClass::Name,
     ];
 
     /** The permission each filter asks for everyone, where it is on what no visibility class shows. */
@@ -60,46 +60,28 @@ trait PersonListFields
             'savedMethod' => ['sometimes', Rule::enum(SavedMethodFilter::class)],
             'holdsCertificationsToEnter' => ['sometimes', new QueryBoolean],
             'sort' => ['sometimes', Rule::enum(PersonSort::class)],
-            'course' => ['sometimes', 'string', CourseFields::ID_PATTERN],
-            'courseCompleted' => ['sometimes', new QueryBoolean],
+            PersonCourseFilters::REGISTERED_FOR => ['sometimes', 'string', CourseFields::ID_PATTERN],
+            PersonCourseFilters::COMPLETED => ['sometimes', 'string', CourseFields::ID_PATTERN],
+            PersonCourseFilters::NOT_COMPLETED => ['sometimes', 'string', CourseFields::ID_PATTERN],
             'hasComingRegistration' => ['sometimes', new QueryBoolean],
         ];
     }
 
     /**
-     * The check the rules cannot state: whether the people completed a course is asked only of a course named.
+     * The courses the three filters on a course name, each by its public id and by its field; null where
+     * one was not named.
      *
-     * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
+     * @return array<string, ?string>
      */
-    public function after(): array
+    public function courseIds(): array
     {
-        $alone = $this->has('courseCompleted') && ! $this->has('course');
+        $ids = [];
+        foreach (PersonCourseFilters::FIELDS as $field) {
+            $id = $this->validated($field);
+            $ids[$field] = is_string($id) ? $id : null;
+        }
 
-        return [
-            'courseCompleted' => static function (Validator $validator) use ($alone): void {
-                if ($alone) {
-                    $validator->errors()->add('courseCompleted', 'It is asked with course.');
-                }
-            },
-        ];
-    }
-
-    /**
-     * The course whose people are asked for, by its public id; null where none was named.
-     */
-    public function courseId(): ?string
-    {
-        $course = $this->validated('course');
-
-        return is_string($course) ? $course : null;
-    }
-
-    /**
-     * Whether the people asked for have completed that course; null where it was not asked.
-     */
-    public function courseCompleted(): ?bool
-    {
-        return $this->has('courseCompleted') ? $this->boolean('courseCompleted') : null;
+        return $ids;
     }
 
     /**

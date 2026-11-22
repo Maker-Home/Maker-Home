@@ -44,8 +44,8 @@ final class ListFilterRefusalsTest extends ReportsTestCase
         'listRegistrationBlocks' => 'It leaves out every block whose person the caller may not name before the page is cut, so neither a page nor its cursor tells how many a filter keeps beside them.',
     ];
 
-    /** The filters asked only beside another, by the field each is asked with. */
-    private const array ASKED_WITH = ['courseCompleted' => 'course'];
+    /** The filters that name a course whose certifications' holdings their permission shows. */
+    private const array OF_A_GRANTING_COURSE = ['completedCourseId', 'notCompletedCourseId'];
 
     #[Group('slow')]
     public function test_each_filter_and_order_that_asks_a_permission_is_refused_to_a_key_without_it_naming_it(): void
@@ -83,9 +83,9 @@ final class ListFilterRefusalsTest extends ReportsTestCase
                 $held = array_values(array_diff([(string) $operation['x-permission'], ...$everyOther], $one['permissions']));
                 $key = $this->key(array_map(static fn (string $permission): Permission => Permission::from($permission), $held));
                 $query = [$one['query'] => $one['value']];
-                if (isset(self::ASKED_WITH[$one['query']])) {
+                if (in_array($one['query'], self::OF_A_GRANTING_COURSE, true)) {
                     // Asked of a course that grants a certification, whose holdings the permission shows.
-                    $query[self::ASKED_WITH[$one['query']]] = $this->grantingCourse();
+                    $query[$one['query']] = $this->grantingCourse();
                 }
                 $response = $this->callOperation('GET', $uri.'?'.http_build_query($query), null, $key);
                 if ($uri !== $path && $response->getStatusCode() === 404) {

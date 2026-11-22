@@ -14,7 +14,8 @@ use App\Enums\Courses\RosterScope;
  * searched by the display name and kept to one course, each row with the id, the display name and whether
  * they gave a photo and nothing else; any other filter refused. Who completed a course is asked only by a
  * caller who may view the holdings of what it grants, a holding limited to the course counting. A caller
- * who lists every person is answered, with `course`, the people its instructors would see. A member who
+ * who lists every person is answered, with `registeredForCourseId`, the course's registrants alone, and
+ * with `completedCourseId` or `notCompletedCourseId` everyone who has, or has not, completed it. A member who
  * teaches nothing is refused as before. The clock stands still in each test.
  */
 final class StudentListTest extends StudentsTestCase
@@ -43,7 +44,7 @@ final class StudentListTest extends StudentsTestCase
 
         $this->assertEqualsCanonicalizing(self::ids($one, $two), $this->listedIds($as, $all));
         $this->assertSame(self::ids($one), $this->listedIds($as, $all, 'search='.rawurlencode($one->display_name)));
-        $this->assertSame(self::ids($one), $this->listedIds($as, $all, 'course='.$firstCourse->public_id));
+        $this->assertSame(self::ids($one), $this->listedIds($as, $all, 'registeredForCourseId='.$firstCourse->public_id));
         $this->assertEqualsCanonicalizing(self::ids($one, $two), $this->listedIds($as, $all, 'sort=-createdAt'));
         $this->callOperation('GET', '/api/v1/people?standing=good', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperation('GET', '/api/v1/people', headers: $this->live($nobody))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -84,17 +85,16 @@ final class StudentListTest extends StudentsTestCase
         $instructor = $this->member(null);
         $this->listed($course, $instructor);
         $waiting = $this->member(null);
-        $query = 'course='.$course->public_id.'&courseCompleted=false';
+        $query = 'notCompletedCourseId='.$course->public_id;
 
         $this->callOperation('GET', '/api/v1/people?'.$query, headers: $this->live($instructor))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', Permission::CertificationsHoldingView->value);
-        $this->callOperation('GET', '/api/v1/people?courseCompleted=false', headers: $this->live($instructor))->assertStatus(400);
         $this->carries($course, ['certifications' => Level::View], []);
 
         $this->assertSame(self::ids($waiting), $this->listedIds($this->live($instructor), [$waiting], $query));
-        $this->assertSame([], $this->listedIds($this->live($instructor), [$waiting], 'course='.$course->public_id.'&courseCompleted=true'));
+        $this->assertSame([], $this->listedIds($this->live($instructor), [$waiting], 'completedCourseId='.$course->public_id));
     }
 
-    public function test_a_caller_who_lists_everyone_is_given_the_people_the_courses_instructors_would_see(): void
+    public function test_a_caller_who_lists_everyone_is_given_a_courses_registrants_and_who_has_or_has_not_completed_it_each_alone(): void
     {
         [$event, $course, $certification] = $this->scopedClass(RosterScope::NotCompleted);
         [$registrant, $waiting, $completed, $nonmember, $done] = [$this->member(null), $this->member(null), $this->member(null), $this->people->withSignIn(), $this->member(null)];
@@ -105,9 +105,11 @@ final class StudentListTest extends StudentsTestCase
         [, $admin] = $this->signedIn([Permission::MembersPersonList, Permission::MembersPersonView, Permission::CertificationsHoldingView]);
         $all = [$registrant, $waiting, $completed, $nonmember, $done];
 
-        $this->assertEqualsCanonicalizing(self::ids($registrant, $waiting, $done), $this->listedIds($admin, $all, 'course='.$course->public_id), 'Its registrants, and the members who have not completed it.');
-        $this->assertSame(self::ids($done), $this->listedIds($admin, $all, 'courseCompleted=true&course='.$course->public_id), 'Of those, who completed it.');
-        $this->callOperation('GET', '/api/v1/people?course='.$this->unknownId()->value, headers: $admin)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->assertEqualsCanonicalizing(self::ids($registrant, $done), $this->listedIds($admin, $all, 'registeredForCourseId='.$course->public_id), 'Its registrants alone, whatever its roster scope.');
+        $this->assertEqualsCanonicalizing(self::ids($completed, $done), $this->listedIds($admin, $all, 'completedCourseId='.$course->public_id), 'Everyone who completed it.');
+        $this->assertEqualsCanonicalizing(self::ids($registrant, $waiting, $nonmember), $this->listedIds($admin, $all, 'notCompletedCourseId='.$course->public_id), 'Everyone who has not.');
+        $this->assertSame(self::ids($done), $this->listedIds($admin, $all, 'registeredForCourseId='.$course->public_id.'&completedCourseId='.$course->public_id), 'The filters keep to all they name together.');
+        $this->callOperation('GET', '/api/v1/people?completedCourseId='.$this->unknownId()->value, headers: $admin)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
     }
 
     public function test_an_instructor_of_another_course_is_answered_an_empty_page_for_this_one(): void
@@ -118,6 +120,6 @@ final class StudentListTest extends StudentsTestCase
         $this->teach($event, [$instructor]);
         $this->registered($event, $this->member(null));
 
-        $this->callOperation('GET', '/api/v1/people?course='.$course->public_id, headers: $this->live($instructor))->assertStatus(200)->assertJsonPath('items', []);
+        $this->callOperation('GET', '/api/v1/people?registeredForCourseId='.$course->public_id, headers: $this->live($instructor))->assertStatus(200)->assertJsonPath('items', []);
     }
 }

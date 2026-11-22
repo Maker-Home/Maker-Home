@@ -38,13 +38,13 @@ interface CourseStudents
     public function studentsAmong(int $instructorKey, array $personKeys, ?int $courseKey = null): array;
 
     /**
-     * The people a course's instructors would see, taken together: everyone registered for a class of
-     * it, and for a course whose roster scope is `notCompleted` every member in good standing who has not
-     * completed it. A list for a caller who lists every person keeps to it.
+     * The people registered for a class of a course, for a query of people to keep to: every registration
+     * not canceled, of any class of it, past or coming.
      *
      * @param  int  $courseKey  The course.
+     * @return QueryBuilder The people's row keys (`event_registrations.person_id`).
      */
-    public function seenByInstructorsOf(int $courseKey): StudentSet;
+    public function registeredFor(int $courseKey): QueryBuilder;
 
     /**
      * The people who have completed a course, for a query of people to keep to: those who hold, counting

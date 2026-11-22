@@ -20,8 +20,8 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * events.registration.viewAll for every person, on the list and on a person's place in it, and a caller
  * without it is refused naming it, the refusal counted as a security event; a personal token is answered
  * as its person, a key as its permissions, and an instructor reaching only their students is refused it.
- * The Onboarding page's two calls with `course` answer as they did, whether or not the caller may see
- * who is registered. The clock stands still in each test.
+ * The Onboarding page's two calls for an instructor, with `notCompletedCourseId`, answer their students who
+ * have not completed the course. The clock stands still in each test.
  */
 final class PeopleRegistrationFiltersTest extends StudentsTestCase
 {
@@ -111,11 +111,11 @@ final class PeopleRegistrationFiltersTest extends StudentsTestCase
         $as = $this->live($instructor);
 
         $this->callOperation('GET', '/api/v1/people?hasComingRegistration=true', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/people?course='.$course->public_id.'&hasComingRegistration=true', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperation('GET', '/api/v1/people?course='.$course->public_id, headers: $as)->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/people?registeredForCourseId='.$course->public_id.'&hasComingRegistration=true', headers: $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->callOperation('GET', '/api/v1/people?registeredForCourseId='.$course->public_id, headers: $as)->assertStatus(200);
     }
 
-    public function test_the_onboarding_calls_with_a_course_answer_as_they_did_whoever_calls(): void
+    public function test_the_onboarding_calls_answer_an_instructor_their_students_who_have_not_completed_the_course(): void
     {
         [$event, $course, $certification] = $this->scopedClass(RosterScope::NotCompleted);
         $registrant = $this->member(null);
@@ -128,16 +128,13 @@ final class PeopleRegistrationFiltersTest extends StudentsTestCase
         $this->teach($event, [$instructor]);
         $this->carries($course, ['certifications' => Level::View], []);
         $all = [$registrant, $waiting, $completed, $nonmember];
-        [, $without] = $this->signedIn(self::LISTS_EVERYONE);
-        [, $with] = $this->signedIn([...self::LISTS_EVERYONE, Permission::EventsRegistrationViewAll]);
-        $callers = ['a caller who lists everyone' => $without, 'one who also sees who is registered' => $with, 'an instructor of the course' => $this->live($instructor)];
+        $as = $this->live($instructor);
+        $notCompleted = 'notCompletedCourseId='.$course->public_id;
 
-        foreach ($callers as $who => $as) {
-            $this->assertSame(self::ids($registrant), $this->listedIds($as, $all, 'search='.rawurlencode($registrant->display_name).'&course='.$course->public_id), "{$who}: a registrant is found.");
-            $this->assertSame(self::ids($waiting), $this->listedIds($as, $all, 'search='.rawurlencode($waiting->display_name).'&course='.$course->public_id), "{$who}: a member not completed is found.");
-            $this->assertSame([], $this->listedIds($as, $all, 'search='.rawurlencode($nonmember->display_name).'&course='.$course->public_id), "{$who}: a nonmember not registered is not.");
-            $this->assertSame(self::ids($waiting, $registrant), $this->listedIds($as, $all, 'course='.$course->public_id.'&courseCompleted=false&sort=-createdAt'), "{$who}: those not completed, newest first.");
-        }
+        $this->assertSame(self::ids($registrant), $this->listedIds($as, $all, 'search='.rawurlencode($registrant->display_name).'&'.$notCompleted), 'A registrant is found.');
+        $this->assertSame(self::ids($waiting), $this->listedIds($as, $all, 'search='.rawurlencode($waiting->display_name).'&'.$notCompleted), 'A member not completed is found.');
+        $this->assertSame([], $this->listedIds($as, $all, 'search='.rawurlencode($nonmember->display_name).'&'.$notCompleted), 'A nonmember not registered is not.');
+        $this->assertSame(self::ids($waiting, $registrant), $this->listedIds($as, $all, $notCompleted.'&sort=-createdAt'), 'Those not completed, newest first.');
     }
 
     /**

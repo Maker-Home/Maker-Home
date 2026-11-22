@@ -36,8 +36,9 @@ use Psr\Clock\ClockInterface;
  * who stand, filtered and ordered as asked, paged by a sealed cursor. A person merged into another is on
  * no list.
  *
- * Every filter but standing, and the set of a course's people, is a condition of the query: whether a
- * person has a coming registration is one, as {@see ComingRegistrations} says what one is. Standing is
+ * Every filter but standing, and an instructor's set of students, is a condition of the query: whether a
+ * person has a coming registration is one, as {@see ComingRegistrations} says what one is, and so are
+ * whether they are registered for a class of a course and whether they completed one. Standing is
  * derived when asked (MEM-6), and so is who is in such a set, which reads standing, so a
  * list kept to one standing or one such set reads people in chunks and keeps those who stand so, until it has a page or
  * has read {@see SCAN_LIMIT} people; it then gives the page it has, perhaps short, with a cursor to read
@@ -195,8 +196,14 @@ final readonly class PersonListing
         if ($filter->among !== null) {
             $query->whereIn('id', $filter->among->candidates);
         }
-        if ($filter->completers !== null && $filter->courseCompleted !== null) {
-            $query->whereIn('id', $filter->completers, 'and', ! $filter->courseCompleted);
+        if ($filter->registered !== null) {
+            $query->whereIn('id', $filter->registered);
+        }
+        if ($filter->completed !== null) {
+            $query->whereIn('id', $filter->completed);
+        }
+        if ($filter->notCompleted !== null) {
+            $query->whereNotIn('id', $filter->notCompleted);
         }
         $direction = $filter->sort->isDescending() ? 'desc' : 'asc';
 
