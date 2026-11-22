@@ -42,6 +42,10 @@ use Illuminate\Database\ConnectionResolverInterface;
  * the next no-show that calls for a block may wait. Declining writes the reason, tells nobody and settles
  * again. Ending sets the end to now, with who and why, and marks the end as announced, as lifting a
  * suspension does; the person is told and `registrationBlock.ended` announced.
+ *
+ * The person held before the block's row is the order the settling of the person's ladder takes them in, so a
+ * decision and an excuse of one of the person's no-shows, at once, are made one after the other. The check of a
+ * decision's `If-Match` takes them through {@see lock()} ({@see RegistrationBlockRecordAnswer}).
  */
 final readonly class RegistrationBlockDecisions
 {
@@ -78,10 +82,10 @@ final readonly class RegistrationBlockDecisions
     public function approve(RegistrationBlock $block, ActedBy $by): RegistrationBlock|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($block, $by): RegistrationBlock|Refusal {
-            $person = $this->hold($block);
-            $waited = $this->lock($block)->state === RegistrationBlockState::Pending;
+            [$person, $held] = $this->lock($block);
+            $waited = $held->state === RegistrationBlockState::Pending;
             $this->ladder->settle($person);
-            $locked = $this->lock($block);
+            $locked = $this->row($block);
             if ($locked->state !== RegistrationBlockState::Pending) {
                 if ($waited) {
                     $this->settleAfterwards($locked);
@@ -123,8 +127,7 @@ final readonly class RegistrationBlockDecisions
     public function decline(RegistrationBlock $block, ActedBy $by, string $reason): RegistrationBlock|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($block, $by, $reason): RegistrationBlock|Refusal {
-            $person = $this->hold($block);
-            $locked = $this->lock($block);
+            [$person, $locked] = $this->lock($block);
             if ($locked->state !== RegistrationBlockState::Pending) {
                 return self::decided();
             }
@@ -154,8 +157,7 @@ final readonly class RegistrationBlockDecisions
     public function end(RegistrationBlock $block, ActedBy $by, string $reason): RegistrationBlock|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($block, $by, $reason): RegistrationBlock|Refusal {
-            $person = $this->hold($block);
-            $locked = $this->lock($block);
+            [$person, $locked] = $this->lock($block);
             $now = CarbonImmutable::instance($this->terms->now());
             if ($locked->state !== RegistrationBlockState::Approved || $locked->starts_at === null || $locked->ends_at === null || $locked->starts_at > $now || $locked->ends_at <= $now) {
                 return new Refusal(RefusalCode::RegistrationBlockDecided, 'You can\'t end this block, because it isn\'t active.', 'The block does not hold now.');
@@ -198,18 +200,21 @@ final readonly class RegistrationBlockDecisions
     }
 
     /**
-     * Hold the block's person, inside the transaction.
+     * Lock a block for a decision, inside the transaction: its person held first, then the block's row, the
+     * order the settling of the person's ladder takes the same rows in. The check of a decision's `If-Match`
+     * takes them through here ({@see RegistrationBlockRecordAnswer}).
      *
      * @param  RegistrationBlock  $block  The block.
+     * @return array{0: Person, 1: RegistrationBlock} Its person, and the block as stored now.
      *
      * @throws RecordGone When the person was merged into another.
      */
-    private function hold(RegistrationBlock $block): Person
+    public function lock(RegistrationBlock $block): array
     {
         $person = Person::query()->whereKey($block->person_id)->firstOrFail();
         $this->people->hold($person);
 
-        return $person;
+        return [$person, $this->row($block)];
     }
 
     /**
@@ -217,7 +222,7 @@ final readonly class RegistrationBlockDecisions
      *
      * @param  RegistrationBlock  $block  The block.
      */
-    private function lock(RegistrationBlock $block): RegistrationBlock
+    private function row(RegistrationBlock $block): RegistrationBlock
     {
         return RegistrationBlock::query()->whereKey($block->id)->lockForUpdate()->firstOrFail();
     }

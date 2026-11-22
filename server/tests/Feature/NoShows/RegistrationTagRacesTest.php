@@ -6,6 +6,7 @@ namespace Tests\Feature\NoShows;
 
 use App\Enums\Catalogue\Permission;
 use App\Enums\Ledger\LedgerPaymentMethod;
+use App\Enums\NoShows\RegistrationBlockState;
 use App\Models\Ledger\Credit;
 use App\Models\Ledger\InvoiceAdjustment;
 use App\Models\Ledger\Payment;
@@ -29,6 +30,9 @@ use Tests\Support\TestClock;
  * excuse is written once with one audit entry. A press sent afterwards from the same tag is refused the same way.
  * An excuse of a no-show and a decline of its appeal sent at once take the registration's row, the person's and the
  * appeal's in one order, so both end, one after the other, each answered as it would be alone after the other.
+ * A decline of a waiting block and an excuse of the no-show it waits for, sent at once and met at the block's row,
+ * take the person's row and then the person's blocks, so both end, one after the other, each answered as it would
+ * be alone after the other, and neither is run again.
  *
  * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -104,15 +108,48 @@ final class RegistrationTagRacesTest extends NoShowAppealsTestCase
         $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->value('no_show_excused_at'), 'The excuse is written either way.');
     }
 
+    public function test_a_decline_of_a_block_and_an_excuse_of_its_no_show_at_once_end_one_after_the_other(): void
+    {
+        [$person, $block, $missed] = $this->waitingBlock();
+        $as = $this->decider();
+        $rows = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/noShows?limit=200', headers: $as)->assertStatus(200)->json('items'), static fn (mixed $row): bool => is_array($row) && ($row['registration']['id'] ?? null) === $missed[1]->public_id));
+        $this->assertCount(1, $rows);
+        $blockTag = (string) $this->read($block, $as)->assertStatus(200)->json('etag');
+        $log = (string) tempnam(sys_get_temp_dir(), 'blockRaceLog');
+
+        try {
+            $answers = $this->together([
+                ['method' => 'PUT', 'path' => '/api/v1/eventRegistrations/'.$missed[1]->public_id.'/noShowExcuse', 'body' => ['reason' => 'Was in hospital that day.'], 'headers' => [...$as, 'If-Match' => (string) $rows[0]['etag']]],
+                ['method' => 'POST', 'path' => '/api/v1/registrationBlocks/'.$block->public_id.'/decline', 'body' => ['reason' => 'Called ahead both times.'], 'headers' => [...$as, 'If-Match' => $blockTag, 'Idempotency-Key' => 'decline-'.$this->unknownId()->value]],
+            ], $log, $block->id);
+            $written = (string) file_get_contents($log);
+        } finally {
+            unlink($log);
+        }
+
+        $this->assertStringNotContainsString('A write was run again after the database stopped it', $written, 'Neither write is run again.');
+        $declinedFirst = $this->fresh($block)->state === RegistrationBlockState::Declined;
+        $this->assertSame(['200', $declinedFirst ? '200' : '412'], array_map(static fn (string $answer): string => explode(' ', $answer, 2)[0], $answers), 'Both end: declined first, the excuse follows; excused first, the decline finds the block withdrawn since its read.');
+        $this->assertSame($declinedFirst ? null : 'changedSinceRead', json_decode(explode(' ', $answers[1], 2)[1], true)['error']['code'] ?? null);
+        $this->assertSame($declinedFirst ? 'declined' : 'withdrawn', $this->fresh($block)->state->value);
+        $this->assertNotNull($this->stored(Registration::class)->whereKey($missed[1]->id)->value('no_show_excused_at'), 'The excuse is written either way.');
+    }
+
     /**
      * Send several calls at once, each from a process of its own held at the gate until all are ready, and
      * give what each printed.
      *
+     * Where a block is named, the gate holds its row too, and lets it go only once two of the calls wait for a
+     * lock, so that the two meet holding what each took before it.
+     *
      * @param  list<array{method: string, path: string, body: ?array<string, string>, headers: array<string, string>}>  $calls  The calls.
+     * @param  ?string  $log  A file the processes write their log to; null for the log the run is given.
+     * @param  ?int  $heldBlock  The key of a block whose row the gate holds; null for none.
      * @return list<string> In the order of the calls.
      */
-    private function together(array $calls): array
+    private function together(array $calls, ?string $log = null, ?int $heldBlock = null): array
     {
+        $environment = $log === null ? null : [...getenv(), 'MH_LOG_WRITE' => 'file', 'MH_LOG_FILE' => $log];
         $gate = 'test.gate:registrationTag-'.bin2hex(random_bytes(4));
         $gatekeeper = new \PDO(
             'pgsql:host='.getenv('MH_DB_HOSTNAME').';port='.getenv('MH_DB_PORT').';dbname='.DB::connection()->getDatabaseName(),
@@ -121,10 +158,14 @@ final class RegistrationTagRacesTest extends NoShowAppealsTestCase
             [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION],
         );
         $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
+        if ($heldBlock !== null) {
+            $gatekeeper->beginTransaction();
+            $gatekeeper->prepare('SELECT id FROM registration_blocks WHERE id = ? FOR UPDATE')->execute([$heldBlock]);
+        }
         $started = [];
         foreach ($calls as $call) {
             $command = ConcurrentRegistrationCall::command([...$call, 'currency' => self::CURRENCY, 'waiver' => $this->waiver->public_id, 'folders' => $this->folders->root, 'queue' => $this->queue, 'gate' => $gate]);
-            $process = proc_open([PHP_BINARY, '-r', TestClock::carriedInto($command)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3));
+            $process = proc_open([PHP_BINARY, '-r', TestClock::carriedInto($command)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3), $environment);
             $this->assertIsResource($process);
             $started[] = [$process, $pipes];
         }
@@ -132,6 +173,22 @@ final class RegistrationTagRacesTest extends NoShowAppealsTestCase
             $this->assertSame("ready\n", fgets($pipes[1]), 'A process did not get ready.');
         }
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
+        if ($heldBlock !== null) {
+            $watcher = new \PDO(
+                'pgsql:host='.getenv('MH_DB_HOSTNAME').';port='.getenv('MH_DB_PORT').';dbname='.DB::connection()->getDatabaseName(),
+                (string) getenv('MH_DB_USERNAME'),
+                (string) getenv('MH_DB_PASSWORD'),
+                [\PDO::ATTR_ERRMODE => \PDO::ERRMODE_EXCEPTION],
+            );
+            $waiting = $watcher->prepare("SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock' AND wait_event <> 'advisory'");
+            $deadline = microtime(true) + 30.0;
+            do {
+                $waiting->execute();
+                $both = (int) $waiting->fetchColumn() >= 2;
+            } while (! $both && microtime(true) < $deadline);
+            $this->assertTrue($both, 'The two calls did not both come to wait.');
+            $gatekeeper->commit();
+        }
         $answers = [];
         foreach ($started as [$process, $pipes]) {
             $answer = (string) stream_get_contents($pipes[1]);
