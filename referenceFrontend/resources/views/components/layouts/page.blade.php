@@ -32,7 +32,11 @@
     nothing.
 
     The header is one bar, the same in every area: on a phone the menu button, then the brand, which is
-    `siteName` and leads to `home`; then the area's menu (`menu`, an <x-menu>) along the top, or for the
+    `siteName` and leads to `home`, or the organization's logo in place of the mark and the name, with the
+    name as its text alternative, where one is set and `siteName` is the organization's own name as this
+    request already read it (OrganizationTime::logo(), so the logo costs no call of its own; drawn from its
+    public address, routes/web/organizationLogos.php). The brand is a part of every page (siteBrand), so a
+    press that changes the logo redraws it in place; then the area's menu (`menu`, an <x-menu>) along the top, or for the
     admin area down the side; then, on the right, `actions` (the switch and the account menu, or "Sign
     in"). On a phone the menu is a sheet under the header, opened by a link to its id, so it works with
     script off. `area` is the page's area (App\Enums\PageArea), which places the menu and says where a full
@@ -104,6 +108,10 @@
             $devAssets[$asset] = '/'.$asset.'?v='.(int) filemtime(public_path($asset));
         }
     }
+    $logo = null;
+    if (! $kiosk && $siteName !== \App\Services\Admin\OrganizationTime::NO_NAME) {
+        $logo = app(\App\Services\Admin\OrganizationTime::class)->logo($siteName);
+    }
     $hasMenu = $menu !== null && trim((string) $menu) !== '';
     $hasLead = $lead !== null && trim((string) $lead) !== '';
 @endphp
@@ -166,7 +174,7 @@
                 @if ($kiosk)
                     <span class="mh-header__brand" data-testid="organizationName"><span class="mh-header__mark" aria-hidden="true"></span><span class="mh-header__name">{{ $siteName }}</span></span>
                 @else
-                    <a class="mh-header__brand" href="{{ $home ?? '/' }}" data-testid="organizationName"><span class="mh-header__mark" aria-hidden="true"></span><span class="mh-header__name">{{ $siteName }}</span></a>
+                    <a class="mh-header__brand" href="{{ $home ?? '/' }}" id="siteBrand" data-mh-part data-testid="organizationName">@if ($logo !== null)<img class="mh-header__logo" src="{{ route('organization.logo', ['organizationLogoId' => $logo->id]) }}" alt="{{ $siteName }}" width="{{ $logo->width }}" height="{{ $logo->height }}" data-testid="organizationLogo">@else<span class="mh-header__mark" aria-hidden="true"></span><span class="mh-header__name">{{ $siteName }}</span>@endif</a>
                 @endif
                 @if ($hasMenu && ! $pageArea->menuDownTheSide())
                     {{ $menu }}

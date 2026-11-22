@@ -76,6 +76,19 @@ final class HomeTest extends PortalTestCase
         $this->get('/portal')->assertOk()->assertSee($sentence);
     }
 
+    public function test_the_members_header_draws_the_organizations_logo_where_it_has_one_and_the_name_where_it_has_none(): void
+    {
+        $this->signInAsMember([], [self::membershipAnswer('good')]);
+        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC', A::organizationLogo()));
+
+        $withoutLogo = $this->get('/portal')->assertOk();
+        $this->app->forgetScopedInstances();
+        $withLogo = $this->get('/portal')->assertOk();
+
+        $withLogo->assertSee('href="http://localhost/portal" id="siteBrand" data-mh-part data-testid="organizationName"><img class="mh-header__logo" src="http://localhost/organization/logos/'.A::id('logo').'" alt="Sample organization" width="320" height="80"', false);
+        $withoutLogo->assertDontSee('mh-header__logo', false)->assertSee('<span class="mh-header__mark" aria-hidden="true"></span><span class="mh-header__name">Sample organization</span>', false);
+    }
+
     public function test_the_newest_membership_that_has_not_ended_is_the_one_told(): void
     {
         $this->signInAsMember([], [self::membershipAnswer('ended', 'Old plan'), self::membershipAnswer('grace', 'Current plan')]);

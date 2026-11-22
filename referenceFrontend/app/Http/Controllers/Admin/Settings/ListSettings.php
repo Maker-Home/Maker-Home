@@ -5,13 +5,17 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Settings;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\FormFaults;
 use App\Support\Admin\QueryText;
 use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -19,8 +23,9 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/settings`: the system's settings, a page at a time by the API's cursor (listSettings,
  * docs/design.md OPS-9, OPS-16), under what the organization calls itself and how it counts time and
- * money (readOrganization). A secret shows only whether it is set. Each setting opens its own page,
- * where it is changed.
+ * money (readOrganization), with its logo and the form that sets or removes it (OPS-9,
+ * {@see SetOrganizationLogo}), drawn disabled for a person who may not change the settings. A secret
+ * shows only whether it is set. Each setting opens its own page, where it is changed.
  */
 final readonly class ListSettings
 {
@@ -31,6 +36,8 @@ final readonly class ListSettings
      * @param  RefusalsForPeople  $refusals  Turns a refusal into what the page shows.
      * @param  UrlGenerator  $urls  The pages' addresses.
      * @param  Factory  $views  Blade.
+     * @param  CurrentPerson  $access  What the person may do.
+     * @param  Session  $session  What the logo's form left.
      */
     public function __construct(
         private ApiClient $api,
@@ -39,6 +46,8 @@ final readonly class ListSettings
         private RefusalsForPeople $refusals,
         private UrlGenerator $urls,
         private Factory $views,
+        private CurrentPerson $access,
+        private Session $session,
     ) {}
 
     /**
@@ -51,6 +60,7 @@ final readonly class ListSettings
         $cursor = QueryText::of($request, 'cursor');
         $list = $this->api->listSettings($cursor);
         $refused = $list instanceof Refusal ? $this->refusals->forPerson($list, 'listSettings') : null;
+        $faults = FormFaults::fromSession($this->session);
 
         return new Response($this->views->make('admin.settings.index', [
             'settings' => $list instanceof Refusal ? [] : $list->items,
@@ -59,8 +69,10 @@ final readonly class ListSettings
             'first' => $cursor === null ? null : $this->urls->route('admin.settings'),
             'organization' => $this->time->organization(),
             'zone' => $this->time->zone(),
+            'mayManage' => $this->access->holds(PermissionKey::SystemSettingManage),
             'done' => $this->feedback->notice(),
-            'refusal' => $this->feedback->refusal(),
+            'faults' => $faults,
+            'refusal' => $faults->pageRefusal(),
         ])->render(), $refused === null ? 200 : AdminAnswers::statusOf($refused));
     }
 }

@@ -6,13 +6,14 @@ namespace App\Services\Admin;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Organization;
+use App\ApiClient\OrganizationLogo;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\UnexpectedAnswer;
 use App\Support\Api\ShownRefusal;
 
 /**
- * The organization as every page shows it: its name, and its time zone, in which every moment is shown
+ * The organization as every page shows it: its name, its logo, and its time zone, in which every moment is shown
  * and every moment a person types is read (docs/codingStandards.md, Database and data: times are stored
  * in UTC and shown in the organization's time zone; docs/design.md OPS-9). Both are settings the API
  * gives in readOrganization, read at most once a request. It is the one helper for moments on every
@@ -82,6 +83,20 @@ final class OrganizationTime
         $name = $this->organization()?->name;
 
         return $name !== null && trim($name) !== '' ? $name : self::NO_NAME;
+    }
+
+    /**
+     * The organization's logo, which a page's header draws in place of the name it shows (OPS-9), where
+     * that name is the organization's own and this request has already read the organization. It never
+     * reads the organization itself, so a page that asks the API nothing, or names the system or a sample
+     * in place of the organization, draws the name and makes no call for a logo.
+     *
+     * @param  string  $shownName  The name the page shows in its header.
+     * @return ?OrganizationLogo Null where none is set, or the name shown is not the organization's own.
+     */
+    public function logo(string $shownName): ?OrganizationLogo
+    {
+        return $this->asked && $this->organization !== null && $shownName === $this->name() ? $this->organization->logo : null;
     }
 
     /**

@@ -75,11 +75,23 @@ final class ContractAnswers
     /**
      * The organization.
      *
+     * @param  string  $timeZone  Its time zone.
+     * @param  ?array<string, mixed>  $logo  Its logo, as {@see organizationLogo()} gives one; null for none, when the answer leaves it out.
      * @return array<string, mixed>
      */
-    public static function organization(string $timeZone = 'UTC'): array
+    public static function organization(string $timeZone = 'UTC', ?array $logo = null): array
     {
-        return ['etag' => '"rb36256bb19f2b1e77cf3bdcec0b07999"', 'name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true];
+        return ['etag' => '"rb36256bb19f2b1e77cf3bdcec0b07999"', 'name' => 'Sample organization', 'timeZone' => $timeZone, 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true, ...($logo === null ? [] : ['logo' => $logo])];
+    }
+
+    /**
+     * The organization's logo, as the organization's answer names it: a PNG four times as wide as it is tall.
+     *
+     * @return array<string, mixed>
+     */
+    public static function organizationLogo(): array
+    {
+        return ['id' => self::id('logo'), 'type' => 'png', 'sizeBytes' => 2048, 'width' => 320, 'height' => 80];
     }
 
     /**

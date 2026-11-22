@@ -326,7 +326,7 @@ final class KitSketchTest extends TestCase
         $this->assertSeeInOrderIn($html, [
             '<title>Badge · Sample organization</title>',
             '<header class="mh-header">',
-            '<a class="mh-header__brand" href="/portal" data-testid="organizationName">',
+            '<a class="mh-header__brand" href="/portal" id="siteBrand" data-mh-part data-testid="organizationName">',
             'Sample organization',
             '<a class="mh-badge-close" href="/portal" aria-label="Close" data-testid="badgeClose">',
             'icon-tabler-x',

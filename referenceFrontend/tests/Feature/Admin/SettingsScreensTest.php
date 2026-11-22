@@ -5,16 +5,20 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Settings\SetOrganizationLogo;
 use App\Http\Controllers\Admin\Settings\ShowSetting;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\Reauthentications;
 use App\Support\Kit\NoPermission;
+use Illuminate\Http\UploadedFile;
+use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
  * The settings screens (docs/design.md OPS-9, OPS-16, SEC-59) through the whole frontend, the API
  * answering as the contract describes listSettings, readSetting, setSetting, changeSetting,
- * readOrganization and beginReauthentication, with answerReauthentication.
+ * readOrganization, setOrganizationLogo, removeOrganizationLogo and beginReauthentication, with
+ * answerReauthentication.
  */
 final class SettingsScreensTest extends SystemScreenTestCase
 {
@@ -42,6 +46,107 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->assertMatchesRegularExpression('#<time datetime="\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z">[^<]+ E[SD]T</time>#', (string) $response->getContent());
         $response->assertHeader('Cache-Control', 'no-store, private');
         self::assertNothingInline($response);
+    }
+
+    public function test_the_organization_card_shows_the_logo_with_upload_and_remove_behind_its_question_and_the_header_draws_it(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->answer('GET', '/api/v1/organization', 200, A::organization('America/New_York', A::organizationLogo()));
+        $this->answer('GET', '/api/v1/settings', 200, ['items' => [], 'nextCursor' => null]);
+
+        $html = (string) $this->get('/admin/settings')->assertOk()->getContent();
+
+        $card = InPlace::part($html, 'organizationCard');
+        $logo = 'src="http://localhost/organization/logos/'.A::id('logo').'" width="320" height="80" alt="Sample organization"';
+        $this->assertStringContainsString('<dt class="col-sm-3">Logo</dt>', $card);
+        $this->assertStringContainsString('<img class="mh-organization-logo" '.$logo.'>', $card);
+        $this->assertStringContainsString('action="http://localhost/admin/organization/logo" enctype="multipart/form-data"', $card);
+        $this->assertStringContainsString('data-mh-target="organizationCard siteBrand"', $card);
+        $this->assertMatchesRegularExpression('#<input type="file" class="form-control w-auto" id="organization-logo" name="logo"\s+accept="image/png,image/jpeg,image/webp"#', $card);
+        $this->assertStringNotContainsString('data-mh-picture', $card, 'The logo is sent as chosen, never redrawn.');
+        $this->assertStringContainsString('<button type="submit" class="btn btn-primary" data-testid="uploadLogo">Upload</button>', $card);
+        $this->assertStringContainsString('PNG, JPEG or WebP, up to 1 MB. Shown in every page\'s header and on the sign-in pages.</div>', $card);
+        $this->assertStringContainsString('Remove the logo?', $card);
+        $this->assertStringNotContainsString('disabled', $card);
+        $this->assertStringContainsString('<img class="mh-header__logo" src="http://localhost/organization/logos/'.A::id('logo').'" alt="Sample organization" width="320" height="80"', InPlace::part($html, 'siteBrand'));
+    }
+
+    public function test_without_a_logo_the_card_says_the_header_shows_the_name_and_offers_no_remove(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/settings', 200, ['items' => [], 'nextCursor' => null]);
+
+        $card = InPlace::part((string) $this->get('/admin/settings')->assertOk()->getContent(), 'organizationCard');
+
+        $this->assertStringContainsString('None. The header shows the name.', $card);
+        $this->assertStringContainsString('data-testid="uploadLogo">Upload</button>', $card);
+        $this->assertStringNotContainsString('removeLogo', $card);
+    }
+
+    public function test_a_person_who_may_not_change_the_settings_is_drawn_upload_and_remove_disabled(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView);
+        $this->answer('GET', '/api/v1/organization', 200, A::organization('America/New_York', A::organizationLogo()));
+        $this->answer('GET', '/api/v1/settings', 200, ['items' => [], 'nextCursor' => null]);
+
+        $card = InPlace::part((string) $this->get('/admin/settings')->assertOk()->getContent(), 'organizationCard');
+
+        InPlace::assertDisabledIn($card, 'uploadLogo');
+        InPlace::assertDisabledIn($card, 'removeLogo');
+        $this->assertStringContainsString('<fieldset disabled="">', $card, 'The file field is drawn inside a disabled fieldset.');
+        $this->assertControlsDisabledNotLeftOut('/admin/settings', [PermissionKey::SystemSettingView], function (): void {
+            $this->answer('GET', '/api/v1/organization', 200, A::organization('America/New_York', A::organizationLogo()));
+            $this->answer('GET', '/api/v1/settings', 200, ['items' => [], 'nextCursor' => null]);
+        });
+    }
+
+    public function test_an_upload_sends_the_file_as_chosen_and_redraws_the_card_and_the_brand_in_place(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->answer('PUT', '/api/v1/organization/logo', 200, A::organization('America/New_York', A::organizationLogo()));
+        $page = 'http://localhost/admin/settings';
+        $bytes = self::tinyPng();
+
+        $this->call('POST', '/admin/organization/logo', [], [], [SetOrganizationLogo::FILE_FIELD => UploadedFile::fake()->createWithContent('logo.png', $bytes)], InPlace::pressed('organizationCard siteBrand', $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+
+        $sent = $this->sent('PUT', '/api/v1/organization/logo');
+        $this->assertCount(1, $sent);
+        $this->assertSame($bytes, $sent[0]->body(), 'The bytes go to the API as they were chosen.');
+        $this->assertSame('The logo was set.', session('admin.done'));
+    }
+
+    public function test_a_file_the_server_refuses_is_said_in_the_card_in_its_words_and_nothing_else_is_lost(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->organizationIn();
+        $this->answer('GET', '/api/v1/settings', 200, ['items' => [], 'nextCursor' => null]);
+        $this->refuse('PUT', '/api/v1/organization/logo', 422, 'fileRefused', 'That file is not a PNG, JPEG or WebP picture.');
+        $page = 'http://localhost/admin/settings';
+
+        $this->call('POST', '/admin/organization/logo', [], [], [SetOrganizationLogo::FILE_FIELD => UploadedFile::fake()->createWithContent('logo.svg', '<svg xmlns="http://www.w3.org/2000/svg"/>')], InPlace::pressed('organizationCard siteBrand', $page))
+            ->assertRedirect($page);
+        $html = (string) $this->get($page, InPlace::read('organizationCard siteBrand'))->assertOk()->getContent();
+
+        $card = InPlace::part($html, 'organizationCard');
+        $this->assertStringContainsString('That file is not a PNG, JPEG or WebP picture.', $card);
+        $this->assertMatchesRegularExpression('#class="form-control w-auto is-invalid" id="organization-logo"#', $card);
+        $this->assertStringContainsString('<dt class="col-sm-3">Name</dt>', $card);
+        $this->assertStringNotContainsString('For the developer only', $html);
+    }
+
+    public function test_remove_sends_the_removal_once_and_says_so(): void
+    {
+        $this->signInHolding(PermissionKey::SystemSettingView, PermissionKey::SystemSettingManage);
+        $this->answer('DELETE', '/api/v1/organization/logo', 204);
+        $page = 'http://localhost/admin/settings';
+
+        $this->call('DELETE', '/admin/organization/logo', [], [], [], InPlace::pressed('organizationCard siteBrand', $page))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
+
+        $this->assertCount(1, $this->sent('DELETE', '/api/v1/organization/logo'));
+        $this->assertSame('The logo was removed.', session('admin.done'));
     }
 
     public function test_a_value_reads_in_words_with_the_unit_its_key_names(): void
@@ -593,6 +698,16 @@ final class SettingsScreensTest extends SystemScreenTestCase
 
         $this->assertSame('noReauthenticationAsked', session('admin.refusal')['code'] ?? null);
         $this->assertEmpty(session(Reauthentications::SESSION_KEY));
+    }
+
+    /**
+     * A picture of one clear pixel, a whole PNG made here, so no picture file is kept with the tests.
+     */
+    private static function tinyPng(): string
+    {
+        $chunk = static fn (string $type, string $data): string => pack('N', strlen($data)).$type.$data.pack('N', crc32($type.$data));
+
+        return "\x89PNG\r\n\x1a\n".$chunk('IHDR', pack('NNCCCCC', 1, 1, 8, 6, 0, 0, 0)).$chunk('IDAT', (string) gzcompress("\0\0\0\0\0")).$chunk('IEND', '');
     }
 
     /**

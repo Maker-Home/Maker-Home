@@ -408,6 +408,24 @@ dialog.mh-confirm::backdrop {
     background: linear-gradient(135deg, var(--tblr-primary), color-mix(in oklab, var(--tblr-primary) 45%, #9d8cf5));
 }
 
+/* The organization's logo in place of the mark and the name: as tall as the mark, its own shape kept,
+   and no background of its own, so it stands on the header as the theme draws it. */
+.mh-header__logo {
+    flex: none;
+    height: 1.75rem;
+    width: auto;
+    max-width: 10rem;
+    object-fit: contain;
+}
+
+/* The logo drawn small on the Settings page, its own shape kept. */
+.mh-organization-logo {
+    height: 3rem;
+    width: auto;
+    max-width: 12rem;
+    object-fit: contain;
+}
+
 .mh-header__space {
     flex: 1;
 }

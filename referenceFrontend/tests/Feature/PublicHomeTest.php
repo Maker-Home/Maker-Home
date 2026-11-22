@@ -10,6 +10,7 @@ use App\Services\Purchases\KeptPurchase;
 use App\Services\Purchases\PurchaseSessions;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
+use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
@@ -61,6 +62,17 @@ final class PublicHomeTest extends TestCase
 
         $this->assertSame(ContentSecurityHeaders::POLICY, $page->headers->get('Content-Security-Policy'));
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/checkoutState'));
+    }
+
+    public function test_a_visitor_sees_the_organizations_logo_in_place_of_the_name_and_nothing_more_is_read(): void
+    {
+        $this->api->always('GET', '/api/v1/organization', 200, A::organization('UTC', A::organizationLogo()));
+
+        $page = $this->get('/')->assertOk();
+
+        $page->assertSee('<img class="mh-header__logo" src="http://localhost/organization/logos/'.A::id('logo').'" alt="Sample organization" width="320" height="80" data-testid="organizationLogo">', false);
+        $page->assertDontSee('<span class="mh-header__name">', false);
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/organization'), 'The logo comes from the one read of the organization.');
     }
 
     /**
