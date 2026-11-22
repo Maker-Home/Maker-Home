@@ -11,6 +11,7 @@ use App\ApiClient\Refusal;
 use App\Services\Portal\OnboardingSignatureRequests;
 use App\Services\Portal\PortalAnswers;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Portal\OnboardingAgreements;
 use App\Support\Portal\OnboardingFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -20,8 +21,9 @@ use Illuminate\Http\Response;
 /**
  * `GET /portal/onboarding/{personId}/signatureRequests/email`: Email the link, under More on step 1 of a
  * person's onboarding (docs/design.md MEM-22, AGR-6, createPersonSignatureRequest), a form's own page that
- * the person's page opens in the modal. The person is read with their agreements, for those they are not
- * current in, which are a choice where there are several. Where an email address is on record the link
+ * the person's page opens in the modal. The person is read with their agreements, for those onboarding asks
+ * ({@see OnboardingAgreements}, by the course the address names) that they are not current in, which are a
+ * choice where there are several. Where an email address is on record the link
  * goes there, unless another is typed; otherwise an address is typed. The form carries an idempotency key
  * ({@see IdempotencyKeys}), so a second press sends no second link.
  */
@@ -58,10 +60,12 @@ final readonly class ShowEmailLink
             return $this->answers->refusedPage($person, 'readPerson', self::TITLE);
         }
 
+        $asked = OnboardingAgreements::asked($person->included?->agreements->items ?? [], OnboardingAgreements::courseOf($this->api, $request));
+
         return new Response($this->views->make('portal.onboarding.emailLink', [
             'title' => self::TITLE,
             'person' => $person,
-            'agreements' => array_values(array_filter($person->included?->agreements->items ?? [], static fn (PersonAgreement $agreement): bool => ! $agreement->current)),
+            'agreements' => array_values(array_filter($asked, static fn (PersonAgreement $agreement): bool => ! $agreement->current)),
             'onRecord' => is_string($person->email) && $person->email !== '',
             'back' => $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...OnboardingFrom::query($request)]),
             'action' => $this->urls->route('portal.onboarding.signatureRequests', ['personId' => $personId, ...OnboardingFrom::query($request)]),

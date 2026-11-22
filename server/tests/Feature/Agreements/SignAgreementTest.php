@@ -25,6 +25,7 @@ use App\Support\Agreements\SignatureToRecord;
 use App\Support\Api\Caller;
 use App\Support\Audit\RecordGone;
 use App\Support\Refusal;
+use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -61,11 +62,28 @@ final class SignAgreementTest extends AgreementsTestCase
         $list = $this->callOperation('GET', "/api/v1/people/{$person->public_id}/agreements?limit=200", headers: $as)->assertStatus(200);
         $this->assertSame('no-store', $list->headers->get('Cache-Control'));
         $mine = collect((array) $list->json('items'))->firstWhere('documentId', $agreement->public_id);
-        $this->assertSame(['etag', 'personId', 'documentId', 'title', 'currentVersionNumber', 'current', 'stillToSign', 'signers', 'signAgainBy', 'signatures'], array_keys($mine));
+        $this->assertSame(['etag', 'personId', 'documentId', 'title', 'currentVersionNumber', 'current', 'stillToSign', 'signers', 'signAgainBy', 'signatures', 'waiver'], array_keys($mine));
         $this->assertTrue($mine['current']);
         $this->assertSame([], $mine['stillToSign']);
         $this->assertSame($signatureId, $mine['signatures'][0]['id']);
         $this->callOperation('GET', "/api/v1/people/{$person->public_id}/agreements?detail=all", headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['detail']]]);
+    }
+
+    public function test_a_persons_agreements_mark_the_one_the_setting_names_as_the_waiver_and_no_other(): void
+    {
+        $waiver = $this->agreement(holdsMemberships: false);
+        $other = $this->agreement(holdsMemberships: false);
+        [$person, $as] = $this->signedIn();
+        $before = $this->settings->text(RegistrationSettings::WAIVER_AGREEMENT);
+        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $waiver->public_id);
+        try {
+            $items = collect((array) $this->callOperation('GET', "/api/v1/people/{$person->public_id}/agreements?limit=200", headers: $as)->assertStatus(200)->json('items'));
+        } finally {
+            $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $before);
+        }
+
+        $this->assertTrue($items->firstWhere('documentId', $waiver->public_id)['waiver']);
+        $this->assertFalse($items->firstWhere('documentId', $other->public_id)['waiver']);
     }
 
     public function test_a_name_as_signed_with_no_letter_or_on_more_than_one_line_is_refused_and_one_in_any_script_is_kept(): void

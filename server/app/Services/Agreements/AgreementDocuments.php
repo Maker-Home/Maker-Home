@@ -218,6 +218,17 @@ final readonly class AgreementDocuments
     }
 
     /**
+     * Whether an agreement is the liability waiver: the one the setting
+     * {@see RegistrationSettings::WAIVER_AGREEMENT} names by its id, which events and doors ask (AGR-4).
+     *
+     * @param  Document  $agreement  The agreement.
+     */
+    public function isTheWaiver(Document $agreement): bool
+    {
+        return $this->settings->text(RegistrationSettings::WAIVER_AGREEMENT) === $agreement->public_id;
+    }
+
+    /**
      * The refusal `documentInUse` while the setting that names the waiver events ask names an agreement, in the
      * words of the act refused, or null where it names another or none.
      *
@@ -226,7 +237,7 @@ final readonly class AgreementDocuments
      */
     private function refusalAsTheWaiver(Document $agreement, string $words): ?Refusal
     {
-        if ($this->settings->text(RegistrationSettings::WAIVER_AGREEMENT) === $agreement->public_id) {
+        if ($this->isTheWaiver($agreement)) {
             return new Refusal(RefusalCode::DocumentInUse, $words, 'The setting '.RegistrationSettings::WAIVER_AGREEMENT.' names the agreement.');
         }
 

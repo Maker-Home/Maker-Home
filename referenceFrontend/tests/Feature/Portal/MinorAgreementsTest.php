@@ -263,7 +263,7 @@ final class MinorAgreementsTest extends PortalTestCase
     private static function standing(string $personId, array $stillToSign, array $signatures): array
     {
         return ['etag' => '"r0e16ebd961c9fee4cdb43a4e0bed1fc8"', 'personId' => $personId, 'documentId' => 'liabilityWaiverxxxxxxx', 'title' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => $stillToSign === [],
-            'signers' => ['person', 'guardian'], 'stillToSign' => $stillToSign, 'signAgainBy' => null, 'signatures' => $signatures];
+            'signers' => ['person', 'guardian'], 'stillToSign' => $stillToSign, 'signAgainBy' => null, 'waiver' => false, 'signatures' => $signatures];
     }
 
     /**

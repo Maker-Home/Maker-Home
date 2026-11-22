@@ -12,6 +12,7 @@ use App\Services\Admin\OrganizationTime;
 use App\Services\Portal\PortalAnswers;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Portal\MinorSignatures;
+use App\Support\Portal\OnboardingAgreements;
 use App\Support\Portal\OnboardingFrom;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -22,7 +23,8 @@ use Psr\Clock\ClockInterface;
 /**
  * `GET /portal/onboarding/{personId}/paperSignatures/new`: Record paper signature, step 1 of onboarding
  * (docs/design.md MEM-22, AGR-5, AGR-7, recordPaperSignature), a form's own page that the person's page
- * opens in the modal. The person is read with their agreements, for those they are not current in, each
+ * opens in the modal. The person is read with their agreements, for those onboarding asks
+ * ({@see OnboardingAgreements}, by the course the address names) that they are not current in, each
  * offered at its current version, and for the guardians on record, who may have signed for a child.
  * Signed on is today in the organization's time zone. Where the person's agreements take a parent or
  * guardian's part (`signers`, {@see MinorSignatures::takesGuardian()}), the paper has two parts, the
@@ -67,7 +69,8 @@ final readonly class ShowRecordPaperSignature
         if ($person instanceof Refusal) {
             return $this->answers->refusedPage($person, 'readPerson', self::TITLE);
         }
-        $agreements = array_values(array_filter($person->included?->agreements->items ?? [], static fn (PersonAgreement $agreement): bool => ! $agreement->current));
+        $asked = OnboardingAgreements::asked($person->included?->agreements->items ?? [], OnboardingAgreements::courseOf($this->api, $request));
+        $agreements = array_values(array_filter($asked, static fn (PersonAgreement $agreement): bool => ! $agreement->current));
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
 
         return new Response($this->views->make('portal.onboarding.paperSignature', [
@@ -75,7 +78,7 @@ final readonly class ShowRecordPaperSignature
             'person' => $person,
             'agreements' => $agreements,
             'guardians' => $person->guardians ?? [],
-            'minor' => MinorSignatures::takesGuardian($person->included?->agreements->items ?? []),
+            'minor' => MinorSignatures::takesGuardian($asked),
             'today' => $now->setTimezone($this->organization->zone())->format('Y-m-d'),
             'back' => $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...OnboardingFrom::query($request)]),
             'action' => $this->urls->route('portal.onboarding.paperSignatures.store', ['personId' => $personId, ...OnboardingFrom::query($request)]),

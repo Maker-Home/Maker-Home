@@ -34,6 +34,7 @@ use App\Support\Api\ShownRefusal;
 use App\Support\Events\EditableFieldWords;
 use App\Support\IdentityDocuments;
 use App\Support\Portal\MinorSignatures;
+use App\Support\Portal\OnboardingAgreements;
 use App\Support\Portal\OnboardingFrom;
 use App\Support\Portal\OnboardingWords;
 use App\Support\Portal\PictureData;
@@ -201,7 +202,7 @@ final readonly class ShowOnboardingPerson
         $identity = $this->identity($person, $at, $now, $zone);
         $faults = FormFaults::fromSession($request->session());
         $steps = array_filter([
-            'agreements' => $this->agreements($request, $person, $at, $signing['sent'], $now, $zone),
+            'agreements' => $this->agreements($request, $person, $course, $at, $signing['sent'], $now, $zone),
             'identity' => $identity,
             ...($refused === null ? $this->fields($person, $course, $at, $faults, $now, $zone) : ['field:course' => ['refused' => $refused]]),
             'card' => $this->card($person, $at, $now, $zone),
@@ -287,7 +288,9 @@ final readonly class ShowOnboardingPerson
     }
 
     /**
-     * Step 1, the agreements: done where the person is current in every agreement their record lists. Its
+     * Step 1, the agreements: done where the person is current in every agreement onboarding asks of them
+     * ({@see OnboardingAgreements}), the waiver and, opened from a course, each the course asks to be signed;
+     * any other agreement their record lists is not asked, named or counted here. Its
      * line names the newest signature and how it was made, or the agreements not signed and where the
      * newest open link went. While one is not signed, its button is Show code to sign, a press that makes a
      * code for the first not signed, in the record's order, and its More holds Email the link and Record
@@ -298,18 +301,20 @@ final readonly class ShowOnboardingPerson
      *
      * @param  Request  $request  The request, for the key Show code to sign carries.
      * @param  Person  $person  The person, as read.
+     * @param  ?Course  $course  The course the page was opened from; null for none.
      * @param  array<string, string>  $at  The parameters of the routes of the person's steps.
      * @param  ?string  $sent  Where the newest open link went, as a sentence; null where none is open.
      * @param  \DateTimeImmutable  $now  The moment now.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      * @return ?array{mark: OnboardingMark, line: ?string, action: ?string, href: string, permitted: bool, code: ?array{action: string, key: string, documentId: string}, age: ?array{question: string, action: string, permitted: bool}, more: list<array{words: string, href: string, permitted: bool}>}
      */
-    private function agreements(Request $request, Person $person, array $at, ?string $sent, \DateTimeImmutable $now, \DateTimeZone $zone): ?array
+    private function agreements(Request $request, Person $person, ?Course $course, array $at, ?string $sent, \DateTimeImmutable $now, \DateTimeZone $zone): ?array
     {
         $agreements = $person->included?->agreements?->items;
         if ($agreements === null) {
             return null;
         }
+        $agreements = OnboardingAgreements::asked($agreements, $course);
         $pending = array_values(array_filter($agreements, static fn (PersonAgreement $agreement): bool => ! $agreement->current));
         $newest = null;
         $newestOf = null;

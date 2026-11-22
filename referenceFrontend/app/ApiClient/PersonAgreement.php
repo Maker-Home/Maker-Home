@@ -24,6 +24,7 @@ final readonly class PersonAgreement
      * @param  list<AgreementSigner|string>  $signers  The parts it takes for the person now, in this order: `person` alone for an adult, and `person` then `guardian` for a person under 18. `stillToSign` is always among them, so each part not in it is signed.
      * @param  string|null  $signAgainBy  The day by which the person must sign it again: the earliest day kept by a version numbered above the highest one they signed, given whether that day has come or not, since `current` says whether they are current now. Null where no such version requires everyone to sign again, and where they have no signature that is not voided.
      * @param  list<AgreementSignature>  $signatures  Their signatures of it, the newest first.
+     * @param  bool  $waiver  Whether it is the liability waiver: the agreement the setting `eventWaiverAgreement` names, which events and doors ask (AGR-4).
      */
     public function __construct(
         public string $etag,
@@ -36,6 +37,7 @@ final readonly class PersonAgreement
         public array $signers,
         public ?string $signAgainBy,
         public array $signatures,
+        public bool $waiver,
     ) {}
 
     /**
@@ -58,6 +60,7 @@ final readonly class PersonAgreement
             signers: array_map(static fn (mixed $item): AgreementSigner|string => Decode::caseOrValue(AgreementSigner::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'signers'))),
             signAgainBy: (Decode::field($data, 'signAgainBy')) === null ? null : Decode::asString(Decode::field($data, 'signAgainBy')),
             signatures: array_map(static fn (mixed $item): AgreementSignature => AgreementSignature::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'signatures'))),
+            waiver: Decode::asBool(Decode::field($data, 'waiver')),
         );
     }
 
@@ -79,6 +82,7 @@ final readonly class PersonAgreement
         $fields['signers'] = array_map(static fn (AgreementSigner|string $item): string => ($item instanceof AgreementSigner ? $item->value : $item), $this->signers);
         $fields['signAgainBy'] = $this->signAgainBy;
         $fields['signatures'] = array_map(static fn (AgreementSignature $item): array => $item->toArray(), $this->signatures);
+        $fields['waiver'] = $this->waiver;
 
         return $fields;
     }

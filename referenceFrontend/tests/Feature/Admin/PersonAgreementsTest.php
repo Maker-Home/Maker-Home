@@ -442,7 +442,7 @@ final class PersonAgreementsTest extends AdminTestCase
      */
     private static function line(string $key, string $name, bool $current, array $signatures): array
     {
-        return ['etag' => '"r7479869119d144776b5010d31c480b36"', 'personId' => self::OTHER, 'documentId' => $key, 'title' => $name, 'currentVersionNumber' => 2, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null,
+        return ['etag' => '"r7479869119d144776b5010d31c480b36"', 'personId' => self::OTHER, 'documentId' => $key, 'title' => $name, 'currentVersionNumber' => 2, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'waiver' => false,
             'signatures' => array_map(static fn (array $signature): array => [...$signature, 'documentId' => $key], $signatures)];
     }
 

@@ -34,6 +34,7 @@ final readonly class PersonAgreement implements PersonRecordAnswer
      * @param  list<AgreementSigner>  $signers  The parts it takes for the person now, in this order: `person` alone for an adult, and `person` then `guardian` for a person under 18. `stillToSign` is always among them, so each part not in it is signed.
      * @param  ?string  $signAgainBy  The day by which the person must sign it again: the earliest day kept by a version numbered above the highest one they signed, given whether that day has come or not, since `current` says whether they are current now. Null where no such version requires everyone to sign again, and where they have no signature that is not voided.
      * @param  list<AgreementSignature>  $signatures  Their signatures of it, the newest first.
+     * @param  bool  $waiver  Whether it is the liability waiver: the agreement the setting `eventWaiverAgreement` names, which events and doors ask (AGR-4).
      */
     public function __construct(
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public PublicId $personId,
@@ -45,6 +46,7 @@ final readonly class PersonAgreement implements PersonRecordAnswer
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Derived] public array $signers,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] #[Format(StringFormat::Date)] public ?string $signAgainBy,
         #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public array $signatures,
+        #[Visibility(VisibilityClass::Name)] #[AlwaysPresent] public bool $waiver,
     ) {}
 
     /**

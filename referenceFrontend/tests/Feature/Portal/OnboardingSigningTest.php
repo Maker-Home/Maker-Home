@@ -11,6 +11,7 @@ use Carbon\CarbonImmutable;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
+use Tests\Support\CourseAnswers;
 use Tests\Support\InPlace;
 use Tests\Support\MemoryLogger;
 
@@ -37,6 +38,9 @@ final class OnboardingSigningTest extends PortalTestCase
     /** What a person who onboards holds. */
     private const array ONBOARDS = ['members.person.list', 'members.person.view', 'members.agreement.view', 'members.agreement.recordPaper', 'members.identityCheck.view',
         'members.identityCheck.record', 'members.privatePhoto.set', 'certifications.holding.view', 'certifications.holding.grant'];
+
+    /** The course the tool is opened for, on the API. */
+    private const string COURSE_READ = '/api/v1/courses/coursexxxxxxxxxxxxxxxx';
 
     /** The secret the server gives with a code made. */
     private const string SECRET = 'Sg7Rt2Lp9Qz4Xv6Nb1Hc8Jd3Fs5Gm0Ya2Ue7Ko4Wi9';
@@ -151,18 +155,19 @@ final class OnboardingSigningTest extends PortalTestCase
             $this->request('newest', 'open', ['delivery' => 'email', 'addressHint' => 's•••@e•••.org', 'createdAt' => $this->now->setTime(9, 58)->format(C::MOMENT)]),
             $this->request('older', 'ended', ['delivery' => 'email', 'addressHint' => 'o•••@e•••.org', 'createdAt' => $this->now->setTime(9, 40)->format(C::MOMENT)]),
         ]);
-        $this->get(self::PAGE)->assertOk()->assertSee('data-testid="stepAgreementsLine">Not signed: Waiver, House rules. Link sent to s•••@e•••.org at 9:58 by Sample Admin.</span>', false)
+        $this->get(self::PAGE)->assertOk()->assertSee('data-testid="stepAgreementsLine">Not signed: Waiver. Link sent to s•••@e•••.org at 9:58 by Sample Admin.</span>', false)
             ->assertDontSee('data-mh-read-again', false);
 
         $this->scriptPage([$this->request('typed', 'open', ['etag' => '"r94145f3b28d563a86373b9f54607d907"', 'delivery' => 'email', 'addressHint' => 't•••@e•••.org', 'addressTyped' => true, 'createdAt' => $this->now->setTime(10, 5)->format(C::MOMENT)])]);
-        $this->get(self::PAGE)->assertOk()->assertSee('data-testid="stepAgreementsLine">Not signed: Waiver, House rules. Link sent to another address at 10:05 by Sample Admin.</span>', false);
+        $this->get(self::PAGE)->assertOk()->assertSee('data-testid="stepAgreementsLine">Not signed: Waiver. Link sent to another address at 10:05 by Sample Admin.</span>', false);
     }
 
     public function test_email_the_link_offers_the_agreements_and_the_address_on_record_and_sends_from_the_modal(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
         $this->api->answer('GET', self::PERSON, 200, $this->newMember([]));
-        $form = $this->get(self::PAGE.'/signatureRequests/email');
+        $this->api->answer('GET', self::COURSE_READ, 200, self::course());
+        $form = $this->get(self::PAGE.'/signatureRequests/email?course='.A::id('course'));
         self::assertPortalPage($form);
         $form->assertSeeInOrder(['Email the link', 'It goes to the email address on their record.', 'Agreement', 'Waiver', 'House rules', 'Or another email address', 'Send'], false);
 
@@ -220,6 +225,54 @@ final class OnboardingSigningTest extends PortalTestCase
         $this->assertSame([], session(OnboardingSignatureRequests::SESSION) ?? [], 'No code is kept.');
     }
 
+    public function test_opened_for_a_course_the_step_asks_the_waiver_and_the_courses_agreements_and_no_other(): void
+    {
+        $from = '?course='.A::id('course');
+        $this->scriptPage([], agreements: [$this->waiver(false), $this->houseRules(false), $this->machineRelease(false)]);
+        $this->api->fallback('GET', self::COURSE_READ, 200, self::course());
+
+        $steps = InPlace::part((string) $this->get(self::PAGE.$from)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+        $email = (string) $this->get(self::PAGE.'/signatureRequests/email'.$from)->assertOk()->getContent();
+        $paper = (string) $this->get(self::PAGE.'/paperSignatures/new'.$from)->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-testid="stepAgreementsLine">Not signed: Waiver, House rules.</span>', $steps);
+        $this->assertStringContainsString('<input type="hidden" name="documentId" value="waiverxxxxxxxxxxxxxxxx">', $steps);
+        foreach ([$email, $paper] as $form) {
+            $this->assertStringContainsString('value="waiverxxxxxxxxxxxxxxxx"', $form);
+            $this->assertStringContainsString('value="rulesxxxxxxxxxxxxxxxxx"', $form);
+            $this->assertStringNotContainsString('releasexxxxxxxxxxxxxxx', $form);
+        }
+        $this->assertStringNotContainsString('Machine release', $steps.$email.$paper);
+
+        $this->scriptPage([], agreements: [$this->waiver(true), $this->houseRules(true), $this->machineRelease(false)]);
+        $this->api->fallback('GET', self::COURSE_READ, 200, self::course());
+        $done = InPlace::part((string) $this->get(self::PAGE.$from)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+
+        $this->assertStringContainsString('mh-onboarding__mark--done" data-testid="stepAgreementsMark"', $done);
+        $this->assertStringNotContainsString('stepAgreementsAction', $done, 'The agreement the course does not ask keeps nothing to sign.');
+        $this->assertStringNotContainsString('Machine release', $done);
+    }
+
+    public function test_opened_with_no_course_the_step_asks_the_waiver_alone(): void
+    {
+        $this->scriptPage([], agreements: [$this->waiver(false), $this->houseRules(false), $this->machineRelease(false)]);
+
+        $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+        $email = (string) $this->get(self::PAGE.'/signatureRequests/email')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-testid="stepAgreementsLine">Not signed: Waiver.</span>', $steps);
+        $this->assertStringContainsString('<input type="hidden" name="documentId" value="waiverxxxxxxxxxxxxxxxx">', $email, 'The waiver alone is offered, so there is no choice.');
+        $this->assertStringNotContainsString('rulesxxxxxxxxxxxxxxxxx', $email);
+        $this->assertStringNotContainsString('releasexxxxxxxxxxxxxxx', $email);
+        $this->assertSame([], $this->api->callsTo('GET', self::COURSE_READ));
+
+        $this->scriptPage([], agreements: [$this->waiver(true), $this->houseRules(false), $this->machineRelease(false)]);
+        $done = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+
+        $this->assertStringContainsString('mh-onboarding__mark--done" data-testid="stepAgreementsMark"', $done);
+        $this->assertStringContainsString('data-testid="stepAgreementsLine">Waiver signed at 12:00', $done);
+    }
+
     public function test_show_code_to_sign_and_more_are_drawn_disabled_without_the_permission(): void
     {
         $this->scriptPage([], permissions: ['members.person.list', 'members.person.view', 'members.agreement.view', 'members.identityCheck.view', 'members.identityCheck.record', 'certifications.holding.view']);
@@ -254,19 +307,20 @@ final class OnboardingSigningTest extends PortalTestCase
      * @param  bool  $signed  Whether the person has signed every agreement.
      * @param  list<string>  $permissions  What the person who onboards holds.
      * @param  array<string, mixed>  $fields  Fields of the person in place of the defaults.
+     * @param  ?list<array<string, mixed>>  $agreements  Where they stand in each agreement; null for those `$signed` says.
      */
-    private function scriptPage(array $requests, bool $signed = false, array $permissions = self::ONBOARDS, array $fields = []): void
+    private function scriptPage(array $requests, bool $signed = false, array $permissions = self::ONBOARDS, array $fields = [], ?array $agreements = null): void
     {
         $this->api->forgetAnswers();
         $this->signInAsMember(permissions: $permissions);
-        $this->api->answer('GET', self::PERSON, 200, $this->newMember($requests, $fields, $signed ? [$this->waiver(true)] : null));
+        $this->api->fallback('GET', self::PERSON, 200, $this->newMember($requests, $fields, $agreements ?? ($signed ? [$this->waiver(true)] : null)));
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([]));
         $this->api->fallback('GET', self::PERSON.'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
     }
 
     /**
-     * The person as the onboarding page reads them: two agreements not signed, the waiver first, unless
-     * others are given, and their signature requests.
+     * The person as the onboarding page reads them: two agreements not signed, the waiver first and then
+     * the course's, unless others are given, and their signature requests.
      *
      * @param  list<array<string, mixed>>  $requests  Their signature requests, newest first.
      * @param  array<string, mixed>  $fields  Fields in place of the defaults.
@@ -279,7 +333,7 @@ final class OnboardingSigningTest extends PortalTestCase
             'displayName' => 'Sam', 'legalName' => 'Samuel Sample', 'email' => 'sam@example.org', 'legalNameLocked' => false, 'privatePhoto' => null,
             'standing' => 'good', 'guardians' => [],
             'included' => [
-                'agreements' => A::list($agreements ?? [$this->waiver(false), ['documentId' => 'rulesxxxxxxxxxxxxxxxxx', 'title' => 'House rules'] + $this->waiver(false)]),
+                'agreements' => A::list($agreements ?? [$this->waiver(false), $this->houseRules(false)]),
                 'identityChecks' => A::list([]), 'certificationHoldings' => A::list([]), 'signatureRequests' => A::list($requests),
             ],
             'includable' => ['agreements', 'identityChecks', 'certificationHoldings', 'signatureRequests'],
@@ -299,7 +353,43 @@ final class OnboardingSigningTest extends PortalTestCase
         $signatures = $current ? [['id' => A::id('signature'), 'etag' => '"r5ad0b6768f6d63af4cfcfe5673a4d04c"', 'personId' => self::NEW_MEMBER, 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 3, 'guardianPersonId' => null, 'signer' => 'person',
             'place' => 'onboarding', 'credentialType' => null, 'nameAsSigned' => 'Samuel Sample', 'signedAt' => $this->now->format(C::MOMENT), 'voided' => false, 'hasScan' => false, 'counts' => true]] : [];
 
-        return ['etag' => '"rc9304aa5bd67e5e9182b4a852970e285"', 'personId' => self::NEW_MEMBER, 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'title' => 'Waiver', 'currentVersionNumber' => 3, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $signatures];
+        return ['etag' => '"rc9304aa5bd67e5e9182b4a852970e285"', 'personId' => self::NEW_MEMBER, 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'title' => 'Waiver', 'currentVersionNumber' => 3, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'waiver' => true, 'signatures' => $signatures];
+    }
+
+    /**
+     * Where the person stands in the agreement the course asks to be signed.
+     *
+     * @param  bool  $current  Whether they are current in it.
+     * @return array<string, mixed>
+     */
+    private function houseRules(bool $current): array
+    {
+        return ['etag' => '"r5f47d5bb263c2c381419f3f123ee228b"', 'documentId' => 'rulesxxxxxxxxxxxxxxxxx', 'title' => 'House rules', 'waiver' => false, 'signatures' => []] + $this->waiver($current);
+    }
+
+    /**
+     * Where the person stands in an agreement that neither is the waiver nor is asked by the course.
+     *
+     * @param  bool  $current  Whether they are current in it.
+     * @return array<string, mixed>
+     */
+    private function machineRelease(bool $current): array
+    {
+        return ['etag' => '"r221623051573990ca496261ddef31e43"', 'documentId' => 'releasexxxxxxxxxxxxxxx', 'title' => 'Machine release', 'waiver' => false, 'signatures' => []] + $this->waiver($current);
+    }
+
+    /**
+     * The course the tool is opened for: it carries the house rules, which must be signed, and a handout,
+     * which need not be.
+     *
+     * @return array<string, mixed>
+     */
+    private static function course(): array
+    {
+        return CourseAnswers::course('course', ['documents' => [
+            ['id' => 'handoutxxxxxxxxxxxxxxx', 'etag' => '"r2651627d33251f3497a575f4bac93c51"', 'title' => 'Handout', 'mustBeSigned' => false],
+            ['id' => 'rulesxxxxxxxxxxxxxxxxx', 'etag' => '"rc7d71373873e210cf4298a8c69712513"', 'title' => 'House rules', 'mustBeSigned' => true],
+        ]]);
     }
 
     /**
