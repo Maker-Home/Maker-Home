@@ -40,23 +40,19 @@ final class CheckAccessRefusalsTest extends AccessTestCase
         $this->assertSame([], $this->recordsAfter($before));
     }
 
-    public function test_a_key_whose_maker_lost_the_role_is_refused_naming_the_permission(): void
+    public function test_a_key_whose_maker_lost_the_role_still_checks_and_the_check_is_recorded(): void
     {
         $admin = $this->admin();
         $made = $this->makeKey($admin['headers']);
-        $code = $this->codeOf($this->states->inGoodStanding());
-        $this->check($code, $made['headers'])->assertStatus(200)->assertJsonPath('allowed', true);
+        $this->check($this->codeOf($this->states->inGoodStanding()), $made['headers'])->assertStatus(200)->assertJsonPath('allowed', true);
         $grants = $this->app->make(RoleGrantService::class);
         $ended = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), static fn (): mixed => DB::transaction(static fn (): mixed => $grants->end($admin['grant'], ActedBy::system())));
         $this->assertTrue($ended);
         $before = $this->lastRecord();
-        $asked = $this->codeReads;
 
-        $this->check($code, $made['headers'])->assertStatus(403)
-            ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'access.check.start');
+        $this->check($this->codeOf($this->states->inGoodStanding()), $made['headers'])->assertStatus(200)->assertJsonPath('allowed', true);
 
-        $this->assertSame($asked, $this->codeReads);
-        $this->assertSame([], $this->recordsAfter($before));
+        $this->assertCount(1, $this->recordsAfter($before), 'A key keeps what it was given whatever becomes of its maker.');
     }
 
     public function test_a_personal_token_is_refused_by_its_scope(): void
