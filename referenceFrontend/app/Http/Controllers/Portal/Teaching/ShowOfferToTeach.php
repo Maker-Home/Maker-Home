@@ -20,8 +20,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * `GET /portal/teaching/offers/new?courseId=` or `?eventId=`: Offer to teach, from a row of "Classes that
  * need a teacher" (docs/design.md EVT-18, POR-12), a page of its own that opens in the modal. The query
  * names one course or one class, and a page asked with both or neither is not found. Under the title, the
- * course's name (`readCourse`) or the class's title (`readEvent`). For a course, Dates you can teach: five
- * fields of a date and a time in the organization's time, the first required. For both, Note, and Submit
+ * course's name (`readCourse`) or the class's title (`readEvent`). For a course, Dates you can teach: one
+ * date and time in the organization's time to start, and "+ Add date" for more. For both, Note, and Submit
  * ({@see OfferToTeach}). A refusal comes back at the top and at each field it names, in the server's
  * words, what was typed kept. The form carries its key, so a second press offers once.
  */
@@ -29,9 +29,6 @@ final readonly class ShowOfferToTeach
 {
     /** The page's title. */
     public const string TITLE = 'Offer to teach';
-
-    /** How many dates a course's offer may give. */
-    public const int DATES = 5;
 
     /**
      * @param  ApiClient  $api  The API.
@@ -81,7 +78,6 @@ final readonly class ShowOfferToTeach
             'line' => $line,
             'courseId' => $courseId,
             'eventId' => $eventId,
-            'dates' => $courseId === null ? 0 : self::DATES,
             'faults' => FormFaults::fromSession($this->session),
             'form' => OfferToTeach::FORM,
             'action' => $this->urls->route('portal.teaching.offers.send'),

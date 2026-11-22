@@ -296,6 +296,23 @@ final class BlastsScreensTest extends AdminScreenTestCase
         $this->assertArrayNotHasKey('lists', $body);
     }
 
+    public function test_with_script_off_add_channel_saves_nothing_and_draws_the_form_full_width_with_the_rows_typed_and_one_more(): void
+    {
+        $this->signInHolding(self::ALL);
+        $this->api->fallback('GET', '/api/v1/mailingLists', 200, A::list([]));
+
+        $this->post('/admin/blasts', ['name' => 'Spring open house', 'idempotencyKey' => '0123456789abcdef0123456789abcdef', 'channels' => ['chatChannel' => '1'],
+            'places' => [['pluginId' => 'SomePlugin', 'place' => 'general']], 'mhRepeater' => 'add places'])->assertRedirect(url('/admin/blasts/new'));
+
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/blasts'), 'Add saves nothing.');
+        $form = (string) $this->get('/admin/blasts/new')->assertOk()->getContent();
+        $this->assertStringContainsString('<section class="mh-modal-page mh-modal-page--full"', $form);
+        $this->assertStringContainsString('name="places[0][place]" value="general"', $form);
+        $this->assertStringContainsString('name="places[1][place]" value=""', $form);
+        $this->assertStringContainsString('value="Spring open house"', $form);
+        $this->assertStringNotContainsString('Leave a row empty', $form);
+    }
+
     public function test_a_refused_save_marks_the_chat_row_it_came_from_and_keeps_what_was_typed(): void
     {
         $this->signInHolding(self::ALL);

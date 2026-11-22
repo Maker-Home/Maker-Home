@@ -14,16 +14,18 @@
     `name` is the rows' field (`prices`, each row's fields named `prices[<place>][...]`); `rows` the rows
     to draw, by their place, as the form's view reads them from the record or from what was typed; `blank`
     the values of an empty row; `row` the view that draws one row's fields, given `place`, `row` (its
-    values) and everything in `with`; `testid` names each row for the tests.
+    values) and everything in `with`; `testid` names each row for the tests. `disabled` is the id of the
+    sentence that says why the person cannot add a row (the kit's sentence for a permission they lack):
+    "+ Add" is then drawn disabled and described by it; null where they can.
 --}}
-@props(['name', 'thing', 'rows', 'blank', 'row', 'with' => [], 'testid' => null])
+@props(['name', 'thing', 'rows', 'blank', 'row', 'with' => [], 'testid' => null, 'disabled' => null])
 @php
     // Each row's view is given only what its form passes in `with`: the props are kept under names of the
     // list's own and taken out of the scope the rows are drawn in, so that none reaches one of its fields.
-    $repeater = ['name' => $name, 'thing' => $thing, 'blank' => $blank, 'view' => $row, 'with' => $with, 'testid' => $testid];
+    $repeater = ['name' => $name, 'thing' => $thing, 'blank' => $blank, 'view' => $row, 'with' => $with, 'testid' => $testid, 'disabled' => $disabled];
     $shown = $rows === [] ? [0 => $blank] : $rows;
     $next = max(array_map(intval(...), array_keys($shown))) + 1;
-    unset($name, $thing, $rows, $blank, $row, $with, $testid);
+    unset($name, $thing, $rows, $blank, $row, $with, $testid, $disabled);
 @endphp
 <div class="mh-repeater" data-mh-repeater="{{ $repeater['name'] }}" data-mh-repeater-next="{{ $next }}">
     <div class="mh-repeater__rows" data-mh-repeater-rows>
@@ -34,5 +36,5 @@
     <template data-mh-repeater-template>
         @include('components.repeater.row', ['repeaterName' => $repeater['name'], 'repeaterPlace' => \App\Support\Kit\Repeater::PLACE, 'repeaterValues' => $repeater['blank'], 'repeaterView' => $repeater['view'], 'repeaterWith' => $repeater['with'], 'repeaterTestid' => $repeater['testid']])
     </template>
-    <button type="submit" class="btn btn-outline-primary" name="{{ \App\Support\Kit\Repeater::FIELD }}" value="add {{ $repeater['name'] }}" formnovalidate data-mh-repeater-add>+ Add {{ $repeater['thing'] }}</button>
+    <button type="submit" class="btn btn-outline-primary" name="{{ \App\Support\Kit\Repeater::FIELD }}" value="add {{ $repeater['name'] }}" formnovalidate data-mh-repeater-add{!! $repeater['disabled'] === null ? '' : ' disabled aria-describedby="'.e($repeater['disabled']).'"' !!}>+ Add {{ $repeater['thing'] }}</button>
 </div>

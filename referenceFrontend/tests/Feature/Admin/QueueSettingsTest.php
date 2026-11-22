@@ -143,6 +143,23 @@ final class QueueSettingsTest extends AdminTestCase
         ], $this->api->callsTo('PATCH', self::QUEUE)[0]['body']);
     }
 
+    public function test_with_script_off_remove_saves_nothing_and_draws_the_channels_left_with_add_under_them(): void
+    {
+        $this->holding(PermissionKey::SystemQueueManage);
+        $this->api->always('GET', self::QUEUE, 200, self::queue([self::BOARD], 'eachItem', [['pluginId' => self::PLUGIN, 'place' => 'adminAlerts'], ['pluginId' => self::PLUGIN, 'place' => 'second place']]));
+
+        $this->post('/admin/queues/securityEvents/settings', ['etag' => self::TAG, 'roleIds' => [self::BOARD], 'mode' => 'eachItem',
+            'places' => [['pluginId' => self::PLUGIN, 'place' => 'adminAlerts'], ['pluginId' => self::PLUGIN, 'place' => 'second place']], 'mhRepeater' => 'remove places 0'])
+            ->assertRedirect('http://localhost/admin/queues/securityEvents/settings');
+
+        $this->assertSame([], $this->api->callsTo('PATCH', self::QUEUE), 'Remove saves nothing.');
+        $form = (string) preg_replace('#<template data-mh-repeater-template>.*?</template>#s', '', (string) $this->get('/admin/queues/securityEvents/settings')->assertOk()->getContent());
+        $this->assertSame(1, substr_count($form, 'data-testid="sharedPlace"'), 'The channel left.');
+        $this->assertStringContainsString('name="places[1][place]" value="second place"', $form);
+        $this->assertStringContainsString('>+ Add channel</button>', $form);
+        $this->assertStringNotContainsString('Leave a row empty', $form);
+    }
+
     public function test_no_role_ticked_is_first_confirmed_naming_the_queue_and_then_takes_it_from_every_role(): void
     {
         $this->holding(PermissionKey::SystemQueueManage);

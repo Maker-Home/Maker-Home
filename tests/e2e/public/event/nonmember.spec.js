@@ -2,7 +2,7 @@
 // EVT-4, EVT-6, D214, D243, D287), on the events the publicEventScreens fixture makes. The side is headed
 // "Not a member? Register here" and never says guest; it asks a name and the email address twice, which
 // must match, and offers "Add a
-// child", which draws a child's fields with "Remove" and "Add another child". Pressing "Continue to
+// child", which draws a child's fields with "Remove" and "+ Add child". Pressing "Continue to
 // payment" holds the seat and lands on the checkout page; coming back unpaid, the panel says the seat is
 // held, until when, with Pay; letting the seat go draws the form again. A press with nothing typed comes
 // back in the server's words. Each is done at 360 pixels and on a wide screen, over the calendar, and with
@@ -141,14 +141,14 @@ test('a parent adds a child, then a second, and removes one, with what was typed
     await expect(side.getByLabel('I am coming too')).toBeChecked();
     await expect(side.getByLabel('Your date of birth')).toBeVisible();
     await side.getByLabel('Child\'s name').fill('Sample Child');
-    await side.getByTestId('eventAddAnotherChild').click();
+    await side.getByRole('button', { name: '+ Add child' }).click();
 
     await expect(side.getByTestId('eventChild')).toHaveCount(2);
     await expect(side.getByLabel('Your name')).toHaveValue('Sample Parent');
-    await expect(side.getByLabel('Child 1: name')).toHaveValue('Sample Child');
+    await expect(side.getByLabel('Child\'s name').first()).toHaveValue('Sample Child');
     await checkAccessibility(page);
 
-    await side.getByTestId('eventRemoveChild').first().click();
+    await side.getByRole('button', { name: 'Remove' }).first().click();
     await expect(side.getByTestId('eventChild')).toHaveCount(1);
     await expect(side.getByLabel('Child\'s name')).toHaveValue('');
 });
@@ -180,8 +180,12 @@ test.describe('with script off', () => {
         const side = page.getByTestId('eventRegisterNonmember');
         await side.getByTestId('eventAddChild').click();
         await expect(side.getByTestId('eventChildren')).toBeVisible();
-        await side.getByTestId('eventRemoveChild').click();
-        await expect(side.getByTestId('eventChildren')).toHaveCount(0);
+        await side.getByLabel('Child\'s name').fill('Sample Child');
+        await side.getByRole('button', { name: '+ Add child' }).click();
+        await expect(side.getByTestId('eventChild')).toHaveCount(2);
+        await side.getByRole('button', { name: 'Remove' }).first().click();
+        await expect(side.getByTestId('eventChild')).toHaveCount(1);
+        await expect(side.getByLabel('Child\'s name')).toHaveValue('');
 
         await holdASeat(page, side);
         await page.goto(pathOf(events.twoPriceClass));

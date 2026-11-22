@@ -68,7 +68,6 @@ final readonly class ShowEventMeetings
         return new Response($this->views->make('admin.events.meetings', [
             'event' => $event,
             'areas' => $this->choices->areas(),
-            'newRows' => EventInput::NEW_ROWS,
             'idempotencyKey' => $this->keys->forForm($request, SetEventMeetings::FORM),
             'saved' => $this->feedback->kept(SetEventMeetings::SAVED)['words'] ?? null,
             'notSaved' => array_values(array_filter([EventPictureInput::notSaved($this->feedback), EventTaxClasses::notSaved($this->feedback)], is_string(...))),

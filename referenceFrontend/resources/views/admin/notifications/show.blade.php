@@ -12,12 +12,18 @@
     text's card and the preview (ShowNotification::WORDING). A refusal of a test is drawn in the test's
     card ($testRefusal), and one of the text in the text's card ($refusal); the preview is always drawn as
     a part, empty where there is none, and a preview shown scrolls into view (data-mh-reveal). The text's form
-    carries the notification's version tag as the page read it (App\Support\Admin\RecordTags).
+    carries the notification's version tag as the page read it (App\Support\Admin\RecordTags), or after a
+    press of Add or Remove with script off the tag it was sent with. Its chat channels are the places
+    saved, or one empty row where there are none, with Remove on each and "+ Add channel" under them
+    (<x-repeater>, admin.notifications.placeRow).
 --}}
 @php
     use App\ApiClient\WordingVersion;
     use App\Support\Admin\IntegrationWords;
     use App\Support\Admin\NotificationVersions;
+    use App\Http\Controllers\Admin\Notifications\ChangeNotification;
+    // The form was sent back to add or remove a row (App\Support\Kit\Repeater), so it keeps the tag it was sent with.
+    $sentBack = session(\App\Services\Admin\AdminFeedback::SENT_BACK) === ChangeNotification::FORM;
     // Each version the notification has: its wording as saved, the subject only in the long one.
     $versions = [];
     if ($notification->longVersion !== null) {
@@ -95,7 +101,7 @@
                     @endif
                     <form method="post" action="{{ route('admin.notifications.change', ['notificationKey' => $notification->key]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Notifications\ShowNotification::WORDING }}" data-testid="wordingForm" novalidate>
                         @csrf
-                        <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $notification->etag)" />
+                        <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), $sentBack ? ChangeNotification::FORM : null, $notification->etag)" />
                         <fieldset {{ $mayManage ? '' : 'disabled' }}>
                             @foreach ($versions as $shown)
                                 @php
@@ -139,59 +145,29 @@
                             @if ($showPlaces)
                                 <fieldset class="mb-4" data-testid="sharedPlaces">
                                     <legend class="h4">Chat channels it is sent to</legend>
-                                    <p class="form-hint">A message with personal details cannot go to a channel. Leave a row empty to remove it.</p>
+                                    <p class="form-hint">A message with personal details cannot go to a channel.</p>
                                     <input type="hidden" name="drawn[placeCount]" value="{{ count($places) }}">
                                     @foreach ($places as $drawnRow => $drawnPlace)
                                         <input type="hidden" name="drawn[places][{{ $drawnRow }}][pluginId]" value="{{ $drawnPlace->pluginId }}">
                                         <input type="hidden" name="drawn[places][{{ $drawnRow }}][place]" value="{{ $drawnPlace->place }}">
                                     @endforeach
                                     @php
-                                        // One row for each place saved and each row the form sent back, and one empty row.
+                                        // The places saved, or the rows the form sent back.
                                         $sentRows = old('places');
-                                        $rowCount = count($places) + 1;
-                                        if (is_array($sentRows) && $sentRows !== []) {
-                                            $rowCount = max($rowCount, max(array_map('intval', array_keys($sentRows))) + 1);
+                                        $placeRows = [];
+                                        if (is_array($sentRows)) {
+                                            foreach ($sentRows as $at => $sentRow) {
+                                                $sentRow = is_array($sentRow) ? $sentRow : [];
+                                                $placeRows[(int) $at] = ['pluginId' => is_string($sentRow['pluginId'] ?? null) ? $sentRow['pluginId'] : '', 'place' => is_string($sentRow['place'] ?? null) ? $sentRow['place'] : ''];
+                                            }
+                                        } else {
+                                            foreach ($places as $savedPlace) {
+                                                $placeRows[] = ['pluginId' => $savedPlace->pluginId, 'place' => $savedPlace->place];
+                                            }
                                         }
                                     @endphp
-                                    @foreach (range(0, $rowCount - 1) as $row)
-                                        @php
-                                            $place = $places[$row] ?? null;
-                                            $pluginField = 'places.'.$row.'.pluginId';
-                                            $placeField = 'places.'.$row.'.place';
-                                            $pluginAtFault = $refusal !== null && $refusal->concerns($pluginField);
-                                            $placeAtFault = $refusal !== null && $refusal->concerns($placeField);
-                                            $chosen = old($pluginField, $place?->pluginId ?? '');
-                                        @endphp
-                                        <div class="row g-2 mb-2" data-testid="sharedPlace">
-                                            <div class="col-12 col-md-6">
-                                                <label class="form-label" for="placePlugin{{ $row }}">Chat service</label>
-                                                @if ($transports !== null)
-                                                    <select @class(['form-select', 'is-invalid' => $pluginAtFault]) id="placePlugin{{ $row }}" name="places[{{ $row }}][pluginId]" @if ($pluginAtFault) aria-invalid="true" aria-describedby="placePlugin{{ $row }}Error" @endif>
-                                                        <option value="">None</option>
-                                                        @foreach ($transports as $transport)
-                                                            <option value="{{ $transport->id }}" @selected($chosen === $transport->id)>{{ $transport->name }}</option>
-                                                        @endforeach
-                                                        @if ($chosen !== '' && ! in_array($chosen, array_map(static fn (\App\ApiClient\Plugin $transport): string => $transport->id, $transports), true))
-                                                            <option value="{{ $chosen }}" selected>A chat service this page cannot name</option>
-                                                        @endif
-                                                    </select>
-                                                @else
-                                                    <input type="text" @class(['form-control', 'is-invalid' => $pluginAtFault]) id="placePlugin{{ $row }}" name="places[{{ $row }}][pluginId]" value="{{ $chosen }}" autocomplete="off" aria-describedby="placePlugin{{ $row }}Hint{{ $pluginAtFault ? ' placePlugin'.$row.'Error' : '' }}" @if ($pluginAtFault) aria-invalid="true" @endif>
-                                                    <div class="form-hint" id="placePlugin{{ $row }}Hint">The chat plugin's id, from its page under Plugins.</div>
-                                                @endif
-                                                @if ($pluginAtFault)
-                                                    <div class="invalid-feedback" id="placePlugin{{ $row }}Error">{{ $refusal->fields[$pluginField] }}</div>
-                                                @endif
-                                            </div>
-                                            <div class="col-12 col-md-6">
-                                                <label class="form-label" for="placeName{{ $row }}">Channel</label>
-                                                <input type="text" @class(['form-control', 'is-invalid' => $placeAtFault]) id="placeName{{ $row }}" name="places[{{ $row }}][place]" value="{{ old($placeField, $place?->place ?? '') }}" autocomplete="off" @if ($placeAtFault) aria-invalid="true" aria-describedby="placeName{{ $row }}Error" @endif>
-                                                @if ($placeAtFault)
-                                                    <div class="invalid-feedback" id="placeName{{ $row }}Error">{{ $refusal->fields[$placeField] }}</div>
-                                                @endif
-                                            </div>
-                                        </div>
-                                    @endforeach
+                                    <x-repeater name="places" thing="channel" :rows="$placeRows" :blank="['pluginId' => '', 'place' => '']" row="admin.notifications.placeRow"
+                                                :with="['transports' => $transports, 'refusal' => $refusal]" />
                                 </fieldset>
                             @endif
 

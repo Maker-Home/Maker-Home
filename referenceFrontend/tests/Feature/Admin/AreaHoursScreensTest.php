@@ -65,7 +65,7 @@ final class AreaHoursScreensTest extends AdminScreenTestCase
         $this->get('/admin/tools/'.$tool)->assertOk()->assertDontSee('id="placeHours"', false)->assertDontSee('Edit hours');
     }
 
-    public function test_edit_hours_draws_the_areas_rows_and_one_to_add(): void
+    public function test_edit_hours_draws_the_areas_rows_and_add_under_them(): void
     {
         $this->signInHolding(['access.area.view', 'access.area.manage']);
         $id = A::id('wood');
@@ -74,11 +74,27 @@ final class AreaHoursScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/areas/'.$id.'/hours/edit');
 
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Hours of Wood shop', 'These hours hold for every tool and area inside Wood shop.', 'Use 24-hour time', 'Day', 'Add hours', 'Save']);
+        $form->assertSeeInOrder(['Hours of Wood shop', 'These hours hold for every tool and area inside Wood shop.', 'Use 24-hour time', 'Day', 'Remove', '+ Add hours', 'Save']);
         $html = (string) $form->getContent();
         $this->assertStringContainsString('name="hours[0][opens]" value="08:00"', $html);
-        $this->assertStringContainsString('name="hours[1][opens]" value=""', $html);
+        $this->assertStringNotContainsString('name="hours[1][opens]"', $html, 'No empty row where the area has hours.');
+        $this->assertStringContainsString('<section class="mh-modal-page mh-modal-page--full"', $html, 'A form of rows is full width.');
         $form->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false)->assertSee('action="http://localhost/admin/areas/'.$id.'/hours"', false)->assertSee('name="_method" value="PUT"', false);
+    }
+
+    public function test_with_script_off_add_hours_saves_nothing_and_draws_the_rows_typed_and_one_more(): void
+    {
+        $this->signInHolding(['access.area.view', 'access.area.manage']);
+        $id = A::id('wood');
+        $this->api->fallback('GET', '/api/v1/areas/'.$id, 200, self::hours([]) + PlaceScreensTest::area('wood', 'Wood shop'));
+
+        $this->put('/admin/areas/'.$id.'/hours', ['hours' => [0 => ['dayOfWeek' => 'friday', 'opens' => '18:00', 'closes' => '22:00']], 'etag' => self::TAG, 'mhRepeater' => 'add hours'])
+            ->assertRedirect('/admin/areas/'.$id.'/hours/edit');
+
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/areas/'.$id.'/hours'), 'Add saves nothing.');
+        $html = (string) $this->get('/admin/areas/'.$id.'/hours/edit')->assertOk()->getContent();
+        $this->assertStringContainsString('name="hours[0][opens]" value="18:00"', $html);
+        $this->assertStringContainsString('name="hours[1][opens]" value=""', $html);
     }
 
     public function test_save_sends_the_rows_whole_through_the_reauthentication_and_redraws_the_card_in_place(): void

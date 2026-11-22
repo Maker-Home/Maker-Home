@@ -81,8 +81,8 @@ final readonly class EventInput
     /** The field the button Save anyway sends, to save a double booking (EVT-25). */
     public const string DOUBLE_BOOKING = 'allowDoubleBooking';
 
-    /** The empty rows the times form adds for new meetings. */
-    public const int NEW_ROWS = 3;
+    /** The field under {@see DRAWN} that lists the id of each meeting the times form drew, so one removed is seen. */
+    public const string MEETING_IDS = 'meetingIds';
 
     /** The field of when a repeat ends ({@see RepeatEnd}). */
     public const string REPEAT_ENDS = 'ends';
@@ -245,8 +245,8 @@ final readonly class EventInput
      * events take them, as the form's choice sent it.
      *
      * A row that carries a meeting's id moves that meeting, so it keeps its row; a row with no id and
-     * no time is an empty row the form offered, and is left out; a row whose Remove was ticked is left
-     * out, so the server removes it. A time sent back as the form showed it keeps the moment it showed.
+     * no time is an empty row the form offered, and is left out; a meeting whose row was removed is not
+     * sent, so the server removes it. A time sent back as the form showed it keeps the moment it showed.
      *
      * @return SetEventMeetingsRequest|Refusal Malformed, on the field, for a time that cannot be read or a
      *                                         place not chosen; unavailable when the zone could not be read.
@@ -262,7 +262,7 @@ final readonly class EventInput
             }
             $field = 'meetings.'.$index;
             $id = self::cell($row, 'id');
-            if (self::cell($row, 'remove') === '1' || ($id === '' && self::cell($row, 'startsAt') === '' && self::cell($row, 'endsAt') === '')) {
+            if ($id === '' && self::cell($row, 'startsAt') === '' && self::cell($row, 'endsAt') === '') {
                 continue;
             }
             $starts = $this->time->fromFieldKeeping(self::cell($row, 'startsAt'), $field.'.startsAt', self::cell($row, 'shownStartsAt'));
@@ -276,7 +276,7 @@ final readonly class EventInput
                 }
             }
             if ($starts === null) {
-                $faults[$field.'.startsAt'] = $id === '' ? 'Give when it starts.' : 'Give when it starts, or tick Remove.';
+                $faults[$field.'.startsAt'] = $id === '' ? 'Give when it starts.' : 'Give when it starts, or remove the meeting.';
             }
             if ($starts instanceof \DateTimeImmutable && ! $ends instanceof ShownRefusal) {
                 $meetings[] = new SetEventMeetingsRequestMeetings($starts, $ends ?? Omitted::Field, $id === '' ? Omitted::Field : $id);
@@ -398,8 +398,7 @@ final readonly class EventInput
     }
 
     /**
-     * The first meeting's start as the form sends it: the earliest start typed in a row that is not
-     * removed, read where the organization is; a row whose start cannot be read is passed over, since the
+     * The first meeting's start as the form sends it: the earliest start typed in a row, read where the organization is; a row whose start cannot be read is passed over, since the
      * times are judged on their own fields.
      *
      * @return ?\DateTimeImmutable Null where no row gives a start.
@@ -409,7 +408,7 @@ final readonly class EventInput
         $first = null;
         $rows = $this->request->input('meetings');
         foreach (is_array($rows) ? array_values($rows) : [] as $index => $row) {
-            if (! is_array($row) || self::cell($row, 'remove') === '1') {
+            if (! is_array($row)) {
                 continue;
             }
             $starts = $this->time->fromFieldKeeping(self::cell($row, 'startsAt'), 'meetings.'.$index.'.startsAt', self::cell($row, 'shownStartsAt'));
@@ -422,7 +421,8 @@ final readonly class EventInput
     }
 
     /**
-     * Whether the times form changes the event's times or its place: a row added or removed, a time sent
+     * Whether the times form changes the event's times or its place: a row added, a meeting the form drew
+     * (its id under {@see DRAWN}) whose row was removed, a time sent
      * that is not the moment the row was drawn with, or a fact of the place that is not as drawn, under
      * {@see DRAWN}. Where it changes neither, the form sends no times, so a repeat added moves nothing
      * and tells nobody (docs/design.md EVT-15). A time that cannot be read counts as changed, so it is
@@ -431,12 +431,24 @@ final readonly class EventInput
     public function meetingsChanged(): bool
     {
         $rows = $this->request->input('meetings');
+        $drawn = $this->request->input(self::DRAWN.'.'.self::MEETING_IDS);
+        $sentIds = [];
+        foreach (is_array($rows) ? $rows : [] as $row) {
+            if (is_array($row)) {
+                $sentIds[] = self::cell($row, 'id');
+            }
+        }
+        foreach (is_array($drawn) ? $drawn : [] as $drawnId) {
+            if (is_string($drawnId) && ! in_array($drawnId, $sentIds, true)) {
+                return true;
+            }
+        }
         foreach (is_array($rows) ? array_values($rows) : [] as $index => $row) {
             if (! is_array($row)) {
                 continue;
             }
             $id = self::cell($row, 'id');
-            if (self::cell($row, 'remove') === '1' || ($id === '' && (self::cell($row, 'startsAt') !== '' || self::cell($row, 'endsAt') !== ''))) {
+            if ($id === '' && (self::cell($row, 'startsAt') !== '' || self::cell($row, 'endsAt') !== '')) {
                 return true;
             }
             if ($id === '') {

@@ -13,9 +13,9 @@ use Illuminate\Http\Request;
 
 /**
  * The rows of the form that sets weekly hours (docs/design.md ACC-16, MEM-3;
- * resources/views/admin/shared/hoursForm.blade.php), a plan's and an area's alike: one row for each
- * period, each with its day, when it opens and when it closes as typed, and Remove, under `hours` by the
- * row's place on the form. Saving sends every row not removed and not left blank, whole, as the server
+ * resources/views/admin/shared/hoursRows.blade.php), a plan's and an area's alike: one row for each
+ * period, each with its day, when it opens and when it closes as typed, under `hours` by the row's place
+ * on the form; a row removed is not sent. Saving sends every row not left blank, whole, as the server
  * takes them (setPlanHours, setAreaHours). The frontend checks no time: what was typed is sent as it is,
  * and the server's refusal, which names a period by its place in what was sent, is drawn beside the row
  * on the form it came from ({@see self::byRow()}).
@@ -34,20 +34,18 @@ final class HoursInput
     /** Each row's field of when it closes, as `HH:MM`. */
     public const string CLOSES = 'closes';
 
-    /** Each row's tick that takes it off. */
-    public const string REMOVE = 'remove';
-
     /** What the page says where a row was sent with a day that is none of the seven. */
     private const string NOT_SENT = 'Some of what was entered needs another look.';
 
     /**
-     * The rows the form draws: after a refused sending of this form, the rows as they were sent; otherwise
-     * one for each period as the API answered them. Then one empty row, to add a period. Each row is keyed
-     * by its place on the form, which its fields and a refusal of it name.
+     * The rows the form draws (<x-repeater>): after a refused sending of this form, or a press of Add or
+     * Remove, the rows as they were sent, an empty one among them; otherwise one for each period as the API
+     * answered them. Each row is keyed by its place on the form, which its fields and a refusal of it
+     * name. Where there are none, the list draws one empty row.
      *
      * @param  list<HoursPeriod>  $periods  The periods as the API answered them.
      * @param  ?array<mixed>  $sent  What the last sending of the form put back, its rows by their place on the form; null where it was not this form's.
-     * @return array<int, array{dayOfWeek: string, opens: string, closes: string, remove: bool}>
+     * @return array<int, array{dayOfWeek: string, opens: string, closes: string}>
      */
     public static function rows(array $periods, ?array $sent): array
     {
@@ -55,25 +53,24 @@ final class HoursInput
         if ($sent !== null) {
             foreach ($sent as $place => $row) {
                 $row = is_array($row) ? $row : [];
-                $drawn = ['dayOfWeek' => self::text($row, self::DAY), 'opens' => self::text($row, self::OPENS), 'closes' => self::text($row, self::CLOSES), 'remove' => ($row[self::REMOVE] ?? null) === '1'];
-                if (is_int($place) && ! self::blank($drawn)) {
-                    $rows[$place] = $drawn;
+                if (is_int($place)) {
+                    $rows[$place] = ['dayOfWeek' => self::text($row, self::DAY) === '' ? Weekday::Monday->value : self::text($row, self::DAY), 'opens' => self::text($row, self::OPENS), 'closes' => self::text($row, self::CLOSES)];
                 }
             }
-        } else {
-            foreach ($periods as $period) {
-                $rows[] = ['dayOfWeek' => $period->dayOfWeek instanceof Weekday ? $period->dayOfWeek->value : $period->dayOfWeek, 'opens' => $period->opens, 'closes' => $period->closes, 'remove' => false];
-            }
+
+            return $rows;
         }
-        $rows[$rows === [] ? 0 : max(array_keys($rows)) + 1] = ['dayOfWeek' => Weekday::Monday->value, 'opens' => '', 'closes' => '', 'remove' => false];
+        foreach ($periods as $period) {
+            $rows[] = ['dayOfWeek' => $period->dayOfWeek instanceof Weekday ? $period->dayOfWeek->value : $period->dayOfWeek, 'opens' => $period->opens, 'closes' => $period->closes];
+        }
 
         return $rows;
     }
 
     /**
      * The periods to send, in the order of the form, each with the place on the form of the row it came
-     * from; or a refusal for the page where a row names a day that is none of the seven. A row removed, or
-     * with neither time typed, is not sent.
+     * from; or a refusal for the page where a row names a day that is none of the seven. A row with
+     * neither time typed is not sent.
      *
      * @param  Request  $request  The form.
      * @return array{periods: list<array{dayOfWeek: Weekday, opens: string, closes: string}>, rows: list<int>}|Refusal
@@ -90,7 +87,7 @@ final class HoursInput
             $row = is_array($row) ? $row : [];
             $opens = trim(self::text($row, self::OPENS));
             $closes = trim(self::text($row, self::CLOSES));
-            if (($row[self::REMOVE] ?? null) === '1' || ($opens === '' && $closes === '')) {
+            if ($opens === '' && $closes === '') {
                 continue;
             }
             $day = Weekday::tryFrom(self::text($row, self::DAY));
@@ -139,15 +136,5 @@ final class HoursInput
     private static function text(array $row, string $field): string
     {
         return is_string($row[$field] ?? null) ? $row[$field] : '';
-    }
-
-    /**
-     * Whether a row sent back has neither time typed and is not removed, as the empty row is.
-     *
-     * @param  array{dayOfWeek: string, opens: string, closes: string, remove: bool}  $row  The row.
-     */
-    private static function blank(array $row): bool
-    {
-        return trim($row['opens']) === '' && trim($row['closes']) === '' && ! $row['remove'];
     }
 }

@@ -370,7 +370,8 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
         $form = $this->get('/admin/people/'.A::id('payer').'/invoices/new');
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Create an invoice for Sample Payer', 'Line 1', 'Type', 'Description', 'Amount before tax, in USD', 'Line 2, if there is one', 'Reason', 'Due on', 'Create the invoice']);
+        $form->assertSeeInOrder(['Create an invoice for Sample Payer', 'Lines', 'Type', 'Description', 'Amount before tax, in USD', 'Remove', '+ Add line', 'Reason', 'Due on', 'Create the invoice']);
+        $this->assertSame(1, substr_count((string) preg_replace('#<template data-mh-repeater-template>.*?</template>#s', '', (string) $form->getContent()), 'data-testid="raiseLine"'), 'One empty line to start.');
         $form->assertSee('<option value="fee"', false)->assertSee('<option value="materialsFee"', false)
             ->assertDontSee('noShowFee')->assertDontSee('No-show fee')->assertDontSee('blocksRegistrations')->assertDontSee('Block new registrations');
 
@@ -386,6 +387,28 @@ final class InvoicesScreensTest extends AdminScreenTestCase
             'reason' => 'Used in class.', 'dueOn' => '2030-02-01',
         ], $this->api->callsTo('POST', $path)[1]['body']);
         $this->assertSame('Invoice I-RAISED is created, and Sample Payer is told of it.', session('admin.done'));
+    }
+
+    public function test_lines_left_after_a_remove_are_sent_in_order_and_with_script_off_add_line_sends_nothing(): void
+    {
+        $this->signInHolding(self::TREASURER);
+        $this->api->fallback('GET', '/api/v1/people/'.A::id('payer'), 200, A::person('payer', 'Sample Payer'));
+        $lines = [0 => ['type' => 'fee', 'words' => 'Blade', 'amount' => '3'], 3 => ['type' => 'materialsFee', 'words' => 'Acrylic sheet', 'amount' => '12.5']];
+        $form = ['lines' => $lines, 'reason' => 'Used in class.', 'dueOn' => '', 'currency' => 'USD', 'idempotencyKey' => str_repeat('b', 32)];
+
+        $this->post('/admin/people/'.A::id('payer').'/invoices', [...$form, 'mhRepeater' => 'add lines'])->assertRedirect('http://localhost/admin/people/'.A::id('payer').'/invoices/new');
+
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/invoices'), 'Add saves nothing.');
+        $redrawn = (string) preg_replace('#<template data-mh-repeater-template>.*?</template>#s', '', (string) $this->get('/admin/people/'.A::id('payer').'/invoices/new')->assertOk()->getContent());
+        $this->assertSame(3, substr_count($redrawn, 'data-testid="raiseLine"'), 'The lines typed, and one more.');
+        $this->assertMatchesRegularExpression('/name="lines\[3\]\[words\]"\s+value="Acrylic sheet"/', $redrawn);
+        $this->assertStringContainsString('id="raiseInvoice-lines-4-words"', $redrawn);
+
+        $this->api->answer('POST', '/api/v1/invoices', 201, M::invoice('raised'));
+        $this->post('/admin/people/'.A::id('payer').'/invoices', $form)->assertRedirect('http://localhost/admin/invoices/'.A::id('raised'));
+
+        $this->assertSame([['type' => 'fee', 'words' => 'Blade', 'amount' => ['amount' => 300, 'currency' => 'USD']], ['type' => 'materialsFee', 'words' => 'Acrylic sheet', 'amount' => ['amount' => 1250, 'currency' => 'USD']]],
+            $this->api->callsTo('POST', '/api/v1/invoices')[0]['body']['lines'] ?? null);
     }
 
     public function test_an_invoice_due_today_sends_no_day(): void

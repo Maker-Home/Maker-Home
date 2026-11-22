@@ -26,7 +26,7 @@ use App\Support\Payments\ShownChallenge;
  *   birth where the event asks it; how many people the buyer brings where the event takes them; one wide
  *   button. Where the event takes a child, one line offers "Add a child", and only once it is pressed are
  *   the buyer asked whether they attend too, their date of birth where it is not asked already, and each
- *   child's name and date of birth, with "Remove" and "Add another child" (D287). Where the hold of an
+ *   child's name and date of birth, with "Remove" and "+ Add child" (D287). Where the hold of an
  *   earlier press ran out, one sentence above it says so. The press goes straight to the checkout page,
  *   or completes the purchase where nothing is owed, unless the purchase asks an agreement that is not
  *   signed, which the held step offers.
@@ -110,12 +110,6 @@ final readonly class NonmemberSide
 
     /** The button that adds the first child. */
     public const string ADD_CHILD = 'Add a child';
-
-    /** The button that adds one more child. */
-    public const string ADD_ANOTHER_CHILD = 'Add another child';
-
-    /** The button that removes a child. */
-    public const string REMOVE_CHILD = 'Remove';
 
     /** The tick that says the buyer attends along with their children. */
     public const string ATTENDS_TOO = 'I am coming too';

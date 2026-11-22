@@ -230,7 +230,7 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
             ->assertSee('data-testid="sharedPlaces"', false)
             ->assertSee('Sent by chat channel.')->assertDontSee('Long version')
             ->assertSee('name="places[0][place]" value="sampleChannel"', false)
-            ->assertSee('name="places[1][place]" value=""', false)
+            ->assertDontSee('name="places[1][place]"', false)->assertSee('value="add places" formnovalidate data-mh-repeater-add>+ Add channel</button>', false)->assertDontSee('Leave a row empty')
             ->assertSee('name="drawn[placeCount]" value="1"', false)->assertSee('name="drawn[places][0][place]" value="sampleChannel"', false);
         $this->api->answer('PATCH', self::PATH, 200, $shared);
 
@@ -240,6 +240,22 @@ final class NotificationsScreenTest extends IntegrationScreenTestCase
             'places' => [['pluginId' => '', 'place' => ''], ['pluginId' => 'ChatPluginId0000000001', 'place' => 'anotherChannel']],
         ]);
         $this->assertSame(['sharedPlaces' => [['pluginId' => 'ChatPluginId0000000001', 'place' => 'anotherChannel']]], $this->onlyCallTo('PATCH', self::PATH)['body']);
+    }
+
+    public function test_with_script_off_add_channel_sends_nothing_and_draws_the_rows_as_typed_with_the_tag_they_were_sent_with(): void
+    {
+        $this->holding(PermissionKey::MessagesNotificationView, PermissionKey::MessagesNotificationManage);
+        $this->api->always('GET', self::PATH, 200, self::posted([['pluginId' => 'ChatPluginId0000000001', 'place' => 'sampleChannel']]));
+        $older = '"r00000000000000000000000000000abc"';
+
+        $this->post('/admin/notifications/'.self::KEY.'/wording', ['etag' => $older, 'shortVersion' => ['body' => 'A class was published.'],
+            'places' => [['pluginId' => 'ChatPluginId0000000001', 'place' => 'anotherChannel']], 'mhRepeater' => 'add places'])
+            ->assertRedirect('http://localhost/admin/notifications/'.self::KEY);
+
+        $this->assertSame([], $this->api->callsTo('PATCH', self::PATH), 'Add saves nothing.');
+        $page = $this->get('/admin/notifications/'.self::KEY)->assertOk()->assertDontSee('data-testid="refusal"', false);
+        $page->assertSee('name="places[0][place]" value="anotherChannel"', false)->assertSee('name="places[1][place]" value=""', false);
+        $page->assertSee('<input type="hidden" name="etag" value="'.e($older).'">', false);
     }
 
     public function test_a_refused_wording_is_marked_on_its_field_and_kept_in_the_form(): void

@@ -22,6 +22,8 @@ use Illuminate\Http\Request;
  * redraws in place. A new one's form carries the idempotency key its page drew, so a second press makes
  * no second blast. A refusal goes back to the form in the API's words, with what was typed put back, and a
  * chat channel's fault, which the API names by its place in the list sent, marked on the row it came from.
+ * A press of "+ Add channel" or a row's Remove sent with script off saves nothing and draws the form again
+ * with one row more or one row less ({@see FormOutcome::rowsChanged()}).
  */
 final readonly class SaveBlast
 {
@@ -47,8 +49,12 @@ final readonly class SaveBlast
      */
     public function __invoke(Request $request, ?string $blastId = null): RedirectResponse
     {
-        $input = BlastInput::fromRequest($request);
         $backTo = $blastId === null ? $this->urls->route('admin.blasts.create') : $this->urls->route('admin.blasts.edit', ['blastId' => $blastId]);
+        $rows = $this->outcome->rowsChanged($request, self::FORM, $backTo);
+        if ($rows !== null) {
+            return $rows;
+        }
+        $input = BlastInput::fromRequest($request);
         if ($blastId === null) {
             $saved = $this->api->createBlast($input->toCreate(), FormInput::text($request, IdempotencyKeys::FIELD));
         } else {

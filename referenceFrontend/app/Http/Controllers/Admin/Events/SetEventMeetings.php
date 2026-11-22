@@ -36,6 +36,9 @@ use Illuminate\Http\Request;
  * sent. Where the second is refused after the first went through, the form comes back with the times as
  * saved, the rule as sent and the refusal on Repeat, under a notice that the times were saved and the
  * event does not repeat yet ({@see SAVED}): its next Save sends the repeat alone, Save anyway too.
+ *
+ * A press of "+ Add meeting" or a row's Remove sent with script off saves nothing and draws the form again
+ * with one row more or one row less ({@see FormOutcome::rowsChanged()}).
  */
 final readonly class SetEventMeetings
 {
@@ -72,6 +75,10 @@ final readonly class SetEventMeetings
     public function __invoke(Request $request, string $eventId): RedirectResponse
     {
         $form = $this->urls->route('admin.events.meetings', ['eventId' => $eventId]);
+        $rows = $this->outcome->rowsChanged($request, self::FORM, $form);
+        if ($rows !== null) {
+            return $rows;
+        }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'setEventMeetings', self::FORM, $form);

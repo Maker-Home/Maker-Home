@@ -35,12 +35,6 @@ final readonly class ShowQueueSettings
     /** The most roles and transports offered: the largest page the API gives. */
     private const int MOST = 200;
 
-    /** How many empty rows the form offers for a new shared place. */
-    public const int NEW_PLACES = 2;
-
-    /** The most shared places a queue posts to, as the contract allows. */
-    public const int MOST_PLACES = 10;
-
     /** The abilities a message transport declares when it can post to a shared place (SLK-6). */
     private const array POSTS_TO_A_PLACE = ['carriesChat', 'toSharedPlace'];
 

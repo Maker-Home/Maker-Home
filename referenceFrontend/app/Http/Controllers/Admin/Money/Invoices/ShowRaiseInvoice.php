@@ -26,9 +26,6 @@ final readonly class ShowRaiseInvoice
     /** The form's name on its page. */
     public const string FORM = 'raiseInvoice';
 
-    /** How many lines the form offers. */
-    public const int LINES = 3;
-
     /**
      * @param  ApiClient  $api  The API.
      * @param  OrganizationTime  $time  The organization, whose currency amounts are typed in.
@@ -60,7 +57,6 @@ final readonly class ShowRaiseInvoice
         return new Response($this->views->make('admin.money.invoices.raise', [
             'person' => $person,
             'currency' => $this->time->organization()->currency ?? 'USD',
-            'lineCount' => self::LINES,
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
         ])->render());
     }

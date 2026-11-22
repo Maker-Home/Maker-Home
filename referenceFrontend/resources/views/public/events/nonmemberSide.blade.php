@@ -11,10 +11,10 @@
       <x-pay-with>), and one small line after. Where the event
       takes a child, one line, "Bringing a child?" with "Add a child", and nothing more of children until
       it is pressed (D287); then, above the button, the tick "I am coming too", the parent's date of birth
-      where it is not asked already, each child's name and date of birth with "Remove", and "Add another
-      child", up to eight. Each of those presses draws the form again on the server, so it needs no
-      script; a hidden copy of the main button comes first, so the Enter key presses it and never
-      "Remove". Where the form pays and public checkout asks a check, the form draws it (<x-challenge>)
+      where it is not asked already, each child's name and date of birth with "Remove", and "+ Add child"
+      under them (<x-repeater>, public.events.childRow), which add and remove a row in place, and with
+      script off draw the form again on the server; "Add a child" always does. A hidden copy of the main
+      button comes first, so the Enter key presses it and never "Remove". Where the form pays and public checkout asks a check, the form draws it (<x-challenge>)
       and both copies of the button are disabled until it answers; so is Pay on the held seats. Where an earlier hold ran out, one sentence above the form says so;
     - the held seats, for a buyer who comes back without having paid: the title says the seat is held, with until when under it, and the total on the
       right; the email address the confirmation goes to, with "Change it"; each agreement asked, for whom, signed or with "Sign it now", or, for a buyer under 18, that a
@@ -110,18 +110,7 @@
                     @unless ($side->asksDateOfBirth)
                         @include('public.events.purchaseField', ['field' => 'dateOfBirth', 'name' => 'dateOfBirth', 'label' => 'Your date of birth', 'type' => 'date', 'autocomplete' => 'bday'])
                     @endunless
-                    @for ($row = 0; $row < $side->childRows; $row++)
-                        <div data-testid="eventChild">
-                            @include('public.events.purchaseField', ['field' => 'children.'.$row.'.name', 'name' => 'children['.$row.'][name]', 'label' => $side->childRows > 1 ? 'Child '.($row + 1).': name' : 'Child\'s name'])
-                            @include('public.events.purchaseField', ['field' => 'children.'.$row.'.dateOfBirth', 'name' => 'children['.$row.'][dateOfBirth]', 'label' => $side->childRows > 1 ? 'Child '.($row + 1).': date of birth' : 'Child\'s date of birth', 'type' => 'date'])
-                            <p class="mb-3">
-                                <button type="submit" class="btn btn-link p-0 align-baseline" name="{{ StartEventPurchase::REMOVE_FIELD }}" value="{{ $row }}" aria-label="{{ NonmemberSide::REMOVE_CHILD }} {{ $side->childRows > 1 ? 'child '.($row + 1) : 'the child' }}" data-testid="eventRemoveChild">{{ NonmemberSide::REMOVE_CHILD }}</button>
-                            </p>
-                        </div>
-                    @endfor
-                    @if ($side->childRows < NonmemberSide::MOST_CHILDREN)
-                        <button type="submit" class="btn btn-sm mh-btn--soft" name="{{ StartEventPurchase::MORE_FIELD }}" value="1" data-testid="eventAddAnotherChild">{{ NonmemberSide::ADD_ANOTHER_CHILD }}</button>
-                    @endif
+                    <x-repeater name="children" thing="child" :rows="array_fill_keys(array_map(intval(...), array_keys(is_array(old('children')) ? old('children') : [])), [])" :blank="[]" row="public.events.childRow" :with="['faults' => $faults]" />
                 </fieldset>
             @endif
             <x-pay-with :choice="$side->payChoice" />

@@ -46,6 +46,16 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
             'includedUnitsDrawn' => '1', 'includedUnits' => $rows, 'etag' => '"r5d0e9f1a2b3c4d5e6f708192a3b4c5d6"'];
     }
 
+    /**
+     * A page's markup without the templates of empty rows (<x-repeater>), which no browser draws.
+     *
+     * @param  string  $content  The page's markup.
+     */
+    private static function withoutTemplates(string $content): string
+    {
+        return (string) preg_replace('#<template data-mh-repeater-template>.*?</template>#s', '', $content);
+    }
+
     public function test_the_form_of_an_item_with_numbered_units_draws_its_rows_and_sends_them_whole(): void
     {
         $this->signInHolding(['money.item.manage']);
@@ -55,15 +65,15 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
 
         $form = $this->get('/admin/store/'.$toteId.'/edit');
 
-        $form->assertSeeInOrder(['Grace period', 'Prices', 'Included with<', 'value="'.A::id('supporting').'" selected>Supporting', 'value="2"', 'Delete',
-            'value="'.A::id('founding').'" selected>Founding', 'value="1"', 'Shop steward (role), 3 units', 'Add another', 'Choose a plan'], false);
-        $this->assertSame(4, substr_count((string) $form->getContent(), 'data-testid="includedRow"'), 'A row for each row the item has, and one to add.');
+        $form->assertSeeInOrder(['Grace period', 'Prices', 'Included with<', 'value="'.A::id('supporting').'" selected>Supporting', 'value="2"', 'value="remove includedUnits 0"',
+            'value="'.A::id('founding').'" selected>Founding', 'value="1"', 'Shop steward (role), 3 units', 'data-mh-repeater-template', 'Choose a plan', 'value="add includedUnits" formnovalidate data-mh-repeater-add>+ Add plan, role or certification</button>'], false);
+        $this->assertSame(3, substr_count(self::withoutTemplates((string) $form->getContent()), 'data-testid="includedRow"'), 'A row for each row the item has, and no empty one.');
+        $form->assertDontSee('[delete]', false);
         $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/plans')[0]['query']);
         $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, self::tote());
 
         $this->patch('/admin/store/'.$toteId, self::toteForm([
             ['type' => 'plan', 'planId' => A::id('supporting'), 'units' => '4'],
-            ['type' => 'plan', 'planId' => A::id('founding'), 'units' => '1', 'delete' => '1'],
             ['type' => 'role', 'roleId' => A::id('steward'), 'units' => '3'],
             ['type' => 'plan', 'planId' => A::id('family'), 'units' => '1'],
         ]))->assertRedirect('/admin/store/'.$toteId);
@@ -118,12 +128,12 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/roles'), 'A list the person may not read is not asked for.');
     }
 
-    public function test_every_row_deleted_sends_an_empty_list_and_a_new_item_sends_its_rows_while_it_has_numbered_units(): void
+    public function test_every_row_removed_sends_an_empty_list_and_a_new_item_sends_its_rows_while_it_has_numbered_units(): void
     {
         $this->signInHolding(['money.item.manage']);
         $toteId = A::id('tote');
         $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, self::tote());
-        $this->patch('/admin/store/'.$toteId, self::toteForm([['type' => 'plan', 'planId' => A::id('supporting'), 'units' => '2', 'delete' => '1'], ['type' => 'plan', 'planId' => '', 'units' => '']]));
+        $this->patch('/admin/store/'.$toteId, self::toteForm([['type' => 'plan', 'planId' => '', 'units' => '']]));
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/items/'.$toteId)[0]['body']['includedUnits'] ?? null);
 
         $this->api->answer('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting')]));
@@ -138,6 +148,37 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
         $this->assertSame([['type' => 'plan', 'units' => 2, 'planId' => A::id('supporting')]], $sent[0]['body']['includedUnits'] ?? null);
         $this->assertIsArray($sent[1]['body']);
         $this->assertArrayNotHasKey('includedUnits', $sent[1]['body'], 'An item with no numbered units sends no rows.');
+    }
+
+    public function test_where_no_type_can_be_listed_add_is_drawn_disabled_with_the_reason_and_a_row_kept_is_sent_as_it_is(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $toteId = A::id('tote');
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, self::tote());
+        $this->api->answer('GET', '/api/v1/plans', 503, A::refusal('unavailable', 'Not now.'));
+
+        $form = self::withoutTemplates((string) $this->get('/admin/store/'.$toteId.'/edit')->assertOk()->getContent());
+
+        $this->assertMatchesRegularExpression('/data-testid="includedDenied">You can&#039;t see the roles\. You can&#039;t see the certifications\.<\/div>/', $form);
+        $this->assertStringContainsString('value="add includedUnits" formnovalidate data-mh-repeater-add disabled aria-describedby="item-includedDenied">+ Add plan, role or certification</button>', $form);
+        $this->assertSame(3, substr_count($form, 'data-testid="includedKept"'), 'Each row the item has is kept as it is.');
+    }
+
+    public function test_with_script_off_add_and_remove_send_the_form_back_with_the_rows_as_typed_and_save_nothing(): void
+    {
+        $this->signInHolding(['money.item.manage']);
+        $toteId = A::id('tote');
+        $this->api->answer('GET', '/api/v1/items/'.$toteId, 200, self::tote());
+        $this->api->answer('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting'), S::plan('family', 'Family')]));
+
+        $this->patch('/admin/store/'.$toteId, self::toteForm([['type' => 'plan', 'planId' => A::id('family'), 'units' => '4']]) + ['mhRepeater' => 'add includedUnits'])
+            ->assertRedirect('/admin/store/'.$toteId.'/edit');
+
+        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/items/'.$toteId), 'Add saves nothing.');
+        $form = self::withoutTemplates((string) $this->get('/admin/store/'.$toteId.'/edit')->assertOk()->getContent());
+        $this->assertSame(2, substr_count($form, 'data-testid="includedRow"'), 'The row typed, and one more.');
+        $this->assertStringContainsString('value="'.A::id('family').'" selected>Family', $form);
+        $this->assertStringContainsString('name="includedUnits[1][units]" value=""', $form);
     }
 
     public function test_the_form_of_an_item_with_no_numbered_units_has_no_rows_and_reads_no_plans(): void
@@ -163,8 +204,8 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting')]));
         $form = $this->get('/admin/store/'.$toteId.'/edit');
 
-        $form->assertSeeInOrder(['Included with<', 'data-testid="includedFault">There is no such plan.', 'data-testid="includedRow"', 'Add another'], false);
-        $this->assertSame(2, substr_count((string) $form->getContent(), 'data-testid="includedRow"'), 'The rows as they were typed, and one to add.');
+        $form->assertSeeInOrder(['Included with<', 'data-testid="includedFault">There is no such plan.', 'data-testid="includedRow"', '+ Add plan, role or certification'], false);
+        $this->assertSame(1, substr_count(self::withoutTemplates((string) $form->getContent()), 'data-testid="includedRow"'), 'The rows as they were typed.');
 
         $this->patch('/admin/store/'.$toteId, self::toteForm([['type' => 'plan', 'planId' => A::id('supporting'), 'units' => '0']]))->assertRedirect();
         $this->assertCount(1, $this->api->callsTo('PATCH', '/api/v1/items/'.$toteId), 'A row that cannot be sent sends nothing.');

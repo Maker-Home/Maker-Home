@@ -19,7 +19,7 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /admin/areas/{areaId}/hours`: Save, on the form of an area's Edit hours (docs/design.md ACC-16,
- * setAreaHours). Every row not removed and not left blank is sent whole, as typed ({@see HoursInput}),
+ * setAreaHours). Every row not left blank is sent whole, as typed ({@see HoursInput}),
  * and the server checks each time: none sent is every hour.
  *
  * The rows go with the area's version tag the form was drawn with ({@see RecordTags}), which also moves
@@ -27,7 +27,8 @@ use Illuminate\Http\Request;
  * words and never undone. The API asks for a recent reauthentication, so the first answer may draw the
  * dialog that confirms it is you over the form's page, and its one answer sends the form again. A refusal
  * of one period, which the API names by its place in what was sent, is drawn beside the row it came from.
- * Back to the area's page.
+ * Back to the area's page. A press of "+ Add hours" or a row's Remove sent with script off saves
+ * nothing and draws the form again with one row more or one row less ({@see FormOutcome::rowsChanged()}).
  */
 final readonly class SetAreaHours
 {
@@ -57,6 +58,10 @@ final readonly class SetAreaHours
     {
         $areaId = PlaceType::requiredId($request);
         $backTo = $this->urls->route('admin.areas.hours.edit', ['placeId' => $areaId]);
+        $rows = $this->outcome->rowsChanged($request, self::FORM, $backTo);
+        if ($rows !== null) {
+            return $rows;
+        }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'setAreaHours', self::FORM, $backTo);

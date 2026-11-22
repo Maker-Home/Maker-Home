@@ -50,8 +50,11 @@ use Illuminate\Http\Request;
  * ({@see CheckoutStarts::checkChoice()}): a choice no longer offered, or none where several are, holds
  * nothing, and the first step is drawn again with the ways offered now and what was typed put back.
  *
- * "Add a child", "Add another child" and "Remove" send the same form with one row more or one row less:
- * nothing is sent to the server, and the form is drawn again with what was typed.
+ * "Add a child" sends the same form with the first row for a child, which ticks that the buyer attends
+ * too; "+ Add child" and a child's Remove, sent with script off, send it with one row more or one row
+ * less ({@see FormOutcome::rowsChanged()}): nothing is sent to the server, and the form is drawn again
+ * with what was typed. The children's rows left empty are left out before anything is sent, so a field
+ * the server refuses names the row it is drawn on.
  */
 final readonly class StartEventPurchase
 {
@@ -63,9 +66,6 @@ final readonly class StartEventPurchase
 
     /** The button that asks one more row for a child. */
     public const string MORE_FIELD = 'addChild';
-
-    /** The button that removes a child's row, whose value is the row's place. */
-    public const string REMOVE_FIELD = 'removeChild';
 
     /** The field of the email address typed a second time. */
     public const string CONFIRM_EMAIL_FIELD = 'emailConfirmation';
@@ -105,10 +105,15 @@ final readonly class StartEventPurchase
     {
         $backTo = $this->urls->route('events.event', ['eventId' => $eventId]);
         $rows = max(0, min(NonmemberSide::MOST_CHILDREN, (int) FormInput::text($request, self::ROWS_FIELD)));
-        if (FormInput::sent($request, self::MORE_FIELD) !== null || FormInput::sent($request, self::REMOVE_FIELD) !== null) {
-            return $this->redraw($request, $rows, $backTo);
+        $sentBack = $this->outcome->rowsChanged($request, NonmemberSide::START_FORM, $backTo);
+        if ($sentBack !== null) {
+            return $sentBack;
+        }
+        if (FormInput::sent($request, self::MORE_FIELD) !== null) {
+            return $this->firstChild($request, $rows, $backTo);
         }
         $walkIn = $this->walkIns->find($eventId);
+        $request->merge(['children' => self::filledRows($request)]);
         $children = $rows > 0 && $walkIn === null ? self::children($request) : [];
         $attends = $rows === 0 || $walkIn !== null || FormInput::ticked($request, self::ATTENDS_FIELD);
         if ($children === [] && ! $attends) {
@@ -169,26 +174,32 @@ final readonly class StartEventPurchase
     }
 
     /**
-     * The form drawn again with one row for a child more, or the row named left out, and nothing sent.
-     * The first child added ticks that the buyer attends too.
+     * The form drawn again with the first row for a child, which ticks that the buyer attends too, and
+     * nothing sent.
      *
-     * @param  Request  $request  The press.
+     * @param  Request  $request  The press of "Add a child".
      * @param  int  $rows  How many rows the form drew.
      * @param  string  $backTo  The event's page.
      */
-    private function redraw(Request $request, int $rows, string $backTo): RedirectResponse
+    private function firstChild(Request $request, int $rows, string $backTo): RedirectResponse
     {
-        $removed = FormInput::sent($request, self::REMOVE_FIELD);
-        if ($removed !== null) {
-            $children = FormInput::group($request, 'children');
-            unset($children[(int) $removed]);
-            $request->merge(['children' => array_values($children), self::ROWS_FIELD => (string) max(0, $rows - 1)]);
-        } else {
-            $request->merge([self::ROWS_FIELD => (string) min(NonmemberSide::MOST_CHILDREN, $rows + 1), ...($rows === 0 ? [self::ATTENDS_FIELD => '1'] : [])]);
-        }
-        $request->flashExcept(['_token', IdempotencyKeys::FIELD, self::MORE_FIELD, self::REMOVE_FIELD]);
+        $request->merge([self::ROWS_FIELD => (string) max(1, $rows), ...($rows === 0 ? [self::ATTENDS_FIELD => '1'] : [])]);
+        $request->flashExcept(['_token', IdempotencyKeys::FIELD, self::MORE_FIELD]);
 
         return new RedirectResponse($backTo, 303);
+    }
+
+    /**
+     * The children's rows the form sent with something typed, in their order, so that the server's field
+     * `children.1` and the row drawn again are the same row.
+     *
+     * @param  Request  $request  The form.
+     * @return list<array<array-key, mixed>>
+     */
+    private static function filledRows(Request $request): array
+    {
+        return array_values(array_filter(FormInput::group($request, 'children'), static fn (mixed $row): bool => is_array($row)
+            && ((is_string($row['name'] ?? null) && trim($row['name']) !== '') || (is_string($row['dateOfBirth'] ?? null) && $row['dateOfBirth'] !== ''))));
     }
 
     /**
@@ -208,7 +219,7 @@ final readonly class StartEventPurchase
             }
         }
 
-        return array_slice($children, 0, NonmemberSide::MOST_CHILDREN);
+        return $children;
     }
 
     /**

@@ -40,7 +40,9 @@ use Illuminate\Http\Response;
  * goes back to the one of those the form was sent from, as the request's Referer from this frontend says,
  * with its query, so the modal closes and that page's parts are drawn again in place
  * (public/assets/parts.js); sent from anywhere else, as a page of its own with script off, it comes back
- * to the settings. A refusal is drawn on the settings, in the modal.
+ * to the settings. A refusal is drawn on the settings, in the modal. A press of "+ Add channel" or a
+ * row's Remove sent with script off saves nothing and draws the settings again with one row more or one
+ * row less ({@see FormOutcome::rowsChanged()}).
  */
 final readonly class ChangeQueue
 {
@@ -81,6 +83,10 @@ final readonly class ChangeQueue
     {
         $queue = $this->forms->queue($queueKey);
         $backTo = $this->urls->route('admin.queues.settings', ['queueKey' => $queue->value]);
+        $sentBack = $this->outcome->rowsChanged($request, self::FORM, $backTo);
+        if ($sentBack !== null) {
+            return $sentBack;
+        }
         $mode = PostingMode::tryFrom($request->string('mode')->toString());
         if ($mode === null) {
             $refusal = new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what you entered is not right.', 'The frontend could not send a posting that is not in the list.', ['posting.mode' => 'Choose what the list sends to chat.'], null, null, null, null, null, null, null, null, null, null, null, null));

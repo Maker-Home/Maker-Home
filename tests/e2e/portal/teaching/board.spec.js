@@ -56,13 +56,13 @@ test.describe('at 390 pixels', () => {
         await openPage(page, `/portal/teaching/offers/new?courseId=${course.publicId}`);
         const form = page.getByTestId('offerToTeachForm');
         await expect(page.getByText(name)).toBeVisible();
-        await expect(form.getByLabel('Date 1')).toHaveAttribute('required', '');
+        await expect(form.getByLabel('Date', { exact: true })).toHaveAttribute('required', '');
         const date = daysAhead(10);
-        await form.getByLabel('Date 1').fill(date);
+        await form.getByLabel('Date', { exact: true }).fill(date);
         await form.getByLabel('Note').fill('Evenings suit me.');
         await form.getByRole('button', { name: 'Submit' }).click();
         await expect(page.getByTestId('refusal').first()).toBeVisible();
-        await expect(page.getByTestId('offerToTeachForm').getByLabel('Date 1')).toHaveValue(date);
+        await expect(page.getByTestId('offerToTeachForm').getByLabel('Date', { exact: true })).toHaveValue(date);
         await checkNoSidewaysScroll(page);
     });
 });

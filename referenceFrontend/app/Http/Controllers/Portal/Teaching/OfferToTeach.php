@@ -28,9 +28,11 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * `offerToTeach` for the signed-in person (docs/design.md EVT-18) with the key the form drew, so a second
  * press offers once. The form names a course (`courseId`) or a class (`eventId`), one of the two, and a
  * form that names both or neither is not found. For a course it sends the dates filled in, each read in
- * the organization's time zone as the admin's Accept reads a start, the first required; for a class,
+ * the organization's time zone as the admin's Accept reads a start, at least one required; for a class,
  * none. The note goes where one was typed. A refusal goes back to the form in the server's words, at its
- * field, what was typed kept; done, Classes says "Offer sent" once.
+ * field, what was typed kept; done, Classes says "Offer sent" once. A press of "+ Add date" or a date's
+ * Remove sent with script off sends nothing and draws the form again with one row more or one row less
+ * ({@see FormOutcome::rowsChanged()}).
  */
 final readonly class OfferToTeach
 {
@@ -68,6 +70,10 @@ final readonly class OfferToTeach
             throw new NotFoundHttpException;
         }
         $backTo = $this->urls->route('portal.teaching.offers.new', $courseId !== '' ? ['courseId' => $courseId] : ['eventId' => $eventId]);
+        $rows = $this->outcome->rowsChanged($request, self::FORM, $backTo);
+        if ($rows !== null) {
+            return $rows;
+        }
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $backTo);
@@ -92,16 +98,16 @@ final readonly class OfferToTeach
         $typed = FormInput::group($request, 'starts');
         $starts = [];
         $faults = [];
-        for ($at = 0; $at < ShowOfferToTeach::DATES; $at++) {
-            $value = $typed[$at] ?? null;
+        foreach ($typed as $at => $value) {
             $read = $this->time->fromField(is_string($value) ? $value : '', 'starts.'.$at);
             if ($read instanceof ShownRefusal) {
                 $faults = [...$faults, ...$read->fields];
             } elseif ($read !== null) {
                 $starts[] = $read;
-            } elseif ($at === 0) {
-                $faults['starts.0'] = 'Give a date and a time you can teach.';
             }
+        }
+        if ($starts === [] && $faults === []) {
+            $faults['starts.'.(array_key_first($typed) ?? 0)] = 'Give a date and a time you can teach.';
         }
         if ($faults !== []) {
             return new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what was sent is not right.', 'The frontend did not send the form: the first date is missing or a date is not a date and time.', $faults, null, null, null, null, null, null, null, null, null, null, null, null));

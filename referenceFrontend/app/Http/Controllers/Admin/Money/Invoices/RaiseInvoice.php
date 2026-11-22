@@ -25,7 +25,9 @@ use Illuminate\Http\Request;
  * left empty is not sent; a line with words and no amount, or an amount that cannot be read, is marked and
  * nothing is sent, as is a form with no line. The due day is sent only where one was typed, and blocking
  * registrations only where it was ticked. The API asks a recent reauthentication, so the dialog may be
- * drawn over the form's page; a role that may not raise this invoice is refused in the API's words.
+ * drawn over the form's page; a role that may not raise this invoice is refused in the API's words. A
+ * press of "+ Add line" or a line's Remove sent with script off saves nothing and draws the form again with
+ * one line more or one line less ({@see FormOutcome::rowsChanged()}).
  */
 final readonly class RaiseInvoice
 {
@@ -52,12 +54,16 @@ final readonly class RaiseInvoice
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.invoices.create', ['personId' => $personId]);
+        $rows = $this->outcome->rowsChanged($request, ShowRaiseInvoice::FORM, $backTo);
+        if ($rows !== null) {
+            return $rows;
+        }
         $currency = MoneyForms::currency($request);
         $faults = [];
         $lines = [];
         $sent = FormInput::group($request, 'lines');
-        for ($place = 0; $place < ShowRaiseInvoice::LINES; $place++) {
-            $row = is_array($sent[$place] ?? null) ? $sent[$place] : [];
+        foreach ($sent as $place => $row) {
+            $row = is_array($row) ? $row : [];
             $cell = static fn (string $name): string => is_string($row[$name] ?? null) ? trim($row[$name]) : '';
             $words = $cell('words');
             $typed = $cell('amount');
@@ -79,7 +85,7 @@ final readonly class RaiseInvoice
             $lines[] = new RaiseInvoiceRequestLines($type, $words, new RaiseInvoiceRequestLinesAmount($amount, $currency));
         }
         if ($lines === [] && $faults === []) {
-            $faults['lines.0.words'] = 'Enter at least one line.';
+            $faults['lines.'.(array_key_first($sent) ?? 0).'.words'] = 'Enter at least one line.';
         }
         $dueOn = FormInput::filled($request, 'dueOn');
         $day = MoneyForms::day($request, 'dueOn');

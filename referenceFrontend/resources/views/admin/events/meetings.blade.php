@@ -1,8 +1,9 @@
 {{--
     The one form for an event's times, how it repeats and its place, Times and location
-    (App\Http\Controllers\Admin\Events\ShowEventMeetings, EVT-15, EVT-8): a row for each meeting it has,
-    which keeps the meeting's id so the meeting keeps its row when it moves, with Remove; $newRows empty
-    rows for more; directly under them how it repeats (admin.events.repeatFields), worded from the first
+    (App\Http\Controllers\Admin\Events\ShowEventMeetings, EVT-15, EVT-8): a row for each meeting it has, or
+    one empty row where it has none, with Remove on each and "+ Add meeting" under them (<x-repeater>,
+    admin.events.meetingRow), and beside each meeting the form drew its id under EventInput::DRAWN, so a
+    meeting removed is seen as a change; directly under them how it repeats (admin.events.repeatFields), worded from the first
     row's start, and for an event of a run its rule, disabled; its place (admin.events.place), with the
     values it was drawn with, so Save sends the times only where they or the place changed; and for a
     published event the reason for a move, which people read on the calendar. Each time is drawn and
@@ -20,6 +21,8 @@
     EVT-15): This event, This and following events or All events. The button alone carries the count
     the read answered ($event->ranges), "Save" or "Save 4 events", and follows the choice by
     data-mh-shown-when.
+    It is a full-width form: on a desktop the meetings and how they repeat stand on the left and the place
+    on the right, and on a phone one under the other.
 --}}
 @use('App\ApiClient\EventRange')
 @use('App\ApiClient\EventState')
@@ -33,17 +36,19 @@
     $refused = $faults->form === $form && $saved === null;
     $isMove = $event->state === EventState::Published;
     $title = 'Times and location';
+    $cells = ['id', 'startsAt', 'endsAt', 'shownStartsAt', 'shownEndsAt'];
     $kept = $refused && is_array(old('meetings')) ? array_values(old('meetings')) : [];
     $rows = [];
-    foreach ($event->meetings as $meeting) {
-        $rows[] = ['id' => $meeting->id, 'startsAt' => $organization->forField($meeting->startsAt), 'endsAt' => $organization->forField($meeting->endsAt), 'shownStartsAt' => $meeting->startsAt->format(\DateTimeInterface::ATOM), 'shownEndsAt' => $meeting->endsAt->format(\DateTimeInterface::ATOM)];
+    if ($refused) {
+        foreach ($kept as $sent) {
+            $sent = is_array($sent) ? $sent : [];
+            $rows[] = array_map(static fn (string $cell): string => is_string($sent[$cell] ?? null) ? $sent[$cell] : '', array_combine($cells, $cells));
+        }
+    } else {
+        foreach ($event->meetings as $meeting) {
+            $rows[] = ['id' => $meeting->id, 'startsAt' => $organization->forField($meeting->startsAt), 'endsAt' => $organization->forField($meeting->endsAt), 'shownStartsAt' => $meeting->startsAt->format(\DateTimeInterface::ATOM), 'shownEndsAt' => $meeting->endsAt->format(\DateTimeInterface::ATOM)];
+        }
     }
-    $count = max(count($rows) + $newRows, count($kept));
-    $cell = static function (int $index, string $name) use ($refused, $kept, $rows): string {
-        $value = $refused ? ($kept[$index][$name] ?? '') : ($rows[$index][$name] ?? '');
-
-        return is_string($value) ? $value : '';
-    };
     $place = $event->place;
     $values = [
         'place.type' => $place === null ? '' : ($place->type instanceof \BackedEnum ? $place->type->value : $place->type),
@@ -61,11 +66,11 @@
         : ($event->meetings === [] ? null : \App\Support\Admin\Events\RepeatStart::of($event->meetings[0]->startsAt, $organization->zone()));
     $onRepeat = $saved !== null && ! $doubleBooked && $refusal !== null && $refusal->fields === [] ? $refusal->message : null;
 @endphp
-<x-layouts.admin :title="$title" width="reading">
+<x-layouts.admin :title="$title" width="full">
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-modal-page :title="$title" id="eventMeetings" testid="eventMeetingsForm" save="Save" method="put"
+    <x-modal-page :title="$title" id="eventMeetings" testid="eventMeetingsForm" save="Save" method="put" width="full"
                   :back="route('admin.events.show', ['eventId' => $event->id])"
                   :action="route('admin.events.setMeetings', ['eventId' => $event->id])"
                   :refusal="$doubleBooked || $saved !== null ? null : $refusal"
@@ -82,64 +87,37 @@
             @include('admin.events.saveAnyway', ['refusal' => $refusal])
         </x-slot:actions>
         <x-slot:line>{{ $event->title }}</x-slot:line>
-        @foreach (array_filter([$saved, ...$notSaved], is_string(...)) as $notice)
-            <div class="alert alert-warning" role="alert" data-testid="savedNotice">{{ $notice }}</div>
-        @endforeach
         <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         @foreach ($values as $field => $value)
             <input type="hidden" name="{{ \App\Http\Controllers\Admin\Events\EventInput::DRAWN }}{{ collect(explode('.', $field))->map(fn (string $part): string => '['.$part.']')->implode('') }}" value="{{ $value }}">
         @endforeach
-        @if ($runRanges !== null)
-            @include('admin.events.rangeChoice', ['form' => $form, 'ranges' => $runRanges, 'nothingLeft' => 'Nothing left to move'])
-        @endif
-        <fieldset class="mb-3" data-testid="meetingRows">
-            <legend class="form-label">Meetings</legend>
-            <p class="form-hint mt-0">Each meeting of a series is a row. Leave a new row empty to add nothing. An end left empty is the start and the event's duration.</p>
-            @for ($index = 0; $index < $count; $index++)
-                @php
-                    $id = $cell($index, 'id');
-                @endphp
-                <div class="border-bottom pb-2 mb-3" data-testid="meetingRow">
-                    <p class="fw-medium mb-2">{{ $id === '' ? 'A new meeting' : 'Meeting '.($index + 1) }}</p>
-                    @if ($id !== '')
-                        <input type="hidden" name="meetings[{{ $index }}][id]" value="{{ $id }}">
-                        <input type="hidden" name="meetings[{{ $index }}][shownStartsAt]" value="{{ $cell($index, 'shownStartsAt') }}">
-                        <input type="hidden" name="meetings[{{ $index }}][shownEndsAt]" value="{{ $cell($index, 'shownEndsAt') }}">
-                    @endif
-                    <div class="row g-2">
-                        @foreach (['startsAt' => 'Starts', 'endsAt' => 'Ends'] as $cellName => $label)
-                            @php
-                                $field = 'meetings.'.$index.'.'.$cellName;
-                                $inputId = $form.'-meetings-'.$index.'-'.$cellName;
-                            @endphp
-                            <div class="col-12 col-sm-6">
-                                <label class="form-label" for="{{ $inputId }}">{{ $label }}</label>
-                                <input type="datetime-local" @class(['form-control', 'is-invalid' => $fault($field) !== null]) id="{{ $inputId }}"
-                                       name="meetings[{{ $index }}][{{ $cellName }}]" value="{{ $cell($index, $cellName) }}"
-                                       @if ($fault($field) !== null) aria-invalid="true" aria-describedby="{{ $inputId }}-error" @endif>
-                                @if ($fault($field) !== null)
-                                    <div class="invalid-feedback" id="{{ $inputId }}-error">{{ $fault($field) }}</div>
-                                @endif
-                            </div>
-                        @endforeach
-                    </div>
-                    @if ($id !== '')
-                        <label class="form-check mt-2">
-                            <input class="form-check-input" type="checkbox" name="meetings[{{ $index }}][remove]" value="1" @checked($cell($index, 'remove') === '1')>
-                            <span class="form-check-label">Remove this meeting</span>
-                        </label>
-                    @endif
-                </div>
-            @endfor
-            @if ($fault('meetings') !== null && ! $doubleBooked)
-                <div class="invalid-feedback d-block">{{ $fault('meetings') }}</div>
+        @foreach ($event->meetings as $meeting)
+            <input type="hidden" name="{{ \App\Http\Controllers\Admin\Events\EventInput::DRAWN }}[{{ \App\Http\Controllers\Admin\Events\EventInput::MEETING_IDS }}][]" value="{{ $meeting->id }}">
+        @endforeach
+        <div data-testid="meetingTimes">
+            @foreach (array_filter([$saved, ...$notSaved], is_string(...)) as $notice)
+                <div class="alert alert-warning" role="alert" data-testid="savedNotice">{{ $notice }}</div>
+            @endforeach
+            @if ($runRanges !== null)
+                @include('admin.events.rangeChoice', ['form' => $form, 'ranges' => $runRanges, 'nothingLeft' => 'Nothing left to move'])
             @endif
-        </fieldset>
-        @include('admin.events.repeatFields', ['form' => $form, 'start' => $start, 'dayFrom' => 'meetings[0][startsAt]', 'onRepeat' => $onRepeat, 'ofRun' => $ofRun, 'rule' => $event->recurrence, 'ruleDay' => $firstDay])
-        @include('admin.events.place', ['form' => $form, 'values' => $values, 'areas' => $areas, 'keptArea' => $place?->area, 'leftLabel' => null, ...($saved !== null ? ['faults' => new \App\Support\Admin\FormFaults()] : [])])
-        @include('admin.events.doubleBooking', ['refusal' => $refusal])
-        @if ($isMove)
-            @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'hint' => 'People read it on the calendar, beside the event.'])
-        @endif
+            <fieldset class="mb-3" data-testid="meetingRows">
+                <legend class="form-label">Meetings</legend>
+                <p class="form-hint mt-0">An end left empty is the start and the event's duration.</p>
+                <x-repeater name="meetings" thing="meeting" :rows="$rows" :blank="array_fill_keys($cells, '')" row="admin.events.meetingRow"
+                            :with="['form' => $form, 'faults' => $faults]" />
+                @if ($fault('meetings') !== null && ! $doubleBooked)
+                    <div class="invalid-feedback d-block">{{ $fault('meetings') }}</div>
+                @endif
+            </fieldset>
+            @include('admin.events.repeatFields', ['form' => $form, 'start' => $start, 'dayFrom' => 'meetings[0][startsAt]', 'onRepeat' => $onRepeat, 'ofRun' => $ofRun, 'rule' => $event->recurrence, 'ruleDay' => $firstDay])
+        </div>
+        <div data-testid="meetingPlace">
+            @include('admin.events.place', ['form' => $form, 'values' => $values, 'areas' => $areas, 'keptArea' => $place?->area, 'leftLabel' => null, ...($saved !== null ? ['faults' => new \App\Support\Admin\FormFaults()] : [])])
+            @include('admin.events.doubleBooking', ['refusal' => $refusal])
+            @if ($isMove)
+                @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'hint' => 'People read it on the calendar, beside the event.'])
+            @endif
+        </div>
     </x-modal-page>
 </x-layouts.admin>

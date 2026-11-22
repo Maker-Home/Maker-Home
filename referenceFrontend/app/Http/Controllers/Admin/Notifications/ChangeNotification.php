@@ -16,6 +16,7 @@ use App\ApiClient\SharedPlace;
 use App\ApiClient\SharedPlaceInput;
 use App\ApiClient\WordingVersion;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\FormOutcome;
 use App\Services\Admin\IntegrationScreenAnswers;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\NotificationVersions;
@@ -39,21 +40,28 @@ use Illuminate\Http\Response;
  * sent (`sharedPlaces.1.place`), so it is renamed to the row of the form it came from (`places.2.place`)
  * before the page marks it, and what was typed is put back into the form. What is sent goes with the
  * notification's version tag the form was drawn with ({@see RecordTags}), so a notification changed since
- * is refused in the server's words and nothing is saved.
+ * is refused in the server's words and nothing is saved. A press of "+ Add channel" or a row's Remove
+ * sent with script off saves nothing and draws the page again with one row more or one row less
+ * ({@see FormOutcome::rowsChanged()}).
  */
 final readonly class ChangeNotification
 {
+    /** The form's name on its page, as a press of Add or Remove sends it back. */
+    public const string FORM = 'notificationText';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  IntegrationScreenAnswers  $answers  Settles the call.
      * @param  AdminFeedback  $feedback  What the page says when nothing changed.
      * @param  UrlGenerator  $urls  The pages' addresses.
+     * @param  FormOutcome  $outcome  The form sent back to add or remove a row.
      */
     public function __construct(
         private ApiClient $api,
         private IntegrationScreenAnswers $answers,
         private AdminFeedback $feedback,
         private UrlGenerator $urls,
+        private FormOutcome $outcome,
     ) {}
 
     /**
@@ -72,6 +80,10 @@ final readonly class ChangeNotification
             return $this->answers->unreadable($notification, 'readNotification', 'Notification');
         }
         $page = $this->urls->route('admin.notifications.show', ['notificationKey' => $notificationKey]);
+        $rows = $this->outcome->rowsChanged($request, self::FORM, $page);
+        if ($rows !== null) {
+            return $rows;
+        }
         $sentPlaces = FormInput::group($request, 'places');
         $wording = self::wordingSent($request->request->all());
         $places = array_key_exists('places', $request->request->all()) ? self::placesSent($sentPlaces) : null;

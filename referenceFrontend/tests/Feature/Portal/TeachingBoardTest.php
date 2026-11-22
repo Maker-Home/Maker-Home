@@ -298,22 +298,23 @@ final class TeachingBoardTest extends PortalTestCase
         $this->get('/portal/classes')->assertOk()->assertSee('data-testid="done">Offer withdrawn</div>', false);
     }
 
-    public function test_offer_to_teach_for_a_course_asks_five_dates_the_first_required_and_sends_those_given_with_the_note_and_the_key(): void
+    public function test_offer_to_teach_for_a_course_starts_with_one_date_required_and_sends_those_given_with_the_note_and_the_key(): void
     {
         $this->signInTeaching();
         $this->api->answer('GET', self::COURSES.'/'.A::id('laser'), 200, self::course('laser', 'Laser cutting'));
 
         $form = $this->get('/portal/teaching/offers/new?courseId='.A::id('laser'))->assertOk();
 
-        $form->assertSeeTextInOrder(['Offer to teach', 'Laser cutting', 'Dates you can teach', 'Date 1', 'Date 5', 'Note', 'Submit']);
-        $this->assertSame(5, substr_count((string) $form->getContent(), 'type="datetime-local"'));
-        $this->assertMatchesRegularExpression('#name="starts\[0\]"\s+value=""\s+required#', (string) $form->getContent());
-        $this->assertDoesNotMatchRegularExpression('#name="starts\[1\]"\s+value=""\s+required#', (string) $form->getContent());
+        $form->assertSeeTextInOrder(['Offer to teach', 'Laser cutting', 'Dates you can teach', 'Date', 'Remove', '+ Add date', 'Note', 'Submit']);
+        $drawn = (string) preg_replace('#<template data-mh-repeater-template>.*?</template>#s', '', (string) $form->getContent());
+        $this->assertSame(1, substr_count($drawn, 'type="datetime-local"'), 'One date to start.');
+        $this->assertMatchesRegularExpression('#name="starts\[0\]"\s+value=""\s+required#', $drawn);
+        $this->assertDoesNotMatchRegularExpression('#name="starts\[__place__\]"\s+value=""\s+required#', (string) $form->getContent(), 'A date added is not required.');
 
         $this->api->answer('POST', $this->offersPath(), 201, $this->offer('made', 'laser'));
         $first = $this->now->modify('+10 days')->setTime(18, 0);
         $third = $this->now->modify('+17 days')->setTime(18, 30);
-        $this->post('/portal/teaching/offers', ['idempotencyKey' => str_repeat('o', 32), 'courseId' => A::id('laser'), 'starts' => [$first->format('Y-m-d\TH:i'), '', $third->format('Y-m-d\TH:i'), '', ''], 'note' => ' Evenings suit me. '])
+        $this->post('/portal/teaching/offers', ['idempotencyKey' => str_repeat('o', 32), 'courseId' => A::id('laser'), 'starts' => [0 => $first->format('Y-m-d\TH:i'), 1 => '', 3 => $third->format('Y-m-d\TH:i')], 'note' => ' Evenings suit me. '])
             ->assertStatus(303)->assertRedirect(url('/portal/classes'));
 
         $call = $this->api->callsTo('POST', $this->offersPath())[0];
@@ -322,6 +323,21 @@ final class TeachingBoardTest extends PortalTestCase
         $this->drawAgain();
         $this->scriptBoard([self::course('laser', 'Laser cutting')]);
         $this->get('/portal/classes')->assertOk()->assertSee('data-testid="done">Offer sent</div>', false);
+    }
+
+    public function test_with_script_off_add_date_sends_nothing_and_draws_the_dates_typed_and_one_more(): void
+    {
+        $this->signInTeaching();
+        $this->api->fallback('GET', self::COURSES.'/'.A::id('laser'), 200, self::course('laser', 'Laser cutting'));
+        $first = $this->now->modify('+10 days')->setTime(18, 0)->format('Y-m-d\TH:i');
+        $back = url('/portal/teaching/offers/new?courseId='.A::id('laser'));
+
+        $this->post('/portal/teaching/offers', ['idempotencyKey' => str_repeat('o', 32), 'courseId' => A::id('laser'), 'starts' => [$first], 'mhRepeater' => 'add starts'])->assertRedirect($back);
+
+        $this->assertSame([], $this->api->callsTo('POST', $this->offersPath()), 'Add sends nothing.');
+        $form = (string) preg_replace('#<template data-mh-repeater-template>.*?</template>#s', '', (string) $this->get('/portal/teaching/offers/new?courseId='.A::id('laser'))->assertOk()->getContent());
+        $this->assertSame(2, substr_count($form, 'type="datetime-local"'), 'The date typed, and one more.');
+        $this->assertMatchesRegularExpression('#name="starts\[0\]"\s+value="'.$first.'"#', $form);
     }
 
     public function test_offer_to_teach_for_a_class_asks_no_date_and_sends_the_class_alone(): void

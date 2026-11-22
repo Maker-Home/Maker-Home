@@ -7,12 +7,13 @@
     the message transports a shared place can be at, the same. A role or a transport the queue names and
     the lists do not is shown by its id and kept. Where the person may not list roles, the roles' boxes
     are drawn disabled with the kit's sentence, and where they may not list plugins, so is each chat
-    service: each sends what the queue holds, so a save keeps it. The form also carries the values it
-    was drawn with.
+    service, and "+ Add channel": each sends what the queue holds, so a save keeps it. The channels are
+    the queue's rows, or one empty row where it has none, with Remove on each and "+ Add channel" under
+    them (<x-repeater>, admin.queues.placeRow). The form also carries the values it was drawn with. It is
+    a full-width form: on a desktop who handles it stands beside what it sends.
 --}}
 @use('App\ApiClient\PostingMode')
 @use('App\Http\Controllers\Admin\Queues\ChangeQueue')
-@use('App\Http\Controllers\Admin\Queues\ShowQueueSettings')
 @use('App\Support\Admin\Words')
 @use('App\Support\Api\ShownRefusal')
 @php
@@ -37,27 +38,21 @@
     foreach ($queue->posting->sharedPlaces as $place) {
         $rows[] = ['pluginId' => $place->pluginId, 'place' => $place->place];
     }
-    for ($extra = 0; $extra < ShowQueueSettings::NEW_PLACES && count($rows) < ShowQueueSettings::MOST_PLACES; $extra++) {
-        $rows[] = ['pluginId' => '', 'place' => ''];
-    }
     if ($typed) {
-        $oldRows = old('places', []);
-        foreach ($rows as $index => $row) {
-            $oldRow = is_array($oldRows) && is_array($oldRows[$index] ?? null) ? $oldRows[$index] : [];
-            $rows[$index] = ['pluginId' => is_string($oldRow['pluginId'] ?? null) ? $oldRow['pluginId'] : '', 'place' => is_string($oldRow['place'] ?? null) ? $oldRow['place'] : ''];
+        $rows = [];
+        foreach ((array) old('places', []) as $index => $oldRow) {
+            $oldRow = is_array($oldRow) ? $oldRow : [];
+            $rows[(int) $index] = ['pluginId' => is_string($oldRow['pluginId'] ?? null) ? $oldRow['pluginId'] : '', 'place' => is_string($oldRow['place'] ?? null) ? $oldRow['place'] : ''];
         }
     }
 @endphp
-<x-layouts.admin :title="Words::of($key).': settings'" width="reading">
+<x-layouts.admin :title="Words::of($key).': settings'" width="full">
     @include('admin.shared.done')
-    <x-modal-page :title="Words::of($key).': settings'" id="queueSettings" testid="queueSettingsForm" save="Save the settings"
+    <x-modal-page :title="Words::of($key).': settings'" id="queueSettings" testid="queueSettingsForm" save="Save the settings" width="full"
                   :back="route('admin.queues.index')"
                   :action="route('admin.queues.change', ['queueKey' => $key])"
                   :refusal="$faults->refusalFor($form)" :etag="\App\Support\Admin\RecordTags::forForm(request(), $form, $queue->etag)">
         <x-slot:line>Who handles it, and what it sends to chat</x-slot:line>
-        @if ($queue->roleIds === [])
-            <div class="alert alert-warning" role="status" data-testid="givenToNoRole">No role handles {{ Words::of($key) }}, so nobody sees its items. Tick a role below.</div>
-        @endif
         @foreach ($queue->roleIds as $roleId)
             <input type="hidden" name="{{ ChangeQueue::DRAWN }}[roleIds][]" value="{{ $roleId }}">
         @endforeach
@@ -66,92 +61,69 @@
             <input type="hidden" name="{{ ChangeQueue::DRAWN }}[places][{{ $index }}][pluginId]" value="{{ $place->pluginId }}">
             <input type="hidden" name="{{ ChangeQueue::DRAWN }}[places][{{ $index }}][place]" value="{{ $place->place }}">
         @endforeach
-        <fieldset class="mb-3">
-            <legend class="form-label">Roles that handle it</legend>
-            @if ($roles instanceof ShownRefusal)
-                <x-refusal :refusal="$roles" />
-            @elseif ($roles === null)
-                <p class="form-hint" id="rolesNoPermission">{{ \App\Support\Kit\NoPermission::WORDS }}</p>
+        <div data-testid="queueRoles">
+            @if ($queue->roleIds === [])
+                <div class="alert alert-warning" role="status" data-testid="givenToNoRole">No role handles {{ Words::of($key) }}, so nobody sees its items. Tick a role below.</div>
             @endif
-            @foreach ($roleList as $role)
-                <label class="form-check">
-                    <input class="form-check-input" type="checkbox" name="roleIds[]" value="{{ $role->id }}" @checked(in_array($role->id, $ticked, true)) data-testid="queueRole">
-                    <span class="form-check-label">{{ $role->name }}</span>
-                </label>
-            @endforeach
-            @foreach ($otherRoles as $roleId)
-                <label class="form-check">
-                    @if ($roles === null)
-                        <input class="form-check-input" type="checkbox" value="{{ $roleId }}" @checked(in_array($roleId, $ticked, true)) disabled aria-describedby="rolesNoPermission" data-testid="queueRole">
-                        @if (in_array($roleId, $ticked, true))
-                            <input type="hidden" name="roleIds[]" value="{{ $roleId }}">
-                        @endif
-                    @else
-                        <input class="form-check-input" type="checkbox" name="roleIds[]" value="{{ $roleId }}" @checked(in_array($roleId, $ticked, true)) data-testid="queueRole">
-                    @endif
-                    <span class="form-check-label">A role this page cannot name</span>
-                </label>
-            @endforeach
-            @if ($roleList === [] && $otherRoles === [])
-                <p class="mb-0">There are no roles yet.</p>
-            @endif
-        </fieldset>
-        <fieldset class="mb-3">
-            <legend class="form-label required">What it sends to chat</legend>
-            @if (PostingMode::tryFrom($drawnMode) === null)
-                <p data-testid="unknownMode">This list sends to chat in a way this page does not know. Saving replaces it with your choice below.</p>
-            @endif
-            @foreach (PostingMode::cases() as $case)
-                <label class="form-check">
-                    <input @class(['form-check-input', 'is-invalid' => $faults->fieldFor($form, 'posting.mode') !== null]) type="radio" name="mode" value="{{ $case->value }}" required @checked($mode === $case->value)>
-                    <span class="form-check-label">@include('admin.queues.posting', ['mode' => $case, 'short' => true])</span>
-                </label>
-            @endforeach
-            @if ($faults->fieldFor($form, 'posting.mode') !== null)
-                <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'posting.mode') }}</div>
-            @endif
-            <div class="form-hint">Personal details are sent only to a private admin channel.</div>
-        </fieldset>
-        <fieldset class="mb-3">
-            <legend class="form-label">Channels it sends to</legend>
-            @if ($transports instanceof ShownRefusal)
-                <x-refusal :refusal="$transports" />
-            @elseif ($transports === null)
-                <p class="form-hint" id="transportsNoPermission">{{ \App\Support\Kit\NoPermission::WORDS }}</p>
-            @endif
-            @foreach ($rows as $index => $row)
-                @php($placeFault = $faults->fieldFor($form, 'posting.sharedPlaces.'.$index.'.place') ?? $faults->fieldFor($form, 'posting.sharedPlaces.'.$index.'.pluginId'))
-                <div class="row g-2 mb-2" data-testid="sharedPlace">
-                    <div class="col-12 col-md-5">
-                        <label class="form-label" for="place-{{ $index }}-pluginId">Chat service {{ $index + 1 }}</label>
-                        @if ($transports === null)
-                            <select @class(['form-select', 'is-invalid' => $placeFault !== null]) id="place-{{ $index }}-pluginId" disabled aria-describedby="transportsNoPermission" data-testid="placePlugin">
-                                <option value="">None</option>
-                                @foreach ($transportNames as $pluginId => $name)
-                                    <option value="{{ $pluginId }}" @selected($row['pluginId'] === $pluginId)>{{ $name }}</option>
-                                @endforeach
-                            </select>
-                            <input type="hidden" name="places[{{ $index }}][pluginId]" value="{{ $row['pluginId'] }}">
+            <fieldset class="mb-3">
+                <legend class="form-label">Roles that handle it</legend>
+                @if ($roles instanceof ShownRefusal)
+                    <x-refusal :refusal="$roles" />
+                @elseif ($roles === null)
+                    <p class="form-hint" id="rolesNoPermission">{{ \App\Support\Kit\NoPermission::WORDS }}</p>
+                @endif
+                @foreach ($roleList as $role)
+                    <label class="form-check">
+                        <input class="form-check-input" type="checkbox" name="roleIds[]" value="{{ $role->id }}" @checked(in_array($role->id, $ticked, true)) data-testid="queueRole">
+                        <span class="form-check-label">{{ $role->name }}</span>
+                    </label>
+                @endforeach
+                @foreach ($otherRoles as $roleId)
+                    <label class="form-check">
+                        @if ($roles === null)
+                            <input class="form-check-input" type="checkbox" value="{{ $roleId }}" @checked(in_array($roleId, $ticked, true)) disabled aria-describedby="rolesNoPermission" data-testid="queueRole">
+                            @if (in_array($roleId, $ticked, true))
+                                <input type="hidden" name="roleIds[]" value="{{ $roleId }}">
+                            @endif
                         @else
-                            <select @class(['form-select', 'is-invalid' => $placeFault !== null]) id="place-{{ $index }}-pluginId" name="places[{{ $index }}][pluginId]" data-testid="placePlugin">
-                                <option value="">None</option>
-                                @foreach ($transportNames as $pluginId => $name)
-                                    <option value="{{ $pluginId }}" @selected($row['pluginId'] === $pluginId)>{{ $name }}</option>
-                                @endforeach
-                            </select>
+                            <input class="form-check-input" type="checkbox" name="roleIds[]" value="{{ $roleId }}" @checked(in_array($roleId, $ticked, true)) data-testid="queueRole">
                         @endif
-                    </div>
-                    <div class="col-12 col-md-7">
-                        <label class="form-label" for="place-{{ $index }}-place">Channel {{ $index + 1 }}</label>
-                        <input type="text" @class(['form-control', 'is-invalid' => $placeFault !== null]) id="place-{{ $index }}-place" name="places[{{ $index }}][place]" value="{{ $row['place'] }}" maxlength="200" autocomplete="off"
-                               @if ($placeFault !== null) aria-invalid="true" aria-describedby="place-{{ $index }}-error" @endif>
-                        @if ($placeFault !== null)
-                            <div class="invalid-feedback" id="place-{{ $index }}-error">{{ $placeFault }}</div>
-                        @endif
-                    </div>
-                </div>
-            @endforeach
-            <div class="form-hint">The channel's name or id in the chat service. Leave a row empty to remove it.</div>
-        </fieldset>
+                        <span class="form-check-label">A role this page cannot name</span>
+                    </label>
+                @endforeach
+                @if ($roleList === [] && $otherRoles === [])
+                    <p class="mb-0">There are no roles yet.</p>
+                @endif
+            </fieldset>
+        </div>
+        <div data-testid="queuePosting">
+            <fieldset class="mb-3">
+                <legend class="form-label required">What it sends to chat</legend>
+                @if (PostingMode::tryFrom($drawnMode) === null)
+                    <p data-testid="unknownMode">This list sends to chat in a way this page does not know. Saving replaces it with your choice below.</p>
+                @endif
+                @foreach (PostingMode::cases() as $case)
+                    <label class="form-check">
+                        <input @class(['form-check-input', 'is-invalid' => $faults->fieldFor($form, 'posting.mode') !== null]) type="radio" name="mode" value="{{ $case->value }}" required @checked($mode === $case->value)>
+                        <span class="form-check-label">@include('admin.queues.posting', ['mode' => $case, 'short' => true])</span>
+                    </label>
+                @endforeach
+                @if ($faults->fieldFor($form, 'posting.mode') !== null)
+                    <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'posting.mode') }}</div>
+                @endif
+                <div class="form-hint">Personal details are sent only to a private admin channel.</div>
+            </fieldset>
+            <fieldset class="mb-3">
+                <legend class="form-label">Channels it sends to</legend>
+                @if ($transports instanceof ShownRefusal)
+                    <x-refusal :refusal="$transports" />
+                @elseif ($transports === null)
+                    <p class="form-hint" id="transportsNoPermission">{{ \App\Support\Kit\NoPermission::WORDS }}</p>
+                @endif
+                <x-repeater name="places" thing="channel" :rows="$rows" :blank="['pluginId' => '', 'place' => '']" row="admin.queues.placeRow"
+                            :with="['form' => $form, 'faults' => $faults, 'transportNames' => $transportNames, 'transports' => $transports]" :disabled="$transports === null ? 'transportsNoPermission' : null" />
+                <div class="form-hint">The channel's name or id in the chat service.</div>
+            </fieldset>
+        </div>
     </x-modal-page>
 </x-layouts.admin>

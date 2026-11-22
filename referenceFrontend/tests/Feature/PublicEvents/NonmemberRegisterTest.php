@@ -90,13 +90,13 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases'), 'Adding a child sends nothing.');
         $this->assertInOrder($side, ['class="visually-hidden" tabindex="-1" aria-hidden="true">'.NonmemberSide::CONTINUE_PAID.'</button>', 'value="Sample Parent"', 'value="1980-04-02"', 'name="childRows" value="1"',
             'Children attending', 'name="attends" value="1" checked', NonmemberSide::ATTENDS_TOO, 'Child\'s name', 'name="children[0][name]"', 'Child\'s date of birth', 'name="children[0][dateOfBirth]"',
-            'name="removeChild" value="0"', '>'.NonmemberSide::REMOVE_CHILD.'</button>', '>'.NonmemberSide::ADD_ANOTHER_CHILD.'</button>', 'data-testid="eventPurchaseButton"']);
+            'value="remove children 0" formnovalidate="" data-mh-repeater-remove="">Remove</button>', 'value="add children" formnovalidate="" data-mh-repeater-add="">+ Add child</button>', 'data-testid="eventPurchaseButton"']);
         $this->assertSame(1, substr_count($side, 'name="dateOfBirth"'), 'The date of birth asked already is not asked again.');
         $this->assertStringNotContainsString(NonmemberSide::CHILD_LINE, $side);
         $this->assertStringNotContainsString('Emergency contact', $side);
     }
 
-    public function test_where_no_date_of_birth_is_asked_a_parent_is_asked_theirs_only_once_a_child_is_added_and_remove_takes_the_row_away(): void
+    public function test_where_no_date_of_birth_is_asked_a_parent_is_asked_theirs_only_once_a_child_is_added_and_with_script_off_remove_takes_the_row_away(): void
     {
         $this->scriptEvent();
 
@@ -106,18 +106,18 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->assertInOrder($this->side(), [NonmemberSide::ATTENDS_TOO, 'Your date of birth', 'name="dateOfBirth"', 'name="children[0][name]"']);
 
         $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Parent', 'email' => 'parent@example.org', 'emailConfirmation' => 'parent@example.org', 'dateOfBirth' => '1980-04-02', 'childRows' => '2',
-            'children' => [['name' => 'First Child', 'dateOfBirth' => '2014-01-01'], ['name' => 'Second Child', 'dateOfBirth' => '2016-01-01']], 'removeChild' => '0'])->assertStatus(303);
+            'children' => [['name' => 'First Child', 'dateOfBirth' => '2014-01-01'], ['name' => 'Second Child', 'dateOfBirth' => '2016-01-01']], 'mhRepeater' => 'remove children 0'])->assertStatus(303);
         $side = $this->side();
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases'), 'Removing a child sends nothing.');
-        $this->assertInOrder($side, ['name="childRows" value="1"', 'name="children[0][name]"', 'value="Second Child"', 'value="2016-01-01"']);
+        $this->assertInOrder($side, ['name="children[1][name]"', 'value="Second Child"', 'value="2016-01-01"']);
         $this->assertStringNotContainsString('First Child', $side);
         $this->assertStringNotContainsString('name="attends" value="1" checked', $side, 'The tick stays as it was sent: not ticked.');
 
-        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Parent', 'email' => 'parent@example.org', 'emailConfirmation' => 'parent@example.org', 'childRows' => '1', 'children' => [['name' => '', 'dateOfBirth' => '']], 'removeChild' => '0'])->assertStatus(303);
-        $side = $this->side();
-        $this->assertInOrder($side, ['name="childRows" value="0"', NonmemberSide::CHILD_LINE, NonmemberSide::ADD_CHILD]);
-        $this->assertStringNotContainsString('name="dateOfBirth"', $side);
+        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Parent', 'email' => 'parent@example.org', 'emailConfirmation' => 'parent@example.org', 'childRows' => '1', 'children' => [['name' => 'Second Child', 'dateOfBirth' => '']], 'mhRepeater' => 'remove children 0'])->assertStatus(303);
+        $side = (string) preg_replace('#<template data-mh-repeater-template[^>]*>.*?</template>#s', '', $this->side());
+        $this->assertSame(1, substr_count($side, 'data-testid="eventChild"'), 'The last row removed leaves one empty row.');
+        $this->assertStringNotContainsString('Second Child', $side);
     }
 
     public function test_a_free_event_says_register_and_that_the_confirmation_comes_by_email(): void
@@ -323,16 +323,29 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->assertStringNotContainsString('name="attends" value="1" checked', $side);
     }
 
-    public function test_add_another_child_draws_one_more_row_with_what_was_typed_and_sends_nothing(): void
+    public function test_with_script_off_add_child_draws_one_more_row_with_what_was_typed_and_sends_nothing(): void
     {
         $this->scriptEvent();
 
         $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Parent', 'email' => 'parent@example.org', 'emailConfirmation' => 'parent@example.org', 'attends' => '1',
-            'childRows' => '1', 'children' => [['name' => 'Sample Child', 'dateOfBirth' => '2015-06-01']], 'addChild' => '1'])->assertStatus(303);
+            'childRows' => '1', 'children' => [['name' => 'Sample Child', 'dateOfBirth' => '2015-06-01']], 'mhRepeater' => 'add children'])->assertStatus(303);
         $side = $this->side();
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases'));
-        $this->assertInOrder($side, ['value="Sample Parent"', 'name="childRows" value="2"', 'name="attends" value="1" checked', 'Child 1: name', 'value="Sample Child"', 'value="2015-06-01"', 'Child 2: name', 'name="children[1][name]" value=""']);
+        $this->assertInOrder($side, ['value="Sample Parent"', 'name="attends" value="1" checked', 'Child\'s name', 'value="Sample Child"', 'value="2015-06-01"', 'Child\'s name', 'name="children[1][name]"', 'value=""']);
+    }
+
+    public function test_the_rows_left_after_a_child_is_removed_in_place_are_sent_in_order_so_a_refused_field_marks_its_row(): void
+    {
+        $this->scriptEvent();
+        $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 400, A::refusal('malformed', 'Some of what was sent is not right.', ['children.1.dateOfBirth' => 'Give a day of birth under 18 years ago.']));
+
+        $this->post($this->path().'/purchases', ['idempotencyKey' => str_repeat('a', 32), 'name' => 'Sample Parent', 'email' => 'parent@example.org', 'emailConfirmation' => 'parent@example.org', 'dateOfBirth' => '1980-04-02',
+            'attends' => '1', 'childRows' => '1', 'children' => [0 => ['name' => 'First Child', 'dateOfBirth' => '2014-01-01'], 2 => ['name' => '', 'dateOfBirth' => ''], 3 => ['name' => 'Second Child', 'dateOfBirth' => '1990-01-01']]])->assertStatus(303);
+
+        $this->assertSame([['name' => 'First Child', 'dateOfBirth' => '2014-01-01'], ['name' => 'Second Child', 'dateOfBirth' => '1990-01-01']],
+            $this->api->callsTo('POST', '/api/v1/events/'.$this->eventId.'/purchases')[0]['body']['children'] ?? null);
+        $this->assertMatchesRegularExpression('#name="children\[1\]\[dateOfBirth\]"\s+value="1990-01-01"[^>]*aria-invalid="true"#', $this->side(), 'The refused field is marked on its row.');
     }
 
     public function test_a_refusal_is_drawn_in_the_servers_words_with_the_field_marked_and_what_was_typed_put_back(): void

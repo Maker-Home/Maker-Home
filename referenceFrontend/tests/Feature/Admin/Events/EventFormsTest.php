@@ -332,7 +332,6 @@ final class EventFormsTest extends EventsScreenTestCase
             'etag' => self::EVENT_TAG,
             'meetings' => [
                 ['id' => self::MEETING, 'etag' => '"r7ee2fc2fade40c86bab3042cbed2b4f2"', 'startsAt' => self::typed($meeting['startsAt']), 'endsAt' => self::typed($meeting['endsAt']), 'shownStartsAt' => $meeting['startsAt'], 'shownEndsAt' => $meeting['endsAt']],
-                ['id' => 'OtherMeetingOtherMeet01', 'etag' => '"r6d06ac51e888c28856ab54d9d634c1e3"', 'startsAt' => self::typed($later), 'endsAt' => '', 'remove' => '1'],
                 ['startsAt' => self::typed($later), 'endsAt' => ''],
                 ['startsAt' => '', 'endsAt' => ''],
             ],
@@ -343,7 +342,8 @@ final class EventFormsTest extends EventsScreenTestCase
         self::assertAdminPage($page);
         $page->assertSee('id="eventMeetingsTitle">Times and location</h', false)->assertSee('>Save</button>', false)->assertSee('>Reason</label>', false)->assertDontSee('Move it');
         $page->assertSee('name="meetings[0][startsAt]" value="'.self::typed($meeting['startsAt']).'"', false)->assertSee('name="meetings[0][id]" value="'.self::MEETING.'"', false);
-        $page->assertSee('name="meetings[3][startsAt]" value=""', false)->assertDontSee('name="meetings[4][startsAt]"', false);
+        $page->assertDontSee('name="meetings[1][startsAt]"', false)->assertSee('value="add meetings" formnovalidate data-mh-repeater-add>+ Add meeting</button>', false);
+        $page->assertSee('name="drawn[meetingIds][]" value="'.self::MEETING.'"', false)->assertSee('<section class="mh-modal-page mh-modal-page--full"', false);
         $this->assertSame([
             'meetings' => [
                 ['startsAt' => $meeting['startsAt'], 'endsAt' => $meeting['endsAt'], 'id' => self::MEETING],
@@ -352,6 +352,32 @@ final class EventFormsTest extends EventsScreenTestCase
             'place' => ['type' => 'online', 'onlineLink' => 'https://meet.example.org/class'],
             'reason' => 'The room was needed.',
         ], $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings')[0]['body']);
+    }
+
+    public function test_a_meeting_whose_row_was_removed_is_sent_as_a_change_and_with_script_off_add_saves_nothing(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->scriptChoices();
+        $event = self::managed();
+        $meeting = $event['meetings'][0];
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $event);
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $event);
+        $later = self::at('+4 days');
+        $row = ['id' => self::MEETING, 'etag' => '"r7ee2fc2fade40c86bab3042cbed2b4f2"', 'startsAt' => self::typed($meeting['startsAt']), 'endsAt' => self::typed($meeting['endsAt']), 'shownStartsAt' => $meeting['startsAt'], 'shownEndsAt' => $meeting['endsAt']];
+        $form = ['etag' => self::EVENT_TAG, 'place' => ['type' => 'online', 'onlineLink' => 'https://meet.example.org/class'],
+            'drawn' => ['meetingIds' => [self::MEETING, 'OtherMeetingOtherMeet01'], 'place' => ['type' => 'online', 'areaId' => '', 'onlineLink' => 'https://meet.example.org/class', 'words' => '']]];
+
+        $this->put('/admin/events/'.self::EVENT.'/meetings', [...$form, 'meetings' => [0 => $row, 1 => ['startsAt' => self::typed($later), 'endsAt' => '']], 'mhRepeater' => 'add meetings'])
+            ->assertRedirect('http://localhost/admin/events/'.self::EVENT.'/meetings');
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings'), 'Add saves nothing.');
+        $redrawn = (string) preg_replace('#<template data-mh-repeater-template>.*?</template>#s', '', (string) $this->get('/admin/events/'.self::EVENT.'/meetings')->assertOk()->getContent());
+        $this->assertSame(3, substr_count($redrawn, 'data-testid="meetingRow"'), 'The rows typed, and one more.');
+        $this->assertStringContainsString('name="meetings[1][startsAt]" value="'.self::typed($later).'"', $redrawn);
+
+        $this->put('/admin/events/'.self::EVENT.'/meetings', [...$form, 'meetings' => [0 => $row]])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
+
+        $this->assertSame([['startsAt' => $meeting['startsAt'], 'endsAt' => $meeting['endsAt'], 'id' => self::MEETING]],
+            $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings')[0]['body']['meetings'] ?? null, 'The meeting whose row was removed is left out, so the server removes it.');
     }
 
     public function test_the_times_form_of_a_draft_asks_no_reason_and_a_clash_is_drawn_in_the_servers_words(): void

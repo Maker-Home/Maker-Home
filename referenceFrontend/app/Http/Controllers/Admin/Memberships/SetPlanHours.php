@@ -17,11 +17,13 @@ use Illuminate\Http\Request;
 
 /**
  * `PUT /admin/plans/{planId}/hours`: Save, on the form of a plan's Edit hours (docs/design.md MEM-3,
- * ACC-16, setPlanHours). Every row not removed and not left blank is sent whole, as typed
+ * ACC-16, setPlanHours). Every row not left blank is sent whole, as typed
  * ({@see HoursInput}), and the server checks each time: none sent is every hour. The rows go with the
  * plan's version tag the form was drawn with ({@see RecordTags}), so hours someone else changed meanwhile
  * are refused in the API's words and never undone. A refusal of one period, which the API names by its
- * place in what was sent, is drawn beside the row it came from. Back to the plan's page.
+ * place in what was sent, is drawn beside the row it came from. Back to the plan's page. A press of
+ * "+ Add hours" or a row's Remove sent with script off saves nothing and draws the form again with one
+ * row more or one row less ({@see FormOutcome::rowsChanged()}).
  */
 final readonly class SetPlanHours
 {
@@ -51,6 +53,10 @@ final readonly class SetPlanHours
     public function __invoke(Request $request, string $planId): RedirectResponse
     {
         $backTo = $this->urls->route('admin.plans.hours.edit', ['planId' => $planId]);
+        $rows = $this->outcome->rowsChanged($request, self::FORM, $backTo);
+        if ($rows !== null) {
+            return $rows;
+        }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'setPlanHours', self::FORM, $backTo);

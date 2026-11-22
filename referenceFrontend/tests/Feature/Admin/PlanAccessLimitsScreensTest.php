@@ -134,21 +134,21 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $this->assertStringContainsString('href="http://localhost/admin/plans/'.self::PLAN.'/hours/edit" data-mh-modal data-mh-target="'.ShowPlan::HOURS.'" data-testid="editPlanHours">Edit hours</a>', (string) $page->getContent());
     }
 
-    public function test_edit_hours_draws_a_row_for_each_period_and_one_to_add(): void
+    public function test_edit_hours_draws_a_row_for_each_period_and_add_under_them(): void
     {
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage);
         $this->api->answer('GET', '/api/v1/plans/'.self::PLAN, 200, self::plan(self::PLAN, ['hours' => [self::period('monday', '09:00', '17:00'), self::period('tuesday', '09:00', '17:00')]]));
 
         $form = $this->get('/admin/plans/'.self::PLAN.'/hours/edit')->assertOk();
 
-        $form->assertSeeInOrder(['Hours of Sample plan', 'Use 24-hour time, such as 09:00 and 17:30, in the organization&#039;s time zone. Use 24:00 for midnight. Leave no rows to allow every hour.', 'Day', 'Opens', 'Closes', 'Remove', 'Add hours', 'Save'], false);
-        $html = (string) $form->getContent();
-        $this->assertSame(2, substr_count($html, 'data-testid="hoursRow"'));
-        $this->assertSame(1, substr_count($html, 'data-testid="hoursNewRow"'));
+        $form->assertSeeInOrder(['Hours of Sample plan', 'Use 24-hour time, such as 09:00 and 17:30, in the organization&#039;s time zone. Use 24:00 for midnight. With no hours, every hour is allowed.', 'Day', 'Opens', 'Closes', 'Remove', '+ Add hours', 'Save'], false);
+        $html = (string) preg_replace('#<template data-mh-repeater-template>.*?</template>#s', '', (string) $form->getContent());
+        $this->assertSame(2, substr_count($html, 'data-testid="hoursRow"'), 'A row for each period, and no empty one.');
         $this->assertMatchesRegularExpression('#name="hours\[1\]\[dayOfWeek\]">.*?<option value="tuesday" selected>Tuesday</option>#s', $html);
         $this->assertStringContainsString('name="hours[1][opens]" value="09:00"', $html);
-        $this->assertStringContainsString('name="hours[2][opens]" value=""', $html, 'The row to add is empty.');
-        $this->assertSame(2, substr_count($html, 'data-testid="hoursRemove"'), 'The row to add has no Remove.');
+        $this->assertStringNotContainsString('name="hours[2]', $html);
+        $this->assertSame(2, substr_count($html, 'data-mh-repeater-remove>Remove</button>'), 'Each row has Remove.');
+        $this->assertStringContainsString('value="add hours" formnovalidate data-mh-repeater-add>+ Add hours</button>', $html);
         $form->assertSee('<input type="hidden" name="etag" value="'.e(self::PLAN_TAG).'">', false);
     }
 
@@ -161,7 +161,6 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $this->api->answer('GET', '/api/v1/plans/'.self::PLAN, 200, $after);
         $rows = ['hours' => [
             0 => ['dayOfWeek' => 'monday', 'opens' => '09:00', 'closes' => '17:00'],
-            1 => ['dayOfWeek' => 'tuesday', 'opens' => '09:00', 'closes' => '17:00', 'remove' => '1'],
             2 => ['dayOfWeek' => 'saturday', 'opens' => ' 10:00', 'closes' => '24:00'],
         ], 'etag' => self::PLAN_TAG];
 
@@ -183,7 +182,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $this->api->answer('PUT', '/api/v1/plans/'.self::PLAN.'/hours', 400, self::refusal('malformed', 'A period has to close after it opens.', ['hours.1.closes' => 'Give a time after it opens.']));
         $this->api->answer('GET', '/api/v1/plans/'.self::PLAN, 200, self::plan(self::PLAN));
         $rows = ['hours' => [
-            0 => ['dayOfWeek' => 'monday', 'opens' => '', 'closes' => '', 'remove' => '1'],
+            0 => ['dayOfWeek' => 'monday', 'opens' => '', 'closes' => ''],
             1 => ['dayOfWeek' => 'monday', 'opens' => '09:00', 'closes' => '17:00'],
             2 => ['dayOfWeek' => 'friday', 'opens' => '18:00', 'closes' => '07:00'],
             3 => ['dayOfWeek' => 'monday', 'opens' => '', 'closes' => ''],
@@ -193,7 +192,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
 
         $form = (string) $this->get('/admin/plans/'.self::PLAN.'/hours/edit')->assertOk()->assertSeeInOrder(['data-testid="refusal"', 'A period has to close after it opens.', 'Day'], false)->getContent();
         $this->assertStringContainsString('name="hours[2][closes]" value="07:00"', $form, 'What was typed is kept.');
-        $this->assertMatchesRegularExpression('#name="hours\[2\]\[closes\]" value="07:00".*?data-testid="hoursRowFault">Give a time after it opens.</div>\s*</div>\s*</div>\s*<div class="form-label mt-3" data-testid="addHours">#s', $form, 'It is drawn beside the row it came from, the third on the form.');
+        $this->assertMatchesRegularExpression('#name="hours\[2\]\[closes\]" value="07:00".*?data-testid="hoursRowFault">Give a time after it opens.</div>\s*</div>\s*</div>\s*</div>\s*<button[^>]*value="remove hours 2"#s', $form, 'It is drawn beside the row it came from, the third on the form.');
         $this->assertSame(1, substr_count($form, 'data-testid="hoursRowFault"'));
     }
 

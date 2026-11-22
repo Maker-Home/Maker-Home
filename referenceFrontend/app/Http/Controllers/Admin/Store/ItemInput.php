@@ -34,8 +34,8 @@ use Illuminate\Http\Request;
  * every field, its prices whole, since a price left out is taken off. An item with numbered units also sends
  * the units its plans, roles and certifications include without charge (SVC-11), the rows whole, where the
  * form drew them ({@see self::INCLUDED_DRAWN}): each row with its type, the record of that type in its own
- * field (`planId`, `roleId`, `certificationId`) and a whole number of units from 1, a row ticked Delete or
- * left empty being left out.
+ * field (`planId`, `roleId`, `certificationId`) and a whole number of units from 1, a row removed from the
+ * form or left empty being left out.
  */
 final readonly class ItemInput
 {
@@ -77,9 +77,6 @@ final readonly class ItemInput
 
     /** A row's number of units. */
     public const string UNITS = 'units';
-
-    /** A row's box that leaves it out. */
-    public const string DELETE = 'delete';
 
     /** What a person is told of a field that cannot be sent. */
     private const string NOT_SENT = 'Some of what you entered is not right.';
@@ -209,7 +206,7 @@ final readonly class ItemInput
         foreach (is_array($rows) ? $rows : [] as $place => $row) {
             $row = is_array($row) ? $row : [];
             $type = is_string($row[self::TYPE] ?? null) ? IncludedUnitType::tryFrom($row[self::TYPE]) : null;
-            if ($type === null || ($row[self::DELETE] ?? null) === '1') {
+            if ($type === null) {
                 continue;
             }
             $field = self::idField($type->value);
@@ -250,15 +247,16 @@ final readonly class ItemInput
     }
 
     /**
-     * The rows of included units the form draws: what was typed, after a refusal, or the item's own rows,
-     * each followed by one empty row of a plan. A row's name is read from the item's answer, by its type and
-     * its record's id; a row of a type this client does not know is left out, since it cannot be sent, and
-     * a row typed with neither a record nor units is left out, as it is not sent.
+     * The rows of included units the form draws (<x-repeater>), each by its place: after a refusal or a
+     * press of Add or Remove, the rows as they were sent, an empty one among them; otherwise the item's own
+     * rows. A row's name is read from the item's answer, by its type and its record's id; a row of a type
+     * this client does not know is left out, since it cannot be sent. Where there are none, the list draws
+     * one empty row ({@see self::includedBlank()}).
      *
      * @param  ?Item  $item  The item edited; null for a new one.
-     * @param  ?array<array-key, mixed>  $old  The rows as they were typed, as the session kept them; null where nothing was.
-     * @param  bool  $typed  Whether the form is drawn again after a refusal.
-     * @return list<array{type: string, id: string, units: string, delete: bool, name: ?string}>
+     * @param  ?array<array-key, mixed>  $old  The rows as they were sent, as the session kept them; null where nothing was.
+     * @param  bool  $typed  Whether the form is drawn again with what was sent.
+     * @return array<int, array{type: string, id: string, units: string, name: ?string}>
      */
     public static function includedRows(?Item $item, ?array $old, bool $typed): array
     {
@@ -277,28 +275,38 @@ final readonly class ItemInput
                 continue;
             }
             $names[$row->type->value.' '.$record->id] = $record->name;
-            $rows[] = ['type' => $row->type->value, 'id' => $record->id, 'units' => (string) $row->units, 'delete' => false, 'name' => $record->name];
+            $rows[] = ['type' => $row->type->value, 'id' => $record->id, 'units' => (string) $row->units, 'name' => $record->name];
         }
-        if ($typed && $old !== null) {
-            $rows = [];
-            foreach ($old as $row) {
-                $row = is_array($row) ? $row : [];
-                $type = is_string($row[self::TYPE] ?? null) ? IncludedUnitType::tryFrom($row[self::TYPE]) : null;
-                if ($type === null) {
-                    continue;
-                }
-                $id = $row[self::idField($type->value)] ?? '';
-                $id = is_string($id) ? $id : '';
-                $units = is_string($row[self::UNITS] ?? null) ? $row[self::UNITS] : '';
-                if ($id === '' && $units === '') {
-                    continue;
-                }
-                $rows[] = ['type' => $type->value, 'id' => $id, 'units' => $units, 'delete' => ($row[self::DELETE] ?? null) === '1', 'name' => $names[$type->value.' '.$id] ?? null];
+        if (! $typed || $old === null) {
+            return $rows;
+        }
+        $rows = [];
+        foreach ($old as $place => $row) {
+            $row = is_array($row) ? $row : [];
+            $sentType = $row[self::TYPE] ?? null;
+            $type = is_string($sentType) ? IncludedUnitType::tryFrom($sentType) : null;
+            if ($sentType !== null && $type === null) {
+                continue;
             }
+            $id = $type === null ? '' : ($row[self::idField($type->value)] ?? '');
+            $id = is_string($id) ? $id : '';
+            $units = is_string($row[self::UNITS] ?? null) ? $row[self::UNITS] : '';
+            $type ??= IncludedUnitType::Plan;
+            $rows[(int) $place] = ['type' => $type->value, 'id' => $id, 'units' => $units, 'name' => $names[$type->value.' '.$id] ?? null];
         }
-        $rows[] = ['type' => IncludedUnitType::Plan->value, 'id' => '', 'units' => '', 'delete' => false, 'name' => null];
 
         return $rows;
+    }
+
+    /**
+     * The values of an empty row of included units: the first type the person may list, or a plan.
+     *
+     * @param  list<IncludedUnitType>  $listable  The types whose records the person may list.
+     * @return array{type: string, id: string, units: string, name: null}
+     */
+    public static function includedBlank(array $listable): array
+    {
+        return ['type' => ($listable[0] ?? IncludedUnitType::Plan)->value, 'id' => '', 'units' => '', 'name' => null];
     }
 
     /**
