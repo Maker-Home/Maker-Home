@@ -22,6 +22,7 @@ use App\Support\Billing\BillingDay;
 use App\Support\Ledger\FiguresQuery;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Memberships\Money;
+use App\Support\PublicId;
 use App\Support\Referrals\ReferralReward;
 use App\Support\Referrals\ReferralSettings;
 use App\Support\Referrals\ReferralStandingView;
@@ -119,16 +120,25 @@ final readonly class ReferralStanding
      *
      * @param  list<Referral>  $referrals  The referrals.
      * @return array<string, ReferralReward> By the source record; one with no reward is left out.
+     *
+     * @throws \LogicException When a grant's membership has no public id, which a saved membership never lacks.
      */
     private function rewardsOf(array $referrals): array
     {
         $records = array_map(self::sourceRecordOf(...), $referrals);
         $rewards = [];
-        foreach (FreeMonthGrant::query()->whereIn('source_record', $records)->get(['public_id', 'months', 'source_record']) as $grant) {
-            $rewards[(string) $grant->source_record] = new ReferralReward(ReferralRewardType::FreeMonths, $grant->months, null, $grant->publicId(), null);
+        $grants = FreeMonthGrant::query()->join('memberships', 'memberships.id', '=', 'free_month_grants.membership_id')
+            ->whereIn('free_month_grants.source_record', $records)
+            ->get(['free_month_grants.public_id', 'free_month_grants.months', 'free_month_grants.source_record', 'memberships.public_id as membership_public_id']);
+        foreach ($grants as $grant) {
+            $membershipId = PublicId::fromText((string) $grant->getAttribute('membership_public_id'));
+            if (! $membershipId instanceof PublicId) {
+                throw new \LogicException('A grant\'s membership always has a public id.');
+            }
+            $rewards[(string) $grant->source_record] = new ReferralReward(ReferralRewardType::FreeMonths, $grant->months, null, $grant->publicId(), $membershipId, null);
         }
         foreach (Credit::query()->whereIn('source_record', $records)->get(['public_id', 'amount', 'currency', 'source_record']) as $credit) {
-            $rewards[(string) $credit->source_record] = new ReferralReward(ReferralRewardType::Credit, null, new Money($credit->amount, $credit->currency), null, $credit->publicId());
+            $rewards[(string) $credit->source_record] = new ReferralReward(ReferralRewardType::Credit, null, new Money($credit->amount, $credit->currency), null, null, $credit->publicId());
         }
 
         return $rewards;

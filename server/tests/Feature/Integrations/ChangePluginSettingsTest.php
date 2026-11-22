@@ -41,7 +41,7 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
         $this->permissions->reach($adminId, $plugin->id);
         $secret = 'signing-secret-'.$this->ids->next()->value;
 
-        $response = $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => [
+        $response = $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => [
             'signingSecret' => $secret, 'fromName' => 'Front desk', 'endpoint' => 'https://api.example.com/send', 'retries' => 2,
         ]], $as);
 
@@ -114,7 +114,7 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
         [$adminId, $as] = $this->person([Permission::SystemPluginChangeKeys]);
         $this->permissions->reach($adminId, $plugin->id);
 
-        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['fromName' => null]], $as)
+        $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['fromName' => null]], $as)
             ->assertStatus(200)->assertJsonPath('sections.0.settings.settings.1', ['key' => 'fromName', 'type' => 'text', 'description' => 'Who messages come from.', 'secret' => false, 'isSet' => false, 'value' => null, 'changeable' => true]);
     }
 
@@ -124,13 +124,13 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
         [$adminId, $as] = $this->person([Permission::SystemPluginChangeKeys]);
         $this->permissions->reach($adminId, $plugin->id);
 
-        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['colour' => 'blue']], $as)
+        $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['colour' => 'blue']], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['settings.colour']]]);
-        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['retries' => 'three']], $as)
+        $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['retries' => 'three']], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['settings.retries']]]);
-        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['fromName' => ['nested' => 'x']]], $as)
+        $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['fromName' => ['nested' => 'x']]], $as)
             ->assertStatus(400);
-        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => [], 'also' => 1], $as)
+        $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => [], 'also' => 1], $as)
             ->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['also']]]);
         $this->assertNull(DB::table('plugins')->where('public_id', $plugin->id->value)->value('id'));
     }
@@ -142,7 +142,7 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
         $this->permissions->reach($adminId, $plugin->id);
 
         foreach (['http://api.example.com/', 'https://127.0.0.1/', 'https://192.0.2.1/', 'https://user:pass@api.example.com/', 'https://printer.local/'] as $address) {
-            $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['endpoint' => $address]], $as)
+            $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['endpoint' => $address]], $as)
                 ->assertStatus(422)->assertJsonPath('error.code', 'addressRefused');
         }
     }
@@ -155,10 +155,10 @@ final class ChangePluginSettingsTest extends IntegrationsTestCase
         $this->permissions->reach($adminId, $plugin->id);
         $this->reauthentications->given = false;
 
-        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['fromName' => 'x']], $as)
+        $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['fromName' => 'x']], $as)
             ->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->reauthentications->given = true;
-        $this->callOperationFromRead('PUT', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['fromName' => 'x']], $other)->assertStatus(404);
+        $this->callOperationFromRead('PATCH', '/api/v1/plugins/'.$plugin->id->value.'/settings', ['settings' => ['fromName' => 'x']], $other)->assertStatus(404);
         $this->assertSame('recent', $this->reauthentications->asked[0][0]->value);
     }
 

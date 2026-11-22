@@ -43,8 +43,8 @@ final class ReferralsScreensTest extends AdminScreenTestCase
             'referrerNotRenewing' => 'Referrer not renewing', 'referrerNotMember' => 'Referrer not a member'];
         $rows = [
             self::referral('pending', ['status' => 'pending', 'qualifiesOn' => self::day('+80 days')]),
-            self::referral('months', ['status' => 'rewarded', 'settledAt' => A::MOMENT, 'reward' => ['type' => 'freeMonths', 'months' => 2, 'amount' => null, 'freeMonthGrantId' => A::id('grant'), 'creditId' => null]]),
-            self::referral('credit', ['status' => 'rewarded', 'settledAt' => A::MOMENT, 'reward' => ['type' => 'credit', 'months' => null, 'amount' => ['amount' => 2500, 'currency' => 'USD'], 'freeMonthGrantId' => null, 'creditId' => A::id('credit')]]),
+            self::referral('months', ['status' => 'rewarded', 'settledAt' => A::MOMENT, 'reward' => ['type' => 'freeMonths', 'months' => 2, 'amount' => null, 'freeMonthGrantId' => A::id('grant'), 'membershipId' => A::id('membership'), 'creditId' => null]]),
+            self::referral('credit', ['status' => 'rewarded', 'settledAt' => A::MOMENT, 'reward' => ['type' => 'credit', 'months' => null, 'amount' => ['amount' => 2500, 'currency' => 'USD'], 'freeMonthGrantId' => null, 'membershipId' => null, 'creditId' => A::id('credit')]]),
         ];
         foreach (array_keys($details) as $detail) {
             $rows[] = self::referral($detail, ['detail' => $detail]);
@@ -61,6 +61,7 @@ final class ReferralsScreensTest extends AdminScreenTestCase
             'Joined Credit', 'Rewarded', '$25.00 credit',
             ...array_values($details)]);
         $page->assertSee('href="http://localhost/admin/people/'.A::id('referrer').'"', false)->assertSee('href="http://localhost/admin/people/'.A::id('pendingP').'"', false);
+        $page->assertSee('<a href="http://localhost/admin/memberships/'.A::id('membership').'">2 free months</a>', false)->assertDontSee('>$25.00 credit</a>', false);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/referrals')[0]['query']);
     }
 

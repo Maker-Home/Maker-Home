@@ -4,8 +4,9 @@
     member filter; where the list is kept to one member ($referrerId), a line names them, from the rows, with
     the way back to every referral ($everyReferral). Each row: the member who referred and the person who
     joined, each leading to their page, the day joined, the status, why it earned no reward, the day it
-    qualifies while it is pending, and the reward it gave: free months, or the credit's amount. The chips,
-    the line and the list are one part (ListReferrals::LIST), which each chip and each page redraws in place.
+    qualifies while it is pending, and the reward it gave: free months, leading to the membership they were
+    given to, or the credit's amount. The chips, the line and the list are one part (ListReferrals::LIST),
+    which each chip and each page redraws in place.
     On a phone the table is a stack of blocks.
 --}}
 @use('App\Http\Controllers\Admin\Referrals\ListReferrals')
@@ -48,7 +49,15 @@
                             <td><span class="{{ ReferralWords::statusBadge($referral->status) }}" data-testid="referralStatus">{{ ReferralWords::status($referral->status) }}</span></td>
                             <td data-testid="referralDetail">{{ ReferralWords::detail($referral->detail) }}</td>
                             <td data-testid="referralQualifiesOn">{{ MembershipWords::day($referral->qualifiesOn) }}</td>
-                            <td data-testid="referralReward">{{ $referral->reward !== null ? ReferralWords::reward($referral->reward) : '—' }}</td>
+                            <td data-testid="referralReward">
+                                @if ($referral->reward === null)
+                                    —
+                                @elseif ($referral->reward->membershipId !== null)
+                                    <a href="{{ route('admin.memberships.show', ['membershipId' => $referral->reward->membershipId]) }}">{{ ReferralWords::reward($referral->reward) }}</a>
+                                @else
+                                    {{ ReferralWords::reward($referral->reward) }}
+                                @endif
+                            </td>
                         </tr>
                     @endforeach
                 </x-table>

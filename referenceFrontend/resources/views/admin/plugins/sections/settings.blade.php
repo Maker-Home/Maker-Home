@@ -61,7 +61,7 @@
         @else
             <form method="post" action="{{ route('admin.plugins.settings', ['pluginId' => $plugin->id]) }}" data-testid="settingsForm" novalidate>
                 @csrf
-                @method('PUT')
+                @method('PATCH')
                 <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), null, $plugin->etag)" />
                 <fieldset {{ $mayChangeSettings ? '' : 'disabled' }}>
                     @foreach ($changeable as $setting)

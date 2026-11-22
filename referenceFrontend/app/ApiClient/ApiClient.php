@@ -3462,7 +3462,7 @@ final readonly class ApiClient
     /**
      * Change a plugin's keys and settings.
      *
-     * `PUT /api/v1/plugins/{pluginId}/settings`, permission system.plugin.changeKeys.
+     * `PATCH /api/v1/plugins/{pluginId}/settings`, permission system.plugin.changeKeys.
      *
      * @param  string  $pluginId  The plugin's id.
      * @param  ChangePluginSettingsRequest  $body  What the operation takes.
@@ -3474,7 +3474,7 @@ final readonly class ApiClient
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/plugins/{pluginId}/settings', ['{pluginId}' => rawurlencode((string) $pluginId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('PATCH', strtr('/api/v1/plugins/{pluginId}/settings', ['{pluginId}' => rawurlencode((string) $pluginId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }

@@ -20,6 +20,7 @@ final readonly class ReferralReward
      * @param  ?int  $months  How many free months it gave; null for credit.
      * @param  ?Money  $amount  How much credit it gave; null for free months.
      * @param  ?PublicId  $freeMonthGrantId  The grant of free months it made, which the referring member's membership lists; null for credit.
+     * @param  ?PublicId  $membershipId  The referring member's membership the free months were given to, whose page lists the grant; null for credit.
      * @param  ?PublicId  $creditId  The credit it gave, which the referring member's account shows; null for free months.
      */
     public function __construct(
@@ -27,6 +28,7 @@ final readonly class ReferralReward
         public ?int $months,
         public ?Money $amount,
         public ?PublicId $freeMonthGrantId,
+        public ?PublicId $membershipId,
         public ?PublicId $creditId,
     ) {}
 
@@ -37,6 +39,6 @@ final readonly class ReferralReward
      */
     public static function of(?RewardView $reward): ?self
     {
-        return $reward === null ? null : new self($reward->type, $reward->months, $reward->amount === null ? null : Money::of($reward->amount), $reward->freeMonthGrantId, $reward->creditId);
+        return $reward === null ? null : new self($reward->type, $reward->months, $reward->amount === null ? null : Money::of($reward->amount), $reward->freeMonthGrantId, $reward->membershipId, $reward->creditId);
     }
 }

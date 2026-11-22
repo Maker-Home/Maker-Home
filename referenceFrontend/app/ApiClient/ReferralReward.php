@@ -18,6 +18,7 @@ final readonly class ReferralReward
      * @param  int|null  $months  How many free months it gave; null for credit.
      * @param  Money|null  $amount  How much credit it gave; null for free months.
      * @param  string|null  $freeMonthGrantId  The grant of free months it made, which the referring member's membership lists; null for credit.
+     * @param  string|null  $membershipId  The referring member's membership the free months were given to, whose page lists the grant; null for credit.
      * @param  string|null  $creditId  The credit it gave, which the referring member's account shows; null for free months.
      */
     public function __construct(
@@ -25,6 +26,7 @@ final readonly class ReferralReward
         public ?int $months,
         public ?Money $amount,
         public ?string $freeMonthGrantId,
+        public ?string $membershipId,
         public ?string $creditId,
     ) {}
 
@@ -42,6 +44,7 @@ final readonly class ReferralReward
             months: (Decode::field($data, 'months')) === null ? null : Decode::asInt(Decode::field($data, 'months')),
             amount: (Decode::field($data, 'amount')) === null ? null : Money::fromArray(Decode::asObject(Decode::field($data, 'amount'))),
             freeMonthGrantId: (Decode::field($data, 'freeMonthGrantId')) === null ? null : Decode::asString(Decode::field($data, 'freeMonthGrantId')),
+            membershipId: (Decode::field($data, 'membershipId')) === null ? null : Decode::asString(Decode::field($data, 'membershipId')),
             creditId: (Decode::field($data, 'creditId')) === null ? null : Decode::asString(Decode::field($data, 'creditId')),
         );
     }
@@ -58,6 +61,7 @@ final readonly class ReferralReward
         $fields['months'] = $this->months;
         $fields['amount'] = $this->amount === null ? null : $this->amount->toArray();
         $fields['freeMonthGrantId'] = $this->freeMonthGrantId;
+        $fields['membershipId'] = $this->membershipId;
         $fields['creditId'] = $this->creditId;
 
         return $fields;

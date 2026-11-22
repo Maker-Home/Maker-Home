@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Route;
 Route::prefix('admin/plugins')->middleware(RequireSignIn::ALIAS)->name('admin.plugins')->group(function (): void {
     Route::get('/', ShowPlugins::class)->name('');
     Route::get('/{pluginId}', ShowPlugin::class)->name('.show');
-    Route::put('/{pluginId}/settings', ChangePluginSettings::class)->name('.settings');
+    Route::patch('/{pluginId}/settings', ChangePluginSettings::class)->name('.settings');
     Route::put('/{pluginId}/state', ChangePluginState::class)->name('.state');
     Route::post('/{pluginId}/tests', TestPlugin::class)->name('.test');
 });

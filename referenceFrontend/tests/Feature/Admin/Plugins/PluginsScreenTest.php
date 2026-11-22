@@ -306,12 +306,12 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
-        $this->api->answer('PUT', self::PLUGIN_PATH.'/settings', 200, self::plugin());
+        $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 200, self::plugin());
 
-        $response = $this->put('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['senderAddress' => 'sender@example.org', 'apiKey' => 'a new secret', 'batchSize' => '25', 'sandbox' => '0'], 'drawn' => self::DRAWN]);
+        $response = $this->patch('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['senderAddress' => 'sender@example.org', 'apiKey' => 'a new secret', 'batchSize' => '25', 'sandbox' => '0'], 'drawn' => self::DRAWN]);
 
         $response->assertRedirect('http://localhost/admin/plugins/'.self::PLUGIN_ID)->assertSessionMissing('_old_input');
-        $this->assertSame(['settings' => ['apiKey' => 'a new secret', 'batchSize' => 25, 'sandbox' => false]], $this->onlyCallTo('PUT', self::PLUGIN_PATH.'/settings')['body']);
+        $this->assertSame(['settings' => ['apiKey' => 'a new secret', 'batchSize' => 25, 'sandbox' => false]], $this->onlyCallTo('PATCH', self::PLUGIN_PATH.'/settings')['body']);
     }
 
     public function test_a_setting_with_no_value_yet_is_drawn_and_sent_in_its_type_with_its_description(): void
@@ -323,15 +323,15 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         ]]);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, $unset);
         $this->api->answer('GET', self::PLUGIN_PATH.'/faults', 200, ['items' => [], 'nextCursor' => null]);
-        $this->api->answer('PUT', self::PLUGIN_PATH.'/settings', 200, $unset);
+        $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 200, $unset);
 
         $page = $this->get('/admin/plugins/'.self::PLUGIN_ID);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, $unset);
-        $this->put('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['accountId' => '271828', 'sandbox' => '1'], 'drawn' => ['accountId' => '', 'sandbox' => '']]);
+        $this->patch('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['accountId' => '271828', 'sandbox' => '1'], 'drawn' => ['accountId' => '', 'sandbox' => '']]);
 
         $page->assertOk()->assertSee('The number of the account at the outside system.')->assertSee('Whether calls go to the test sandbox.');
         $page->assertSee('<input type="number"  step="1"  class="form-control" id="setting0"', false)->assertSee('<input type="hidden" name="drawn[sandbox]" value="">', false);
-        $this->assertSame(['settings' => ['accountId' => 271828, 'sandbox' => true]], $this->onlyCallTo('PUT', self::PLUGIN_PATH.'/settings')['body']);
+        $this->assertSame(['settings' => ['accountId' => 271828, 'sandbox' => true]], $this->onlyCallTo('PATCH', self::PLUGIN_PATH.'/settings')['body']);
     }
 
     public function test_each_field_is_drawn_by_its_declared_type_with_its_description_and_a_secret_stays_out_of_the_password_store(): void
@@ -362,13 +362,13 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['settings' => self::unsetSettings()]));
-        $this->api->answer('PUT', self::PLUGIN_PATH.'/settings', 200, self::plugin());
+        $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 200, self::plugin());
 
         $drawn = ['accountId' => '', 'sandbox' => '', 'rate' => '', 'callAddress' => ''];
-        $this->put('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['accountId' => '12345', 'sandbox' => '1', 'rate' => '2.5', 'callAddress' => 'https://source.example.org/', 'apiKey' => ''], 'drawn' => $drawn]);
-        $this->put('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['accountId' => '', 'sandbox' => '', 'rate' => '', 'callAddress' => '', 'apiKey' => ''], 'drawn' => $drawn]);
+        $this->patch('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['accountId' => '12345', 'sandbox' => '1', 'rate' => '2.5', 'callAddress' => 'https://source.example.org/', 'apiKey' => ''], 'drawn' => $drawn]);
+        $this->patch('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['accountId' => '', 'sandbox' => '', 'rate' => '', 'callAddress' => '', 'apiKey' => ''], 'drawn' => $drawn]);
 
-        $sent = $this->api->callsTo('PUT', self::PLUGIN_PATH.'/settings');
+        $sent = $this->api->callsTo('PATCH', self::PLUGIN_PATH.'/settings');
         $this->assertCount(1, $sent, 'A form left as it is sends nothing, and a yes or no left not set stays unset.');
         $this->assertSame(['settings' => ['accountId' => 12345, 'sandbox' => true, 'rate' => 2.5, 'callAddress' => 'https://source.example.org/']], $sent[0]['body']);
     }
@@ -383,25 +383,25 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
             ['key' => 'sandbox', 'etag' => '"rf9bc6c038f2b852ecdc81bf6cdf987d9"', 'type' => 'boolean', 'description' => 'Whether mail goes to the outside system\'s test sandbox.', 'secret' => false, 'isSet' => true, 'value' => false, 'changeable' => true],
         ]]);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, $changedMeanwhile);
-        $this->api->answer('PUT', self::PLUGIN_PATH.'/settings', 200, $changedMeanwhile);
+        $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 200, $changedMeanwhile);
 
-        $this->put('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['senderAddress' => 'sender@example.org', 'apiKey' => '', 'batchSize' => '20', 'sandbox' => '1'], 'drawn' => self::DRAWN]);
+        $this->patch('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['senderAddress' => 'sender@example.org', 'apiKey' => '', 'batchSize' => '20', 'sandbox' => '1'], 'drawn' => self::DRAWN]);
 
-        $this->assertSame(['settings' => ['batchSize' => 20]], $this->onlyCallTo('PUT', self::PLUGIN_PATH.'/settings')['body']);
+        $this->assertSame(['settings' => ['batchSize' => 20]], $this->onlyCallTo('PATCH', self::PLUGIN_PATH.'/settings')['body']);
     }
 
     public function test_a_yes_or_no_never_set_can_be_given_no_and_one_set_can_be_put_back_to_not_set(): void
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['settings' => self::unsetSettings()]));
-        $this->api->answer('PUT', self::PLUGIN_PATH.'/settings', 200, self::plugin());
+        $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 200, self::plugin());
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
-        $this->api->answer('PUT', self::PLUGIN_PATH.'/settings', 200, self::plugin());
+        $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 200, self::plugin());
 
-        $this->put('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['sandbox' => '0'], 'drawn' => ['sandbox' => '']]);
-        $this->put('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['sandbox' => ''], 'drawn' => ['sandbox' => '1']]);
+        $this->patch('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['sandbox' => '0'], 'drawn' => ['sandbox' => '']]);
+        $this->patch('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['sandbox' => ''], 'drawn' => ['sandbox' => '1']]);
 
-        $sent = array_map(static fn (array $call): mixed => $call['body'], $this->api->callsTo('PUT', self::PLUGIN_PATH.'/settings'));
+        $sent = array_map(static fn (array $call): mixed => $call['body'], $this->api->callsTo('PATCH', self::PLUGIN_PATH.'/settings'));
         $this->assertSame([['settings' => ['sandbox' => false]], ['settings' => ['sandbox' => null]]], $sent);
     }
 
@@ -413,14 +413,14 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
             ['key' => 'batchSize', 'etag' => '"rd4edd2d0d9b2b8e68bf230c7cd9308b5"', 'type' => 'integer', 'description' => 'How many messages go in one call.', 'secret' => false, 'isSet' => true, 'value' => 10, 'changeable' => true],
         ];
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['settings' => $settings]));
-        $this->api->answer('PUT', self::PLUGIN_PATH.'/settings', 200, self::plugin(['settings' => $settings]));
+        $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 200, self::plugin(['settings' => $settings]));
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin(['settings' => $settings]));
-        $this->api->answer('PUT', self::PLUGIN_PATH.'/settings', 400, self::refusal('malformed', 'Some settings need another look.', ['settings.batchSize' => 'This must be a whole number.']));
+        $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 400, self::refusal('malformed', 'Some settings need another look.', ['settings.batchSize' => 'This must be a whole number.']));
 
-        $this->put('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['pin' => '4711', 'batchSize' => '10'], 'drawn' => ['batchSize' => '10']]);
-        $this->put('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['pin' => '', 'batchSize' => '12345678901234567890'], 'drawn' => ['batchSize' => '10']]);
+        $this->patch('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['pin' => '4711', 'batchSize' => '10'], 'drawn' => ['batchSize' => '10']]);
+        $this->patch('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['pin' => '', 'batchSize' => '12345678901234567890'], 'drawn' => ['batchSize' => '10']]);
 
-        $sent = $this->api->callsTo('PUT', self::PLUGIN_PATH.'/settings');
+        $sent = $this->api->callsTo('PATCH', self::PLUGIN_PATH.'/settings');
         $this->assertSame(['settings' => ['pin' => 4711]], $sent[0]['body']);
         $this->assertSame(['settings' => ['batchSize' => '12345678901234567890']], $sent[1]['body']);
     }
@@ -429,11 +429,11 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
-        $this->api->answer('PUT', self::PLUGIN_PATH.'/settings', 200, self::plugin());
+        $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 200, self::plugin());
 
-        $this->put('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['apiKey' => ''], 'clear' => ['apiKey' => '1']]);
+        $this->patch('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['apiKey' => ''], 'clear' => ['apiKey' => '1']]);
 
-        $this->assertSame(['settings' => ['apiKey' => null]], $this->onlyCallTo('PUT', self::PLUGIN_PATH.'/settings')['body']);
+        $this->assertSame(['settings' => ['apiKey' => null]], $this->onlyCallTo('PATCH', self::PLUGIN_PATH.'/settings')['body']);
     }
 
     public function test_an_empty_secret_is_left_as_it_is_and_nothing_changed_sends_nothing(): void
@@ -441,19 +441,19 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
 
-        $this->put('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['senderAddress' => 'sender@example.org', 'apiKey' => '', 'batchSize' => '10', 'sandbox' => '1'], 'drawn' => self::DRAWN])
+        $this->patch('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['senderAddress' => 'sender@example.org', 'apiKey' => '', 'batchSize' => '10', 'sandbox' => '1'], 'drawn' => self::DRAWN])
             ->assertRedirect('http://localhost/admin/plugins/'.self::PLUGIN_ID)
             ->assertSessionHas('admin.done', 'Nothing was changed.');
-        $this->assertSame([], $this->api->callsTo('PUT', self::PLUGIN_PATH.'/settings'));
+        $this->assertSame([], $this->api->callsTo('PATCH', self::PLUGIN_PATH.'/settings'));
     }
 
     public function test_a_refused_setting_is_marked_on_its_field_and_the_secret_is_not_kept(): void
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
-        $this->api->answer('PUT', self::PLUGIN_PATH.'/settings', 400, self::refusal('malformed', 'Some settings need another look.', ['settings.senderAddress' => 'This is not an email address.']));
+        $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 400, self::refusal('malformed', 'Some settings need another look.', ['settings.senderAddress' => 'This is not an email address.']));
 
-        $this->put('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['senderAddress' => 'not an address', 'apiKey' => 'typed secret'], 'drawn' => self::DRAWN])
+        $this->patch('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['senderAddress' => 'not an address', 'apiKey' => 'typed secret'], 'drawn' => self::DRAWN])
             ->assertRedirect('http://localhost/admin/plugins/'.self::PLUGIN_ID)
             ->assertSessionHas('_old_input', ['settings' => ['senderAddress' => 'not an address'], 'etag' => self::TAG]);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
@@ -470,10 +470,10 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
     {
         $this->holding(PermissionKey::SystemPluginView, PermissionKey::SystemPluginChangeKeys);
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
-        $this->api->answer('PUT', self::PLUGIN_PATH.'/settings', 403, self::reauthenticationNeeded());
+        $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 403, self::reauthenticationNeeded());
         $this->reauthenticationAddressAnswered();
 
-        $asked = $this->put('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['apiKey' => 'a new secret']]);
+        $asked = $this->patch('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, 'settings' => ['apiKey' => 'a new secret']]);
 
         $asked->assertRedirect();
         $state = $this->askedState();
@@ -484,26 +484,26 @@ final class PluginsScreenTest extends IntegrationScreenTestCase
         $this->assertMatchesRegularExpression('/^[A-Za-z0-9_-]{32}$/', $state);
         $this->assertStringNotContainsString('a new secret', (string) json_encode(session(Reauthentications::DIALOG_KEY)), 'The typed secret is never in the dialog.');
         $this->api->answer('GET', self::PLUGIN_PATH, 200, self::plugin());
-        $this->api->answer('PUT', self::PLUGIN_PATH.'/settings', 200, self::plugin());
+        $this->api->answer('PATCH', self::PLUGIN_PATH.'/settings', 200, self::plugin());
 
-        $this->sendAgainAfterTheReauthentication('PUT', '/admin/plugins/'.self::PLUGIN_ID.'/settings')
+        $this->sendAgainAfterTheReauthentication('PATCH', '/admin/plugins/'.self::PLUGIN_ID.'/settings')
             ->assertRedirect('http://localhost/admin/plugins/'.self::PLUGIN_ID)
             ->assertSessionHas('admin.done', 'The settings were saved.');
-        $sent = $this->api->callsTo('PUT', self::PLUGIN_PATH.'/settings');
+        $sent = $this->api->callsTo('PATCH', self::PLUGIN_PATH.'/settings');
         $this->assertCount(2, $sent);
         $this->assertSame(['settings' => ['apiKey' => 'a new secret']], $sent[1]['body']);
 
-        $this->put('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, Reauthentications::STATE_FIELD => $state])
+        $this->patch('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, Reauthentications::STATE_FIELD => $state])
             ->assertStatus(409);
-        $this->assertCount(2, $this->api->callsTo('PUT', self::PLUGIN_PATH.'/settings'));
+        $this->assertCount(2, $this->api->callsTo('PATCH', self::PLUGIN_PATH.'/settings'));
     }
 
     public function test_an_answer_this_browser_did_not_ask_for_is_not_found(): void
     {
         $this->holding(PermissionKey::SystemPluginManage);
 
-        $this->put('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, Reauthentications::STATE_FIELD => str_repeat('ab', 16), Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])->assertNotFound();
-        $this->assertSame([], $this->api->callsTo('PUT', self::PLUGIN_PATH.'/settings'));
+        $this->patch('/admin/plugins/'.self::PLUGIN_ID.'/settings', ['etag' => self::TAG, Reauthentications::STATE_FIELD => str_repeat('ab', 16), Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])->assertNotFound();
+        $this->assertSame([], $this->api->callsTo('PATCH', self::PLUGIN_PATH.'/settings'));
     }
 
     public function test_changing_the_state_asks_for_a_reauthentication_and_finishes_with_the_kept_state(): void

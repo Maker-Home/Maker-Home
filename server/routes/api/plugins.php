@@ -42,7 +42,7 @@ Route::get('/plugins/{pluginId}', [ReadPlugin::class, '__invoke'])->middleware([
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-Route::put('/plugins/{pluginId}/settings', [ChangePluginSettings::class, '__invoke'])->middleware([
+Route::patch('/plugins/{pluginId}/settings', [ChangePluginSettings::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::SystemPluginChangeKeys),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),

@@ -76,7 +76,7 @@ final class SettleReferralsTest extends ReferralSettlingTestCase
         [, $admin] = $this->signedIn(self::ADMIN);
         $this->callOperation('GET', '/api/v1/referrals/'.$referral->public_id, null, $admin)->assertStatus(200)
             ->assertJsonPath('status', 'rewarded')->assertJsonPath('detail', null)->assertJsonPath('reward.type', 'freeMonths')
-            ->assertJsonPath('reward.months', 1)->assertJsonPath('reward.freeMonthGrantId', $grant->public_id)->assertJsonPath('reward.creditId', null)
+            ->assertJsonPath('reward.months', 1)->assertJsonPath('reward.freeMonthGrantId', $grant->public_id)->assertJsonPath('reward.membershipId', $this->membershipOf($referrer)->public_id)->assertJsonPath('reward.creditId', null)
             ->assertJsonPath('settledAt', fn (mixed $at): bool => is_string($at) && $at !== '');
         [, $own] = $this->signedIn(person: $referrer);
         $listed = $this->callOperation('GET', '/api/v1/people/'.$referrer->public_id.'/referrals', null, $own)->assertStatus(200)
