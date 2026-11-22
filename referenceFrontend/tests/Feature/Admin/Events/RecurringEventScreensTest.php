@@ -193,23 +193,32 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $none->assertDontSee('data-testid="run"', false)->assertDontSee('All events in this series');
     }
 
-    public function test_one_runs_list_asks_the_managed_list_for_the_run_and_says_one_run_with_its_remove(): void
+    public function test_one_runs_list_asks_the_list_for_the_run_says_one_run_with_its_remove_and_an_event_opened_from_it_steps_through_it(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsCourseView, PermissionKey::AccessAreaView);
         $this->api->fallback('GET', '/api/v1/eventCategories', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
         $this->api->fallback('GET', '/api/v1/areas', 200, A::list([]));
         $row = self::managed(['firstOfRunId' => self::FIRST], ['title' => 'The third night']);
-        $managed = array_intersect_key($row, array_flip(['etag', 'state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'recurrence', 'access', 'waitlistModeOwn', 'instructorsNotCertified']));
-        $this->api->answer('GET', '/api/v1/managedEvents', 200, A::list([['etag' => '"r8f434ff5d9a35d011b2c2d67c8780ed0"', ...$managed, 'event' => $row]]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([$row]));
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $row);
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/neighbors', 200, [
+            'etag' => '"rf3bc321ade091197facebffa883f5a44"',
+            'previous' => ['id' => self::FIRST, 'etag' => '"r55537de59c290faa783cfdfc26f2205b"', 'name' => 'The first night'], 'next' => null,
+            'place' => 2, 'total' => 2, 'totalIsMore' => false, 'inList' => true,
+        ]);
+        $from = '/admin/events?firstOfRunId='.self::FIRST;
 
-        $page = $this->get('/admin/events?firstOfRunId='.self::FIRST)->assertOk();
+        $page = $this->get($from)->assertOk();
+        $steps = (string) $this->get('/admin/events/'.self::EVENT.'?from='.rawurlencode($from))->assertOk()->getContent();
 
-        $this->assertSame([['firstOfRunId' => self::FIRST]], array_column($this->api->callsTo('GET', '/api/v1/managedEvents'), 'query'));
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events'), 'The calendar\'s list does not take the run.');
+        $this->assertSame(self::FIRST, $this->api->callsTo('GET', '/api/v1/events')[0]['query']['firstOfRunId'] ?? null);
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/managedEvents'), 'The run is one filter of the one list.');
         $page->assertSee('The third night')->assertSee('data-testid="oneRun"><span class="badge bg-secondary-lt">One run</span>', false);
         $page->assertSee('href="http://localhost/admin/events" data-mh-target="listElsewhere listBar listResults" data-testid="removeRun">Remove filter</a>', false);
         $page->assertSee('name="firstOfRunId" value="'.self::FIRST.'"', false)->assertDontSee('>One run</option>', false);
+        $this->assertSame(self::FIRST, $this->api->callsTo('GET', '/api/v1/events/'.self::EVENT.'/neighbors')[0]['query']['firstOfRunId'] ?? null);
+        $this->assertStringContainsString('Previous result: The first night', $steps);
     }
 
     public function test_cancel_of_an_event_of_a_run_offers_three_plain_choices_and_the_button_carries_the_count(): void

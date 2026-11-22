@@ -29,8 +29,8 @@ final class ClosureRacesTest extends ClosuresTestCase
         $gate = 'test.gate:closure-'.bin2hex(random_bytes(4));
 
         $answers = $this->runTogether($gate, [
-            ConcurrentClosureDeclaration::command($event->public_id, $first->public_id, $gate),
-            ConcurrentClosureDeclaration::command($event->public_id, $second->public_id, $gate),
+            ConcurrentClosureDeclaration::command([$event->public_id], $first->public_id, $gate),
+            ConcurrentClosureDeclaration::command([$event->public_id], $second->public_id, $gate),
         ]);
 
         sort($answers);

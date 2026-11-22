@@ -9,7 +9,7 @@ use App\Http\Resources\Calendar\CalendarEvent;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\EventListings\EventListingChoices;
-use App\Services\Events\EventBook;
+use App\Services\Events\EventRanges;
 use App\Services\Events\EventReadAnswers;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
@@ -23,21 +23,23 @@ use Illuminate\Database\ConnectionResolverInterface;
  * refused while anyone named on it is not on that course's list of instructors (CERT-11); the refusal
  * names them only where the caller may see each of their names (SEC-10). A change to a published event
  * announces `event.changed` with the fields that changed. Where it is posted is sent whole and replaces
- * every choice before (EVT-13, EVT-38).
+ * every choice before (EVT-13, EVT-38). With a range, the facts sent are given to this and following events
+ * or all events of its run as one (EVT-15), each changed as one event is, those that have started, are
+ * canceled or hold attendance left as they are; where a run is posted is set on its first event alone.
  *
  * It answers the event as reading it gives it to the caller.
  */
 final readonly class ChangeEvent
 {
     /**
-     * @param  EventBook  $book  The events.
+     * @param  EventRanges  $ranges  The event, or the range of its run, changed.
      * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
      * @param  PersonViews  $views  Whether the caller may see the name of a person a refusal would name.
      * @param  EventListingChoices  $choices  Where it is posted.
      * @param  ConnectionResolverInterface  $connections  The transaction its facts and its choices are written in. Its default connection is asked at each call.
      */
     public function __construct(
-        private EventBook $book,
+        private EventRanges $ranges,
         private EventReadAnswers $answers,
         private PersonViews $views,
         private EventListingChoices $choices,
@@ -53,7 +55,9 @@ final readonly class ChangeEvent
      *                               `unknownReference`, `currencyRefused`, `ageBandUnknown` or `malformed`
      *                               naming the fact at fault; `notCourseInstructor` naming `courseId`;
      *                               `malformed` naming `listingChoices` for a repeat, and
-     *                               `unknownReference` naming the choice of a place that is no option of it.
+     *                               `unknownReference` naming the choice of a place that is no option of it;
+     *                               `malformed` naming `range` for an event of no run, or a range of more
+     *                               than 400 events.
      */
     public function __invoke(ChangeEventRequest $request, Event $eventId): CalendarEvent|Refusal
     {
@@ -67,7 +71,7 @@ final readonly class ChangeEvent
                     return $refused;
                 }
             }
-            $event = $this->book->change($eventId, $request->facts(), fn (Person $person): bool => $this->views->mayName($person, $caller));
+            $event = $this->ranges->change($eventId, $request->range(), $request->facts(), fn (Person $person): bool => $this->views->mayName($person, $caller));
             if ($event instanceof Event && $locked !== null) {
                 $this->choices->write($locked, $choices);
             }

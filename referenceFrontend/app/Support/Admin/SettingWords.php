@@ -19,6 +19,7 @@ final class SettingWords
         'eventEarlyCheckInMinutes' => 'Minutes before a class that check-in opens',
         'eventEarlyCheckInRefused' => 'Refuse check-ins before then',
         'eventInstructorDaysAfterEnd' => 'Days after a class that its instructors can take attendance',
+        'eventRecurrenceDaysAhead' => 'Days ahead to make the events of a repeat with no end',
         'organizationAboutTeaching' => 'About teaching',
         'organizationReasonsToJoin' => 'Reasons to join',
     ];
@@ -29,6 +30,7 @@ final class SettingWords
         'eventEarlyCheckInMinutes' => 'A check-in or Start class earlier than this asks the instructor to confirm.',
         'eventEarlyCheckInRefused' => 'Turn this on to refuse an early check-in or Start class instead of asking to confirm.',
         'eventInstructorDaysAfterEnd' => 'After this, an admin submits the attendance.',
+        'eventRecurrenceDaysAhead' => '30 to 366.',
         'organizationAboutTeaching' => 'Shown on the Classes page to a member who teaches nothing.',
         'organizationReasonsToJoin' => 'Shown to a person who is not signed in and opens something for members.',
     ];

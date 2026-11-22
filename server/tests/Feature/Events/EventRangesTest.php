@@ -13,6 +13,7 @@ use App\Models\Events\EventMeeting;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Support\Events\EventPlaceInput;
+use App\Support\Events\EventsSettings;
 use App\Support\Events\MeetingSpan;
 use App\Support\Events\RecurrenceRule;
 use App\Support\System\SystemSettings;
@@ -445,6 +446,33 @@ final class EventRangesTest extends EventsTestCase
 
         $this->assertNull($this->fresh($first)->canceled_at);
         $this->assertSame(0, $this->stored(Event::class)->where('first_of_run_event_id', $first->id)->whereNotNull('canceled_at')->count());
+    }
+
+    public function test_a_move_of_a_run_with_no_end_that_has_stood_more_than_a_year_starts_the_rule_on_the_day_of_the_event_named(): void
+    {
+        $this->settings->set(EventsSettings::RECURRENCE_DAYS_AHEAD, EventsSettings::FEWEST_RECURRENCE_DAYS_AHEAD);
+        $run = $this->runBy(['frequency' => 'daily'], $this->at(2));
+        $first = $run[0];
+        $book = $this->app->make(EventBook::class);
+        $later = [];
+        DB::transaction(function () use ($book, $first, &$later): void {
+            $facts = $book->factsOf($first);
+            $access = $book->accessOf([$first])[$first->id];
+            $place = EventBook::storedPlace($first);
+            foreach ([400, 401, 402] as $day) {
+                $begins = $this->at(2 + $day);
+                $later[] = $book->make($facts, $place, [new MeetingSpan($begins, $begins->modify('+2 hours'))], $first->id, true, $access);
+            }
+        });
+        $this->travelTo($this->at(398));
+        $days = $this->app->make(EventDays::class);
+        $start = $this->firstStart($later[1])->modify('+1 day');
+
+        $this->moveFrom($later[1], 'thisAndFollowing', 1);
+
+        $this->assertSame($days->dayOf($start), RecurrenceRule::fromText((string) $this->fresh($first)->recurrence)->start->format('Y-m-d'), 'The rule starts again on the day the event named moved to, read past a year of days.');
+        [, $as] = $this->admin();
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$later[0]->public_id.'/cancellation', ['reason' => 'The season is over.', 'range' => 'allEvents'], $as)->assertStatus(200);
     }
 
     /**

@@ -22,7 +22,9 @@ use Illuminate\Http\Response;
  * email address (listPeople), ten at a time by its own cursor, only once something is typed. Each person
  * found has Add, a form that names them as an instructor ({@see AddEventInstructor}). Each search is a
  * page of its own: its box is a GET form, which works with script off. Where people are found, the event is
- * read (readEvent), so each Add carries its version tag ({@see RecordTags}).
+ * read (readEvent), so each Add carries its version tag ({@see RecordTags}). For an event of a run, the
+ * people found are one form that first asks which events take the person (EVT-15), with what each choice
+ * would change as the read answered it.
  */
 final readonly class FindEventInstructor
 {
@@ -68,6 +70,7 @@ final readonly class FindEventInstructor
             'found' => $found instanceof Refusal ? null : $found,
             'refusal' => $refusal,
             'etag' => $event instanceof CalendarEvent ? $event->etag : null,
+            'ranges' => $event instanceof CalendarEvent && $event->ranges?->thisAndFollowing !== null ? $event->ranges : null,
         ])->render(), $refusal === null ? 200 : AdminAnswers::statusOf($refusal));
     }
 }

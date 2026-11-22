@@ -169,7 +169,9 @@ final readonly class EventInput
     }
 
     /**
-     * The event's facts to change: each typed otherwise than the page was drawn with.
+     * The event's facts to change: each typed otherwise than the page was drawn with, and for an event of a
+     * run which of its events take them, as the form's choice sent it (EVT-15). Where a run is posted is
+     * set on its first event alone, so it is sent only for this event.
      *
      * @return ChangeEventRequest|Refusal|null Malformed, on the field, for a choice, a number or an amount
      *                                         that cannot be sent; null when nothing was changed.
@@ -177,6 +179,8 @@ final readonly class EventInput
     public function toChange(): ChangeEventRequest|Refusal|null
     {
         $faults = [];
+        $range = $this->choice(self::RANGE, EventRange::class, $faults);
+        $alone = $range === null || $range === EventRange::ThisEvent;
         $general = $this->isGeneral();
         $whoCanCome = $general ? WhoCanComeForm::read($this->request, $faults) : null;
         $audience = $whoCanCome?->audience;
@@ -212,10 +216,12 @@ final readonly class EventInput
             prices: $prices,
             waiverAsked: $waiver !== null && $this->changed('waiverAsked') ? $waiver : Omitted::Field,
             whoCanCome: $whoCanCome !== null && WhoCanComeForm::changed($this->request, $whoCanCome) ? $whoCanCome : Omitted::Field,
-            listingChoices: ListingChoices::toChange($this->request, $general),
+            listingChoices: $alone ? ListingChoices::toChange($this->request, $general) : Omitted::Field,
+            range: $range ?? Omitted::Field,
         );
 
-        return $change->toArray() === [] ? null : $change;
+        // The choice of events alone is no change.
+        return array_diff_key($change->toArray(), ['range' => true]) === [] ? null : $change;
     }
 
     /**

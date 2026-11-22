@@ -63,6 +63,9 @@ Route::patch('/events/{eventId}', [ChangeEvent::class, '__invoke'])->middleware(
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::CurrencyRefused, RefusalCode::AgeBandUnknown, RefusalCode::EventCanceled, RefusalCode::PrivateNotPublished, RefusalCode::SetOnTheCourse, RefusalCode::CourseFixed, RefusalCode::GuestsNotAllowed, RefusalCode::NotCourseInstructor),
+    // The tag is the named event's alone. The other events of a range are named only through the range, and
+    // each is acted on as it stands under its lock, left as it is where it has started, is canceled or holds
+    // attendance (EVT-15).
     RequireIfMatch::of('eventId'),
 ]);
 Route::put('/events/{eventId}/meetings', [SetEventMeetings::class, '__invoke'])->middleware([
@@ -90,6 +93,9 @@ Route::put('/events/{eventId}/instructors', [SetEventInstructors::class, '__invo
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventCanceled, RefusalCode::NotCourseInstructor),
+    // The tag is the named event's alone. The other events of a range are named only through the range, and
+    // each is acted on as it stands under its lock, left as it is where it has started, is canceled or holds
+    // attendance (EVT-15).
     RequireIfMatch::of('eventId'),
 ]);
 // The text about a general event, and nothing else of it, by whoever manages events and by an instructor of

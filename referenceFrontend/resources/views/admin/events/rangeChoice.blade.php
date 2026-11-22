@@ -1,12 +1,13 @@
 {{--
-    Which events of a run a cancel or a move reaches (docs/design.md EVT-15), as a calendar's box for a
-    recurring event asks it: three plain radios, This event, This and following events, All events. A
-    choice that would change no event, as the event's read answered it ($ranges,
-    App\ApiClient\EventRangeCounts), is drawn disabled, with $nothingLeft ("Nothing left to cancel") as
-    its title and as words a screen reader reads after it. $form is the form, whose refusal of `range` is
-    drawn under the choice, and whose sent choice is drawn again after a refusal; This event is chosen
-    otherwise. The form's button follows the choice by data-mh-shown-when="range:…"
-    (public/assets/formFits.js).
+    Which events of a run a cancel, a move, an edit or a change of instructors reaches (docs/design.md
+    EVT-15), as a calendar's box for a recurring event asks it: three plain radios, This event, This and
+    following events, All events. A choice that would change no event, as the event's read answered it
+    ($ranges, App\ApiClient\EventRangeCounts), is drawn disabled, with $nothingLeft ("Nothing left to
+    cancel") as its title and as words a screen reader reads after it; where $thisEventOpen is true, This
+    event never is, since an edit or a change of instructors acts on an event that is over too. $form is the
+    form, whose refusal of `range` is drawn under the choice, and whose sent choice is drawn again after a
+    refusal; This event is chosen otherwise. The form's button follows the choice by
+    data-mh-shown-when="range:…" (public/assets/formFits.js).
 --}}
 @use('App\ApiClient\EventRange')
 @use('App\Http\Controllers\Admin\Events\EventInput')
@@ -21,12 +22,13 @@
     $sent = $faults->form === $form ? old($name) : null;
     $chosen = is_string($sent) && isset($counts[$sent]) ? $sent : EventRange::ThisEvent->value;
     $rangeFault = $faults->fieldFor($form, $name);
+    $thisEventOpen ??= false;
 @endphp
 <fieldset class="mb-3" data-testid="rangeChoice">
     <legend class="visually-hidden">Which events</legend>
     @foreach ($counts as $value => $count)
         @if ($count !== null)
-            @php($off = $count->events === 0)
+            @php($off = $count->events === 0 && ! ($thisEventOpen && $value === EventRange::ThisEvent->value))
             <div class="form-check" data-testid="range-{{ $value }}"@if ($off) title="{{ $nothingLeft }}"@endif>
                 <input class="form-check-input" type="radio" id="{{ $form }}-range-{{ $loop->index }}" name="{{ $name }}" value="{{ $value }}" @checked(! $off && $value === $chosen) @disabled($off)>
                 <label class="form-check-label" for="{{ $form }}-range-{{ $loop->index }}">{{ EventWords::range(EventRange::from($value)) }}@if ($off)<span class="visually-hidden">, {{ $nothingLeft }}</span>@endif</label>

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\EventRange;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
@@ -39,6 +40,10 @@ use Illuminate\Http\Request;
  * with the tag the form was drawn with, or, where a line's class was set, the tag the last line's write
  * answered; the picture goes with the tag the facts' save answered, or the facts' own tag where none were
  * sent. Nothing is read again for a tag.
+ *
+ * For an event of a run, the facts go to this event, this and following events, or all events of the run, as
+ * the form's choice sent it (EVT-15); where the event is posted, its tax classes and its picture are this
+ * event's alone.
  */
 final readonly class ChangeEvent
 {
@@ -130,6 +135,12 @@ final readonly class ChangeEvent
             return new RedirectResponse($form, 303);
         }
 
-        return $this->outcome->done($request, $page, $change !== null || $set ? 'The event was changed.' : ($sent ?? 'Nothing was changed.'));
+        $several = $change !== null && in_array($change->range, [EventRange::ThisAndFollowing, EventRange::AllEvents], true);
+
+        return $this->outcome->done($request, $page, match (true) {
+            $several => 'The events were changed.',
+            $change !== null || $set => 'The event was changed.',
+            default => $sent ?? 'Nothing was changed.',
+        });
     }
 }

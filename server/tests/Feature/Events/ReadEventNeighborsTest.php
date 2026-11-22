@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Tests\Feature\Events;
 
 use App\Enums\Catalogue\Permission;
+use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventRegistration;
+use App\Models\Events\Event;
+use App\Models\Memberships\Membership;
 use Database\Fixtures\EventFixture;
 use Tests\Support\Lists\OrganizationDays;
 
@@ -16,7 +19,9 @@ use Tests\Support\Lists\OrganizationDays;
  * moment, and a draft and a private event among them where the states ask for them; an event the filter no
  * longer keeps keeps its place; a category that is not on file keeps nothing; a span of a year places an
  * event as the list of a caller who reads every event lists it; the call is refused as the
- * list is, and to a caller who does not read every event; and the old path is no operation's.
+ * list is, and to a caller who does not read every event; the list and the neighbors filtered to one run keep
+ * its events alone, the filter refused to a caller who does not read every event and giving one who does its
+ * drafts and private events; and the old path is no operation's.
  */
 final class ReadEventNeighborsTest extends EventsTestCase
 {
@@ -101,6 +106,43 @@ final class ReadEventNeighborsTest extends EventsTestCase
         $this->assertSame([$first->public_id, $middle->public_id, $last->public_id], $this->listedIds('/api/v1/events?'.$query, $as));
         $placed = $this->callOperation('GET', "/api/v1/events/{$middle->public_id}/neighbors?{$query}", headers: $as)->assertStatus(200);
         $this->assertSame([$first->public_id, $last->public_id, 2, 3], [$placed->json('previous.id'), $placed->json('next.id'), $placed->json('place'), $placed->json('total')]);
+    }
+
+    public function test_the_list_and_the_neighbors_filtered_to_one_run_keep_its_events_alone(): void
+    {
+        [, $as] = $this->admin();
+        $category = $this->ground->category();
+        $first = $this->events->event('Run night', [$category], self::elsewhere(), $this->at(3), self::FREE);
+        $this->callOperation('POST', '/api/v1/events/'.$first->public_id.'/repeats', ['recurrence' => ['frequency' => 'daily', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        $this->events->event('Not of the run', [$category], self::elsewhere(), $this->at(4), self::FREE);
+        $run = [$first->public_id, ...array_map(static fn (Event $event): string => (string) $event->public_id, $this->stored(Event::class)->where('first_of_run_event_id', $first->id)->orderBy('id')->get()->all())];
+        $query = 'firstOfRunId='.$first->public_id;
+
+        $this->assertSame($run, $this->listedIds('/api/v1/events?'.$query, $as));
+        $placed = $this->callOperation('GET', "/api/v1/events/{$run[1]}/neighbors?{$query}", headers: $as)->assertStatus(200);
+        $this->assertSame([$run[0], $run[2], 3], [$placed->json('previous.id'), $placed->json('next.id'), $placed->json('total')]);
+        $this->assertSame([], $this->listedIds('/api/v1/events?firstOfRunId='.$this->unknownId()->value, $as));
+    }
+
+    public function test_the_list_filtered_to_one_run_is_refused_to_a_caller_who_does_not_read_every_event_and_gives_one_who_does_its_drafts_and_private_events(): void
+    {
+        [, $as] = $this->admin();
+        $category = $this->ground->category();
+        $forMembers = $this->events->event('Members run night', [$category], self::elsewhere(), $this->at(3), ['audience' => EventAudience::Members, ...self::FREE]);
+        $this->callOperation('POST', '/api/v1/events/'.$forMembers->public_id.'/repeats', ['recurrence' => ['frequency' => 'daily', 'count' => 2]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        $draft = $this->events->event('Draft run night', [$category], null, $this->at(2), publish: false);
+        $private = $this->events->event('Private run night', [$category], EventFixture::area($this->ground->area()), $this->at(5), ['private' => true, ...self::FREE], publish: false);
+        [, $nonmember] = $this->signedIn();
+        [, $member] = $this->memberSignedIn(fn (): Membership => $this->fixture->inGoodStanding());
+
+        foreach ([[], $nonmember, $member] as $caller) {
+            $this->callOperation('GET', '/api/v1/events?firstOfRunId='.$forMembers->public_id, headers: $caller)
+                ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'events.event.viewAll');
+        }
+        $this->assertCount(2, $this->listedIds('/api/v1/events?firstOfRunId='.$forMembers->public_id, $as));
+        foreach ([$draft, $private] as $event) {
+            $this->assertSame([$event->public_id], $this->listedIds('/api/v1/events?firstOfRunId='.$event->public_id.'&'.self::EVERY_STATE, $as));
+        }
     }
 
     public function test_the_call_refuses_what_the_list_refuses_and_a_caller_who_does_not_read_every_event(): void

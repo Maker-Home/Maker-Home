@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Events;
 
+use App\Enums\Events\EventRange;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Courses\WhoCanComeFields;
 use App\Support\Contract\Describes;
@@ -11,12 +12,13 @@ use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
 use App\Support\EventListings\ListingChoice;
 use App\Support\Events\EventInput;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of changing an event's facts (docs/design.md EVT-1, EVT-5, EVT-12, EVT-28, EVT-29): only the
- * facts sent change, and a change that sends none is refused. Its times and its place change with
- * setEventMeetings alone.
+ * The input of changing an event's facts (docs/design.md EVT-1, EVT-5, EVT-12, EVT-15, EVT-28, EVT-29): only
+ * the facts sent change, and a change that sends none is refused. Its times and its place change with
+ * setEventMeetings alone. Which events of its run it changes is a choice beside the facts, and no fact.
  */
 #[MinimumFields(1)]
 #[Describes('Only the facts sent are changed.')]
@@ -52,6 +54,7 @@ use Illuminate\Validation\Validator;
 #[Describes('How its waiting list gives out a seat that frees: everyone, where each person waiting is told and whoever signs up first has it, or inTurn, where it is offered to the next in line. Null follows the organization\'s default. Left out, it stays as it is.', field: 'waitlistMode')]
 #[Describes(EventFields::LISTING_CHOICES_WORDS.' Left out, the choices stay as they are.', field: 'listingChoices', checkedBeyondRules: true)]
 #[Describes('The place, by the id listEventPublishers gives it.', field: 'listingChoices.*.publisherId')]
+#[Describes('Which events: thisEvent, the default, for the event alone; thisAndFollowing for it and every event of its run that starts after it; allEvents for every event of its run that has not started. Each is given the facts sent as one event is. An event that has started, is canceled or holds attendance is left as it is, and one refusal changes none of them. The other two are refused for an event of no run, with listingChoices, which are set on the first event of the run, and with a moment in registrationClosesAt, which is set on each event. A range with no fact is refused.', field: 'range', checkedBeyondRules: true)]
 #[Describes('Whether the event is posted there.', field: 'listingChoices.*.posted')]
 final class ChangeEventRequest extends ApiRequest
 {
@@ -63,7 +66,15 @@ final class ChangeEventRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return [...EventFields::factRules(), ...EventFields::listingChoiceRules()];
+        return [...EventFields::factRules(), ...EventFields::listingChoiceRules(), 'range' => ['sometimes', Rule::enum(EventRange::class)]];
+    }
+
+    /**
+     * Which events; this event alone where it is left out.
+     */
+    public function range(): EventRange
+    {
+        return EventRange::from((string) $this->validated('range', EventRange::ThisEvent->value));
     }
 
     /**
@@ -83,7 +94,18 @@ final class ChangeEventRequest extends ApiRequest
      */
     public function after(): array
     {
-        return EventFields::after($this);
+        return [...EventFields::after($this), 'range' => function (Validator $validator): void {
+            $body = $this->json()->all();
+            if (array_key_exists('range', $body) && count($body) === 1) {
+                $validator->errors()->add('*', 'The change names no field.');
+            }
+            if (array_key_exists('listingChoices', $body) && ($body['range'] ?? EventRange::ThisEvent->value) !== EventRange::ThisEvent->value) {
+                $validator->errors()->add('listingChoices', 'Where a run is posted is set on its first event.');
+            }
+            if (($body['registrationClosesAt'] ?? null) !== null && ($body['range'] ?? EventRange::ThisEvent->value) !== EventRange::ThisEvent->value) {
+                $validator->errors()->add('registrationClosesAt', 'When registration closes is set on each event.');
+            }
+        }];
     }
 
     /**

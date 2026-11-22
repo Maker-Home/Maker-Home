@@ -30,6 +30,9 @@ final class ListingWords
     /** What a repeat's form says in place of its ticks, as a link to the first event of its run. */
     public const string WITH_THE_FIRST = 'Posted with the first event of its run';
 
+    /** Why Post to is drawn disabled while a change of this and following events or of all events is chosen. */
+    public const string SET_ON_THE_FIRST = 'Set on the first event of the run';
+
     /** What the form says to a person who may not read the places. */
     public const string CANNOT_SEE = 'You can\'t see where events are posted.';
 

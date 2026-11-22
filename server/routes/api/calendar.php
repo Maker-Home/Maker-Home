@@ -29,6 +29,8 @@ Route::get('/events', [ListEvents::class, '__invoke'])->middleware([
     RateLimit::using(RateLimitClass::PublicReading),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
+    // The filter by run alone is taken only from a caller who reads every event.
+    DeclareRefusals::using(RefusalCode::PermissionMissing),
 ]);
 // A private use of an area, with nothing of it but the area and its times (EVT-26).
 Route::get('/areaBusyTimes', [ListAreaBusyTimes::class, '__invoke'])->middleware([

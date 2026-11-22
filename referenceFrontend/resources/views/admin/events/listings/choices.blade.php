@@ -11,12 +11,18 @@
     in the event it starts from is a general event). With script off both are drawn, each under the type
     it is for, and the server reads the one of the type sent. Beside each place stand its defaults as
     drawn, and, where $drawn, the tick as drawn, so the edit form sends only a change.
+
+    Where $rangeShownWhen is given, the edit form of a run's first event asks which events its change
+    takes (admin/events/rangeChoice.blade.php, EVT-15): the ticks are drawn as they are while This event is
+    chosen, and drawn again disabled, with "Set on the first event of the run" as their title and as words
+    a screen reader reads, while another choice is, since where a run is posted is set for that event alone.
 --}}
 @use('App\Http\Controllers\Admin\Events\EventInput')
 @use('App\Http\Controllers\Admin\Events\Listings\ListingChoices')
 @use('App\Support\Admin\Events\ListingWords')
 @use('App\Support\Api\ShownRefusal')
 @php
+    $rangeShownWhen ??= null;
     $refused = $faults->form === $form;
     $field = ListingChoices::FIELD;
     $courseIds = $courses instanceof ShownRefusal ? [] : array_map(static fn ($course): string => (string) $course->id, $courses);
@@ -42,6 +48,17 @@
     @elseif ($listingChoices->places === [])
         <p class="form-hint mt-0" data-testid="noListingPlace">{{ ListingWords::NO_PLACE }}</p>
     @else
+        @if ($rangeShownWhen !== null)
+            <div data-mh-shown-when="{{ $rangeShownWhen['off'] }}" title="{{ ListingWords::SET_ON_THE_FIRST }}" data-testid="listingTicksOff">
+                @foreach ($listingChoices->places as $place)
+                    <label class="form-check">
+                        <input class="form-check-input" type="checkbox" disabled @checked($place->posted[$types[0]] ?? false)>
+                        <span class="form-check-label">{{ $place->name }}<span class="visually-hidden">, {{ ListingWords::SET_ON_THE_FIRST }}</span></span>
+                    </label>
+                @endforeach
+            </div>
+            <div data-mh-shown-when="{{ $rangeShownWhen['on'] }}">
+        @endif
         @foreach ($types as $type)
             <div data-testid="listingTicks-{{ $type }}"@if ($several) data-mh-shown-when="{{ $when[$type] }}"@endif>
                 @if ($several)
@@ -56,6 +73,9 @@
                 @endforeach
             </div>
         @endforeach
+        @if ($rangeShownWhen !== null)
+            </div>
+        @endif
         @foreach ($listingChoices->places as $place)
             @if ($place->defaults !== null)
                 <input type="hidden" name="{{ $field }}[{{ $place->id }}][default][{{ ListingChoices::CLASS_TYPE }}]" value="{{ $place->defaults->class ? '1' : '0' }}">

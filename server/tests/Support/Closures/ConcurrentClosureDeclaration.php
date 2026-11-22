@@ -23,7 +23,7 @@ use Tests\Support\StaticSettings;
 
 /**
  * A process of its own in which an admin declares a closure at the same moment as another, for the tests
- * of things sent together: a closure over the next weeks that cancels one event. Started as `php -r` with
+ * of things sent together: a closure over the next weeks that cancels some events. Started as `php -r` with
  * the run's environment; once booted it says `ready` on a line of its own and waits at the gate, a session
  * lock the test holds, then declares and prints `declared`, or the refusal's code. An exception is left to
  * end the process with its message, which the test reads as a failure.
@@ -33,26 +33,26 @@ final class ConcurrentClosureDeclaration
     /**
      * The `php -r` code that starts one.
      *
-     * @param  string  $eventId  The public id of the event it cancels.
+     * @param  list<string>  $eventIds  The public ids of the events it cancels.
      * @param  string  $adminId  The public id of the person who declares it.
      * @param  string  $gate  The session lock to wait at.
      */
-    public static function command(string $eventId, string $adminId, string $gate): string
+    public static function command(array $eventIds, string $adminId, string $gate): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$eventId, $adminId, $gate])).');';
+            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (array|string $value): string => var_export($value, true), [$eventIds, $adminId, $gate])).');';
     }
 
     /**
      * Boot the application, wait at the gate and declare.
      *
-     * @param  string  $eventId  The public id of the event it cancels.
+     * @param  list<string>  $eventIds  The public ids of the events it cancels.
      * @param  string  $adminId  The public id of the person who declares it.
      * @param  string  $gate  The session lock to wait at.
      *
      * @throws \RuntimeException When the gate did not open within a minute, or the person is not on record.
      */
-    public static function run(string $eventId, string $adminId, string $gate): void
+    public static function run(array $eventIds, string $adminId, string $gate): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
@@ -67,7 +67,7 @@ final class ConcurrentClosureDeclaration
         $closures = $app->make(ClosureBook::class);
         $locks = $app->make(NamedLock::class);
         $now = CarbonImmutable::now()->utc();
-        $closure = new NewClosure($now->toDateTimeImmutable(), $now->addDays(20)->toDateTimeImmutable(), 'A storm is coming.', 'The space is closed.', [new ClosureEventChoice($eventId, ClosureEventAction::Cancel)]);
+        $closure = new NewClosure($now->toDateTimeImmutable(), $now->addDays(20)->toDateTimeImmutable(), 'A storm is coming.', 'The space is closed.', array_map(static fn (string $eventId): ClosureEventChoice => new ClosureEventChoice($eventId, ClosureEventAction::Cancel), $eventIds));
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
         if (! $locks->takeForSession($gate, 60.0)) {

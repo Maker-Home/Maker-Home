@@ -31,6 +31,7 @@ final readonly class CalendarFilter
      * @param  list<EventState>  $states  Only events in one of these states, each once; none for the calendar's own: the published events that are not private, canceled ones until they are over.
      * @param  ?EventAudience  $audience  Only events for this audience; null for any.
      * @param  ?string  $areaId  Only events held in this area; null for any.
+     * @param  ?string  $firstOfRunId  Only the events of the run whose first event this is, that event included (EVT-15); null for any.
      */
     public function __construct(
         public ?string $from,
@@ -47,5 +48,6 @@ final readonly class CalendarFilter
         public array $states = [],
         public ?EventAudience $audience = null,
         public ?string $areaId = null,
+        public ?string $firstOfRunId = null,
     ) {}
 }

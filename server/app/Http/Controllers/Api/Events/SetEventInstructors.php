@@ -11,6 +11,7 @@ use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventRanges;
 use App\Services\Events\EventReadAnswers;
 use App\Services\People\PersonViews;
 use App\Support\Api\Caller;
@@ -25,7 +26,9 @@ use App\Support\Refusal;
  * may not see is answered as one not on record, unless they teach the event already (SEC-10). Being an
  * instructor of a class lets that person take its attendance, and reach nothing of another
  * class; a person taken off it reaches it no more at once. A class's page names its instructors to everyone
- * who may read it. Each change is in the audit trail.
+ * who may read it. Each change is in the audit trail. With a range, the list is set on this and following
+ * events or all events of its run as one (EVT-15), replacing each one's, those that have started, are
+ * canceled or hold attendance left as they are; one refusal for any of them sets none.
  *
  * It answers the event as reading it gives it to the caller.
  */
@@ -34,6 +37,7 @@ final readonly class SetEventInstructors
     /**
      * @param  PersonRecords  $people  Finds each person named.
      * @param  EventInstructors  $instructors  Who teaches each event.
+     * @param  EventRanges  $ranges  The event, or the range of its run, set.
      * @param  EventReadAnswers  $answers  The answer, as reading the event gives it to the caller.
      * @param  PersonViews  $views  Whether the caller may see each person named.
      */
@@ -42,17 +46,20 @@ final readonly class SetEventInstructors
         private EventInstructors $instructors,
         private EventReadAnswers $answers,
         private PersonViews $views,
+        private EventRanges $ranges,
     ) {}
 
     /**
      * Set them.
      *
-     * @param  SetEventInstructorsRequest  $request  Who teaches it, whole.
+     * @param  SetEventInstructorsRequest  $request  Who teaches it, whole, and which events.
      * @param  Event  $eventId  The event the path names.
      * @return CalendarEvent|Refusal A refusal: `unknownReference` naming the field of a person not on
      *                               record, or one the caller may not see who does not teach it already;
      *                               `notCourseInstructor` naming the field of each person named newly
-     *                               on a class who is not on its course's list; `eventCanceled`.
+     *                               on a class who is not on any of the events' courses' lists;
+     *                               `eventCanceled`; `malformed` naming `range` for an event of no run, or a
+     *                               range of more than 400 events.
      */
     public function __invoke(SetEventInstructorsRequest $request, Event $eventId): CalendarEvent|Refusal
     {
@@ -72,11 +79,8 @@ final readonly class SetEventInstructors
             }
             $people[] = $person;
         }
-        $set = $this->instructors->set($eventId, $people);
-        if ($set instanceof Refusal) {
-            return $set;
-        }
+        $set = $this->ranges->setInstructors($eventId, $request->range(), $people);
 
-        return $this->answers->of([$eventId], $caller)[0];
+        return $set instanceof Refusal ? $set : $this->answers->of([$set], $caller)[0];
     }
 }

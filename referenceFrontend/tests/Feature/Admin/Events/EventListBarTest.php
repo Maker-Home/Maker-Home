@@ -40,7 +40,7 @@ final class EventListBarTest extends EventsScreenTestCase
         );
         $this->assertSame(['from', 'until', 'datePreset', 'audience', 'courseId', 'areaId', 'needsTeacher', 'firstOfRunId'], array_slice($list->filterFields(), 2));
         foreach ($list->filters as $filter) {
-            $this->assertSame([], $filter->shownWith, 'The contract names no permission on any filter.');
+            $this->assertSame($filter->field === EventList::RUN ? [PermissionKey::EventsEventViewAll] : [], $filter->shownWith, 'The contract names a permission on the run alone.');
         }
     }
 

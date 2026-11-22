@@ -91,6 +91,13 @@ final readonly class ClosureBook
         try {
             return $this->connections->connection()->transaction(function () use ($new, $by): Closure|Refusal {
                 $named = array_map(static fn (ClosureEventChoice $choice): string => $choice->eventId, $new->events);
+                // The events named are locked in the order of a run, the order every write that takes two
+                // events of one run keeps, so that a closure never waits on such a write reversed: the first
+                // event of each run named, lower key first, in one statement, then the events named.
+                if ($named !== []) {
+                    Event::query()->whereIn('id', Event::query()->toBase()->whereIn('public_id', $named)->selectRaw('coalesce(first_of_run_event_id, id)'))
+                        ->orderBy('id')->lockForUpdate()->pluck('id');
+                }
                 $locked = [];
                 foreach ($named === [] ? [] : Event::query()->whereIn('public_id', $named)->orderBy('id')->lockForUpdate()->get()->all() as $event) {
                     $locked[$event->public_id] = $event;

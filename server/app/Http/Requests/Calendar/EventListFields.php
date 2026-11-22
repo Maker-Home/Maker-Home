@@ -48,6 +48,7 @@ trait EventListFields
             'courseId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             'areaId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             'instructorId' => ['sometimes', 'string', EventFields::ID_PATTERN],
+            'firstOfRunId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             'free' => ['sometimes', new QueryBoolean],
             'registration' => ['sometimes', Rule::enum(EventRegistration::class)],
             'coming' => ['sometimes', new QueryBoolean],
@@ -111,6 +112,7 @@ trait EventListFields
             states: array_values(array_filter(EventState::cases(), static fn (EventState $state): bool => in_array($state->value, $named, true))),
             audience: is_string($audience) ? EventAudience::from($audience) : null,
             areaId: $text('areaId'),
+            firstOfRunId: $text('firstOfRunId'),
         );
     }
 }

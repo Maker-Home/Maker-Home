@@ -11495,6 +11495,7 @@ final readonly class ApiClient
      * @param  string|null  $courseId  Only classes of this course.
      * @param  string|null  $areaId  Only events held in this area.
      * @param  string|null  $instructorId  Only events this person teaches.
+     * @param  string|null  $firstOfRunId  Only the events of the run whose first event this is, that event included.
      * @param  bool|null  $free  Only events that are free, where every price stated is zero and a person registers here or just comes, or only those that are not.
      * @param  EventRegistration|null  $registration  Only events a person comes to this way: none is what a person can simply come to.
      * @param  bool|null  $coming  True for only the events still to come or under way: those with a meeting that has not ended by the server's clock. A list of what is coming asks it; a month or a week shows the whole of its days without it.
@@ -11505,7 +11506,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listEvents(?string $from = null, ?string $until = null, ?DatePreset $datePreset = null, ?string $state = null, ?EventAudience $audience = null, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?string $areaId = null, ?string $instructorId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?bool $needsTeacher = null, ?string $cursor = null, ?int $limit = null): CalendarEventList|Refusal
+    public function listEvents(?string $from = null, ?string $until = null, ?DatePreset $datePreset = null, ?string $state = null, ?EventAudience $audience = null, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?string $areaId = null, ?string $instructorId = null, ?string $firstOfRunId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?bool $needsTeacher = null, ?string $cursor = null, ?int $limit = null): CalendarEventList|Refusal
     {
         $query = [];
         if ($from !== null) {
@@ -11537,6 +11538,9 @@ final readonly class ApiClient
         }
         if ($instructorId !== null) {
             $query['instructorId'] = $instructorId;
+        }
+        if ($firstOfRunId !== null) {
+            $query['firstOfRunId'] = $firstOfRunId;
         }
         if ($free !== null) {
             $query['free'] = $free ? 'true' : 'false';
@@ -11766,6 +11770,7 @@ final readonly class ApiClient
      * @param  string|null  $courseId  Only classes of this course.
      * @param  string|null  $areaId  Only events held in this area.
      * @param  string|null  $instructorId  Only events this person teaches.
+     * @param  string|null  $firstOfRunId  Only the events of the run whose first event this is, that event included.
      * @param  bool|null  $free  Only events that are free, where every price stated is zero and a person registers here or just comes, or only those that are not.
      * @param  EventRegistration|null  $registration  Only events a person comes to this way: none is what a person can simply come to.
      * @param  bool|null  $coming  True for only the events still to come or under way: those with a meeting that has not ended by the server's clock. A list of what is coming asks it; a month or a week shows the whole of its days without it.
@@ -11774,7 +11779,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readEventNeighbors(string $eventId, ?string $from = null, ?string $until = null, ?DatePreset $datePreset = null, ?string $state = null, ?EventAudience $audience = null, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?string $areaId = null, ?string $instructorId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?bool $needsTeacher = null): ListNeighbors|Refusal
+    public function readEventNeighbors(string $eventId, ?string $from = null, ?string $until = null, ?DatePreset $datePreset = null, ?string $state = null, ?EventAudience $audience = null, ?string $categoryId = null, ?EventType $type = null, ?string $courseId = null, ?string $areaId = null, ?string $instructorId = null, ?string $firstOfRunId = null, ?bool $free = null, ?EventRegistration $registration = null, ?bool $coming = null, ?bool $mine = null, ?bool $needsTeacher = null): ListNeighbors|Refusal
     {
         $query = [];
         if ($from !== null) {
@@ -11806,6 +11811,9 @@ final readonly class ApiClient
         }
         if ($instructorId !== null) {
             $query['instructorId'] = $instructorId;
+        }
+        if ($firstOfRunId !== null) {
+            $query['firstOfRunId'] = $firstOfRunId;
         }
         if ($free !== null) {
             $query['free'] = $free ? 'true' : 'false';

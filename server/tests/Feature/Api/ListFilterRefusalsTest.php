@@ -66,7 +66,9 @@ final class ListFilterRefusalsTest extends ReportsTestCase
                 continue;
             }
             $uri = $this->uri((string) $path);
-            if (Permission::from((string) $operation['x-permission'])->level() === Level::None) {
+            // A public list has no permission of its own: its key holds only what its other filters ask.
+            $own = (string) $operation['x-permission'] === 'public' ? [] : [(string) $operation['x-permission']];
+            if ($own !== [] && Permission::from($own[0])->level() === Level::None) {
                 // Only a relationship gives the list's permission, never a role, so no key holds it and no key calls the list.
                 $unreached[] = (string) $operation['operationId'];
 
@@ -80,7 +82,11 @@ final class ListFilterRefusalsTest extends ReportsTestCase
 
                     continue;
                 }
-                $held = array_values(array_diff([(string) $operation['x-permission'], ...$everyOther], $one['permissions']));
+                $held = array_values(array_diff([...$own, ...$everyOther], $one['permissions']));
+                if ($held === []) {
+                    // A key holds at least one permission: one that shows nothing of the list.
+                    $held = [Permission::SystemSettingView->value];
+                }
                 $key = $this->key(array_map(static fn (string $permission): Permission => Permission::from($permission), $held));
                 $query = [$one['query'] => $one['value']];
                 if (in_array($one['query'], self::OF_A_GRANTING_COURSE, true)) {
@@ -108,6 +114,7 @@ final class ListFilterRefusalsTest extends ReportsTestCase
         $this->assertContains('listEventAccessRecords allowed', $checked);
         $this->assertContains('listItemWaitlistEntries state', $checked);
         $this->assertContains('listRecurringItems expiringBefore', $checked);
+        $this->assertContains('listEvents firstOfRunId', $checked);
         $this->assertContains('readPersonNeighbors savedMethod', $checked, 'A neighbors read whose record the key reaches refuses the filter itself.');
         $this->assertNotContains('listPeople search', $unreached);
         $this->assertSame(array_keys(self::DROPPED_BEFORE_PAGING), array_values($letOff), 'Each list let off has a filter the contract says asks a permission.');

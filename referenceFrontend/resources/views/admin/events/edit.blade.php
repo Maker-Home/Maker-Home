@@ -25,8 +25,16 @@
     picture and the line that says so (admin.events.classPicture), and a general event's form, where a
     course is chosen on it, shows the field while none is and each course's line while it is. Before it,
     where the event is posted (admin.events.listings.choices, $listingChoices), as its listings say.
+
+    For an event of a run, the form first asks which events take the changes (admin/events/rangeChoice.blade.php,
+    EVT-15): This event, This and following events or All events. The button alone carries the count the
+    read answered ($event->ranges), "Save" or "Save 4 events", and follows the choice by
+    data-mh-shown-when; a button of a range sends that range itself. This event is offered and chosen on an
+    event that is over too, since an edit acts on it, and on none that is canceled. Post to is drawn
+    disabled while another choice than This event is chosen.
 --}}
 @use('App\ApiClient\Course')
+@use('App\ApiClient\EventRange')
 @use('App\ApiClient\EventState')
 @use('App\Http\Controllers\Admin\Events\ChangeEvent')
 @use('App\Http\Controllers\Admin\Events\EventInput')
@@ -67,6 +75,7 @@
     $refusal = $faults->refusalFor($form);
     $canceled = $event->state === EventState::Canceled;
     $pictureOnly = ! $canceled && EventPictureInput::isOfThePicture($refusal);
+    $runRanges = $event->ranges !== null && $event->ranges->thisAndFollowing !== null ? $event->ranges : null;
     $pictureWhen = null;
     $classCourses = [];
     if ($isClass) {
@@ -85,11 +94,24 @@
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
         <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-modal-page title="Edit the event" id="changeEvent" testid="eventFactsForm" save="Save the changes" method="patch" files
+    <x-modal-page title="Edit the event" id="changeEvent" testid="eventFactsForm" :save="$runRanges !== null ? 'Save' : 'Save the changes'" method="patch" files
                   :back="route('admin.events.show', ['eventId' => $event->id])"
                   :action="route('admin.events.change', ['eventId' => $event->id])"
-                  :refusal="$pictureOnly ? null : $refusal" :etag="$etag">
+                  :refusal="$pictureOnly ? null : $refusal" :etag="$etag"
+                  :saveShownWhen="$runRanges !== null ? 'range:'.EventRange::ThisEvent->value : null">
+        @if ($runRanges !== null)
+            <x-slot:actions>
+                @foreach ([EventRange::ThisAndFollowing->value => $runRanges->thisAndFollowing, EventRange::AllEvents->value => $runRanges->allEvents] as $range => $rangeCount)
+                    @if ($rangeCount !== null && $rangeCount->events > 0)
+                        <button type="submit" class="btn btn-primary" name="{{ EventInput::RANGE }}" value="{{ $range }}" data-mh-shown-when="range:{{ $range }}" data-testid="saveRange-{{ $range }}">Save {{ $rangeCount->events === 1 ? '1 event' : $rangeCount->events.' events' }}</button>
+                    @endif
+                @endforeach
+            </x-slot:actions>
+        @endif
         <x-slot:line>{{ $event->title }}</x-slot:line>
+        @if ($runRanges !== null)
+            @include('admin.events.rangeChoice', ['form' => $form, 'ranges' => $runRanges, 'nothingLeft' => 'Nothing left to change', 'thisEventOpen' => ! $canceled])
+        @endif
         @if ($othersSaved && $pictureOnly)
             <div class="alert alert-info" role="status" data-testid="othersSaved">{{ EventWords::OTHERS_SAVED }}</div>
         @endif
@@ -108,7 +130,8 @@
             'privateOffered' => ! $published, 'fromLabel' => null, 'currency' => $organization->organization()?->currency,
             'classCourse' => $classCourse, 'ownPrices' => ! $isClass, 'taxChoices' => $taxChoices, 'classTaxClasses' => $classTaxClasses,
         ])
-        @include('admin.events.listings.choices', ['form' => $form, 'courses' => $courses, 'leftGeneral' => false, 'drawn' => true])
+        @include('admin.events.listings.choices', ['form' => $form, 'courses' => $courses, 'leftGeneral' => false, 'drawn' => true,
+            'rangeShownWhen' => $runRanges === null ? null : ['on' => 'range:'.EventRange::ThisEvent->value, 'off' => 'range:'.EventRange::ThisAndFollowing->value.' '.EventRange::AllEvents->value]])
         @if (! $isClass)
             <div class="mb-3" data-testid="eventPictureFields"@if ($pictureWhen !== null) data-mh-shown-when="{{ $pictureWhen }}"@endif>
                 @if ($event->picture !== null)

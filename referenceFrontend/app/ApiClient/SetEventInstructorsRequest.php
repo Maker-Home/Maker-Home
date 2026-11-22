@@ -13,9 +13,11 @@ final readonly class SetEventInstructorsRequest
      * The fields, as the contract names them.
      *
      * @param  list<string>  $personIds  Every person who teaches the event from now, each once: none for nobody.
+     * @param  EventRange|Omitted  $range  Which events: thisEvent, the default, for the event alone; thisAndFollowing for it and every event of its run that starts after it; allEvents for every event of its run that has not started. Each one's list is replaced by the people sent. An event that has started, is canceled or holds attendance is left as it is, and one refusal changes none of them. The other two are refused for an event of no run.
      */
     public function __construct(
         public array $personIds,
+        public EventRange|Omitted $range = Omitted::Field,
     ) {}
 
     /**
@@ -29,6 +31,7 @@ final readonly class SetEventInstructorsRequest
     {
         return new self(
             personIds: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'personIds'))),
+            range: array_key_exists('range', $data) ? (Decode::case(EventRange::class, Decode::asString($data['range']))) : Omitted::Field,
         );
     }
 
@@ -41,6 +44,9 @@ final readonly class SetEventInstructorsRequest
     {
         $fields = [];
         $fields['personIds'] = $this->personIds;
+        if ($this->range !== Omitted::Field) {
+            $fields['range'] = $this->range->value;
+        }
 
         return $fields;
     }

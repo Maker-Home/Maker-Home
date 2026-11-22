@@ -9,6 +9,7 @@ use App\ApiClient\CalendarInstructor;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetEventInstructorsRequest;
 use App\Services\Admin\FormOutcome;
+use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\RecordTags;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -20,7 +21,9 @@ use Illuminate\Http\Request;
  * asked, and sends it whole, in the order the server answered it. Each answer goes back to the event's
  * page, with the sentence for what was done or the refusal in the server's words at the card. It goes with
  * the event's version tag the form was drawn with ({@see RecordTags}), not the read's, so a list changed
- * since the page was drawn is refused and not changed unseen.
+ * since the page was drawn is refused and not changed unseen. For an event of a run, the list is set on this
+ * event, this and following events, or all events of the run, as the form's choice sent it (EVT-15): this
+ * event's list, changed, replaces each one's.
  */
 final readonly class EventInstructorList
 {
@@ -28,11 +31,13 @@ final readonly class EventInstructorList
      * @param  ApiClient  $api  The API.
      * @param  FormOutcome  $outcome  Back to the event's page.
      * @param  UrlGenerator  $urls  The event's page.
+     * @param  OrganizationTime  $time  What the form's reader of its choices takes.
      */
     public function __construct(
         private ApiClient $api,
         private FormOutcome $outcome,
         private UrlGenerator $urls,
+        private OrganizationTime $time,
     ) {}
 
     /**
@@ -50,12 +55,16 @@ final readonly class EventInstructorList
         if ($etag === null) {
             return $this->outcome->untagged($request, 'setEventInstructors', EventInstructorCard::FORM, $backTo);
         }
+        $range = (new EventInput($request, $this->time))->range();
+        if ($range instanceof Refusal) {
+            return $this->outcome->refused($request, $range, 'setEventInstructors', EventInstructorCard::FORM, $backTo);
+        }
         $managed = $this->api->readEvent($eventId);
         if ($managed instanceof Refusal) {
             return $this->outcome->refused($request, $managed, 'readEvent', EventInstructorCard::FORM, $backTo);
         }
         $now = array_map(static fn (CalendarInstructor $instructor): string => $instructor->id, $managed->instructors ?? []);
-        $set = $this->api->setEventInstructors($eventId, new SetEventInstructorsRequest($change($now)), $etag);
+        $set = $this->api->setEventInstructors($eventId, new SetEventInstructorsRequest($change($now), $range), $etag);
         if ($set instanceof Refusal) {
             return $this->outcome->refused($request, $set, 'setEventInstructors', EventInstructorCard::FORM, $backTo);
         }

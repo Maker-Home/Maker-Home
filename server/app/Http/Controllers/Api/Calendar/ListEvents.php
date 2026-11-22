@@ -6,12 +6,16 @@ namespace App\Http\Controllers\Api\Calendar;
 
 use App\Contracts\EventGround\RegistrationFacts;
 use App\Contracts\People\PersonRecords;
+use App\Contracts\PermissionAnswer;
+use App\Contracts\RateLimits\RefusedPermissions;
+use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Calendar\ListEventsRequest;
 use App\Http\Resources\Calendar\CalendarEventList;
 use App\Services\Events\EventAnswers;
 use App\Services\Events\EventAudiences;
 use App\Services\Events\EventLists;
 use App\Services\Lists\DayRanges;
+use App\Services\RateLimits\AfterTransactions;
 use App\Support\Api\Caller;
 use App\Support\Refusal;
 
@@ -38,7 +42,8 @@ use App\Support\Refusal;
  * A caller who reads every event, an admin who runs events by a role whose powers are live, their personal
  * token, or a key given the permission, is listed every event whole whatever its audience, with the facts
  * that manage it as the read gives them, where it is posted aside: its state, whether it is private, its
- * online link and the rest. No other caller is given any of these, an online link included.
+ * online link and the rest. No other caller is given any of these, an online link included, and the filter
+ * by run, which reads the event's run that only such a caller is shown, is refused to any other.
  */
 final readonly class ListEvents
 {
@@ -49,6 +54,9 @@ final readonly class ListEvents
      * @param  PersonRecords  $people  The person signed in.
      * @param  RegistrationFacts  $registrations  The events the caller is registered for, for the filter of their own.
      * @param  DayRanges  $ranges  Resolves a preset of days.
+     * @param  PermissionAnswer  $permissions  Whether the caller reads every event, as the filter by run asks.
+     * @param  RefusedPermissions  $refusals  Counts a refused filter as a security event.
+     * @param  AfterTransactions  $after  Waits for the operation's transaction to end.
      */
     public function __construct(
         private EventLists $lists,
@@ -57,22 +65,37 @@ final readonly class ListEvents
         private PersonRecords $people,
         private RegistrationFacts $registrations,
         private DayRanges $ranges,
+        private PermissionAnswer $permissions,
+        private RefusedPermissions $refusals,
+        private AfterTransactions $after,
     ) {}
 
     /**
      * One page of it.
      *
      * @param  ListEventsRequest  $request  The span, the states, the filters and the page.
-     * @return CalendarEventList|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     * @return CalendarEventList|Refusal A refusal: `permissionMissing` for the filter by run from a caller
+     *                                   who does not read every event, which shows an event's run;
+     *                                   `malformed` for a cursor this list did not give.
      */
     public function __invoke(ListEventsRequest $request): CalendarEventList|Refusal
     {
         $caller = Caller::of($request);
+        $filter = $request->filter($this->ranges);
+        if ($filter->firstOfRunId !== null) {
+            $held = $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventViewAll);
+            if ($held !== true) {
+                $this->after->run(function () use ($caller): void {
+                    $this->refusals->refusedPermission($caller->logName());
+                });
+
+                return $held;
+            }
+        }
         $viewer = $this->audiences->viewerOf($caller);
         $everyEvent = $this->audiences->readsEveryEvent($caller);
         $personId = $caller->signedInPersonId();
         $person = $personId === null ? null : $this->people->find($personId->value);
-        $filter = $request->filter($this->ranges);
         $own = $filter->mine && $person !== null ? $this->registrations->heldEventKeys($person) : [];
         $page = $this->lists->calendar($filter, $viewer->isMember(), $request->page(), $own, $everyEvent);
         if ($page instanceof Refusal) {

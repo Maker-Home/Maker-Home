@@ -351,19 +351,27 @@ final class RecurrenceRule
     }
 
     /**
-     * Each local day a kept recurrence gives, its start's first, through its end.
+     * Each local day a kept recurrence gives, its start's first, through its end: at most the most events one
+     * repeat makes and two more, or, where a last day is given, every day through that day, however many, so
+     * a run with no end that has stood for years is read whole.
      *
      * @param  Recurrence  $recurrence  The recurrence as it is kept.
+     * @param  ?string  $through  The last day to give, `Y-m-d`; null for the most one repeat makes.
      * @return list<string> Each day, `Y-m-d` where the organization is.
      */
-    public static function occurrences(Recurrence $recurrence): array
+    public static function occurrences(Recurrence $recurrence, ?string $through = null): array
     {
+        $rule = new RRule(self::text($recurrence));
         $days = [];
-        foreach (new RRule(self::text($recurrence))->getOccurrences(self::MOST_EVENTS + 2) as $occurrence) {
+        foreach ($through === null ? $rule->getOccurrences(self::MOST_EVENTS + 2) : $rule as $occurrence) {
             if (! $occurrence instanceof \DateTimeInterface) {
                 throw new \LogicException('The rule gave an occurrence that is not a moment.');
             }
-            $days[] = $occurrence->format('Y-m-d');
+            $day = $occurrence->format('Y-m-d');
+            if ($through !== null && $day > $through) {
+                break;
+            }
+            $days[] = $day;
         }
 
         return $days;

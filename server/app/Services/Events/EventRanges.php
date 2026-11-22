@@ -13,7 +13,9 @@ use App\Http\Resources\Events\EventRangeCount;
 use App\Http\Resources\Events\EventRangeCounts;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
+use App\Models\People\Person;
 use App\Support\Api\StandardRefusals;
+use App\Support\Events\EventInput;
 use App\Support\Events\EventRangeRefused;
 use App\Support\Events\EventSchedule;
 use App\Support\Events\EventsSettings;
@@ -25,7 +27,8 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * A cancel or a move of several events of a run as one act (docs/design.md EVT-15, EVT-8): this event, this
+ * A cancel, a move, a change of facts or a setting of instructors of several events of a run as one act
+ * (docs/design.md EVT-15, EVT-8, EVT-1, EVT-11), each event changed by the rules of one event: this event, this
  * and following events, or all events, the usual calendars' three choices. The run is the events that name
  * its first event, and that event. An event that keeps a recurrence is a run though no other event is made
  * yet, as one that never ends may be, so a cancel of this and following events can end its rule.
@@ -70,6 +73,7 @@ final readonly class EventRanges
      * @param  MeetingAttendance  $attendance  Which meetings hold attendance, so their events are left as they are.
      * @param  AreaBook  $areas  The area a move names.
      * @param  RegisteredPeople  $people  How many people hold a registration on the events of each range.
+     * @param  EventInstructors  $instructors  Who teaches each event of a range.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -78,6 +82,7 @@ final readonly class EventRanges
         private MeetingAttendance $attendance,
         private AreaBook $areas,
         private RegisteredPeople $people,
+        private EventInstructors $instructors,
     ) {}
 
     /**
@@ -192,6 +197,84 @@ final readonly class EventRanges
                     $first = Event::query()->whereKey($event->first_of_run_event_id ?? $event->id)->firstOrFail();
                     $first->recurrence = $rule;
                     $first->save();
+                }
+
+                return $this->asStored($event);
+            });
+        } catch (EventRangeRefused $refused) {
+            return $refused->refusal;
+        }
+    }
+
+    /**
+     * Change the facts of an event, or of a range of its run, with the facts sent: each event of the range is
+     * changed by the rules of one event ({@see EventBook::change()}), so a published one announces its own
+     * `event.changed` with the fields that changed on it, and a class is refused what is set on its course.
+     * An event named that is canceled is refused as its own change is.
+     *
+     * @param  Event  $event  The event named; it is given the stored values after the change.
+     * @param  EventRange  $range  Which events.
+     * @param  EventInput  $input  What changes.
+     * @param  ?\Closure(Person): bool  $mayName  Whether the caller may see a person's name, for the words of a
+     *                                            refusal; null to name nobody.
+     * @return Event|Refusal A refusal as {@see EventBook::change()} gives one for any event of the range;
+     *                       `malformed` naming `range` for an event of no run, or a range of more than
+     *                       {@see MOST_EVENTS} events.
+     */
+    public function change(Event $event, EventRange $range, EventInput $input, ?\Closure $mayName = null): Event|Refusal
+    {
+        if ($range === EventRange::ThisEvent) {
+            return $this->book->change($event, $input, $mayName);
+        }
+
+        return $this->eachOf($event, $range, fn (Event $one): Event|Refusal => $this->book->change($one, $input, $mayName));
+    }
+
+    /**
+     * Set who teaches an event, or each event of a range of its run, whole: each event's list is replaced by
+     * the people sent, by the rules of one event ({@see EventInstructors::set()}), so a person named newly on
+     * a class who is not on its course's list is refused for any event of the range. An event named that is
+     * canceled is refused as its own setting is.
+     *
+     * @param  Event  $event  The event named; it is given the stored values after the change.
+     * @param  EventRange  $range  Which events.
+     * @param  list<Person>  $people  Who teaches each from now, each once, eight at most, in the order sent.
+     * @return Event|Refusal A refusal as {@see EventInstructors::set()} gives one for any event of the range;
+     *                       `malformed` naming `range` for an event of no run, or a range of more than
+     *                       {@see MOST_EVENTS} events.
+     */
+    public function setInstructors(Event $event, EventRange $range, array $people): Event|Refusal
+    {
+        $set = fn (Event $one): Event|Refusal => ($refused = $this->instructors->set($one, $people)) instanceof Refusal ? $refused : $one;
+        if ($range === EventRange::ThisEvent) {
+            return $set($event);
+        }
+
+        return $this->eachOf($event, $range, $set);
+    }
+
+    /**
+     * Do one event's act to each event of a range, lower key first, in one transaction under the range's
+     * locks, the first refusal undoing every event changed before it.
+     *
+     * @param  Event  $event  The event named.
+     * @param  EventRange  $range  This and following events, or all events.
+     * @param  \Closure(Event): (Event|Refusal)  $act  One event's act.
+     * @return Event|Refusal The event named as stored after the change, or the first refusal.
+     */
+    private function eachOf(Event $event, EventRange $range, \Closure $act): Event|Refusal
+    {
+        try {
+            return $this->connections->connection()->transaction(function () use ($event, $range, $act): Event {
+                [, $reached] = $this->lockedRange($event, $range);
+                if ($event->canceled_at !== null) {
+                    throw new EventRangeRefused(EventBook::canceled());
+                }
+                foreach ($reached as $one) {
+                    $done = $act($one);
+                    if ($done instanceof Refusal) {
+                        throw new EventRangeRefused($done);
+                    }
                 }
 
                 return $this->asStored($event);
@@ -495,7 +578,10 @@ final readonly class EventRanges
             }
         }
         $old = RecurrenceRule::fromText($kept);
-        $oldDays = RecurrenceRule::occurrences($old);
+        // Read through the run's last event, however long a run with no end has stood.
+        $starts = array_values(array_filter(array_map(static fn (array $one): ?\DateTimeImmutable => $one['firstStart'], $run)));
+        $lastDay = max($old->start->format('Y-m-d'), $this->days->dayOf($starts === [] ? $from : max($starts)));
+        $oldDays = RecurrenceRule::occurrences($old, $lastDay);
         // Where the rule already starts after that event, as after a move of this and following events, it
         // starts again on its own first day moved, and counts the events from that day on.
         $ruleStart = $this->days->dayOf($from) < $oldDays[0] ? $oldDays[0] : null;
@@ -517,7 +603,7 @@ final readonly class EventRanges
             throw new EventRangeRefused(self::ruleCannotFollow());
         }
         $onOld = array_flip($oldDays);
-        $newDays = array_flip(RecurrenceRule::occurrences($moved));
+        $newDays = array_flip(RecurrenceRule::occurrences($moved, self::daysOn($lastDay, max($days, 0))));
         foreach ($reached as $one) {
             $first = $run[$one->id]['firstStart'] ?? null;
             $day = $first === null ? null : $this->days->dayOf($first);

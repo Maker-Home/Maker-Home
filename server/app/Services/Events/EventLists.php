@@ -153,7 +153,7 @@ final readonly class EventLists
     /**
      * The query of the events a filter of the list keeps for a caller, joined to their meetings in the
      * span; null where nothing is kept: a filter of the caller's own for one who holds no registration, or
-     * a category, a course, an area or a person who teaches that is not on file.
+     * a category, a course, an area, a person who teaches or a run's first event that is not on file.
      *
      * @param  CalendarFilter  $filter  The span, the states and the filters.
      * @param  bool  $members  Whether the caller is a member, as {@see calendar()} takes it.
@@ -223,6 +223,9 @@ final readonly class EventLists
             $inner->whereExists(static function (QueryBuilder $taught) use ($instructor): void {
                 $taught->from('event_instructors')->whereColumn('event_instructors.event_id', 'events.id')->where('event_instructors.person_id', $instructor->id);
             });
+        }
+        if ($filter->firstOfRunId !== null && ! $this->ofRun($inner, $filter->firstOfRunId)) {
+            return null;
         }
         if ($filter->type !== null) {
             $filter->type === EventType::ClassOfCourse ? $inner->whereNotNull('events.course_id') : $inner->whereNull('events.course_id');
@@ -374,20 +377,34 @@ final readonly class EventLists
         if ($filter->needsTeacher !== null) {
             $this->needs->narrowEvents($inner, $filter->needsTeacher);
         }
-        if ($filter->firstOfRunId !== null) {
-            $first = $this->book->find($filter->firstOfRunId);
-            if ($first === null) {
-                return null;
-            }
-            $firstKey = $first->id;
-            $inner->where(static function (QueryBuilder $run) use ($firstKey): void {
-                $run->where('events.first_of_run_event_id', $firstKey)->orWhere(static function (QueryBuilder $own) use ($firstKey): void {
-                    $own->where('events.id', $firstKey)->whereNull('events.first_of_run_event_id');
-                });
-            });
+        if ($filter->firstOfRunId !== null && ! $this->ofRun($inner, $filter->firstOfRunId)) {
+            return null;
         }
 
         return $inner;
+    }
+
+    /**
+     * Keep a query of events to one run: the events that name its first event, and that event.
+     *
+     * @param  QueryBuilder  $inner  The query; changed in place.
+     * @param  string  $firstOfRunId  The public id of the run's first event.
+     * @return bool False where no event has that id, so that nothing is kept.
+     */
+    private function ofRun(QueryBuilder $inner, string $firstOfRunId): bool
+    {
+        $first = $this->book->find($firstOfRunId);
+        if ($first === null) {
+            return false;
+        }
+        $firstKey = $first->id;
+        $inner->where(static function (QueryBuilder $run) use ($firstKey): void {
+            $run->where('events.first_of_run_event_id', $firstKey)->orWhere(static function (QueryBuilder $own) use ($firstKey): void {
+                $own->where('events.id', $firstKey)->whereNull('events.first_of_run_event_id');
+            });
+        });
+
+        return true;
     }
 
     /**
