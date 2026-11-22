@@ -38,7 +38,7 @@ use Symfony\Component\HttpFoundation\Response;
  * the script's read.
  *
  * Every other answer passes as it came: a page drawn (the forgery check, a limit, a fault) is shown by
- * the script in the modal with Close. The headers the answer carried (its cookies, no-store) are kept. It
+ * the script in the modal with Close. The headers the answer carried (its cookies, its Cache-Control) are kept. It
  * stands innermost in the web group, inside the session, so it reads the flash before the session is
  * written.
  */

@@ -339,6 +339,7 @@ final class SignInOnTheFrontendTest extends TestCase
         $out = $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->post('http://forged.example/signOut');
 
         $out->assertHeader('Location', '/');
+        $out->assertHeader('Clear-Site-Data', '"cache"');
         $this->assertCount(1, $this->api->callsTo('DELETE', self::TOKENS_SESSION), 'The sign-in session the token belongs to is ended, whatever the handle names.');
         $this->assertSame(self::HANDLE, $this->api->callsTo('POST', self::SIGN_OUTS)[0]['headers']['MH-Browser-Session']);
         $this->assertNull(session(SessionSignInStore::GRANT));
@@ -365,6 +366,7 @@ final class SignInOnTheFrontendTest extends TestCase
         $out = $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->post('http://forged.example/signOut');
 
         $out->assertHeader('Location', '/signOut/notFinished');
+        $out->assertHeader('Clear-Site-Data', '"cache"');
         $this->assertNull(session(SessionSignInStore::GRANT));
         $forgotten = $out->getCookie(BrowserHandle::COOKIE, false);
         $this->assertInstanceOf(Cookie::class, $forgotten);

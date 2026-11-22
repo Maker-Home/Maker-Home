@@ -4,8 +4,8 @@
     ReplaceHardwareKey), headed $heading: its value as text, the server's address as text, and the QR code
     the server drew, which holds the key, one space and the server's address, drawn large to be held up to
     a device's scanner at arm's length. They are shown on this page and on no other, and nothing keeps
-    them. This is always a whole page, the answer to the press that sent the form, never stored along the
-    way (App\Http\Middleware\MarkNoStore), and never a modal's page: it holds no part a modal could take,
+    them. This is always a whole page, the answer to the press that sent the form, never stored
+    (App\Http\Middleware\MarkCacheControl), and never a modal's page: it holds no part a modal could take,
     so it cannot be opened again. $fromHardware leads back to the Hardware page; otherwise to the key.
 --}}
 <x-layouts.admin :title="$heading" width="reading">

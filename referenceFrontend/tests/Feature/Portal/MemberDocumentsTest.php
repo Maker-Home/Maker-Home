@@ -91,7 +91,7 @@ final class MemberDocumentsTest extends PortalTestCase
         $file = $this->get('/portal/documents/'.A::id('page').'/files/'.A::id('rulesFile'));
 
         $file->assertOk()->assertHeader('Content-Type', 'application/octet-stream')->assertHeader('Content-Disposition', 'attachment; filename="rules.html"');
-        $this->assertStringContainsString('no-store', (string) $file->headers->get('Cache-Control'));
+        $file->assertHeader('Cache-Control', 'no-cache, private');
     }
 
     public function test_a_picture_keeps_its_type_so_the_document_can_draw_it(): void

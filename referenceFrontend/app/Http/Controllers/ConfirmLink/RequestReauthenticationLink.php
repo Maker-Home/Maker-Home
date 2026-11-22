@@ -6,6 +6,7 @@ namespace App\Http\Controllers\ConfirmLink;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Http\Middleware\MarkCacheControl;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Reauthentications;
@@ -70,7 +71,7 @@ final readonly class RequestReauthenticationLink
             return $this->refused($face, $this->refusals->forPerson($sent, 'sendReauthenticationLink'));
         }
 
-        return new Response($this->views->make('confirmLink.sent', ['reauthenticationId' => $reauthenticationId, 'face' => $face])->render());
+        return new Response($this->views->make('confirmLink.sent', ['reauthenticationId' => $reauthenticationId, 'face' => $face])->render(), 200, MarkCacheControl::forFace($face));
     }
 
     /**
@@ -81,6 +82,6 @@ final readonly class RequestReauthenticationLink
      */
     private function refused(Face $face, ShownRefusal $refusal): Response
     {
-        return new Response($this->views->make('confirmLink.refused', ['face' => $face, 'refusal' => $refusal])->render(), AdminAnswers::statusOf($refusal));
+        return new Response($this->views->make('confirmLink.refused', ['face' => $face, 'refusal' => $refusal])->render(), AdminAnswers::statusOf($refusal), MarkCacheControl::forFace($face));
     }
 }

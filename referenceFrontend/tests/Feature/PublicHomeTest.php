@@ -120,15 +120,15 @@ final class PublicHomeTest extends TestCase
         $this->assertCount(5, $this->api->calls, 'Nothing else is asked.');
     }
 
-    public function test_the_home_drawn_for_a_browser_that_keeps_a_joining_or_a_forms_old_input_is_not_stored(): void
+    public function test_the_home_drawn_for_a_browser_that_keeps_a_joining_or_a_forms_old_input_is_private(): void
     {
         $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"r241bd3c3163dd6cf116c447236749ed2"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800, 'gravatarEnabled' => true]);
 
         $kept = $this->withSession([PurchaseSessions::SESSION => ['p1' => (new KeptPurchase('p1', 'aSecretNoBrowserHolds', false, 'visitor@example.org'))->toArray()]])->get('/');
         $typed = $this->withSession([PurchaseSessions::SESSION => [], '_old_input' => ['name' => 'Sample Child'], '_flash' => ['old' => ['_old_input'], 'new' => []]])->get('/');
 
-        $this->assertStringContainsString('no-store', (string) $kept->headers->get('Cache-Control'), 'A page drawn while this browser keeps a joining is never stored.');
-        $this->assertStringContainsString('no-store', (string) $typed->headers->get('Cache-Control'), 'Nor one drawn while a form\'s old input is in the session, though it is let go as the page ends.');
+        $this->assertSame('no-cache, private', $kept->headers->get('Cache-Control'), 'A page drawn while this browser keeps a joining is kept by no shared cache.');
+        $this->assertSame('no-cache, private', $typed->headers->get('Cache-Control'), 'Nor one drawn while a form\'s old input is in the session, though it is let go as the page ends.');
     }
 
     public function test_the_menu_offers_the_home_the_classes_joining_and_donating_along_the_top_and_opens_on_a_phone_without_script(): void
@@ -175,7 +175,7 @@ final class PublicHomeTest extends TestCase
         $response = $this->get('/');
 
         $response->assertStatus(303)->assertRedirect('http://localhost/portal');
-        $response->assertHeader('Cache-Control', 'no-store, private');
+        $response->assertHeader('Cache-Control', 'no-cache, private');
         $this->assertSame([], $this->api->calls);
     }
 }

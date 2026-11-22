@@ -26,7 +26,7 @@ use Symfony\Component\HttpFoundation\Response;
  * And a field that carries a sign-in secret is taken out of the fields flashed for a form drawn again,
  * whoever flashed them, just before the session is written, so no controller's slip keeps one. Before it
  * is written, and so before a form's old input is let go, it notes whether the session held what a
- * person typed or started, which {@see MarkNoStore} reads to mark the answer not to be stored.
+ * person typed or started, which {@see MarkCacheControl} reads to mark the answer as that person's alone.
  *
  * The answer to a request on a session a reauthentication left behind, which holds only the mark that a
  * press was sent (App\Services\Admin\Reauthentications), sets no cookie: the browser keeps the new session
@@ -67,7 +67,7 @@ final class StartBrowserSession extends StartSession
     /**
      * @param  SessionManager  $manager  The session manager.
      * @param  CacheFactory  $cache  The cache, whose store holds the locks on browsers' sessions.
-     * @param  Repository  $context  Laravel's context, where it notes for {@see MarkNoStore} that the session held what a person typed or started.
+     * @param  Repository  $context  Laravel's context, where it notes for {@see MarkCacheControl} that the session held what a person typed or started.
      */
     public function __construct(SessionManager $manager, CacheFactory $cache, private readonly Repository $context)
     {
@@ -150,8 +150,8 @@ final class StartBrowserSession extends StartSession
     protected function saveSession(mixed $request): void
     {
         $session = $this->manager->driver();
-        if (MarkNoStore::holdsPersonal($session)) {
-            $this->context->addHidden(MarkNoStore::HELD_PERSONAL, true);
+        if (MarkCacheControl::holdsPersonal($session)) {
+            $this->context->addHidden(MarkCacheControl::HELD_PERSONAL, true);
         }
         if (self::isQuietRead($request)) {
             return;

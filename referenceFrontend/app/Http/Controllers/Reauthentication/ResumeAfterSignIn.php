@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Reauthentication;
 
+use App\Http\Middleware\MarkCacheControl;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\ConfirmAnswers;
 use App\Services\Admin\Reauthentications;
@@ -52,6 +53,7 @@ final readonly class ResumeAfterSignIn
         return new Response(
             $this->views->make('confirm.again', ['face' => $face, 'refusal' => $next])->render(),
             $next instanceof ShownRefusal ? AdminAnswers::statusOf($next) : 404,
+            MarkCacheControl::forFace($face),
         );
     }
 }

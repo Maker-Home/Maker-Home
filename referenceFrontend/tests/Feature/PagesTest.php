@@ -28,7 +28,7 @@ use Tests\Support\ScriptedApi;
 use Tests\TestCase;
 
 /**
- * The pages and the layer every request passes through: the policy, the one cookie, no-store for a
+ * The pages and the layer every request passes through: the policy, the one cookie, private for a
  * signed-in person, the link to the source, the three faces and the component page.
  */
 final class PagesTest extends TestCase
@@ -197,17 +197,17 @@ final class PagesTest extends TestCase
         self::assertTheOneCookieNamesASession($response);
     }
 
-    public function test_a_signed_in_persons_pages_are_not_stored_and_anyone_elses_may_be(): void
+    public function test_a_signed_in_persons_pages_are_theirs_alone_and_a_visitors_are_as_made(): void
     {
-        $this->assertStringNotContainsString('no-store', (string) $this->get('/')->headers->get('Cache-Control'));
+        $this->get('/')->assertHeader('Cache-Control', 'max-age=60, private');
 
         $this->signIn();
 
-        $this->get('/')->assertHeader('Cache-Control', 'no-store, private');
-        $this->get('/portal')->assertHeader('Cache-Control', 'no-store, private');
+        $this->get('/')->assertHeader('Cache-Control', 'no-cache, private');
+        $this->get('/portal')->assertHeader('Cache-Control', 'no-cache, private');
     }
 
-    public function test_a_419_answered_to_a_signed_in_person_is_not_stored(): void
+    public function test_a_419_answered_to_a_signed_in_person_is_theirs_alone(): void
     {
         $this->signIn();
         $this->fakeRevocation();
@@ -217,18 +217,18 @@ final class PagesTest extends TestCase
         $response = $this->post('/signOut');
 
         $response->assertStatus(419)->assertSee('data-testid="errorPage"', false);
-        $response->assertHeader('Cache-Control', 'no-store, private');
+        $response->assertHeader('Cache-Control', 'no-cache, private');
         Http::assertNothingSent();
     }
 
-    public function test_a_404_answered_to_a_signed_in_person_is_not_stored_and_shows_them_signed_in(): void
+    public function test_a_404_answered_to_a_signed_in_person_is_theirs_alone_and_shows_them_signed_in(): void
     {
         $this->signIn();
 
         $response = $this->get('/noSuchPage/at/all');
 
         $response->assertNotFound()->assertSee('Page not found')->assertSee('data-testid="signedIn"', false)->assertSee('Your home');
-        $response->assertHeader('Cache-Control', 'no-store, private');
+        $response->assertHeader('Cache-Control', 'no-cache, private');
     }
 
     /**

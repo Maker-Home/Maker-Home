@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\ConfirmLink;
 
 use App\ApiClient\AuthenticationWay;
+use App\Http\Middleware\MarkCacheControl;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Reauthentications;
@@ -91,17 +92,18 @@ final readonly class ShowOpenedReauthenticationLink
             return $this->page('confirmLink.nothing', [], 404);
         }
         [$state, $form] = $waiting;
+        $face = Face::of($form->path);
 
         return $this->page('confirmLink.opened', [
             'landing' => $landing,
             'records' => ConfirmDialog::recordsFor($landing->records, $personId),
             'state' => $state,
             'method' => $form->isPage() ? 'POST' : $form->method,
-            'face' => Face::of($form->path),
+            'face' => $face,
             'address' => $form->isPage() ? self::PAGE_CONFIRM_PATH : $form->path,
             'wayField' => self::WAY_FIELD,
             'way' => AuthenticationWay::EmailedLink->value,
-        ], 200);
+        ], 200, MarkCacheControl::forFace($face));
     }
 
     /**
@@ -132,9 +134,10 @@ final readonly class ShowOpenedReauthenticationLink
      * @param  view-string  $view  The view's name.
      * @param  array<string, mixed>  $data  What it draws.
      * @param  int  $status  The answer's status.
+     * @param  array<string, string>  $headers  Its headers.
      */
-    private function page(string $view, array $data, int $status): Response
+    private function page(string $view, array $data, int $status, array $headers = []): Response
     {
-        return new Response($this->views->make($view, $data)->render(), $status);
+        return new Response($this->views->make($view, $data)->render(), $status, $headers);
     }
 }

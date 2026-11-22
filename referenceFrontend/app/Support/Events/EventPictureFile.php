@@ -19,8 +19,8 @@ use Illuminate\Http\Response;
  * for a year and never asks again; it is kept by the browser alone (`private`) and by no shared cache
  * along the way, so once a picture is replaced, removed or made private the next request of anyone
  * whose browser does not hold it reaches the server, which answers it not found. The admin's address
- * stands in the web group, whose first step marks everything served to a signed-in person not to be kept
- * (App\Http\Middleware\MarkNoStore, SEC-62), so there it is kept by nothing. A refusal and any other
+ * is of the admin area, whose every answer the web group's first step marks never to be stored
+ * (App\Http\Middleware\MarkCacheControl, SEC-62), so there it is kept by nothing. A refusal and any other
  * type are not found, with nothing in the answer and nothing kept.
  */
 final readonly class EventPictureFile

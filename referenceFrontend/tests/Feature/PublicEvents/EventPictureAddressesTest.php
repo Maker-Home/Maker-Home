@@ -158,7 +158,7 @@ final class EventPictureAddressesTest extends TestCase
         Http::assertNothingSent();
 
         $this->signInAsAdmin();
-        $this->assertPicture($this->get('/portal/events/'.A::id('club').'/pictures/'.A::id('clubPic')), 'no-store, private');
+        $this->assertPicture($this->get('/portal/events/'.A::id('club').'/pictures/'.A::id('clubPic')), 'immutable, max-age=31536000, private');
         $this->assertNothing($this->get('/portal/events/'.A::id('draft').'/pictures/'.A::id('draftPic')));
         $this->assertNothing($this->publicPicture('club', 'clubPic'));
 

@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Public\Documents;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Http\Middleware\ContentSecurityHeaders;
+use App\Http\Middleware\MarkCacheControl;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\RefererPage;
@@ -20,7 +21,8 @@ use Illuminate\Http\Response;
  * signed-in person's session where there is one and with none otherwise, so it is given to whoever may
  * read the version and to nobody else.
  *
- * Its bytes are given as an attachment that is not kept along the way, so the device's own viewer opens
+ * Its bytes are given as an attachment that no shared cache keeps (`private`, kept by the browser, which
+ * asks again before using it), so the device's own viewer opens
  * it and no browser draws it as a page of the frontend: of type PDF where the API says it is one and as
  * bytes alone otherwise, with the API's disposition where that is an attachment and a plain attachment
  * otherwise, never sniffed, and under a policy that loads nothing and runs nothing
@@ -74,7 +76,7 @@ final readonly class ShowVersionPdf
             'Content-Disposition' => preg_match('/^attachment\s*(;|$)/i', $file->disposition) === 1 ? $file->disposition : 'attachment',
             'X-Content-Type-Options' => 'nosniff',
             ContentSecurityHeaders::HEADER => ContentSecurityHeaders::FILE_POLICY,
-            'Cache-Control' => 'no-store, private',
+            'Cache-Control' => MarkCacheControl::PRIVATE,
         ]);
     }
 }

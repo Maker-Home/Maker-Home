@@ -13,8 +13,8 @@ use Illuminate\Contracts\Session\Session;
  * decides nothing about either: whether a code takes anything off and what a donation costs are the
  * server's, quoted each time the side is drawn. Both are forgotten when a registration goes through, and
  * when the side is drawn with neither offered; a code on Remove and a donation on "No donation". They are
- * the person's own: a sign-in forgets them, and a page served while they are kept is not stored
- * (App\Services\SignIn\SessionSignInStore, App\Http\Middleware\MarkNoStore). The oldest event goes first
+ * the person's own: a sign-in forgets them, and a page served while they are kept is kept by no shared cache
+ * (App\Services\SignIn\SessionSignInStore, App\Http\Middleware\MarkCacheControl). The oldest event goes first
  * where a browser keeps more than a few.
  */
 final readonly class PanelChoices

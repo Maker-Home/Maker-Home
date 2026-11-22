@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Portal\Documents;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Http\Middleware\MarkCacheControl;
 use App\Services\Portal\PortalAnswers;
 use App\Support\Portal\PictureData;
 use Illuminate\Http\Response;
@@ -13,7 +14,8 @@ use Illuminate\Http\Response;
 /**
  * `GET /portal/documents/{documentId}/files/{fileId}`: one file of a document the person may read
  * (docs/design.md POR-15, SEC-19, `readDocumentFile`), one call. Its bytes are given as the API gave them, as
- * an attachment that is not kept along the way and is never shown as a page: a picture keeps its type, so
+ * an attachment that no shared cache keeps (`private`, kept by the person's browser, which asks again
+ * before using it) and is never shown as a page: a picture keeps its type, so
  * the document's text can draw it, and any other file is given as bytes alone, which a browser only saves.
  * A file the person may not have is refused in the API's words.
  */
@@ -48,7 +50,7 @@ final readonly class ShowDocumentFile
         return new Response($file->bytes, 200, [
             'Content-Type' => in_array($type, PictureData::PICTURES, true) ? $type : self::BYTES,
             'Content-Disposition' => str_starts_with(strtolower($file->disposition), 'attachment') ? $file->disposition : 'attachment',
-            'Cache-Control' => 'no-store, private',
+            'Cache-Control' => MarkCacheControl::PRIVATE,
         ]);
     }
 }

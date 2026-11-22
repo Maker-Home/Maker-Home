@@ -195,7 +195,7 @@ final class VersionPdfTest extends PortalTestCase
             ->assertHeader('Content-Disposition', $disposition)
             ->assertHeader('X-Content-Type-Options', 'nosniff')
             ->assertHeader(ContentSecurityHeaders::HEADER, "default-src 'none'; sandbox")
-            ->assertHeader('Cache-Control', 'no-store, private');
+            ->assertHeader('Cache-Control', 'no-cache, private');
         self::assertSame([ContentSecurityHeaders::FILE_POLICY], $file->headers->all(strtolower(ContentSecurityHeaders::HEADER)), 'One policy, the file\'s, and no page policy.');
         self::assertSame($bytes, $file->getContent());
     }

@@ -14,8 +14,8 @@
  *
  * The layer every request passes through, in order: in production, a Host that is not one of the
  * frontend's own answered not found (a developer's machine answers any name, D202), the request on the
- * connector's listener marked secure, its id, the content security policy, then Laravel's web group: no-store for a signed-in person
- * outermost, so an answer the group's own steps make carries it too, then cookies, the session (one
+ * connector's listener marked secure, its id, the content security policy, then Laravel's web group: the mark of how an answer may be kept
+ * (no-store in the admin area, private for one person's answers elsewhere) outermost, so an answer the group's own steps make carries it too, then cookies, the session (one
  * request of a browser at a time, config/session.php, never keeping a link's landing address or a
  * sign-in secret flashed for a form), straight after it the stop of a part's own read that can no
  * longer read (App\Http\Middleware\AnswerStoppedRead), the forgery check, set to send no cookie of its own, the browser's
@@ -48,7 +48,7 @@ use App\Http\Middleware\CheckHost;
 use App\Http\Middleware\ConfirmAndResume;
 use App\Http\Middleware\ContentSecurityHeaders;
 use App\Http\Middleware\KeepBrowserHandle;
-use App\Http\Middleware\MarkNoStore;
+use App\Http\Middleware\MarkCacheControl;
 use App\Http\Middleware\PreventForgery;
 use App\Http\Middleware\RequireSignIn;
 use App\Http\Middleware\SecureOnConnector;
@@ -98,7 +98,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
         ]);
         $middleware->web(
             append: [KeepBrowserHandle::class, CheckCallerAddress::class, ConfirmAndResume::class, AnswerModal::class, CarryApiCalls::class],
-            prepend: [MarkNoStore::class],
+            prepend: [MarkCacheControl::class],
             replace: [PreventRequestForgery::class => PreventForgery::class, StartSession::class => [StartBrowserSession::class, AnswerStoppedRead::class]],
         );
         $middleware->alias([RequireSignIn::ALIAS => RequireSignIn::class]);

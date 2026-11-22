@@ -13,8 +13,8 @@ use Illuminate\Http\Response;
  * side page of its description and picture draws it ({@see ShowCourseText}, `readCoursePicture`), read by
  * the signed-in person's own session, so the server gives it to the people it says may read the course.
  * The route passes the sign-in door, so a browser with nobody signed in never reaches it. What it answers
- * is {@see EventPictureFile}'s; served to a signed-in person, it is kept by nothing
- * (App\Http\Middleware\MarkNoStore).
+ * is {@see EventPictureFile}'s: kept by the person's own browser alone
+ * (App\Http\Middleware\MarkCacheControl).
  */
 final readonly class ShowCoursePicture
 {

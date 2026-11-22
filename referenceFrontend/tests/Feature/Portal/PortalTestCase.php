@@ -278,7 +278,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
     protected static function assertPortalPage(TestResponse $response, int $status = 200): void
     {
         $response->assertStatus($status);
-        $response->assertHeader('Cache-Control', 'no-store, private');
+        $response->assertHeader('Cache-Control', 'no-cache, private');
         $html = (string) $response->getContent();
         self::assertStringContainsString('data-testid="portalNavigation"', $html);
         self::assertDoesNotMatchRegularExpression('/\sstyle\s*=/i', $html, 'No style attribute.');

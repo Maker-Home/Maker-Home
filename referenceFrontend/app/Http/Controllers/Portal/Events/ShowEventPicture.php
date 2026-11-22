@@ -16,8 +16,8 @@ use Illuminate\Http\Response;
  * server gives it to exactly those who read the event whole: a member is given the picture of an event
  * for members, which the address anyone may fetch ({@see ShowPublicEventPicture}) gives nobody. A browser
  * with nobody signed in is answered not found, and asks the API nothing, so this address never reads as
- * nobody. What it answers is {@see EventPictureFile}'s; served to a signed-in person, it is kept by
- * nothing (App\Http\Middleware\MarkNoStore).
+ * nobody. What it answers is {@see EventPictureFile}'s: kept by the person's own browser alone
+ * (App\Http\Middleware\MarkCacheControl).
  */
 final readonly class ShowEventPicture
 {

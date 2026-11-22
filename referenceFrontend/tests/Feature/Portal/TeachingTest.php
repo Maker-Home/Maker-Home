@@ -323,14 +323,14 @@ final class TeachingTest extends PortalTestCase
         $this->assertIsArray(session(Reauthentications::DIALOG_KEY), 'The roster draws the dialog.');
     }
 
-    public function test_the_photo_is_passed_on_from_the_server_and_kept_nowhere(): void
+    public function test_the_photo_is_passed_on_from_the_server_and_kept_by_no_shared_cache(): void
     {
         $this->signInTeaching();
         $this->api->answerFile('GET', '/api/v1/eventRegistrations/'.A::id('amy').'/photo', 'sample photo bytes', 'image/png', 'photo.png');
 
         $photo = $this->get('/portal/teaching/'.A::id(self::CLASS_WORD).'/registrations/'.A::id('amy').'/photo');
 
-        $photo->assertOk()->assertHeader('Content-Type', 'image/png')->assertHeader('Cache-Control', 'no-store, private');
+        $photo->assertOk()->assertHeader('Content-Type', 'image/png')->assertHeader('Cache-Control', 'no-cache, private');
         $this->assertSame('sample photo bytes', $photo->getContent());
     }
 

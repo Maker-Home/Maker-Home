@@ -89,7 +89,7 @@ final class CheckInTabletTest extends TestCase
 
         $page->assertSeeInOrder([TabletWords::IDLE, TabletWords::IDLE_HOW]);
         self::assertKiosk($page);
-        $this->assertStringContainsString('no-store', (string) $page->headers->get('Cache-Control'));
+        $page->assertHeader('Cache-Control', 'no-cache, private');
         $status = self::document($page)->getElementById(ShowTabletClass::STATUS);
         $this->assertNotNull($status);
         $this->assertSame('30', $status->getAttribute('data-mh-read-again'), 'It reads again every half of the pace the server answered.');

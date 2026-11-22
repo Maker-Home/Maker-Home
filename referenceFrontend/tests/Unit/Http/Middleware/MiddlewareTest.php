@@ -7,7 +7,7 @@ namespace Tests\Unit\Http\Middleware;
 use App\Http\Controllers\Public\Events\WalkInCodes;
 use App\Http\Middleware\CheckCallerAddress;
 use App\Http\Middleware\ContentSecurityHeaders;
-use App\Http\Middleware\MarkNoStore;
+use App\Http\Middleware\MarkCacheControl;
 use App\Http\Middleware\SecureOnConnector;
 use App\Http\Middleware\TraceRequest;
 use App\Services\Api\CallerAddress;
@@ -18,6 +18,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Events\Dispatcher;
 use Illuminate\Http\Request;
 use Illuminate\Log\Context\Repository;
+use Illuminate\Routing\Route;
 use Illuminate\Session\ArraySessionHandler;
 use Illuminate\Session\Store;
 use PHPUnit\Framework\TestCase;
@@ -88,57 +89,82 @@ final class MiddlewareTest extends TestCase
         $this->assertEqualsWithDelta(30.0, $left, 0.001);
     }
 
-    public function test_an_answer_to_a_signed_in_person_is_not_stored(): void
+    public function test_a_page_served_to_a_signed_in_person_is_theirs_alone_and_anyone_elses_is_left_as_made(): void
     {
-        $signedIn = new MarkNoStore(new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600)), new Repository(new Dispatcher));
-        $nobody = new MarkNoStore(new MemorySignInStore, new Repository(new Dispatcher));
+        $signedIn = new MarkCacheControl(new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600)), new Repository(new Dispatcher));
+        $nobody = new MarkCacheControl(new MemorySignInStore, new Repository(new Dispatcher));
 
-        $this->assertStringContainsString('no-store', (string) $signedIn->handle(Request::create('/'), static fn (): Response => new Response('page'))->headers->get('Cache-Control'));
-        $this->assertStringNotContainsString('no-store', (string) $nobody->handle(Request::create('/'), static fn (): Response => new Response('page'))->headers->get('Cache-Control'));
+        $this->assertSame('no-cache, private', $signedIn->handle(self::routed('/portal', 'portal.home'), static fn (): Response => new Response('page', 200, ['Cache-Control' => 'max-age=60, public']))->headers->get('Cache-Control'));
+        $this->assertSame('max-age=60, private', $nobody->handle(self::routed('/', 'public.home'), static fn (): Response => new Response('page', 200, ['Cache-Control' => 'max-age=60, private']))->headers->get('Cache-Control'));
     }
 
-    public function test_an_answer_whose_session_held_what_a_person_typed_or_started_is_not_stored(): void
+    public function test_an_answer_of_the_admin_area_is_never_stored_whatever_its_controller_said(): void
+    {
+        $signedIn = new MarkCacheControl(new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600)), new Repository(new Dispatcher));
+
+        $page = $signedIn->handle(self::routed('/admin/people', 'admin.people.index'), static fn (): Response => new Response('page'));
+        $file = $signedIn->handle(self::routed('/admin/events/e1/pictures/p1', 'admin.events.picture'), static fn (): Response => new Response('bytes', 200, ['Cache-Control' => 'private, max-age=31536000, immutable']));
+
+        $this->assertSame('no-store, private', $page->headers->get('Cache-Control'));
+        $this->assertSame('no-store, private', $file->headers->get('Cache-Control'));
+    }
+
+    public function test_a_private_file_at_an_address_that_changes_with_it_keeps_its_year_and_a_no_store_answer_keeps_no_store(): void
+    {
+        $signedIn = new MarkCacheControl(new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600)), new Repository(new Dispatcher));
+
+        $photo = $signedIn->handle(self::routed('/portal/profile/photo', 'portal.profile.photo'), static fn (): Response => new Response('bytes', 200, ['Cache-Control' => 'private, max-age=31536000, immutable']));
+        $secret = $signedIn->handle(self::routed('/portal/badge/time', 'portal.badge.time'), static fn (): Response => new Response('{}', 200, ['Cache-Control' => 'no-store']));
+        $public = $signedIn->handle(self::routed('/portal/x', 'portal.x'), static fn (): Response => new Response('bytes', 200, ['Cache-Control' => 'public, max-age=31536000, immutable']));
+
+        $this->assertSame('immutable, max-age=31536000, private', $photo->headers->get('Cache-Control'));
+        $this->assertSame('no-store, private', $secret->headers->get('Cache-Control'));
+        $this->assertSame('no-cache, private', $public->headers->get('Cache-Control'), 'Nothing served to a signed-in person is ever public.');
+    }
+
+    public function test_an_answer_whose_session_held_what_a_person_typed_or_started_is_private(): void
     {
         $context = new Repository(new Dispatcher);
-        $mark = new MarkNoStore(new MemorySignInStore, $context);
+        $mark = new MarkCacheControl(new MemorySignInStore, $context);
         $session = new Store('test', new ArraySessionHandler(10));
-        $this->assertFalse(MarkNoStore::holdsPersonal($session), 'An empty session holds nothing of a person.');
+        $this->assertFalse(MarkCacheControl::holdsPersonal($session), 'An empty session holds nothing of a person.');
         foreach (['_old_input' => ['name' => 'Sample Child'], 'purchase.kept' => ['p1' => ['id' => 'p1', 'etag' => '"r6db2d142c0d90f2eb2822ed814602e8f"']], 'checkout.kept' => ['c1' => []], 'events.purchases' => ['e1' => []], 'links.tokens' => ['l1' => []], WalkInCodes::SESSION => ['e1' => ['id' => 'w1', 'etag' => '"rb6ad3c4577dcc40b97fad14a57355d4e"']]] as $key => $value) {
             $held = new Store('test', new ArraySessionHandler(10));
             $held->put($key, $value);
-            $this->assertTrue(MarkNoStore::holdsPersonal($held), "A session that holds {$key} holds what a person typed or started.");
+            $this->assertTrue(MarkCacheControl::holdsPersonal($held), "A session that holds {$key} holds what a person typed or started.");
         }
+        $page = static fn (): Response => new Response('page', 200, ['Cache-Control' => 'max-age=60, public']);
 
-        $this->assertStringNotContainsString('no-store', (string) $mark->handle(Request::create('/'), static fn (): Response => new Response('page'))->headers->get('Cache-Control'));
-        $context->addHidden(MarkNoStore::HELD_PERSONAL, true);
-        $this->assertStringContainsString('no-store', (string) $mark->handle(Request::create('/'), static fn (): Response => new Response('page'))->headers->get('Cache-Control'));
+        $this->assertSame('max-age=60, public', $mark->handle(self::routed('/', 'public.home'), $page)->headers->get('Cache-Control'));
+        $context->addHidden(MarkCacheControl::HELD_PERSONAL, true);
+        $this->assertSame('no-cache, private', $mark->handle(self::routed('/', 'public.home'), $page)->headers->get('Cache-Control'));
     }
 
     public function test_the_mark_is_read_after_the_page_so_the_answer_that_signs_in_carries_it(): void
     {
         $store = new MemorySignInStore;
 
-        $response = (new MarkNoStore($store, new Repository(new Dispatcher)))->handle(Request::create('/'), static function () use ($store): Response {
+        $response = (new MarkCacheControl($store, new Repository(new Dispatcher)))->handle(self::routed('/signIn/finish', 'signIn.finish'), static function () use ($store): Response {
             $store->signIn(new TokenGrant('access', 'refresh', time() + 600));
 
-            return new Response('signed in');
+            return new Response('signed in', 200, ['Cache-Control' => 'public, max-age=60']);
         });
 
-        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        $this->assertSame('no-cache, private', $response->headers->get('Cache-Control'));
     }
 
-    public function test_an_answer_made_before_the_sign_in_ended_in_the_request_is_not_stored(): void
+    public function test_an_answer_made_before_the_sign_in_ended_in_the_request_is_private(): void
     {
         $store = new MemorySignInStore(new TokenGrant('access', 'refresh', time() + 600));
 
-        $response = (new MarkNoStore($store, new Repository(new Dispatcher)))->handle(Request::create('/'), static function () use ($store): Response {
+        $response = (new MarkCacheControl($store, new Repository(new Dispatcher)))->handle(self::routed('/', 'public.home'), static function () use ($store): Response {
             $store->grant();
             $store->signOut();
 
-            return new Response('a page made from the person\'s calls');
+            return new Response('a page made from the person\'s calls', 200, ['Cache-Control' => 'public, max-age=60']);
         });
 
-        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+        $this->assertSame('no-cache, private', $response->headers->get('Cache-Control'));
     }
 
     public function test_a_believed_front_header_that_is_not_an_address_is_refused(): void
@@ -189,5 +215,20 @@ final class MiddlewareTest extends TestCase
         $this->assertSame('secure', $named->getContent());
         $this->assertSame(308, $other->getStatusCode());
         $this->assertSame('plain', $direct->getContent(), 'On another listener no header makes a request secure.');
+    }
+
+    /**
+     * A GET request bound to a route of the given name, as the router leaves it for the web group.
+     *
+     * @param  string  $path  The address.
+     * @param  string  $name  The route's name.
+     */
+    private static function routed(string $path, string $name): Request
+    {
+        $request = Request::create($path);
+        $route = (new Route(['GET'], ltrim($path, '/'), static fn (): string => ''))->name($name);
+        $request->setRouteResolver(static fn (): Route => $route);
+
+        return $request;
     }
 }

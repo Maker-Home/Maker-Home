@@ -52,8 +52,7 @@ final class ProfileMoreTest extends PortalTestCase
 
         $this->assertSame(self::PICTURE, $answer->getContent());
         $this->assertSame('image/png', $answer->headers->get('Content-Type'));
-        $this->assertStringContainsString('private', (string) $answer->headers->get('Cache-Control'));
-        $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'));
+        $this->assertSame('immutable, max-age=31536000, private', $answer->headers->get('Cache-Control'), 'Kept a year by the person\'s own browser, by no shared cache.');
         $this->assertCount(1, $this->api->callsTo('GET', $this->person().'/photo'));
     }
 

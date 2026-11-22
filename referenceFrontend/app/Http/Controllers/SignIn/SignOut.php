@@ -24,6 +24,11 @@ use Illuminate\Http\Request;
  * longer knows the browser's sign-in (`signInNeeded`, the refusal component).
  *
  * A form that names this phone's badge enrollment has it revoked first ({@see BadgeSignOut}).
+ *
+ * Every answer tells the browser to clear what it kept of this site (`Clear-Site-Data: "cache"`,
+ * docs/design.md SEC-62), so the pages one person read are not left for the next person at a shared
+ * computer. It clears the cache alone: the sign-out deals with its own cookies and with what the portal
+ * keeps on the device.
  */
 final readonly class SignOut
 {
@@ -38,6 +43,13 @@ final readonly class SignOut
         private BadgeSignOut $badge,
     ) {}
 
+    /**
+     * The header that clears what the browser kept of this site, and its one directive.
+     *
+     * @var array<string, string>
+     */
+    public const array CLEAR_CACHE = ['Clear-Site-Data' => '"cache"'];
+
     /** The form's field that names the page to sign in again for. */
     public const string RETURN_TO = 'returnTo';
 
@@ -51,13 +63,13 @@ final readonly class SignOut
     {
         $this->badge->revokeNamedIn($request);
         if (! $this->signIn->signOut()) {
-            return new RedirectResponse($this->urls->route('signOut.notFinished', [], false), 303);
+            return new RedirectResponse($this->urls->route('signOut.notFinished', [], false), 303, self::CLEAR_CACHE);
         }
         $returnTo = $request->request->get(self::RETURN_TO);
         if (is_string($returnTo) && LocalPath::is($returnTo)) {
-            return new RedirectResponse($this->urls->route('signIn.start', ['returnTo' => $returnTo], false), 303);
+            return new RedirectResponse($this->urls->route('signIn.start', ['returnTo' => $returnTo], false), 303, self::CLEAR_CACHE);
         }
 
-        return new RedirectResponse($this->urls->route('public.home', [], false));
+        return new RedirectResponse($this->urls->route('public.home', [], false), 302, self::CLEAR_CACHE);
     }
 }
