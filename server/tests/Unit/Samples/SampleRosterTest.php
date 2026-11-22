@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Unit\Samples;
 
+use Database\Fixtures\Samples\RecoverySamples;
 use Database\Fixtures\Samples\SamplePerson;
 use Database\Fixtures\Samples\SampleRoster;
 use Database\Fixtures\Samples\SampleSetWords;
@@ -14,8 +15,8 @@ use PHPUnit\Framework\TestCase;
  * The people of the sample set ({@see SampleRoster}): 150, each with a made-up first name no two alike,
  * the family name Sample, an address under example.org and a number in the range kept for fiction; 94
  * memberships covering 114 people, in the standings and on the plans the set says; the households, the
- * young people and their guardians; the six who sign in; and a small set of fifteen with one or more of
- * every type.
+ * young people and their guardians; the six who sign in; each member with a case of a failed payment on
+ * file before it opens; and a small set of fifteen with one or more of every type.
  */
 final class SampleRosterTest extends TestCase
 {
@@ -100,6 +101,21 @@ final class SampleRosterTest extends TestCase
         $this->assertSame(2, count(array_filter($phones, static fn (int $times): bool => $times === 2)), 'Two pairs share a number: likely duplicates.');
         $early = $count(static fn (SamplePerson $person): bool => $person->standing !== null && $person->joins === 0.0);
         $this->assertEqualsWithDelta(0.6, $early / 94, 0.05, 'Three in five were members when the walk began.');
+    }
+
+    public function test_each_member_with_a_recovery_case_is_on_file_before_it_opens(): void
+    {
+        $people = SampleRoster::people();
+        $walked = SampleSize::whole()->weeksWalked * 7;
+        $monthBeforeBegins = ($walked - 62) / $walked;
+
+        foreach (array_keys(RecoverySamples::CASES) as $number) {
+            $this->assertSame(0.0, $people[$number]->joins, "Roster number {$number} is on file from the start of the walk.");
+        }
+        foreach (array_keys(RecoverySamples::PAST) as $number) {
+            $this->assertNotNull($people[$number]->standing, "Roster number {$number} holds a membership.");
+            $this->assertLessThan($monthBeforeBegins, $people[$number]->joins, "Roster number {$number} is on file before the month before this one begins, so a second load does not open its case.");
+        }
     }
 
     public function test_the_small_set_holds_fifteen_of_every_type(): void

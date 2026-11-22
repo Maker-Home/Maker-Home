@@ -61,9 +61,10 @@ final class SampleSetWholeTest extends TestCase
             $second = $this->load();
             $secondSeconds = (hrtime(true) - $began) / 1e9;
 
+            $again = array_filter(array_combine(array_map(static fn (ChapterCount $count): string => $count->chapter, $second), array_map(static fn (ChapterCount $count): int => $count->made, $second)));
+            $this->assertSame([], $again, 'A second load makes nothing in any chapter.');
             $this->assertLessThan(180, $firstSeconds);
             $this->assertLessThan(20, $secondSeconds);
-            $this->assertSame(0, array_sum(array_map(static fn (ChapterCount $count): int => $count->made, $second)));
             $made = array_combine(array_map(static fn (ChapterCount $count): string => $count->chapter, $first), array_map(static fn (ChapterCount $count): int => $count->made, $first));
             $this->assertSame(150, $made['people']);
             $this->assertEqualsWithDelta(185, $made['events'], 15);

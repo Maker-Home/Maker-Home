@@ -82,17 +82,19 @@ final readonly class RecoverySamples implements SampleChapter
     ];
 
     /**
-     * The cases of the month before this one, by roster number, in the whole set alone: what the member
-     * owes for, in minor units; the day of that month its case opened; and how it went: `contact` (an
-     * admin logs a contact two days on and the member pays three days later), `paid` (paid two days on,
-     * with nothing sent), `closed` (an admin closes it unpaid ten days on), or null (still open).
+     * The cases of the month before this one, by roster number, in the whole set alone, each of a member
+     * on file before that month begins, so that a first load finds them on the day their case opens as a
+     * later load does: what the member owes for, in minor units; the day of that month its case opened; and
+     * how it went: `contact` (an admin logs a contact two days on and the member pays three days later),
+     * `paid` (paid two days on, with nothing sent), `closed` (an admin closes it unpaid ten days on), or
+     * null (still open).
      */
     public const array PAST = [
         51 => ['amount' => 2500, 'opened' => 5, 'went' => 'contact'],
         52 => ['amount' => 1500, 'opened' => 5, 'went' => 'paid'],
-        53 => ['amount' => 3000, 'opened' => 6, 'went' => 'closed'],
         54 => ['amount' => 2000, 'opened' => 7, 'went' => null],
         55 => ['amount' => 1000, 'opened' => 9, 'went' => null],
+        56 => ['amount' => 3000, 'opened' => 6, 'went' => 'closed'],
     ];
 
     /** What the members of those cases owe for. */
