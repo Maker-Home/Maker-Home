@@ -237,7 +237,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->assertCount(3, $this->api->callsTo('POST', '/api/v1/announcements'), 'Each press is sent once, and nothing more.');
     }
 
-    public function test_the_page_shows_the_text_drawn_with_its_marks_and_where_it_went_with_each_places_state_read_again_while_sending(): void
+    public function test_the_page_shows_the_text_drawn_with_its_marks_and_where_it_went_with_each_places_name_or_id_and_state_read_again_while_sending(): void
     {
         $this->signInHolding(self::ALL);
         $this->api->answer('GET', self::API, 200, self::announcement(['onWebsite' => true, 'blastId' => A::id('blast'),
@@ -254,7 +254,8 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('href="javascript', $text);
         $where = InPlace::part($page, 'announcementWhere');
         $this->assertStringContainsString('data-mh-read-again="'.ShowAnnouncement::READ_AGAIN_SECONDS.'"', $where);
-        $this->assertMatchesRegularExpression('#Homepage.*Always shown.*Website.*Shown.*Email.*300 of 412 sent, 3 failed.*C0001.*Sent.*C0002.*Waiting.*Sending#s', $where);
+        $this->assertMatchesRegularExpression('#Homepage.*Always shown.*Website.*Shown.*Email.*300 of 412 sent, 3 failed.*\#general.*Sent.*C0002.*Waiting.*Sending#s', $where);
+        $this->assertStringNotContainsString('C0001', $where, 'A place with a name shows its name, not its id.');
         $this->assertStringContainsString('href="http://localhost/admin/blasts/'.A::id('blast').'"', $where);
         $this->assertStringContainsString('Retire Shop closed Saturday?', InPlace::part($page, 'announcementActions'));
         $this->assertStringContainsString('What was sent stays sent.', InPlace::part($page, 'announcementActions'));
@@ -413,7 +414,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
             'id' => A::id('blast'), 'etag' => '"r943c7bdb5fd4a29432336e66989c2918"', 'name' => 'Shop closed Saturday', 'status' => 'sending', 'channels' => ['email', 'chatChannel'],
             'longVersion' => ['subject' => 'Shop closed Saturday', 'body' => 'The shop is closed for a *clean-up*.'], 'shortVersion' => ['body' => "Shop closed Saturday\n\nThe shop is closed."],
             'lists' => [['id' => A::id('everyone'), 'etag' => '"r470e8e2fa7f2d88e2b7dfebafcb2011d"', 'name' => 'Members in good standing']],
-            'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'C0001', 'state' => 'sent'], ['pluginId' => A::id('chat'), 'place' => 'C0002', 'state' => 'waiting']],
+            'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'C0001', 'name' => '#general', 'state' => 'sent'], ['pluginId' => A::id('chat'), 'place' => 'C0002', 'name' => null, 'state' => 'waiting']],
             'sendAt' => A::MOMENT, 'sendOrderedBy' => A::personSummary('poster', 'Sample Poster'), 'startedAt' => A::MOMENT, 'finishedAt' => null, 'canceledAt' => null,
             'results' => [['channel' => 'email', 'recipients' => 412, 'waiting' => 109, 'sent' => 300, 'delivered' => 290, 'bounced' => 4, 'complained' => 1, 'failed' => 3, 'unsubscribed' => 2]],
             'createdAt' => A::MOMENT, 'recipientCounts' => null,

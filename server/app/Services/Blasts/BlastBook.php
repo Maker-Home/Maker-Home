@@ -16,6 +16,7 @@ use App\Models\MailingLists\MailingList;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\MailingLists\MailingListBook;
 use App\Services\Notifications\MessageTransports;
+use App\Services\Notifications\PostPlaces;
 use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
@@ -52,6 +53,7 @@ final readonly class BlastBook
      * @param  MailingListBook  $lists  The lists a blast names.
      * @param  MessageTransports  $transports  The transports a shared place is at.
      * @param  KeyColumns  $keyColumns  Writes who made a blast and who ordered its send, the integration key's columns once they are there.
+     * @param  PostPlaces  $postPlaces  The places each transport lists now, whose names a blast's places keep.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -60,6 +62,7 @@ final readonly class BlastBook
         private MailingListBook $lists,
         private MessageTransports $transports,
         private KeyColumns $keyColumns,
+        private PostPlaces $postPlaces,
     ) {}
 
     /**
@@ -405,10 +408,10 @@ final readonly class BlastBook
 
     /**
      * The shared places a blast is posted to, in the order they were chosen, each with its transport's
-     * row key.
+     * row key and the name its transport listed for it when it was written, null where it did not.
      *
      * @param  Blast  $blast  The blast.
-     * @return list<array{place: SharedPlace, pluginRecordId: int}>
+     * @return list<array{place: SharedPlace, pluginRecordId: int, name: ?string}>
      *
      * @throws \LogicException When a place's transport has no public id, which only a broken row can be.
      */
@@ -425,7 +428,7 @@ final readonly class BlastBook
             if (! $id instanceof PublicId) {
                 throw new \LogicException('A shared place names its transport.');
             }
-            $places[] = ['place' => new SharedPlace($id, $row->place), 'pluginRecordId' => $row->plugin_id];
+            $places[] = ['place' => new SharedPlace($id, $row->place), 'pluginRecordId' => $row->plugin_id, 'name' => $row->name];
         }
 
         return $places;
@@ -485,20 +488,31 @@ final readonly class BlastBook
     }
 
     /**
-     * The rows of some shared places, each at a transport that can post to one.
+     * The rows of some shared places, each at a transport that can post to one, each with the name its
+     * transport lists for it now, null where it does not list the place now or cannot tell. Each transport
+     * is asked its places once.
      *
      * @param  list<SharedPlace>  $places  The places.
-     * @return list<array{plugin_id: int, place: string}>|Refusal A refusal with code `unknownReference` naming the first that is not.
+     * @return list<array{plugin_id: int, place: string, name: ?string}>|Refusal A refusal with code `unknownReference` naming the first that is not.
      */
     private function placeRows(array $places): array|Refusal
     {
         $rows = [];
+        $names = [];
         foreach ($places as $index => $place) {
             $plugin = $this->transports->installed($place->pluginId);
             if ($plugin?->recordId === null || ! MessageTransports::carries($plugin, Channel::ChatChannel)) {
                 return new Refusal(RefusalCode::UnknownReference, 'One of the shared places is at no transport that can post to it.', 'Each shared place names an installed message transport that declares it carries chat to a shared place.', ["sharedPlaces.{$index}.pluginId" => 'No such transport posts to a shared place.']);
             }
-            $rows[(int) $plugin->recordId.':'.$place->place] = ['plugin_id' => (int) $plugin->recordId, 'place' => $place->place];
+            $key = $place->pluginId->value;
+            if (! array_key_exists($key, $names)) {
+                $listed = $this->postPlaces->of($place->pluginId);
+                $names[$key] = [];
+                foreach ($listed instanceof Refusal ? [] : $listed as $one) {
+                    $names[$key][$one->place] = $one->name;
+                }
+            }
+            $rows[(int) $plugin->recordId.':'.$place->place] = ['plugin_id' => (int) $plugin->recordId, 'place' => $place->place, 'name' => $names[$key][$place->place] ?? null];
         }
 
         return array_values($rows);
@@ -533,7 +547,7 @@ final readonly class BlastBook
      * Replace a blast's shared places with the ones given, keeping those that stay.
      *
      * @param  Blast  $blast  The blast.
-     * @param  list<array{plugin_id: int, place: string}>  $rows  The places, by transport row key.
+     * @param  list<array{plugin_id: int, place: string, name: ?string}>  $rows  The places, by transport row key, each with its name now.
      */
     private function replacePlaces(Blast $blast, array $rows): void
     {

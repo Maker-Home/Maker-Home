@@ -122,6 +122,7 @@ final readonly class BlastAnswers
         return array_map(static fn (array $place): BlastSharedPlace => new BlastSharedPlace(
             $place['place']->pluginId,
             $place['place']->place,
+            $place['name'],
             $states[$place['pluginRecordId'].':'.$place['place']->place] ?? SharedPlaceState::Waiting,
         ), $this->blasts->placesOf($blast));
     }

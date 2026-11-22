@@ -19,7 +19,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * One shared place a blast is posted to, as a notification's is (docs/design.md MSG-4, SLK-5): the message
- * transport that reaches it and the transport's own name for it. Made and removed only through
+ * transport that reaches it, the transport's own id for it, and the name the transport listed for it when
+ * it was written, which never follows a later rename. Made and removed only through
  * {@see BlastBook}.
  *
  * @property int $id
@@ -27,11 +28,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $blast_id
  * @property int $plugin_id The message transport.
  * @property string $place
+ * @property ?string $name The name the transport listed for the place when it was written; null where it did not list it.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('blast_shared_places')]
-#[Fillable(['blast_id', 'plugin_id', 'place'])]
+#[Fillable(['blast_id', 'plugin_id', 'place', 'name'])]
 final class BlastSharedPlace extends Model implements AuditedRecord
 {
     use Audited;
@@ -51,6 +53,7 @@ final class BlastSharedPlace extends Model implements AuditedRecord
             'blast_id' => AuditClass::Ordinary,
             'plugin_id' => AuditClass::Ordinary,
             'place' => AuditClass::Ordinary,
+            'name' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];

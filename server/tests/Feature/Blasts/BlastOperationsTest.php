@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Blasts;
 
+use App\Contracts\Capabilities\MessagePlace;
 use App\Enums\Blasts\BlastChannel;
 use App\Enums\Catalogue\Permission;
 use App\Services\Blasts\BlastWords;
@@ -42,9 +43,23 @@ final class BlastOperationsTest extends BlastsTestCase
         $first->assertJsonPath('status', 'draft')->assertJsonPath('channels', ['email', 'chatChannel'])->assertJsonPath('shortVersion', null)
             ->assertJsonPath('longVersion.body', "Line one\n<b>as written</b>")
             ->assertJsonPath('lists', [['id' => $list->public_id, 'name' => $list->name]])
-            ->assertJsonPath('sharedPlaces', [['pluginId' => $this->transport->id->value, 'place' => 'sample-news', 'state' => 'waiting']])
+            ->assertJsonPath('sharedPlaces', [['pluginId' => $this->transport->id->value, 'place' => 'sample-news', 'name' => null, 'state' => 'waiting']])
             ->assertJsonPath('results.0.recipients', 0);
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
+    }
+
+    public function test_a_place_answers_the_name_its_transport_listed_when_the_blast_was_made_and_not_a_later_one(): void
+    {
+        [, $as] = $this->signedIn(self::ADMIN);
+        $list = $this->lists->subscribed();
+        $this->outbox->postPlaces[$this->transport->name()] = [new MessagePlace('C0NAMED', 'shop-news', false)];
+
+        $made = $this->createBlast($as, ['name' => 'Named place '.$this->unknownId()->value, 'channels' => ['chatChannel'], 'lists' => [$list->public_id], 'sharedPlaces' => [['pluginId' => $this->transport->id->value, 'place' => 'C0NAMED']]])->assertStatus(201);
+        $this->outbox->postPlaces[$this->transport->name()] = [new MessagePlace('C0NAMED', 'shop-news-renamed', false)];
+        $read = $this->callOperation('GET', '/api/v1/blasts/'.$made->json('id'), headers: $as)->assertStatus(200);
+
+        $made->assertJsonPath('sharedPlaces.0.name', 'shop-news');
+        $read->assertJsonPath('sharedPlaces.0.place', 'C0NAMED')->assertJsonPath('sharedPlaces.0.name', 'shop-news');
     }
 
     public function test_a_list_retired_or_not_on_record_and_a_place_at_no_transport_are_refused(): void

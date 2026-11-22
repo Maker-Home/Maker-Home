@@ -41,7 +41,7 @@
                                 <dd class="col-6" data-testid="whereChannel">{{ $count($row->sent) }} of {{ $count($row->recipients) }} sent{{ $row->failed > 0 ? ', '.$count($row->failed).' failed' : '' }}</dd>
                             @endforeach
                             @foreach ($blast->sharedPlaces ?? [] as $place)
-                                <dt class="col-6">{{ $place->place }}</dt>
+                                <dt class="col-6">{{ $place->name ?? $place->place }}</dt>
                                 <dd class="col-6"><span class="{{ BlastWords::placeBadge($place->state) }}" data-testid="wherePlace">{{ BlastWords::placeState($place->state) }}</span></dd>
                             @endforeach
                         @endif

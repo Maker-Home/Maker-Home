@@ -58,7 +58,7 @@
                         <dt class="col-5">Chat channels</dt>
                         <dd class="col-7" data-testid="sendToPlaces">
                             @foreach ($blast->sharedPlaces ?? [] as $place)
-                                <span class="d-block" data-testid="sendToPlace">{{ $place->place }} <span class="{{ BlastWords::placeBadge($place->state) }}">{{ BlastWords::placeState($place->state) }}</span></span>
+                                <span class="d-block" data-testid="sendToPlace">{{ $place->name ?? $place->place }} <span class="{{ BlastWords::placeBadge($place->state) }}">{{ BlastWords::placeState($place->state) }}</span></span>
                             @endforeach
                         </dd>
                     @endif

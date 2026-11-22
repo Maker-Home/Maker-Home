@@ -76,14 +76,15 @@ final class BlastsScreensTest extends AdminScreenTestCase
     public function test_a_draft_shows_its_message_whom_it_goes_to_and_the_actions_of_a_draft(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', self::API, 200, self::blast(['channels' => ['email', 'text', 'chatChannel'], 'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'announcements', 'state' => 'waiting']]]));
+        $this->api->answer('GET', self::API, 200, self::blast(['channels' => ['email', 'text', 'chatChannel'], 'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'C0PLACE01', 'name' => 'announcements', 'state' => 'waiting'], ['pluginId' => A::id('chat'), 'place' => 'C0PLACE02', 'name' => null, 'state' => 'waiting']]]));
 
         $page = $this->get(self::PAGE);
 
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['Spring open house', 'Draft'], false);
         $page->assertSeeInOrder(['Name', 'Spring open house', 'Subject', 'Come see the shop', 'Body', 'Doors open at six &lt;sharp&gt;.', 'Text version', 'Open house tonight at six.'], false);
-        $page->assertSeeInOrder(['Mailing lists', 'Members', 'Send by', 'Email, Text, Chat channel', 'Chat channels', 'announcements', 'Waiting']);
+        $page->assertSeeInOrder(['Mailing lists', 'Members', 'Send by', 'Email, Text, Chat channel', 'Chat channels', 'announcements', 'Waiting', 'C0PLACE02', 'Waiting']);
+        $page->assertDontSee('C0PLACE01');
         $page->assertSee('href="http://localhost/admin/mailingLists/'.A::id('members').'"', false);
         $page->assertSee('href="http://localhost'.self::PAGE.'/edit" data-mh-modal data-mh-target="'.ShowBlast::CHANGE.'" data-testid="editBlast"', false);
         $page->assertSee('href="http://localhost'.self::PAGE.'/send" data-mh-modal data-mh-target="'.ShowBlast::SEND.'" data-testid="sendBlast"', false);

@@ -100,6 +100,7 @@ final class AnnouncementSendingTest extends AnnouncementsTestCase
         $this->assertSame([['chat', 'sample-news'], ['chat', 'sample-other']], $this->carried(), 'Each place that takes it is posted to once.');
         $read = $this->callOperation('GET', '/api/v1/blasts/'.$blast->public_id, headers: $as)->assertStatus(200);
         $this->assertSame(['sample-news' => 'sent', 'sample-broken' => 'failed', 'sample-other' => 'sent'], ApiTestCase::withoutTags(array_column((array) $read->json('sharedPlaces'), 'state', 'place')));
+        $this->assertSame(['sample-news' => 'Name of sample-news', 'sample-broken' => 'Name of sample-broken', 'sample-other' => 'Name of sample-other'], ApiTestCase::withoutTags(array_column((array) $read->json('sharedPlaces'), 'name', 'place')), 'Each place answers the name its transport listed.');
     }
 
     public function test_a_post_refused_leaves_no_announcement_blast_list_or_audit_entry(): void
