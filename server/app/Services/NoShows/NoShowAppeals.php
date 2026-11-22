@@ -25,8 +25,9 @@ use Illuminate\Database\ConnectionResolverInterface;
 /**
  * Appeals of no-shows (docs/design.md EVT-22): a person, their guardian, or the link the no-show's notice
  * carries, appeals one no-show that counts, once, while appeals of it are open; and an admin declines one
- * that waits, with a reason. Each is one transaction: the person held first, then the registration's row
- * for update, and for a decline the appeal's, so two appeals of one no-show, an appeal and an excuse, and a
+ * that waits, with a reason. Each is one transaction that takes its locks in the order every write of a
+ * registration takes them: the registration's row for update first, then its person held, and for a decline
+ * the appeal's row last ({@see lock()}), so two appeals of one no-show, an appeal and an excuse, and a
  * decline and an excuse are made one after the other, and the second meets what the first wrote. An
  * appeal that waits lifts nothing: a block that holds keeps holding, and one that waits is still approved
  * or declined. Declining one touches no block, and no money moves. An appeal is announced as
@@ -120,8 +121,7 @@ final readonly class NoShowAppeals
     public function decline(NoShowAppeal $appeal, ActedBy $by, string $reason): NoShowAppeal|Refusal
     {
         return $this->connections->connection()->transaction(function () use ($appeal, $by, $reason): NoShowAppeal|Refusal {
-            [$person, $registration] = $this->hold(Registration::query()->whereKey($appeal->event_registration_id)->firstOrFail());
-            $locked = NoShowAppeal::query()->whereKey($appeal->id)->lockForUpdate()->firstOrFail();
+            [$person, $registration, $locked] = $this->lock($appeal);
             if ($this->statusOf($locked, $person, $registration) !== NoShowAppealStatus::Pending) {
                 return new Refusal(RefusalCode::AppealClosed, 'You can\'t decline this appeal, because it was already decided or withdrawn.', 'The appeal is not pending.');
             }
@@ -131,6 +131,23 @@ final readonly class NoShowAppeals
 
             return $locked;
         });
+    }
+
+    /**
+     * Lock an appeal for a decision, inside the transaction: its registration's row first, then its person
+     * held, then the appeal's row, the order an excuse of its no-show takes the same rows in. The check of a
+     * decline's `If-Match` takes them through here ({@see NoShowAppealRecordAnswer}).
+     *
+     * @param  NoShowAppeal  $appeal  The appeal.
+     * @return array{0: Person, 1: Registration, 2: NoShowAppeal} Its person, its registration and the appeal, as stored now.
+     *
+     * @throws RecordGone When the person was merged into another.
+     */
+    public function lock(NoShowAppeal $appeal): array
+    {
+        [$person, $registration] = $this->hold(Registration::query()->whereKey($appeal->event_registration_id)->firstOrFail());
+
+        return [$person, $registration, NoShowAppeal::query()->whereKey($appeal->id)->lockForUpdate()->firstOrFail()];
     }
 
     /**
@@ -165,7 +182,7 @@ final readonly class NoShowAppeals
     }
 
     /**
-     * Hold the registration's person, then lock its row, inside the transaction.
+     * Lock the registration's row, then hold its person, inside the transaction.
      *
      * @param  Registration  $registration  The registration.
      * @return array{0: Person, 1: Registration}
@@ -174,10 +191,11 @@ final readonly class NoShowAppeals
      */
     private function hold(Registration $registration): array
     {
-        $person = Person::query()->whereKey($registration->person_id)->firstOrFail();
+        $locked = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
+        $person = Person::query()->whereKey($locked->person_id)->firstOrFail();
         $this->people->hold($person);
 
-        return [$person, Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail()];
+        return [$person, $locked];
     }
 
     /**

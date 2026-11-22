@@ -27,6 +27,8 @@ use Tests\Support\TestClock;
  * commit, so one is taken and the other, checked once the first has written, finds the registration moved past
  * its tag and is refused with nothing written: one cancel gives the money back once and frees one seat, and one
  * excuse is written once with one audit entry. A press sent afterwards from the same tag is refused the same way.
+ * An excuse of a no-show and a decline of its appeal sent at once take the registration's row, the person's and the
+ * appeal's in one order, so both end, one after the other, each answered as it would be alone after the other.
  *
  * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -79,6 +81,27 @@ final class RegistrationTagRacesTest extends NoShowAppealsTestCase
         $this->assertSame(1, $excuses(), 'One excuse, one audit entry.');
         $this->callOperation('PUT', $path, ['reason' => 'A third time.'], [...$as, 'If-Match' => $tag])->assertStatus(412)->assertJsonPath('error.code', 'changedSinceRead');
         $this->assertSame(1, $excuses());
+    }
+
+    public function test_an_excuse_and_a_decline_of_its_appeal_at_once_end_one_after_the_other(): void
+    {
+        [$person, $registration] = $this->missedOne();
+        $this->appeal($registration, $this->signedIn(person: $person)[1])->assertStatus(201);
+        $appeal = $this->appealOf($registration);
+        [, $as] = $this->signedIn([Permission::EventsRegistrationBlockDecide, Permission::EventsRegistrationBlockView, Permission::MembersPersonView]);
+        $rows = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/noShows?limit=200', headers: $as)->assertStatus(200)->json('items'), static fn (mixed $row): bool => is_array($row) && ($row['registration']['id'] ?? null) === $registration->public_id));
+        $this->assertCount(1, $rows);
+        $appealTag = (string) $this->readAppeal($appeal, $as)->assertStatus(200)->json('etag');
+
+        $answers = $this->together([
+            ['method' => 'PUT', 'path' => '/api/v1/eventRegistrations/'.$registration->public_id.'/noShowExcuse', 'body' => ['reason' => 'Was in hospital that day.'], 'headers' => [...$as, 'If-Match' => (string) $rows[0]['etag']]],
+            ['method' => 'POST', 'path' => '/api/v1/noShowAppeals/'.$appeal->public_id.'/decline', 'body' => ['reason' => 'Nothing on record backs it.'], 'headers' => [...$as, 'If-Match' => $appealTag, 'Idempotency-Key' => 'decline-'.$this->unknownId()->value]],
+        ]);
+
+        $declinedFirst = $this->appealOf($registration)->declined_at !== null;
+        $this->assertSame(['200', $declinedFirst ? '200' : '409'], array_map(static fn (string $answer): string => explode(' ', $answer, 2)[0], $answers), 'Both end: declined first, the excuse follows; excused first, the decline finds the appeal granted.');
+        $this->assertSame($declinedFirst ? null : 'appealClosed', json_decode(explode(' ', $answers[1], 2)[1], true)['error']['code'] ?? null);
+        $this->assertNotNull($this->stored(Registration::class)->whereKey($registration->id)->value('no_show_excused_at'), 'The excuse is written either way.');
     }
 
     /**

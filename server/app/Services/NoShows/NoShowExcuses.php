@@ -22,8 +22,10 @@ use Illuminate\Database\ConnectionResolverInterface;
 /**
  * An admin's excuse of a no-show (docs/design.md EVT-21): who excused it, when and why, kept on the
  * registration, so it counts for nothing on the ladder. A repeat replaces the three, and clearing empties
- * them. Each is one transaction: the person held first, then the registration's row for update, and the
- * person's ladder settled in the same transaction ({@see NoShowLadder::settle()}), so a waiting block whose
+ * them. Each is one transaction that takes its locks in the order every write of a registration takes them:
+ * the registration's row for update first, as the check of the write's `If-Match` takes it, then its person
+ * held, then the appeal of it that waits ({@see NoShowAppeals::lock()}), and the person's ladder settled in
+ * the same transaction ({@see NoShowLadder::settle()}), so a waiting block whose
  * no-show was excused is withdrawn, and one comes back where clearing makes it call for one again. Neither
  * ends a block already approved. An excuse of a no-show whose appeal waits grants that appeal, and the
  * person is told ({@see NoShowAppealNotices}); clearing it makes the appeal wait again.
@@ -104,7 +106,7 @@ final readonly class NoShowExcuses
     }
 
     /**
-     * Hold the registration's person, then lock its row, inside the transaction.
+     * Lock the registration's row, then hold its person, inside the transaction.
      *
      * @param  Registration  $registration  The registration.
      * @return array{0: Person, 1: Registration}
@@ -113,9 +115,10 @@ final readonly class NoShowExcuses
      */
     private function hold(Registration $registration): array
     {
-        $person = Person::query()->whereKey($registration->person_id)->firstOrFail();
+        $locked = Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail();
+        $person = Person::query()->whereKey($locked->person_id)->firstOrFail();
         $this->people->hold($person);
 
-        return [$person, Registration::query()->whereKey($registration->id)->lockForUpdate()->firstOrFail()];
+        return [$person, $locked];
     }
 }
