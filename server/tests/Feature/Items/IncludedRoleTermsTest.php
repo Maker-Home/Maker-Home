@@ -119,6 +119,7 @@ final class IncludedRoleTermsTest extends IncludedSourcesTestCase
 
     public function test_a_role_s_row_lowered_keeps_each_holder_s_units_included_earliest_and_its_holder_in_grace_is_covered(): void
     {
+        $this->onDay(0);
         $plan = $this->fixture->plan();
         $role = $this->role();
         $item = $this->numberedItem([new IncludedUnitInput(IncludedUnitType::Role, $role->public_id, 2)]);

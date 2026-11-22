@@ -4,18 +4,35 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Access;
 
+use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Events\EventPlaceType;
 use App\Enums\RateLimits\SecurityEventType;
 use App\Enums\WorkingTable;
+use App\Http\Requests\Hardware\SetHardwareLocationRequest;
+use App\Http\Requests\Tools\CreateToolRequest;
+use App\Models\Areas\Area as Place;
 use App\Models\Badges\BadgeEnrollment;
+use App\Models\Events\Event;
 use App\Models\Hardware\Hardware;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Services\Audit\WorkingStore;
 use App\Services\Badges\BadgeEnrollments;
+use App\Services\Courses\Courses;
+use App\Services\Events\EventBook;
+use App\Services\Registrations\ClassPasses;
+use App\Support\EventGround\EventAccess;
+use App\Support\Events\EventPlaceInput;
 use App\Support\RateLimits\RateLimitSettings;
+use App\Support\Registrations\ClassPassText;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessCardFixture;
+use Database\Fixtures\CourseFixture;
+use Database\Fixtures\EventCategoryFixture;
+use Database\Fixtures\EventFixture;
+use Database\Fixtures\RegistrationFixture;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Badges\PhoneKey;
 use Tests\Support\TableText;
@@ -23,8 +40,8 @@ use Tests\Support\TableText;
 /**
  * The access check's failure limit (docs/design.md SEC-7, SEC-28, SEC-63, ACC-8, ACC-13), the clock
  * stopped: a check whose credential belongs to nobody is a failure of the calling key, in every way it
- * can belong to nobody, a text of the shape a printed code had among them, and a check refused for a person's standing, their phone's code or a key's
- * demonstration never is. Forty failures in a minute from one reader hold that reader alone: every check
+ * can belong to nobody, a text of the shape a printed code had among them, and a check refused for a person's standing, their phone's code, a key's
+ * demonstration, a place out of service, a certification missing or a class pass outside its window never is. Forty failures in a minute from one reader hold that reader alone: every check
  * from it, a member's good code included, is answered `overLimit` with the seconds to the minute's end and
  * recorded nowhere, while another reader is answered as ever; a known code between unknown ones clears
  * nothing; the reader is free when the minute ends and held one minute again on reaching the number
@@ -55,6 +72,9 @@ final class AccessFailureLimitTest extends AccessTestCase
             'a badge code run out' => ['badgeExpired', 'badgeExpired', false],
             'a badge code used already' => ['badgeReplayed', 'badgeReplayed', false],
             'a key in a demonstration' => ['demonstration', 'keyInDemonstration', false],
+            'a tool out of service' => ['outOfService', 'outOfService', false],
+            'a certification missing' => ['certificationMissing', 'certificationMissing', false],
+            'a class pass before its window' => ['passNotValidNow', 'passNotValidNow', false],
         ];
     }
 
@@ -63,7 +83,7 @@ final class AccessFailureLimitTest extends AccessTestCase
     {
         $this->freezeTime();
         $this->settings->set(RateLimitSettings::failuresPerMinute(RateLimitClass::AccessCheck), 1);
-        $admin = $this->admin();
+        $admin = $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage, Area::Certifications->value => Level::Manage]);
         $reader = $this->setUpReader($admin['headers']);
         $member = $this->codeOf($this->states->inGoodStanding());
 
@@ -79,6 +99,9 @@ final class AccessFailureLimitTest extends AccessTestCase
             'badgeExpired' => $this->checked($this->badgeOf($this->states->inGoodStanding(), 16), $reader['headers']),
             'badgeReplayed' => $this->replayed($reader['headers']),
             'demonstration' => $this->inDemonstration($reader, $admin['headers'], $member),
+            'outOfService' => $this->atToolOutOfService($reader['id'], $admin['headers'], $member, $reader['headers']),
+            'certificationMissing' => $this->uncertifiedAtTool($reader['id'], $admin['headers'], $member, $reader['headers']),
+            'passNotValidNow' => $this->passBeforeItsWindow($reader['id'], $admin['headers'], $reader['headers']),
             default => $this->fail("No way to make the outcome {$outcome}."),
         };
 
@@ -200,6 +223,84 @@ final class AccessFailureLimitTest extends AccessTestCase
         $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$reader['id'].'/demonstration', ['name' => 'frontDoor', 'endsAt' => $endsAt], $admin)->assertStatus(200);
 
         return $this->checked($member, $reader['headers']);
+    }
+
+    /**
+     * Locate a reader at a tool marked out of service, check a member's code from it and give the reason.
+     *
+     * @param  string  $readerId  The reader's id.
+     * @param  array<string, string>  $admin  The admin's headers.
+     * @param  string  $member  A member's code.
+     * @param  array<string, string>  $as  The reader's headers.
+     */
+    private function atToolOutOfService(string $readerId, array $admin, string $member, array $as): string
+    {
+        $tool = $this->toolAt($readerId, $admin);
+        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$tool.'/outOfServiceMark', ['reason' => 'Lens cleaning'], $admin)->assertStatus(200);
+
+        return $this->checked($member, $as);
+    }
+
+    /**
+     * Locate a reader at a tool that asks a certification the member does not hold, check the member's
+     * code from it and give the reason.
+     *
+     * @param  string  $readerId  The reader's id.
+     * @param  array<string, string>  $admin  The admin's headers.
+     * @param  string  $member  A member's code.
+     * @param  array<string, string>  $as  The reader's headers.
+     */
+    private function uncertifiedAtTool(string $readerId, array $admin, string $member, array $as): string
+    {
+        $tool = $this->toolAt($readerId, $admin);
+        $certification = (string) $this->callOperation('POST', '/api/v1/certifications', ['name' => 'Certification '.$this->ids->next()->value], $admin)->assertStatus(201)->json('id');
+        $this->callOperationFromRead('PUT', '/api/v1/tools/'.$tool.'/requirements', ['certificationIds' => [$certification]], $admin)->assertStatus(200);
+
+        return $this->checked($member, $as);
+    }
+
+    /**
+     * A tool made through the operation, with the reader located at it.
+     *
+     * @param  string  $readerId  The reader's id.
+     * @param  array<string, string>  $admin  The admin's headers.
+     * @return string The tool's id.
+     */
+    private function toolAt(string $readerId, array $admin): string
+    {
+        $tool = (string) $this->callOperation('POST', '/api/v1/tools', ['name' => 'Tool '.$this->ids->next()->value], $admin)->assertStatus(201)->json('id');
+        $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$readerId.'/location', ['type' => 'tool', 'id' => $tool], $admin)->assertStatus(200);
+        $this->app->forgetInstance(CreateToolRequest::class);
+        $this->app->forgetInstance(SetHardwareLocationRequest::class);
+
+        return $tool;
+    }
+
+    /**
+     * Locate a reader at an area that a class opens three hours from now, check the pass of a nonmember
+     * registered for it from that reader before the class's window opens and give the reason.
+     *
+     * @param  string  $readerId  The reader's id.
+     * @param  array<string, string>  $admin  The admin's headers.
+     * @param  array<string, string>  $as  The reader's headers.
+     */
+    private function passBeforeItsWindow(string $readerId, array $admin, array $as): string
+    {
+        $areaId = (string) $this->callOperation('POST', '/api/v1/areas', ['name' => 'Area '.$this->ids->next()->value], $admin)->assertStatus(201)->json('id');
+        $this->callOperationFromRead('PUT', '/api/v1/hardware/'.$readerId.'/location', ['type' => 'area', 'id' => $areaId], $admin)->assertStatus(200);
+        $area = $this->stored(Place::class)->where('public_id', $areaId)->firstOrFail();
+        $course = $this->app->make(CourseFixture::class)->withTwoPrices(0, 0, 0, 8);
+        $courseId = ($this->app->make(Courses::class)->find($course->public_id) ?? throw new \LogicException('The course is on record.'))->id;
+        $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
+        $event = $this->app->make(EventFixture::class)->event('Sample class', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $start->toDateTimeImmutable(), ['courseId' => $courseId, 'waiverAsked' => false]);
+        $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->setAccess($event, new EventAccess([$area->id], [], 900, 900, false)));
+        $nonmember = $this->people->person();
+        $this->waivers->current($nonmember);
+        $registration = $this->app->make(RegistrationFixture::class)->byAdmin($event, $nonmember, $this->people->person());
+        $text = ClassPassText::parse('mhp_'.substr($this->ids->next()->value.$this->ids->next()->value, 0, 43)) ?? throw new \LogicException('The text has the shape of a pass.');
+        $this->app->make(ClassPasses::class)->issueKnown($registration, $text);
+
+        return $this->checked($text->text(), $as);
     }
 
     /**
