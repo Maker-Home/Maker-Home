@@ -21,6 +21,7 @@ use App\Models\Ledger\InvoiceLine;
 use App\Models\Memberships\Membership;
 use App\Models\Payments\Charge;
 use App\Models\People\Person;
+use App\Services\Integrations\PluginRecords;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\Charger;
@@ -82,6 +83,7 @@ final readonly class BillingSchedule
      * @param  RenewalCases  $cases  The cases of a payer with nothing to charge.
      * @param  BillingRunRows  $rows  What each run did.
      * @param  LoggerInterface  $log  The log.
+     * @param  PluginRecords  $pluginRecords  Holds the saved method's plugin on while the run is made.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -97,6 +99,7 @@ final readonly class BillingSchedule
         private RenewalCases $cases,
         private BillingRunRows $rows,
         private LoggerInterface $log,
+        private PluginRecords $pluginRecords,
     ) {}
 
     /**
@@ -207,6 +210,10 @@ final readonly class BillingSchedule
             || ! $this->locks->takeForTransaction(Ledger::payerLock($payer->id), self::LOCK_WAIT_SECONDS)) {
             return new Refusal(RefusalCode::Unavailable, 'This account is being billed already. Try again shortly.', 'Another run or charge of the payer\'s account held it past the wait.');
         }
+        // The saved method is read under the payment-methods lock, and its plugin's row then, before any row,
+        // so the plugin is not switched off before the charge commits (INT-15).
+        $method = $this->methods->savedFor($payer);
+        $pluginOn = $method !== null && $this->pluginRecords->isOnForTransaction($method->plugin_id);
         $standing = Person::query()->whereKey($payer->id)->sharedLock()->first();
         if ($standing === null || $standing->merged_into_person_id !== null) {
             return StandardRefusals::notFound();
@@ -227,9 +234,8 @@ final readonly class BillingSchedule
             throw new RenewalNotRaised($priced);
         }
         $byInvoice = $this->byInvoiceOf($items);
-        $method = $this->methods->savedFor($payer);
         $plugin = $method === null ? null : $this->methods->pluginOf($method);
-        $chargeable = $plugin !== null && $plugin->fits() === true && $plugin->state === PluginState::InUse;
+        $chargeable = $pluginOn && $plugin !== null && $plugin->fits() === true && $plugin->state === PluginState::InUse;
         $invoice = $this->ledger->raise(new NewInvoice($payer, LedgerInvoiceType::Renewal, $priced, $onDay, originKey: $key, chargeOrdered: $chargeable && $byInvoice === []));
         if ($invoice instanceof Refusal) {
             throw new RenewalNotRaised($invoice);

@@ -19,6 +19,7 @@ use App\Models\Concerns\KeptAsWritten;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
 use App\Services\Integrations\GuardedStoragePlugin;
+use App\Services\Integrations\PluginRecords;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\DeleteGuards;
@@ -112,6 +113,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
      * @param  Dispatcher  $jobs  Pushes the removal at the plugin.
      * @param  FilesQueue  $queue  The queue it goes on.
      * @param  LoggerInterface  $log  The log.
+     * @param  PluginRecords  $pluginRecords  Holds the storage plugin on while a new file's record is written.
      */
     public function __construct(
         private PluginRegistry $registry,
@@ -123,6 +125,7 @@ final readonly class StoredFiles implements PersonReferenceHolder
         private Dispatcher $jobs,
         private FilesQueue $queue,
         private LoggerInterface $log,
+        private PluginRecords $pluginRecords,
     ) {}
 
     /**
@@ -198,6 +201,12 @@ final readonly class StoredFiles implements PersonReferenceHolder
         $connection->afterRollBack(function () use ($recordId, $entry): void {
             $this->removeKept($recordId, $entry);
         });
+        // The plugin's row only now that the put is answered, so no call to it is made while the row is held;
+        // a plugin switched off meanwhile is refused here and no record of the file is written. What was put
+        // stays at that plugin, since a plugin that is off is not called, and a warning says so (INT-15).
+        if (! $this->pluginRecords->isOnForTransaction($recordId)) {
+            return $this->unavailable('The storage plugin that new files go to is not in use, so no file can be kept.');
+        }
         $file = new StoredFile([
             'purpose' => $purpose,
             'owner_id' => $ownerId,

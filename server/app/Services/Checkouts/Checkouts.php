@@ -27,6 +27,7 @@ use App\Services\Billing\EndedTerms;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\Integrations\GuardedPaymentPlugin;
+use App\Services\Integrations\PluginRecords;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Payments\Charger;
@@ -109,6 +110,7 @@ final readonly class Checkouts
      * @param  IntegrationKeyService  $keys  The integration key that started a checkout, which its charge names.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
+     * @param  PluginRecords  $pluginRecords  Holds the checkout's plugin on while a completion is made.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -133,6 +135,7 @@ final readonly class Checkouts
         private IntegrationKeyService $keys,
         private ClockInterface $clock,
         private LoggerInterface $log,
+        private PluginRecords $pluginRecords,
     ) {}
 
     /**
@@ -258,7 +261,8 @@ final readonly class Checkouts
      *                              changed; `purchaseExpired`, `paymentUnderWay`, `agreementNeeded`,
      *                              `codeRefused` or what its type answers, for a purchase; `pluginNotOffered`,
      *                              `currencyRefused`, `inChargeElsewhere` or `notFound` as the charger
-     *                              answers its order; `notFound` too where an invoice it pays has another
+     *                              answers its order; `pluginNotOffered` too where its plugin is switched
+     *                              off; `notFound` too where an invoice it pays has another
      *                              payer now; `checkoutExpired` past the time the payment company gave it;
      *                              `overLimit` where its own sources have reached the number of declines
      *                              ({@see CheckoutGuard::mayComplete()}).
@@ -271,9 +275,15 @@ final readonly class Checkouts
         }
 
         return $this->connections->connection()->transaction(function () use ($checkout, $entry): CheckoutView|Refusal {
+            // The plugin's row first, before the checkout's and the payer's, so it is not switched off before
+            // what the completion records commits (INT-15).
+            $pluginOn = $this->pluginRecords->isOnForTransaction($checkout->plugin_id);
             $fresh = $this->locked($checkout);
             if ($fresh->completed_at !== null) {
                 return $this->view($fresh);
+            }
+            if (! $pluginOn) {
+                return new Refusal(RefusalCode::PluginNotOffered, 'This way to pay cannot be used now.', 'The checkout\'s plugin is off (INT-15).');
             }
             if ($this->hasExpired($fresh)) {
                 return self::expired();

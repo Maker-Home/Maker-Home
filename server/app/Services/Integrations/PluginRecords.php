@@ -12,6 +12,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\CredentialType;
 use App\Enums\Integrations\PluginState;
 use App\Models\Integrations\PluginRecord;
+use App\Services\Ledger\Ledger;
 use App\Services\RateLimits\AfterTransactions;
 use App\Support\Audit\Actor;
 use App\Support\Integrations\FoundPlugin;
@@ -108,6 +109,44 @@ final readonly class PluginRecords
     public function stateNow(int $recordId): ?PluginState
     {
         return PluginRecord::query()->whereKey($recordId)->first()?->state;
+    }
+
+    /**
+     * Whether a plugin is on, read under a shared lock of its record's row that the caller's transaction
+     * holds until it ends (docs/design.md INT-15): the one call a write makes before it records something
+     * that depends on the plugin, such as a refund, a charge, a stored file or a saved method under way. A
+     * change of the plugin's state locks the same row for update before its checks
+     * ({@see lockForStateChange()}), so the two never cross: a write that comes second waits for the change
+     * and then reads the plugin off, and a change that comes second waits for the write and then finds what
+     * it recorded. Two writes that hold the row at once do not wait on each other. The row stands outside
+     * the order of the money locks ({@see Ledger}): nothing that holds it for update
+     * asks for another lock or row, so a write takes it first in its own transaction, before the rows it
+     * writes, and calls no outside service while it holds it. PostgreSQL's row locks do the holding.
+     *
+     * @param  int  $pluginRecordId  The record's row key.
+     * @return bool False for a plugin that is off, or a record that is not there.
+     *
+     * @throws \LogicException Outside a transaction, where the lock would end with the read.
+     */
+    public function isOnForTransaction(int $pluginRecordId): bool
+    {
+        if ($this->connections->connection()->transactionLevel() === 0) {
+            throw new \LogicException('A plugin is held on inside the transaction of the write that depends on it.');
+        }
+
+        return PluginRecord::query()->whereKey($pluginRecordId)->sharedLock()->first()?->state === PluginState::InUse;
+    }
+
+    /**
+     * Lock a plugin's record for update until the caller's transaction ends, before a change of its state
+     * asks what depends on it, so no write that holds it on ({@see isOnForTransaction()}) is between its
+     * check and its commit.
+     *
+     * @param  int  $recordId  The record's row key.
+     */
+    public function lockForStateChange(int $recordId): void
+    {
+        PluginRecord::query()->whereKey($recordId)->lockForUpdate()->first();
     }
 
     /**

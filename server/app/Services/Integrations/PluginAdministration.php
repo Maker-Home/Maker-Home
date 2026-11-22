@@ -30,7 +30,10 @@ use Psr\Log\LoggerInterface;
  * the two transports that carry email at one moment cannot each see the other on. A change of
  * a plugin that has a record also holds that plugin's lock on storing calls, which the door takes
  * before it stores one ({@see storingCallsLock()}), so a call is never stored waiting for a plugin
- * that was switched off around it.
+ * that was switched off around it. It then locks the plugin's record for update before its checks, and
+ * a write that starts to depend on the plugin reads that row under a shared lock first
+ * ({@see PluginRecords::isOnForTransaction()}), so a refund, a charge, a stored file or a saved method
+ * never comes to stand on a plugin switched off between the write's check and its commit.
  *
  * Each change is announced as `plugin.changed` in the same transaction (SEC-59, D127, NTF-5): the
  * plugin's id, its capability and state now, whether this change made its record (it was installed),
@@ -160,6 +163,10 @@ final readonly class PluginAdministration
         if (! $this->locks->takeForTransaction(self::STATE_LOCK, self::LOCK_WAIT_SECONDS)
             || ($plugin->recordId !== null && ! $this->locks->takeForTransaction(self::storingCallsLock($plugin->recordId), self::LOCK_WAIT_SECONDS))) {
             return new Refusal(RefusalCode::Unavailable, "Another change of a plugin's state is still being made. Try again shortly.", 'Another change of state held the lock past the wait.');
+        }
+        if ($plugin->recordId !== null) {
+            // Before the checks: a write that holds the plugin on commits first, so its record is counted (INT-15).
+            $this->records->lockForStateChange($plugin->recordId);
         }
         if ($state === PluginState::InUse) {
             $fits = $plugin->fits();

@@ -32,6 +32,7 @@ use App\Models\Ledger\RefundCredit;
 use App\Models\Ledger\RefundLine;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\KeyColumns;
+use App\Services\Integrations\PluginRecords;
 use App\Services\Payments\PaymentMethods;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
@@ -75,7 +76,13 @@ use Psr\Log\LoggerInterface;
  * ledger lock and a row, here or in another part (a billing run, a change of plan, a refund, a charge's
  * outcome, a merge, a change of a household's payer), takes the ledger locks through
  * {@see lockPayersOf()}, or {@see lockLedgersOf()} where it then holds rows of its own. So a write that
- * holds a later lock never waits for an earlier one that a write waiting for the later one holds. The same call made twice
+ * holds a later lock never waits for an earlier one that a write waiting for the later one holds. The row of
+ * a plugin that a write starts to depend on, read under a shared lock
+ * ({@see PluginRecords::isOnForTransaction()}), has no step in this order: what
+ * holds that row for update, a change of the plugin's state, asks for none of these locks or rows while it
+ * holds it, so it cannot close a circle. A write takes it first in its own transaction where it knows the
+ * plugin then, and otherwise as soon as it does, before the rows it writes: a billing run once it holds the
+ * payment-methods lock under which it reads the saved method. The same call made twice
  * moves money once: an invoice raised again with the same origin key, a payment or a refund recorded again
  * with the same reference, and a payout confirmed again are each answered with the first, and write
  * nothing.

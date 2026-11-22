@@ -31,6 +31,7 @@ use App\Services\Imports\ImportedPaymentDetails;
 use App\Services\Imports\MoneyImport;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyColumns;
+use App\Services\Integrations\PluginRecords;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
@@ -113,6 +114,7 @@ final readonly class RefundOrders
      * @param  IntegrationKeyService  $keys  The integration keys that ordered and confirmed an order.
      * @param  KeyColumns  $keyColumns  Writes who did it, the integration key's column once it is there.
      * @param  RefundCreditOnFailureColumn  $creditOnFailureColumn  Whether an order keeps whether its money becomes credit where it fails yet.
+     * @param  PluginRecords  $pluginRecords  Holds the order's plugin on while a confirmation is made.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -131,6 +133,7 @@ final readonly class RefundOrders
         private IntegrationKeyService $keys,
         private KeyColumns $keyColumns,
         private RefundCreditOnFailureColumn $creditOnFailureColumn,
+        private PluginRecords $pluginRecords,
     ) {}
 
     /**
@@ -352,6 +355,7 @@ final readonly class RefundOrders
      *                             `paymentDisputed` where its payment's charge was disputed since it was
      *                             ordered, `refundTooLarge` where what it gives back is no longer left
      *                             of its payment, of the credit it names, or of what its payment still holds,
+     *                             `pluginNotOffered` where the plugin that took the payment is switched off,
      *                             or `notFound` for a payer merged into another person while it was on its way.
      *
      * @throws \LogicException When its payment is not on file, which a foreign key prevents, or when an
@@ -365,12 +369,17 @@ final readonly class RefundOrders
         $payment = Payment::query()->whereKey($order->payment_id)->firstOrFail();
 
         return $this->connections->connection()->transaction(function () use ($order, $by, $payment): RefundOrder|Refusal {
+            // The plugin's row first, before the payers' locks and rows, so it is not switched off before this commits (INT-15).
+            $pluginOn = $this->pluginRecords->isOnForTransaction($order->plugin_id);
             if (! $this->lockPayersOf($payment)) {
                 return StandardRefusals::notFound();
             }
             $fresh = RefundOrder::query()->whereKey($order->id)->lockForUpdate()->firstOrFail();
             if ($fresh->state !== PaymentReportsRefundState::AwaitingConfirmation) {
                 return $fresh;
+            }
+            if (! $pluginOn) {
+                return self::pluginOffRefusal();
             }
             if ($this->hasLapsed($fresh)) {
                 $days = $this->settings->integer(PaymentReportsSettings::REFUND_ORDER_DAYS);
@@ -843,10 +852,18 @@ final readonly class RefundOrders
         $installed = is_string($publicId) ? $this->registry->find($publicId) : null;
         $handed = $installed === null ? null : $this->registry->paymentPlugin($installed);
         if ($installed === null || $handed instanceof Refusal) {
-            return new Refusal(RefusalCode::PluginNotOffered, 'The payment company this payment was charged through cannot be asked to refund it now.', 'A refund goes through the plugin that took the payment, while it is installed and not switched off (PAY-50).');
+            return self::pluginOffRefusal();
         }
 
         return $installed;
+    }
+
+    /**
+     * The refusal of a refund whose plugin cannot be asked to give money back now.
+     */
+    private static function pluginOffRefusal(): Refusal
+    {
+        return new Refusal(RefusalCode::PluginNotOffered, 'The payment company this payment was charged through cannot be asked to refund it now.', 'A refund goes through the plugin that took the payment, while it is installed and not switched off (PAY-50).');
     }
 
     /**
