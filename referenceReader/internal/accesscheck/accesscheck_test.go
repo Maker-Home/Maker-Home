@@ -472,37 +472,12 @@ func TestEachCallTheServerDoesNotOfferAnswersNotOffered(t *testing.T) {
 		w.WriteHeader(http.StatusNotFound)
 		_, _ = w.Write([]byte(`{"error":{"code":"notFound","message":"x","devMessage":"y","fields":{}}}`))
 	}
-	client, stand := server(t, notFound)
+	client, _ := server(t, notFound)
 	if _, err := client.Wanted(context.Background()); !errors.Is(err, core.ErrNotOffered) {
 		t.Fatalf("the release question: %v", err)
 	}
 	if err := client.Report(context.Background(), nil); !errors.Is(err, core.ErrNotOffered) {
 		t.Fatalf("the health report: %v", err)
-	}
-	enroler, err := NewEnroler(stand.URL, "1.4.2", stand.Client())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, _, err := enroler.Begin(context.Background(), "K7QM3XWD", strings.Repeat("ab", 32)); !errors.Is(err, core.ErrNotOffered) {
-		t.Fatalf("setting up with a code: %v", err)
-	}
-}
-
-func TestAKeyTheServerSendsForACodeMustBeAKey(t *testing.T) {
-	for body, good := range map[string]bool{`{"key":"mhk_abc"}`: true, `{"key":""}`: false, `{"key":"two words"}`: false, `{"key":"a\u0000b"}`: false} {
-		stand := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			w.Header().Set("Content-Type", "application/json")
-			_, _ = w.Write([]byte(body))
-		}))
-		enroler, err := NewEnroler(stand.URL, "1.4.2", stand.Client())
-		if err != nil {
-			t.Fatal(err)
-		}
-		key, err := enroler.Claim(context.Background(), "K7QM3XWD", "secret")
-		if (err == nil) != good {
-			t.Errorf("%s: %q %v", body, key, err)
-		}
-		stand.Close()
 	}
 }
 
@@ -602,12 +577,16 @@ func TestHardwareRevokedOrRetiredByItsOldNameIsARefusedKeyAndEveryOtherStateWork
 	}
 }
 
-func TestASetUpCodeIsHandedInAsScannedWithNoKeyAndItsKeyTaken(t *testing.T) {
-	var path, method, body, key, agent, contentType string
-	status, answer := http.StatusCreated, `{"key":"mhk_new","hardware":{"id":"hw_1","state":"working"}}`
+func TestAScannedKeyIsCheckedByTheStateReadWithTheKeyInItsHeaderAlone(t *testing.T) {
+	const key = "mhk_AbCdEfGh1234_0123456789abcdefghijABCDEFGHIJ01"
+	var asked []string
+	var sent, agent, bearer string
+	status, answer := http.StatusOK, `{"name":"Front door","permissionsHeld":["access.check.start"],"hardware":{"id":"hw_1","state":"online"}}`
 	stand := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		text, _ := io.ReadAll(r.Body)
-		path, method, body, key, agent, contentType = r.URL.Path, r.Method, string(text), r.Header.Get("MH-Integration-Key"), r.Header.Get("User-Agent"), r.Header.Get("Content-Type")
+		asked = append(asked, r.Method+" "+r.URL.RequestURI()+" "+string(text))
+		sent, agent, bearer = r.Header.Get("MH-Integration-Key"), r.Header.Get("User-Agent"), r.Header.Get("Authorization")
+		w.Header().Set("Content-Type", "application/json")
 		if status == http.StatusTooManyRequests {
 			w.Header().Set("Retry-After", "60")
 		}
@@ -615,51 +594,60 @@ func TestASetUpCodeIsHandedInAsScannedWithNoKeyAndItsKeyTaken(t *testing.T) {
 		_, _ = w.Write([]byte(answer))
 	}))
 	defer stand.Close()
-	enroler, err := NewEnroler(stand.URL, "1.4.2", stand.Client())
-	if err != nil {
+	keys := Keys{Device: "laser1", Version: "1.4.2", HTTP: stand.Client()}
+	if err := keys.CheckKey(context.Background(), stand.URL, key); err != nil {
 		t.Fatal(err)
 	}
-	got, err := enroler.TakeCode(context.Background(), "mhs_ABCDEFGH2345")
-	if err != nil || got != "mhk_new" {
-		t.Fatalf("%q %v", got, err)
+	if len(asked) != 1 || asked[0] != "GET /api/v1/integrationKeys/current " || sent != key || agent != "makerhome-reader/1.4.2" || bearer != "" {
+		t.Fatalf("asked %q, the key sent %v, agent %q, an Authorization header %v", asked, sent == key, agent, bearer != "")
 	}
-	if method != http.MethodPost || path != "/api/v1/hardwareKeys" || body != `{"code":"mhs_ABCDEFGH2345"}` || key != "" || agent != "makerhome-reader/1.4.2" || contentType != "application/json" {
-		t.Fatalf("%s %s %s, key %q, agent %q, type %q", method, path, body, key, agent, contentType)
-	}
-	status, answer = http.StatusNotFound, `{"error":{"code":"notFound","message":"x","devMessage":"y","fields":{}}}`
-	if _, err := enroler.TakeCode(context.Background(), "mhs_ABCDEFGH2345"); !errors.Is(err, core.ErrCodeGone) {
-		t.Fatalf("a 404: %v", err)
-	}
-	status, answer = http.StatusTooManyRequests, `{"error":{"code":"overLimit","message":"x","devMessage":"y","fields":{}}}`
-	if _, err := enroler.TakeCode(context.Background(), "mhs_ABCDEFGH2345"); !errors.Is(err, core.ErrOverLimit) {
-		t.Fatalf("a 429: %v", err)
-	}
-	for _, sent := range []string{`{"key":""}`, `{"key":"two words"}`, `{"hardware":{}}`, `not json`} {
-		status, answer = http.StatusCreated, sent
-		if got, err := enroler.TakeCode(context.Background(), "mhs_ABCDEFGH2345"); err == nil {
-			t.Fatalf("%s gave the key %q", sent, got)
+	for _, c := range []struct {
+		status int
+		answer string
+		want   error
+	}{
+		{http.StatusUnauthorized, `{"error":{"code":"noCredential","message":"x","devMessage":"y","fields":{}}}`, core.ErrKeyRefused},
+		{http.StatusOK, `{"name":"Front door","permissionsHeld":[],"hardware":{"id":"hw_1","state":"revoked"}}`, core.ErrKeyRefused},
+		{http.StatusForbidden, `{"error":{"code":"addressNotAllowed","message":"x","devMessage":"y","fields":{}}}`, core.ErrAddressNotAllowed},
+		{http.StatusTooManyRequests, `{"error":{"code":"overLimit","message":"x","devMessage":"y","fields":{}}}`, core.ErrOverLimit},
+	} {
+		status, answer = c.status, c.answer
+		err := keys.CheckKey(context.Background(), stand.URL, key)
+		if !errors.Is(err, c.want) {
+			t.Fatalf("%d %s: %v", c.status, c.answer, err)
 		}
+		if strings.Contains(err.Error(), key) {
+			t.Fatalf("%d: the error holds the key", c.status)
+		}
+	}
+	if err := (Keys{Version: "1.4.2", HTTP: stand.Client()}).CheckKey(context.Background(), "http://members.example.org", key); err == nil || strings.Contains(err.Error(), key) {
+		t.Fatal("a key was checked at an address that is not HTTPS, or the error holds it")
 	}
 }
 
-func TestTheReleaseFilesAndTheReadersOwnCodeAreAskedAtTheirMovedAddresses(t *testing.T) {
+func TestARedirectIsNeverFollowedSoTheKeyGoesNowhereElse(t *testing.T) {
+	elsewhere := 0
+	other := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { elsewhere++ }))
+	defer other.Close()
+	stand := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, other.URL+r.URL.Path, http.StatusFound)
+	}))
+	defer stand.Close()
+	err := Keys{Version: "1.4.2", HTTP: stand.Client()}.CheckKey(context.Background(), stand.URL, "mhk_AbCdEfGh1234_0123456789abcdefghijABCDEFGHIJ01")
+	if !errors.Is(err, core.ErrRedirected) || elsewhere != 0 {
+		t.Fatalf("a redirect: %v, followed %d times", err, elsewhere)
+	}
+}
+
+func TestTheReleaseFilesAreAskedAtTheirMovedAddresses(t *testing.T) {
 	var asked []string
-	client, stand := server(t, func(w http.ResponseWriter, r *http.Request) {
+	client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
 		asked = append(asked, r.Method+" "+r.URL.Path)
 		w.WriteHeader(http.StatusNotFound)
 	})
 	_, _ = client.Statement(context.Background(), "0.4.0")
 	_, _, _ = client.Program(context.Background(), "0.4.0", 0)
-	enroler, err := NewEnroler(stand.URL, "1.4.2", stand.Client())
-	if err != nil {
-		t.Fatal(err)
-	}
-	_, _, _ = enroler.Begin(context.Background(), "K7QM3XWD", strings.Repeat("ab", 32))
-	_, _ = enroler.Claim(context.Background(), "K7QM3XWD", "secret")
-	want := []string{
-		"GET /api/v1/hardware/current/releases/0.4.0/statement", "GET /api/v1/hardware/current/releases/0.4.0/program",
-		"POST /api/v1/hardwareKeys/requests", "POST /api/v1/hardwareKeys/requests/K7QM3XWD/claim",
-	}
+	want := []string{"GET /api/v1/hardware/current/releases/0.4.0/statement", "GET /api/v1/hardware/current/releases/0.4.0/program"}
 	if strings.Join(asked, ", ") != strings.Join(want, ", ") {
 		t.Fatalf("asked %q", asked)
 	}
@@ -811,21 +799,5 @@ func TestTheServersServiceIsReadInsideTheHardware(t *testing.T) {
 		if err != nil || guarded.InService != c.in || guarded.Why != c.why || guarded.Place != "Front door" {
 			t.Fatalf("%s: guarded %+v, err %v", c.what, guarded, err)
 		}
-	}
-}
-
-func TestASetUpCodeForHardwareSetUpAlreadyIsToldApart(t *testing.T) {
-	stand := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		w.Header().Set("Content-Type", "application/json")
-		w.WriteHeader(http.StatusUnprocessableEntity)
-		_, _ = w.Write([]byte(`{"error":{"code":"alreadySetUp","message":"x","devMessage":"y","fields":{}}}`))
-	}))
-	defer stand.Close()
-	enroler, err := NewEnroler(stand.URL, "1.4.2", stand.Client())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, err := enroler.TakeCode(context.Background(), "mhs_ABCDEFGH2345"); !errors.Is(err, core.ErrAlreadySetUp) {
-		t.Fatalf("a 422 alreadySetUp: %v", err)
 	}
 }

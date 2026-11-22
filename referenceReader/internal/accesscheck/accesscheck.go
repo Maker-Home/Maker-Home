@@ -45,7 +45,16 @@ func New(server, key, device, version string, client *http.Client) (*Client, err
 	if key == "" {
 		return nil, core.ErrNoKey
 	}
-	return &Client{server: strings.TrimRight(server, "/"), key: key, device: device, agent: "makerhome-reader/" + AgentVersion(version), http: client}, nil
+	return &Client{server: strings.TrimRight(server, "/"), key: key, device: device, agent: "makerhome-reader/" + AgentVersion(version), http: noRedirects(client)}, nil
+}
+
+// noRedirects is a copy of the client that follows no redirect: a 3xx is answered as it came, and is
+// read as core.ErrRedirected, so the key the reader sends in its own header never goes to another
+// address.
+func noRedirects(client *http.Client) *http.Client {
+	copied := *client
+	copied.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+	return &copied
 }
 
 // AgentVersion is the version as the User-Agent carries it: letters, digits and the marks
@@ -162,7 +171,7 @@ type shown struct {
 // hardware is the part of the hardware record the reader uses: what it shows, its state, how often
 // the server expects to hear from it, the name of its location, and the id of the open session its key
 // opened (session, {"id", "startedAt", "endsAt"} or null; only the id is read). Every other field, such as its
-// type, its software or what it says it is, when it was last seen, and when its set-up code runs out,
+// type, its software or what it says it is, and when it was last seen,
 // is ignored, under any of their names.
 //
 // The server is renaming the record's fields, and the reader reads both names, the new one first:
@@ -387,6 +396,8 @@ func refused(response *http.Response) *StatusError {
 		e.RequestID = e.RequestID[:100]
 	}
 	switch {
+	case e.Status >= 300 && e.Status <= 399:
+		e.means = core.ErrRedirected
 	case e.Status == http.StatusUnauthorized || e.Code == "noCredential":
 		e.means = core.ErrKeyRefused
 	case e.Code == demonstration.RefusalCode:
@@ -397,8 +408,6 @@ func refused(response *http.Response) *StatusError {
 		e.means = core.ErrAddressBlocked
 	case e.Code == "addressNotAllowed":
 		e.means = core.ErrAddressNotAllowed
-	case e.Code == "alreadySetUp":
-		e.means = core.ErrAlreadySetUp
 	case e.Status == http.StatusTooManyRequests || e.Code == "overLimit":
 		e.means = core.ErrOverLimit
 		if seconds, err := strconv.Atoi(strings.TrimSpace(response.Header.Get("Retry-After"))); err == nil && seconds > 0 {

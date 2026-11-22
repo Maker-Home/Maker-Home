@@ -59,10 +59,9 @@ type Content struct {
 	// place.
 	Place, Named string
 	// Address is where a reader that is not set up can have its key loaded by hand, for the foot of
-	// its screen. Code and Link are the one-time code of its own it shows, the second way to set it
-	// up, and its link. Link and LinkNote are also, for a refusal for a missing certification at a
-	// device, the link to sign up for the class and its note.
-	Code, Link, LinkNote, Address string
+	// its screen. Link and LinkNote are, for a refusal for a missing certification at a device, the
+	// link to sign up for the class and its note.
+	Link, LinkNote, Address string
 }
 
 // ClassNote is the line under a device's QR code where the server sends no linkNote.
@@ -358,29 +357,4 @@ func device(p *Page, c Content) {
 	for _, line := range c.Notes() {
 		y = p.Lines(Regular, line, 1.0/15, 1.0/18, y)
 	}
-}
-
-// StewardNote is the line beside the QR code of a reader's own one-time code, the second way to set it
-// up.
-const StewardNote = "Or a steward scans this"
-
-// setUpCode is the reader's own screen while it is not set up and offers a one-time code of its own:
-// "Not set up" and how to set it up by the code the server shows, as on the plain screen, then under
-// them, smaller, the second way: the link as a QR code at the left, and beside it StewardNote, the code,
-// and at the foot the Pi's address for loading a key by hand. It is drawn in black only, and is never a
-// layout the server can name.
-func setUpCode(p *Page, c Content) {
-	y := p.Lines(Bold, c.Line1, 1.0/10, 1.0/13, p.Top()-p.Gap()/2)
-	y = p.Lines(Regular, c.Line2, 1.0/15, 1.0/17, y+p.Gap()/3)
-	top := y + p.Gap()/3
-	left := p.Body.Min.X + p.Margin
-	side := min(p.Body.Max.Y-p.Margin/2-top, (p.Body.Dx()-2*p.Margin)*2/5)
-	if side > 0 && p.Code(c.Link, left, top, side) {
-		left += side + p.Margin/2
-	}
-	column := &Page{Image: p.Image, Body: image.Rect(left, top, p.Body.Max.X-p.Margin/2, p.Body.Max.Y), Margin: p.Margin / 2}
-	column.Foot(c.Address)
-	at := column.Lines(Regular, StewardNote, 1.0/17, 1.0/19, column.Body.Min.Y+p.Gap()/2)
-	column.Lines(Bold, c.Code, 1.0/9, 1.0/14, at+p.Gap()/2)
-	p.placed = append(p.placed, column.placed...)
 }

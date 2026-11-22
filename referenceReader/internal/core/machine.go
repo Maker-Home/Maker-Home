@@ -3,9 +3,6 @@ package core
 import (
 	"cmp"
 	"context"
-	"crypto/rand"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"log/slog"
 	"slices"
@@ -21,7 +18,7 @@ import (
 var ErrNoKey = errors.New("the reader has no key")
 
 // ErrNoServer is what Connect answers while the reader belongs to no server: none is fixed in its
-// settings and it has learned none from a set-up code. It has nobody to ask.
+// settings and it has learned none from a key scanned with its address. It has nobody to ask.
 var ErrNoServer = errors.New("the reader belongs to no server yet")
 
 // ErrKeyRefused is what a Checker answers when the server does not know the reader's key.
@@ -38,22 +35,22 @@ var (
 	// ErrAddressNotAllowed is a call from outside the building's own network (403 addressNotAllowed).
 	// The key is kept, and the reader asks its state at its own pace until it is answered.
 	ErrAddressNotAllowed = errors.New("the server takes the reader's calls only from the building's own network")
-	// ErrAlreadySetUp is a set-up code for hardware the server says is set up already (422
-	// alreadySetUp).
-	ErrAlreadySetUp = errors.New("the server says this hardware is set up already")
 	// ErrOverLimit is a caller over a limit (429 overLimit). The reader waits RetryAfter.
 	ErrOverLimit = errors.New("the reader is over a limit of the server's")
 	// ErrOwnFault is a request the server cannot take (400 malformed, 413 requestTooLarge): the
 	// reader's own program is at fault.
 	ErrOwnFault = errors.New("the server could not take the reader's request")
 	// ErrNotOffered is a call the server answered not found (404, or the code notFound): something
-	// this server does not offer, such as the health report or setting up with a code. It is not
+	// this server does not offer, such as the health report or the release question. It is not
 	// asked again for NotOfferedFor. A 404 to the access check or the state read stays a fault.
 	ErrNotOffered = errors.New("the server does not offer this call")
 	// ErrInDemonstration is an access check refused as an error with the code demonstration.RefusalCode.
 	// The server answers such a check with a 200 whose reason is that code, which the reader takes the
 	// same way: it asks its state at once, and enters the demonstration it finds.
 	ErrInDemonstration = errors.New("the server says the reader is in a demonstration")
+	// ErrRedirected is an answer that sends the reader to another address, which it never follows, so
+	// its key is never sent anywhere but its server.
+	ErrRedirected = errors.New("the server answered with a redirect, which the reader does not follow")
 )
 
 // LeaveDemonstrationAfter is how long a reader in a demonstration goes on playing it while the server
@@ -146,22 +143,15 @@ type Options struct {
 	OpenFor time.Duration
 
 	// Server is the address of the server the reader belongs to: the one fixed in its settings, or the
-	// one it learned from the first set-up code it took, and empty while it belongs to none. A reader
-	// that belongs to none takes the server a scanned set-up code names.
+	// one it learned from the first key it took, and empty while it belongs to none. A reader that
+	// belongs to none takes the server a scanned key names.
 	Server func() string
-	// TakeCode hands a set-up code the server showed, scanned at a reader that is not set up, to the
-	// server, and is nil where the reader cannot take one. It needs no screen.
-	TakeCode CodeTaker
-	// Enrol sets up a reader with no key by a one-time code of its own, the second way, and is nil
-	// where the reader has no such way. CanShowCode says whether an output can show the code now: a
-	// reader with no screen does not offer it. SaveKey saves the key either way brought, where the
-	// reader reads it again, with learned, the server a set-up code named at a reader that belonged to
-	// none, which is then its server; learned is empty otherwise. SetUpLink is the settings' address
-	// for a steward to set a reader up at, used only where the server gives no link of its own.
-	Enrol       Enroler
-	CanShowCode func() bool
-	SaveKey     func(key, learned string) error
-	SetUpLink   string
+	// TakeKey checks a key scanned at a reader that is not set up, at its server, and is nil where the
+	// reader cannot take one. It needs no screen. SaveKey saves a key it took, where the reader reads it
+	// again, with learned, the server the key named at a reader that belonged to none, which is then its
+	// server; learned is empty otherwise.
+	TakeKey KeyChecker
+	SaveKey func(key, learned string) error
 	// KeyRefused is told that the server refused the key Connect last gave, so that it is not given
 	// again.
 	KeyRefused func()
@@ -215,22 +205,15 @@ type Machine struct {
 
 	// faults holds each fault that has begun and not cleared, by its code and part.
 	faults map[[2]string]Fault
-	// lastReport is the last failure to report the reader's health, logged once. reportAfter and
-	// enrolAfter are when the health report and setting up with a code, which the server said it does
-	// not offer, are tried again.
+	// lastReport is the last failure to report the reader's health, logged once. reportAfter is when
+	// the health report, which the server said it does not offer, is tried again.
 	lastReport  string
 	reportAfter time.Time
-	enrolAfter  time.Time
 	// restart is set when an update is ready, and the loop stops once nothing is open.
 	restart bool
 
 	// keyWhy is why the reader is not set up: "", or refused where its last key was.
 	keyWhy string
-	// The one-time code being shown, the secret only the reader holds for it, its link, and when it
-	// runs out. The secret is never logged or shown.
-	code, secret, link string
-	codeEnds           time.Time
-	lastEnrol          string
 
 	// demo is the name of the demonstration the reader is playing, and empty while it plays none. play
 	// is its script, and nil for a name the reader does not have. demoEnds is when it leaves by its own
@@ -283,7 +266,7 @@ func (m *Machine) Start(now time.Time) {
 	m.startedAt = now
 	m.latchOff()
 	m.lasting = m.notSetUp("")
-	m.connect(now)
+	m.lookForKey(now)
 	m.started = true
 	m.sendHeard(now)
 	m.publish(now)
@@ -355,7 +338,7 @@ func (m *Machine) Tick(now time.Time) {
 		m.nextHeartbeat = now
 	}
 	if m.checker == nil && !now.Before(m.nextKeyCheck) {
-		m.connect(now)
+		m.lookForKey(now)
 	}
 	if m.checker != nil && !now.Before(m.nextHeartbeat) {
 		m.heartbeat(now)
@@ -613,15 +596,6 @@ func layoutNamed(layout string) plugins.Screen {
 	return plugins.NewScreen(layout, nil)
 }
 
-// connect looks for the key and, with one, asks the server for the state of what the reader guards.
-// The reader leaves notSetUp only when the server accepts the key, so a refused key is not tried as
-// if it were good. With no key, a reader that can show a code asks the server to set it up with one.
-func (m *Machine) connect(now time.Time) {
-	if !m.lookForKey(now) {
-		m.enrol(now)
-	}
-}
-
 // lookForKey makes the Checker from the key, if there is one, and asks the server for its state.
 func (m *Machine) lookForKey(now time.Time) bool {
 	m.nextKeyCheck = now.Add(m.o.KeyCheck)
@@ -630,9 +604,7 @@ func (m *Machine) lookForKey(now time.Time) bool {
 		if !errors.Is(err, ErrNoKey) && !errors.Is(err, ErrNoServer) {
 			m.o.Log.Error("the reader could not be set up", "error", err)
 		}
-		if m.code == "" {
-			m.lasting = m.notSetUp(m.keyWords())
-		}
+		m.lasting = m.notSetUp(m.keyWords())
 		return false
 	}
 	m.checker = checker
@@ -650,148 +622,12 @@ func (m *Machine) keyWords() string {
 	return ""
 }
 
-// setUpWords say how to set up a reader that is not, the main way: by the code the server shows.
+// setUpWords say how to set up a reader that is not: by scanning the key the server shows.
 // keyRefusedWords say it where the reader's key was refused.
 const (
-	setUpWords      = "Add it on the server, then scan the code the server shows"
-	keyRefusedWords = "Key refused: set it up on the server and scan the new code"
+	setUpWords      = "Scan the key the Hardware page shows"
+	keyRefusedWords = "Key refused: scan the new key the Hardware page shows"
 )
-
-// enrol shows a one-time code and asks the server, at each look for the key, whether a steward has
-// approved it. A code that has run out, or that the server no longer holds, is replaced by a new one.
-// The key the code brings is saved and is then the reader's key. Where no output can show a code, or
-// there is no network, or the reader belongs to no server to ask, the reader keeps to the key in a
-// file and the server's code.
-func (m *Machine) enrol(now time.Time) {
-	if server := m.server(); server == "" || server == ServerUnreadable {
-		m.code = ""
-		m.lasting = m.notSetUp(m.keyWords())
-		return
-	}
-	if m.o.Enrol == nil || m.o.CanShowCode == nil || !m.o.CanShowCode() || m.o.Address == nil {
-		m.code = ""
-		m.lasting = m.notSetUp(m.keyWords())
-		return
-	}
-	if address := m.o.Address(); address == "" || address == NoNetwork || now.Before(m.enrolAfter) {
-		m.code = ""
-		m.lasting = m.notSetUp(m.keyWords())
-		return
-	}
-	if m.code != "" && now.Before(m.codeEnds) {
-		key, err := m.call(func(ctx context.Context) (string, error) { return m.o.Enrol.Claim(ctx, m.code, m.secret) })
-		switch {
-		case err == nil:
-			m.saveKey(now, key)
-			return
-		case errors.Is(err, ErrWaiting):
-			m.lasting = m.withCode()
-			return
-		case !errors.Is(err, ErrCodeGone):
-			m.enrolFailed(now, "the server could not be asked whether the code is approved", err)
-			if m.lasting.State != plugins.NotSetUp {
-				return
-			}
-			m.lasting = m.withCode()
-			return
-		}
-		m.o.Log.Info("the one-time code is no longer held by the server, so there is a new one")
-	}
-	code, secret := newCode()
-	proof := sha256.Sum256([]byte(secret))
-	var life time.Duration
-	link, err := m.call(func(ctx context.Context) (string, error) {
-		link, gotLife, err := m.o.Enrol.Begin(ctx, code, hex.EncodeToString(proof[:]))
-		life = gotLife
-		return link, err
-	})
-	if errors.Is(err, ErrNotOffered) {
-		m.code = ""
-		m.enrolAfter = now.Add(NotOfferedFor)
-		m.o.Log.Info("the server does not set readers up with a code, so the reader keeps to a key loaded by hand and asks again in an hour", "error", err)
-		m.lasting = m.notSetUp(m.keyWords())
-		return
-	}
-	if err != nil {
-		m.code = ""
-		m.enrolFailed(now, "the server could not be given a one-time code", err)
-		return
-	}
-	if link == "" && m.o.SetUpLink != "" {
-		link = m.o.SetUpLink + "/" + code
-	}
-	if life <= 0 {
-		life = 10 * time.Minute
-	}
-	m.code, m.secret, m.link, m.codeEnds = code, secret, link, now.Add(life)
-	m.lastEnrol = ""
-	m.o.Log.Info("the reader shows a one-time code for a steward to set it up with", "goodFor", life)
-	m.lasting = m.withCode()
-}
-
-func (m *Machine) call(do func(context.Context) (string, error)) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), m.o.CallTimeout)
-	defer cancel()
-	return do(ctx)
-}
-
-// enrolFailed logs a failed call for a code once, and shows the clock not set where that is why.
-func (m *Machine) enrolFailed(now time.Time, what string, err error) {
-	if errors.Is(err, ErrClockNotSet) {
-		m.failed(now, err)
-		return
-	}
-	if err.Error() != m.lastEnrol {
-		m.o.Log.Error(what, "error", err)
-		m.lastEnrol = err.Error()
-	}
-	m.lasting = m.notSetUp(m.keyWords())
-}
-
-// saveKey saves the key a code brought, never logging it, and starts the reader with it.
-func (m *Machine) saveKey(now time.Time, key string) {
-	m.code, m.secret, m.link = "", "", ""
-	if m.o.SaveKey == nil {
-		return
-	}
-	if err := m.o.SaveKey(key, ""); err != nil {
-		m.o.Log.Error("the key a steward approved could not be saved", "error", err)
-		return
-	}
-	m.o.Log.Info("a steward approved the one-time code, and the reader's key is saved")
-	m.keyWhy = ""
-	m.lookForKey(now)
-}
-
-// withCode is the not set up status that shows the one-time code, its link and the Pi's address: the
-// second way, under the first.
-func (m *Machine) withCode() plugins.Status {
-	status := m.notSetUp(m.keyWords())
-	status.Code, status.Link = m.code[:4]+"-"+m.code[4:], m.link
-	return status
-}
-
-// codeLetters are the letters of a one-time code: digits and capitals with none that is read as
-// another, so I, L, O and U are left out.
-const codeLetters = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
-
-// newCode makes a one-time code of 8 letters, 40 random bits, shown as two groups of four, and a
-// secret of 256 random bits that only the reader and the server ever hold.
-func newCode() (string, string) {
-	letters := make([]byte, 8)
-	for i := range letters {
-		letters[i] = codeLetters[randomByte()%32]
-	}
-	secret := make([]byte, 32)
-	_, _ = rand.Read(secret)
-	return string(letters), hex.EncodeToString(secret)
-}
-
-func randomByte() byte {
-	one := make([]byte, 1)
-	_, _ = rand.Read(one)
-	return one[0]
-}
 
 // heartbeat asks the server for the state of what the reader guards and the waiting screen. One that
 // fails is tried again after KeyCheck, so a reader whose server or clock comes back recovers soon.
@@ -995,7 +831,7 @@ func (m *Machine) reached() {
 	m.lasting = plugins.Status{State: plugins.Ready, Screen: m.waiting, Place: m.place}
 }
 
-// notSetUp is the status of a reader with no key that works. It says how to set it up by the code the
+// notSetUp is the status of a reader with no key that works. It says how to set it up by the key the
 // server shows, or why given, and at its foot the address its key can be loaded at by hand. With no
 // network it says so.
 func (m *Machine) notSetUp(why string) plugins.Status {

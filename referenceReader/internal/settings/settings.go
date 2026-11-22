@@ -19,20 +19,17 @@ import (
 // Settings is the whole file, read and checked.
 type Settings struct {
 	// Server is the server's address, beginning https://, which fixes the reader's server: an address
-	// in a set-up code never changes it. It is empty where the settings give none, and the reader then
-	// takes the server named by the first set-up code it is set up with.
+	// a scanned key carries never changes it. It is empty where the settings give none, and the reader
+	// then takes the server named by the first key it is set up with.
 	Server string
 	// KeyFile is the file that holds the reader's key and nothing else.
 	KeyFile string
 	// Device is the id of the device the reader guards. It is empty for a reader at a door.
-	Device string
-	// SetUpLink is where a steward sets a reader up with its one-time code, used only where the server
-	// gives no link of its own. It is empty where the settings give none.
-	SetUpLink string
-	Inputs    []Part[plugins.MakeInput]
-	Latch     Part[plugins.MakeLatch]
-	Outputs   []Part[plugins.MakeOutput]
-	Timing    Timing
+	Device  string
+	Inputs  []Part[plugins.MakeInput]
+	Latch   Part[plugins.MakeLatch]
+	Outputs []Part[plugins.MakeOutput]
+	Timing  Timing
 }
 
 // Part is one block of the settings, read by its plugin and ready to be made.
@@ -41,7 +38,9 @@ type Part[M any] struct {
 	Make M
 }
 
-// file is the settings file as it is written. The blocks are left for their plugins.
+// file is the settings file as it is written. The blocks are left for their plugins. setUpLink is read
+// and not used: the reader no longer shows a code of its own, and a settings file that still names it
+// is read as it is, so a reader's file doesn't need changing.
 type file struct {
 	Server    string            `json:"server"`
 	KeyFile   string            `json:"keyFile"`
@@ -87,13 +86,10 @@ func Read(path string) (Settings, error) {
 }
 
 func (f file) read() (Settings, plugins.Problems) {
-	s := Settings{Server: f.Server, KeyFile: f.KeyFile, Device: f.Device, SetUpLink: f.SetUpLink, Timing: f.Timing.withDefaults()}
+	s := Settings{Server: f.Server, KeyFile: f.KeyFile, Device: f.Device, Timing: f.Timing.withDefaults()}
 	problems := plugins.Problems(plugins.Faults())
 	if f.Server != "" && !strings.HasPrefix(f.Server, "https://") {
 		problems.Add("server must begin https://")
-	}
-	if f.SetUpLink != "" && !strings.HasPrefix(f.SetUpLink, "https://") {
-		problems.Add("setUpLink must begin https://")
 	}
 	if f.KeyFile == "" {
 		problems.Add("keyFile is missing")

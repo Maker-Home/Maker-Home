@@ -2,7 +2,6 @@ package core
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -99,133 +98,22 @@ func TestTheReaderDoesNotStopForAnUpdateWhileAnAnswerIsShown(t *testing.T) {
 	}
 }
 
-type fakeEnroler struct {
-	begun    []string
-	proofs   []string
-	approved string
-	gone     bool
-	beginErr error
-}
-
-func (e *fakeEnroler) Begin(_ context.Context, code, proof string) (string, time.Duration, error) {
-	e.begun, e.proofs = append(e.begun, code), append(e.proofs, proof)
-	return "https://example.org/setUp/" + code, 10 * time.Minute, e.beginErr
-}
-
-func (e *fakeEnroler) Claim(_ context.Context, code, secret string) (string, error) {
-	switch {
-	case e.gone:
-		return "", ErrCodeGone
-	case e.approved == code:
-		return "the-new-key", nil
-	}
-	return "", ErrWaiting
-}
-
-func enrolBench(t *testing.T) (*bench, *fakeEnroler, *string) {
+func TestARefusedKeyIsForgottenAndTheReaderSaysToScanTheNewKey(t *testing.T) {
 	b := newBench(t)
-	b.hasKey = false
-	enroler := &fakeEnroler{}
-	saved := new(string)
-	b.machine.o.Enrol = enroler
-	b.machine.o.CanShowCode = func() bool { return true }
-	b.machine.o.SaveKey = func(key, _ string) error { *saved = key; b.hasKey = true; return nil }
-	return b, enroler, saved
-}
-
-func TestAReaderWithNoKeyShowsACodeAndIsSetUpOnceItIsApproved(t *testing.T) {
-	b, enroler, saved := enrolBench(t)
-	b.start()
-	shown := b.last()
-	if shown.State != plugins.NotSetUp || shown.Code == "" || shown.Link != "https://example.org/setUp/"+enroler.begun[0] || shown.Address != "Or load its key at 192.0.2.1" {
-		t.Fatalf("shown %+v", shown)
-	}
-	for _, letter := range enroler.begun[0] {
-		if !containsRune(codeLetters, letter) {
-			t.Fatalf("the code %q has a letter that can be misread", enroler.begun[0])
-		}
-	}
-	if len(enroler.proofs[0]) != 64 {
-		t.Fatalf("the proof %q is not a digest", enroler.proofs[0])
-	}
-	b.after(10 * time.Second)
-	if len(enroler.begun) != 1 || b.last() != shown {
-		t.Fatal("a waiting code was replaced or redrawn")
-	}
-	enroler.approved = enroler.begun[0]
-	b.after(10 * time.Second)
-	if *saved != "the-new-key" || b.state() != plugins.Ready {
-		t.Fatalf("saved %q, shown %v", *saved, b.state())
-	}
-}
-
-func containsRune(s string, r rune) bool {
-	for _, each := range s {
-		if each == r {
-			return true
-		}
-	}
-	return false
-}
-
-func TestACodeTheServerNoLongerHoldsOrThatRunsOutIsReplaced(t *testing.T) {
-	b, enroler, _ := enrolBench(t)
-	b.start()
-	enroler.gone = true
-	b.after(10 * time.Second)
-	if len(enroler.begun) != 2 || b.last().Code == "" {
-		t.Fatalf("begun %v, shown %+v", enroler.begun, b.last())
-	}
-	enroler.gone = false
-	b.after(11 * time.Minute)
-	if len(enroler.begun) != 3 {
-		t.Fatalf("a code that ran out was not replaced: %v", enroler.begun)
-	}
-}
-
-func TestAReaderWithNoScreenOrNoNetworkShowsNoCode(t *testing.T) {
-	b, enroler, _ := enrolBench(t)
-	b.machine.o.CanShowCode = func() bool { return false }
-	b.start()
-	if len(enroler.begun) != 0 || b.last().Code != "" || b.last().Line2 != setUpWords || b.last().Address != "Or load its key at 192.0.2.1" {
-		t.Fatalf("with no screen: begun %v, shown %+v", enroler.begun, b.last())
-	}
-	b, enroler, _ = enrolBench(t)
-	b.address = NoNetwork
-	b.start()
-	if len(enroler.begun) != 0 || b.last().Code != "" {
-		t.Fatalf("with no network: begun %v, shown %+v", enroler.begun, b.last())
-	}
-}
-
-func TestAServerThatCannotTakeACodeLeavesTheFileWay(t *testing.T) {
-	b, enroler, _ := enrolBench(t)
-	enroler.beginErr = errors.New("connection refused")
-	b.start()
-	if b.last().Code != "" || b.last().Line2 != setUpWords || b.last().Address != "Or load its key at 192.0.2.1" {
-		t.Fatalf("shown %+v", b.last())
-	}
-	enroler.beginErr = nil
-	b.after(10 * time.Second)
-	if b.last().Code == "" {
-		t.Fatalf("shown %+v", b.last())
-	}
-}
-
-func TestARefusedKeyIsForgottenAndACodeOffered(t *testing.T) {
-	b, enroler, _ := enrolBench(t)
-	b.hasKey = true
 	forgotten := 0
 	b.machine.o.KeyRefused = func() { forgotten++; b.hasKey = false }
 	b.checker.stateErr = ErrKeyRefused
 	b.start()
-	if forgotten != 1 || b.state() != plugins.NotSetUp {
+	if forgotten != 1 || b.state() != plugins.NotSetUp || b.last().Line2 != keyRefusedWords || b.last().Address != "Or load its key at 192.0.2.1" {
 		t.Fatalf("forgotten %d, shown %+v", forgotten, b.last())
 	}
+	calls := b.checker.stateCalls
 	b.checker.stateErr = nil
-	b.after(10 * time.Second)
-	if len(enroler.begun) != 1 || b.last().Line2 != keyRefusedWords {
-		t.Fatalf("shown %+v", b.last())
+	for range 10 {
+		b.after(10 * time.Second)
+	}
+	if b.checker.stateCalls != calls || b.last().Line2 != keyRefusedWords {
+		t.Fatalf("a reader with no key read its state %d times, shown %+v", b.checker.stateCalls-calls, b.last())
 	}
 }
 
@@ -377,26 +265,6 @@ func TestAHealthReportTheServerDoesNotOfferIsNotSentAgainForAnHour(t *testing.T)
 	b.after(2 * time.Minute)
 	if checker.asked != 2 {
 		t.Fatalf("not asked once more after an hour: %d", checker.asked)
-	}
-}
-
-func TestSettingUpWithACodeTheServerDoesNotOfferIsNotAskedAgainForAnHour(t *testing.T) {
-	b, enroler, _ := enrolBench(t)
-	enroler.beginErr = fmt.Errorf("404: %w", ErrNotOffered)
-	b.start()
-	if len(enroler.begun) != 1 || b.last().Code != "" || b.last().Line2 != setUpWords || b.last().Address != "Or load its key at 192.0.2.1" {
-		t.Fatalf("begun %v, shown %+v", enroler.begun, b.last())
-	}
-	for range 50 {
-		b.after(time.Minute)
-	}
-	if len(enroler.begun) != 1 {
-		t.Fatalf("asked again within the hour: %d", len(enroler.begun))
-	}
-	enroler.beginErr = nil
-	b.after(11 * time.Minute)
-	if len(enroler.begun) != 2 || b.last().Code == "" {
-		t.Fatalf("a server that gained the call was not noticed: %v, %+v", enroler.begun, b.last())
 	}
 }
 

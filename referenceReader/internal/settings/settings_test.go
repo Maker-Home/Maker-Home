@@ -221,3 +221,11 @@ func TestNoSettingStartsADemonstration(t *testing.T) {
 		}
 	}
 }
+
+func TestASettingsFileThatStillNamesSetUpLinkIsRead(t *testing.T) {
+	path := write(t, `{"keyFile": "/etc/makerhome-reader/key", "setUpLink": "https://members.example.org/setUp",
+		"inputs": [{"type": "typedLines"}], "latch": {"type": "standIn"}}`)
+	if _, err := Read(path); err != nil {
+		t.Fatalf("a settings file naming setUpLink was refused: %v", err)
+	}
+}

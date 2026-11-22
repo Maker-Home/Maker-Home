@@ -2,8 +2,8 @@
 // reader's caller and the stand-in server both take them from here, so a path that changes changes
 // once.
 //
-// The state read, the access check, ending a session, handing in a set-up code and the health report
-// are the server's own. The rest are the reader's guesses, marked so, until the server names them.
+// The state read, which also checks a key scanned at a reader that is not set up, the access check,
+// ending a session and the health report are the server's own. The rest are the reader's guesses, marked so, until the server names them.
 package paths
 
 const (
@@ -15,9 +15,6 @@ const (
 	ToolSessionEndSuffix = "/end"
 	// State is the read of who is calling, the heartbeat: the key's own state and its hardware.
 	State = "/api/v1/integrationKeys/current"
-	// HardwareKeys takes a set-up code the server showed and answers the hardware's key. It is public:
-	// it is called with no key.
-	HardwareKeys = "/api/v1/hardwareKeys"
 	// Health is the health report, the faults a reader states. The server builds it later, and answers
 	// not found until then.
 	Health = "/api/v1/hardware/current/health"
@@ -28,8 +25,4 @@ const (
 	// ReleaseFiles is where a version's files are fetched, as ReleaseFiles + version + "/statement" or
 	// "/program". To confirm.
 	ReleaseFiles = "/api/v1/hardware/current/releases/"
-	// SetUpRequests is the reader's own way to be set up, by a code it shows: the reader tells the
-	// server its code here, and claims its key at SetUpRequests + code + "/claim". The server does not
-	// have it. To confirm.
-	SetUpRequests = "/api/v1/hardwareKeys/requests"
 )

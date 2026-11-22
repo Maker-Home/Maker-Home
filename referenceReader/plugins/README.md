@@ -96,6 +96,4 @@ A plugin never switches the latch on by itself. Only the loop does that, and onl
 
 If an output can't be opened, the reader logs it, reports it to the server as a fault, and runs without it. If an input or the latch can't be made, the reader doesn't start.
 
-An output that can show the reader's own one-time code, as the screen can, says so with `ShowsCode() bool` (`plugins.CodeShower`). A reader with none doesn't offer that code. It's still set up by scanning the code the server shows, or with a key loaded by hand.
-
 Keep to pure Go so the reader stays one file built on another machine. Pins and buses are opened through `internal/pins`. A driver for one part belongs to that part's plugin and nobody else imports it. The rest of the rules are in [`../standards.md`](../standards.md).

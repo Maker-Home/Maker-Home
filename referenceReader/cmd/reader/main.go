@@ -37,10 +37,10 @@ var version = "dev"
 
 func main() {
 	path := flag.String("settings", "/etc/makerhome-reader/settings.json", "the settings file; the release key, release.pub, is beside it")
-	state := flag.String("state", "/var/lib/makerhome-reader", "the reader's own folder, for the key a set-up code brings and what an update fetches")
+	state := flag.String("state", "/var/lib/makerhome-reader", "the reader's own folder, for the key it takes from a scan and what an update fetches")
 	swap := flag.String("swap", "/var/lib/makerhome-update", "the folder of the step that swaps the program, which the reader only reads")
 	showVersion := flag.Bool("version", false, "print the version and stop")
-	reset := flag.Bool("reset", false, "clear the key a set-up code brought and the server the reader learned, say what was cleared, and stop; run it as root with the reader stopped")
+	reset := flag.Bool("reset", false, "clear the key the reader took from a scan and the server it learned, say what was cleared, and stop; run it as root with the reader stopped")
 	flag.Parse()
 	if *showVersion {
 		fmt.Println(version)
@@ -104,9 +104,9 @@ func run(path, state, swap string, log *slog.Logger) error {
 	case server == core.ServerUnreadable:
 		log.Error("the server the reader learned cannot be read: reset it at the reader to set it up again", "file", home.file)
 	case server != "":
-		log.Info("the reader's server is the one it learned from a set-up code", "server", server)
+		log.Info("the reader's server is the one it learned from a scanned key", "server", server)
 	default:
-		log.Info("the reader belongs to no server yet: it takes the server named by the first set-up code it is shown")
+		log.Info("the reader belongs to no server yet: it takes the server named by the first key it is shown")
 	}
 	options := core.Options{
 		Latch:       theLatch,
@@ -130,10 +130,8 @@ func run(path, state, swap string, log *slog.Logger) error {
 			}
 			return accesscheck.New(server, key, s.Device, version, client)
 		},
-		Server:      home.server,
-		TakeCode:    accesscheck.Codes{Version: version, HTTP: client},
-		Enrol:       ownCode{home: home, version: version, client: client},
-		CanShowCode: func() bool { return showsCode(outputs) },
+		Server:  home.server,
+		TakeKey: accesscheck.Keys{Device: s.Device, Version: version, HTTP: client},
 		SaveKey: func(key, learned string) error {
 			// The server is saved before the key, so a key is never kept with no server to use it at.
 			if learned != "" {
@@ -143,7 +141,6 @@ func run(path, state, swap string, log *slog.Logger) error {
 			}
 			return keys.save(key)
 		},
-		SetUpLink:  s.SetUpLink,
 		KeyRefused: keys.refused,
 	}
 
@@ -197,7 +194,7 @@ func newFetcher(publicKeyPath, state, swap string, s settings.Settings, home hom
 	}
 }
 
-// The files in the reader's own folder that a set-up code brings: its key, and the server it learned
+// The files in the reader's own folder that a scanned key brings: the key, and the server it learned
 // where its settings fix none. A reset clears these two and nothing else.
 const (
 	keyFile    = "key"
@@ -205,7 +202,7 @@ const (
 )
 
 // home is whose reader this is: the server fixed in its settings, or else the one it learned from the
-// first set-up code it took, kept in its own folder, or none yet.
+// first key it took, kept in its own folder, or none yet.
 type home struct {
 	fixed string
 	file  string
@@ -243,7 +240,7 @@ func (h home) connectTo() (string, error) {
 	}
 }
 
-// learn keeps the server a set-up code named, in one step, readable by the reader's user alone.
+// learn keeps the server a scanned key named, in one step, readable by the reader's user alone.
 func (h home) learn(server string) error {
 	if _, err := core.ServerAddress(server); err != nil {
 		return fmt.Errorf("keeping the server: %w", err)
@@ -262,39 +259,7 @@ func (h home) learn(server string) error {
 	return nil
 }
 
-// ownCode is the reader's own one-time code, the second way, asked of the reader's server as it is
-// now. A reader that belongs to no server does not offer it, so it is never asked with none.
-type ownCode struct {
-	home    home
-	version string
-	client  *http.Client
-}
-
-func (o ownCode) enroler() (*accesscheck.Enroler, error) {
-	server, err := o.home.connectTo()
-	if err != nil {
-		return nil, err
-	}
-	return accesscheck.NewEnroler(server, o.version, o.client)
-}
-
-func (o ownCode) Begin(ctx context.Context, code, proof string) (string, time.Duration, error) {
-	enroler, err := o.enroler()
-	if err != nil {
-		return "", 0, err
-	}
-	return enroler.Begin(ctx, code, proof)
-}
-
-func (o ownCode) Claim(ctx context.Context, code, secret string) (string, error) {
-	enroler, err := o.enroler()
-	if err != nil {
-		return "", err
-	}
-	return enroler.Claim(ctx, code, secret)
-}
-
-// resetReader clears the key a set-up code brought and the server the reader learned, and nothing
+// resetReader clears the key the reader took from a scan and the server it learned, and nothing
 // else: not the settings, a key loaded by hand, the release key or what an update fetched. It says in
 // plain lines what it cleared and what it kept that would be used again, and never prints a key.
 func resetReader(settingsPath, state string, out io.Writer) error {
@@ -324,9 +289,9 @@ func resetReader(settingsPath, state string, out io.Writer) error {
 	if found, err := clear(keyFile); err != nil {
 		return err
 	} else if found {
-		say("cleared the key a set-up code brought, %s", filepath.Join(state, keyFile))
+		say("cleared the key it took from a scan, %s", filepath.Join(state, keyFile))
 	} else {
-		say("there was no key from a set-up code to clear")
+		say("there was no key from a scan to clear")
 	}
 	switch found, err := clear(serverFile); {
 	case err != nil:
@@ -340,20 +305,20 @@ func resetReader(settingsPath, state string, out io.Writer) error {
 	}
 	if s.KeyFile != "" {
 		if _, err := os.Stat(s.KeyFile); err == nil {
-			say("a key loaded by hand is in %s, and the reader will use it again: remove it too to set the reader up by a code", s.KeyFile)
+			say("a key loaded by hand is in %s, and the reader will use it again: remove it too to set the reader up by scanning a key", s.KeyFile)
 		}
 	}
 	if s.Server != "" {
-		say("its server is fixed in %s as %s, and stays: a code that names another server is refused until that is changed or taken out", settingsPath, s.Server)
+		say("its server is fixed in %s as %s, and stays: a key that names another server is refused until that is changed or taken out", settingsPath, s.Server)
 	} else {
-		say("it now takes the server named by the first set-up code it is shown")
+		say("it now takes the server named by the first key it is shown")
 	}
 	say("kept the settings, the release key and what an update fetched")
 	return nil
 }
 
 // keys finds the reader's key. It looks first in the settings' key file, which a person loads by
-// hand, then in the key a set-up code brought, which the reader saved in its own folder. A key the
+// hand, then in the key the reader took from a scan, which it saved in its own folder. A key the
 // server refused is not given again: a saved one is removed, and one loaded by hand is passed over
 // until the file holds another.
 type keys struct {
@@ -400,7 +365,7 @@ func (k *keys) refused() {
 	}
 }
 
-// save writes the key a set-up code brought where only the reader's user can read it, in one step.
+// save writes the key the reader took from a scan where only the reader's user can read it, in one step.
 func (k *keys) save(key string) error {
 	if err := os.MkdirAll(filepath.Dir(k.saved), 0o700); err != nil {
 		return fmt.Errorf("making the reader's folder: %w", err)
@@ -426,16 +391,6 @@ func (k *keys) save(key string) error {
 		return fmt.Errorf("saving the key: %w", err)
 	}
 	return nil
-}
-
-// showsCode says whether any output can show a one-time code now.
-func showsCode(outputs []plugins.Output) bool {
-	for _, output := range outputs {
-		if shower, ok := output.(plugins.CodeShower); ok && shower.ShowsCode() {
-			return true
-		}
-	}
-	return false
 }
 
 // healthy writes the reader's version to a file the first time the server answers anything, which is

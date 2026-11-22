@@ -25,8 +25,7 @@ import (
 	latch "makerhome/referenceReader/plugins/latches/standin"
 )
 
-// recording is an output that keeps every status it is shown. It can show a one-time code, as a
-// screen does, and can be made to fail.
+// recording is an output that keeps every status it is shown, and can be made to fail.
 type recording struct {
 	mu    sync.Mutex
 	shown []plugins.Status
@@ -34,8 +33,6 @@ type recording struct {
 }
 
 func (*recording) Name() string { return "recording" }
-
-func (*recording) ShowsCode() bool { return true }
 
 func (r *recording) Show(status plugins.Status) error {
 	r.mu.Lock()
@@ -86,10 +83,10 @@ type rig struct {
 	stopsAs string
 	// everOn counts every time the loop switched the latch on.
 	everOn atomic.Int32
-	// handedIn is the body of every set-up code handed to the stand-in, as it was sent, and calls counts
+	// checked is the body of every access check the stand-in was sent, as it was sent, and calls counts
 	// every call the stand-in was made.
-	handedIn bodies
-	calls    atomic.Int32
+	checked bodies
+	calls   atomic.Int32
 	// cut is set while the stand-in is out of reach: every call is cut off unanswered.
 	cut atomic.Bool
 	// options are what the loop was started with, so that it can be started again.
@@ -110,16 +107,16 @@ func (b *bodies) all() []string {
 	return append([]string(nil), b.sent...)
 }
 
-// keeping keeps the body of every set-up code handed in, then hands the request on.
+// keeping keeps the body of every access check, then hands the request on.
 func (r *rig) keeping(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, request *http.Request) {
 		r.calls.Add(1)
 		if r.cut.Load() {
 			panic(http.ErrAbortHandler)
 		}
-		if request.Method == http.MethodPost && request.URL.Path == paths.HardwareKeys {
+		if request.Method == http.MethodPost && request.URL.Path == paths.Check {
 			body, _ := io.ReadAll(io.LimitReader(request.Body, 1<<16))
-			r.handedIn.add(string(body))
+			r.checked.add(string(body))
 			request.Body = io.NopCloser(bytes.NewReader(body))
 		}
 		next.ServeHTTP(w, request)
@@ -310,7 +307,7 @@ func TestAServerOutOfReachIsShownAndEveryScanRefused(t *testing.T) {
 func TestARefusedKeyIsNotSetUpAndAsksNothingMore(t *testing.T) {
 	r := start(t, standin.Options{Seconds: 1}, "revoked", "")
 	shown := r.waitForState(plugins.NotSetUp)
-	if shown.Line2 != "Key refused: set it up on the server and scan the new code" {
+	if shown.Line2 != "Key refused: scan the new key the Hardware page shows" {
 		t.Fatalf("shown %+v", shown)
 	}
 	r.scan("member-one")

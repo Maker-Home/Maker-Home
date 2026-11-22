@@ -1,14 +1,13 @@
 // Package standin is the stand-in server's handler: it answers the reader's calls as the member system
 // does, for a bench with no member system and for the reader's tests. For the access check, the read of
-// who is calling, ending a tool's session and a set-up code handed in it answers as the server does,
-// field for field and refusal for refusal. It does more where the server does not yet: it plays a
-// class, out of service, a demonstration, updates, health reports and setting up with a one-time code
-// the reader shows.
+// who is calling and ending a tool's session it answers as the server does, field for field and refusal
+// for refusal. It does more where the server does not yet: it plays a class, out of service, a
+// demonstration, updates and health reports.
 // It is a small test double, never part of the reader, and never guards anything.
 //
 // It holds one piece of hardware, a reader, as the server holds a hardware record (hardware.go): the
 // state read carries it whole, with the screen, the demonstration and the pace inside it, and it is
-// set up by a set-up code handed to POST /api/v1/hardwareKeys, and revoked. With BeforeHardware it
+// set up by a new key its bench page shows to scan, and revoked. With BeforeHardware it
 // answers the state read as the server did before hardware, with them at the top and no hardware.
 //
 // It does two different things, and they are kept apart.
@@ -78,12 +77,8 @@ type Options struct {
 	// statement, and Offers is the version the stand-in names for every reader. Empty names none.
 	Releases string
 	Offers   string
-	// SetUpLink is the start of the link a reader shows with its one-time code, such as
-	// http://192.0.2.1:8080, and CodeSeconds how long a code is good for.
-	SetUpLink   string
-	CodeSeconds int
 	// Address is the address a reader reaches the stand-in's API at, such as https://localhost:8443,
-	// which its set-up page puts after a set-up code. Empty puts none.
+	// which its set-up page puts after the key. Empty puts none.
 	Address string
 
 	// Name is the key's name in the state read, and ExpectedEvery how often the server expects to
@@ -177,17 +172,14 @@ type Server struct {
 	checks      int
 	lastVersion string
 	readers     map[string]*heard
-	enrolments  map[string]*enrolment
 
-	// The hardware: when it was made, every key it has had, those refused, whether it is revoked, the
-	// set-up code waiting, the codes refused from each address, and how many keys codes have brought.
+	// The hardware: when it was made, every key it has had, those refused, whether it is revoked, and
+	// the newest key its bench page made, which the page shows to scan until it is revoked.
 	created    time.Time
 	known      map[[32]byte]bool
 	revoked    map[[32]byte]bool
 	keyRevoked bool
-	waiting    *waitingCode
-	wrong      map[string]*wrongCodes
-	keysTaken  int
+	newest     string
 
 	// badges are the badges sent before, each refused if it is sent again.
 	badges map[string]bool
@@ -221,16 +213,13 @@ func New(o Options) *Server {
 	if o.Log == nil {
 		o.Log = slog.New(slog.DiscardHandler)
 	}
-	if o.CodeSeconds <= 0 {
-		o.CodeSeconds = 600
-	}
 	if o.Names == NamesDefault {
 		o.Names = DefaultNames
 	}
 	started := o.started()
 	s := &Server{o: o, started: started, play: started, script: demonstration.NewPlay(started.Demonstration, "standIn"),
-		readers: map[string]*heard{}, enrolments: map[string]*enrolment{},
-		created: o.Now(), known: map[[32]byte]bool{}, revoked: map[[32]byte]bool{}, wrong: map[string]*wrongCodes{}}
+		readers: map[string]*heard{},
+		created: o.Now(), known: map[[32]byte]bool{}, revoked: map[[32]byte]bool{}}
 	if o.Demonstration != "" {
 		s.demonstration, s.ends = o.Demonstration, o.Now().Add(DemonstrationFor)
 	}
@@ -369,9 +358,6 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT "+paths.Health, s.keyed(s.health))
 	mux.HandleFunc("GET "+paths.Release, s.keyed(s.release))
 	mux.HandleFunc("GET "+paths.ReleaseFiles+"{version}/{file}", s.keyed(s.releaseFile))
-	mux.HandleFunc("POST "+paths.SetUpRequests, s.begin)
-	mux.HandleFunc("POST "+paths.SetUpRequests+"/{code}/claim", s.claim)
-	s.hardwareRoutes(mux)
 	s.pages(mux)
 	return stamped(mux)
 }
@@ -387,9 +373,10 @@ func stamped(next http.Handler) http.Handler {
 	})
 }
 
-// PagesHandler answers only the bench's two pages, the readers heard from and the page a phone opens
-// to approve a one-time code, for a plain port that a phone can open without trusting the stand-in's
-// certificate. It never answers the API, so no key travels on it.
+// PagesHandler answers only the bench's pages, for a plain port that a phone can open without trusting
+// the stand-in's certificate: the presenter's page, the readers heard from, and the page that shows the
+// bench reader's key to scan. It never answers the API. The key that page shows is a stand-in's, for a
+// bench only.
 func (s *Server) PagesHandler() http.Handler {
 	mux := http.NewServeMux()
 	s.pages(mux)

@@ -18,7 +18,7 @@ How the reference reader is written, for the people who write it and the people 
 
 | Path | What it holds |
 |---|---|
-| `cmd/reader/` | The reader's program: it reads the settings, makes the plugins they name and starts the loop. With `-reset` it clears what a set-up code brought, and nothing else |
+| `cmd/reader/` | The reader's program: it reads the settings, makes the plugins they name and starts the loop. With `-reset` it clears what a scanned key brought, and nothing else |
 | `cmd/standInServer/` | The stand-in server, a program of its own that answers the access check as `docs/design.md` ACC-8 has it. It reads its flags and listens, and nothing more |
 | `cmd/panelBench/` | The e-paper panel's test for real hardware, run by hand: it draws fixed pictures each way and prints how long each took |
 | `cmd/update/` | The step that swaps the reader's program, run as root before each start and every minute: installed as `makerhome-update` |
@@ -34,7 +34,7 @@ How the reference reader is written, for the people who write it and the people 
 | `internal/core/` | The loop: scan, ask, act. It knows the plugins only through `plugins/` |
 | `internal/settings/` | Reads the reader's own settings and hands each block to its plugin |
 | `internal/pins/` | Opens the Pi's pins by name. The one place the pin library is started |
-| `internal/accesscheck/` | The one caller of the server: the access check, the read of who is calling, the health report, the release's files, a set-up code handed in, and the reader's own one-time code |
+| `internal/accesscheck/` | The one caller of the server: the access check, the read of who is calling, which also checks a scanned key, the health report and the release's files |
 | `internal/paths/` | The address of every call to the server, in one place, which the caller and the stand-in share |
 | `internal/release/` | What a signed release is: the statement, its signature, and the order of versions |
 | `internal/update/` | An update's two halves: the reader's, which fetches and checks, and root's, which checks again and swaps |
@@ -68,7 +68,7 @@ How the reference reader is written, for the people who write it and the people 
 - A member's phone badge begins `mb.v1.`. The same badge scanned again within 20 seconds, its whole life, is ignored, whatever was scanned between and however the first was answered, so a badge is never sent twice. The reader keeps only the last badge, in memory, for those 20 seconds, and never logs or shows it. A different badge is sent at once. The prefix and the 20 seconds are constants in `internal/core`, not settings: they are the server's rule.
 - A check is sent once. One that gets no answer within `callTimeout` is a server out of reach, and is never sent again. A scan read while a check is unanswered waits for it, and is then sent. No scan is kept to send later.
 - The reader says the server is out of reach only after more than one heartbeat in a row has failed. A scan that cannot reach the server says so at once.
-- A reader with no key, or whose key the server refuses, is not set up. It says how to set it up by the code the server shows, shows its own network address, and looks for its key again by itself. Until a set-up code is scanned, a reader with no output that can show a code of its own asks the server nothing, and nor does a reader that belongs to no server.
+- A reader with no key, or whose key the server refuses, is not set up. It says how to set it up by scanning the key the server shows, shows its own network address, and looks for its key again by itself. Until a key is scanned it asks the server nothing, and nor does a reader that belongs to no server.
 - A heartbeat that fails is tried again after `keyCheck` seconds, so a reader whose server or clock comes back recovers within seconds.
 - Every fault the reader shows by itself says what a person can do about it.
 
@@ -84,11 +84,11 @@ How the reference reader is written, for the people who write it and the people 
 - 400 `malformed` and 413 `requestTooLarge` are the reader's own fault: out of order, and logged.
 - 500, 503, and no answer within `callTimeout`, are out of reach.
 - A refusal is logged with its status, its code and its `MH-Request-Id`, never with a credential or the two lines.
-- A server that answers the health report, the release question or setting up with the reader's own code with not found (404, or the code `notFound`) does not offer that call. The reader logs it once, does not ask again for an hour, then tries once more, so a server that gains the call is noticed with no restart. A 404 to the access check or the read of who is calling stays a fault. A 404 to a set-up code handed in is the code not good.
+- A server that answers the health report or the release question with not found (404, or the code `notFound`) does not offer that call. The reader logs it once, does not ask again for an hour, then tries once more, so a server that gains the call is noticed with no restart. A 404 to the access check or the read of who is calling stays a fault.
 - The heartbeat is the read of who is calling, `GET /api/v1/integrationKeys/current`, with no id. Its `hardware` carries `screen`, `demonstration`, `inService` and `outOfServiceReason`. A server from before hardware sends no `hardware` and sends them at the top, so the reader reads them inside `hardware` first, and at the top where `hardware` is absent or null. It ignores every field it does not use.
 - The reader also reads the names of the state read's fields that a server of an earlier form sends, and the server's own name wins where both come: `location` before `place`.
 - The pace is the first that is a whole number above zero of the top-level `heartbeatIntervalSeconds`, the top-level `expectedEverySeconds`, and `hardware.heartbeat.expectedEverySeconds`. The reader asks at least twice in that time, and never more often than every 10 seconds.
-- The hardware's `type` (or `kind`), its `area`, when its set-up code runs out (`setUpExpiresAt`, or `setUpEndsAt`) and when the key runs out (`expiresAt`, or `endsAt`) are not read.
+- The hardware's `type` (or `kind`), its `area` and when the key runs out (`expiresAt`, or `endsAt`) are not read.
 - A `hardware` whose `state` is `revoked` (or `cutOff`) or `retired` is a refused key. Any other state, such as `online`, `offline` or `working`, or none, is a key that works, and the access check decides each scan.
 - Where `hardware.location`, or else `hardware.place`, names a place and the waiting screen's values name none, the waiting screen shows the place's name.
 - `hardware.inService` false is out of service, and `hardware.outOfServiceReason` says why. A missing `inService` is in service, and a null reason is none.
@@ -100,36 +100,26 @@ How the reference reader is written, for the people who write it and the people 
 - A report never holds a credential, a key, or anything about a person.
 - A report that fails is logged once and changes nothing else.
 
-## Setting up with the server's code
-- An admin adds the reader on the server, which shows a set-up code as text and as a QR code, good once and for ten minutes. This is the main way to set a reader up.
-- A set-up code is `mhs_` and 12 capitals and digits, with 0, 1, I, L, O and U left out.
-- A set-up code as scanned is the code alone, or the code, one space and the address of the server that made it: `mhs_7KQM3XWDP2HN https://members.example.org:8443`. The address is https, a host name or an IP address (IPv4, or IPv6 in brackets), and a port or none, with nothing after it but one slash.
-- The reader tells a set-up code from a credential by that form alone, in one function. A scan that begins `mhs_` and is not of that form is neither a code nor a credential. The reader says it could not read it, and sends it nowhere.
-- A reader belongs to one server. Where its settings name `server`, that is its server, fixed: an address in a code never changes it. Where they name none, the reader takes the server named by the first set-up code it is set up with, and saves it with the key in its own folder. From then on that is its server, across restarts.
-- A reader that has never been set up takes the first server whose code it is shown. So a reader is set up before it is wired to a latch, or its server is fixed in its settings at install.
+## Setting up with the server's key
+- An admin sets the reader up on the server's Hardware page, which makes the reader's key, a regular API key, and shows it once as text and as a QR code. This is the way to set a reader up by a scan.
+- A key is `mhk_`, 12 letters and digits, `_`, and 32 letters and digits.
+- A key as scanned is the key alone, or the key, one space and the address of the server that made it: `mhk_AbCdEfGh1234_<32 letters and digits> https://members.example.org:8443`. The address is https, a host name or an IP address (IPv4, or IPv6 in brackets), and a port or none, with nothing after it but one slash.
+- The reader tells a key from a credential by that form alone, in one function. A scan that begins `mhk_` and is not of that form is neither a key nor a credential. The reader says it could not read it, and sends it nowhere.
+- A reader belongs to one server. Where its settings name `server`, that is its server, fixed: an address a key carries never changes it. Where they name none, the reader takes the server named by the first key it takes, and saves it with the key in its own folder. From then on that is its server, across restarts.
+- A reader that has never been set up takes the first server whose key it is shown. So a reader is set up before it is wired to a latch, or its server is fixed in its settings at install.
 - Two addresses name the same server when their scheme, their host without regard to case, and their port, 443 where none is given, are the same. An IP address is compared however it is written. A path is not compared.
-- A reader that belongs to a server uses nothing from a code that names another. It says it belongs to another server and is reset at the reader to be moved. A code that names its own server, or none, is used as below.
-- A reader that belongs to no server asks the server nothing: no heartbeat, no check and no code of its own. It shows not set up, and a credential scanned is not sent. A code that names no server says the code does not say which server, and to scan the code from the server's set-up page.
-- A reader that is not set up hands a scanned code to `POST /api/v1/hardwareKeys` at its server, as `{"code": "mhs_..."}`, with no key. It hands in the code alone, never the address. The code is sent only once the server's certificate is checked, so a server the reader does not trust is given nothing. The reader saves the key that comes back as any key from a code is saved, then reads its state with it.
-- A reader that holds a key, working or not yet refused, never hands a code in, and nor does one in a demonstration. Where it is reaching its server, it says it is already set up and changes nothing. To set one up again, an admin revokes it on the server: its next read is refused, and it is not set up.
-- A reader whose key cannot reach its server keeps the key. A fault in the network must not let any code move a working door's reader. Shown a code, it says it cannot reach its server and is reset at the reader to be set up again.
-- A reset at the reader, `sudo makerhome-reader-reset`, stops the reader, clears the key a set-up code brought and the server it learned, and starts it again. It clears nothing else: not the settings, a key loaded by hand, the release key or what an update fetched. It prints what it cleared in plain lines, says where a key loaded by hand or a server fixed in the settings would be used again, and never prints a key.
+- A reader that belongs to a server uses nothing from a key that names another. It says it belongs to another server and is reset at the reader to be moved. A key that names its own server, or none, is used as below.
+- A reader that belongs to no server asks the server nothing: no heartbeat and no check. It shows not set up, and a credential scanned is not sent. A key that names no server says the key does not say which server, and to scan the key from the Hardware page.
+- A reader that is not set up checks a scanned key with the read of who is calling, `GET /api/v1/integrationKeys/current`, at its server, the key in `MH-Integration-Key` as on every call. The key is sent only once the server's certificate is checked, so a server the reader does not trust is given nothing, and a redirect is never followed. The reader saves the key, with the server where it learned one, only on a 200 that says the key works, then reads its state with it at once.
+- A reader whose key works never takes a key, and nor does one in a demonstration. Where it is reaching its server, it says it is already set up and changes nothing. To set one up again, an admin replaces or revokes its key on the server: its next read is refused, and it is not set up.
+- A reader whose key cannot reach its server keeps the key. A fault in the network must not let any key move a working door's reader. Shown a key, it says it cannot reach its server and is reset at the reader to be set up again.
+- A reset at the reader, `sudo makerhome-reader-reset`, stops the reader, clears the key it took from a scan and the server it learned, and starts it again. It clears nothing else: not the settings, a key loaded by hand, the release key or what an update fetched. It prints what it cleared in plain lines, says where a key loaded by hand or a server fixed in the settings would be used again, and never prints a key.
 - Nothing scanned and nothing the server sends resets a reader.
-- A set-up code is never sent to the access check, in any state.
-- A code the server answers with 404 is not good: unknown, used or ended. The reader says so and to ask for a new one. A 422 `alreadySetUp` says it is already set up. A server whose certificate the reader does not trust is said to be not trusted. Any other failure is said in plain words. The reader never hands a code in again by itself: a person scans again.
-- A set-up code is never kept, logged or shown, as a credential is not. The address a code carries is logged only by itself.
+- A scanned key is never sent to the access check, in any state.
+- A key the server refuses as no credential (401), or whose hardware it says is revoked or retired, is not good. The reader says so and to ask for the key to be shown again on the Hardware page. A 403 `addressNotAllowed` says the reader is not on the building's network. A 429, a clock not set, a server whose certificate the reader does not trust, a redirect and no network are each said in plain words. Any other failure is said in plain words. The reader never checks a key again by itself: a person scans again.
+- A scanned key is never logged or shown, as a credential is not, and is kept only in the reader's own key file. The address a key carries is logged only by itself.
 - A reader with no screen is set up the same way.
-- The not set up screen says "Not set up" and how to set it up by the server's code, with the address to load a key by hand at its foot. Where the reader also offers its own code, that is drawn under it, smaller, with the address beside it. It keeps the heading bar and draws in black only.
-
-## Setting up with the reader's own code
-- This is the second way, for a screen with no keyboard. The server does not offer it, and the reader then shows only the server's way.
-- A reader with no working key, a screen and a network makes a one-time code and shows it as text and as a QR code of a link. A steward opens the link, approves, and the reader receives its key.
-- The code is 8 letters from `0123456789ABCDEFGHJKMNPQRSTVWXYZ`, 40 random bits, shown as two groups of four.
-- With the code the reader sends the server the SHA-256 of a secret of 256 random bits. It asks for its key with the code and the secret, so a person who reads the code off the screen cannot take the key. The secret is never shown or logged.
-- The link is the one the server gives, or the settings' `setUpLink` with the code after it. The reader never makes a link from its own address.
-- The reader asks every `keyCheck` seconds. A code the server no longer holds, or that has run out, is replaced by a new one.
-- The key arrives once, over the same checked HTTPS, and is saved in the reader's own folder, mode 0400. It is never logged or shown.
-- A reader with no screen does not offer its own code.
+- The not set up screen says "Not set up" and to scan the key the Hardware page shows, with the address to load a key by hand at its foot. It keeps the heading bar and draws in black only.
 
 ## Updating from the server
 - The server names the version a reader should run. The reader asks every `updateCheck` seconds and as it starts.
@@ -167,9 +157,9 @@ In order:
 1. The reader reads its settings. Settings that would not work stop it before anything is opened, and the service starts it again.
 2. The latch is made, and is off. Only then is anything else opened.
 3. The inputs and the outputs are made. One that cannot be opened is tried again as above.
-4. The reader looks for its server and its key and, with both, asks the server for its state. With none, and a screen, it asks the server for a one-time code. Only then is the first status shown. A panel that kept its last picture with no power is drawn once, in full, with what the reader is doing, and never with a "starting" picture first, which would cost a full draw.
+4. The reader looks for its server and its key and, with both, asks the server for its state. Only then is the first status shown. A panel that kept its last picture with no power is drawn once, in full, with what the reader is doing, and never with a "starting" picture first, which would cost a full draw.
 5. Until the Pi's clock is set from the network, the server's certificate is not yet valid. The reader shows "Starting, waiting for the clock to be set". It does not count as a refused key or a server out of reach, and the reader tries again every `keyCheck` seconds.
-6. With no network, the reader says so. With no key it says how to set it up by the server's code, with the address to load a key at, and its own code where the server offers one and it has a screen. With a key the server refuses it is not set up. With the server out of reach it says so. It goes on trying each of these by itself, with no restart.
+6. With no network, the reader says so. With no key it says how to set it up by scanning the key the server shows, with the address to load a key at. With a key the server refuses it is not set up. With the server out of reach it says so. It goes on trying each of these by itself, with no restart.
 7. A restart forgets any session that was open, and every end it had not sent. The latch is off after it. Where a state read names a session the reader does not hold, it ends that session at the server as `stopped`, at the moment the program started, once for that id. Where it names the session the reader holds, or none, nothing changes.
 
 On a stop the latch goes off, an open session is ended at the server as `stopped` with one try of `callTimeout` at most, the outputs are told the reader has stopped, and they have 75 seconds to show it. The service gives the reader 90 seconds before it is killed.
@@ -205,8 +195,8 @@ On a stop the latch goes off, an open session is ended at the server as `stopped
 - One secret: the reader's key. It is in a file of its own, owned by the reader's user, mode 0400. It is never in the settings file, on the command line, in a log or in the repository.
 - The reader runs as a service of its own user, `makerhome-reader`, which has no login and is never root. Its groups give it the serial port, the keyboard input, the pins, SPI and I2C, and nothing more.
 - The settings file is JSON, at `/etc/makerhome-reader/settings.json`, owned by root and read by the reader's group. The folder is read-only to the reader. The settings file holds no secret: the server's address, where it fixes one, which plugins are fitted, and their pins and ports.
-- A key loaded by hand is `/etc/makerhome-reader/key`. A key a set-up code or the reader's own code brought is `/var/lib/makerhome-reader/key`, the reader's own folder, mode 0700. The reader looks first at the key loaded by hand, then at the saved one. A key the server refused is passed over: a saved one is removed, and one loaded by hand is passed over until the file holds another.
-- `/var/lib/makerhome-reader/server` holds the server a set-up code named, where the settings fix none, mode 0600. It is saved before the key, so a key is never kept with no server to use it at. A key the server refused is removed, and the server stays.
+- A key loaded by hand is `/etc/makerhome-reader/key`. A key the reader took from a scan is `/var/lib/makerhome-reader/key`, the reader's own folder, mode 0700. The reader looks first at the key loaded by hand, then at the saved one. A key the server refused is passed over: a saved one is removed, and one loaded by hand is passed over until the file holds another.
+- `/var/lib/makerhome-reader/server` holds the server a scanned key named, where the settings fix none, mode 0600. It is saved before the key, so a key is never kept with no server to use it at. A key the server refused is removed, and the server stays.
 - `/var/lib/makerhome-reader` also holds what an update fetches and the mark that this version reached the server. It is the only place the reader can write.
 - `/var/lib/makerhome-update` is the swap's: the previous program, the version in place, a program on trial and what the swap last did. Root writes it, and the reader reads it.
 - `etc/install.sh` installs and updates the reader by hand. It never overwrites a settings file or a key the Pi already has. It records the version it installed and forgets any update on trial.
@@ -231,9 +221,9 @@ On a stop the latch goes off, an open session is ended at the server as `stopped
 - Each plugin has a test that its settings are read and that a block that would not work is refused.
 - A badge of 168 characters of letters, digits, dots, dashes and underscores has a test through each scanner input and to the server, byte for byte. The badge's repeat guard has tests in the loop, in a demonstration and against the stand-in.
 - That the latch is off after a failure of each kind has a test of its own.
-- Each refusal of the caller, each fault, an update, a cut download, a bad signature, a put back, and setting up with the reader's own code have tests against the stand-in. The swap is tested against a temporary folder.
-- Setting up by a scanned code has tests in the loop and against the stand-in: from not set up to ready, a code not good, a code used, a code scanned at a reader that is set up and in a demonstration, a reader revoked and set up again, a reader with no server set up by a code that names one and still its server's after a restart, a fixed server ignoring the other address a code carries, a learned server refusing another server's code, a code that names no server at a reader with none, and a reader whose key cannot reach its server. Against the stand-in, each code handed in is the code alone, and a server the reader does not trust is given nothing.
-- The forms of a server's address that a code may carry, and those it may not, have tests, and so does how two addresses are compared. The reset has a test against a temporary folder that it clears the saved key and the learned server and nothing else.
+- Each refusal of the caller, each fault, an update, a cut download, a bad signature and a put back have tests against the stand-in. The swap is tested against a temporary folder.
+- Setting up by a scanned key has tests in the loop and against the stand-in: a key alone, a key with an address, text that begins as a key and is not one, and a credential, each told apart; from not set up to ready and a scan let through; a key the server refuses; a key scanned at a reader whose key works and in a demonstration; a reader whose key is replaced or revoked and set up again; a reader with no server set up by a key that names one and still its server's after a restart; a fixed server ignoring the other address a key carries; a learned server refusing another server's key; a key that names no server at a reader with none; and a reader whose key cannot reach its server. Each answer of the check is drawn. A key never reaches the access check, the log or the screen, a server the reader does not trust is sent nothing, and a redirect is never followed.
+- The forms of a server's address that a key may carry, and those it may not, have tests, and so does how two addresses are compared. The reset has a test against a temporary folder that it clears the saved key and the learned server and nothing else.
 - The state read has tests in both forms: with `hardware`, and from a server before hardware.
 - Each field of the state read that has an earlier name has a test of the earlier name alone, the server's alone, and both, where the server's wins. The whole reader is tested against the stand-in in each of its three forms of the state read: the real server's (`heartbeatInterval`, the default) and two earlier ones (`expectedEvery` and `placeAndHeartbeat`). `STANDIN_NAMES` set to one of those runs every test of `internal/endtoend` in it.
 - A test for real hardware is kept apart, is run by hand at a bench, and says so in its name.

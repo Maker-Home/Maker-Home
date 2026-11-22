@@ -24,7 +24,7 @@ RestartSec=5
 # about 28. It must not be killed first.
 TimeoutStopSec=90
 UMask=0077
-# The reader's own folder, the only place it can write: the key a one-time code brings, what an update
+# The reader's own folder, the only place it can write: the key it takes from a scan, what an update
 # fetches, and the mark that this version has reached the server.
 StateDirectory=makerhome-reader
 StateDirectoryMode=0700

@@ -73,8 +73,8 @@ type shot struct {
 	scans         []string
 	says          string
 	card          *standin.Card
-	// setUp is set for a picture of setting a reader up: notSetUp, withCode, codeNotGood,
-	// alreadySetUp, anotherServer, noServer or cannotReach.
+	// setUp is set for a picture of setting a reader up: notSetUp, keyNotGood, alreadySetUp,
+	// anotherServer, noServer or cannotReach.
 	setUp string
 }
 
@@ -112,19 +112,17 @@ func shots() []shot {
 		says: fmt.Sprintf("A demonstration the reader does not have, here `%s`: it refuses every scan and checks nothing.", unknownDemonstration)})
 	list = append(list,
 		shot{file: "setUp-notSetUp.png", setUp: "notSetUp",
-			says: "A reader with no key, where the server does not offer the reader's own code: add it on the server and scan the code the server shows. The foot has the Pi's address, to load a key by hand."},
-		shot{file: "setUp-withCode.png", setUp: "withCode",
-			says: "The same where the server offers the reader's own code, the second way, smaller and under the first. The code and its link are drawn as `K7QM-3XWD` whatever the reader made."},
-		shot{file: "setUp-codeNotGood.png", setUp: "codeNotGood",
-			says: "A set-up code the server answers not found: unknown, used or ended. The reader goes on waiting for a good one."},
+			says: "A reader with no key: scan the key the Hardware page shows. The foot has the Pi's address, to load a key by hand."},
+		shot{file: "setUp-keyNotGood.png", setUp: "keyNotGood",
+			says: "A key the server refuses: replaced on the server since, or revoked. The reader goes on waiting for a good one."},
 		shot{file: "setUp-alreadySetUp.png", setUp: "alreadySetUp",
-			says: "A set-up code scanned at a reader that is set up. It changes nothing, and the code is never sent to the access check."},
+			says: "A key scanned at a reader whose key works. It changes nothing, and the key is never sent to the access check."},
 		shot{file: "setUp-anotherServer.png", setUp: "anotherServer",
-			says: "A set-up code that names another server, scanned at a reader that belongs to a server, by its settings or learned. It uses nothing from the code: a reset at the reader moves it."},
+			says: "A key that names another server, scanned at a reader that belongs to a server, by its settings or learned. It uses nothing from the key: a reset at the reader moves it."},
 		shot{file: "setUp-noServer.png", setUp: "noServer",
-			says: "A set-up code that names no server, scanned at a reader that belongs to none yet. It needs the code from the server's set-up page, which carries the server's address."},
+			says: "A key that names no server, scanned at a reader that belongs to none yet. It needs the key as the Hardware page shows it, which carries the server's address."},
 		shot{file: "setUp-cannotReach.png", setUp: "cannotReach",
-			says: "A set-up code scanned at a reader that holds a key and cannot reach its server. It keeps its key, since a fault in the network is no reason to drop it: a reset at the reader sets it up again."})
+			says: "A key scanned at a reader that holds a key and cannot reach its server. It keeps its key, since a fault in the network is no reason to drop it: a reset at the reader sets it up again."})
 	return list
 }
 
@@ -159,15 +157,10 @@ func (s shot) take(t *testing.T) (plugins.Status, plugins.Status) {
 }
 
 // takeSetUp runs a reader through setting it up, and answers the screen it waits on and the one it
-// ends on. A code of the reader's own is random, so it is drawn as a fixed one.
+// ends on.
 func (s shot) takeSetUp(t *testing.T) (plugins.Status, plugins.Status) {
 	var r *rig
 	switch s.setUp {
-	case "withCode":
-		r = start(t, standin.Options{SetUpLink: "http://192.0.2.1:8080"}, "", "", enrolling(""))
-		shown := r.waitFor("a code", func(st plugins.Status) bool { return st.State == plugins.NotSetUp && st.Code != "" })
-		shown.Code, shown.Link = "K7QM-3XWD", "http://192.0.2.1:8080/setUp/K7QM3XWD"
-		return shown, shown
 	case "alreadySetUp", "cannotReach":
 		r = start(t, standin.Options{}, "benchKey", "", playing("frontDoor"), (&settingUp{key: "benchKey"}).rig)
 	case "noServer":
@@ -179,24 +172,25 @@ func (s shot) takeSetUp(t *testing.T) (plugins.Status, plugins.Status) {
 	switch s.setUp {
 	case "notSetUp":
 		return waiting, waiting
-	case "codeNotGood":
-		r.scan("mhs_ABCDEFGHJKMN")
-		return waiting, r.waitFor("code not good", func(st plugins.Status) bool { return st.Reason == "setUpCodeNotGood" })
+	case "keyNotGood":
+		replaced := r.stand.SetUp()
+		r.stand.SetUp()
+		r.scan(replaced)
+		return waiting, r.waitFor("key not good", func(st plugins.Status) bool { return st.Reason == "setUpKeyNotGood" })
 	case "anotherServer":
-		r.scan("mhs_ABCDEFGHJKMN https://members.example.org")
+		r.scan(benchKeyForm + " https://members.example.org")
 		return waiting, r.waitFor("another server", func(st plugins.Status) bool { return st.Reason == "setUpAnotherServer" })
 	case "noServer":
-		r.scan("mhs_ABCDEFGHJKMN")
+		r.scan(benchKeyForm)
 		return waiting, r.waitFor("no server", func(st plugins.Status) bool { return st.Reason == "setUpNoServer" })
 	case "cannotReach":
 		r.web.CloseClientConnections()
 		r.web.Listener.Close()
 		waiting = r.waitForState(plugins.Unreachable)
-		r.scan("mhs_ABCDEFGHJKMN")
+		r.scan(benchKeyForm)
 		return waiting, r.waitFor("cannot reach", func(st plugins.Status) bool { return st.Reason == "setUpCannotReachServer" })
 	}
-	code, _ := r.stand.AddHardware()
-	r.scan(code)
+	r.scan(benchKeyForm)
 	return waiting, r.waitFor("already set up", func(st plugins.Status) bool { return st.Reason == "alreadySetUp" })
 }
 

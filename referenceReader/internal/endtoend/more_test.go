@@ -8,7 +8,6 @@ import (
 	"log/slog"
 	"net/http"
 	"net/http/httptest"
-	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -257,115 +256,6 @@ func TestAReportHoldsNoCredential(t *testing.T) {
 	faults := r.reported(func(faults []standin.Fault) bool { return len(faults) == 1 })
 	if strings.Contains(r.stand.Readers()+faults[0].Text+faults[0].Part, "member-secret-badge") {
 		t.Fatal("a report carried the credential")
-	}
-}
-
-// enrolling is a reader with no key and a screen, which saves the key a one-time code brings.
-func enrolling(firstKey string) func(*rig, *core.Options) {
-	return func(r *rig, o *core.Options) {
-		var mu sync.Mutex
-		key := firstKey
-		o.Connect = func() (core.Checker, error) {
-			mu.Lock()
-			defer mu.Unlock()
-			if key == "" {
-				return nil, core.ErrNoKey
-			}
-			return accesscheck.New(r.web.URL, key, "", "endToEnd", r.web.Client())
-		}
-		o.KeyRefused = func() { mu.Lock(); key = ""; mu.Unlock() }
-		o.SaveKey = func(saved, _ string) error { mu.Lock(); key = saved; mu.Unlock(); return nil }
-		o.CanShowCode = func() bool { return true }
-		enroler, err := accesscheck.NewEnroler(r.web.URL, "endToEnd", r.web.Client())
-		if err != nil {
-			r.t.Fatal(err)
-		}
-		o.Enrol = enroler
-	}
-}
-
-// approve opens the link the reader shows and presses Approve, as a steward's phone would.
-func (r *rig) approve(link string) {
-	r.t.Helper()
-	address, err := url.Parse(link)
-	if err != nil {
-		r.t.Fatal(err)
-	}
-	page, err := r.web.Client().Get(r.web.URL + address.Path)
-	if err != nil {
-		r.t.Fatal(err)
-	}
-	page.Body.Close()
-	approved, err := r.web.Client().PostForm(r.web.URL+address.Path, url.Values{})
-	if err != nil {
-		r.t.Fatal(err)
-	}
-	approved.Body.Close()
-}
-
-func TestAReaderWithNoKeyShowsACodeAndAStewardsApprovalSetsItUp(t *testing.T) {
-	r := start(t, standin.Options{Seconds: 1, SetUpLink: "http://192.0.2.1:8080"}, "", "", enrolling(""))
-	shown := r.waitFor("a code", func(s plugins.Status) bool { return s.State == plugins.NotSetUp && s.Code != "" })
-	if len(shown.Code) != 9 || shown.Code[4] != '-' || !strings.HasPrefix(shown.Link, "http://192.0.2.1:8080/setUp/") || shown.Address != "Or load its key at 192.0.2.1" {
-		t.Fatalf("shown %+v", shown)
-	}
-	if !strings.HasSuffix(shown.Link, strings.ReplaceAll(shown.Code, "-", "")) {
-		t.Fatalf("the link %s is not the code's", shown.Link)
-	}
-	time.Sleep(300 * time.Millisecond)
-	if r.output.last().State != plugins.NotSetUp {
-		t.Fatal("the reader left not set up with no approval")
-	}
-	r.approve(shown.Link)
-	r.waitForState(plugins.Ready)
-	r.scan("member-one")
-	r.waitForState(plugins.Allowed)
-	for _, status := range r.output.everything() {
-		if strings.Contains(status.Line1+status.Line2+status.Code+status.Link+status.Address, "standIn-") {
-			t.Fatal("the key was shown")
-		}
-	}
-}
-
-func TestACodeThatRunsOutIsReplacedByANewOne(t *testing.T) {
-	r := start(t, standin.Options{Seconds: 1, CodeSeconds: 1, SetUpLink: "https://localhost"}, "", "", enrolling(""))
-	first := r.waitFor("a code", func(s plugins.Status) bool { return s.Code != "" })
-	second := r.waitFor("a new code", func(s plugins.Status) bool { return s.Code != "" && s.Code != first.Code })
-	r.approve(first.Link)
-	time.Sleep(300 * time.Millisecond)
-	if r.output.last().State != plugins.NotSetUp {
-		t.Fatal("a code that had run out set the reader up")
-	}
-	r.approve(second.Link)
-	r.waitForState(plugins.Ready)
-}
-
-func TestAReaderWhoseKeyIsRefusedOffersACodeAgain(t *testing.T) {
-	r := start(t, standin.Options{Seconds: 1, SetUpLink: "https://localhost"}, "", "", enrolling("revoked"))
-	shown := r.waitFor("a code", func(s plugins.Status) bool { return s.State == plugins.NotSetUp && s.Code != "" })
-	if shown.Line2 != "Key refused: set it up on the server and scan the new code" {
-		t.Fatalf("shown %+v", shown)
-	}
-	r.approve(shown.Link)
-	r.waitForState(plugins.Ready)
-}
-
-func TestAClaimWithAnotherSecretGetsNoKey(t *testing.T) {
-	stand := standin.New(standin.Options{SetUpLink: "https://localhost"})
-	web := httptest.NewTLSServer(stand.Handler())
-	defer web.Close()
-	enroler, err := accesscheck.NewEnroler(web.URL, "endToEnd", web.Client())
-	if err != nil {
-		t.Fatal(err)
-	}
-	if _, _, err := enroler.Begin(context.Background(), "K7QM3XWD", strings.Repeat("ab", 32)); err != nil {
-		t.Fatal(err)
-	}
-	if !stand.Approve("K7QM-3XWD") {
-		t.Fatal("the code was not waiting")
-	}
-	if _, err := enroler.Claim(context.Background(), "K7QM3XWD", "not the secret"); err != core.ErrCodeGone {
-		t.Fatalf("a claim with another secret answered %v", err)
 	}
 }
 

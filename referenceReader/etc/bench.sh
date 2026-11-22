@@ -16,7 +16,7 @@
 # and refuses to do anything if a pair it needs is not all there.
 #
 # A pair's settings must name its server. A reader whose settings name none takes the server of the
-# first set-up code it is shown and keeps it in /var/lib/makerhome-reader, which is no part of a pair,
+# first key it is shown and keeps it in /var/lib/makerhome-reader, which is no part of a pair,
 # so a pair with no server would not say where the reader points. While the settings name a server, a
 # server the reader learned is not used.
 set -eu
@@ -38,7 +38,7 @@ named() {
 	esac
 }
 
-# learned is the server the reader learned from a set-up code, where it learned one.
+# learned is the server the reader learned from a scanned key, where it learned one.
 learned=/var/lib/makerhome-reader/server
 
 # whole checks that a pair has both its files, and that its settings name its server.
@@ -109,7 +109,7 @@ show)
 		fi
 	done
 	if [ -f "$learned" ]; then
-		say "the reader also learned the server $(cat "$learned") from a set-up code; it is used only while the settings name none"
+		say "the reader also learned the server $(cat "$learned") from a scanned key; it is used only while the settings name none"
 	fi
 	;;
 *)

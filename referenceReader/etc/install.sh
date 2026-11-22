@@ -77,7 +77,7 @@ else
 fi
 [ -f "$folder/settings.json" ] && chown root:"$user" "$folder/settings.json" && chmod 0640 "$folder/settings.json"
 if [ -f "$folder/settings.json" ] && ! grep -q '"server"[[:space:]]*:[[:space:]]*"[^"]' "$folder/settings.json"; then
-	say "the settings fix no server: the reader takes the server named by the first set-up code it is shown, and keeps it until it is reset with: sudo makerhome-reader-reset"
+	say "the settings fix no server: the reader takes the server named by the first key it is shown, and keeps it until it is reset with: sudo makerhome-reader-reset"
 fi
 if [ -f "$folder/key" ]; then
 	say "kept the key already in $folder/key"
@@ -85,7 +85,7 @@ elif [ -f "$here/key" ]; then
 	install -o "$user" -g "$user" -m 0400 "$here/key" "$folder/key"
 	say "installed $folder/key"
 else
-	say "there is no key in $folder/key: the reader is not set up until it has one: add it on the server and scan the set-up code the server shows"
+	say "there is no key in $folder/key: the reader is not set up until it has one: set it up on the server and scan the key its Hardware page shows"
 fi
 [ -f "$folder/key" ] && chown "$user":"$user" "$folder/key" && chmod 0400 "$folder/key"
 if [ -f "$here/release.pub" ]; then

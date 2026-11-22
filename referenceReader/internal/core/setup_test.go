@@ -13,32 +13,36 @@ import (
 	"makerhome/referenceReader/plugins"
 )
 
-// fakeTaker is the server's side of handing in a set-up code.
-type fakeTaker struct {
-	codes   []string
+// fakeKeys is the server's side of checking a scanned key: the read of who is calling with it.
+type fakeKeys struct {
+	keys    []string
 	servers []string
-	key     string
 	err     error
 }
 
-func (f *fakeTaker) TakeCode(_ context.Context, server, code string) (string, error) {
-	f.codes = append(f.codes, code)
+func (f *fakeKeys) CheckKey(_ context.Context, server, key string) error {
+	f.keys = append(f.keys, key)
 	f.servers = append(f.servers, server)
-	return f.key, f.err
+	return f.err
 }
 
-const goodCode = "mhs_7KQM3XWDP2HN"
+// goodKey, otherKey and thirdKey are keys of the server's form. None is a real one.
+const (
+	goodKey  = "mhk_AbCdEfGh1234_0123456789abcdefghijABCDEFGHIJ01"
+	otherKey = "mhk_ZyXwVuTs9876_9876543210zyxwvutsrqZYXWVUTSRQ98"
+	thirdKey = "mhk_Mm00Nn11Pp22_mmmmmmmmmmnnnnnnnnnnpppppppppp00"
+)
 
-// setUpBench is a reader with no key and no screen, which saves the key a set-up code brings, with the
-// server it learned where it learned one, and keeps its log.
-func setUpBench(t *testing.T) (*bench, *fakeTaker, *[]string, *bytes.Buffer) {
+// keyBench is a reader with no key and no screen, which saves a key it takes, with the server it
+// learned where it learned one, and keeps its log.
+func keyBench(t *testing.T) (*bench, *fakeKeys, *[]string, *bytes.Buffer) {
 	b := newBench(t)
 	b.hasKey = false
-	taker := &fakeTaker{key: "mhk_fromTheCode"}
+	taker := &fakeKeys{}
 	saved := &[]string{}
 	logged := &bytes.Buffer{}
 	b.machine.o.Log = slog.New(slog.NewTextHandler(logged, nil))
-	b.machine.o.TakeCode = taker
+	b.machine.o.TakeKey = taker
 	b.machine.o.SaveKey = func(key, learned string) error {
 		*saved = append(*saved, key)
 		b.hasKey = true
@@ -50,51 +54,67 @@ func setUpBench(t *testing.T) (*bench, *fakeTaker, *[]string, *bytes.Buffer) {
 	return b, taker, saved, logged
 }
 
-func TestASetUpCodeIsToldFromACredentialByItsForm(t *testing.T) {
-	for scan, want := range map[string]scanType{
-		"mhs_7KQM3XWDP2HN":   aSetUpCode,
-		"mhs_ZZZZZZZZZZZZ":   aSetUpCode,
-		"mhs_23456789ABCD":   aSetUpCode,
-		"mhs_7KQM3XWDP2H":    aBadSetUpCode,
-		"mhs_7KQM3XWDP2HNN":  aBadSetUpCode,
-		"mhs_7kqm3xwdp2hn":   aBadSetUpCode,
-		"mhs_7KQM3XWDP2H0":   aBadSetUpCode,
-		"mhs_7KQM3XWDP2H1":   aBadSetUpCode,
-		"mhs_7KQM3XWDP2HI":   aBadSetUpCode,
-		"mhs_7KQM3XWDP2HL":   aBadSetUpCode,
-		"mhs_7KQM3XWDP2HO":   aBadSetUpCode,
-		"mhs_7KQM3XWDP2HU":   aBadSetUpCode,
-		"mhs_":               aBadSetUpCode,
-		"mhs_7KQM-3XWD-P2HN": aBadSetUpCode,
-		" mhs_7KQM3XWDP2HN":  aCredential,
-		"MHS_7KQM3XWDP2HN":   aCredential,
-		"mhp_7KQM3XWDP2HN":   aCredential,
-		"mhk_7KQM3XWDP2HN":   aCredential,
-		"member":             aCredential,
-		"mb.v1.one":          aCredential,
-
-		"mhs_7KQM3XWDP2HN https://members.example.org":       aSetUpCode,
-		"mhs_7KQM3XWDP2HN https://192.0.2.1:8443/":          aSetUpCode,
-		"mhs_7KQM3XWDP2HN ":                                  aBadSetUpCode,
-		"mhs_7KQM3XWDP2HN  https://members.example.org":      aBadSetUpCode,
-		"mhs_7KQM3XWDP2HN\thttps://members.example.org":      aBadSetUpCode,
-		"mhs_7KQM3XWDP2HN http://members.example.org":        aBadSetUpCode,
-		"mhs_7KQM3XWDP2HN https://members.example.org extra": aBadSetUpCode,
-		"mhs_7KQM3XWDP2H https://members.example.org":        aBadSetUpCode,
-	} {
-		if got, _, _ := readScan(scan); got != want {
-			t.Errorf("%q is %v, not %v", scan, got, want)
+// noKeyShown fails where a key reached the access check, the log or anything the reader showed. It
+// never names the key or prints the log.
+func noKeyShown(t *testing.T, b *bench, logged *bytes.Buffer, keys ...string) {
+	t.Helper()
+	for _, key := range keys {
+		if strings.Contains(logged.String(), key) {
+			t.Fatal("the log holds a key")
 		}
-	}
-	if what, code, server := readScan("mhs_7KQM3XWDP2HN https://192.0.2.1:8443"); what != aSetUpCode || code != "mhs_7KQM3XWDP2HN" || server != "https://192.0.2.1:8443" {
-		t.Fatalf("read as %v, %q, %q", what, code, server)
-	}
-	if what, code, server := readScan("mhs_7KQM3XWDP2HN"); what != aSetUpCode || code != "mhs_7KQM3XWDP2HN" || server != "" {
-		t.Fatalf("a bare code read as %v, %q, %q", what, code, server)
+		for _, sent := range b.checker.started {
+			if strings.Contains(sent, key) {
+				t.Fatal("a key was sent to the access check")
+			}
+		}
+		for _, shown := range b.shown {
+			if strings.Contains(fmt.Sprintf("%+v", shown), key) {
+				t.Fatal("a key was shown")
+			}
+		}
 	}
 }
 
-func TestAServersAddressInACodeIsHttpsAHostAndAPortAndNothingMore(t *testing.T) {
+func TestAKeyIsToldFromACredentialByItsForm(t *testing.T) {
+	for scan, want := range map[string]scanType{
+		goodKey:  aKey,
+		otherKey: aKey,
+		"mhk_AbCdEfGh1234_0123456789abcdefghijABCDEFGHIJ0":   aBadKey,
+		"mhk_AbCdEfGh1234_0123456789abcdefghijABCDEFGHIJ012": aBadKey,
+		"mhk_AbCdEfGh123_0123456789abcdefghijABCDEFGHIJ012":  aBadKey,
+		"mhk_AbCdEfGh1234-0123456789abcdefghijABCDEFGHIJ01":  aBadKey,
+		"mhk_AbCdEfGh1234_0123456789abcdefghij-BCDEFGHIJ01":  aBadKey,
+		"mhk_AbCdEfGh1234_": aBadKey,
+		"mhk_":              aBadKey,
+		"mhk_7KQM3XWDP2HN":  aBadKey,
+		" " + goodKey:       aCredential,
+		"MHK_AbCdEfGh1234_0123456789abcdefghijABCDEFGHIJ01": aCredential,
+		"mhs_7KQM3XWDP2HN": aCredential,
+		"member":           aCredential,
+		"mb.v1.one":        aCredential,
+
+		goodKey + " https://members.example.org":            aKey,
+		goodKey + " https://192.0.2.1:8443/":               aKey,
+		goodKey + " ":                                       aBadKey,
+		goodKey + "  https://members.example.org":           aBadKey,
+		goodKey + "\thttps://members.example.org":           aBadKey,
+		goodKey + " http://members.example.org":             aBadKey,
+		goodKey + " https://members.example.org extra":      aBadKey,
+		"mhk_AbCdEfGh1234_0123 https://members.example.org": aBadKey,
+	} {
+		if got, _, _ := readScan(scan); got != want {
+			t.Errorf("scan %d characters long beginning %q is %v, not %v", len(scan), scan[:min(len(scan), 8)], got, want)
+		}
+	}
+	if what, key, server := readScan(goodKey + " https://192.0.2.1:8443"); what != aKey || key != goodKey || server != "https://192.0.2.1:8443" {
+		t.Fatalf("a key with an address read as %v, the key read %v, the server %q", what, key == goodKey, server)
+	}
+	if what, key, server := readScan(goodKey); what != aKey || key != goodKey || server != "" {
+		t.Fatalf("a bare key read as %v, the key read %v, the server %q", what, key == goodKey, server)
+	}
+}
+
+func TestAServersAddressInAKeyIsHttpsAHostAndAPortAndNothingMore(t *testing.T) {
 	for _, good := range []string{
 		"https://members.example.org", "https://members.example.org/", "https://Members.Example.ORG",
 		"https://localhost:8443", "https://192.0.2.1", "https://192.0.2.1:8443/", "https://[fd00::5]:8443",
@@ -151,113 +171,113 @@ func TestTwoAddressesAreTheSameServerByTheirSchemeHostAndPort(t *testing.T) {
 	}
 }
 
-func TestAReaderNotSetUpTakesASetUpCodeAndIsReady(t *testing.T) {
-	b, taker, saved, logged := setUpBench(t)
+func TestAReaderWithNoKeyTakesAScannedKeyAndIsReady(t *testing.T) {
+	b, taker, saved, logged := keyBench(t)
 	b.start()
 	if b.state() != plugins.NotSetUp || b.last().Line2 != setUpWords || b.last().Address != "Or load its key at 192.0.2.1" {
 		t.Fatalf("shown %+v", b.last())
 	}
-	b.scan(goodCode)
-	if len(taker.codes) != 1 || taker.codes[0] != goodCode {
-		t.Fatalf("handed in %q", taker.codes)
+	if b.checker.stateCalls != 0 {
+		t.Fatal("a reader with no key asked the server")
 	}
-	if len(*saved) != 1 || (*saved)[0] != "mhk_fromTheCode" || b.state() != plugins.Ready || b.checker.stateCalls != 1 {
-		t.Fatalf("saved %q, shown %+v, state read %d times", *saved, b.last(), b.checker.stateCalls)
+	b.scan(goodKey)
+	if len(taker.keys) != 1 || taker.keys[0] != goodKey || taker.servers[0] != benchServer {
+		t.Fatalf("checked %d keys, at %q", len(taker.keys), taker.servers)
 	}
-	if len(b.checker.started) != 0 || b.latch.on {
-		t.Fatal("a set-up code was sent to the access check, or the latch went on")
+	if len(*saved) != 1 || (*saved)[0] != goodKey || b.state() != plugins.Ready || b.checker.stateCalls != 1 {
+		t.Fatalf("saved %d keys, shown %+v, state read %d times", len(*saved), b.last(), b.checker.stateCalls)
 	}
-	if strings.Contains(logged.String(), goodCode) || strings.Contains(logged.String(), "mhk_fromTheCode") {
-		t.Fatalf("the log holds the code or the key:\n%s", logged)
+	if b.latch.on {
+		t.Fatal("the latch went on")
 	}
+	noKeyShown(t, b, logged, goodKey)
 	b.scan("member")
 	if len(b.checker.started) != 1 || b.checker.started[0] != "member" {
 		t.Fatalf("the reader set up did not check a scan: %+v", b.last())
 	}
 }
 
-func TestACodeTheServerDoesNotTakeSaysSoOnceAndIsNotTriedAgain(t *testing.T) {
+func TestAKeyTheServerDoesNotTakeSaysSoOnceAndIsNotTriedAgain(t *testing.T) {
 	for _, c := range []struct {
 		err     error
 		address string
 		line1   string
 		line2   string
 	}{
-		{fmt.Errorf("404: %w", ErrCodeGone), "192.0.2.1", "Code not good", "Ask for a new set-up code"},
-		{fmt.Errorf("422 alreadySetUp: %w", ErrAlreadySetUp), "192.0.2.1", "Already set up", "To set it up again, revoke it on the server first"},
-		{fmt.Errorf("429: %w", ErrOverLimit), "192.0.2.1", "Too many tries", "Wait a minute, then scan the code again"},
+		{fmt.Errorf("401 noCredential: %w", ErrKeyRefused), "192.0.2.1", "Key not good", "Ask for the key to be shown again on the Hardware page"},
+		{fmt.Errorf("403 addressNotAllowed: %w", ErrAddressNotAllowed), "192.0.2.1", "Key not taken", "Not on the building's network: check its network"},
+		{fmt.Errorf("429: %w", ErrOverLimit), "192.0.2.1", "Too many tries", "Wait a minute, then scan the key again"},
 		{fmt.Errorf("x509: %w", ErrClockNotSet), "192.0.2.1", "Not ready yet", "Waiting for the clock: scan again in a minute"},
-		{errors.New("connection refused"), "192.0.2.1", "Server not reached", "Scan the code again in a minute"},
+		{fmt.Errorf("x509: unknown authority: %w", ErrNotTrusted), "192.0.2.1", "Server not trusted", "Check the address, or tell an admin"},
+		{fmt.Errorf("302: %w", ErrRedirected), "192.0.2.1", "Key not taken", "The server sent it elsewhere: check the address"},
+		{errors.New("connection refused"), "192.0.2.1", "Server not reached", "Scan the key again in a minute"},
 		{errors.New("no route"), NoNetwork, "Server not reached", "No network: check the cable or Wi-Fi"},
-		{fmt.Errorf("403 addressBlocked: %w", ErrAddressBlocked), "192.0.2.1", "Code not taken", "Ask for a new set-up code, or tell a volunteer"},
-		{fmt.Errorf("x509: unknown authority: %w", ErrNotTrusted), "192.0.2.1", "Server not trusted", "Check the code, or tell a volunteer"},
+		{fmt.Errorf("403 addressBlocked: %w", ErrAddressBlocked), "192.0.2.1", "Key not taken", "Ask for the key to be shown again, or tell an admin"},
 	} {
-		b, taker, saved, _ := setUpBench(t)
+		b, taker, saved, logged := keyBench(t)
 		b.address = c.address
 		taker.err = c.err
 		b.start()
 		lasting := b.last()
-		b.scan(goodCode)
+		b.scan(goodKey)
 		if line1, line2 := b.lines(); line1 != c.line1 || line2 != c.line2 || b.state() != plugins.NotSetUp {
 			t.Fatalf("%v: shown %+v", c.err, b.last())
 		}
 		for range 10 {
 			b.after(10 * time.Second)
 		}
-		if len(taker.codes) != 1 || len(*saved) != 0 || b.last() != lasting || len(b.checker.started) != 0 || b.latch.on {
-			t.Fatalf("%v: handed in %d times, saved %q, shown %+v", c.err, len(taker.codes), *saved, b.last())
+		if len(taker.keys) != 1 || len(*saved) != 0 || b.last() != lasting || b.checker.stateCalls != 0 || len(b.checker.started) != 0 || b.latch.on {
+			t.Fatalf("%v: checked %d times, saved %d, shown %+v", c.err, len(taker.keys), len(*saved), b.last())
 		}
+		noKeyShown(t, b, logged, goodKey)
 	}
 }
 
-func TestAScanThatBeginsAsASetUpCodeAndIsNotOneIsSentNowhere(t *testing.T) {
-	b, taker, _, _ := setUpBench(t)
+func TestAScanThatBeginsAsAKeyAndIsNotOneIsSentNowhere(t *testing.T) {
+	b, taker, _, _ := keyBench(t)
 	b.start()
-	b.scan("mhs_7kqm3xwdp2hn")
-	if len(taker.codes) != 0 || b.last().Line1 != "Code not read" || b.last().Line2 != "Scan the set-up code again" {
-		t.Fatalf("handed in %q, shown %+v", taker.codes, b.last())
+	b.scan("mhk_AbCdEfGh1234_0123")
+	if len(taker.keys) != 0 || b.last().Line1 != "Key not read" || b.last().Line2 != "Scan the key again" {
+		t.Fatalf("checked %d keys, shown %+v", len(taker.keys), b.last())
 	}
 	b2 := newBench(t)
 	b2.start()
-	b2.scan("mhs_0000")
-	if len(b2.checker.started) != 0 || b2.last().Line1 != "Code not read" {
-		t.Fatalf("a reader set up sent %q, shown %+v", b2.checker.started, b2.last())
+	b2.scan("mhk_0000")
+	if len(b2.checker.started) != 0 || b2.last().Line1 != "Key not read" {
+		t.Fatalf("a reader set up sent %d checks, shown %+v", len(b2.checker.started), b2.last())
 	}
 }
 
-func TestAReaderSetUpNeverUsesASetUpCode(t *testing.T) {
-	b, taker, saved, _ := setUpBench(t)
+func TestAReaderWhoseKeyWorksNeverTakesAKey(t *testing.T) {
+	b, taker, saved, logged := keyBench(t)
 	b.hasKey = true
 	b.start()
-	b.scan(goodCode)
-	if len(taker.codes) != 0 || len(*saved) != 0 || len(b.checker.started) != 0 || b.latch.on {
-		t.Fatalf("handed in %q, saved %q, checked %q", taker.codes, *saved, b.checker.started)
+	b.scan(goodKey)
+	if len(taker.keys) != 0 || len(*saved) != 0 || b.latch.on {
+		t.Fatalf("checked %d keys, saved %d", len(taker.keys), len(*saved))
 	}
-	if line1, line2 := b.lines(); line1 != "Already set up" || line2 != "To set it up again, revoke it on the server first" {
+	if line1, line2 := b.lines(); line1 != "Already set up" || line2 != "To set it up again, replace its key on the server first" {
 		t.Fatalf("shown %+v", b.last())
 	}
+	noKeyShown(t, b, logged, goodKey)
 	b.after(10 * time.Second)
 	if b.state() != plugins.Ready {
 		t.Fatalf("shown %+v", b.last())
 	}
-	b.checker.stateErr = errors.New("no route")
-	b.after(60 * time.Second)
-	b.after(10 * time.Second)
-	b.scan("mhs_7KQM3XWDP2HP")
-	if len(taker.codes) != 0 || b.last().Line1 == "Already set up" || b.machine.checker == nil {
-		t.Fatalf("with the server out of reach, a reader with a key handed in %q, shown %+v", taker.codes, b.last())
-	}
 }
 
-func TestInADemonstrationASetUpCodeChangesNothing(t *testing.T) {
+func TestInADemonstrationAKeyChangesNothing(t *testing.T) {
 	b := inDemonstration(t, "frontDoor")
-	taker := &fakeTaker{key: "mhk_x"}
-	b.machine.o.TakeCode = taker
+	taker := &fakeKeys{}
+	logged := &bytes.Buffer{}
+	b.machine.o.Log = slog.New(slog.NewTextHandler(logged, nil))
+	b.machine.o.TakeKey = taker
 	from := len(b.shown)
-	b.scan(goodCode)
-	if len(taker.codes) != 0 || len(b.checker.started) != 0 || b.latch.on || b.last().Line1 != "Already set up" {
-		t.Fatalf("handed in %q, checked %q, shown %+v", taker.codes, b.checker.started, b.last())
+	b.scan(goodKey)
+	if len(taker.keys) != 0 || len(b.checker.started) != 0 || b.latch.on || b.last().Line1 != "Already set up" {
+		t.Fatalf("checked %d keys, sent %d checks, shown %+v", len(taker.keys), len(b.checker.started), b.last())
 	}
+	noKeyShown(t, b, logged, goodKey)
 	b.marked(t, from, "frontDoor")
 	b.after(10 * time.Second)
 	if b.last().Demonstration != "frontDoor" || b.state() != plugins.Ready {
@@ -265,16 +285,12 @@ func TestInADemonstrationASetUpCodeChangesNothing(t *testing.T) {
 	}
 }
 
-func TestAReaderRevokedIsNotSetUpAndASetUpCodeSetsItUpAgain(t *testing.T) {
-	b, taker, saved, _ := setUpBench(t)
+func TestAReaderWhoseKeyIsRefusedIsNotSetUpAndTakesANewKey(t *testing.T) {
+	b, taker, saved, _ := keyBench(t)
 	b.hasKey = true
 	refused := 0
 	b.machine.o.KeyRefused = func() { refused++; b.hasKey = false }
 	b.start()
-	b.scan(goodCode)
-	if len(taker.codes) != 0 {
-		t.Fatal("a working reader took a code")
-	}
 	b.checker.stateErr = ErrKeyRefused
 	b.after(60 * time.Second)
 	if refused != 1 || b.state() != plugins.NotSetUp || b.last().Line2 != keyRefusedWords {
@@ -282,54 +298,19 @@ func TestAReaderRevokedIsNotSetUpAndASetUpCodeSetsItUpAgain(t *testing.T) {
 	}
 	b.checker.stateErr = nil
 	b.after(5 * time.Second)
-	b.scan("mhs_7KQM3XWDP2HP")
-	if len(taker.codes) != 1 || len(*saved) != 1 || b.state() != plugins.Ready {
-		t.Fatalf("handed in %q, saved %q, shown %+v", taker.codes, *saved, b.last())
-	}
-}
-
-func TestAReaderWithNoScreenIsSetUpByScanning(t *testing.T) {
-	b, taker, _, _ := setUpBench(t)
-	enroler := &fakeEnroler{}
-	b.machine.o.Enrol = enroler
-	b.machine.o.CanShowCode = func() bool { return false }
-	b.start()
-	if len(enroler.begun) != 0 || b.last().Code != "" {
-		t.Fatalf("a reader with no screen offered a code of its own: %+v", b.last())
-	}
-	b.scan(goodCode)
-	if len(taker.codes) != 1 || b.state() != plugins.Ready {
-		t.Fatalf("handed in %q, shown %+v", taker.codes, b.last())
+	b.scan(otherKey)
+	if len(taker.keys) != 1 || len(*saved) != 1 || (*saved)[0] != otherKey || b.state() != plugins.Ready {
+		t.Fatalf("checked %d keys, saved %d, shown %+v", len(taker.keys), len(*saved), b.last())
 	}
 }
 
 func TestAKeyThatCannotBeSavedLeavesTheReaderNotSetUpAndSaysSo(t *testing.T) {
-	b, _, _, _ := setUpBench(t)
+	b, _, _, _ := keyBench(t)
 	b.machine.o.SaveKey = func(string, string) error { return errors.New("read-only file system") }
 	b.start()
-	b.scan(goodCode)
+	b.scan(goodKey)
 	if b.last().Line1 != "Key not saved" || b.state() != plugins.NotSetUp {
 		t.Fatalf("shown %+v", b.last())
-	}
-}
-
-func TestTheReadersOwnCodeAndTheServersCodeCanBothSetItUpAndTheServersWayComesFirst(t *testing.T) {
-	b, enroler, saved := enrolBench(t)
-	taker := &fakeTaker{key: "mhk_fromTheCode"}
-	b.machine.o.TakeCode = taker
-	b.start()
-	shown := b.last()
-	if shown.Code == "" || shown.Line1 != "Not set up" || shown.Line2 != setUpWords || shown.Address != "Or load its key at 192.0.2.1" {
-		t.Fatalf("shown %+v", shown)
-	}
-	b.scan(goodCode)
-	if *saved != "mhk_fromTheCode" || b.state() != plugins.Ready || b.last().Code != "" {
-		t.Fatalf("saved %q, shown %+v", *saved, b.last())
-	}
-	enroler.approved = enroler.begun[0]
-	b.after(10 * time.Second)
-	if *saved != "mhk_fromTheCode" {
-		t.Fatalf("the code of its own was claimed after the reader was set up: %q", *saved)
 	}
 }
 
@@ -401,79 +382,74 @@ func TestOutOfServiceHasTheReadersOwnWordsAndTheServersWin(t *testing.T) {
 // otherServer is a server the bench's reader does not belong to.
 const otherServer = "https://192.0.2.1:8443"
 
-func TestAReaderThatBelongsToNoServerAsksNothingAndTakesTheServerOfTheFirstCodeThatNamesOne(t *testing.T) {
-	b, taker, saved, logged := setUpBench(t)
+func TestAReaderThatBelongsToNoServerAsksNothingAndTakesTheServerOfTheFirstKeyThatNamesOne(t *testing.T) {
+	b, taker, saved, logged := keyBench(t)
 	b.server = ""
-	enroler := &fakeEnroler{}
-	b.machine.o.Enrol = enroler
-	b.machine.o.CanShowCode = func() bool { return true }
 	b.start()
-	if line1, line2 := b.lines(); b.state() != plugins.NotSetUp || line1 != "Not set up" || line2 != setUpWords || b.last().Code != "" {
+	if line1, line2 := b.lines(); b.state() != plugins.NotSetUp || line1 != "Not set up" || line2 != setUpWords {
 		t.Fatalf("shown %+v", b.last())
 	}
 	b.scan("member")
 	for range 10 {
 		b.after(10 * time.Second)
 	}
-	if b.checker.stateCalls != 0 || len(b.checker.started) != 0 || len(enroler.begun) != 0 || b.state() != plugins.NotSetUp {
-		t.Fatalf("a reader with no server asked something: state read %d times, checked %q, own codes %q", b.checker.stateCalls, b.checker.started, enroler.begun)
+	if b.checker.stateCalls != 0 || len(b.checker.started) != 0 || b.state() != plugins.NotSetUp {
+		t.Fatalf("a reader with no server asked something: state read %d times, checked %q", b.checker.stateCalls, b.checker.started)
 	}
-	b.scan(goodCode)
-	if line1, line2 := b.lines(); len(taker.codes) != 0 || line1 != "Code has no server" || line2 != "Scan the code from the server's set-up page" || b.state() != plugins.NotSetUp {
-		t.Fatalf("a bare code at a reader with no server: handed in %q, shown %+v", taker.codes, b.last())
+	b.scan(goodKey)
+	if line1, line2 := b.lines(); len(taker.keys) != 0 || line1 != "Key has no server" || line2 != "Scan the key from the Hardware page" || b.state() != plugins.NotSetUp {
+		t.Fatalf("a bare key at a reader with no server: checked %d, shown %+v", len(taker.keys), b.last())
 	}
 	b.after(10 * time.Second)
-	b.scan(goodCode + " " + otherServer)
-	if len(taker.codes) != 1 || taker.codes[0] != goodCode || taker.servers[0] != otherServer {
-		t.Fatalf("handed in %q at %q", taker.codes, taker.servers)
+	b.scan(goodKey + " " + otherServer)
+	if len(taker.keys) != 1 || taker.keys[0] != goodKey || taker.servers[0] != otherServer {
+		t.Fatalf("checked %d keys at %q", len(taker.keys), taker.servers)
 	}
 	if len(*saved) != 1 || b.server != otherServer || b.state() != plugins.Ready {
-		t.Fatalf("saved %q, server %q, shown %+v", *saved, b.server, b.last())
+		t.Fatalf("saved %d, server %q, shown %+v", len(*saved), b.server, b.last())
 	}
-	if strings.Contains(logged.String(), goodCode) || strings.Contains(logged.String(), "mhk_fromTheCode") {
-		t.Fatalf("the log holds the code or the key:\n%s", logged)
-	}
+	noKeyShown(t, b, logged, goodKey)
 }
 
-func TestAReaderWhoseServerIsFixedUsesNothingFromACodeThatNamesAnother(t *testing.T) {
-	b, taker, saved, _ := setUpBench(t)
+func TestAReaderWhoseServerIsFixedUsesNothingFromAKeyThatNamesAnother(t *testing.T) {
+	b, taker, saved, _ := keyBench(t)
 	b.start()
-	b.scan(goodCode + " " + otherServer)
-	if line1, line2 := b.lines(); len(taker.codes) != 0 || line1 != "Wrong server" || line2 != "It belongs to another server: reset it at the reader to move it" || b.state() != plugins.NotSetUp {
-		t.Fatalf("handed in %q, shown %+v", taker.codes, b.last())
+	b.scan(goodKey + " " + otherServer)
+	if line1, line2 := b.lines(); len(taker.keys) != 0 || line1 != "Wrong server" || line2 != "It belongs to another server: reset it at the reader to move it" || b.state() != plugins.NotSetUp {
+		t.Fatalf("checked %d, shown %+v", len(taker.keys), b.last())
 	}
 	if b.server != benchServer || len(*saved) != 0 {
-		t.Fatalf("the server is %q, saved %q", b.server, *saved)
+		t.Fatalf("the server is %q, saved %d", b.server, len(*saved))
 	}
 	b.after(10 * time.Second)
-	b.scan(goodCode + " https://MEMBERS.example.org:443/")
-	if len(taker.codes) != 1 || taker.servers[0] != benchServer || b.state() != plugins.Ready || b.server != benchServer {
-		t.Fatalf("a code naming its own server: handed in %q at %q, shown %+v", taker.codes, taker.servers, b.last())
+	b.scan(goodKey + " https://MEMBERS.example.org:443/")
+	if len(taker.keys) != 1 || taker.servers[0] != benchServer || b.state() != plugins.Ready || b.server != benchServer {
+		t.Fatalf("a key naming its own server: checked %d at %q, shown %+v", len(taker.keys), taker.servers, b.last())
 	}
 }
 
-func TestAReaderSetUpShownAnotherServersCodeSaysItBelongsToAnother(t *testing.T) {
-	b, taker, _, _ := setUpBench(t)
+func TestAReaderSetUpShownAnotherServersKeySaysItBelongsToAnother(t *testing.T) {
+	b, taker, _, _ := keyBench(t)
 	b.hasKey = true
 	b.start()
-	b.scan(goodCode + " " + otherServer)
-	if line1, _ := b.lines(); len(taker.codes) != 0 || line1 != "Wrong server" {
-		t.Fatalf("handed in %q, shown %+v", taker.codes, b.last())
+	b.scan(goodKey + " " + otherServer)
+	if line1, _ := b.lines(); len(taker.keys) != 0 || line1 != "Wrong server" {
+		t.Fatalf("checked %d, shown %+v", len(taker.keys), b.last())
 	}
 	b.after(10 * time.Second)
-	b.scan("mhs_7KQM3XWDP2HP " + benchServer)
-	if line1, _ := b.lines(); len(taker.codes) != 0 || line1 != "Already set up" {
-		t.Fatalf("its own server's code: handed in %q, shown %+v", taker.codes, b.last())
+	b.scan(otherKey + " " + benchServer)
+	if line1, _ := b.lines(); len(taker.keys) != 0 || line1 != "Already set up" {
+		t.Fatalf("its own server's key: checked %d, shown %+v", len(taker.keys), b.last())
 	}
 }
 
-func TestALearnedServerIsKeptAndRefusesAnotherServersCodeAfterItsKeyIsRevoked(t *testing.T) {
-	b, taker, saved, _ := setUpBench(t)
+func TestALearnedServerIsKeptAndRefusesAnotherServersKeyAfterItsKeyIsRefused(t *testing.T) {
+	b, taker, saved, _ := keyBench(t)
 	b.server = ""
 	refused := 0
 	b.machine.o.KeyRefused = func() { refused++; b.hasKey = false }
 	b.start()
-	b.scan(goodCode + " " + otherServer)
+	b.scan(goodKey + " " + otherServer)
 	if b.server != otherServer || b.state() != plugins.Ready {
 		t.Fatalf("server %q, shown %+v", b.server, b.last())
 	}
@@ -483,25 +459,25 @@ func TestALearnedServerIsKeptAndRefusesAnotherServersCodeAfterItsKeyIsRevoked(t 
 		t.Fatalf("refused %d, server %q, shown %+v", refused, b.server, b.last())
 	}
 	b.checker.stateErr = nil
-	b.scan("mhs_7KQM3XWDP2HP " + benchServer)
-	if line1, _ := b.lines(); len(taker.codes) != 1 || line1 != "Wrong server" || b.server != otherServer {
-		t.Fatalf("another server's code at a learned server: handed in %q, shown %+v", taker.codes, b.last())
+	b.scan(otherKey + " " + benchServer)
+	if line1, _ := b.lines(); len(taker.keys) != 1 || line1 != "Wrong server" || b.server != otherServer {
+		t.Fatalf("another server's key at a learned server: checked %d, shown %+v", len(taker.keys), b.last())
 	}
 	b.after(10 * time.Second)
-	b.scan("mhs_7KQM3XWDP2HQ")
-	if len(taker.codes) != 2 || taker.servers[1] != otherServer || b.state() != plugins.Ready || len(*saved) != 2 {
-		t.Fatalf("a bare code at a learned server: handed in %q at %q, shown %+v", taker.codes, taker.servers, b.last())
+	b.scan(thirdKey)
+	if len(taker.keys) != 2 || taker.servers[1] != otherServer || b.state() != plugins.Ready || len(*saved) != 2 {
+		t.Fatalf("a bare key at a learned server: checked %d at %q, shown %+v", len(taker.keys), taker.servers, b.last())
 	}
 }
 
-func TestAServerThatCannotBeReadTakesNoCode(t *testing.T) {
-	b, taker, _, _ := setUpBench(t)
+func TestAServerThatCannotBeReadTakesNoKey(t *testing.T) {
+	b, taker, _, _ := keyBench(t)
 	b.server = ServerUnreadable
 	b.start()
-	for _, scan := range []string{goodCode, "mhs_7KQM3XWDP2HP " + otherServer} {
+	for _, scan := range []string{goodKey, otherKey + " " + otherServer} {
 		b.scan(scan)
-		if line1, _ := b.lines(); len(taker.codes) != 0 || line1 != "Wrong server" {
-			t.Fatalf("%q: handed in %q, shown %+v", scan, taker.codes, b.last())
+		if line1, _ := b.lines(); len(taker.keys) != 0 || line1 != "Wrong server" {
+			t.Fatalf("checked %d, shown %+v", len(taker.keys), b.last())
 		}
 		b.after(10 * time.Second)
 	}
@@ -509,7 +485,7 @@ func TestAServerThatCannotBeReadTakesNoCode(t *testing.T) {
 
 func TestAReaderWhoseKeyCannotReachItsServerKeepsItAndSaysToResetIt(t *testing.T) {
 	for _, named := range []string{"", " " + benchServer} {
-		b, taker, _, _ := setUpBench(t)
+		b, taker, _, _ := keyBench(t)
 		b.hasKey = true
 		refused := 0
 		b.machine.o.KeyRefused = func() { refused++ }
@@ -518,7 +494,7 @@ func TestAReaderWhoseKeyCannotReachItsServerKeepsItAndSaysToResetIt(t *testing.T
 		if b.state() != plugins.Unreachable {
 			t.Fatalf("shown %+v", b.last())
 		}
-		b.scan(goodCode + named)
+		b.scan(goodKey + named)
 		shown := b.last()
 		if shown.Line1 != "Cannot reach its server" || shown.Line2 != "To set it up again, reset it at the reader" || shown.State != plugins.Unreachable {
 			t.Fatalf("%q: shown %+v", named, shown)
@@ -526,29 +502,14 @@ func TestAReaderWhoseKeyCannotReachItsServerKeepsItAndSaysToResetIt(t *testing.T
 		for range 10 {
 			b.after(10 * time.Second)
 		}
-		if len(taker.codes) != 0 || refused != 0 || b.machine.checker == nil || b.state() != plugins.Unreachable {
-			t.Fatalf("%q: handed in %q, key refused %d times, shown %+v", named, taker.codes, refused, b.last())
+		if len(taker.keys) != 0 || refused != 0 || b.machine.checker == nil || b.state() != plugins.Unreachable {
+			t.Fatalf("%q: checked %d, key refused %d times, shown %+v", named, len(taker.keys), refused, b.last())
 		}
 		b.checker.stateErr = nil
 		b.after(10 * time.Second)
-		b.scan("mhs_7KQM3XWDP2HP" + named)
-		if line1, _ := b.lines(); line1 != "Already set up" || len(taker.codes) != 0 {
+		b.scan(otherKey + named)
+		if line1, _ := b.lines(); line1 != "Already set up" || len(taker.keys) != 0 {
 			t.Fatalf("%q: back in reach, shown %+v", named, b.last())
 		}
-	}
-}
-
-func TestAReaderWithNoServerDoesNotOfferItsOwnCodeUntilItHasOne(t *testing.T) {
-	b, enroler, _ := enrolBench(t)
-	b.server = ""
-	b.start()
-	b.after(10 * time.Second)
-	if len(enroler.begun) != 0 || b.last().Code != "" {
-		t.Fatalf("own codes %q, shown %+v", enroler.begun, b.last())
-	}
-	b.server = benchServer
-	b.after(10 * time.Second)
-	if len(enroler.begun) != 1 || b.last().Code == "" {
-		t.Fatalf("with a server: own codes %q, shown %+v", enroler.begun, b.last())
 	}
 }

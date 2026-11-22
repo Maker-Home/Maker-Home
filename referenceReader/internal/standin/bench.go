@@ -1,9 +1,7 @@
 package standin
 
 import (
-	"crypto/rand"
 	"crypto/sha256"
-	"crypto/subtle"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -39,14 +37,6 @@ type Fault struct {
 	Code string `json:"code"`
 	Part string `json:"part"`
 	Text string `json:"text"`
-}
-
-// enrolment is a one-time code a reader is waiting on.
-type enrolment struct {
-	proof    string
-	ends     time.Time
-	approved bool
-	key      string
 }
 
 func (s *Server) heardFrom(r *http.Request, key, version string) {
@@ -150,95 +140,6 @@ func (s *Server) releaseFile(w http.ResponseWriter, r *http.Request, version str
 	http.ServeContent(w, r, file, info.ModTime(), opened)
 }
 
-// codeLetters are the letters a reader's one-time code is made of.
-const codeLetters = "0123456789ABCDEFGHJKMNPQRSTVWXYZ"
-
-// normal is a code as the stand-in keeps it: capitals, with no dash, and empty where it is not one.
-func normal(code string) string {
-	code = strings.ToUpper(strings.ReplaceAll(code, "-", ""))
-	if len(code) != 8 || strings.Trim(code, codeLetters) != "" {
-		return ""
-	}
-	return code
-}
-
-// begin holds a reader's one-time code with the proof of its secret, and answers the link to show.
-func (s *Server) begin(w http.ResponseWriter, r *http.Request) {
-	var asked struct {
-		Code  string `json:"code"`
-		Proof string `json:"proof"`
-	}
-	err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&asked)
-	code := normal(asked.Code)
-	if err != nil || code == "" || len(asked.Proof) != 64 {
-		http.Error(w, "malformed", http.StatusUnprocessableEntity)
-		return
-	}
-	s.mu.Lock()
-	if _, taken := s.enrolments[code]; taken {
-		s.mu.Unlock()
-		http.Error(w, "taken", http.StatusConflict)
-		return
-	}
-	s.enrolments[code] = &enrolment{proof: strings.ToLower(asked.Proof), ends: s.o.Now().Add(time.Duration(s.o.CodeSeconds) * time.Second)}
-	s.mu.Unlock()
-	s.o.Log.Info("a reader is waiting to be set up with a one-time code", "goodForSeconds", s.o.CodeSeconds, "readerVersion", s.version(r))
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(http.StatusCreated)
-	_ = json.NewEncoder(w).Encode(map[string]any{"link": strings.TrimRight(s.o.SetUpLink, "/") + "/setUp/" + code, "seconds": s.o.CodeSeconds})
-}
-
-// claim gives the key of an approved code, once, to the holder of its secret. A code that is unknown,
-// run out, or claimed with another secret is answered the same way.
-func (s *Server) claim(w http.ResponseWriter, r *http.Request) {
-	var asked struct {
-		Secret string `json:"secret"`
-	}
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&asked); err != nil {
-		http.Error(w, "malformed", http.StatusUnprocessableEntity)
-		return
-	}
-	proof := sha256.Sum256([]byte(asked.Secret))
-	code := normal(r.PathValue("code"))
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	held := s.enrolments[code]
-	if held != nil && !s.o.Now().Before(held.ends) {
-		delete(s.enrolments, code)
-		held = nil
-	}
-	if held == nil || subtle.ConstantTimeCompare([]byte(hex.EncodeToString(proof[:])), []byte(held.proof)) != 1 {
-		http.Error(w, "unknown", http.StatusNotFound)
-		return
-	}
-	if !held.approved {
-		w.WriteHeader(http.StatusAccepted)
-		return
-	}
-	delete(s.enrolments, code)
-	s.o.Log.Info("a reader took the key a one-time code brought")
-	reply(w, map[string]string{"key": held.key})
-}
-
-// Approve approves a one-time code as a steward would, and makes the key it brings. It answers
-// whether the code was waiting.
-func (s *Server) Approve(code string) bool {
-	code = normal(code)
-	secret := make([]byte, 24)
-	_, _ = rand.Read(secret)
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	held := s.enrolments[code]
-	if held == nil || !s.o.Now().Before(held.ends) {
-		return false
-	}
-	if !held.approved {
-		held.approved, held.key = true, "standIn-"+hex.EncodeToString(secret)
-		s.o.Log.Info("a one-time code was approved at the stand-in's page")
-	}
-	return true
-}
-
 // Readers is the readers the stand-in has heard from, as its page shows them.
 func (s *Server) Readers() string {
 	s.mu.Lock()
@@ -270,21 +171,6 @@ func (s *Server) Readers() string {
 		}
 		b.WriteString("\n")
 	}
-	// The codes waiting to be set up, so a bench can be set up with no one looking at the screen. A
-	// real server never lists them: a steward reads the code off the reader in front of them.
-	var codes []string
-	for code, held := range s.enrolments {
-		if now.Before(held.ends) && !held.approved {
-			codes = append(codes, code)
-		}
-	}
-	slices.Sort(codes)
-	if len(codes) > 0 {
-		b.WriteString("Codes waiting to be set up (a bench only)\n")
-		for _, code := range codes {
-			fmt.Fprintf(&b, "  %s-%s  %s/setUp/%s\n", code[:4], code[4:], strings.TrimRight(s.o.SetUpLink, "/"), code)
-		}
-	}
 	return b.String()
 }
 
@@ -304,21 +190,6 @@ func ReaderNamed(key string) string {
 	sum := sha256.Sum256([]byte(key))
 	return hex.EncodeToString(sum[:3])
 }
-
-var setUpPage = template.Must(template.New("setUp").Parse(`<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Set up a reader</title>
-<style>body{font:18px/1.4 sans-serif;margin:24px;max-width:28em}code{font-size:28px;letter-spacing:2px}button{font-size:20px;padding:12px 24px}</style>
-</head><body>
-<h1>Set up a reader</h1>
-{{if .Approved}}<p>Approved. The reader takes its key within a few seconds and shows its waiting screen.</p>
-{{else if .Waiting}}<p>The reader is showing this code:</p><p><code>{{.Code}}</code></p>
-<p>Check it matches the reader in front of you, then approve it.</p>
-<form method="post"><button type="submit">Approve</button></form>
-{{else}}<p>This code is not waiting to be set up. It may have run out: the reader shows a new one by itself.</p>{{end}}
-<p><small>This page is the stand-in server's, for a bench only.</small></p>
-</body></html>
-`))
 
 // benchPage is the presenter's page: the demonstrations, one button each, and one to end it; then,
 // for a bench, the scenes the stand-in plays as a real server, the buttons for what a scene does not
@@ -342,9 +213,9 @@ input[type=text]{font-size:17px;padding:6px;width:100%;max-width:22em;box-sizing
 <p>{{if .Demonstrating}}Demonstration now: <strong>{{.DemonstratingTitle}}</strong>, until {{.Ends}}.{{else}}No demonstration. Playing for real: <strong>{{.Playing.Title}}</strong>{{if .Playing.OutOfService}}, out of service ({{.Playing.OutOfService}}){{end}}{{if .Playing.RefuseCaller}}, refusing the reader as {{.Refusing}}{{end}}.{{end}}</p>
 <p>The reader asks about every ten seconds, so a change shows on its screen within about that, and a panel takes a few seconds more to draw it.</p>
 <h2>Hardware</h2>
-<p>{{.HardwareName}}: <strong>{{.HardwareState}}</strong>.{{if .CodeWaiting}} <a href="/bench/hardware">A set-up code is waiting.</a>{{end}}</p>
-<p>Adding hardware shows a set-up code to hold up to the reader's scanner. It works once, for ten minutes, and only at a reader that is not set up. Revoking the hardware refuses its key at once: the reader then says it is not set up, and takes a new code.</p>
-<form method="post" action="/bench/hardware" style="display:inline"><button type="submit">Add hardware</button></form>
+<p>{{.HardwareName}}: <strong>{{.HardwareState}}</strong>.{{if .KeyShown}} <a href="/bench/hardware">Its key is shown to scan.</a>{{end}}</p>
+<p>Setting the hardware up makes a new key and shows it, with this server's address, to hold up to the reader's scanner. Every earlier key is refused at once: the reader then says it is not set up, and takes the new key. Revoking the hardware refuses its key at once too.</p>
+<form method="post" action="/bench/hardware" style="display:inline"><button type="submit">Set up</button></form>
 <form method="post" action="/bench/revoke" style="display:inline"><button type="submit">Revoke</button></form>
 <h2>Demonstrations</h2>
 <p>The reader plays a demonstration itself. It never unlocks anything, its screens look like the real ones, and it answers each card from the demonstration and asks the server nothing. It lasts two hours unless you end it.</p>
@@ -389,7 +260,7 @@ input[type=text]{font-size:17px;padding:6px;width:100%;max-width:22em;box-sizing
 `))
 
 // stateWords names each state of the hardware in plain words, for the bench page.
-var stateWords = map[string]string{"working": "online", "notSetUp": "not set up, a code waiting", "revoked": "revoked"}
+var stateWords = map[string]string{"working": "online", "revoked": "revoked"}
 
 // refusing names each refusal of the caller in plain words, for the bench page.
 var refusing = map[string]string{
@@ -415,13 +286,13 @@ func (s *Server) pages(mux *http.ServeMux) {
 		named, ends := s.Demonstrating()
 		found, _ := demonstration.Find(named)
 		s.mu.Lock()
-		hardwareState, codeWaiting := stateWords[s.hardwareState()], s.waitingCode() != nil
+		hardwareState, keyShown := stateWords[s.hardwareState()], s.newest != ""
 		s.mu.Unlock()
 		w.Header().Set("Content-Type", "text/html; charset=utf-8")
 		w.Header().Set("Cache-Control", "no-store")
 		_ = benchPage.Execute(w, map[string]any{"Playing": playing, "Refusing": refusing[playing.RefuseCaller], "Scenes": Scenes(), "Cards": cards,
 			"Demonstrations": demonstration.All(), "Demonstrating": named, "DemonstratingTitle": found.Title, "Ends": ends.Local().Format("15:04"),
-			"HardwareName": HardwareName, "HardwareState": hardwareState, "CodeWaiting": codeWaiting})
+			"HardwareName": HardwareName, "HardwareState": hardwareState, "KeyShown": keyShown})
 	})
 	mux.HandleFunc("POST /bench/demonstration", func(w http.ResponseWriter, r *http.Request) {
 		if err := s.Demonstrate(r.PostFormValue("name"), 0); err != nil {
@@ -461,25 +332,5 @@ func (s *Server) pages(mux *http.ServeMux) {
 	mux.HandleFunc("GET /bench/readers", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
 		_, _ = w.Write([]byte(s.Readers()))
-	})
-	show := func(w http.ResponseWriter, code string, approved bool) {
-		s.mu.Lock()
-		held := s.enrolments[code]
-		waiting := held != nil && s.o.Now().Before(held.ends)
-		s.mu.Unlock()
-		w.Header().Set("Content-Type", "text/html; charset=utf-8")
-		w.Header().Set("Cache-Control", "no-store")
-		shown := code
-		if len(code) == 8 {
-			shown = code[:4] + "-" + code[4:]
-		}
-		_ = setUpPage.Execute(w, map[string]any{"Code": shown, "Waiting": waiting, "Approved": approved})
-	}
-	mux.HandleFunc("GET /setUp/{code}", func(w http.ResponseWriter, r *http.Request) {
-		show(w, normal(r.PathValue("code")), false)
-	})
-	mux.HandleFunc("POST /setUp/{code}", func(w http.ResponseWriter, r *http.Request) {
-		code := normal(r.PathValue("code"))
-		show(w, code, s.Approve(code))
 	})
 }

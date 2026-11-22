@@ -103,28 +103,10 @@ const (
 	FaultOutput = "outputDown"
 )
 
-// Enroler sets up a reader that has no key with a one-time code, with no key of its own (ENR, to
-// confirm with the server). Begin tells the server the code and the proof of a secret only the reader
-// holds, and answers the link a steward opens and how long the code is good for. Claim asks for the key
-// with the code and the secret: it answers ErrWaiting until a steward approves, the key once, and
-// ErrCodeGone once the code is used or has run out.
-type Enroler interface {
-	Begin(ctx context.Context, code, proof string) (link string, life time.Duration, err error)
-	Claim(ctx context.Context, code, secret string) (key string, err error)
+// KeyChecker checks a key scanned at a reader that is not set up: it reads who is calling at the
+// server given with that key, over the same checked HTTPS as every call, and answers nil only on a
+// 200, where the key works. A key the server refuses as no credential answers ErrKeyRefused. The key
+// travels in MH-Integration-Key alone, and is never put in an error.
+type KeyChecker interface {
+	CheckKey(ctx context.Context, server, key string) error
 }
-
-// CodeTaker hands the server at the address given a set-up code it showed, which the reader scanned,
-// with no key of the reader's, and answers the key the code brings. It hands in the code alone, never
-// the address the code carried, and only once the server's certificate is checked. It answers
-// ErrCodeGone for a code unknown, used or ended.
-type CodeTaker interface {
-	TakeCode(ctx context.Context, server, code string) (key string, err error)
-}
-
-var (
-	// ErrWaiting is a code no steward has approved yet.
-	ErrWaiting = errors.New("the code is not approved yet")
-	// ErrCodeGone is a code the server no longer holds: used, run out, or never known. For a set-up code
-	// the server showed, it is the server's 404.
-	ErrCodeGone = errors.New("the server no longer holds the code")
-)

@@ -115,10 +115,9 @@ var words = Words{Heading: "Welcome", Place: "Front Door", Link: "https://exampl
 // everyScreen is a status for every state and every layout built in, with words in each.
 func everyScreen() []plugins.Status {
 	statuses := []plugins.Status{
-		{State: plugins.NotSetUp, Line1: "Not set up", Line2: "Add it on the server, then scan the code the server shows", Address: "Or load its key at 192.0.2.1"},
-		{State: plugins.NotSetUp, Line1: "Not set up", Line2: "Add it on the server, then scan the code the server shows", Code: "K7QM-3XWD", Link: "http://192.0.2.1:8080/setUp/K7QM3XWD", Address: "Or load its key at 192.0.2.1"},
-		{State: plugins.NotSetUp, Line1: "Not set up", Line2: "Key refused: set it up on the server and scan the new code", Code: "WWWW-WWWW", Link: "https://members.example.org/hardwareKeys/requests/WWWWWWWW", Address: "Or load its key at 192.0.2.1"},
-		{State: plugins.NotSetUp, Line1: "Code not good", Line2: "Ask for a new set-up code"},
+		{State: plugins.NotSetUp, Line1: "Not set up", Line2: "Scan the key the Hardware page shows", Address: "Or load its key at 192.0.2.1"},
+		{State: plugins.NotSetUp, Line1: "Not set up", Line2: "Key refused: scan the new key the Hardware page shows", Address: "Or load its key at 192.0.2.1"},
+		{State: plugins.NotSetUp, Line1: "Key not good", Line2: "Ask for the key to be shown again on the Hardware page"},
 		{State: plugins.Ready},
 		{State: plugins.Allowed, Line1: "Access granted", Line2: "abcdefghijklmnopqrstuvwxyz0123456"},
 		{State: plugins.Allowed, Line1: "Sam R.", Line2: "Laser 1 ready", Session: true, Until: time.Date(2000, 1, 1, 14, 30, 0, 0, time.Local)},
@@ -224,8 +223,7 @@ func TestLongWordsAreFittedOrWrappedAndNeverOverlapOrRunOffInAnyLayout(t *testin
 			statuses = append(statuses, plugins.Status{State: plugins.Allowed, Line1: line1, Line2: line2})
 		}
 		for _, line2 := range long {
-			statuses = append(statuses, plugins.Status{State: plugins.NotSetUp, Line1: line1, Line2: line2, Code: "WWWW-WWWW", Link: "https://example.org/" + strings.Repeat("a", 150), Address: line2},
-				plugins.Status{State: plugins.NotSetUp, Line1: line1, Line2: line2, Address: line2})
+			statuses = append(statuses, plugins.Status{State: plugins.NotSetUp, Line1: line1, Line2: line2, Address: line2})
 		}
 		for _, line2 := range long {
 			statuses = append(statuses, plugins.Status{State: plugins.Refused, Reason: "certificationMissing", Line1: line1, Line2: line2, Link: "https://example.org/" + strings.Repeat("a", 150), LinkNote: line2})
@@ -326,13 +324,9 @@ func TestTheServersPlaceIsShownWhereTheWaitingScreenNamesNone(t *testing.T) {
 }
 
 func TestANotSetUpScreenShowsHowToSetItUpAndTheAddressAtItsFoot(t *testing.T) {
-	plain := texts(plugins.Status{State: plugins.NotSetUp, Line1: "Not set up", Line2: "Add it on the server, then scan the code the server shows", Address: "Or load its key at 192.0.2.1"})
-	if !strings.Contains(plain, "Or load its key at 192.0.2.1") || strings.Contains(plain, StewardNote) || strings.Contains(plain, "Front Door") {
+	plain := texts(plugins.Status{State: plugins.NotSetUp, Line1: "Not set up", Line2: "Scan the key the Hardware page shows", Address: "Or load its key at 192.0.2.1"})
+	if !strings.Contains(plain, "Not set up | Scan the key the Hardware page shows") || !strings.Contains(plain, "Or load its key at 192.0.2.1") || strings.Contains(plain, "Front Door") {
 		t.Fatalf("drew %q", plain)
-	}
-	coded := texts(plugins.Status{State: plugins.NotSetUp, Line1: "Not set up", Line2: "Add it on the server, then scan the code the server shows", Address: "Or load its key at 192.0.2.1", Code: "K7QM-3XWD", Link: "http://192.0.2.1:8080/setUp/K7QM3XWD"})
-	if !strings.HasPrefix(coded, "Not set up | Add it on the server") || !strings.Contains(coded, StewardNote+" | K7QM-3XWD") || !strings.Contains(coded, "192.0.2.1") {
-		t.Fatalf("drew %q", coded)
 	}
 }
 

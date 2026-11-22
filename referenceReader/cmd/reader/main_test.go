@@ -18,14 +18,14 @@ func TestTheKeyLoadedByHandComesFirstAndARefusedKeyIsPassedOver(t *testing.T) {
 	if _, err := k.current(); !errors.Is(err, core.ErrNoKey) {
 		t.Fatalf("with no key: %v", err)
 	}
-	if err := k.save("from-a-code"); err != nil {
+	if err := k.save("from-a-scan"); err != nil {
 		t.Fatal(err)
 	}
 	info, err := os.Stat(saved)
 	if err != nil || info.Mode().Perm() != 0o400 {
 		t.Fatalf("the saved key's mode is %v: %v", info.Mode(), err)
 	}
-	if key, _ := k.current(); key != "from-a-code" {
+	if key, _ := k.current(); key != "from-a-scan" {
 		t.Fatalf("the saved key was not found: %q", key)
 	}
 	if err := os.MkdirAll(filepath.Dir(byHand), 0o700); err != nil {
@@ -38,7 +38,7 @@ func TestTheKeyLoadedByHandComesFirstAndARefusedKeyIsPassedOver(t *testing.T) {
 		t.Fatalf("the key loaded by hand did not come first: %q", key)
 	}
 	k.refused()
-	if key, _ := k.current(); key != "from-a-code" {
+	if key, _ := k.current(); key != "from-a-scan" {
 		t.Fatalf("a refused key loaded by hand was given again: %q", key)
 	}
 	k.refused()
@@ -48,10 +48,10 @@ func TestTheKeyLoadedByHandComesFirstAndARefusedKeyIsPassedOver(t *testing.T) {
 	if _, err := k.current(); !errors.Is(err, core.ErrNoKey) {
 		t.Fatalf("with both keys refused: %v", err)
 	}
-	if err := k.save("a-second-code"); err != nil {
+	if err := k.save("a-second-scan"); err != nil {
 		t.Fatal(err)
 	}
-	if key, _ := k.current(); key != "a-second-code" {
+	if key, _ := k.current(); key != "a-second-scan" {
 		t.Fatalf("a new saved key over a refused one: %q", key)
 	}
 }
@@ -92,7 +92,7 @@ func TestALearnedServerIsKeptInTheReadersFolderAndTheSettingsServerWins(t *testi
 	}
 }
 
-// installed is a reader's folders as the install leaves them, with a key a code brought and a server
+// installed is a reader's folders as the install leaves them, with a key a scan brought and a server
 // it learned, and the settings file's path.
 func installed(t *testing.T, settings string) (string, string) {
 	t.Helper()
@@ -137,9 +137,9 @@ func TestAResetClearsTheSavedKeyAndTheLearnedServerAndNothingElse(t *testing.T) 
 			t.Errorf("%s was not kept: %v", kept, err)
 		}
 	}
-	want := "reset: cleared the key a set-up code brought, " + filepath.Join(state, keyFile) + "\n" +
+	want := "reset: cleared the key it took from a scan, " + filepath.Join(state, keyFile) + "\n" +
 		"reset: cleared the server it had learned, https://192.0.2.1:8443\n" +
-		"reset: it now takes the server named by the first set-up code it is shown\n" +
+		"reset: it now takes the server named by the first key it is shown\n" +
 		"reset: kept the settings, the release key and what an update fetched\n"
 	if said.String() != want {
 		t.Fatalf("it said:\n%s\nnot:\n%s", said.String(), want)
@@ -155,7 +155,7 @@ func TestAResetClearsTheSavedKeyAndTheLearnedServerAndNothingElse(t *testing.T) 
 	if err := resetReader(path, state, &said); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(said.String(), "reset: there was no key from a set-up code to clear\n") || !strings.Contains(said.String(), "reset: it had learned no server\n") ||
+	if !strings.Contains(said.String(), "reset: there was no key from a scan to clear\n") || !strings.Contains(said.String(), "reset: it had learned no server\n") ||
 		!strings.Contains(said.String(), "reset: a key loaded by hand is in "+byHand+", and the reader will use it again") || strings.Contains(said.String(), "mhk_") {
 		t.Fatalf("a second reset said:\n%s", said.String())
 	}

@@ -7,10 +7,10 @@
 // plays out of service, and sent it again, back in service.
 //
 // With -pages it also answers the bench pages on a plain port: the presenter's page of hardware,
-// demonstrations, scenes and buttons, at /bench, the set-up code to hold up to a reader's scanner, at
-// /bench/hardware, with the address of -address after it, the readers it has heard from, at /bench/readers, and the page a phone opens from a
-// reader's own one-time code, at /setUp/{code}. A phone does not trust the stand-in's own certificate, so
-// these are the only things on a plain port, and never the API.
+// demonstrations, scenes and buttons, at /bench, the bench reader's key to hold up to a reader's
+// scanner, at /bench/hardware, with the address of -address after it, and the readers it has heard
+// from, at /bench/readers. A phone does not trust the stand-in's own certificate, so these are the only
+// things on a plain port, and never the API.
 package main
 
 import (
@@ -59,9 +59,7 @@ func read(args []string) (started, error) {
 	releases := flags.String("releases", "", "a folder of releases, one folder for each version holding its program and statement")
 	offers := flags.String("offers", "", "the version every reader is told to run, from -releases")
 	pages := flags.String("pages", "", "an address for the bench's pages on a plain port, such as :8080, for a phone")
-	setUpLink := flags.String("setUpLink", "", "the start of the link a reader shows with its one-time code, such as http://192.0.2.1:8080; the stand-in's own address when left out")
-	codeSeconds := flags.Int("codeSeconds", 600, "how long a one-time code is good for")
-	address := flags.String("address", "", "the address a reader reaches this stand-in at, such as https://localhost:8443, which its set-up page puts after the set-up code; with none, the page shows the code alone")
+	address := flags.String("address", "", "the address a reader reaches this stand-in at, such as https://localhost:8443, which its set-up page puts after the key; with none, the page shows the key alone")
 	demonstrating := flags.String("demonstration", "", "start by telling the reader to play this demonstration, for two hours: "+strings.Join(demonstration.Names(), ", "))
 	if err := flags.Parse(args); err != nil {
 		return started{}, err
@@ -73,19 +71,15 @@ func read(args []string) (started, error) {
 	}
 	if *address != "" {
 		if _, err := core.ServerAddress(*address); err != nil {
-			return started{}, fmt.Errorf("-address %q is not a server's address a set-up code can carry: %w", *address, err)
+			return started{}, fmt.Errorf("-address %q is not a server's address a key can carry: %w", *address, err)
 		}
 	}
 	if *offers != "" && *releases == "" {
 		return started{}, fmt.Errorf("-offers needs -releases, the folder its files are in")
 	}
-	if *setUpLink == "" {
-		_, port, _ := net.SplitHostPort(*listen)
-		*setUpLink = "https://" + net.JoinHostPort(strings.Split(*names, ",")[0], port)
-	}
 	return started{
 		options: standin.Options{
-			Releases: *releases, Offers: *offers, SetUpLink: *setUpLink, CodeSeconds: *codeSeconds, Address: *address,
+			Releases: *releases, Offers: *offers, Address: *address,
 			Demonstration: *demonstrating,
 		},
 		listen: *listen, folder: *folder, names: *names, pages: *pages, offers: *offers,
@@ -123,11 +117,11 @@ func main() {
 		log.Error("the stand-in server could not start", "error", err)
 		os.Exit(2)
 	}
-	listen, folder, names, pages, setUpLink := run.listen, run.folder, run.names, run.pages, run.options.SetUpLink
+	listen, folder, names, pages := run.listen, run.folder, run.names, run.pages
 	if pages != "" {
 		plain := &http.Server{Addr: pages, Handler: stand.PagesHandler(), ReadHeaderTimeout: 5 * time.Second}
 		go func() {
-			log.Info("the bench's pages are on a plain port, for a phone", "address", pages, "presenter", "/bench", "setUpCode", "/bench/hardware", "readers", "/bench/readers", "setUp", setUpLink+"/setUp/{code}")
+			log.Info("the bench's pages are on a plain port, for a phone", "address", pages, "presenter", "/bench", "setUp", "/bench/hardware", "readers", "/bench/readers")
 			if err := plain.ListenAndServe(); err != nil {
 				log.Error("the bench's pages stopped", "error", err)
 			}

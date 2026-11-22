@@ -259,13 +259,10 @@ func render(bounds image.Rectangle, words Words, status plugins.Status, blackAnd
 // layout named for the waiting screen, is drawn with the plain layout too.
 func chosen(words Words, status plugins.Status) (Layout, Content) {
 	content := Content{State: status.State, Line1: status.Line1, Line2: status.Line2, Until: status.Until, Place: words.Place,
-		Code: status.Code, Link: status.Link, LinkNote: status.LinkNote, Address: status.Address}
+		Link: status.Link, LinkNote: status.LinkNote, Address: status.Address}
 	name, list := "", answerLayouts
 	switch status.State {
 	case plugins.NotSetUp:
-		if status.Code != "" {
-			return setUpCode, content
-		}
 		return plain, content
 	case plugins.Ready:
 		content.Named = status.Place

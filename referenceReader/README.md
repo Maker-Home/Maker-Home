@@ -2,7 +2,7 @@
 
 The reader at a door or a machine for MakerHome. You scan a credential, such as a badge, and it asks the member system's access check and switches a relay on the answer. It's one pure Go program for a Raspberry Pi.
 
-It speaks the real server's access check, its read of who is calling, and its set-up codes for hardware, as the server's team wrote them down, as well as everything its stand-in server plays. The read works against the server from before hardware as well as after.
+It speaks the real server's access check and its read of who is calling, which also checks a key scanned to set the reader up, as the server's team wrote them down, as well as everything its stand-in server plays. The read works against the server from before hardware as well as after.
 
 ## Parts
 
@@ -30,7 +30,7 @@ Read it first; it's short. It makes a user for the reader with no login, install
 
 ## Settings
 
-Start from [`etc/settings.example.json`](etc/settings.example.json). Each input, output and latch is a block with a `type`, and the rest of the block is that plugin's own. A settings file written with `kind` where it now says `type` is still read as it is, so a reader's file doesn't need changing; a block that gives both, with different values, is refused. `server` may be left out. Then the reader belongs to no server until it's set up: it takes the server named by the first set-up code it's shown, and keeps it until it's reset at the reader. Where `server` is set, that's the reader's server for good, whatever a code says. `setUpLink` is optional: where a steward sets a reader up with the reader's own code, used only if the server gives no link. `timing.updateCheck` is how often, in seconds, the reader asks which version to run; it's 300 if left out.
+Start from [`etc/settings.example.json`](etc/settings.example.json). Each input, output and latch is a block with a `type`, and the rest of the block is that plugin's own. A settings file written with `kind` where it now says `type` is still read as it is, so a reader's file doesn't need changing; a block that gives both, with different values, is refused. `server` may be left out. Then the reader belongs to no server until it's set up: it takes the server named by the first key it's shown, and keeps it until it's reset at the reader. Where `server` is set, that's the reader's server for good, whatever a key says. An older settings file that still names `setUpLink` is read as it is, and the word is not used. `timing.updateCheck` is how often, in seconds, the reader asks which version to run; it's 300 if left out.
 
 | Type | Is a | Does |
 |---|---|---|
@@ -75,13 +75,13 @@ Until the server sends a waiting screen, the words in the screen's settings are 
 
 ## Setting a reader up
 
-An admin adds the reader on the server's Hardware page. The server shows a set-up code, as text and as a QR code, which works once, for ten minutes. Hold it up to the reader's scanner, on a phone or on the admin's screen. The reader hands it to the server, gets its key back, saves it in `/var/lib/makerhome-reader/key` where only its own user can read it, and shows its waiting screen. It doesn't need a screen of its own for this, so a reader with no screen is set up the same way.
+An admin sets the reader up on the server's Hardware page. The server makes the reader's key, a regular API key, and shows it once, as text and as a QR code. Hold it up to the reader's scanner, on a phone or on the admin's screen. The reader checks it with the server's read of who is calling, saves it in `/var/lib/makerhome-reader/key` where only its own user can read it, and shows its waiting screen. It doesn't need a screen of its own for this, so a reader with no screen is set up the same way. The key is never logged, shown or sent to the access check.
 
-The code can carry the server's address after it, like `mhs_7KQM3XWDP2HN https://members.example.org`. A reader whose settings name no server takes that one, saves it in `/var/lib/makerhome-reader/server`, and keeps it. So a fresh reader takes the first server whose code it sees: set it up before it's wired to a door, or put `server` in its settings when you install it. Only the code goes to the server, never the address, and only after the reader has checked the server's certificate.
+The QR code carries the server's address after the key, like `mhk_AbCdEfGh1234_<32 letters and digits> https://members.example.org`. A reader whose settings name no server takes that one, saves it in `/var/lib/makerhome-reader/server`, and keeps it. So a fresh reader takes the first server whose key it sees: set it up before it's wired to a door, or put `server` in its settings when you install it. The key goes only to that server, only after the reader has checked the server's certificate, and never on to an address the server redirects to.
 
-A reader that's already set up won't take a code. It says "Already set up" and changes nothing, so nobody can walk up to a working door with a fresh code and move its reader to another record. To set one up again, revoke it on the server first, with the Revoke button on its Hardware page. Its next heartbeat is refused, it says it isn't set up, and then it takes a new code. A code the server doesn't know, or that was used or has run out, gets "Code not good, Ask for a new set-up code", and the reader goes on waiting. It never hands a code in twice by itself: if something fails, scan it again.
+A reader whose key works won't take another. It says "Already set up" and changes nothing, so nobody can walk up to a working door with a key and move its reader to another record. To set one up again, replace or revoke its key on the server first. Its next heartbeat is refused, it says it isn't set up, and then it takes the new key. A key the server refuses gets "Key not good, Ask for the key to be shown again on the Hardware page", and the reader goes on waiting. It never checks a key twice by itself: if something fails, scan it again.
 
-A code for another server gets "Wrong server". A reader holding a key that can't reach its server keeps the key, and a code there gets "Cannot reach its server, To set it up again, reset it at the reader". Both mean a reset at the Pi:
+A key for another server gets "Wrong server". A reader holding a key that can't reach its server keeps the key, and a key scanned there gets "Cannot reach its server, To set it up again, reset it at the reader". Both mean a reset at the Pi:
 
 ```sh
 sudo makerhome-reader-reset
@@ -89,9 +89,7 @@ sudo makerhome-reader-reset
 
 It stops the reader, clears the saved key and the server it learned, starts it again, and says what it cleared. It leaves the settings alone, so a reader with `server` in its settings stays with that server until you change them, and it tells you if a key loaded by hand in `/etc/makerhome-reader/key` is there, which the reader would use again. Nothing scanned and nothing the server sends resets a reader.
 
-While it isn't set up, the screen says so and says to add it on the server and scan the code the server shows. The Pi's address is at the foot, for loading a key by hand into `/etc/makerhome-reader/key` instead. The reader looks there first, then at the key it saved.
-
-There's a second way, for a reader with a screen and no keyboard: the reader shows a code of its own, and a steward opens its QR code on their phone and approves it. The real server doesn't offer it, and while it doesn't, the reader shows only the first way. Where a server does, the reader's code goes under the first way, smaller. That code is 8 letters and digits, like `K7QM-3XWD`, with I, L, O and U left out, and the reader keeps a secret it never shows, so someone who copies the code off the screen gets nothing.
+While it isn't set up, the screen says so and says to scan the key the Hardware page shows. The Pi's address is at the foot, for loading a key by hand into `/etc/makerhome-reader/key` instead. The reader looks there first, then at the key it saved.
 
 ## Updates from the server
 
@@ -115,12 +113,12 @@ The server notices a reader that goes quiet, but not one that's running with a f
 
 ## On the bench
 
-`standInServer` answers in the member system's place. It answers the access check, the read of who is calling, ending a session and a set-up code handed in field for field as the real server does, and plays what the server doesn't have yet: classes, demonstrations, updates, health reports and the reader's own code. It holds one piece of hardware, the bench reader, and takes any key it hasn't refused as that reader's. On the Pi, `sudo sh install.sh --standin` installs it as a service too. It's for a bench only and never belongs on a reader at a real door. Its flags live in `/etc/default/makerhome-standin`:
+`standInServer` answers in the member system's place. It answers the access check, the read of who is calling and ending a session field for field as the real server does, and plays what the server doesn't have yet: classes, demonstrations, updates and health reports. It holds one piece of hardware, the bench reader, and takes any key it hasn't refused as that reader's. On the Pi, `sudo sh install.sh --standin` installs it as a service too. It's for a bench only and never belongs on a reader at a real door. Its flags live in `/etc/default/makerhome-standin`:
 
 | Flag | What it does |
 |---|---|
-| `-address https://localhost:8443` | The address a reader reaches the stand-in at, put after the set-up code on `/bench/hardware`. Left out, the page shows the code alone; the stand-in never guesses it |
-| `-pages :8080 -setUpLink http://192.0.2.1:8080` | Serves the bench pages on a plain port, including the presenter's page at `/bench`, and puts that address in the link a reader shows with its own code |
+| `-address https://localhost:8443` | The address a reader reaches the stand-in at, put after the key on `/bench/hardware`. Left out, the page shows the key alone; the stand-in never guesses it |
+| `-pages :8080` | Serves the bench pages on a plain port, including the presenter's page at `/bench` |
 | `-demonstration frontDoor` | Starts by telling the reader to play that demonstration, for two hours |
 | `-releases folder -offers 0.4.0` | Serves releases from a folder, one folder for each version with its `program` and `statement`, and tells every reader to run that version |
 
@@ -128,11 +126,11 @@ The stand-in plays scenes and names demonstrations, which are different things. 
 
 Outside a demonstration, what you scan decides the answer. `refuse` is refused as not certified, `refuse-membershipLapsed` (or any other reason in the design) is refused with the stand-in's words for it, and `bare-membershipLapsed` is refused with no words, so the reader shows its own. `overdue` is allowed at a door with "Payment overdue", and `allow` is allowed even in a scene that refuses everyone else. `caller-overLimit` (or `caller-permissionMissing`, `caller-addressBlocked`, `caller-addressNotAllowed`, `caller-malformed`, `caller-requestTooLarge`) gets that one refusal of the caller, so you can see what the reader does with it. A phone badge is `mb.v1.<who>.<anything>`: it's allowed as any member, and refused as already used if the same text comes again; `who` as `expired` or `revoked` is refused as the server refuses those, and `newPhone` is allowed with "New phone enrolled". `scene:laserFree` plays that scene. Anything else is allowed, or refused where the scene says so. At a device, another person's scan while a session is open is refused as in use. `sudo systemctl kill -s USR1 makerhome-standin` puts it out of service, and doing it again brings it back. Out of service, a scan is refused as the server refuses it: "Out of service", and the reason cut to 20 characters.
 
-With `-pages`, four plain pages are open to anyone on the network: `/bench` is the presenter's page (see below); `/bench/hardware` shows the set-up code that "Add hardware" made, with `-address` after it, as text and as a QR code, and the code alone for typing; `/bench/readers` lists each reader the stand-in has heard from, its version and its health, and the reader's own codes waiting to be approved; `/setUp/{code}` is the page a phone opens from a reader's own QR code, with one Approve button. A real server never lists waiting codes.
+With `-pages`, three plain pages are open to anyone on the network: `/bench` is the presenter's page (see below); `/bench/hardware` shows the key that "Set up" made, with `-address` after it, as text and as a QR code; `/bench/readers` lists each reader the stand-in has heard from, its version and its health. The key that page shows is a stand-in's, for a bench only.
 
-To set the bench reader up the main way: press "Add hardware" on `/bench`, which opens the code, and hold the phone up to the reader's scanner. If the reader already has a working key it says "Already set up", so press "Revoke" first. The stand-in then refuses every key it had, and takes a new one only from a code.
+To set the bench reader up: press "Set up" on `/bench`, which makes a new key and opens it, and hold the phone up to the reader's scanner. The stand-in refuses every key it had from then on, so a reader that was working says it isn't set up, and takes the new key. "Revoke" refuses every key until you press "Set up" again.
 
-A phone won't trust the stand-in's home-made certificate, so on its HTTPS port it shows "Your connection is not private" and needs several taps to get past. That's why the bench pages are on a plain port too. On that one the phone's browser shows "Not secure" in the address bar and opens the page anyway. Set `-setUpLink` to the Pi's own address and the `-pages` port, so the QR code points there. The API itself is never on the plain port. The real server does this on its own signed-in pages.
+A phone won't trust the stand-in's home-made certificate, so on its HTTPS port it shows "Your connection is not private" and needs several taps to get past. That's why the bench pages are on a plain port too. On that one the phone's browser shows "Not secure" in the address bar and opens the page anyway. The API itself is never on the plain port. The real server does this on its own signed-in pages.
 
 The reader checks the stand-in's certificate like any other, so its authority goes in the Pi's trust store once:
 
@@ -141,7 +139,7 @@ sudo cp /var/lib/makerhome-standin/authority.pem /usr/local/share/ca-certificate
 sudo update-ca-certificates
 ```
 
-To try the reader with no hardware at all, use `typedLines` and the `standIn` latch. [`docs/benchChecklist.md`](docs/benchChecklist.md) is the list to work through at a real door or machine, and has the demonstrations of updates, faults and setting up with a code.
+To try the reader with no hardware at all, use `typedLines` and the `standIn` latch. [`docs/benchChecklist.md`](docs/benchChecklist.md) is the list to work through at a real door or machine, and has the demonstrations of updates, faults and setting up with a key.
 
 ## Giving a demonstration
 
@@ -149,7 +147,7 @@ A demonstration is something the server tells the reader to do. An admin opens t
 
 With the stand-in it's the same, on its bench page:
 
-1. Put `-pages :8080 -setUpLink http://<the Pi's address>:8080` in the stand-in's flags in `/etc/default/makerhome-standin` and `sudo systemctl restart makerhome-standin`. Set `"showAnswers": true` in the screen's settings, or answers only show on the light and the buzzer.
+1. Put `-pages :8080` in the stand-in's flags in `/etc/default/makerhome-standin` and `sudo systemctl restart makerhome-standin`. Set `"showAnswers": true` in the screen's settings, or answers only show on the light and the buzzer.
 2. Open `http://<the Pi's address>:8080/bench` on a phone or laptop.
 3. Press a demonstration's button under Demonstrations. The reader's screen changes at its next heartbeat. Going from one demonstration to another takes about ten seconds; starting one takes up to the reader's own `timing.heartbeat`, or ten seconds against the stand-in, which asks to hear from it every 20.
 4. Scan cards from [`demoCards.pdf`](demoCards.pdf): `member`, then `member2` at the laser, `refuse`, and so on. Each card says what the screen should then show, and [`docs/screens`](docs/screens/README.md) has a picture of each.
@@ -188,9 +186,9 @@ sudo sh bench.sh use real        # and back
 sudo sh bench.sh show
 ```
 
-The stand-in's pair is made by hand: its settings, with `"server": "https://localhost:8443"`, and a key go in `/etc/makerhome-reader/bench/standIn/` as `settings.json` and `key`. Each pair's settings must name its server, or the script refuses it: a server the reader learned from a code isn't part of a pair, and isn't used while the settings name one. The stand-in takes any key but `revoked` and `notReader`, until you cut its hardware off or hand it a set-up code: from then on it refuses every key it had.
+The stand-in's pair is made by hand: its settings, with `"server": "https://localhost:8443"`, and a key go in `/etc/makerhome-reader/bench/standIn/` as `settings.json` and `key`. Each pair's settings must name its server, or the script refuses it: a server the reader learned from a scanned key isn't part of a pair, and isn't used while the settings name one. The stand-in takes any key but `revoked` and `notReader`, until you revoke its hardware or set it up: from then on it refuses every key it had.
 
-Before it switches it saves the settings and key in use back into their own pair, so a change to the settings made in between stays with that pair. A key a code brought, in `/var/lib/makerhome-reader/key`, isn't part of either pair. The reader only uses it when `/etc/makerhome-reader/key` is missing or refused.
+Before it switches it saves the settings and key in use back into their own pair, so a change to the settings made in between stays with that pair. A key the reader took from a scan, in `/var/lib/makerhome-reader/key`, isn't part of either pair. The reader only uses it when `/etc/makerhome-reader/key` is missing or refused.
 
 ## Not settled in the design
 
@@ -202,8 +200,6 @@ Each of these is a proposal or a guess of the reader's, and the real server has 
 - The health report's body: `PUT /api/v1/hardware/current/health` with `{"version": "0.3.0", "faults": [{"code": "inputDown", "part": "serialScanner", "text": "It is not answering: check its cable"}]}`, an empty list when well, answered 204. The server names the address and builds it later. The body is to confirm.
 - The version to run: `GET /api/v1/hardware/current/release`, answered `{"version": "0.4.0"}`, or 204 for none. The files: `GET /api/v1/hardware/current/releases/{version}/statement` and `.../program`, the program with a `Range` from where a cut download stopped. The server hasn't named or designed these. To confirm.
 - The statement's format, its Ed25519 signature, `backFrom` for going back, and where the release key's private half lives. To confirm.
-- A set-up code that carries the server's address: the code, one space, and `https://` with a host name or an IP address (IPv6 in brackets) and a port or none, with no path. The reader hands the server the code alone, as now. The server's team has agreed the idea; this form is proposed and not yet built. To confirm.
-- The reader's own code, the second way: `POST /api/v1/hardwareKeys/requests` with `{"code": "K7QM3XWD", "proof": "<sha256 of the reader's secret, hex>"}`, answered 201 `{"link": "https://...", "seconds": 600}`; then `POST /api/v1/hardwareKeys/requests/{code}/claim` with `{"secret": "..."}`, answered 202 while waiting, 200 `{"key": "..."}` once, and 404 for a code the server no longer holds or a secret that isn't the code's. Both are called with no key. To confirm.
 - `link` and `linkNote` in a `device` waiting screen, for signing up for the class it needs. The access check's answer carries no link, so for a refusal with `certificationMissing` the reader reuses the waiting screen's. To confirm.
 
 All the addresses the reader calls are in [`internal/paths`](internal/paths/paths.go).

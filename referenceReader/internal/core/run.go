@@ -194,14 +194,6 @@ type retried struct {
 
 func (r *retried) Name() string { return r.name }
 
-// ShowsCode says whether the output, once it is open, can show a one-time code.
-func (r *retried) ShowsCode() bool {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	shower, ok := r.output.(plugins.CodeShower)
-	return ok && shower.ShowsCode()
-}
-
 func (r *retried) Show(status plugins.Status) error {
 	r.mu.Lock()
 	defer r.mu.Unlock()
