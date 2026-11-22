@@ -12,7 +12,7 @@ final readonly class RepeatEventRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  RepeatEventRequestRecurrence  $recurrence  How it recurs, in the calendar standard's terms (RFC 5545), from the event's first meeting, each event at the same time of day where the organization is. It is kept on the run's first event, in place of any rule the run had.
+     * @param  RepeatEventRequestRecurrence  $recurrence  How it recurs, in the calendar standard's terms (RFC 5545), from the event's first meeting, each event at the same time of day where the organization is. It is kept on the run's first event, in place of any rule the run had. Sent with neither count nor until, it never ends: the events within the setting eventRecurrenceDaysAhead's days of today are made, at most 366, and a daily job makes each next one; such a run is not repeated again.
      * @param  bool|Omitted  $allowDoubleBooking  True to save it although a meeting is at a time another event holds the area: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.
      */
     public function __construct(

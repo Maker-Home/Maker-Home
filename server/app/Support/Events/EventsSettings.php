@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Events;
 
 use App\Enums\SettingType;
+use App\Services\Events\EventRanges;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\SettingDeclaration;
 
@@ -14,7 +15,8 @@ use App\Support\SettingDeclaration;
  * are taken without a word, and whether one earlier is refused outright rather than warned of; and how
  * many days after a class's last meeting ends its instructors' reach over it ends where its attendance is
  * not submitted, which is more than the days after which its attendance is due, so its instructors are
- * told while they can still submit it.
+ * told while they can still submit it; and how many days ahead a recurrence that never ends keeps its
+ * events made (EVT-15).
  */
 final readonly class EventsSettings
 {
@@ -39,6 +41,22 @@ final readonly class EventsSettings
     /** The default: three days. */
     public const int DEFAULT_INSTRUCTOR_DAYS_AFTER_END = 3;
 
+    /** How many days ahead of today, where the organization is, a recurrence that never ends keeps its events made, 30 to 366 (EVT-15). */
+    public const string RECURRENCE_DAYS_AHEAD = 'eventRecurrenceDaysAhead';
+
+    /** The default: a year. */
+    public const int DEFAULT_RECURRENCE_DAYS_AHEAD = 365;
+
+    /** The fewest days ahead the setting takes. */
+    public const int FEWEST_RECURRENCE_DAYS_AHEAD = 30;
+
+    /**
+     * The most days ahead the setting takes, a year with a leap day: a run kept made ahead then holds at most
+     * 366 events that have not started, on which the most events one range changes rests
+     * ({@see EventRanges::MOST_EVENTS}).
+     */
+    public const int MOST_RECURRENCE_DAYS_AHEAD = 366;
+
     /**
      * The lock every writer of these days and of the days attendance is due takes before its check, so
      * the two are never changed past each other at once.
@@ -57,6 +75,7 @@ final readonly class EventsSettings
             new SettingDeclaration(self::EARLY_CHECK_IN_MINUTES, SettingType::Integer, self::DEFAULT_EARLY_CHECK_IN_MINUTES),
             new SettingDeclaration(self::EARLY_CHECK_IN_REFUSED, SettingType::Boolean, false),
             new SettingDeclaration(self::INSTRUCTOR_DAYS_AFTER_END, SettingType::Integer, self::DEFAULT_INSTRUCTOR_DAYS_AFTER_END),
+            new SettingDeclaration(self::RECURRENCE_DAYS_AHEAD, SettingType::Integer, self::DEFAULT_RECURRENCE_DAYS_AHEAD),
         ];
     }
 

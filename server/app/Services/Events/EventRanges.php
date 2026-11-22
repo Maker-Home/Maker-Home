@@ -16,6 +16,7 @@ use App\Models\Events\EventMeeting;
 use App\Support\Api\StandardRefusals;
 use App\Support\Events\EventRangeRefused;
 use App\Support\Events\EventSchedule;
+use App\Support\Events\EventsSettings;
 use App\Support\Events\MeetingInput;
 use App\Support\Events\MeetingSpan;
 use App\Support\Events\RecurrenceRule;
@@ -26,7 +27,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 /**
  * A cancel or a move of several events of a run as one act (docs/design.md EVT-15, EVT-8): this event, this
  * and following events, or all events, the usual calendars' three choices. The run is the events that name
- * its first event, and that event.
+ * its first event, and that event. An event that keeps a recurrence is a run though no other event is made
+ * yet, as one that never ends may be, so a cancel of this and following events can end its rule.
  *
  * This and following events are the event named and every event of its run whose first meeting starts after
  * the named event's first meeting starts; all events are every event of the run. From either, an event that
@@ -55,7 +57,10 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  */
 final readonly class EventRanges
 {
-    /** The most events one range changes: a run kept made ahead holds at most 366 events that have not started. */
+    /**
+     * The most events one range changes: a run kept made ahead holds at most 366 events that have not started,
+     * since the days ahead it is kept made are 366 at most ({@see EventsSettings::MOST_RECURRENCE_DAYS_AHEAD}).
+     */
     public const int MOST_EVENTS = 400;
 
     /**
@@ -214,7 +219,7 @@ final readonly class EventRanges
         foreach ($events as $event) {
             $first = $event->first_of_run_event_id ?? $event->id;
             $run = $runs[$first] ?? [];
-            if (count($run) > 1) {
+            if (self::isRun($event, $run)) {
                 foreach ([EventRange::ThisAndFollowing, EventRange::AllEvents] as $range) {
                     $ranges["{$event->id}.{$range->value}"] = $this->reach($event->id, $range, $run);
                 }
@@ -262,7 +267,7 @@ final readonly class EventRanges
     {
         $first = $event->first_of_run_event_id ?? $event->id;
         $run = $this->runsOf([$first])[$first];
-        if (count($run) < 2) {
+        if (! self::isRun($event, $run)) {
             throw new EventRangeRefused(StandardRefusals::malformed(['range' => 'This event is not part of a run.']));
         }
         $reach = self::atMost($this->reach($event->id, $range, $run));
@@ -281,6 +286,18 @@ final readonly class EventRanges
         sort($keys);
 
         return [$run, array_map(static fn (int $key): Event => $locked[$key], $keys)];
+    }
+
+    /**
+     * Whether an event is of a run: its run holds another event, or it keeps a recurrence itself, which one
+     * that never ends may keep before any other event is made.
+     *
+     * @param  Event  $event  The event.
+     * @param  array<int, array{canceled: bool, firstStart: ?\DateTimeImmutable}>  $run  Its run, by its events' row keys.
+     */
+    private static function isRun(Event $event, array $run): bool
+    {
+        return count($run) > 1 || ($event->first_of_run_event_id === null && $event->recurrence !== null);
     }
 
     /**

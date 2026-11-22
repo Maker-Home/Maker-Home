@@ -16,7 +16,7 @@ use RRule\RRule;
  *
  * A recurrence is kept as the standard's own text: a `DTSTART` line with the organization's zone and the
  * local start, and an `RRULE` line with `FREQ`, `INTERVAL` above 1, `BYDAY`, `BYMONTHDAY`, and `COUNT` or
- * `UNTIL`, in that order, joined by CRLF. `UNTIL` is the last second of the end day where the organization
+ * `UNTIL` or neither, in that order, joined by CRLF. `UNTIL` is the last second of the end day where the organization
  * is, in UTC, as the standard asks beside a start with a zone. The week starts on Monday, the standard's
  * default, so `WKST` is never written.
  *
@@ -24,7 +24,9 @@ use RRule\RRule;
  * the library reads it: daily and yearly with no day named; weekly on one to seven weekdays that include
  * the start's; monthly on the start's day of the month, or on its numbered weekday, first to fourth, or
  * the last where it is the last such weekday of its month; every 1 to 99 of them; ending after 2 to 367
- * events counting the first, or on a day after the start's. One repeat makes at most 366 events.
+ * events counting the first, or on a day after the start's, or never. One repeat makes at most 366 events;
+ * of a recurrence that never ends, those through a day the caller gives, the rest made later as that day
+ * moves on.
  *
  * The library is handed the start in the organization's zone, by the `TZID` of the text, and works out
  * each occurrence there, so an occurrence keeps the start's time of day where the organization is across
@@ -45,9 +47,6 @@ final class RecurrenceRule
     /** The weekdays' codes, Monday first, as the standard writes them. */
     public const array WEEKDAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
 
-    /** What a person reads where neither end is given. */
-    public const string SAY_THE_END = 'Say when it ends: after a number of events or on a day.';
-
     /** The line end of the standard's text. */
     private const string LINE_END = "\r\n";
 
@@ -65,7 +64,8 @@ final class RecurrenceRule
 
     /**
      * The faults of a recurrence's shape that need no event: which days each frequency names, in what
-     * form, and that exactly one end is given. The request and {@see days()} both hold a recurrence to it.
+     * form, and that no more than one end is given: one with neither never ends. The request and {@see days()}
+     * both hold a recurrence to it.
      *
      * @param  RecurrenceFrequency  $frequency  How often.
      * @param  list<string>  $byDay  The weekdays named, as sent.
@@ -77,8 +77,8 @@ final class RecurrenceRule
     public static function shapeFaults(RecurrenceFrequency $frequency, array $byDay, array $byMonthDay, bool $hasCount, bool $hasUntil): array
     {
         $faults = [];
-        if ($hasCount === $hasUntil) {
-            $faults[$hasCount ? 'recurrence.until' : 'recurrence'] = $hasCount ? 'Give a number of events or an end day, not both.' : self::SAY_THE_END;
+        if ($hasCount && $hasUntil) {
+            $faults['recurrence.until'] = 'Give a number of events or an end day, not both.';
         }
         $plain = array_values(array_filter($byDay, static fn (string $code): bool => in_array($code, self::WEEKDAYS, true)));
         switch ($frequency) {
@@ -114,20 +114,28 @@ final class RecurrenceRule
     }
 
     /**
-     * The local day of each event a recurrence makes after its start, in order, through its end.
+     * The local day of each event a recurrence makes after its start, in order, through its end; for one that
+     * never ends, through a day, at most {@see MOST_EVENTS}, the nearest first, and none where its next day
+     * is later.
      *
      * @param  Recurrence  $recurrence  The recurrence, from the first meeting of the event repeated.
+     * @param  ?string  $through  The last day made of a recurrence that never ends, `Y-m-d` where the organization is; null for one that ends.
      * @return list<string>|Refusal Each day, `Y-m-d` where the organization is; a refusal with code
      *                              `malformed` naming the field of `recurrence` at fault: a shape the
      *                              organization does not offer, a day that is not the start's, an end day
      *                              not after the start's or before the next event, or more events than a
      *                              repeat makes.
+     *
+     * @throws \LogicException For a recurrence that never ends given no last day.
      */
-    public static function days(Recurrence $recurrence): array|Refusal
+    public static function days(Recurrence $recurrence, ?string $through = null): array|Refusal
     {
         $fault = self::fault($recurrence);
         if ($fault !== null) {
             return $fault;
+        }
+        if ($recurrence->count === null && $recurrence->until === null) {
+            return self::daysBetween($recurrence, $recurrence->start->format('Y-m-d'), $through ?? throw new \LogicException('A recurrence that never ends is made through a day.'), self::MOST_EVENTS);
         }
         try {
             $occurrences = new RRule(self::text($recurrence))->getOccurrences(self::MOST_EVENTS + 2);
@@ -268,6 +276,78 @@ final class RecurrenceRule
         }
 
         return $last;
+    }
+
+    /**
+     * The local days a kept recurrence gives after one day, through another, at most so many, the nearest
+     * first: the next events of one that never ends.
+     *
+     * @param  Recurrence  $recurrence  The recurrence as it is kept.
+     * @param  string  $after  The day after which the days are given, `Y-m-d` where the organization is.
+     * @param  string  $through  The last day given, `Y-m-d` there.
+     * @param  int  $most  How many days at most.
+     * @return list<string> Each day, `Y-m-d` there; empty where none falls between.
+     */
+    public static function daysBetween(Recurrence $recurrence, string $after, string $through, int $most): array
+    {
+        if ($through <= $after || $most < 1) {
+            return [];
+        }
+        $zone = $recurrence->start->getTimezone();
+        $from = new \DateTimeImmutable($after, $zone)->add(new \DateInterval('P1D'));
+        $until = new \DateTimeImmutable($through.' 23:59:59', $zone);
+        $days = [];
+        foreach (new RRule(self::text($recurrence))->getOccurrencesBetween($from, $until, $most) as $occurrence) {
+            if (! $occurrence instanceof \DateTimeInterface) {
+                throw new \LogicException('The rule gave an occurrence that is not a moment.');
+            }
+            $days[] = $occurrence->format('Y-m-d');
+        }
+
+        return $days;
+    }
+
+    /**
+     * Of the local days a kept recurrence gives, the one nearest a day, the earlier of two as near; the day
+     * itself where the recurrence gives it: the date an event moved by hand off its date stands for.
+     *
+     * @param  Recurrence  $recurrence  The recurrence as it is kept.
+     * @param  string  $day  The day, `Y-m-d` where the organization is.
+     * @return ?string The day, `Y-m-d` there; null where the recurrence gives none on either side.
+     */
+    public static function nearestDay(Recurrence $recurrence, string $day): ?string
+    {
+        $zone = $recurrence->start->getTimezone();
+        $rule = new RRule(self::text($recurrence));
+        $before = $rule->getOccurrencesBefore(new \DateTimeImmutable($day.' 23:59:59', $zone), true, 1)[0] ?? null;
+        $after = $rule->getOccurrencesAfter(new \DateTimeImmutable($day, $zone), true, 1)[0] ?? null;
+        $days = [];
+        foreach ([$before, $after] as $occurrence) {
+            if ($occurrence instanceof \DateTimeInterface) {
+                $days[] = $occurrence->format('Y-m-d');
+            }
+        }
+        if ($days === []) {
+            return null;
+        }
+        $at = new \DateTimeImmutable($day, new \DateTimeZone('UTC'));
+        usort($days, static fn (string $one, string $other): int => [(int) $at->diff(new \DateTimeImmutable($one, new \DateTimeZone('UTC')))->days, $one] <=> [(int) $at->diff(new \DateTimeImmutable($other, new \DateTimeZone('UTC')))->days, $other]);
+
+        return $days[0];
+    }
+
+    /**
+     * The local day a kept recurrence gives last before a day.
+     *
+     * @param  Recurrence  $recurrence  The recurrence as it is kept.
+     * @param  string  $day  The day, `Y-m-d` where the organization is.
+     * @return ?string The day, `Y-m-d` there; null where the recurrence gives none before it.
+     */
+    public static function dayBefore(Recurrence $recurrence, string $day): ?string
+    {
+        $occurrence = new RRule(self::text($recurrence))->getOccurrencesBefore(new \DateTimeImmutable($day, $recurrence->start->getTimezone()), false, 1)[0] ?? null;
+
+        return $occurrence instanceof \DateTimeInterface ? $occurrence->format('Y-m-d') : null;
     }
 
     /**

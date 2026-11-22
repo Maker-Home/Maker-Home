@@ -11922,7 +11922,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Repeat an event as one act by a recurrence in the calendar standard's terms, daily, weekly on chosen weekdays, monthly by date or by weekday, or yearly, every so many of them, ending after a count or on a day, at most 366 events, on the organization's calendar at the same time of day.
+     * Repeat an event as one act by a recurrence in the calendar standard's terms, daily, weekly on chosen weekdays, monthly by date or by weekday, or yearly, every so many of them, ending after a count or on a day, at most 366 events, or never, when the events within a number of days of today are made and a daily job makes each next one, on the organization's calendar at the same time of day.
      *
      * `POST /api/v1/events/{eventId}/repeats`, permission events.event.manage.
      *

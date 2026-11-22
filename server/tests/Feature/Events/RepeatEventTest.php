@@ -110,7 +110,7 @@ final class RepeatEventTest extends EventsTestCase
         $this->assertSame('14:00', $local($made[0])->format('H:i'));
     }
 
-    public function test_a_rule_that_does_not_fit_the_event_or_has_no_end_is_refused_on_its_field_and_makes_nothing(): void
+    public function test_a_rule_that_does_not_fit_the_event_or_has_both_ends_is_refused_on_its_field_and_makes_nothing(): void
     {
         [, $as] = $this->admin();
         $category = $this->ground->category();
@@ -120,13 +120,11 @@ final class RepeatEventTest extends EventsTestCase
         $other = strtoupper(substr($weekday->addDay()->format('D'), 0, 2));
 
         foreach ([
-            'recurrence' => ['frequency' => 'weekly'],
             'recurrence.byDay' => ['frequency' => 'daily', 'byDay' => ['MO'], 'count' => 2],
             'recurrence.until' => ['frequency' => 'daily', 'count' => 2, 'until' => $day(9)],
         ] as $field => $recurrence) {
             $this->repeat($event, $recurrence, $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => [$field]]]);
         }
-        $this->repeat($event, ['frequency' => 'weekly'], $as)->assertJsonPath('error.fields.recurrence', 'Say when it ends: after a number of events or on a day.');
         foreach ([
             'recurrence.byDay' => ['frequency' => 'weekly', 'byDay' => [$other], 'count' => 2],
             'recurrence.byMonthDay' => ['frequency' => 'monthly', 'byMonthDay' => [$weekday->day === 1 ? 2 : 1], 'count' => 2],

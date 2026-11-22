@@ -18,8 +18,8 @@ final readonly class EventRecurrence
      * @param  int  $interval  Every so many of them, 1 for each.
      * @param  list<string>  $byDay  The weekdays of a weekly one, `MO` to `SU`, Monday first; the one numbered weekday of a monthly one, such as `2SA` or `-1FR`; empty where none is named.
      * @param  list<int>  $byMonthDay  The one day of the month of a monthly one; empty where none is named.
-     * @param  int|null  $count  How many events it holds, counting the event it started from; null where it ends on a day.
-     * @param  string|null  $until  The day it ends, `Y-m-d` where the organization is; null where it ends by a count.
+     * @param  int|null  $count  How many events it holds, counting the event it started from; null where it ends on a day or never.
+     * @param  string|null  $until  The day it ends, `Y-m-d` where the organization is; null where it ends by a count or never.
      */
     public function __construct(
         public RecurrenceFrequency|string $frequency,

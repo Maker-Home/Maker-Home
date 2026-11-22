@@ -79,6 +79,7 @@ final class RecurrenceRuleTest extends TestCase
             self::rule('1997-09-05 09:00', RecurrenceFrequency::Monthly, byDay: ['1FR'], count: 10),
             self::rule('1997-01-31 09:00', RecurrenceFrequency::Monthly, byMonthDay: [31], until: '1997-08-31'),
             self::rule('1996-02-29 09:00', RecurrenceFrequency::Yearly, count: 3),
+            self::rule('1997-09-02 09:00', RecurrenceFrequency::Weekly, byDay: ['TU']),
         ] as $recurrence) {
             $read = RecurrenceRule::fromText(RecurrenceRule::text($recurrence));
             $this->assertSame($recurrence->frequency, $read->frequency);
@@ -89,6 +90,17 @@ final class RecurrenceRuleTest extends TestCase
             $this->assertSame($recurrence->until, $read->until);
             $this->assertSame($recurrence->start->format('Y-m-d H:i:s e'), $read->start->format('Y-m-d H:i:s e'));
         }
+    }
+
+    public function test_a_recurrence_that_never_ends_gives_its_days_through_a_day_after_another_at_most_so_many(): void
+    {
+        $weekly = self::rule('1997-09-02 09:00', RecurrenceFrequency::Weekly, byDay: ['TU']);
+
+        $this->assertSame("DTSTART;TZID=America/New_York:19970902T090000\r\nRRULE:FREQ=WEEKLY;BYDAY=TU", RecurrenceRule::text($weekly));
+        $this->assertSame(['1997-09-09', '1997-09-16'], RecurrenceRule::days($weekly, '1997-09-21'));
+        $this->assertSame([], RecurrenceRule::days($weekly, '1997-09-08'), 'None where the next day is later.');
+        $this->assertSame(['1997-12-30', '1998-01-06'], RecurrenceRule::daysBetween($weekly, '1997-12-23', '1998-01-06', 5), 'After the day, through the other.');
+        $this->assertSame(['1997-12-30'], RecurrenceRule::daysBetween($weekly, '1997-12-23', '1998-03-01', 1));
     }
 
     /**
@@ -106,7 +118,6 @@ final class RecurrenceRuleTest extends TestCase
             'an hourly frequency' => [$start.'FREQ=HOURLY;COUNT=10'],
             'the parts in another order' => [$start.'FREQ=DAILY;COUNT=10;INTERVAL=2'],
             'an interval of one written out' => [$start.'FREQ=DAILY;INTERVAL=1;COUNT=10'],
-            'no end' => [$start.'FREQ=DAILY'],
             'a second numbered weekday' => [$start.'FREQ=MONTHLY;BYDAY=1TU,3TU;COUNT=10'],
             'a weekday that is not the start\'s' => [$start.'FREQ=WEEKLY;BYDAY=WE;COUNT=10'],
             'lines ended without a carriage return' => ["DTSTART;TZID=America/New_York:19970902T090000\nRRULE:FREQ=DAILY;COUNT=10"],
@@ -130,7 +141,6 @@ final class RecurrenceRuleTest extends TestCase
     public static function notOffered(): array
     {
         return [
-            'no end' => [self::rule('1997-09-02 09:00', RecurrenceFrequency::Daily), 'recurrence'],
             'both ends' => [self::rule('1997-09-02 09:00', RecurrenceFrequency::Daily, count: 3, until: '1997-09-10'), 'recurrence.until'],
             'a weekday on a daily repeat' => [self::rule('1997-09-02 09:00', RecurrenceFrequency::Daily, byDay: ['TU'], count: 3), 'recurrence.byDay'],
             'a day of the month on a yearly repeat' => [self::rule('1997-09-02 09:00', RecurrenceFrequency::Yearly, byMonthDay: [2], count: 3), 'recurrence.byMonthDay'],
