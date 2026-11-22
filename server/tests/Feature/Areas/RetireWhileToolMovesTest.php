@@ -9,11 +9,12 @@ use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Areas\ConcurrentAreaRetire;
 
 /**
- * A tool moved to another area while the area it was in is retired, each in a process of its own
- * (docs/design.md ACC-29): the retiring locks what it moves as it lists it, so the move of the tool waits
- * for it, and the tool ends where the move put it, never pulled back out of an area the retiring did not
- * name. The retiring waits at a gate once it has listed what moves; the test lets it go once the move of
- * the tool is either done or waiting on a lock.
+ * A tool, a piece of hardware located at the area, or an area inside it, moved to another area while the
+ * area it was in is retired, each in a process of its own (docs/design.md ACC-29, HW-5): the retiring locks
+ * what it moves as it lists it, and the tree for an area, so the move waits for it, and what was moved ends
+ * where the move put it, never pulled back out of an area the retiring did not name. The retiring waits at
+ * a gate once it has listed what moves; the test lets it go once the move is either done or waiting on a
+ * lock.
  *
  * Races, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -27,21 +28,68 @@ final class RetireWhileToolMovesTest extends AreasTestCase
         $moveTo = $this->area($admin['headers']);
         $elsewhere = $this->area($admin['headers']);
         $tool = $this->tool($admin['headers'], $shop);
+
+        $this->moveWhileRetired($shop, $moveTo, 'moveTool', $tool, $elsewhere, '%tools%');
+
+        $this->assertSame($elsewhere, $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $admin['headers'])->json('area.id'), 'The tool stays where its own move put it.');
+        $this->assertNotNull($this->callOperation('GET', '/api/v1/areas/'.$shop, headers: $admin['headers'])->json('retiredAt'));
+    }
+
+    public function test_a_piece_of_hardware_moved_away_while_its_area_is_retired_stays_where_it_was_moved(): void
+    {
+        $admin = $this->manager();
+        $shop = $this->area($admin['headers']);
+        $moveTo = $this->area($admin['headers']);
+        $elsewhere = $this->area($admin['headers']);
+        $reader = $this->addReader($admin['headers']);
+        $this->locate($admin['headers'], $reader['id'], 'area', $shop)->assertStatus(200);
+
+        $this->moveWhileRetired($shop, $moveTo, 'moveHardware', $reader['id'], $elsewhere, '%hardware%');
+
+        $this->assertSame($elsewhere, $this->callOperation('GET', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->json('location.id'), 'The piece stays where its own move put it.');
+        $this->assertNotNull($this->callOperation('GET', '/api/v1/areas/'.$shop, headers: $admin['headers'])->json('retiredAt'));
+    }
+
+    public function test_an_area_moved_away_while_the_area_it_is_inside_is_retired_stays_where_it_was_moved(): void
+    {
+        $admin = $this->manager();
+        $shop = $this->area($admin['headers']);
+        $moveTo = $this->area($admin['headers']);
+        $elsewhere = $this->area($admin['headers']);
+        $room = $this->area($admin['headers'], $shop);
+
+        $this->moveWhileRetired($shop, $moveTo, 'moveArea', $room, $elsewhere, '%advisory_xact_lock%');
+
+        $this->assertSame($elsewhere, $this->callOperation('GET', '/api/v1/areas/'.$room, headers: $admin['headers'])->json('parent.id'), 'The area stays where its own move put it.');
+        $this->assertNotNull($this->callOperation('GET', '/api/v1/areas/'.$shop, headers: $admin['headers'])->json('retiredAt'));
+    }
+
+    /**
+     * Retire an area in one process and move something out of it in another, the retiring held at the
+     * gate once it has listed what moves until the move is done or waiting on a lock, and see both done.
+     *
+     * @param  string  $areaId  The area retired.
+     * @param  string  $moveTo  The area that takes what is inside.
+     * @param  string  $act  `moveTool`, `moveHardware` or `moveArea`.
+     * @param  string  $recordId  The tool, piece or area moved.
+     * @param  string  $toId  Its new area.
+     * @param  string  $waitsOn  A pattern of the statement the move waits in, as a lock held by the retiring stops it.
+     */
+    private function moveWhileRetired(string $areaId, string $moveTo, string $act, string $recordId, string $toId, string $waitsOn): void
+    {
         $gate = 'test.gate:retire-'.bin2hex(random_bytes(4));
         $gatekeeper = $this->connect();
         $gatekeeper->prepare('SELECT pg_advisory_lock(hashtextextended(?, 0))')->execute([$gate]);
 
-        $retiring = $this->start('retire', $gate, $shop, $moveTo);
+        $retiring = $this->start('retire', $gate, $areaId, $moveTo);
         $this->assertSame("listed\n", fgets($retiring[1][1]), 'The retiring did not list what moves.');
-        $moving = $this->start('moveTool', $gate, $tool, $elsewhere);
-        $this->assertSame("ready\n", fgets($moving[1][1]), 'The move of the tool did not get ready.');
-        $this->waitUntilDoneOrWaiting($gatekeeper, $moving[1][1]);
+        $moving = $this->start($act, $gate, $recordId, $toId);
+        $this->assertSame("ready\n", fgets($moving[1][1]), 'The move did not get ready.');
+        $this->waitUntilDoneOrWaiting($gatekeeper, $moving[1][1], $waitsOn);
         $gatekeeper->prepare('SELECT pg_advisory_unlock(hashtextextended(?, 0))')->execute([$gate]);
 
         $this->assertSame('done', $this->finish($retiring));
         $this->assertSame('done', $this->finish($moving));
-        $this->assertSame($elsewhere, $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $admin['headers'])->json('area.id'), 'The tool stays where its own move put it.');
-        $this->assertNotNull($this->callOperation('GET', '/api/v1/areas/'.$shop, headers: $admin['headers'])->json('retiredAt'));
     }
 
     /**
@@ -60,10 +108,10 @@ final class RetireWhileToolMovesTest extends AreasTestCase
     /**
      * Start one process.
      *
-     * @param  string  $act  `retire` or `moveTool`.
+     * @param  string  $act  `retire`, `moveTool`, `moveHardware` or `moveArea`.
      * @param  string  $gate  The gate a retiring waits at.
-     * @param  string  $recordId  The area retired, or the tool moved.
-     * @param  string  $toId  The area that takes what is inside, or the tool's new area.
+     * @param  string  $recordId  The area retired, or the tool, piece or area moved.
+     * @param  string  $toId  The area that takes what is inside, or the new area of what is moved.
      * @return array{0: resource, 1: array<int, resource>}
      */
     private function start(string $act, string $gate, string $recordId, string $toId): array
@@ -75,27 +123,28 @@ final class RetireWhileToolMovesTest extends AreasTestCase
     }
 
     /**
-     * Wait until the move of the tool has printed its outcome, or another session of the run's database
-     * waits on a lock, as the move does on the tool the retiring locked.
+     * Wait until the move has printed its outcome, or another session of the run's database waits on a
+     * lock in the statement named, as the move does on what the retiring locked.
      *
      * @param  \PDO  $gatekeeper  The test's own connection.
      * @param  resource  $output  What the move prints.
+     * @param  string  $waitsOn  A pattern of the statement the move waits in.
      */
-    private function waitUntilDoneOrWaiting(\PDO $gatekeeper, mixed $output): void
+    private function waitUntilDoneOrWaiting(\PDO $gatekeeper, mixed $output, string $waitsOn): void
     {
-        $waiting = $gatekeeper->prepare("SELECT count(*) FROM pg_stat_activity WHERE datname = ? AND wait_event_type = 'Lock' AND query ILIKE '%tools%'");
+        $waiting = $gatekeeper->prepare("SELECT count(*) FROM pg_stat_activity WHERE datname = ? AND wait_event_type = 'Lock' AND query ILIKE ?");
         for ($tries = 0; $tries < 600; $tries++) {
             $read = [$output];
             $none = [];
             if (stream_select($read, $none, $none, 0, 100000) === 1) {
                 return;
             }
-            $waiting->execute([DB::connection()->getDatabaseName()]);
+            $waiting->execute([DB::connection()->getDatabaseName(), $waitsOn]);
             if ((int) $waiting->fetchColumn() > 0) {
                 return;
             }
         }
-        $this->fail('The move of the tool neither finished nor waited.');
+        $this->fail('The move neither finished nor waited.');
     }
 
     /**

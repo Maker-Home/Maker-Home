@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Areas;
 
+use App\Console\Commands\Test\FrontendCredentials;
 use App\Enums\Catalogue\Area;
+use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Level;
 use App\Models\Areas\Area as AreaRecord;
 use App\Models\Hardware\Hardware;
@@ -16,8 +18,10 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\Permissions\AreaLevels;
+use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\RoleDefinition;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\FrontendFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -31,7 +35,8 @@ use Symfony\Component\HttpFoundation\Response;
  * and a move the tree does not allow, or one that would put a ninth piece at one place, moves nothing
  * and retires nothing. A repeat answers the retired area and moves nothing. An integration key does all
  * of it as its permissions allow. The list of areas, asked for those the caller may manage, gives those
- * alone, which the dialog offers to take what is inside.
+ * alone, which the dialog offers to take what is inside: a role limited to chosen areas is given those,
+ * by a session, a personal token or a token beside a key alike, and a key that manages every area every one.
  */
 final class RetireAreaMovesTest extends AreasTestCase
 {
@@ -218,6 +223,46 @@ final class RetireAreaMovesTest extends AreasTestCase
         $this->assertContains($outside, $seen);
         $this->assertEqualsCanonicalizing([$own, $inside], array_values(array_intersect($managed, [$building, $own, $inside, $outside])));
         $this->assertContains($outside, $this->ids($this->callOperation('GET', '/api/v1/areas?manageable=true&limit=200', headers: $admin['headers'])), 'A caller who manages every area is given every one.');
+    }
+
+    public function test_a_role_limited_to_two_chosen_areas_is_given_those_two_by_session_personal_token_and_beside_a_key_and_an_unlimited_key_every_one(): void
+    {
+        $admin = $this->manager();
+        $first = $this->area($admin['headers']);
+        $second = $this->area($admin['headers']);
+        $outside = $this->area($admin['headers']);
+        $signedIn = $this->callers->admin();
+        $levels = [];
+        $viewing = [];
+        foreach (Area::cases() as $area) {
+            $levels[$area->value] = $area === Area::Access ? Level::Manage : Level::None;
+            $viewing[$area->value] = $area === Area::Access ? Level::View : Level::None;
+        }
+        $roles = $this->app->make(RoleService::class);
+        $grants = $this->app->make(RoleGrantService::class);
+        $steward = $roles->create(new RoleDefinition('Steward '.$this->ids->next()->value, new AreaLevels($levels), []));
+        foreach ([$first, $second] as $chosen) {
+            $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $steward, null, ActedBy::system(), new HoldingLimit(HoldingLimitType::Area, $chosen)));
+        }
+        $viewer = $roles->create(new RoleDefinition('Viewer '.$this->ids->next()->value, new AreaLevels($viewing), []));
+        $this->assertInstanceOf(RoleGrant::class, $grants->give($signedIn['person'], $viewer, null, ActedBy::system()));
+        $token = $this->callers->withPersonalToken($signedIn['person'])['headers'];
+        $frontend = FrontendCredentials::fresh();
+        $this->app->make(FrontendFixture::class)->registered($frontend->clientId, $frontend->clientSecret, $frontend->frontendKey, 'https://frontend-'.bin2hex(random_bytes(4)).'.example.org/signIn/return');
+        $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
+            'name' => 'Key '.$this->ids->next()->value,
+            'permissions' => ['access.area.manage', 'access.area.view'],
+            'expiresAt' => CarbonImmutable::now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z'),
+        ], $this->admin([Area::System->value => Level::Manage, Area::Access->value => Level::Manage])['headers'])->assertStatus(201);
+        $ours = [$first, $second, $outside];
+
+        foreach (['session' => $signedIn['headers'], 'personal token' => $token, 'beside the frontend\'s key' => [...$signedIn['headers'], 'MH-Integration-Key' => $frontend->frontendKey]] as $by => $headers) {
+            $this->assertContains($outside, $this->ids($this->callOperation('GET', '/api/v1/areas?limit=200', headers: $headers)), $by);
+            $managed = $this->ids($this->callOperation('GET', '/api/v1/areas?manageable=true&limit=200', headers: $headers));
+            $this->assertEqualsCanonicalizing([$first, $second], array_values(array_intersect($managed, $ours)), $by);
+        }
+        $byKey = $this->ids($this->callOperation('GET', '/api/v1/areas?manageable=true&limit=200', headers: $this->withKey((string) $made->json('key'))));
+        $this->assertEqualsCanonicalizing($ours, array_values(array_intersect($byKey, $ours)), 'A key that manages every area is given every one.');
     }
 
     /**
