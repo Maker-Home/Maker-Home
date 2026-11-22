@@ -222,7 +222,7 @@ final class RecurrenceRule
             $until instanceof \DateTimeInterface ? \DateTimeImmutable::createFromInterface($until)->setTimezone($start->getTimezone())->format('Y-m-d') : null,
             $start,
         );
-        if (self::text($recurrence) !== $text || self::fault($recurrence) !== null) {
+        if (self::text($recurrence) !== $text || self::fault($recurrence, true) !== null) {
             throw new \LogicException('A kept recurrence is not one this class wrote.');
         }
 
@@ -230,12 +230,120 @@ final class RecurrenceRule
     }
 
     /**
+     * A kept recurrence ended on a day, by `UNTIL` in place of any end it had, for a cancel that ends its run
+     * there. A day before the start's is the start's own: the rule then holds its first event alone, which
+     * it always holds.
+     *
+     * @param  Recurrence  $recurrence  The recurrence as it is kept.
+     * @param  string  $day  The last day it holds, `Y-m-d` where the organization is.
+     */
+    public static function endingOn(Recurrence $recurrence, string $day): Recurrence
+    {
+        $startDay = $recurrence->start->format('Y-m-d');
+
+        return new Recurrence($recurrence->frequency, $recurrence->interval, $recurrence->byDay, $recurrence->byMonthDay, null, max($day, $startDay), $recurrence->start);
+    }
+
+    /**
+     * The last day a kept recurrence holds an event on: its end day, or the day of the last event its count
+     * gives; null for one with no end.
+     *
+     * @param  Recurrence  $recurrence  The recurrence as it is kept.
+     * @return ?string The day, `Y-m-d` where the organization is.
+     */
+    public static function lastDay(Recurrence $recurrence): ?string
+    {
+        if ($recurrence->until !== null) {
+            return $recurrence->until;
+        }
+        if ($recurrence->count === null) {
+            return null;
+        }
+        $last = null;
+        foreach (new RRule(self::text($recurrence))->getOccurrences($recurrence->count) as $occurrence) {
+            if (! $occurrence instanceof \DateTimeInterface) {
+                throw new \LogicException('The rule gave an occurrence that is not a moment.');
+            }
+            $last = $occurrence->format('Y-m-d');
+        }
+
+        return $last;
+    }
+
+    /**
+     * Each local day a kept recurrence gives, its start's first, through its end.
+     *
+     * @param  Recurrence  $recurrence  The recurrence as it is kept.
+     * @return list<string> Each day, `Y-m-d` where the organization is.
+     */
+    public static function occurrences(Recurrence $recurrence): array
+    {
+        $days = [];
+        foreach (new RRule(self::text($recurrence))->getOccurrences(self::MOST_EVENTS + 2) as $occurrence) {
+            if (! $occurrence instanceof \DateTimeInterface) {
+                throw new \LogicException('The rule gave an occurrence that is not a moment.');
+            }
+            $days[] = $occurrence->format('Y-m-d');
+        }
+
+        return $days;
+    }
+
+    /**
+     * A kept recurrence started again from the new first meeting of one of its events, moved with those after
+     * it, as the usual calendars make the events of a series from a moved one on a series of their own: the
+     * start is the new one, the caller's to put on the pattern moved; a weekly one's weekdays each move on by
+     * the days moved, modulo seven; a monthly one by date takes the new day of the month, and by weekday
+     * the new day's weekday and its place in the month, the last where it was the last and still is; a daily
+     * or a yearly one keeps only the new start. A count becomes the number of events from the moved one on,
+     * and an end day moves by the days moved, no earlier than the new start's; a count of one is the new
+     * start's own day as the end.
+     *
+     * @param  Recurrence  $recurrence  The recurrence as it is kept.
+     * @param  \DateTimeImmutable  $start  The new first meeting, as the organization's clock shows it, in the organization's time zone.
+     * @param  int  $days  How many days the first meeting moved, on the organization's calendar; negative for earlier.
+     * @param  int  $events  How many events the run holds from the moved one on, that one among them; at least one.
+     * @return Recurrence|Refusal A refusal with code `malformed` naming the field of `recurrence` at fault, where
+     *                            the new day cannot be said in the patterns the organization offers.
+     */
+    public static function movedTo(Recurrence $recurrence, \DateTimeImmutable $start, int $days, int $events): Recurrence|Refusal
+    {
+        $weekday = self::WEEKDAYS[(int) $start->format('N') - 1];
+        $day = (int) $start->format('j');
+        $byDay = [];
+        $byMonthDay = [];
+        if ($recurrence->frequency === RecurrenceFrequency::Weekly) {
+            $shift = (($days % 7) + 7) % 7;
+            foreach ($recurrence->byDay as $code) {
+                $byDay[] = self::WEEKDAYS[((int) array_search($code, self::WEEKDAYS, true) + $shift) % 7];
+            }
+        } elseif ($recurrence->frequency === RecurrenceFrequency::Monthly && $recurrence->byMonthDay !== []) {
+            $byMonthDay = [$day];
+        } elseif ($recurrence->frequency === RecurrenceFrequency::Monthly) {
+            $ordinal = intdiv($day - 1, 7) + 1;
+            $last = $day + 7 > (int) $start->format('t');
+            $wasLast = str_starts_with($recurrence->byDay[0] ?? '', '-1');
+            $byDay = [($last && ($wasLast || $ordinal > 4) ? '-1' : (string) $ordinal).$weekday];
+        }
+        $startDay = $start->format('Y-m-d');
+        $count = $recurrence->count === null ? null : $events;
+        $until = $recurrence->until === null ? null : max(new \DateTimeImmutable($recurrence->until, new \DateTimeZone('UTC'))->modify(sprintf('%+d days', $days))->format('Y-m-d'), $startDay);
+        if ($count !== null && $count < self::FEWEST_COUNT) {
+            [$count, $until] = [null, $startDay];
+        }
+        $moved = new Recurrence($recurrence->frequency, $recurrence->interval, $byDay, $byMonthDay, $count, $until, $start);
+
+        return self::fault($moved, true) ?? $moved;
+    }
+
+    /**
      * Whether a recurrence is one the organization offers from its start; the refusal where it is not.
      *
      * @param  Recurrence  $recurrence  The recurrence.
+     * @param  bool  $kept  Whether it is one kept on a run, which a cancel may have ended on its start's own day.
      * @return ?Refusal A refusal with code `malformed` naming the field of `recurrence` at fault; null where it is offered.
      */
-    private static function fault(Recurrence $recurrence): ?Refusal
+    private static function fault(Recurrence $recurrence, bool $kept = false): ?Refusal
     {
         $faults = self::shapeFaults($recurrence->frequency, $recurrence->byDay, $recurrence->byMonthDay, $recurrence->count !== null, $recurrence->until !== null);
         if ($faults !== []) {
@@ -248,7 +356,7 @@ final class RecurrenceRule
             return StandardRefusals::malformed(['recurrence.count' => 'A repeat makes at most '.self::MOST_EVENTS.' events: end it sooner.']);
         }
         $start = $recurrence->start;
-        if ($recurrence->until !== null && $recurrence->until <= $start->format('Y-m-d')) {
+        if ($recurrence->until !== null && ($kept ? $recurrence->until < $start->format('Y-m-d') : $recurrence->until <= $start->format('Y-m-d'))) {
             return StandardRefusals::malformed(['recurrence.until' => 'The repeat ends after the event\'s own day.']);
         }
         $weekday = self::WEEKDAYS[(int) $start->format('N') - 1];

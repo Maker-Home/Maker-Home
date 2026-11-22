@@ -16,12 +16,14 @@ final readonly class SetEventMeetingsRequest
      * @param  SetEventMeetingsRequestPlace  $place  Where it is: an area by its id, online with its link, or elsewhere in words, with that one fact.
      * @param  string|Omitted  $reason  Why it moved, as people will read it on the calendar. A published event gives one.
      * @param  bool|Omitted  $allowDoubleBooking  True to save it although a meeting is at a time another event holds the area: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.
+     * @param  EventRange|Omitted  $range  Which events: thisEvent, the default, for the event alone; thisAndFollowing for it and every event of its run that starts after it; allEvents for every event of its run that has not started. An event that has started, is canceled or holds attendance is left as it is, and one refusal changes none of them. The other two are refused for an event of no run. With either of the other two, each other event of the range gets the same meetings moved by its own distance in days from this one, where the organization is, and the same place and reason, and where this event's first meeting moves the run's recurrence starts again from it.
      */
     public function __construct(
         public array $meetings,
         public SetEventMeetingsRequestPlace $place,
         public string|Omitted $reason = Omitted::Field,
         public bool|Omitted $allowDoubleBooking = Omitted::Field,
+        public EventRange|Omitted $range = Omitted::Field,
     ) {}
 
     /**
@@ -38,6 +40,7 @@ final readonly class SetEventMeetingsRequest
             place: SetEventMeetingsRequestPlace::fromArray(Decode::asObject(Decode::field($data, 'place'))),
             reason: array_key_exists('reason', $data) ? (Decode::asString($data['reason'])) : Omitted::Field,
             allowDoubleBooking: array_key_exists('allowDoubleBooking', $data) ? (Decode::asBool($data['allowDoubleBooking'])) : Omitted::Field,
+            range: array_key_exists('range', $data) ? (Decode::case(EventRange::class, Decode::asString($data['range']))) : Omitted::Field,
         );
     }
 
@@ -56,6 +59,9 @@ final readonly class SetEventMeetingsRequest
         }
         if ($this->allowDoubleBooking !== Omitted::Field) {
             $fields['allowDoubleBooking'] = $this->allowDoubleBooking;
+        }
+        if ($this->range !== Omitted::Field) {
+            $fields['range'] = $this->range->value;
         }
 
         return $fields;

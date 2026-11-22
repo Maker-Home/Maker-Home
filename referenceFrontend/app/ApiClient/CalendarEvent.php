@@ -71,6 +71,7 @@ final readonly class CalendarEvent
      * @param  bool|null  $mayTakeAttendance  Whether the caller may take its attendance now: as one of its instructors, with their roles' powers live and a token that carries their roles, or by a role that takes every event's; false for a key; null for a caller who may not read its roster. Given only to a caller who reads every event.
      * @param  EventPayArrangement|null  $payArrangement  How its instructors are paid, as in force, with each one's share, and once its attendance is submitted as it was then; given only to a caller who reads every event and holds the permission to read the pay of instructors or to set it.
      * @param  list<EventListing>|null  $listings  Where it is posted, one for each place it has, by the place's name: until it is published every place an event can be posted to now, each not posted yet; once published those of its run, written for each place in use as it is published, moments after it. A repeat answers its run's. Given by the read alone, only to a caller who reads every event.
+     * @param  EventRangeCounts|null  $ranges  How many events, and how many people registered on them, a cancel or a move would change for each of the three choices: this event, this and following events, and all events of its run, the last two null for an event of no run. Given by the read alone, only to a caller who reads every event.
      * @param  list<LineTypeTaxClass>|null  $taxClasses  The lines of a general event set apart in a tax class of their own (PAY-67), its seat (`classSeat`) before its materials fee (`materialsFee`); empty where neither is, and left out for a class, whose lines its course sets apart. Given only to a caller who reads every event and holds the permission to read the tax table or to manage it.
      */
     public function __construct(
@@ -131,6 +132,7 @@ final readonly class CalendarEvent
         public ?bool $mayTakeAttendance,
         public ?EventPayArrangement $payArrangement,
         public ?array $listings,
+        public ?EventRangeCounts $ranges,
         public ?array $taxClasses,
     ) {}
 
@@ -201,6 +203,7 @@ final readonly class CalendarEvent
             mayTakeAttendance: ($data['mayTakeAttendance'] ?? null) === null ? null : Decode::asBool($data['mayTakeAttendance'] ?? null),
             payArrangement: ($data['payArrangement'] ?? null) === null ? null : EventPayArrangement::fromArray(Decode::asObject($data['payArrangement'] ?? null)),
             listings: ($data['listings'] ?? null) === null ? null : array_map(static fn (mixed $item): EventListing => EventListing::fromArray(Decode::asObject($item)), Decode::asList($data['listings'] ?? null)),
+            ranges: ($data['ranges'] ?? null) === null ? null : EventRangeCounts::fromArray(Decode::asObject($data['ranges'] ?? null)),
             taxClasses: ($data['taxClasses'] ?? null) === null ? null : array_map(static fn (mixed $item): LineTypeTaxClass => LineTypeTaxClass::fromArray(Decode::asObject($item)), Decode::asList($data['taxClasses'] ?? null)),
         );
     }
@@ -270,6 +273,7 @@ final readonly class CalendarEvent
         $fields['mayTakeAttendance'] = $this->mayTakeAttendance;
         $fields['payArrangement'] = $this->payArrangement === null ? null : $this->payArrangement->toArray();
         $fields['listings'] = $this->listings === null ? null : array_map(static fn (EventListing $item): array => $item->toArray(), $this->listings);
+        $fields['ranges'] = $this->ranges === null ? null : $this->ranges->toArray();
         $fields['taxClasses'] = $this->taxClasses === null ? null : array_map(static fn (LineTypeTaxClass $item): array => $item->toArray(), $this->taxClasses);
 
         return $fields;

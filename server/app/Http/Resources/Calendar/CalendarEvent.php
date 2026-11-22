@@ -18,6 +18,7 @@ use App\Http\Resources\EventChangeRequests\PendingChangeRequest;
 use App\Http\Resources\EventListings\EventListing;
 use App\Http\Resources\Events\EventAccess;
 use App\Http\Resources\Events\EventPicture;
+use App\Http\Resources\Events\EventRangeCounts;
 use App\Http\Resources\Events\EventRecurrence;
 use App\Http\Resources\InstructorPay\EventPayArrangement;
 use App\Http\Resources\Pricing\LineTypeTaxClass;
@@ -117,6 +118,7 @@ final readonly class CalendarEvent
      * @param  ?bool  $mayTakeAttendance  Whether the caller may take its attendance now: as one of its instructors, with their roles' powers live and a token that carries their roles, or by a role that takes every event's; false for a key; null for a caller who may not read its roster. Given only to a caller who reads every event.
      * @param  ?EventPayArrangement  $payArrangement  How its instructors are paid, as in force, with each one's share, and once its attendance is submitted as it was then; given only to a caller who reads every event and holds the permission to read the pay of instructors or to set it.
      * @param  ?list<EventListing>  $listings  Where it is posted, one for each place it has, by the place's name: until it is published every place an event can be posted to now, each not posted yet; once published those of its run, written for each place in use as it is published, moments after it. A repeat answers its run's. Given by the read alone, only to a caller who reads every event.
+     * @param  ?EventRangeCounts  $ranges  How many events, and how many people registered on them, a cancel or a move would change for each of the three choices: this event, this and following events, and all events of its run, the last two null for an event of no run. Given by the read alone, only to a caller who reads every event.
      * @param  ?list<LineTypeTaxClass>  $taxClasses  The lines of a general event set apart in a tax class of their own (PAY-67), its seat (`classSeat`) before its materials fee (`materialsFee`); empty where neither is, and left out for a class, whose lines its course sets apart. Given only to a caller who reads every event and holds the permission to read the tax table or to manage it.
      */
     public function __construct(
@@ -177,6 +179,8 @@ final readonly class CalendarEvent
         #[MayBeLeftOut, ShownWith(Permission::MoneyInstructorPayView, Permission::MoneyPayArrangementSet, countsAsUse: false)] public ?EventPayArrangement $payArrangement = null,
         /** @var ?list<EventListing> Where it is posted, one for each place it has, by the place's name: until it is published every place an event can be posted to now, each not posted yet; once published those of its run, written for each place in use as it is published, moments after it. A repeat answers its run's. Given by the read alone, only to a caller who reads every event. */
         #[MayBeLeftOut, ReadAlone, ShownWith(Permission::EventsEventViewAll, countsAsUse: false)] public ?array $listings = null,
+        /** @var ?EventRangeCounts How many events, and how many people registered on them, a cancel or a move would change for each of the three choices: this event, this and following events, and all events of its run, the last two null for an event of no run. Given by the read alone, only to a caller who reads every event. */
+        #[MayBeLeftOut, ReadAlone, ShownWith(Permission::EventsEventViewAll, countsAsUse: false)] #[Derived] public ?EventRangeCounts $ranges = null,
         /** @var ?list<LineTypeTaxClass> The lines of a general event set apart in a tax class of their own (PAY-67), its seat (`classSeat`) before its materials fee (`materialsFee`); empty where neither is, and left out for a class, whose lines its course sets apart. Given only to a caller who reads every event and holds the permission to read the tax table or to manage it. */
         #[MayBeLeftOut, ShownWith(Permission::MoneyTaxTableView, Permission::MoneyTaxTableManage, countsAsUse: false)] public ?array $taxClasses = null,
     ) {}

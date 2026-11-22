@@ -34,8 +34,8 @@ final readonly class EventRecordAnswer implements PathRecordAnswer
     ) {}
 
     /**
-     * Lock the event the path names, and answer it as its read would; nothing where the read would refuse
-     * the caller.
+     * Lock the event the path names, after its run's first event where it is a later event of a run, and
+     * answer it as its read would; nothing where the read would refuse the caller.
      *
      * @param  ResolvedPath  $path  The path's records, the event among them.
      * @param  Caller  $caller  Who is calling.
@@ -46,6 +46,11 @@ final readonly class EventRecordAnswer implements PathRecordAnswer
         $named = $path->records[self::PARAMETER] ?? null;
         if (! $named instanceof Event || ! $this->reads->holdsFor($caller, ReadEvent::class, $named)) {
             return null;
+        }
+        // An event of a run locks its run's first event before itself, the order every write that takes two
+        // events of one run takes them in (EventRanges, EventRepeats), so that none meets another reversed.
+        if ($named->first_of_run_event_id !== null && $named->first_of_run_event_id !== $named->id) {
+            Event::query()->whereKey($named->first_of_run_event_id)->lockForUpdate()->first();
         }
         $locked = Event::query()->whereKey($named->id)->lockForUpdate()->first();
 

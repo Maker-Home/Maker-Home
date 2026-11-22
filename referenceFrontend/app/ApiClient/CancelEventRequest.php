@@ -13,9 +13,11 @@ final readonly class CancelEventRequest
      * The fields, as the contract names them.
      *
      * @param  string  $reason  Why it is canceled, as people will read it on the calendar.
+     * @param  EventRange|Omitted  $range  Which events: thisEvent, the default, for the event alone; thisAndFollowing for it and every event of its run that starts after it; allEvents for every event of its run that has not started. An event that has started, is canceled or holds attendance is left as it is, and one refusal changes none of them. The other two are refused for an event of no run. A cancel past this event ends the run's recurrence there.
      */
     public function __construct(
         public string $reason,
+        public EventRange|Omitted $range = Omitted::Field,
     ) {}
 
     /**
@@ -29,6 +31,7 @@ final readonly class CancelEventRequest
     {
         return new self(
             reason: Decode::asString(Decode::field($data, 'reason')),
+            range: array_key_exists('range', $data) ? (Decode::case(EventRange::class, Decode::asString($data['range']))) : Omitted::Field,
         );
     }
 
@@ -41,6 +44,9 @@ final readonly class CancelEventRequest
     {
         $fields = [];
         $fields['reason'] = $this->reason;
+        if ($this->range !== Omitted::Field) {
+            $fields['range'] = $this->range->value;
+        }
 
         return $fields;
     }

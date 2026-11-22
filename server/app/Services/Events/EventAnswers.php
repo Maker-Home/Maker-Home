@@ -108,6 +108,7 @@ final readonly class EventAnswers
      * @param  EventListingAnswers  $listings  Where each event is posted, for an admin's read.
      * @param  EventPictures  $pictures  Each event's picture: a general event's own, and a class's its course's.
      * @param  AttachedDocumentAnswers  $documents  The documents each class's course carries, those the caller may read.
+     * @param  EventRanges  $ranges  What a cancel or a move of each event would change, for an admin's read.
      */
     public function __construct(
         private EventBook $book,
@@ -135,6 +136,7 @@ final readonly class EventAnswers
         private EventListingAnswers $listings,
         private EventPictures $pictures,
         private AttachedDocumentAnswers $documents,
+        private EventRanges $ranges,
     ) {}
 
     /**
@@ -395,6 +397,7 @@ final readonly class EventAnswers
                 mayTakeAttendance: $facts?->mayTakeAttendance,
                 payArrangement: $facts?->payArrangement,
                 listings: $facts?->listings,
+                ranges: $facts?->ranges,
                 taxClasses: $facts?->taxClasses,
             );
         }, $events);
@@ -494,6 +497,7 @@ final readonly class EventAnswers
         // Read for every caller, in a few statements for the page: the answer writer gives it only to one who sees money.
         $pay = $this->pay->ofEvents($events);
         $listings = $rows ? [] : $this->listings->ofEvents($events);
+        $ranges = $rows ? [] : $this->ranges->countsOf($events);
         // Who teaches a class without holding its course's instructor certification now: the class keeps them (CERT-11).
         $classes = [];
         foreach ($events as $event) {
@@ -523,6 +527,7 @@ final readonly class EventAnswers
                 $rows ? null : ($listings[$event->id] ?? null),
                 // Read from the event's own row; a class's lines are its course's to set apart.
                 $event->course_id === null ? LineTypeTaxClass::setApart($event->seat_tax_class_key, $event->materials_fee_tax_class_key) : null,
+                $rows ? null : ($ranges[$event->id] ?? null),
             );
         }
 

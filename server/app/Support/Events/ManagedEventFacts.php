@@ -7,6 +7,7 @@ namespace App\Support\Events;
 use App\Enums\Events\EventState;
 use App\Http\Resources\EventListings\EventListing;
 use App\Http\Resources\Events\EventAccess;
+use App\Http\Resources\Events\EventRangeCounts;
 use App\Http\Resources\Events\EventRecurrence;
 use App\Http\Resources\InstructorPay\EventPayArrangement;
 use App\Http\Resources\Pricing\LineTypeTaxClass;
@@ -38,6 +39,7 @@ final readonly class ManagedEventFacts
      * @param  ?EventPayArrangement  $payArrangement  How its instructors are paid; null for none.
      * @param  ?list<EventListing>  $listings  Where it is posted; null for a row of a list, which is built without it.
      * @param  ?list<LineTypeTaxClass>  $taxClasses  The lines of a general event set apart in a tax class of their own; null for a class.
+     * @param  ?EventRangeCounts  $ranges  What a cancel or a move would change for each of the three choices; null for a row of a list, which is built without it.
      */
     public function __construct(
         public EventState $state,
@@ -57,5 +59,6 @@ final readonly class ManagedEventFacts
         public ?EventPayArrangement $payArrangement,
         public ?array $listings,
         public ?array $taxClasses,
+        public ?EventRangeCounts $ranges = null,
     ) {}
 }

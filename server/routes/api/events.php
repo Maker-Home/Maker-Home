@@ -71,6 +71,9 @@ Route::put('/events/{eventId}/meetings', [SetEventMeetings::class, '__invoke'])-
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::AreaClash, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::MeetingHasAttendance),
+    // The tag is the named event's alone. The other events of a range are named only through the range, and
+    // each is acted on as it stands under its lock, left as it is where it has started, is canceled or holds
+    // attendance (EVT-15).
     RequireIfMatch::of('eventId'),
 ]);
 Route::put('/events/{eventId}/access', [SetEventAccess::class, '__invoke'])->middleware([
@@ -150,6 +153,9 @@ Route::post('/events/{eventId}/cancellation', [CancelEvent::class, '__invoke'])-
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::EventEnded),
     KeepIdempotency::class,
+    // The tag is the named event's alone. The other events of a range are named only through the range, and
+    // each is acted on as it stands under its lock, left as it is where it has started, is canceled or holds
+    // attendance (EVT-15).
     RequireIfMatch::of('eventId'),
 ]);
 Route::post('/events/{eventId}/repeats', [RepeatEvent::class, '__invoke'])->middleware([

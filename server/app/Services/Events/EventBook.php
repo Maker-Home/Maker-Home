@@ -221,7 +221,7 @@ final readonly class EventBook
 
         try {
             return $this->connections->connection()->transaction(function () use ($facts, $resolvedPlace, $spans, $access, $allowDoubleBooking, $readsEveryEvent, $picture): Event|Refusal {
-                $clash = $resolvedPlace?->areaKey !== null ? $this->areaClash($resolvedPlace->areaKey, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), null, 'meetings', $readsEveryEvent) : null;
+                $clash = $resolvedPlace?->areaKey !== null ? $this->areaClash($resolvedPlace->areaKey, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), [], 'meetings', $readsEveryEvent) : null;
                 if ($clash !== null && ! $allowDoubleBooking) {
                     return $clash;
                 }
@@ -438,7 +438,7 @@ final readonly class EventBook
             }
             [$place, $spans, $byId, $published] = $checked;
             if ($place->areaKey !== null) {
-                $clash = $this->areaClash($place->areaKey, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), $locked->id, 'meetings', $readsEveryEvent);
+                $clash = $this->areaClash($place->areaKey, array_map(static fn (array $span): MeetingSpan => $span[1], $spans), [$locked->id], 'meetings', $readsEveryEvent);
                 if ($clash !== null && ! $allowDoubleBooking) {
                     return $clash;
                 }
@@ -832,14 +832,14 @@ final readonly class EventBook
      *
      * @param  int  $areaKey  The area's row key.
      * @param  list<MeetingSpan>  $wanted  The spans wanted, each with its holder.
-     * @param  ?int  $except  The row key of an event whose own meetings are not counted; null for none.
+     * @param  list<int>  $except  The row keys of the events whose own meetings are not counted, which a change of several events moves together; empty for none.
      * @param  string  $field  The field the refusal names.
      * @param  ?\Closure(): bool  $readsEveryEvent  Whether the person who saves may read every event, asked only where the other event is a draft or private; null to name every event.
      * @return ?Refusal A refusal with code `areaClash` naming the other event, where it may be read, and its time; null for none.
      *
      * @throws \LogicException When the key names no area, which an event's foreign key rules out.
      */
-    public function areaClash(int $areaKey, array $wanted, ?int $except, string $field, ?\Closure $readsEveryEvent = null): ?Refusal
+    public function areaClash(int $areaKey, array $wanted, array $except, string $field, ?\Closure $readsEveryEvent = null): ?Refusal
     {
         if ($wanted === []) {
             return null;
@@ -857,8 +857,8 @@ final readonly class EventBook
             ->where('event_meetings.starts_at', '<', CarbonImmutable::instance($until)->format('Y-m-d H:i:s.uP'))
             ->where('event_meetings.ends_at', '>', CarbonImmutable::instance($from)->format('Y-m-d H:i:s.uP'))
             ->select(['event_meetings.*']);
-        if ($except !== null) {
-            $query->where('events.id', '<>', $except);
+        if ($except !== []) {
+            $query->whereNotIn('events.id', $except);
         }
         $held = [];
         foreach ($query->get() as $meeting) {

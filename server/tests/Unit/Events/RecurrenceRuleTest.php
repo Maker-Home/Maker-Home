@@ -169,6 +169,82 @@ final class RecurrenceRuleTest extends TestCase
         $this->assertIsArray(RecurrenceRule::days(self::rule('1997-09-02 09:00', RecurrenceFrequency::Daily, until: '1998-09-03')));
     }
 
+    public function test_a_run_ended_on_a_day_keeps_that_day_by_until_in_place_of_its_count_and_never_before_its_start(): void
+    {
+        $weekly = self::rule('1997-09-02 09:00', RecurrenceFrequency::Weekly, byDay: ['TU'], count: 10);
+
+        $ended = RecurrenceRule::endingOn($weekly, '1997-09-15');
+        $before = RecurrenceRule::endingOn($weekly, '1997-09-01');
+
+        $this->assertSame([null, '1997-09-15'], [$ended->count, $ended->until]);
+        $days = RecurrenceRule::days($ended);
+        $this->assertIsArray($days);
+        $this->assertSame(['1997-09-02', '1997-09-09'], [$weekly->start->format('Y-m-d'), ...$days]);
+        $this->assertSame('1997-09-02', $before->until, 'A day before the start is the start\'s own.');
+        $this->assertEquals($before, RecurrenceRule::fromText(RecurrenceRule::text($before)), 'A run ended on its first day is read back.');
+    }
+
+    public function test_the_last_day_of_a_run_is_its_end_day_or_the_day_of_its_last_counted_event(): void
+    {
+        $this->assertSame('1997-11-04', RecurrenceRule::lastDay(self::rule('1997-09-02 09:00', RecurrenceFrequency::Weekly, byDay: ['TU'], count: 10)));
+        $this->assertSame('1997-12-23', RecurrenceRule::lastDay(self::rule('1997-09-02 09:00', RecurrenceFrequency::Weekly, byDay: ['TU'], until: '1997-12-23')));
+    }
+
+    /**
+     * A recurrence moved to a new first meeting, by the days it moved, with the events it holds from there,
+     * and the rule it becomes.
+     *
+     * @return array<string, array{0: Recurrence, 1: string, 2: int, 3: list<string>, 4: list<int>}>
+     */
+    public static function moves(): array
+    {
+        return [
+            'weekly days each move on by the days moved' => [self::rule('1997-09-02 09:00', RecurrenceFrequency::Weekly, byDay: ['TU', 'TH'], count: 10), '1997-09-03 10:00', 1, ['WE', 'FR'], []],
+            'one weekday moves by the days moved' => [self::rule('1997-09-07 09:00', RecurrenceFrequency::Weekly, byDay: ['SU'], count: 4), '1997-09-05 09:00', -2, ['FR'], []],
+            'monthly by date takes the new day' => [self::rule('1997-09-10 09:00', RecurrenceFrequency::Monthly, byMonthDay: [10], count: 3), '1997-09-12 09:00', 2, [], [12]],
+            'monthly by weekday takes the new day\'s weekday and place' => [self::rule('1997-09-13 09:00', RecurrenceFrequency::Monthly, byDay: ['2SA'], count: 3), '1997-09-16 09:00', 3, ['3TU'], []],
+            'the last weekday stays the last where it still is' => [self::rule('1997-09-29 09:00', RecurrenceFrequency::Monthly, byDay: ['-1MO'], count: 4), '1997-09-26 09:00', -3, ['-1FR'], []],
+            'the last weekday becomes its place where it no longer is' => [self::rule('1997-09-29 09:00', RecurrenceFrequency::Monthly, byDay: ['-1MO'], count: 4), '1997-09-19 09:00', -10, ['3FR'], []],
+            'a fifth weekday is the last' => [self::rule('1997-10-01 09:00', RecurrenceFrequency::Monthly, byDay: ['1WE'], count: 3), '1997-10-29 09:00', 28, ['-1WE'], []],
+            'daily keeps only the new start' => [self::rule('1997-09-02 09:00', RecurrenceFrequency::Daily, count: 5), '1997-09-04 18:00', 2, [], []],
+        ];
+    }
+
+    /**
+     * @param  list<string>  $byDay  The weekdays it becomes.
+     * @param  list<int>  $byMonthDay  The day of the month it becomes.
+     */
+    #[DataProvider('moves')]
+    public function test_a_run_moved_starts_again_from_its_new_first_meeting_and_counts_the_events_from_there(Recurrence $recurrence, string $start, int $days, array $byDay, array $byMonthDay): void
+    {
+        $moved = RecurrenceRule::movedTo($recurrence, new \DateTimeImmutable($start, new \DateTimeZone(self::ZONE)), $days, 3);
+
+        $this->assertInstanceOf(Recurrence::class, $moved);
+        $this->assertSame([$recurrence->frequency, $recurrence->interval, $byDay, $byMonthDay, 3, $start], [$moved->frequency, $moved->interval, $moved->byDay, $moved->byMonthDay, $moved->count, $moved->start->format('Y-m-d H:i')]);
+        $this->assertEquals($moved, RecurrenceRule::fromText(RecurrenceRule::text($moved)), 'The rule moved is one the organization offers.');
+    }
+
+    public function test_a_run_moved_moves_its_end_day_and_one_event_left_ends_on_the_new_start(): void
+    {
+        $until = RecurrenceRule::movedTo(self::rule('1997-09-02 09:00', RecurrenceFrequency::Weekly, byDay: ['TU'], until: '1997-09-30'), new \DateTimeImmutable('1997-09-12 09:00', new \DateTimeZone(self::ZONE)), 3, 4);
+        $alone = RecurrenceRule::movedTo(self::rule('1997-09-02 09:00', RecurrenceFrequency::Weekly, byDay: ['TU'], count: 4), new \DateTimeImmutable('1997-09-24 09:00', new \DateTimeZone(self::ZONE)), 1, 1);
+
+        $this->assertInstanceOf(Recurrence::class, $until);
+        $this->assertSame(['1997-09-12', '1997-09-19', '1997-09-26', '1997-10-03'], RecurrenceRule::occurrences($until));
+        $this->assertSame([null, '1997-10-03'], [$until->count, $until->until]);
+        $this->assertInstanceOf(Recurrence::class, $alone);
+        $this->assertSame([null, '1997-09-24'], [$alone->count, $alone->until]);
+        $this->assertSame(['1997-09-24'], RecurrenceRule::occurrences($alone));
+    }
+
+    public function test_a_run_moved_to_a_day_its_weekdays_no_longer_hold_is_refused_naming_the_field(): void
+    {
+        $moved = RecurrenceRule::movedTo(self::rule('1997-09-02 09:00', RecurrenceFrequency::Weekly, byDay: ['TU', 'TH'], count: 4), new \DateTimeImmutable('1997-09-11 09:00', new \DateTimeZone(self::ZONE)), 1, 3);
+
+        $this->assertInstanceOf(Refusal::class, $moved);
+        $this->assertSame(['recurrence.byDay'], array_keys($moved->fields));
+    }
+
     /**
      * A recurrence from a start in the zone of the standard's examples.
      *
