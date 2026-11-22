@@ -6,8 +6,9 @@
     App\Http\Controllers\Admin\Documents\CarriedDocuments gives them, each with a tick and a field Position,
     the ticked ones first in the order they are carried, numbered 1, 2, …, and the rest by title with no
     position, with "Must be signed" beside one that must be; or the list's refusal, drawn in the server's
-    words in place of the ticks. $signedInOrder says the record is a course, whose check-in asks its
-    documents to be signed in this order. The ticked ones are sent whole, ordered by their positions
+    words in place of the ticks. $signedInOrder says the record is a course, whose check-in asks those of
+    its documents that must be signed to be signed in this order; the line above the form names what its
+    documents are for, handouts or a waiver for a course and a tool's procedure for a certification. The ticked ones are sent whole, ordered by their positions
     (CarriedDocuments::sent()). With script on, public/assets/orderRows.js hides the positions and draws
     Move up and Move down on each ticked row, which move it among the ticked ones and set the positions to
     match. After a refusal the ticks and positions sent are drawn back, the ticked ones first in the order
@@ -28,7 +29,7 @@
     </x-slot:scripts>
     <x-modal-page title="Choose documents" id="chooseDocuments" testid="chooseDocumentsForm" save="Save" method="put"
                   :back="$back" :action="$action" :refusal="$faults->refusalFor($form)" :etag="$etag ?? null">
-        <x-slot:line>Of {{ $name }}. Tick the documents and put them in order. They are shown in this order, up to {{ CarriedDocuments::MOST }}.@if ($signedInOrder) A check-in asks them to be signed in this order.@endif</x-slot:line>
+        <x-slot:line>Documents people get with {{ $name }}, such as {{ $signedInOrder ? 'handouts or a waiver' : 'a tool\'s procedure' }}. They are shown in this order, up to {{ CarriedDocuments::MOST }}.@if ($signedInOrder) Those marked Must be signed are signed at check-in, in this order.@endif</x-slot:line>
         <input type="hidden" name="{{ CarriedDocuments::DRAWN }}" value="1">
         @if ($rows instanceof ShownRefusal)
             <x-refusal :refusal="$rows" />

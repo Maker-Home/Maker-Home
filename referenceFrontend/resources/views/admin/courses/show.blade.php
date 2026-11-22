@@ -21,7 +21,8 @@
     admin lacks its permission (<x-permitted-action>); "No instructors yet" for none. The header says
     "Needs more instructors" where the API says the course does, which a retired course never does. Then
     its documents (#courseDocuments, admin/documents/carriedList.blade.php), in their order, each a link to
-    the document's page with "Must be signed" beside each that must be, or "No document."; Choose documents,
+    the document's page with "Must be signed" beside each that must be, or, with none, a sentence
+    of what the card is for; Choose documents,
     on a course not retired, opens the form that ticks them in a modal and redraws the card on its save
     (ChangeCourseDocuments::PART), drawn disabled where the admin may not manage courses; the page loads
     public/assets/orderRows.js, which orders the documents ticked in that modal. Then
@@ -231,7 +232,7 @@
                     @endif
                 </div>
                 <div class="card-body">
-                    @include('admin.documents.carriedList', ['documents' => $course->documents])
+                    @include('admin.documents.carriedList', ['documents' => $course->documents, 'empty' => 'No documents. Documents people get with this course, such as handouts or a waiver to sign, are listed here.'])
                 </div>
             </section>
             <section id="courseChannel" data-mh-part class="card mt-3" aria-labelledby="courseChannelTitle" data-testid="courseChannel">

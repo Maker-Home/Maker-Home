@@ -57,7 +57,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#href="'.preg_quote(url('/admin/documents/'.A::id('handout')), '#').'">Sample handout</a>\s*</li>.*href="'.preg_quote(url('/admin/documents/'.A::id('rules')), '#').'">Sample rules</a>\s*<span[^>]*data-testid="mustBeSigned">Must be signed</span>#s', $carrying);
         $this->assertSame(1, substr_count($carrying, 'Must be signed'));
         $this->assertStringContainsString('href="'.url($this->coursePage().'/documents').'" data-mh-modal="" data-mh-target="'.ChangeCourseDocuments::REDRAWN.'" data-testid="chooseCourseDocuments">Choose documents</a>', $carrying);
-        $this->assertStringContainsString('No document.', $none);
+        $this->assertStringContainsString('No documents. Documents people get with this course, such as handouts or a waiver to sign, are listed here.', $none);
     }
 
     public function test_choose_documents_is_drawn_disabled_for_a_person_who_may_not_manage_courses(): void
@@ -82,7 +82,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $form = $this->get($this->coursePage().'/documents');
 
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Choose documents', 'Of Safety class one.', 'Zebra rules', 'Handout', 'Alpha notes', 'Beta notes', 'Must be signed']);
+        $form->assertSeeInOrder(['Choose documents', 'Documents people get with Safety class one,', 'Zebra rules', 'Handout', 'Alpha notes', 'Beta notes', 'Must be signed']);
         $form->assertDontSee('Gone sheet');
         $html = (string) $form->getContent();
         $this->assertSame(2, substr_count($html, 'checked'));
@@ -134,7 +134,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
 
         $html = (string) $this->get($this->coursePage().'/documents')->assertOk()->getContent();
 
-        $this->assertStringContainsString('Tick the documents and put them in order. They are shown in this order, up to 20. A check-in asks them to be signed in this order.', $html);
+        $this->assertStringContainsString('such as handouts or a waiver. They are shown in this order, up to 20. Those marked Must be signed are signed at check-in, in this order.', $html);
         $this->assertMatchesRegularExpression('#name="documentPositions\['.A::id('rules').'\]" value="1".*name="documentPositions\['.A::id('handout').'\]" value="2".*name="documentPositions\['.A::id('alpha').'\]" value=""#s', $html);
         $this->assertSame(3, substr_count($html, 'data-testid="documentPosition"'));
         $this->assertStringContainsString('src="/assets/orderRows.js?v=', $html);
@@ -186,8 +186,8 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
             'etag' => self::TAG, 'documentIdsDrawn' => '1', 'documentIds' => [A::id('procedure'), A::id('handbook')], 'documentPositions' => [A::id('procedure') => '2', A::id('handbook') => '1'],
         ], [], [], InPlace::fromModal($page))->assertNoContent();
 
-        $this->assertStringContainsString('Tick the documents and put them in order. They are shown in this order, up to 20.', $form);
-        $this->assertStringNotContainsString('A check-in asks them', $form);
+        $this->assertStringContainsString('such as a tool&#039;s procedure. They are shown in this order, up to 20.', $form);
+        $this->assertStringNotContainsString('signed at check-in', $form);
         $this->assertMatchesRegularExpression('#name="documentPositions\['.A::id('procedure').'\]" value="1".*name="documentPositions\['.A::id('handbook').'\]" value="2"#s', $form);
         $this->assertSame([['documentIds' => [A::id('handbook'), A::id('procedure')]]], array_column($this->api->callsTo('PATCH', '/api/v1/certifications/'.A::id('saw')), 'body'));
     }
@@ -221,7 +221,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
 
         InPlace::assertDisabledIn($card, 'newCertificationDocument');
         InPlace::assertDisabledIn($card, 'chooseCertificationDocuments');
-        $this->assertStringContainsString('No document.', $card);
+        $this->assertStringContainsString('No documents. Documents people get with this certification, such as a tool\'s procedure, are listed here.', $card);
     }
 
     public function test_a_certifications_choice_saved_sends_the_documents_alone_and_a_stewards_refusal_is_drawn_in_the_modal(): void

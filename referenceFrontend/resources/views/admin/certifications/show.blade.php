@@ -19,7 +19,7 @@
     After the facts, what it gives (admin.certifications.givesCard), with Edit permissions, whose save
     redraws that card. Then its documents (#certificationDocuments, admin/documents/carriedList.blade.php),
     in their order, each a link to the document's page with "Must be signed" beside each that must be, or
-    "No document."; on one not deleted, New document, which opens the document form for it in a modal and
+    with none a sentence of what the card is for; on one not deleted, New document, which opens the document form for it in a modal and
     goes on to the new document's page, and Choose documents, which opens the form that ticks them in a
     modal and redraws the card with the page's head on its save (ShowCertification::DOCUMENTS_SAVED), each drawn disabled where
     the caller may not manage certifications ($mayManage), as an area's steward does for its own. The page
@@ -119,7 +119,7 @@
             @endif
         </div>
         <div class="card-body">
-            @include('admin.documents.carriedList', ['documents' => $certification->documents])
+            @include('admin.documents.carriedList', ['documents' => $certification->documents, 'empty' => 'No documents. Documents people get with this certification, such as a tool\'s procedure, are listed here.'])
         </div>
     </section>
     <x-card title="Required by" id="certificationRequiredBy" testid="certificationRequiredBy">

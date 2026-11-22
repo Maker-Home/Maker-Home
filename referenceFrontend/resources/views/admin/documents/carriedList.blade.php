@@ -1,10 +1,11 @@
 {{--
     The documents a course or a certification carries, in the card Documents of its page (CNT-7):
     $documents as the record's read gives them, in their order, each title a link to the document's admin
-    page, with "Must be signed" beside one that must be; "No document." where it carries none.
+    page, with "Must be signed" beside one that must be; where it carries none, $empty, the page's sentence
+    of what the card is for.
 --}}
 @if ($documents === [])
-    <p class="text-secondary mb-0" data-testid="noDocuments">No document.</p>
+    <p class="text-secondary mb-0" data-testid="noDocuments">{{ $empty }}</p>
 @else
     <ol class="mb-0" data-testid="documentList">
         @foreach ($documents as $carried)
