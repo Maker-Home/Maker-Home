@@ -7,7 +7,8 @@
     works; assets/confirm.js opens it as a modal and sends Escape to Cancel, assets/sendOnce.js, which
     every page loads, switches a button off once it is pressed, and assets/passkey.js answers a passkey's
     challenge. Where a set-up is due it says so, of a role to a person who holds one and of taking a class's
-    attendance to one who only teaches. No field is ever drawn with a value
+    attendance to one who only teaches. Its heading names what it asks for (App\Support\SignIn\ConfirmHeading):
+    a password, a code, a passkey, or "Confirm it is you" where it offers more than one. No field is ever drawn with a value
     but the state and the way. Cancel drops the kept form. The dialog is a page of its own by the rules of
     acting in place, so each of its forms is marked data-mh-page (the passkey's by its own mark) and none
     names a part.
@@ -15,8 +16,7 @@
 @props(['dialog'])
 @php
     $state = $dialog->state;
-    $secondFactor = $dialog->type === \App\Support\Admin\ReauthenticationType::SecondFactor;
-    $title = $secondFactor ? 'Verify with your second factor' : 'Confirm it is you';
+    $title = $dialog->setUpDue ? 'Set up a second factor' : \App\Support\SignIn\ConfirmHeading::for($dialog->ways);
     $ways = \App\ApiClient\AuthenticationWay::class;
     $codeWays = [
         'authenticatorCode' => ['region' => 'With a code from your authenticator app', 'label' => 'The code your app shows now', 'mode' => 'numeric', 'complete' => 'one-time-code'],
@@ -40,7 +40,7 @@
                     </ul>
                 @endif
             @else
-                <p data-testid="reauthentication-action">Your admin session has expired after a while without use. Verify with your second factor to restore your admin access, and what you asked is done.</p>
+                <p data-testid="reauthentication-action">Your admin session has expired after a while without use. Confirm it is you to restore your admin access, and what you asked is done.</p>
             @endif
 
             @if ($dialog->error !== null)

@@ -10,7 +10,7 @@
 --}}
 @php
     $wayValues = array_map(static fn (\App\ApiClient\AuthenticationWay $way): string => $way->value, $ways);
-    $title = 'Your second factor';
+    $title = \App\Support\SignIn\ConfirmHeading::for($ways);
 @endphp
 <x-layouts.public :title="$title" width="reading">
     @if ($passkeyOptions !== null)
