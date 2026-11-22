@@ -8,6 +8,7 @@ use App\Contracts\Certifications\NewlyCertified;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Certifications\GrantMethod;
 use App\Enums\Certifications\PermissionsWithin;
+use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\PluginState;
 use App\Models\Areas\Area;
@@ -18,7 +19,9 @@ use App\Models\Integrations\PluginRecord;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Services\Certifications\CertificationHoldings;
+use App\Services\Certifications\Certifications;
 use App\Services\Courses\Courses;
+use App\Services\Imports\ImportLinks;
 use Database\Fixtures\AreaFixture;
 use Database\Fixtures\MembershipFixture;
 use Illuminate\Support\Facades\DB;
@@ -30,9 +33,10 @@ use Tests\Support\Certifications\CarriedPermissions;
  * every member the import brought, in good standing or in grace, is granted the tour and the orientation
  * as an import grants one, once and silently. A lapsed member and one who joined here are not, a holding
  * revoked is not given back, and a dry run writes nothing. A course's instructor certification and one
- * that carries a permission are refused before anything is written, and one made to carry a permission
- * while the run writes stops it. The test's database holds what other tests left, so a count printed is
- * read as a change between two runs. The clock is stopped.
+ * that carries a permission are refused before anything is written, as is an id that names no
+ * certification or a deleted one; a member whose import link has ended is not granted; and one made to
+ * carry a permission, or deleted, while the run writes stops it. The test's database holds what other
+ * tests left, so a count printed is read as a change between two runs. The clock is stopped.
  */
 final class GrantStartingCertificationsTest extends CertificationSourcesTestCase
 {
@@ -182,36 +186,7 @@ final class GrantStartingCertificationsTest extends CertificationSourcesTestCase
         $tour = $this->carrying([]);
         $this->brought($this->holder($this->memberships->inGoodStanding()));
         $this->brought($this->holder($this->memberships->inGoodStanding()));
-        $after = $this->app->make(NewlyCertified::class);
-        $carry = fn (): Certification => $this->carry($tour, [Permission::MembersPersonView]);
-        $this->app->instance(NewlyCertified::class, new class($after, $tour->id, $carry) implements NewlyCertified
-        {
-            private bool $done = false;
-
-            /**
-             * @param  NewlyCertified  $after  What follows a grant as the application has it.
-             * @param  int  $certificationKey  The certification made to carry a permission after its first grant.
-             * @param  \Closure(): Certification  $carry  Makes it carry one.
-             */
-            public function __construct(private readonly NewlyCertified $after, private readonly int $certificationKey, private readonly \Closure $carry) {}
-
-            /**
-             * Follow the grant, and after the first of the certification make it carry a permission.
-             *
-             * @param  int  $certificationKey  The certification's row key.
-             * @param  int  $personKey  The person's row key.
-             */
-            #[\Override]
-            public function certified(int $certificationKey, int $personKey): void
-            {
-                $this->after->certified($certificationKey, $personKey);
-                if (! $this->done && $certificationKey === $this->certificationKey) {
-                    $this->done = true;
-                    ($this->carry)();
-                }
-            }
-        });
-        $this->app->forgetInstance(CertificationHoldings::class);
+        $this->afterFirstGrantOf($tour, fn (): Certification => $this->carry($tour, [Permission::MembersPersonView]));
 
         [$exit, $output] = $this->runCommand(self::COMMAND, ['--tour' => $tour->public_id, '--dry-run' => 'no', '--for' => $this->people->person()->public_id]);
 
@@ -220,6 +195,56 @@ final class GrantStartingCertificationsTest extends CertificationSourcesTestCase
         $this->assertStringContainsString("{$tour->name}: granted 1,", $output);
         $this->assertStringContainsString('Nothing more was granted.', $output);
         $this->assertSame(1, $this->stored(CertificationHolding::class)->where('certification_id', $tour->id)->count());
+    }
+
+    public function test_a_certification_deleted_while_the_run_writes_stops_it_and_is_granted_to_nobody_after(): void
+    {
+        $tour = $this->carrying([]);
+        $this->brought($this->holder($this->memberships->inGoodStanding()));
+        $this->brought($this->holder($this->memberships->inGoodStanding()));
+        $this->afterFirstGrantOf($tour, function () use ($tour): void {
+            $this->assertInstanceOf(Certification::class, $this->app->make(Certifications::class)->delete($tour));
+        });
+
+        [$exit, $output] = $this->runCommand(self::COMMAND, ['--tour' => $tour->public_id, '--dry-run' => 'no', '--for' => $this->people->person()->public_id]);
+
+        $this->assertSame(1, $exit, $output);
+        $this->assertStringContainsString("Stopped: Not granted: {$tour->name} was deleted.", $output);
+        $this->assertStringContainsString("{$tour->name}: granted 1,", $output);
+        $this->assertStringContainsString('Nothing more was granted.', $output);
+        $this->assertSame(1, $this->stored(CertificationHolding::class)->where('certification_id', $tour->id)->count());
+    }
+
+    public function test_an_unknown_or_deleted_certification_id_is_refused_and_nothing_is_granted(): void
+    {
+        $tour = $this->carrying([]);
+        $deleted = $this->carrying([]);
+        $this->assertInstanceOf(Certification::class, $this->app->make(Certifications::class)->delete($deleted));
+        $member = $this->brought($this->holder($this->memberships->inGoodStanding()));
+        $unknown = 'cert_'.bin2hex(random_bytes(8));
+
+        foreach ([$unknown, $deleted->public_id] as $id) {
+            [$exit, $output] = $this->runCommand(self::COMMAND, ['--tour' => $tour->public_id, '--orientation' => $id, '--dry-run' => 'no', '--for' => $this->people->person()->public_id]);
+
+            $this->assertSame(1, $exit, $output);
+            $this->assertStringContainsString("--orientation: no certification on file has the id {$id}, or it was deleted. Nothing was done.", $output);
+        }
+        $this->assertSame([0, 0], [$this->holdingsOf($member, $tour), $this->holdingsOf($member, $deleted)]);
+    }
+
+    public function test_a_member_whose_import_link_has_ended_is_not_granted(): void
+    {
+        $tour = $this->carrying([]);
+        $ended = $this->brought($this->holder($this->memberships->inGoodStanding()));
+        DB::transaction(function () use ($ended): void {
+            $this->app->make(ImportLinks::class)->end($this->stored(ImportLink::class)->where('person_id', $ended->id)->sole(), ImportLinkEnd::Undone);
+        });
+        $live = $this->brought($this->holder($this->memberships->inGoodStanding()));
+
+        [$exit, $output] = $this->runCommand(self::COMMAND, ['--tour' => $tour->public_id, '--dry-run' => 'no', '--for' => $this->people->person()->public_id]);
+
+        $this->assertSame(0, $exit, $output);
+        $this->assertSame([0, 1], [$this->holdingsOf($ended, $tour), $this->holdingsOf($live, $tour)]);
     }
 
     public function test_a_run_without_for_or_with_neither_option_or_one_id_for_both_is_refused(): void
@@ -330,5 +355,44 @@ final class GrantStartingCertificationsTest extends CertificationSourcesTestCase
     {
         return DB::table('certification_grants')->whereIn('certification_holding_id', $this->stored(CertificationHolding::class)
             ->whereIn('certification_id', array_map(static fn (Certification $certification): int => $certification->id, $certifications))->select('id'))->count();
+    }
+
+    /**
+     * Do something once, right after the first grant of a certification, inside that grant's transaction.
+     *
+     * @param  Certification  $certification  The certification whose first grant it follows.
+     * @param  \Closure(): mixed  $then  What is done.
+     */
+    private function afterFirstGrantOf(Certification $certification, \Closure $then): void
+    {
+        $after = $this->app->make(NewlyCertified::class);
+        $this->app->instance(NewlyCertified::class, new class($after, $certification->id, $then) implements NewlyCertified
+        {
+            private bool $done = false;
+
+            /**
+             * @param  NewlyCertified  $after  What follows a grant as the application has it.
+             * @param  int  $certificationKey  The certification whose first grant it follows.
+             * @param  \Closure(): mixed  $then  What is done.
+             */
+            public function __construct(private readonly NewlyCertified $after, private readonly int $certificationKey, private readonly \Closure $then) {}
+
+            /**
+             * Follow the grant, and after the first of the certification do what was asked.
+             *
+             * @param  int  $certificationKey  The certification's row key.
+             * @param  int  $personKey  The person's row key.
+             */
+            #[\Override]
+            public function certified(int $certificationKey, int $personKey): void
+            {
+                $this->after->certified($certificationKey, $personKey);
+                if (! $this->done && $certificationKey === $this->certificationKey) {
+                    $this->done = true;
+                    ($this->then)();
+                }
+            }
+        });
+        $this->app->forgetInstance(CertificationHoldings::class);
     }
 }

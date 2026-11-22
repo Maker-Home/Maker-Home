@@ -14,7 +14,9 @@ use PHPUnit\Framework\TestCase;
  * it is written; any other array with an `'id'` gains one after it, but for a place in the table of those
  * it leaves; a generated record built with `new` gains one as its argument; and in the server's tests a
  * list of an answer's field names gains `etag` after `id`, and a whole answer compared with a literal is
- * compared without its tags. A second run changes nothing.
+ * compared without its tags, through `self::` in a class that extends the API test case and otherwise
+ * through its short name with its import added in order, as the formatter writes it. A second run
+ * changes nothing.
  */
 final class TagTestAnswersTest extends TestCase
 {
@@ -26,6 +28,9 @@ final class TagTestAnswersTest extends TestCase
 
     /** The server's test the fixture stands for. */
     private const string SERVER_FILE = 'server/tests/Feature/SampleOperationTest.php';
+
+    /** The server's test of a class that extends the API test case through its own test case. */
+    private const string SERVER_SUBCLASS_FILE = 'server/tests/Feature/Tools/ReadToolTest.php';
 
     public function test_the_frontends_records_gain_their_tags_and_a_second_run_changes_nothing(): void
     {
@@ -44,6 +49,21 @@ final class TagTestAnswersTest extends TestCase
 
         $this->assertSame($this->fixture('ServerAnswers.after'), $written[self::SERVER_FILE][0] ?? null);
         $this->assertSame([], $this->tags()->server([self::SERVER_FILE => $this->fixture('ServerAnswers.after')]));
+    }
+
+    public function test_a_whole_answer_is_compared_through_self_in_a_class_that_extends_the_api_test_case(): void
+    {
+        $files = [
+            'server/tests/ApiTestCase.php' => "<?php\n\nnamespace Tests;\n\nabstract class ApiTestCase extends TestCase {}\n",
+            'server/tests/Feature/Tools/ToolsTestCase.php' => "<?php\n\nnamespace Tests\\Feature\\Tools;\n\nuse Tests\\ApiTestCase;\n\nabstract class ToolsTestCase extends ApiTestCase {}\n",
+            self::SERVER_SUBCLASS_FILE => $this->fixture('ServerSubclass.before'),
+        ];
+
+        $written = $this->tags()->server($files);
+
+        $this->assertSame([self::SERVER_SUBCLASS_FILE], array_keys($written));
+        $this->assertSame($this->fixture('ServerSubclass.after'), $written[self::SERVER_SUBCLASS_FILE][0]);
+        $this->assertSame([], $this->tags()->server([...$files, self::SERVER_SUBCLASS_FILE => $this->fixture('ServerSubclass.after')]));
     }
 
     /**

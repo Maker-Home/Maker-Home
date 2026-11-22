@@ -4,7 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-final class SampleOperationTest extends ApiTestCase
+use App\Support\Api\RecordTag;
+use Tests\Support\Answers;
+use Tests\TestCase;
+
+final class SampleOperationTest extends TestCase
 {
     public function test_the_operation(): void
     {

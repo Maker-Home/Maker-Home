@@ -214,6 +214,25 @@ final class AccessWordsTest extends TestCase
         $this->assertSame(['Cert expired', 'Renew to use this'], [$expired->line1, $expired->line2], 'A required one expired.');
     }
 
+    public function test_a_line_break_a_tab_and_a_doubled_space_in_a_name_are_each_shown_as_one_space(): void
+    {
+        $building = self::area("Main\nbuilding");
+        $certification = self::certification("Laser\n1\tand  2", "Laser\tclass  one\n");
+        $refresher = new Course;
+        $refresher->name = "Laser\nrefresher\t";
+        $certification->setRelation('refresherCourse', $refresher);
+
+        $named = AccessWords::refusal(AccessReason::CertificationMissing, shortfall: new CertificationShortfall(AccessReason::CertificationMissing, $certification, $building));
+        $noCourse = AccessWords::refusal(AccessReason::CertificationMissing, shortfall: new CertificationShortfall(AccessReason::CertificationMissing, self::certification("Shop\tpractices  and\nmore", null), null));
+        $anyOne = AccessWords::refusal(AccessReason::CertificationMissing, shortfall: new CertificationShortfall(AccessReason::CertificationMissing, null, $building, [$certification]));
+        $expired = AccessWords::refusal(AccessReason::CertificationExpired, shortfall: new CertificationShortfall(AccessReason::CertificationExpired, $certification, $building));
+
+        $this->assertSame(['Laser 1 and 2 needed', 'Take Laser class one'], [$named->line1, $named->line2]);
+        $this->assertSame(['Not certified', 'Shop practices and m'], [$noCourse->line1, $noCourse->line2]);
+        $this->assertSame(['Not certified', 'Main building'], [$anyOne->line1, $anyOne->line2]);
+        $this->assertSame(['Cert expired', 'Take Laser refresher'], [$expired->line1, $expired->line2]);
+    }
+
     public function test_a_scan_off_is_never_worded_without_how_long_the_session_ran(): void
     {
         $this->expectException(\LogicException::class);

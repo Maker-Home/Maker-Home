@@ -27,7 +27,9 @@ use PhpParser\Node\Stmt\ClassConst;
 use PhpParser\Node\Stmt\ClassLike;
 use PhpParser\Node\Stmt\ClassMethod;
 use PhpParser\Node\Stmt\Foreach_;
+use PhpParser\Node\Stmt\Namespace_;
 use PhpParser\Node\Stmt\Return_;
+use PhpParser\Node\Stmt\Use_;
 use PhpParser\NodeFinder;
 use PhpParser\NodeTraverser;
 use PhpParser\NodeVisitor\NameResolver;
@@ -67,7 +69,9 @@ use PhpParser\ParserFactory;
  * literal of an object's fields that names no tag (`assertSame(['id' => …], $response->json('…'))`,
  * `assertContains`) is compared through `withoutTags()`, which leaves anything with no tag as it is, where
  * it reads an answer: a response's `json()` or its content, directly or through a variable set from one
- * in the same function. What is not an answer, a hook's body above all, is compared as it is, so a tag
+ * in the same function. The call is written as the formatter writes a name: `self::withoutTags(` in a
+ * class that extends the test case that has it, and otherwise `ApiTestCase::withoutTags(` with its import
+ * added in the order of the imports. What is not an answer, a hook's body above all, is compared as it is, so a tag
  * that ever appears in it fails its test. A comparison in another form is mended by hand.
  */
 final class TestAnswerTags
@@ -86,6 +90,9 @@ final class TestAnswerTags
 
     /** How many variables back an answer is followed from what a test compares. */
     private const int ANSWER_DEPTH = 3;
+
+    /** The server's test case that has `withoutTags()`. */
+    private const string API_TEST_CASE = 'Tests\\ApiTestCase';
 
     /**
      * The places that are no answer, which a run leaves: by the file under the repository, the source text
@@ -133,6 +140,9 @@ final class TestAnswerTags
 
     /** @var array<string, list<array{0: int, 1: string}>> The text to put in, by the file, each at its offset. */
     private array $edits = [];
+
+    /** @var array<string, true> The files given the import of {@see self::API_TEST_CASE}, by the file. */
+    private array $imported = [];
 
     /**
      * @param  array<string, mixed>  $contract  The contract, `api/openapi.json`, decoded.
@@ -243,7 +253,7 @@ final class TestAnswerTags
                         }
                     }
                 } elseif (str_contains($file, '/tests/Feature/') && ! self::calls($actual, 'withoutTags') && $this->namesFields($expected) && $this->readsAnswer($actual, $file, 0)) {
-                    $this->edits[$file][] = [$actual->getStartFilePos(), '\\Tests\\ApiTestCase::withoutTags('];
+                    $this->edits[$file][] = [$actual->getStartFilePos(), $this->withoutTagsClass($actual, $file).'::withoutTags('];
                     $this->edits[$file][] = [$actual->getEndFilePos() + 1, ')'];
                     $this->tagged[$file][spl_object_id($actual)] = true;
                 }
@@ -251,6 +261,108 @@ final class TestAnswerTags
         }
 
         return $this->written();
+    }
+
+    /**
+     * How a call to `withoutTags()` names the class that has it, as the formatter writes a name: `self`
+     * where the call is written in a class that extends {@see self::API_TEST_CASE}, and otherwise its short
+     * name, its import added to the file once, in the order of the imports. The full name is written only
+     * where another import already takes the short name, or where the file has no namespace.
+     *
+     * @param  Node  $node  What the call is put around.
+     * @param  string  $file  The file it is written in.
+     */
+    private function withoutTagsClass(Node $node, string $file): string
+    {
+        $class = $this->classOf($node, $file);
+        if ($class !== null && ! $this->inAnonymousClass($node, $file) && $this->extendsApiTestCase($class)) {
+            return 'self';
+        }
+        $short = substr(self::API_TEST_CASE, (int) strrpos(self::API_TEST_CASE, '\\') + 1);
+        $namespace = (new NodeFinder)->findFirstInstanceOf($this->trees[$file], Namespace_::class);
+        if (! $namespace instanceof Namespace_ || $namespace->name === null) {
+            return '\\'.self::API_TEST_CASE;
+        }
+        if ($namespace->name->toString() === substr(self::API_TEST_CASE, 0, -strlen($short) - 1)) {
+            return $short;
+        }
+        $uses = [];
+        foreach ($namespace->stmts as $statement) {
+            if ($statement instanceof Use_ && $statement->type === Use_::TYPE_NORMAL) {
+                $uses[] = $statement;
+            }
+        }
+        foreach ($uses as $use) {
+            foreach ($use->uses as $item) {
+                if ($item->name->toString() === self::API_TEST_CASE) {
+                    return $item->getAlias()->toString();
+                }
+                if (strcasecmp($item->getAlias()->toString(), $short) === 0) {
+                    return '\\'.self::API_TEST_CASE;
+                }
+            }
+        }
+        if (! isset($this->imported[$file])) {
+            $this->imported[$file] = true;
+            $line = 'use '.self::API_TEST_CASE.';';
+            $key = str_replace('\\', ' ', self::API_TEST_CASE);
+            $before = null;
+            foreach ($uses as $use) {
+                if (count($use->uses) === 1 && strcasecmp(str_replace('\\', ' ', $use->uses[0]->name->toString()), $key) > 0) {
+                    $before = $use;
+
+                    break;
+                }
+            }
+            if ($before !== null) {
+                $this->edits[$file][] = [$before->getStartFilePos(), $line."\n"];
+            } elseif ($uses !== []) {
+                $this->edits[$file][] = [$uses[count($uses) - 1]->getEndFilePos() + 1, "\n".$line];
+            } elseif ($namespace->stmts !== []) {
+                $first = $namespace->stmts[0];
+                $comments = $first->getComments();
+                $this->edits[$file][] = [$comments === [] ? $first->getStartFilePos() : $comments[0]->getStartFilePos(), $line."\n\n"];
+            }
+        }
+
+        return $short;
+    }
+
+    /**
+     * Whether a class extends {@see self::API_TEST_CASE}, through the classes of the files read.
+     *
+     * @param  ClassLike  $class  The class.
+     */
+    private function extendsApiTestCase(ClassLike $class): bool
+    {
+        $seen = [];
+        while ($class instanceof Class_ && $class->extends !== null) {
+            $parent = $class->extends->toString();
+            if ($parent === self::API_TEST_CASE) {
+                return true;
+            }
+            if (isset($seen[$parent])) {
+                return false;
+            }
+            $seen[$parent] = true;
+            $class = $this->classes[$parent][1] ?? null;
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether a node is written inside an anonymous class, where `self` names that class.
+     *
+     * @param  Node  $node  The node.
+     * @param  string  $file  The file it is written in.
+     */
+    private function inAnonymousClass(Node $node, string $file): bool
+    {
+        $start = $node->getStartFilePos();
+
+        return (new NodeFinder)->findFirst($this->trees[$file], static fn (Node $candidate): bool => $candidate instanceof Class_ && $candidate->isAnonymous()
+            && $candidate->getStartFilePos() <= $start && $start <= $candidate->getEndFilePos()) !== null;
     }
 
     /**
@@ -266,6 +378,7 @@ final class TestAnswerTags
         $this->decided = [];
         $this->tagged = [];
         $this->edits = [];
+        $this->imported = [];
         foreach ($files as $file => $source) {
             $statements = $this->parser->parse($source) ?? [];
             $statements = (new NodeTraverser(new NameResolver))->traverse($statements);

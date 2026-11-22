@@ -1,0 +1,15 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Tools;
+
+final class ReadToolTest extends ToolsTestCase
+{
+    public function test_the_tool(): void
+    {
+        $response = $this->callOperation('GET', '/api/v1/tools/toolOne');
+
+        $this->assertSame(['id' => 'toolOne', 'name' => 'Lathe'], $response->json());
+    }
+}

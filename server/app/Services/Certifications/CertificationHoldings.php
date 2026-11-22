@@ -200,16 +200,17 @@ final readonly class CertificationHoldings
      * Only a person who has never held the certification is granted it: one with a holding on record,
      * revoked or not, is left as they are, so an import never gives back what was revoked here and a second
      * run changes nothing. A certification that carries permissions is never granted so: no person stands
-     * behind an import's grant, so it fails closed, and an admin grants it by hand. Nothing is announced. The
-     * certification's row is taken for update, as a grant by hand takes it, so the two take turns. The
-     * caller has its actor set.
+     * behind an import's grant, so it fails closed, and an admin grants it by hand. One deleted since the
+     * caller read it is never granted. Nothing is announced. The certification's row is taken for update, as
+     * a grant by hand takes it, so the two take turns. The caller has its actor set.
      *
      * @param  Person  $person  Who is granted it.
      * @param  Certification  $certification  What, not deleted.
      * @param  string  $periodStartsOn  The day its period starts, `Y-m-d`.
      * @return bool|Refusal Whether a holding was made, false where the person holds or held one; or a
      *                      refusal with code `permissionNotHeld` for a certification that carries
-     *                      permissions, whose words list the person for an admin.
+     *                      permissions, whose words list the person for an admin, or `notFound` for one
+     *                      deleted since it was read.
      */
     public function grantFromImport(Person $person, Certification $certification, string $periodStartsOn): bool|Refusal
     {
@@ -217,6 +218,9 @@ final readonly class CertificationHoldings
 
         return $this->connections->connection()->transaction(function () use ($person, $certification, $periodStartsOn, $now): bool|Refusal {
             $locked = Certification::query()->whereKey($certification->id)->lockForUpdate()->first() ?? $certification;
+            if ($locked->retired_at !== null) {
+                return new Refusal(RefusalCode::NotFound, "Not granted: {$locked->name} was deleted.", 'An import grants no deleted certification.');
+            }
             if (CertificationHolding::query()->where('person_id', $person->id)->where('certification_id', $certification->id)->exists()) {
                 return false;
             }

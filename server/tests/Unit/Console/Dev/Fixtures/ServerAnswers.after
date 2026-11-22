@@ -4,17 +4,22 @@ declare(strict_types=1);
 
 namespace Tests\Feature;
 
-final class SampleOperationTest extends ApiTestCase
+use App\Support\Api\RecordTag;
+use Tests\ApiTestCase;
+use Tests\Support\Answers;
+use Tests\TestCase;
+
+final class SampleOperationTest extends TestCase
 {
     public function test_the_operation(): void
     {
         $response = $this->callOperation('GET', '/api/v1/tools/toolOne');
 
         $this->assertSame(['id', 'etag', 'name'], array_keys($response->json()));
-        $this->assertSame(['id' => 'toolOne', 'name' => 'Lathe'], \Tests\ApiTestCase::withoutTags($response->json()));
+        $this->assertSame(['id' => 'toolOne', 'name' => 'Lathe'], ApiTestCase::withoutTags($response->json()));
         $this->assertSame(['items', 'nextCursor'], array_keys($response->json()));
         foreach ($response->json('items') as $row) {
-            $this->assertSame(['id' => 'toolOne', 'name' => 'Lathe'], \Tests\ApiTestCase::withoutTags($row));
+            $this->assertSame(['id' => 'toolOne', 'name' => 'Lathe'], ApiTestCase::withoutTags($row));
         }
         $hooks = $this->announced('tool.changed');
         $this->assertSame([['toolId' => 'toolOne']], $hooks);

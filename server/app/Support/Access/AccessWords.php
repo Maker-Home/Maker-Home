@@ -189,7 +189,7 @@ final readonly class AccessWords
         if ($shortfall?->reason !== AccessReason::CertificationMissing || $shortfall->certification === null || $shortfall->area === null) {
             return null;
         }
-        $line = trim($shortfall->certification->name).' needed';
+        $line = self::fold($shortfall->certification->name).' needed';
 
         return mb_strlen($line) <= self::LONGEST ? $line : null;
     }
@@ -218,7 +218,7 @@ final readonly class AccessWords
      */
     private static function take(?string $course): ?string
     {
-        $line = $course === null ? null : 'Take '.trim($course);
+        $line = $course === null ? null : 'Take '.self::fold($course);
 
         return $line !== null && mb_strlen($line) <= self::LONGEST ? $line : null;
     }
@@ -230,7 +230,7 @@ final readonly class AccessWords
      */
     private static function cut(string $name): string
     {
-        return mb_substr(trim($name), 0, self::LONGEST);
+        return mb_substr(self::fold($name), 0, self::LONGEST);
     }
 
     /**
@@ -263,7 +263,7 @@ final readonly class AccessWords
      */
     public static function shortName(string $name): string
     {
-        $name = trim((string) preg_replace('/[\s\p{Z}\p{Cc}]+/u', ' ', $name));
+        $name = self::fold($name);
         if ($name === '') {
             return self::NO_NAME;
         }
@@ -280,5 +280,16 @@ final readonly class AccessWords
         }
 
         return rtrim($taken, ' ').self::MORE;
+    }
+
+    /**
+     * A name made fit for one line of a reader's screen: each run of white space or control characters made
+     * one space, and trimmed, so that no line break or tab reaches the screen.
+     *
+     * @param  string  $name  The name.
+     */
+    private static function fold(string $name): string
+    {
+        return trim((string) preg_replace('/[\s\p{Z}\p{Cc}]+/u', ' ', $name));
     }
 }

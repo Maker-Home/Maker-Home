@@ -40,7 +40,8 @@ use Illuminate\Database\ConnectionInterface;
  * refuses an id that names no certification or a deleted one, one id given for both, a certification any
  * course names as its instructor certification, retired or not (CERT-11), since granting it makes
  * teachers, and a certification that carries any permission as stored (PRM-7). Should a certification come
- * to carry one while the run writes, the grant refuses it, and the run stops there and grants nothing more.
+ * to carry one, or be deleted, while the run writes, the grant refuses it, and the run stops there and
+ * grants nothing more.
  * It prints one line a certification: how many are granted it, how many hold or held it already, and how
  * many members were left out because no import brought them. No person's name or address is printed.
  *
@@ -229,7 +230,7 @@ final class GrantStartingCertificationsCommand extends OneOffCommand
      * @param  array<string, Certification>  $certifications  What to grant, by its option.
      * @param  array<string, int>  $granted  How many are granted each, by its option; added to.
      * @param  array<string, int>  $already  How many hold or held each, by its option; added to where a holding came since the plan.
-     * @return ?Refusal The grant's refusal of a certification that came to carry permissions; null where none.
+     * @return ?Refusal The grant's refusal of a certification that came to carry permissions or was deleted; null where none.
      */
     private function grantOne(Person $person, array $certifications, array &$granted, array &$already): ?Refusal
     {
