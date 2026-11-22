@@ -13,6 +13,7 @@ use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\ActedBy;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
+use App\Support\Hardware\ReportedFault;
 use App\Support\HardwareReleases\ReleaseOrder;
 use App\Support\HardwareReleases\ReleaseVersion;
 use App\Support\HardwareReleases\ReleaseVersionInPath;
@@ -22,8 +23,9 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Psr\Clock\ClockInterface;
 
 /**
- * The orders that tell a piece of hardware to run a release (docs/design.md HW-15, INT-14): making one, and
- * finding the one a piece's own key may read.
+ * The orders that tell a piece of hardware to run a release (docs/design.md HW-15, INT-14): making one,
+ * finding the one a piece's own key may read, and keeping with it the last fault of the update the piece
+ * reports while it stands.
  *
  * An order is kept on the piece: the release, when, who made it, a person or an integration key alike, and
  * the version it goes back from, worked out once as it is made from the version the piece last stated
@@ -89,6 +91,30 @@ final readonly class HardwareReleaseOrders
             $piece->save();
 
             return $piece;
+        });
+    }
+
+    /**
+     * Keep with the piece's order the last fault of its update it reports, where {@see ReleaseOrder::faultToKeep()}
+     * says to, written through the audit path. The piece is locked first, as an order and a release's removal
+     * lock it, so a fault never lands on an order made or ended since the report was read.
+     *
+     * @param  Hardware  $hardware  The piece that reports.
+     * @param  list<ReportedFault>  $faults  The faults it reports, checked for card numbers already.
+     */
+    public function keepFault(Hardware $hardware, array $faults): void
+    {
+        $this->connections->connection()->transaction(function () use ($hardware, $faults): void {
+            $piece = Hardware::query()->whereKey($hardware->id)->lockForUpdate()->first();
+            $release = $piece?->release_id === null ? null : HardwareRelease::query()->whereKey($piece->release_id)->first();
+            if ($piece === null || $release === null) {
+                return;
+            }
+            $text = ReleaseOrder::faultToKeep($piece, $release, $this->statedBy($piece), $this->clock->now(), $faults);
+            if ($text !== null) {
+                $piece->fill(['release_fault' => $text]);
+                $piece->save();
+            }
         });
     }
 

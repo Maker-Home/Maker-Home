@@ -140,6 +140,7 @@ enum WorkingTable: string
 
     // The hardware part.
     case HardwareReleaseKeys = 'hardware_release_keys';
+    case HardwareHealth = 'hardware_health';
 
     /**
      * Why the table holds working state and not a record: one line, for the review.
@@ -238,6 +239,7 @@ enum WorkingTable: string
             self::ToolSessionEndAnnouncements => 'Which tool sessions had their end announced, by whatever ended them or by their limit passing, so each end is announced once (ACC-9).',
             // The hardware part.
             self::HardwareReleaseKeys => 'The seed of each type of hardware\'s key its releases are signed with, kept encrypted so it outlives a master key (HW-15, SEC-64).',
+            self::HardwareHealth => 'The faults each piece of hardware last reported, replaced whole by its next report (HW-15, R520).',
         };
     }
 

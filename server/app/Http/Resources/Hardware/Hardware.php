@@ -16,6 +16,7 @@ use App\Support\Areas\AreaChain;
 use App\Support\Contract\Derived;
 use App\Support\Contract\ShownWith;
 use App\Support\Hardware\HardwareFacts;
+use App\Support\Hardware\HealthReport;
 use App\Support\PublicId;
 
 /**
@@ -24,7 +25,8 @@ use App\Support\PublicId;
  * What it reads is said beside its type. Never with a key's text. Where it stands, online and offline among them, is worked
  * out when asked, by the server, so a screen shows it and decides none of it. What it is told to show,
  * and the software it said it runs, are shown as they were typed and stated. The release it is ordered
- * to run is shown while the order stands (HW-15), and so is an order that ended not taken.
+ * to run is shown while the order stands (HW-15), and so is an order that ended not taken, with the last
+ * fault of its update; and so is each fault it last reported of its parts.
  */
 final readonly class Hardware
 {
@@ -42,7 +44,9 @@ final readonly class Hardware
      * @param  ?\DateTimeInterface  $lastSeenAt  When it last called with its key, stamped at most once every ten seconds; null where it never did. Stamped by the hardware's own calls, and set by no save. Derived.
      * @param  ?HardwareSoftware  $software  The software it said it runs on its last stamped call; null where it said nothing that fits, or never called. Stamped by the hardware's own calls, and set by no save. Derived.
      * @param  ?HardwareReleaseOrder  $release  The release it is ordered to run, while that order stands: for 24 hours from when it was made, until it states that version, and while the release is on file and it is not retired. Null otherwise. Hardware that reads it with its own key fetches the release's statement and program at that version. Derived.
-     * @param  ?HardwareReleaseOrder  $releaseNotTaken  The order it was last given, where that order ended by its 24 hours with it stating another version, until the next order; null otherwise. Derived.
+     * @param  ?HardwareReleaseNotTaken  $releaseNotTaken  The order it was last given, where that order ended by its 24 hours with it stating another version, until the next order, with the last fault of the update it reported while the order stood; null otherwise. Derived.
+     * @param  list<HardwareFault>  $faults  Each fault it reported of its parts in its last report, at most 16, in the order it sent them; empty where it reported none, or never reported. Stamped by the hardware's own reports, and set by no save. Derived.
+     * @param  ?\DateTimeInterface  $faultsReportedAt  When its last report came; null where it never reported. Derived.
      * @param  HardwareScreen  $screen  What it is told to show while it waits, as an admin set it.
      * @param  ?HardwareDemonstration  $demonstration  The demonstration it is in, during which every access check from its key is refused; null where it is in none, or the one it was in has ended. Derived.
      * @param  ?HardwarePointedAt  $pointedAt  The class a check-in tablet reaches now, which its key checks people in to: pointed there, not canceled, and before the end of its last meeting and the time after it that access lasts. Null while it reaches none, and for hardware of every other type. Derived.
@@ -66,7 +70,9 @@ final readonly class Hardware
         #[Derived] public ?\DateTimeInterface $lastSeenAt,
         #[Derived] public ?HardwareSoftware $software,
         #[Derived] public ?HardwareReleaseOrder $release,
-        #[Derived] public ?HardwareReleaseOrder $releaseNotTaken,
+        #[Derived] public ?HardwareReleaseNotTaken $releaseNotTaken,
+        #[Derived] public array $faults,
+        #[Derived] public ?\DateTimeInterface $faultsReportedAt,
         public HardwareScreen $screen,
         #[Derived] public ?HardwareDemonstration $demonstration,
         #[Derived] public ?HardwarePointedAt $pointedAt,
@@ -91,12 +97,13 @@ final readonly class Hardware
      * @param  ?HardwareSession  $session  The open tool session its working key opened; null for none.
      * @param  ?\DateTimeInterface  $unlockedUntil  Until when the door it is located at is kept unlocked by itself now; null while it is locked.
      * @param  ?HardwareReleaseOrder  $release  The order to run a release that stands now; null for none.
-     * @param  ?HardwareReleaseOrder  $releaseNotTaken  The last order, where it ended not taken; null otherwise.
+     * @param  ?HardwareReleaseNotTaken  $releaseNotTaken  The last order, where it ended not taken; null otherwise.
+     * @param  ?HealthReport  $health  Its last report of its health; null where it never reported.
      *
      * @throws \InvalidArgumentException When its screen or demonstration holds what no setting of it writes.
      * @throws \LogicException When its type, or a type of credential it reads, is not in the catalogue.
      */
-    public static function of(HardwareRecord $hardware, AreaChain $chain, HardwareFacts $facts, ?HardwareKeySummary $key, ?PersonSummary $addedBy, \DateTimeInterface $now, ?PublicId $addedByKey = null, ?HardwarePointedAt $pointedAt = null, ?HardwareSession $session = null, ?\DateTimeInterface $unlockedUntil = null, ?HardwareReleaseOrder $release = null, ?HardwareReleaseOrder $releaseNotTaken = null): self
+    public static function of(HardwareRecord $hardware, AreaChain $chain, HardwareFacts $facts, ?HardwareKeySummary $key, ?PersonSummary $addedBy, \DateTimeInterface $now, ?PublicId $addedByKey = null, ?HardwarePointedAt $pointedAt = null, ?HardwareSession $session = null, ?\DateTimeInterface $unlockedUntil = null, ?HardwareReleaseOrder $release = null, ?HardwareReleaseNotTaken $releaseNotTaken = null, ?HealthReport $health = null): self
     {
         $seen = $facts->seen;
         $place = $hardware->tool_id !== null ? $hardware->tool : ($hardware->area_id !== null ? $hardware->area : null);
@@ -122,6 +129,8 @@ final readonly class Hardware
             $seen?->clientName === null ? null : new HardwareSoftware($seen->clientName, $seen->clientVersion),
             $release,
             $releaseNotTaken,
+            $health === null ? [] : array_map(HardwareFault::of(...), $health->faults),
+            $health?->reportedAt,
             HardwareScreen::of($hardware->screen()),
             HardwareDemonstration::of($hardware->demonstrationAt($now)),
             $pointedAt,

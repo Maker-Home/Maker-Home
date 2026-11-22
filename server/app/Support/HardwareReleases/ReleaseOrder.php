@@ -7,6 +7,7 @@ namespace App\Support\HardwareReleases;
 use App\Models\Hardware\Hardware;
 use App\Models\HardwareReleases\HardwareRelease;
 use App\Services\HardwareReleases\HardwareReleases;
+use App\Support\Hardware\ReportedFault;
 use Carbon\CarbonImmutable;
 
 /**
@@ -22,11 +23,18 @@ use Carbon\CarbonImmutable;
  *
  * An order that ended by its time with the piece stating another version was not taken; one whose version
  * the piece states was taken, and is neither.
+ *
+ * While an order stands, the text of the last fault of the part {@see UPDATE_PART} the piece reports is kept
+ * with the order ({@see faultToKeep()}), since a reader clears its own fault once the order ends; the answer
+ * that says an update was not taken gives it.
  */
 final class ReleaseOrder
 {
     /** How long an order stands, in seconds: 24 hours. */
     public const int STANDS_SECONDS = 86_400;
+
+    /** The part a piece names in a fault of its update. */
+    public const string UPDATE_PART = 'update';
 
     /**
      * Whether the piece's order stands at a moment.
@@ -57,6 +65,28 @@ final class ReleaseOrder
         $endsAt = self::endsAt($piece, $release);
 
         return $endsAt !== null && $release !== null && ! self::taken($release, $stated) && ! CarbonImmutable::instance($now)->lessThan($endsAt);
+    }
+
+    /**
+     * The text of a fault of the update a report gives the piece's order to keep: the first fault of the part
+     * {@see UPDATE_PART} in the report, where the order stands and it differs from the text kept. Null where
+     * the order keeps what it has: no such fault, the same text, or no order standing.
+     *
+     * @param  Hardware  $piece  The piece, as read with its order.
+     * @param  ?HardwareRelease  $release  The release its order names; null where it names none or it was not read.
+     * @param  ?string  $stated  The version the piece last stated; null where it stated none.
+     * @param  \DateTimeInterface  $now  The moment of the report.
+     * @param  list<ReportedFault>  $faults  The faults the piece reports, checked for card numbers already.
+     */
+    public static function faultToKeep(Hardware $piece, ?HardwareRelease $release, ?string $stated, \DateTimeInterface $now, array $faults): ?string
+    {
+        foreach ($faults as $fault) {
+            if ($fault->part === self::UPDATE_PART) {
+                return $fault->text !== $piece->release_fault && self::stands($piece, $release, $stated, $now) ? $fault->text : null;
+            }
+        }
+
+        return null;
     }
 
     /**

@@ -6,8 +6,8 @@
  * under /api/v1 in the api group. A piece is set up by making an integration key tied to it, under the
  * integration keys. A check-in tablet is pointed at a class under the class's path, and asked of the
  * class as a check-in is, never of the hardware (HW-11). The releases hardware takes from the server, the
- * order for a piece to run one, and the two reads a piece makes of the release it is ordered to run with its
- * own key (HW-15).
+ * order for a piece to run one, the two reads a piece makes of the release it is ordered to run with its
+ * own key, and its report of its own health (HW-15).
  */
 
 declare(strict_types=1);
@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\Hardware\ReadHardwareReleaseProgram;
 use App\Http\Controllers\Api\Hardware\ReadHardwareReleaseStatement;
 use App\Http\Controllers\Api\Hardware\ReleaseCheckInTablet;
 use App\Http\Controllers\Api\Hardware\RemoveHardwareRelease;
+use App\Http\Controllers\Api\Hardware\ReportHardwareHealth;
 use App\Http\Controllers\Api\Hardware\RetireHardware;
 use App\Http\Controllers\Api\Hardware\SetHardwareCredentialTypes;
 use App\Http\Controllers\Api\Hardware\SetHardwareDemonstration;
@@ -178,6 +179,17 @@ Route::get('/hardware/current/releases/{releaseVersion}/program', [ReadHardwareR
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
     DeclareRefusals::using(RefusalCode::NoCredential),
+]);
+// A piece reports its health with its own key and no permission, gated as its two reads of a release are. A
+// report replaces the last, so a repeat changes nothing.
+Route::put('/hardware/current/health', [ReportHardwareHealth::class, '__invoke'])->middleware([
+    CheckPermission::public(),
+    RateLimit::using(RateLimitClass::Integration),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::none(),
+    DeclareRefusals::using(RefusalCode::NoCredential, RefusalCode::NotFound),
+    RequireIfMatch::none(NoIfMatch::NamesNoRecord),
+    AnswerStatus::using(204),
 ]);
 // The check-in tablets a class's page points (HW-11): asked of the class, by whoever checks people in to it,
 // and the tablet in the path is resolved under the class, so seeing hardware is not asked.

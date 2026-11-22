@@ -11,6 +11,7 @@ use App\Http\Resources\Hardware\Hardware as HardwareAnswer;
 use App\Http\Resources\Hardware\HardwareCheckInWindow;
 use App\Http\Resources\Hardware\HardwareKeySummary;
 use App\Http\Resources\Hardware\HardwarePointedAt;
+use App\Http\Resources\Hardware\HardwareReleaseNotTaken;
 use App\Http\Resources\Hardware\HardwareReleaseOrder;
 use App\Http\Resources\Hardware\HardwareSession;
 use App\Http\Resources\Roles\PersonSummary;
@@ -63,7 +64,9 @@ use Psr\Clock\ClockInterface;
  *
  * The release each piece is ordered to run is read for every piece of an answer in one statement, and in
  * none where no piece keeps an order; whether that order stands, or ended not taken, is
- * {@see ReleaseOrder}'s one rule, asked with the version the piece last stated (HW-15).
+ * {@see ReleaseOrder}'s one rule, asked with the version the piece last stated (HW-15). An order not taken
+ * is given with the last fault of the update kept with it. What each piece last reported of its health is
+ * read for every piece of an answer in one statement ({@see HardwareHealth::of()}).
  *
  * Two fields name another record, and each is given only to a caller who may be given that record,
  * and is otherwise null, as for none: its key, to a caller who may see integration keys, and who added
@@ -85,6 +88,7 @@ final readonly class HardwareAnswers
      * @param  ToolSessions  $sessions  The open tool session each piece's working key opened.
      * @param  AccessDecision  $decision  Whether the door each piece stands at is kept unlocked by itself now.
      * @param  HardwareReleaseOrders  $orders  The release each piece's order names.
+     * @param  HardwareHealth  $health  What each piece last reported of its health.
      */
     public function __construct(
         private HardwareService $hardware,
@@ -99,6 +103,7 @@ final readonly class HardwareAnswers
         private ToolSessions $sessions,
         private AccessDecision $decision,
         private HardwareReleaseOrders $orders,
+        private HardwareHealth $health,
     ) {}
 
     /**
@@ -184,6 +189,7 @@ final readonly class HardwareAnswers
         $sessions = $this->sessions->openOfKeys($workingKeys, $now);
         $unlocks = $own ? [$ownUnlock] : $this->withoutOwnUnlock($this->unlocksOf($hardware, $chains, $now), $hardware, $caller);
         $releases = $this->orders->releasesOf($hardware);
+        $reports = $this->health->of($hardware);
         $answers = [];
         foreach ($hardware as $index => $piece) {
             $pieceFacts = $facts[$piece->id];
@@ -202,7 +208,8 @@ final readonly class HardwareAnswers
                 self::session($pieceFacts->workingKey === null ? null : $sessions[$pieceFacts->workingKey->id] ?? null),
                 ($unlocks[$index] ?? null)?->until,
                 ReleaseOrder::stands($piece, $release, $stated, $now) ? self::order($piece, $release) : null,
-                ReleaseOrder::notTaken($piece, $release, $stated, $now) ? self::order($piece, $release) : null,
+                ReleaseOrder::notTaken($piece, $release, $stated, $now) && $release !== null && $piece->release_ordered_at !== null ? new HardwareReleaseNotTaken($release->version, $piece->release_ordered_at, $piece->release_fault) : null,
+                $reports[$piece->id] ?? null,
             );
         }
 

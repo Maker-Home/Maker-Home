@@ -28,7 +28,9 @@ final readonly class Hardware
      * @param  \DateTimeImmutable|null  $lastSeenAt  When it last called with its key, stamped at most once every ten seconds; null where it never did. Stamped by the hardware's own calls, and set by no save. Derived.
      * @param  HardwareSoftware|null  $software  The software it said it runs on its last stamped call; null where it said nothing that fits, or never called. Stamped by the hardware's own calls, and set by no save. Derived.
      * @param  HardwareReleaseOrder|null  $release  The release it is ordered to run, while that order stands: for 24 hours from when it was made, until it states that version, and while the release is on file and it is not retired. Null otherwise. Hardware that reads it with its own key fetches the release's statement and program at that version. Derived.
-     * @param  HardwareReleaseOrder|null  $releaseNotTaken  The order it was last given, where that order ended by its 24 hours with it stating another version, until the next order; null otherwise. Derived.
+     * @param  HardwareReleaseNotTaken|null  $releaseNotTaken  The order it was last given, where that order ended by its 24 hours with it stating another version, until the next order, with the last fault of the update it reported while the order stood; null otherwise. Derived.
+     * @param  list<HardwareFault>  $faults  Each fault it reported of its parts in its last report, at most 16, in the order it sent them; empty where it reported none, or never reported. Stamped by the hardware's own reports, and set by no save. Derived.
+     * @param  \DateTimeImmutable|null  $faultsReportedAt  When its last report came; null where it never reported. Derived.
      * @param  HardwareScreen  $screen  What it is told to show while it waits, as an admin set it.
      * @param  HardwareDemonstration|null  $demonstration  The demonstration it is in, during which every access check from its key is refused; null where it is in none, or the one it was in has ended. Derived.
      * @param  HardwarePointedAt|null  $pointedAt  The class a check-in tablet reaches now, which its key checks people in to: pointed there, not canceled, and before the end of its last meeting and the time after it that access lasts. Null while it reaches none, and for hardware of every other type. Derived.
@@ -53,7 +55,9 @@ final readonly class Hardware
         public ?\DateTimeImmutable $lastSeenAt,
         public ?HardwareSoftware $software,
         public ?HardwareReleaseOrder $release,
-        public ?HardwareReleaseOrder $releaseNotTaken,
+        public ?HardwareReleaseNotTaken $releaseNotTaken,
+        public array $faults,
+        public ?\DateTimeImmutable $faultsReportedAt,
         public HardwareScreen $screen,
         public ?HardwareDemonstration $demonstration,
         public ?HardwarePointedAt $pointedAt,
@@ -88,7 +92,9 @@ final readonly class Hardware
             lastSeenAt: (Decode::field($data, 'lastSeenAt')) === null ? null : Decode::asMoment(Decode::field($data, 'lastSeenAt')),
             software: (Decode::field($data, 'software')) === null ? null : HardwareSoftware::fromArray(Decode::asObject(Decode::field($data, 'software'))),
             release: (Decode::field($data, 'release')) === null ? null : HardwareReleaseOrder::fromArray(Decode::asObject(Decode::field($data, 'release'))),
-            releaseNotTaken: (Decode::field($data, 'releaseNotTaken')) === null ? null : HardwareReleaseOrder::fromArray(Decode::asObject(Decode::field($data, 'releaseNotTaken'))),
+            releaseNotTaken: (Decode::field($data, 'releaseNotTaken')) === null ? null : HardwareReleaseNotTaken::fromArray(Decode::asObject(Decode::field($data, 'releaseNotTaken'))),
+            faults: array_map(static fn (mixed $item): HardwareFault => HardwareFault::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'faults'))),
+            faultsReportedAt: (Decode::field($data, 'faultsReportedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'faultsReportedAt')),
             screen: HardwareScreen::fromArray(Decode::asObject(Decode::field($data, 'screen'))),
             demonstration: (Decode::field($data, 'demonstration')) === null ? null : HardwareDemonstration::fromArray(Decode::asObject(Decode::field($data, 'demonstration'))),
             pointedAt: (Decode::field($data, 'pointedAt')) === null ? null : HardwarePointedAt::fromArray(Decode::asObject(Decode::field($data, 'pointedAt'))),
@@ -123,6 +129,8 @@ final readonly class Hardware
         $fields['software'] = $this->software === null ? null : $this->software->toArray();
         $fields['release'] = $this->release === null ? null : $this->release->toArray();
         $fields['releaseNotTaken'] = $this->releaseNotTaken === null ? null : $this->releaseNotTaken->toArray();
+        $fields['faults'] = array_map(static fn (HardwareFault $item): array => $item->toArray(), $this->faults);
+        $fields['faultsReportedAt'] = $this->faultsReportedAt === null ? null : Decode::moment($this->faultsReportedAt);
         $fields['screen'] = $this->screen->toArray();
         $fields['demonstration'] = $this->demonstration === null ? null : $this->demonstration->toArray();
         $fields['pointedAt'] = $this->pointedAt === null ? null : $this->pointedAt->toArray();

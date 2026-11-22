@@ -440,6 +440,7 @@ final class OperationReauthentications
         'releaseCheckInTablet' => Reauthentication::None,
         'listHardware' => Reauthentication::None,
         'addHardware' => Reauthentication::Recent,
+        'reportHardwareHealth' => Reauthentication::None,
         'readHardwareReleaseProgram' => Reauthentication::None,
         'readHardwareReleaseStatement' => Reauthentication::None,
         'readHardware' => Reauthentication::None,

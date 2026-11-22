@@ -10399,6 +10399,25 @@ final readonly class ApiClient
     }
 
     /**
+     * Report the calling hardware's health.
+     *
+     * `PUT /api/v1/hardware/current/health`, public.
+     *
+     * @param  ReportHardwareHealthRequest  $body  What the operation takes.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function reportHardwareHealth(ReportHardwareHealthRequest $body): true|Refusal
+    {
+        $response = $this->transport->send('PUT', '/api/v1/hardware/current/health', [], $body->toArray(), []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
      * Read the program of the release the calling hardware is ordered to run, as `application/octet-stream`.
      *
      * `GET /api/v1/hardware/current/releases/{releaseVersion}/program`, public.

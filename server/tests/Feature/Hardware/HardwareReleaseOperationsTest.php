@@ -303,6 +303,25 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
         $this->current($notTaken['key'])->assertJsonPath('hardware.release', null)->assertJsonPath('hardware.releaseNotTaken.version', $version);
     }
 
+    public function test_the_last_fault_of_the_update_reported_while_the_order_stood_is_kept_with_it_and_shown_once_it_ends_not_taken(): void
+    {
+        $admin = $this->manager();
+        $reader = $this->reader($admin['headers']);
+        $release = $this->released($admin['headers']);
+        $this->order($admin['headers'], $reader['id'], $release['id'], null)->assertStatus(200);
+        $first = ['code' => 'updateFailed', 'part' => 'update', 'text' => 'The update to '.$release['version'].' is refused: its signature does not match'];
+        $last = ['code' => 'updateWentBack', 'part' => 'update', 'text' => 'The update to '.$release['version'].' did not reach the server in its time, so 0.1.0 was put back'];
+
+        $this->report($reader['key'], [$first])->assertStatus(204);
+        $this->report($reader['key'], [$last])->assertStatus(204);
+        $this->travel(self::PAST_SECONDS)->seconds();
+        $this->report($reader['key'], [])->assertStatus(204);
+
+        $this->current($reader['key'])->assertJsonPath('hardware.faults', [])->assertJsonPath('hardware.releaseNotTaken.version', $release['version'])->assertJsonPath('hardware.releaseNotTaken.fault', $last['text']);
+        $this->order($this->manager()['headers'], $reader['id'], $release['id'], null)->assertStatus(200)->assertJsonPath('releaseNotTaken', null);
+        $this->assertNull($this->stored(Hardware::class)->where('public_id', $reader['id'])->value('release_fault'), 'The next order keeps no fault of the last.');
+    }
+
     public function test_deleting_a_release_ends_every_order_that_names_it(): void
     {
         $admin = $this->manager();
@@ -594,6 +613,18 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
         $this->statingKeys[] = $key;
         $this->travel(11)->seconds();
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: [...$this->withKey($key), 'User-Agent' => 'makerhome-reader/'.$version])->assertStatus(200);
+    }
+
+    /**
+     * A piece reports its health with its key, as the reference reader sends it.
+     *
+     * @param  string  $key  The piece's key.
+     * @param  list<array{code: string, part: string, text: string}>  $faults  Its faults.
+     * @return TestResponse<Response>
+     */
+    private function report(string $key, array $faults): TestResponse
+    {
+        return $this->callOperation('PUT', '/api/v1/hardware/current/health', ['version' => '0.1.0', 'faults' => $faults], $this->withKey($key));
     }
 
     /**
