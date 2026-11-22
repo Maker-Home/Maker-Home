@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Blasts;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Blasts\BlastWords;
 use App\Http\Controllers\Admin\Blasts\ListBlasts;
 use App\Http\Controllers\Admin\Blasts\ShowBlast;
 use App\Http\Middleware\AnswerModal;
@@ -120,6 +121,26 @@ final class BlastsScreensTest extends AdminScreenTestCase
         self::assertControlDisabled($draft, 'sendBlast');
         self::assertControlDisabled($scheduled, 'cancelSend');
         $draft->assertSee('data-testid="editBlast">Edit</a>', false)->assertSee('data-testid="sendTest-long">Send a test email</button>', false);
+    }
+
+    public function test_a_blast_an_announcement_holds_draws_edit_send_cancel_send_and_delete_disabled_and_links_to_the_announcement(): void
+    {
+        $this->signInHolding(self::ALL);
+        $this->api->answer('GET', self::API, 200, self::blast(['channels' => ['email'], 'announcementId' => A::id('notice')]));
+        $this->api->answer('GET', self::API, 200, self::blast(['status' => 'scheduled', 'sendAt' => '2030-01-20T18:00:00Z', 'announcementId' => A::id('notice')]));
+
+        $draft = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'blastActions');
+        $scheduled = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'blastActions');
+
+        foreach (['editBlast', 'sendBlast', 'removeBlast'] as $testid) {
+            InPlace::assertDisabledIn($draft, $testid, BlastWords::OF_ANNOUNCEMENT);
+        }
+        InPlace::assertDisabledIn($scheduled, 'cancelSend', BlastWords::OF_ANNOUNCEMENT);
+        $this->assertStringContainsString('data-testid="previewBlast">Preview</button>', $draft, 'Preview stays.');
+        $this->assertStringContainsString('data-testid="sendTest-long">Send a test email</button>', $draft, 'The tests stay.');
+        foreach ([$draft, $scheduled] as $actions) {
+            $this->assertStringContainsString('<a href="http://localhost/admin/announcements/'.A::id('notice').'">Open the announcement</a>', $actions);
+        }
     }
 
     public function test_a_scheduled_blast_says_when_and_offers_cancel_send_alone(): void

@@ -2,17 +2,17 @@
     One announcement (App\Http\Controllers\Admin\Announcements\ShowAnnouncement, MSG-12). The head names it
     with its status. The main column shows its text, drawn with its marks as a document's text is drawn
     (<x-version-body>, $text), so nothing in it runs or loads from elsewhere, with when and by whom it was
-    posted. The side column shows Where it went: the homepage, always; the website, where it was ticked;
-    and, where it was sent ($blast, the blast that sent it, or $blastRefused, the server's words where it
-    could not be read), each channel with its figures as the server gives them and each shared place with
-    its state, and a link to the blast's page. While the blast is not done ($readAgain), Where it went reads
-    itself again every ShowAnnouncement::READ_AGAIN_SECONDS seconds. Then the actions of a current one
-    ($current): Edit, which opens its form in a modal, and Retire, behind a confirm; each drawn disabled
-    where the person may not post announcements ($mayPost). A retired one says when it was retired and
-    offers neither. Each press acts in place, redrawing ShowAnnouncement::CHANGE, and a refusal of Retire
-    stands beside it.
+    posted. The side column shows Where it went: Starts, Ends and Website; where it was sent ($blast, the
+    blast that sent it, or $blastRefused, the server's words where it could not be read), each channel with
+    its figures as the server gives them and each shared place with its state, and a link to the blast's
+    page; then each persistent place with where it stands there. While the blast is not done, or a
+    persistent place waits for the next run ($readAgain), Where it went reads itself again every
+    ShowAnnouncement::READ_AGAIN_SECONDS seconds. Then the actions of one not ended ($current): Edit, which
+    opens its form in a modal, and Retire, behind a confirm; each drawn disabled where the person may not
+    post announcements ($mayPost). An ended one draws both disabled, saying it has ended, and says when it
+    was retired, or else when it ended. Each press acts in place, redrawing ShowAnnouncement::CHANGE, and a
+    refusal of Retire stands beside it.
 --}}
-@use('App\ApiClient\AnnouncementWebsiteVisibility')
 @use('App\Http\Controllers\Admin\Announcements\AnnouncementWords')
 @use('App\Http\Controllers\Admin\Announcements\RetireAnnouncement')
 @use('App\Http\Controllers\Admin\Announcements\ShowAnnouncement')
@@ -32,10 +32,12 @@
             <div id="announcementWhere" data-mh-part @if ($readAgain) data-mh-read-again="{{ ShowAnnouncement::READ_AGAIN_SECONDS }}" @endif data-testid="wherePart">
                 <x-card title="Where it went" id="whereTitle" testid="where">
                     <dl class="row mb-0">
-                        <dt class="col-6">Homepage</dt>
-                        <dd class="col-6">{{ AnnouncementWords::ALWAYS_SHOWN }}</dd>
+                        <dt class="col-6">Starts</dt>
+                        <dd class="col-6" data-testid="whereStarts"><x-moment :at="$announcement->startsAt" /></dd>
+                        <dt class="col-6">Ends</dt>
+                        <dd class="col-6" data-testid="whereEnds"><x-moment :at="$announcement->endsAt" /></dd>
                         <dt class="col-6">Website</dt>
-                        <dd class="col-6" data-testid="whereWebsite">{{ $announcement->websiteVisibility === AnnouncementWebsiteVisibility::Everyone ? 'Shown' : 'Not shown' }}</dd>
+                        <dd class="col-6" data-testid="whereWebsite">{{ AnnouncementWords::website($announcement->websiteVisibility) }}</dd>
                         @if ($blast !== null)
                             @foreach ($blast->results as $row)
                                 <dt class="col-6">{{ BlastWords::channel($row->channel) }}</dt>
@@ -46,6 +48,10 @@
                                 <dd class="col-6"><span class="{{ BlastWords::placeBadge($place->state) }}" data-testid="wherePlace">{{ BlastWords::placeState($place->state) }}</span></dd>
                             @endforeach
                         @endif
+                        @foreach ($announcement->persistentPlaces ?? [] as $persistent)
+                            <dt class="col-6">{{ $persistent->name }} description</dt>
+                            <dd class="col-6"><span class="{{ AnnouncementWords::persistentPlaceBadge($persistent) }}" data-testid="wherePersistent">{{ AnnouncementWords::persistentPlaceState($persistent) }}</span></dd>
+                        @endforeach
                     </dl>
                     @if ($blast !== null)
                         <p class="mt-3 mb-0" data-testid="whereBlast">{{ BlastWords::status($blast->status) }}. <a href="{{ route('admin.blasts.show', ['blastId' => $blast->id]) }}">Open the blast</a></p>
@@ -73,7 +79,15 @@
                         </div>
                         @include('admin.shared.formRefusal', ['form' => RetireAnnouncement::FORM])
                     @else
-                        <p class="mb-0" data-testid="retiredAt">Retired <x-moment :at="$announcement->retiredAt" />. It is no longer on the homes.</p>
+                        <div class="btn-list mb-3">
+                            <x-permitted-action :when="false" label="Edit" testid="editAnnouncement" :words="AnnouncementWords::ENDED" />
+                            <x-permitted-action :when="false" label="Retire" testid="retireAnnouncement" :words="AnnouncementWords::ENDED" />
+                        </div>
+                        @if ($announcement->retiredAt !== null)
+                            <p class="mb-0" data-testid="retiredAt">Retired <x-moment :at="$announcement->retiredAt" />.</p>
+                        @else
+                            <p class="mb-0" data-testid="endedAt">Ended <x-moment :at="$announcement->endsAt" />.</p>
+                        @endif
                     @endif
                 </div>
             </section>

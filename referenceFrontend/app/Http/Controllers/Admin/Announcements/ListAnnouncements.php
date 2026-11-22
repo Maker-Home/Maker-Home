@@ -20,8 +20,8 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/announcements`: the Announcements page (docs/design.md MSG-12, ADM-1, listAnnouncements),
- * the newest first, drawn from what the list declares ({@see AnnouncementList}): each announcement's title,
- * a link to its page, when it was posted, by whom, where it went and its status. Over the list stands the
+ * the newest start first, drawn from what the list declares ({@see AnnouncementList}): each announcement's
+ * title, a link to its page, when it starts, when it ends and its status. Over the list stands the
  * list's bar ({@see ListBars}) with the Status filter. An address the reader had to mend is answered with a
  * redirect to the address as mended. New announcement opens its form in a modal and is drawn disabled for
  * a person who may not post announcements. A refusal of the list is the refused page.

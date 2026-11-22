@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Announcements;
 
 /**
- * One shared place an announcement may be posted to, as the form's tick carries it (docs/design.md
- * MSG-12): the message transport's id and the place's id, which postAnnouncement takes, and the names
+ * One shared place an announcement may be posted to, or kept in as a persistent place, as the form's tick
+ * carries it (docs/design.md MSG-12): the message transport's id and the place's id, which postAnnouncement takes, and the names
  * the server gave them when the form was drawn, which only the confirm reads. The tick's value is the
  * four as one JSON text, so a place's id is carried whatever characters it holds.
  */

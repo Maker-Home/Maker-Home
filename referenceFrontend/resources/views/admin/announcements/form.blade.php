@@ -1,23 +1,27 @@
 {{--
     The form of a new announcement (App\Http\Controllers\Admin\Announcements\ShowAnnouncementForm, MSG-12).
     It asks the title; the body, with the marks it may use listed under it, as a document's body lists
-    them, without the marks of a file or a picture, since an announcement has none; and Send to: Homepage,
-    ticked and disabled, saying it is always shown; Website; then each message transport in $transports
-    (App\Http\Controllers\Admin\Announcements\AnnouncementTransport) under its name, with a tick for email
-    and for text where it offers them, and a tick for each shared place it lists now, or the server's
-    refusal to list them in their place. Where the transports cannot be read, $transportsRefused says so in
-    the server's words, and Homepage and Website still work. $typed is what was typed and ticked, kept after
-    a refusal or brought back from the confirm; null for a form opened afresh. The form carries
-    $idempotencyKey, which its confirm carries on to the press that posts. Post opens the confirm, which
-    names each tick before anything is sent. A form's own page (<x-modal-page>), which the list opens in a
-    modal.
+    them, without the marks of a file or a picture, since an announcement has none; Starts ($startsAt,
+    filled with now), carrying beside it the value it was drawn with ($startsAtShown); Ends ($endsAt, empty
+    on a fresh form); Website, Everyone or Signed in only, Signed in only chosen on a fresh form; and Send
+    to: each message transport in $transports (App\Http\Controllers\Admin\Announcements\AnnouncementTransport)
+    under its name, with a tick for email and for text where it offers them, a tick for each shared place it
+    lists now, or the server's refusal to list them in their place, and, where it lists any, Persistent
+    places with a tick for each. Where the transports cannot be read, $transportsRefused says so in the
+    server's words. $typed is what was typed and ticked, kept after a refusal or brought back from the
+    confirm; null for a form opened afresh. The form carries $idempotencyKey, which its confirm carries on to
+    the press that posts. Post opens the confirm, which names each tick before anything is sent. A form's own
+    page (<x-modal-page>), which the list opens in a modal; each field takes the modal's whole width and the
+    radios stand one under the other, so it fits a phone.
 --}}
+@use('App\ApiClient\AnnouncementWebsiteVisibility')
 @use('App\Http\Controllers\Admin\Announcements\AnnouncementInput')
 @use('App\Http\Controllers\Admin\Announcements\AnnouncementWords')
 @use('App\Http\Controllers\Admin\Announcements\PostAnnouncement')
 @use('App\Support\Admin\IdempotencyKeys')
 @php
     $form = PostAnnouncement::FORM;
+    $website = $typed?->websiteVisibility ?? AnnouncementWebsiteVisibility::SignedIn;
 @endphp
 <x-layouts.admin title="New announcement" width="reading">
     <x-modal-page title="New announcement" id="announcementForm" testid="announcementForm" save="Post"
@@ -28,18 +32,22 @@
         @include('admin.shared.field', ['form' => $form, 'field' => 'body', 'name' => 'body', 'label' => 'Body', 'type' => 'textarea', 'rows' => 8, 'required' => true, 'value' => $typed?->body, 'testid' => 'announcementBody',
             'hint' => 'Plain text with the marks below. Everything else shows exactly as typed, a tag or a script included.'])
         @include('admin.announcements.marks')
+        @include('admin.shared.field', ['form' => $form, 'field' => AnnouncementInput::STARTS, 'name' => AnnouncementInput::STARTS, 'label' => 'Starts', 'type' => 'datetime-local', 'value' => $startsAt, 'testid' => 'announcementStarts'])
+        <input type="hidden" name="{{ AnnouncementInput::STARTS_SHOWN }}" value="{{ $startsAtShown }}">
+        @include('admin.shared.field', ['form' => $form, 'field' => AnnouncementInput::ENDS, 'name' => AnnouncementInput::ENDS, 'label' => 'Ends', 'type' => 'datetime-local', 'required' => true, 'value' => $endsAt, 'testid' => 'announcementEnds'])
+
+        <fieldset class="mb-3" data-testid="website">
+            <legend class="form-label">Website</legend>
+            @foreach (AnnouncementWords::WEBSITE as $value => $words)
+                <label class="form-check">
+                    <input class="form-check-input" type="radio" name="{{ AnnouncementInput::WEBSITE }}" value="{{ $value }}" @checked($website->value === $value) data-testid="website-{{ $value }}">
+                    <span class="form-check-label">{{ $words }}</span>
+                </label>
+            @endforeach
+        </fieldset>
 
         <fieldset class="mb-3" data-testid="sendTo">
             <legend class="form-label">Send to</legend>
-            <label class="form-check">
-                <input class="form-check-input" type="checkbox" checked disabled aria-describedby="announcementHomepageHint" data-testid="tickHomepage">
-                <span class="form-check-label">Homepage</span>
-                <span class="form-hint d-block" id="announcementHomepageHint">{{ AnnouncementWords::ALWAYS_SHOWN }}</span>
-            </label>
-            <label class="form-check">
-                <input class="form-check-input" type="checkbox" name="{{ AnnouncementInput::WHERE }}[{{ AnnouncementInput::WEBSITE }}]" value="1" @checked($typed?->onWebsite ?? false) data-testid="tickWebsite">
-                <span class="form-check-label">Website</span>
-            </label>
             @if ($transportsRefused !== null)
                 <div class="mt-2" data-testid="transportsRefused"><x-refusal :refusal="$transportsRefused" /></div>
             @endif
@@ -63,6 +71,15 @@
                             <span class="form-check-label">{{ $place->name }}</span>
                         </label>
                     @endforeach
+                    @if ($transport->persistentPlaces !== [])
+                        <h4 class="h5 mt-2 mb-1" data-testid="persistentPlaces">Persistent places</h4>
+                        @foreach ($transport->persistentPlaces as $persistent)
+                            <label class="form-check">
+                                <input class="form-check-input" type="checkbox" name="{{ AnnouncementInput::PERSISTENT }}[]" value="{{ $persistent['place']->value() }}" @checked($typed?->ticksPersistent($persistent['place']) ?? false) data-testid="tickPersistent">
+                                <span class="form-check-label">{{ AnnouncementWords::persistentTick($persistent['place']->name, $persistent['most']) }}</span>
+                            </label>
+                        @endforeach
+                    @endif
                 </div>
             @endforeach
         </fieldset>

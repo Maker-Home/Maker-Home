@@ -6,18 +6,20 @@ namespace App\Http\Controllers\Admin\Announcements;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
+use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
-use Psr\Clock\ClockInterface;
 
 /**
  * `POST /admin/announcements`: post an announcement, from its confirm (docs/design.md MSG-12,
- * postAnnouncement), and go to its page. The form's one idempotency key goes with it, so a second press,
+ * postAnnouncement), and go to its page. Starts and Ends are read again as the confirm read them
+ * ({@see AnnouncementInput::toPost()}). The form's one idempotency key goes with it, so a second press,
  * or the form sent again after the dialog that confirms it is you, is answered as the first and sends
  * nothing twice. The API asks for a recent reauthentication: the browser then goes to that dialog, whose
  * one answer sends this form again as it was ({@see FormOutcome::refused()}). A refusal goes back to the
@@ -38,16 +40,16 @@ final readonly class PostAnnouncement
      * @param  UrlGenerator  $urls  The form and the announcement's page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  ShowAnnouncementForm  $form  The form, drawn again by Back.
-     * @param  ClockInterface  $clock  The moment of the post.
-     * @param  OrganizationTime  $time  The organization's time zone, whose days the post's end keeps to.
+     * @param  OrganizationTime  $time  Reads Starts and Ends.
+     * @param  AdminFeedback  $feedback  A fault of the form found here.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
         private ShowAnnouncementForm $form,
-        private ClockInterface $clock,
         private OrganizationTime $time,
+        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -62,7 +64,11 @@ final readonly class PostAnnouncement
         if (FormInput::sent($request, 'press') === self::BACK) {
             return $this->form->page($request, $input);
         }
-        $posted = $this->api->postAnnouncement($input->toPost($this->clock->now(), $this->time->zone()), $input->idempotencyKey);
+        $post = $input->toPost($this->time);
+        if ($post instanceof ShownRefusal) {
+            return ReviewAnnouncement::back($request, $this->feedback, $this->urls, $post);
+        }
+        $posted = $this->api->postAnnouncement($post, $input->idempotencyKey);
         if ($posted instanceof Refusal) {
             return $this->outcome->refused($request, $posted, 'postAnnouncement', self::FORM, $this->urls->route('admin.announcements.create'), []);
         }

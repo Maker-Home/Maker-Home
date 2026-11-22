@@ -15,10 +15,10 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The announcements a home's card shows (docs/design.md MSG-12): the {@see self::SHOWN} newest current ones
- * the caller is given, newest first, read in one call, `listAnnouncements` with the status current. The
+ * the caller is given, the newest start first, read in one call, `listAnnouncements` with the status current. The
  * server alone decides which the caller is given: a visitor's call carries no token and is given those
  * shown on the website, and a person signed in is given every current one. Each is its title, the day it
- * was posted in the organization's time, and its body read with its marks ({@see VersionBody}), so the
+ * starts in the organization's time, and its body read with its marks ({@see VersionBody}), so the
  * card draws it as a document's text is drawn and nothing in it runs or loads from elsewhere. Where the
  * list cannot be read the card is not drawn, and the reason is logged.
  */
@@ -42,7 +42,7 @@ final readonly class HomeAnnouncements
     ) {}
 
     /**
-     * The announcements to show, newest first; none where there is none or they could not be read.
+     * The announcements to show, the newest start first; none where there is none or they could not be read.
      *
      * @return list<array{title: string, day: string, text: VersionBody}>
      */
@@ -64,7 +64,7 @@ final readonly class HomeAnnouncements
 
         return array_map(static fn (Announcement $announcement): array => [
             'title' => $announcement->title,
-            'day' => $announcement->postedAt->setTimezone($zone)->format(self::DAY),
+            'day' => $announcement->startsAt->setTimezone($zone)->format(self::DAY),
             'text' => VersionBody::of($announcement->body, null),
         ], array_slice($listed->items, 0, self::SHOWN));
     }

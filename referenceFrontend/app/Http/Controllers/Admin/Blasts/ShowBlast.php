@@ -24,7 +24,9 @@ use Illuminate\Http\Response;
  * results once its send started. Edit, Preview, the tests and Delete are drawn disabled for a person who
  * may not write blasts, and Send and Cancel send for one who may not send them. A person whose send is
  * limited to some lists sees Send and is refused by the server, in its words (MSG-7): the page does not
- * work out the limit.
+ * work out the limit. A blast an announcement holds (`announcementId`) draws Edit, Send, Cancel send and Delete
+ * disabled with the server's words for them ({@see BlastWords::OF_ANNOUNCEMENT}) and links to the
+ * announcement (MSG-12).
  *
  * Each press acts in place (public/assets/parts.js): Edit's save redraws the head, the message, whom it
  * is sent to and the actions ({@see self::CHANGE}); Preview the actions and the preview under the message

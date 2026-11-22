@@ -1,6 +1,7 @@
 {{--
     The confirm before an announcement is posted (App\Http\Controllers\Admin\Announcements\ReviewAnnouncement,
-    MSG-12): its title, then each tick in plain words ($lines), so the person sees everywhere it goes
+    MSG-12): its title, then when it is shown, who sees it on the website and each tick, in plain words
+    ($lines), so the person sees when and everywhere it goes
     before anything is sent, and that what is sent cannot be taken back. Its form carries the whole form,
     the form's idempotency key included ($input->hidden()), to Post, which posts it once and may ask the
     person to confirm it is them; Back, sent to the same address, posts nothing and draws the form again

@@ -1,15 +1,13 @@
 {{--
     The Announcements page (App\Http\Controllers\Admin\Announcements\ListAnnouncements, MSG-12, ADM-1):
-    $announcements is a page of the API's list, the newest first, and $cursor the page's cursor. Over it
-    stands the list's bar (<x-list-bar>, $bar), drawn from what the list declares
+    $announcements is a page of the API's list, the newest start first, and $cursor the page's cursor. Over
+    it stands the list's bar (<x-list-bar>, $bar), drawn from what the list declares
     (App\Http\Controllers\Admin\Announcements\AnnouncementList): the Status filter and Clear all. Each row
-    names the announcement, a link to its page; when it was posted, in the organization's time; who posted
-    it; where it went: the homepage, the website where it was ticked, and the blast that sent it, a link to
-    the blast's page; and its status. New announcement opens its form in a modal, whose confirm goes on to
+    names the announcement, a link to its page; when it starts and when it ends, in the organization's time;
+    and its status. New announcement opens its form in a modal, whose confirm goes on to
     the new announcement's page, and is drawn disabled where the person may not post announcements
     ($mayPost). On a phone the table is a stack of blocks.
 --}}
-@use('App\ApiClient\AnnouncementWebsiteVisibility')
 @use('App\Http\Controllers\Admin\Announcements\AnnouncementWords')
 <x-layouts.admin title="Announcements">
     <x-slot:scripts>
@@ -32,13 +30,12 @@
             @if ($announcements->items === [])
                 <x-empty testid="noAnnouncements">No announcements</x-empty>
             @else
-                <x-table label="Announcements" :headings="['Title', 'Posted', 'By', 'Where', 'Status']">
+                <x-table label="Announcements" :headings="['Title', 'Starts', 'Ends', 'Status']">
                     @foreach ($announcements->items as $announcement)
                         <tr data-testid="announcementRow">
                             <td><a href="{{ route('admin.announcements.show', ['announcementId' => $announcement->id]) }}" data-testid="announcementLink">{{ $announcement->title }}</a></td>
-                            <td><x-moment :at="$announcement->postedAt" /></td>
-                            <td>{{ AnnouncementWords::postedBy($announcement) ?? '—' }}</td>
-                            <td data-testid="announcementWhere">{{ $announcement->websiteVisibility === AnnouncementWebsiteVisibility::Everyone ? 'Homepage, Website' : 'Homepage' }}@if ($announcement->blastId !== null), <a href="{{ route('admin.blasts.show', ['blastId' => $announcement->blastId]) }}">Blast</a>@endif</td>
+                            <td data-testid="announcementStarts"><x-moment :at="$announcement->startsAt" /></td>
+                            <td data-testid="announcementEnds"><x-moment :at="$announcement->endsAt" /></td>
                             <td><span class="{{ AnnouncementWords::badge($announcement->status) }}" data-testid="announcementStatus">{{ AnnouncementWords::status($announcement->status) }}</span></td>
                         </tr>
                     @endforeach

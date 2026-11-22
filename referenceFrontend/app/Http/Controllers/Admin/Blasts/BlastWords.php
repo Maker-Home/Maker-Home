@@ -31,6 +31,9 @@ final class BlastWords
         'canceled' => 'Canceled',
     ];
 
+    /** What Edit, Send, Cancel send and Delete say on a blast an announcement holds: the server's refusal of them. */
+    public const string OF_ANNOUNCEMENT = 'This blast sends an announcement. Change or retire the announcement instead.';
+
     /** The channels the form offers, in their fixed order. */
     public const array CHANNELS = [
         'email' => 'Email',

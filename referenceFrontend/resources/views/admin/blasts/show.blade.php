@@ -7,7 +7,9 @@
     and the chat channels, each with where its post stands), then the actions of its status: a draft's Edit, Preview, a test of each version
     its channels carry (BlastWords::versions()), Send and Delete; a scheduled blast's time and Cancel send;
     a sending one's Cancel send. Edit, Preview, the tests and Delete are drawn disabled where the person
-    may not write blasts ($mayWrite), Send and Cancel send where they may not send them ($maySend).
+    may not write blasts ($mayWrite), Send and Cancel send where they may not send them ($maySend). A blast
+    an announcement holds ($held) draws Edit, Send, Cancel send and Delete disabled with the server's words
+    for them (BlastWords::OF_ANNOUNCEMENT), and its actions open with a link to the announcement.
 
     Each press acts in place, naming the parts its answer redraws (ShowBlast's constants), and each refusal
     stands beside its press inside the actions. Send opens its window in a modal (admin.blasts.send); Edit
@@ -23,7 +25,10 @@
 @use('App\Http\Controllers\Admin\Blasts\RemoveBlast')
 @use('App\Http\Controllers\Admin\Blasts\SendBlastTest')
 @use('App\Support\Admin\IdempotencyKeys')
+@use('App\Support\Kit\NoPermission')
 @php
+    $held = $blast->announcementId !== null;
+    $heldWords = $held ? BlastWords::OF_ANNOUNCEMENT : NoPermission::WORDS;
     $status = $blast->status instanceof BlastStatus ? $blast->status : BlastStatus::tryFrom($blast->status);
     $started = BlastWords::started($blast);
     $sending = $status === BlastStatus::Sending;
@@ -68,10 +73,13 @@
             <section class="card mt-3" id="blastActions" data-mh-part aria-labelledby="blastActionsTitle" data-testid="actions">
                 <div class="card-header"><h2 class="card-title" id="blastActionsTitle">{{ BlastWords::status($blast->status) }}</h2></div>
                 <div class="card-body">
+                    @if ($held)
+                        <p data-testid="blastAnnouncement"><a href="{{ route('admin.announcements.show', ['announcementId' => $blast->announcementId]) }}">Open the announcement</a></p>
+                    @endif
                     @if ($status === BlastStatus::Draft)
                         <p class="text-secondary">A draft. Nothing is sent until you press Send and confirm.</p>
                         <div class="btn-list mb-3">
-                            <x-permitted-action :when="$mayWrite" label="Edit" testid="editBlast">
+                            <x-permitted-action :when="$mayWrite && ! $held" label="Edit" testid="editBlast" :words="$heldWords">
                                 <a class="btn btn-primary" href="{{ route('admin.blasts.edit', ['blastId' => $blast->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Blasts\ShowBlast::CHANGE }}" data-testid="editBlast">Edit</a>
                             </x-permitted-action>
                             <form method="post" action="{{ route('admin.blasts.preview', ['blastId' => $blast->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Blasts\ShowBlast::PREVIEW }}" data-testid="previewForm">
@@ -107,10 +115,10 @@
                         <h3 class="h4 mt-3">Send</h3>
                         <p class="text-secondary">You see how many it goes to, and choose now or a set time, before anything is sent.</p>
                         <div class="btn-list">
-                            <x-permitted-action :when="$maySend" label="Send" testid="sendBlast">
+                            <x-permitted-action :when="$maySend && ! $held" label="Send" testid="sendBlast" :words="$heldWords">
                                 <a class="btn btn-primary" href="{{ route('admin.blasts.send', ['blastId' => $blast->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Blasts\ShowBlast::SEND }}" data-testid="sendBlast">Send</a>
                             </x-permitted-action>
-                            <x-permitted-action :when="$mayWrite" label="Delete" testid="removeBlast">
+                            <x-permitted-action :when="$mayWrite && ! $held" label="Delete" testid="removeBlast" :words="$heldWords">
                                 <x-confirm-action id="removeBlast" testid="removeBlast" label="Delete" :title="'Delete '.$blast->name.'?'" confirm="Delete it" method="delete" page
                                                   :action="route('admin.blasts.remove', ['blastId' => $blast->id])" :etag="\App\Support\Admin\RecordTags::forForm(request(), RemoveBlast::FORM, $blast->etag)">
                                     <p class="mb-0">It is removed for good. A blast with a test on record is kept.</p>
@@ -124,7 +132,7 @@
                         @else
                             <p data-testid="sendingNow">Sending now. The results below follow it.</p>
                         @endif
-                        <x-permitted-action :when="$maySend" label="Cancel send" testid="cancelSend">
+                        <x-permitted-action :when="$maySend && ! $held" label="Cancel send" testid="cancelSend" :words="$heldWords">
                             @if ($status === BlastStatus::Scheduled)
                                 <x-confirm-action id="cancelSend" testid="cancelSend" label="Cancel send" title="Cancel this send?" confirm="Cancel send" keep-label="Keep it" method="delete"
                                                   :target="\App\Http\Controllers\Admin\Blasts\ShowBlast::SEND" :action="route('admin.blasts.cancel', ['blastId' => $blast->id])" :etag="\App\Support\Admin\RecordTags::forForm(request(), CancelBlastSend::FORM, $blast->etag)">

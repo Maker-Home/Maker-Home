@@ -21,12 +21,13 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/announcements/{announcementId}`: one announcement (docs/design.md MSG-12, readAnnouncement):
  * its title with its status, its text drawn with its marks as a document's text is drawn, when and by whom
- * it was posted, and Where it went: the homepage, the website where it was ticked, and, where it was sent,
+ * it was posted, and Where it went: its start, its end and who sees it on the website; where it was sent,
  * the blast that sent it (`readBlast`), with each channel's figures and each shared place's state as the
- * server works them out. While the blast is not done, Where it went reads itself again every
- * {@see self::READ_AGAIN_SECONDS} seconds. A current one offers Edit, which opens its form in a modal, and
- * Retire, behind a confirm; each is drawn disabled for a person who may not post announcements, and a
- * retired one offers neither.
+ * server works them out; and each persistent place with where it stands there. While the blast is not done,
+ * or a persistent place waits for the next run, Where it went reads itself again every
+ * {@see self::READ_AGAIN_SECONDS} seconds. A scheduled or current one offers Edit, which opens its form in a
+ * modal, and Retire, behind a confirm; each is drawn disabled for a person who may not post announcements.
+ * An ended one draws both disabled, saying it has ended, with when it was retired or ended.
  */
 final readonly class ShowAnnouncement
 {
@@ -36,7 +37,7 @@ final readonly class ShowAnnouncement
     /** The parts Edit's save and Retire redraw: the head, the text and the actions. */
     public const string CHANGE = 'announcementHead announcementText announcementActions';
 
-    /** How often Where it went is read again while its blast is not done, in seconds. */
+    /** How often Where it went is read again while its blast is not done or a persistent place waits for the next run, in seconds. */
     public const int READ_AGAIN_SECONDS = 15;
 
     /**
@@ -66,6 +67,7 @@ final readonly class ShowAnnouncement
             return $this->pages->refusedPage($announcement, 'readAnnouncement', self::TITLE);
         }
         $blast = $announcement->blastId === null ? null : $this->api->readBlast($announcement->blastId);
+        $persistentWaits = array_filter($announcement->persistentPlaces ?? [], AnnouncementWords::waitsForNextRun(...)) !== [];
 
         return new Response($this->views->make('admin.announcements.show', [
             'announcement' => $announcement,
@@ -73,7 +75,7 @@ final readonly class ShowAnnouncement
             'current' => $announcement->status !== AnnouncementStatus::Ended,
             'blast' => $blast instanceof Blast ? $blast : null,
             'blastRefused' => $blast instanceof Refusal ? $this->refusals->forPerson($blast, 'readBlast') : null,
-            'readAgain' => $blast instanceof Blast && self::notDone($blast),
+            'readAgain' => ($blast instanceof Blast && self::notDone($blast)) || $persistentWaits,
             'mayPost' => $this->access->holds(PermissionKey::MessagesBlastSend),
         ])->render());
     }

@@ -12,7 +12,7 @@ use Tests\TestCase;
 /**
  * The Announcements card above the calendar on the visitor's home (docs/design.md MSG-12): the newest the
  * server gives a visitor, which are those shown on the website, read in one call for the current ones,
- * each with its title, day and body drawn with its marks; no card where there is
+ * each with its title, the day it starts and its body drawn with its marks; no card where there is
  * none. A call nothing scripts fails the test, so the home asks nothing else.
  */
 final class HomeAnnouncementsTest extends TestCase
@@ -47,6 +47,7 @@ final class HomeAnnouncementsTest extends TestCase
         $none = $this->get('/')->assertOk();
 
         $three->assertSeeInOrder(['data-testid="announcementsCard"', 'Announcements', 'Open house Friday', 'Friday, January 18', '<em>shop</em>', 'New classes', '<li>Welding</li>', 'Parking', 'data-testid="calendar"'], false);
+        $three->assertDontSee('January 10');
         $this->assertSame(1, substr_count($one, 'data-testid="homeAnnouncement"'));
         $none->assertDontSee('data-testid="announcementsCard"', false);
         $calls = $this->api->callsTo('GET', '/api/v1/announcements');
@@ -62,11 +63,11 @@ final class HomeAnnouncementsTest extends TestCase
      * @param  string  $word  Its id's word.
      * @param  string  $title  Its title.
      * @param  string  $body  Its body.
-     * @param  string  $postedAt  When it was posted.
+     * @param  string  $startsAt  When it starts, the day its card shows; it was posted days before.
      * @return array<string, mixed>
      */
-    private static function announcement(string $word, string $title, string $body, string $postedAt): array
+    private static function announcement(string $word, string $title, string $body, string $startsAt): array
     {
-        return ['id' => A::id($word), 'etag' => '"r5d1f0a3b6c2e4d7f8a9b0c1d2e3f4a5b"', 'title' => $title, 'body' => $body, 'status' => 'current', 'startsAt' => $postedAt, 'endsAt' => '2030-02-14T09:30:00Z', 'websiteVisibility' => 'everyone', 'postedAt' => $postedAt];
+        return ['id' => A::id($word), 'etag' => '"r5d1f0a3b6c2e4d7f8a9b0c1d2e3f4a5b"', 'title' => $title, 'body' => $body, 'status' => 'current', 'startsAt' => $startsAt, 'endsAt' => '2030-02-14T09:30:00Z', 'websiteVisibility' => 'everyone', 'postedAt' => '2030-01-10T15:00:00Z'];
     }
 }
