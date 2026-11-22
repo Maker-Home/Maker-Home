@@ -1876,7 +1876,7 @@ enum Permission: string
     // The instructor applications part.
 
     /**
-     * Apply to teach a course that needs more instructors, to be evaluated by an admin: one's own alone.
+     * Apply to teach a course, to be evaluated by an admin: one's own alone.
      *
      * @summary Apply to teach a course
      *

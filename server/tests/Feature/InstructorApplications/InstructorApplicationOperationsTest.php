@@ -95,23 +95,19 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
             ->assertJsonPath('error.message', 'Only members can apply to teach. A membership in good standing opens it.');
     }
 
-    public function test_a_course_not_offered_one_taught_already_one_needing_no_more_and_one_applied_for_are_refused_and_yours_agrees(): void
+    public function test_a_course_not_offered_one_taught_already_and_one_applied_for_are_refused_and_yours_agrees(): void
     {
         [$person, $as] = $this->member();
         $retired = $this->neededCourse();
         $this->callOperationFromRead('DELETE', '/api/v1/courses/'.$retired->public_id, headers: $this->eventsAdmin()[1])->assertStatus(200);
         $taught = $this->neededCourse();
         $this->instructor($taught, $person);
-        $full = $this->neededCourse();
-        $this->instructor($full);
-        $this->instructor($full);
         $applied = $this->neededCourse();
         $id = (string) $this->apply($person, ['courseId' => $applied->public_id, 'note' => 'Me.'], $as)->assertStatus(201)->json('id');
         $refusals = [
             [$this->unknownId()->value, 'unknownReference', 'That course is not offered. Choose another.'],
             [$retired->public_id, 'unknownReference', 'That course is not offered. Choose another.'],
             [$taught->public_id, 'alreadyInstructor', "You teach {$taught->name} already."],
-            [$full->public_id, 'instructorsNotNeeded', "You can't apply to teach {$full->name} now. You can when it needs more instructors."],
             [$applied->public_id, 'alreadyApplied', "You have applied to teach {$applied->name} already. An admin will answer."],
         ];
 
@@ -119,11 +115,10 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
             $this->apply($person, ['courseId' => $courseId, 'note' => 'Me.'], $as)->assertStatus($code === 'unknownReference' ? 422 : 409)
                 ->assertJsonPath('error.code', $code)->assertJsonPath('error.message', $words);
         }
-        foreach ([$taught, $full, $applied] as $course) {
+        foreach ([$taught, $applied] as $course) {
             $this->assertFalse($this->yours($course, $as)['mayApply'], $course->name);
         }
         $this->assertSame($id, $this->yours($applied, $as)['instructorApplication']['id'] ?? null);
-        $this->assertNull($this->yours($full, $as)['instructorApplication']);
         $this->assertSame(1, $this->stored(InstructorApplication::class)->where('person_id', $person->id)->count());
     }
 
@@ -136,6 +131,17 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
         $this->assertSame([true, null], [$this->yours($course, $as)['mayApply'], $this->yours($course, $as)['instructorApplication']]);
         $this->assertTrue($this->yours($course, $token)['mayApply']);
         $this->apply($person, ['courseId' => $course->public_id, 'note' => 'Me.'], $token)->assertStatus(201);
+    }
+
+    public function test_a_member_applies_for_a_course_that_needs_no_more_instructors(): void
+    {
+        $full = $this->neededCourse();
+        $this->instructor($full);
+        $this->instructor($full);
+        [$person, $as] = $this->member();
+
+        $this->assertTrue($this->yours($full, $as)['mayApply']);
+        $this->apply($person, ['courseId' => $full->public_id, 'note' => 'Me.'], $as)->assertStatus(201);
     }
 
     public function test_a_person_lists_their_own_and_an_admin_every_one_filtered_newest_first(): void

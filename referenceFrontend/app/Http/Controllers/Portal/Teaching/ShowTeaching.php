@@ -39,8 +39,9 @@ use Illuminate\Http\Response;
  * Teaching is for every person signed in (EVT-41). A teacher is a person the Teaching entry is offered to
  * ({@see TeachingClasses::offered()}), or one whose list of courses holds any. A person who is not is shown,
  * in place of Classes, the practice class and the instructor's cards, the organization's words about
- * teaching where it wrote them. Every person is then shown "Courses that need teachers", each with I can
- * teach that! ({@see ShowApplyToTeach}) or Mark active, and, where they have an open application, "Your
+ * teaching where it wrote them. Every person is then shown Interested in teaching a course in the head
+ * ({@see ShowApplyToTeach}), "Courses that need teachers", with Mark active where it applies, and, where
+ * they have an open application, "Your
  * applications", each with Withdraw ({@see WithdrawInstructorApplication}), whose refusal is drawn at the
  * top as well.
  */

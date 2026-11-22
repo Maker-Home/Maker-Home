@@ -186,7 +186,6 @@ enum RefusalCode: string
     case AlreadyOffered = 'alreadyOffered';
     case OfferEnded = 'offerEnded';
     case AlreadyInstructor = 'alreadyInstructor';
-    case InstructorsNotNeeded = 'instructorsNotNeeded';
     case AlreadyApplied = 'alreadyApplied';
     case ApplicationEnded = 'applicationEnded';
     case ChangeRequestPending = 'changeRequestPending';

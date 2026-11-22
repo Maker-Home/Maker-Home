@@ -56,10 +56,9 @@ final readonly class CourseApplications
      * @param  Person  $person  The caller's own person.
      * @param  ?Refusal  $notMember  Null for a person who is a member now; for anyone else, the refusal with code `audienceExcludes` that names the members.
      * @param  array<int, bool>  $instructing  By the row keys of the courses, retired ones included, on whose list of instructors the person is.
-     * @param  array<int, bool>  $needsMore  By the courses' row keys, whether each needs more instructors.
      * @return array<int, CourseApplying> By the courses' row keys.
      */
-    public function of(array $courses, Caller $caller, Person $person, ?Refusal $notMember, array $instructing, array $needsMore): array
+    public function of(array $courses, Caller $caller, Person $person, ?Refusal $notMember, array $instructing): array
     {
         if ($courses === []) {
             return [];
@@ -76,7 +75,7 @@ final readonly class CourseApplications
         $teachesAny = $notMember !== null && $instructing !== [] && $this->instructors->teachesAny($person->id);
         $applying = [];
         foreach ($courses as $course) {
-            $refusal = $this->applications->applyRefusal($notMember, $teachesAny, $course, isset($instructing[$course->id]), $needsMore[$course->id] ?? false, isset($open[$course->id]));
+            $refusal = $this->applications->applyRefusal($notMember, $teachesAny, $course, isset($instructing[$course->id]), isset($open[$course->id]));
             $applying[$course->id] = new CourseApplying($answered[$course->id] ?? null, $inScope && $refusal === null);
         }
 

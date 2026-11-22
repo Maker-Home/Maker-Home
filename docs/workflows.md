@@ -1114,13 +1114,13 @@ Steps 1 and 3 are built, on the server and in the portal (EVT-17).
 ### W-131 A member applies to teach a course
 **Who:** a member, or an instructor of another course, and an admin who manages events. **Starts when:** the person opens Teaching in the member's menu.
 1. The page lists the courses that need teachers: those whose active instructors number a setting or fewer. For a member who teaches nothing it stands under what the hackerspace says of teaching, and for an instructor in a card at the foot of the page.
-2. Beside a course the person presses "I can teach that!" and writes a few words on what they know. That is an instructor application, and the button then reads Waiting for an answer. The person sees their open applications on the page and can withdraw one.
+2. The person presses "Interested in teaching a course", chooses a course from the dropdown, those that need teachers first and then every other, and writes a few words on what they know. That is an instructor application, and the course is then marked Waiting for an answer. The person sees their open applications on the page and can withdraw one.
 3. The application stands in the queue Instructor applications, and on the Applications tab of Class demand.
 4. The admin evaluates the person as the hackerspace does, and accepts or declines with a reason. Accepting certifies them to teach the course and makes them active for it at once.
 5. The person is told either way.
 
 **Ends with:** a new instructor of the course, active for it, or an application declined with its reason.
-**Goes wrong:** the person is on the course's list and not active (the button reads Mark active, and they mark themselves active again with no evaluation, CERT-11); the course's certification requires an ID check the person lacks (accepting is refused, and the application stays open, CERT-15); the admin who decides applied themselves (they may accept their own, since they could add themselves to the course directly, except where the course's instructor certification carries permissions, PRM-7); the course's instructor certification carries permissions the admin does not hold through a role (accepting is refused, PRM-7).
+**Goes wrong:** the person is on the course's list and not active (the list offers Mark active, and they mark themselves active again with no evaluation, CERT-11); the course's certification requires an ID check the person lacks (accepting is refused, and the application stays open, CERT-15); the admin who decides applied themselves (they may accept their own, since they could add themselves to the course directly, except where the course's instructor certification carries permissions, PRM-7); the course's instructor certification carries permissions the admin does not hold through a role (accepting is refused, PRM-7).
 Built, on the server and on the screens (`design.md` EVT-41), the guard on a course whose instructor certification carries permissions among it, on the server (PRM-7).
 
 **Needs:** EVT-41, CERT-11, CERT-15, POR-12, PRM-7, QUE-3, SEC-59.

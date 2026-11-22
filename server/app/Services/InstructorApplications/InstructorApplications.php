@@ -17,7 +17,6 @@ use App\Models\InstructorApplications\InstructorApplication;
 use App\Models\People\Person;
 use App\Services\Courses\CourseInstructors;
 use App\Services\Courses\Courses;
-use App\Services\Courses\InstructorNeeds;
 use App\Services\Events\EventDays;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\ActedBy;
@@ -34,8 +33,8 @@ use Psr\Log\LoggerInterface;
  * Instructor applications (docs/design.md EVT-41): the one place an application is made, accepted and
  * ended.
  *
- * A member, or a person on the list of instructors of a course in use, applies to teach a course that
- * needs more instructors ({@see InstructorNeeds}), with a few words on what they know of it. Who may apply
+ * A member, or a person on the list of instructors of a course in use, applies to teach any course not
+ * retired, whether it needs more instructors or not, with a few words on what they know of it. Who may apply
  * is one decision, {@see self::applyRefusal()}, which a course's answer also gives its reader. One open
  * application is held for a person and a course, under the person's lock and by the database. An admin
  * who manages events accepts it, which certifies the person to teach the course through
@@ -59,7 +58,6 @@ final readonly class InstructorApplications
      * @param  InstructorApplicationReader  $reader  The applications there already.
      * @param  Courses  $courses  Finds a course by its id.
      * @param  CourseInstructorList  $courseInstructors  Whether the person is on a course's list of instructors.
-     * @param  InstructorNeeds  $needs  Whether the course needs more instructors.
      * @param  CourseInstructors  $instructors  Certifies the person to teach the course.
      * @param  HookAnnouncer  $hooks  Announces each application made, accepted, declined and withdrawn.
      * @param  EventDays  $days  The time now.
@@ -72,7 +70,6 @@ final readonly class InstructorApplications
         private InstructorApplicationReader $reader,
         private Courses $courses,
         private CourseInstructorList $courseInstructors,
-        private InstructorNeeds $needs,
         private CourseInstructors $instructors,
         private HookAnnouncer $hooks,
         private EventDays $days,
@@ -104,7 +101,6 @@ final readonly class InstructorApplications
                     $notMember !== null && $this->courseInstructors->teachesAny($person->id),
                     $course,
                     $course !== null && $this->courseInstructors->instructorsAmong($course->id, [$person->id]) !== [],
-                    $course !== null && ($this->needs->of([$course])[$course->id] ?? false),
                     $course !== null && $this->reader->openFor($person->id, $course->id) !== null,
                 );
                 if ($refusal !== null || $course === null) {
@@ -143,18 +139,16 @@ final readonly class InstructorApplications
      * and is on the list of instructors of no course in use; `unknownReference` naming `courseId` for a
      * course not found or retired; `audienceExcludes`, the refusal given, for a person who is not a member
      * and a course for members; `alreadyInstructor` for a person on the course's list of instructors;
-     * `instructorsNotNeeded` for a course that does not need more instructors now; `alreadyApplied` where
-     * the person has an open application for it.
+     * `alreadyApplied` where the person has an open application for it.
      *
      * @param  ?Refusal  $notMember  Null for a person who is a member now; for anyone else, the refusal
      *                               with code `audienceExcludes` that names the members.
      * @param  bool  $teachesAny  Whether the person is on the list of instructors of a course in use ({@see CourseInstructorList::teachesAny()}).
      * @param  ?Course  $course  The course; null for none on record.
      * @param  bool  $listed  Whether the person is on the course's list of instructors.
-     * @param  bool  $needsMore  Whether the course needs more instructors ({@see InstructorNeeds}).
      * @param  bool  $applied  Whether the person has an open application for the course.
      */
-    public function applyRefusal(?Refusal $notMember, bool $teachesAny, ?Course $course, bool $listed, bool $needsMore, bool $applied): ?Refusal
+    public function applyRefusal(?Refusal $notMember, bool $teachesAny, ?Course $course, bool $listed, bool $applied): ?Refusal
     {
         if ($notMember !== null && ! $teachesAny) {
             return new Refusal(RefusalCode::AudienceExcludes, 'Only members can apply to teach. A membership in good standing opens it.', 'The person is not a member now, and is on the list of instructors of no course in use.', audience: $notMember->audience);
@@ -167,9 +161,6 @@ final readonly class InstructorApplications
         }
         if ($listed) {
             return new Refusal(RefusalCode::AlreadyInstructor, "You teach {$course->name} already.", 'The person is on the list of instructors of the course.', ['courseId' => 'You teach it already.']);
-        }
-        if (! $needsMore) {
-            return new Refusal(RefusalCode::InstructorsNotNeeded, "You can't apply to teach {$course->name} now. You can when it needs more instructors.", 'The course does not need more instructors now.', ['courseId' => 'Needs no more instructors now.']);
         }
         if ($applied) {
             return self::alreadyApplied($course->name);

@@ -231,7 +231,6 @@ final class RefusalCodes
         'alreadyOffered' => 409,
         'offerEnded' => 409,
         'alreadyInstructor' => 409,
-        'instructorsNotNeeded' => 409,
         'alreadyApplied' => 409,
         'applicationEnded' => 409,
 

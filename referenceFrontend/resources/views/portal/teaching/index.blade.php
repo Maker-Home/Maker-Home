@@ -29,7 +29,8 @@
 
     Those cards are one part (#teachingBoard, App\Http\Controllers\Portal\Teaching\ShowTeaching::BOARD),
     which each of their presses and forms names: Withdraw (behind the kit's "are you sure"), Mark active
-    and Mark not active, Offer to teach and I can teach that!, each opening its form in the modal. Each
+    and Mark not active, Offer to teach, and Interested in teaching a course in the page's head, each opening
+    its form in the modal. Each
     acts in place (public/assets/parts.js): the cards are drawn again, with the refusal over them, and a
     notice says what was done. Each class is a link to a page of its own.
 --}}
@@ -49,6 +50,9 @@
             @endif
             @if ($schedule !== null)
                 <a class="btn btn-primary" href="{{ $schedule }}" data-mh-modal data-mh-page data-testid="scheduleClass">Schedule a class</a>
+            @endif
+            @if ($needed !== null)
+                <a class="btn {{ $schedule === null ? 'btn-primary' : 'btn-outline-primary' }}" href="{{ route('portal.teaching.applications.new') }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeaching::BOARD }}" data-testid="interestedInTeaching">{{ \App\Http\Controllers\Portal\Teaching\ShowApplyToTeach::TITLE }}</a>
             @endif
         </x-slot:actions>
     </x-page-header>

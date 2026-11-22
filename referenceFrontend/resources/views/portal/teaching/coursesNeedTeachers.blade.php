@@ -3,11 +3,10 @@
     drawn for every person signed in: under About teaching for a person who teaches nothing, at the foot
     for one who teaches. $needed is the refusal of its read, drawn in its place, or its cards
     (App\Support\Portal\CourseNeedingTeachers), each drawn with the parts of a course on the page of
-    classes: the mark, the name, the start of the description, and on the right one small button. A course
-    applied for is marked "Waiting for an answer" and has no button; one the person is on the list of and
-    not active offers Mark active, one press; one they may apply for offers I can teach that!, a link to its
-    form, which opens in the modal; any other draws I can teach that! disabled. With none, "No courses need
-    teachers now".
+    classes: the mark, the name and the start of the description. A course applied for is marked "Waiting
+    for an answer" on the right; one the person is on the list of and not active offers Mark active there,
+    one press. A person applies from the page's one button, Interested in teaching a course, never from a
+    card. With none, "No courses need teachers now".
 --}}
 @use('App\Enums\CalendarTone')
 @use('App\Http\Controllers\Portal\Teaching\ChangeActive')
@@ -40,10 +39,6 @@
                                 <input type="hidden" name="{{ ChangeActive::ACTIVE }}" value="1">
                                 <button type="submit" class="btn btn-sm btn-outline-secondary" data-testid="needMarkActive">Mark active</button>
                             </form>
-                        @else
-                            <x-permitted-action :when="$course->apply !== null" :label="CourseNeedingTeachers::APPLY" testid="applyToTeach" small>
-                                <a class="btn btn-sm btn-primary" href="{{ $course->apply }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeaching::BOARD }}" data-testid="applyToTeach">{{ CourseNeedingTeachers::APPLY }}</a>
-                            </x-permitted-action>
                         @endif
                     </span>
                 </div>

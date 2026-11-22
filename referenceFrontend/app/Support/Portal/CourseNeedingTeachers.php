@@ -9,19 +9,15 @@ use App\ApiClient\Course;
 /**
  * One card of "Courses that need teachers" on the Teaching page (docs/design.md EVT-41, POR-12), from a
  * course as listCourses answers it to the person: its first category as the mark, or "Class"; its name;
- * the start of its description; and its one button, chosen from the server's `yours`.
+ * the start of its description; and what the server's `yours` makes it to the person. A person applies
+ * for any course from the page's one button, Interested in teaching a course, never from a card.
  *
- * - **An open application:** the mark "Waiting for an answer", and no button.
+ * - **An open application:** the mark "Waiting for an answer".
  * - **On its list of instructors and active:** no card ({@see self::of()} gives null).
  * - **On its list and not active:** Mark active, the press of "Courses you teach".
- * - **`mayApply`:** I can teach that!, a link to its form.
- * - **Otherwise:** I can teach that!, drawn disabled.
  */
 final readonly class CourseNeedingTeachers
 {
-    /** What the button that applies says. */
-    public const string APPLY = 'I can teach that!';
-
     /** The mark of a course the person applied for. */
     public const string WAITING = 'Waiting for an answer';
 
@@ -34,7 +30,6 @@ final readonly class CourseNeedingTeachers
      * @param  string  $start  The start of its description; empty where it has none.
      * @param  bool  $waiting  Whether the person's application for it is open.
      * @param  ?string  $markActive  The address Mark active sends to; null where it is not offered.
-     * @param  ?string  $apply  The form I can teach that! leads to; null where it is not offered.
      */
     public function __construct(
         public string $mark,
@@ -42,25 +37,15 @@ final readonly class CourseNeedingTeachers
         public string $start,
         public bool $waiting,
         public ?string $markActive,
-        public ?string $apply,
     ) {}
-
-    /**
-     * Whether I can teach that! is drawn disabled: nothing else is offered for the course.
-     */
-    public function applyDisabled(): bool
-    {
-        return ! $this->waiting && $this->markActive === null && $this->apply === null;
-    }
 
     /**
      * The card for one course; null where the person teaches it actively, so it is left out.
      *
      * @param  Course  $course  The course, as listCourses answers it.
      * @param  string  $markActive  The address Mark active sends to for it.
-     * @param  string  $apply  The form I can teach that! leads to for it.
      */
-    public static function of(Course $course, string $markActive, string $apply): ?self
+    public static function of(Course $course, string $markActive): ?self
     {
         $yours = $course->yours;
         $waiting = $yours?->instructorApplication !== null;
@@ -75,7 +60,6 @@ final readonly class CourseNeedingTeachers
             self::start($course->description),
             $waiting,
             ! $waiting && $instructor !== null ? $markActive : null,
-            ! $waiting && $instructor === null && $yours !== null && $yours->mayApply ? $apply : null,
         );
     }
 

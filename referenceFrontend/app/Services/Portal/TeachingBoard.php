@@ -45,7 +45,7 @@ use Psr\Clock\ClockInterface;
  *
  * What every person reads there (EVT-41): the organization's own words about teaching (readOrganization's
  * `aboutTeaching`, read as every page reads the organization), the courses that need more instructors
- * (`listCourses` with `needsMoreInstructors`), each with its one button ({@see CourseNeedingTeachers}),
+ * (`listCourses` with `needsMoreInstructors`), each as {@see CourseNeedingTeachers} draws it,
  * and the person's open applications to teach (`listPersonInstructorApplications`). A refused read of
  * the courses or of the applications is the refusal of its card.
  */
@@ -128,7 +128,6 @@ final readonly class TeachingBoard
             $card = CourseNeedingTeachers::of(
                 $course,
                 $this->urls->route('portal.teaching.courses.instructor', ['courseId' => $course->id]),
-                $this->urls->route('portal.teaching.applications.new', ['courseId' => $course->id]),
             );
             if ($card !== null) {
                 $cards[] = $card;

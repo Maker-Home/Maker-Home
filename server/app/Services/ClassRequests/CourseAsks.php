@@ -61,10 +61,9 @@ final readonly class CourseAsks
      * @param  Caller  $caller  Who is calling.
      * @param  array<int, mixed>  $coming  By the row keys of the courses that have a class coming ({@see ClassRequestReader::comingClassesOf()}).
      * @param  array<int, bool>  $instructing  By the row keys of the courses on whose list of instructors the caller's person is, whether they are active for each.
-     * @param  array<int, bool>  $needsMore  By the courses' row keys, whether each needs more instructors.
      * @return array<int, CourseYours> By the courses' row keys; empty for a caller with no person.
      */
-    public function of(array $courses, Caller $caller, array $coming, array $instructing, array $needsMore): array
+    public function of(array $courses, Caller $caller, array $coming, array $instructing): array
     {
         $person = $caller->personId === null || $courses === [] ? null : $this->people->find($caller->personId->value);
         if ($person === null) {
@@ -74,7 +73,7 @@ final readonly class CourseAsks
         $outOfScope = TokenChoice::admits($caller, Permission::EventsClassRequestRequest, true, ...self::ASKING_SCOPES) ? null : StandardRefusals::scopeExcludes();
         $open = $this->reader->openForCourses($person->id, array_values(array_unique(array_map(static fn (Course $course): int => $course->id, $courses))));
         $answered = array_combine(array_keys($open), $this->answers->of(array_values($open)));
-        $applying = $this->applying->of($courses, $caller, $person, $notMember, $instructing, $needsMore);
+        $applying = $this->applying->of($courses, $caller, $person, $notMember, $instructing);
         $yours = [];
         foreach ($courses as $course) {
             $refusal = $outOfScope ?? $this->requests->courseAskRefusal($notMember, $course, isset($coming[$course->id]), ($open[$course->id] ?? null) instanceof ClassRequest);

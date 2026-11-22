@@ -18,13 +18,12 @@ use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * `POST /portal/teaching/applications`: Submit, from I can teach that! ({@see ShowApplyToTeach}), which
- * calls `applyToTeach` for the signed-in person (docs/design.md EVT-41) with the key the form drew, so a
- * second press applies once. A form that names no course is not found, and one with What you know about
- * it left empty is refused with no call. A refusal goes back to the form in the server's words, at its
+ * `POST /portal/teaching/applications`: Submit, from Interested in teaching a course
+ * ({@see ShowApplyToTeach}), which calls `applyToTeach` for the signed-in person (docs/design.md EVT-41)
+ * with the key the form drew, so a second press applies once. A form with no course chosen, or What you
+ * know about it left empty, is refused at its field with no call. A refusal goes back to the form in the server's words, at its
  * field, what was typed kept; done, Teaching says "Application sent" once.
  */
 final readonly class ApplyToTeach
@@ -34,6 +33,9 @@ final readonly class ApplyToTeach
 
     /** What Teaching says once the application is sent. */
     public const string SENT = 'Application sent';
+
+    /** What the form says where no course is chosen. */
+    public const string COURSE_NEEDED = 'Choose a course.';
 
     /** What the form says where What you know about it is left empty. */
     public const string NOTE_NEEDED = 'Say what you know about it.';
@@ -59,22 +61,33 @@ final readonly class ApplyToTeach
     public function __invoke(Request $request): RedirectResponse
     {
         $courseId = FormInput::text($request, 'courseId');
-        if ($courseId === '') {
-            throw new NotFoundHttpException;
-        }
-        $backTo = $this->urls->route('portal.teaching.applications.new', ['courseId' => $courseId]);
+        $backTo = $this->urls->route('portal.teaching.applications.new');
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $backTo);
         }
         $note = trim(FormInput::text($request, 'note'));
-        $applied = $note === ''
-            ? new Refusal(new RefusalError(RefusalCode::Malformed->value, self::NOTE_NEEDED, 'The frontend did not send the form: what the person knows is empty.', ['note' => self::NOTE_NEEDED], null, null, null, null, null, null, null, null, null, null, null, null))
-            : $this->api->applyToTeach($token->personId, new ApplyToTeachRequest($courseId, $note), FormInput::text($request, IdempotencyKeys::FIELD));
+        $applied = match (true) {
+            $courseId === '' => self::notSent(self::COURSE_NEEDED, 'no course is chosen', 'courseId'),
+            $note === '' => self::notSent(self::NOTE_NEEDED, 'what the person knows is empty', 'note'),
+            default => $this->api->applyToTeach($token->personId, new ApplyToTeachRequest($courseId, $note), FormInput::text($request, IdempotencyKeys::FIELD)),
+        };
         if ($applied instanceof Refusal) {
             return $this->outcome->refused($request, $applied, 'applyToTeach', self::FORM, $backTo);
         }
 
         return $this->outcome->done($request, $this->urls->route('portal.teaching'), self::SENT);
+    }
+
+    /**
+     * The form's own refusal of a field left empty, made with no call.
+     *
+     * @param  string  $words  What the person reads, at the top and at the field.
+     * @param  string  $why  What was left empty, for the log.
+     * @param  string  $field  The field.
+     */
+    private static function notSent(string $words, string $why, string $field): Refusal
+    {
+        return new Refusal(new RefusalError(RefusalCode::Malformed->value, $words, "The frontend did not send the form: {$why}.", [$field => $words], null, null, null, null, null, null, null, null, null, null, null, null));
     }
 }

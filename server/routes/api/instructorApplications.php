@@ -37,7 +37,7 @@ Route::post('/people/{personId}/instructorApplications', [ApplyToTeach::class, '
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::AudienceExcludes, RefusalCode::UnknownReference, RefusalCode::AlreadyInstructor, RefusalCode::InstructorsNotNeeded, RefusalCode::AlreadyApplied),
+    DeclareRefusals::using(RefusalCode::AudienceExcludes, RefusalCode::UnknownReference, RefusalCode::AlreadyInstructor, RefusalCode::AlreadyApplied),
     // A repeat answers the application the first call made, and makes no second one.
     KeepIdempotency::class,
     AnswerStatus::using(201),

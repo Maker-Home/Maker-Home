@@ -772,9 +772,6 @@ enum RefusalCode: string
     /** The person is on the course's list of instructors already, so they do not apply to teach it (EVT-41). */
     case AlreadyInstructor = 'alreadyInstructor';
 
-    /** The course has enough active instructors now, so nobody applies to teach it until it needs more (EVT-41). */
-    case InstructorsNotNeeded = 'instructorsNotNeeded';
-
     /** The person has an open application to teach the course already (EVT-41). */
     case AlreadyApplied = 'alreadyApplied';
 
@@ -1226,7 +1223,6 @@ enum RefusalCode: string
             self::OfferEnded => RefusalType::Conflict,
             // The instructor applications part.
             self::AlreadyInstructor,
-            self::InstructorsNotNeeded,
             self::AlreadyApplied,
             self::ApplicationEnded => RefusalType::Conflict,
             // The class change requests part.

@@ -117,7 +117,7 @@ final readonly class CourseAnswers
         $access = $this->places->answers(array_map(static fn (Course $course): EventAccess => $stored[$course->id], $courses));
         $next = $this->next->of($courses);
         $needsMore = $this->needs->of($courses);
-        $yours = $this->asks->of($courses, $caller, $next, $this->instructing($courses, $caller), $needsMore);
+        $yours = $this->asks->of($courses, $caller, $next, $this->instructing($courses, $caller));
         $taught = $this->demandShownFor($caller);
         $demand = $this->demand->of($taught === null ? $courses : array_values(array_filter($courses, static fn (Course $course): bool => in_array($course->id, $taught, true))));
         // What an instructor is paid is money's: a personal token its person narrowed shows it only where it was given money (API-18).

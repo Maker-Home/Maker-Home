@@ -15,8 +15,8 @@ use App\Support\Refusal;
 
 /**
  * Apply to teach a course (docs/design.md EVT-41): a member, or a person on the list of instructors of a
- * course in use, presses "I can teach that!" on the Teaching page for a course that needs more
- * instructors, and says in a few words what they know of it. The application waits in the queue of
+ * course in use, chooses a course on the Teaching page from "Interested in teaching a course", any course
+ * not retired, and says in a few words what they know of it. The application waits in the queue of
  * instructor applications until an admin who manages events evaluates the person and answers it, and
  * those admins are told of it.
  */
@@ -42,9 +42,8 @@ final readonly class ApplyToTeach
      *                                       and teaches no course in use, or a course for members and a
      *                                       person who is not one; `unknownReference` for a course not
      *                                       offered; `alreadyInstructor` for a person on its list of
-     *                                       instructors; `instructorsNotNeeded` for a course that needs
-     *                                       no more instructors now; `alreadyApplied` for a second open
-     *                                       application for it.
+     *                                       instructors; `alreadyApplied` for a second open application
+     *                                       for it.
      */
     public function __invoke(ApplyToTeachRequest $request, Person $personId): InstructorApplication|Refusal
     {
