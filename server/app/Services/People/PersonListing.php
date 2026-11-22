@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Services\People;
 
 use App\Contracts\Memberships\MembershipStandings;
-use App\Contracts\People\ChatAccounts;
 use App\Contracts\People\PossibleDuplicates;
 use App\Contracts\People\Suspensions;
 use App\Enums\People\ContactPointType;
@@ -56,7 +55,6 @@ final readonly class PersonListing
      * @param  CursorPager  $pager  Seals and opens cursors.
      * @param  SectionPager  $sections  Pages a list held in memory.
      * @param  MembershipStandings  $standings  Where a person stands now.
-     * @param  ChatAccounts  $chatAccounts  Who has a chat account.
      * @param  PossibleDuplicates  $duplicates  Whom a person looks like.
      * @param  Suspensions  $suspensions  Who is suspended now.
      * @param  ClockInterface  $clock  Now, for who is suspended.
@@ -69,7 +67,6 @@ final readonly class PersonListing
         private CursorPager $pager,
         private SectionPager $sections,
         private MembershipStandings $standings,
-        private ChatAccounts $chatAccounts,
         private PossibleDuplicates $duplicates,
         private Suspensions $suspensions,
         private ClockInterface $clock,
@@ -181,9 +178,6 @@ final readonly class PersonListing
         }
         if ($filter->hasSignIn !== null) {
             $query->whereIn('id', ContactPoint::query()->select('person_id')->where('for_sign_in', true), 'and', ! $filter->hasSignIn);
-        }
-        if ($filter->hasChatAccount !== null) {
-            $query->whereIn('id', $this->chatAccounts->holders(), 'and', ! $filter->hasChatAccount);
         }
         if ($filter->savedMethod !== null) {
             match ($filter->savedMethod) {

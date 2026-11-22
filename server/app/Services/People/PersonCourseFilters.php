@@ -123,7 +123,6 @@ final readonly class PersonCourseFilters
             planId: $filter->planId,
             suspended: $filter->suspended,
             hasSignIn: $filter->hasSignIn,
-            hasChatAccount: $filter->hasChatAccount,
             sort: $filter->sort,
             savedMethod: $filter->savedMethod,
             holdsCertificationsToEnter: $filter->holdsCertificationsToEnter,

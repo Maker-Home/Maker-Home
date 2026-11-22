@@ -33,7 +33,6 @@ trait PersonListFields
         'planId' => VisibilityClass::Account,
         'suspended' => VisibilityClass::Account,
         'hasSignIn' => VisibilityClass::SignIn,
-        'hasChatAccount' => VisibilityClass::Profile,
         // A course keeps to its people, whom an instructor sees by name.
         'course' => VisibilityClass::Name,
     ];
@@ -58,7 +57,6 @@ trait PersonListFields
             'planId' => ['sometimes', 'string', PlanFields::ID_PATTERN],
             'suspended' => ['sometimes', new QueryBoolean],
             'hasSignIn' => ['sometimes', new QueryBoolean],
-            'hasChatAccount' => ['sometimes', new QueryBoolean],
             'savedMethod' => ['sometimes', Rule::enum(SavedMethodFilter::class)],
             'holdsCertificationsToEnter' => ['sometimes', new QueryBoolean],
             'sort' => ['sometimes', Rule::enum(PersonSort::class)],
@@ -164,7 +162,6 @@ trait PersonListFields
             planId: is_string($planId) ? $planId : null,
             suspended: $this->has('suspended') ? $this->boolean('suspended') : null,
             hasSignIn: $this->has('hasSignIn') ? $this->boolean('hasSignIn') : null,
-            hasChatAccount: $this->has('hasChatAccount') ? $this->boolean('hasChatAccount') : null,
             sort: $this->sort() ?? PersonSort::DisplayName,
             savedMethod: is_string($savedMethod) ? SavedMethodFilter::from($savedMethod) : null,
             holdsCertificationsToEnter: $this->has('holdsCertificationsToEnter') ? $this->boolean('holdsCertificationsToEnter') : null,

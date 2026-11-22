@@ -14,8 +14,6 @@ use App\Models\People\Person;
 use App\Support\People\ReachablePoint;
 use App\Support\People\UntiedChatAccountView;
 use App\Support\PublicId;
-use Illuminate\Database\ConnectionResolverInterface;
-use Illuminate\Database\Query\Builder;
 
 /**
  * People's chat accounts as the people part reads them (docs/design.md SLK-2, MSG-6): each account a way
@@ -28,12 +26,10 @@ final readonly class ChatAccountPoints implements ChatAccounts
     /**
      * @param  ChatAccountService  $accounts  The chat accounts.
      * @param  DoNotSend  $doNotSend  The do-not-send list.
-     * @param  ConnectionResolverInterface  $connections  Reads who holds one. Its default connection is asked at each call.
      */
     public function __construct(
         private ChatAccountService $accounts,
         private DoNotSend $doNotSend,
-        private ConnectionResolverInterface $connections,
     ) {}
 
     /**
@@ -88,14 +84,5 @@ final readonly class ChatAccountPoints implements ChatAccounts
 
             return new UntiedChatAccountView($pluginId, $plugin->name, $one->account);
         }, $untied);
-    }
-
-    /**
-     * A query of the row keys of the people who have a chat account: one column, `person_id`.
-     */
-    #[\Override]
-    public function holders(): Builder
-    {
-        return $this->connections->connection()->table('chat_accounts')->select('person_id');
     }
 }

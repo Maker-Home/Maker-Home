@@ -24,7 +24,6 @@ final readonly class PersonFilter
      * @param  ?string  $planId  Only people who hold a membership on this plan, by its public id.
      * @param  ?bool  $suspended  Only people who are, or are not, suspended now.
      * @param  ?bool  $hasSignIn  Only people who have, or have not, a sign-in address.
-     * @param  ?bool  $hasChatAccount  Only people who have, or have not, an account tied at a chat transport.
      * @param  PersonSort  $sort  The order.
      * @param  ?SavedMethodFilter  $savedMethod  Only people whose saved payment method is so now.
      * @param  ?bool  $holdsCertificationsToEnter  Only people who do, or do not, hold every certification required to enter, each counting now.
@@ -40,7 +39,6 @@ final readonly class PersonFilter
         public ?string $planId = null,
         public ?bool $suspended = null,
         public ?bool $hasSignIn = null,
-        public ?bool $hasChatAccount = null,
         public PersonSort $sort = PersonSort::DisplayName,
         public ?SavedMethodFilter $savedMethod = null,
         public ?bool $holdsCertificationsToEnter = null,

@@ -54,7 +54,7 @@ final class ReferralsScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/referrals');
 
         self::assertAdminPage($page);
-        self::assertMenuEntryIn($page, 'Referrals', null);
+        self::assertMenuEntryIn($page, 'Referrals', 'Financials');
         $page->assertSeeInOrder(['Referrer', 'Referred', 'Joined', 'Status', 'Detail', 'Qualifies on', 'Reward',
             'Sample Referrer', 'Joined Pending', self::shownDay('-10 days'), 'Pending', self::shownDay('+80 days'),
             'Joined Months', 'Rewarded', '2 free months',

@@ -32,7 +32,7 @@ final class ListReaderTest extends TestCase
     public function test_it_drops_every_value_the_operation_does_not_allow_and_every_field_the_list_does_not_declare(): void
     {
         $query = ListReader::read(PeopleList::declaration(), [
-            'standing' => 'bogus', 'planId' => 'short', 'suspended' => 'true', 'hasChatAccount' => ['yes'], 'savedMethod' => '',
+            'standing' => 'bogus', 'planId' => 'short', 'suspended' => 'true', 'hasSignIn' => ['yes'], 'savedMethod' => '',
             'sort' => 'age', 'cursor' => str_repeat('c', 513), 'search' => str_repeat('a', 101), 'savedViewId' => 'x', 'personId' => 'OtherOtherOtherOther01',
         ]);
 

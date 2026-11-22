@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace Tests\Feature\People;
 
 use App\Contracts\IntegrationKeyVerifier;
-use App\Contracts\People\ChatAccounts;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\People\Suspensions;
 use App\Contracts\PermissionAnswer;
@@ -25,10 +24,8 @@ use App\Support\People\PersonFilter;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\MembershipFixture;
-use Illuminate\Database\ConnectionInterface;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Api\RecordingKeyVerifier;
-use Tests\Support\People\FixedChatAccounts;
 use Tests\Support\Permissions\FixedKeyPermissions;
 
 /**
@@ -154,11 +151,11 @@ final class ListPeopleTest extends PeopleOperationsTestCase
         $this->assertSame($countedBefore + 3, (int) DB::table('security_events')->where('type', 'permissionRefused')->sum('count'), 'Each refusal is counted as a security event, as the layer counts its own.');
     }
 
-    public function test_the_plan_and_chat_account_filters_keep_those_they_name_and_leave_out_the_rest(): void
+    public function test_the_plan_filter_keeps_those_on_the_plan_and_leaves_out_the_rest(): void
     {
         $as = $this->signedIn($this->staff(Level::Edit));
         $word = 'Zq'.$this->unknownId();
-        [$onPlan, $onOther, $chatting, $neither] = array_map(fn (string $first): Person => $this->asSomeone(fn (): Person => $this->fixture->person(30, "{$first} {$word}")), ['Ann', 'Ben', 'Cal', 'Dee']);
+        [$onPlan, $onOther] = array_map(fn (string $first): Person => $this->asSomeone(fn (): Person => $this->fixture->person(30, "{$first} {$word}")), ['Ann', 'Ben']);
         $plan = $this->asSomeone(function () use ($onPlan, $onOther): Plan {
             $memberships = $this->app->make(MembershipFixture::class);
             $plan = $memberships->plan();
@@ -167,13 +164,9 @@ final class ListPeopleTest extends PeopleOperationsTestCase
 
             return $plan;
         });
-        $this->app->instance(ChatAccounts::class, new FixedChatAccounts($this->app->make(ConnectionInterface::class), [$chatting->id]));
-        $this->app->forgetInstance(PersonListing::class);
         $search = '/api/v1/people?search='.urlencode($word);
 
         $this->assertSame([$onPlan->public_id], $this->callOperation('GET', $search.'&planId='.$plan->public_id, headers: $as)->assertStatus(200)->json('items.*.id'));
-        $this->assertSame([$chatting->public_id], $this->callOperation('GET', $search.'&hasChatAccount=true', headers: $as)->assertStatus(200)->json('items.*.id'));
-        $this->assertSame([$onPlan->public_id, $onOther->public_id, $neither->public_id], $this->callOperation('GET', $search.'&hasChatAccount=false', headers: $as)->assertStatus(200)->json('items.*.id'));
     }
 
     public function test_a_standing_filter_pages_one_at_a_time_across_more_than_one_chunk(): void

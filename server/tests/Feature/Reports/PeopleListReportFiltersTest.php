@@ -52,7 +52,6 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
             'planId' => [$plan->public_id, [$member]],
             'suspended' => ['true', [$suspended]],
             'hasSignIn' => ['true', [$signsIn]],
-            'hasChatAccount' => ['false', [$member, $suspended, $signsIn]],
             'savedMethod' => ['none', [$member, $suspended, $signsIn]],
         ];
 

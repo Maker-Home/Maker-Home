@@ -106,27 +106,27 @@ final class PeopleListBarTest extends AdminTestCase
 
     public function test_add_filter_holds_the_filters_not_shown_with_their_own_fields_and_a_set_one_is_a_pill_with_remove_filter(): void
     {
-        $this->holding(...self::SEES_ALL);
+        $this->holding(...[...self::SEES_ALL, PermissionKey::EventsRegistrationViewAll]);
         $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
         $this->api->always('GET', '/api/v1/plans', 200, self::page([]));
 
         $plain = (string) $this->get('/admin/people')->assertOk()->getContent();
-        $set = (string) $this->get('/admin/people?search=ada&suspended=no&hasChatAccount=yes&sort=displayName')->assertOk()->getContent();
+        $set = (string) $this->get('/admin/people?search=ada&suspended=no&hasComingRegistration=yes&sort=displayName')->assertOk()->getContent();
 
         $more = self::menu($plain, 'addFilter');
         $this->assertStringContainsString('<summary class="mh-pill mh-pill--add">Add filter', $more);
-        foreach (['hasChatAccount' => 'Has a chat account', 'savedMethod' => 'Saved payment method'] as $field => $label) {
+        foreach (['hasComingRegistration' => 'Registered for a coming class', 'savedMethod' => 'Saved payment method'] as $field => $label) {
             $group = self::between($more, 'data-testid="more-'.$field.'"', '</div>'."\n".'                                            </div>');
             $this->assertStringContainsString('data-mh-add-pick hidden>'.$label.'</button>', $group, 'With script a pick shows the pill.');
             $this->assertStringContainsString('<p class="mh-bar__heading" data-mh-add-heading>'.$label.'</p>', $group);
             $this->assertMatchesRegularExpression('#name="'.$field.'" value=""\s*checked>#', $group, 'With script off the filter is set here and sent by Apply.');
             $this->assertStringContainsString('data-mh-bar-remove hidden>Remove filter</button>', $group);
         }
-        $this->assertSame(['search' => 'ada', 'suspended' => 'false', 'hasChatAccount' => 'true', 'sort' => 'displayName'], $this->api->callsTo('GET', self::PEOPLE)[1]['query']);
-        $chat = self::menu($set, 'pill-hasChatAccount');
-        $this->assertStringContainsString('<summary class="mh-pill mh-pill--set"  aria-current="true" >Has a chat account: Yes', $chat);
-        $this->assertStringContainsString('<a class="btn btn-link btn-sm text-danger mh-bar__remove" href="'.self::LIST.'?search=ada&amp;suspended=no&amp;sort=displayName" data-mh-bar-remove>Remove filter</a>', $chat, 'Without script, Remove filter is the address without it.');
-        $this->assertStringNotContainsString('more-hasChatAccount', $set);
+        $this->assertSame(['search' => 'ada', 'suspended' => 'false', 'sort' => 'displayName', 'hasComingRegistration' => 'true'], $this->api->callsTo('GET', self::PEOPLE)[1]['query']);
+        $coming = self::menu($set, 'pill-hasComingRegistration');
+        $this->assertStringContainsString('<summary class="mh-pill mh-pill--set"  aria-current="true" >Registered for a coming class: Yes', $coming);
+        $this->assertStringContainsString('<a class="btn btn-link btn-sm text-danger mh-bar__remove" href="'.self::LIST.'?search=ada&amp;suspended=no&amp;sort=displayName" data-mh-bar-remove>Remove filter</a>', $coming, 'Without script, Remove filter is the address without it.');
+        $this->assertStringNotContainsString('more-hasComingRegistration', $set);
         $this->assertStringContainsString('more-savedMethod', self::menu($set, 'addFilter'));
         $this->assertMatchesRegularExpression('#<div class="mh-bar__filters mh-bar__filters--open" id="listBarFilters">#', $set, 'Filters that are set are drawn open on a phone.');
         $this->assertStringContainsString('2 on', $set);
@@ -190,13 +190,13 @@ final class PeopleListBarTest extends AdminTestCase
         foreach (['standing' => 'Standing', 'planId' => 'Plan', 'suspended' => 'Suspended', 'hasSignIn' => 'Can sign in'] as $field => $label) {
             $this->assertMatchesRegularExpression('#<button type="button" class="mh-pill mh-pill--disabled" disabled title="'.$words.'" data-testid="pill-'.$field.'"[^>]*>'.$label.'<span class="visually-hidden">, '.$words.'</span></button>#', $page, $label.' is drawn disabled where it stands.');
         }
-        foreach (['hasChatAccount' => 'Has a chat account', 'savedMethod' => 'Saved payment method', 'holdsCertificationsToEnter' => 'Holds what entering requires'] as $field => $label) {
+        foreach (['savedMethod' => 'Saved payment method', 'hasComingRegistration' => 'Registered for a coming class'] as $field => $label) {
             $this->assertStringContainsString('disabled title="'.$words.'" data-testid="more-'.$field.'">'.$label.'<span class="visually-hidden">, '.$words.'</span></button>', self::menu($page, 'addFilter'), $label.' is drawn disabled under Add filter.');
         }
         $this->assertStringContainsString('placeholder="Name or email" disabled title="'.$words.'" data-testid="listSearchDisabled">', $page);
         $this->assertSame(6, substr_count(self::menu($page, 'sort'), '<input type="radio" class="form-check-input" disabled>'), 'Each order is drawn disabled.');
         $this->assertSame(5, substr_count(self::views($page), 'aria-disabled="true" title="'.$words.'" data-testid="builtInViewDisabled"'), 'Each built-in view is drawn disabled.');
-        $this->assertDoesNotMatchRegularExpression('#name="(search|standing|planId|suspended|hasSignIn|hasChatAccount|savedMethod|holdsCertificationsToEnter)"|name="sort" value="[^"]#', self::between($page, 'data-testid="listForm"', '</form>'), 'A disabled control belongs to no field of the form.');
+        $this->assertDoesNotMatchRegularExpression('#name="(search|standing|planId|suspended|hasSignIn|savedMethod|hasComingRegistration)"|name="sort" value="[^"]#', self::between($page, 'data-testid="listForm"', '</form>'), 'A disabled control belongs to no field of the form.');
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plans'), 'The choices of a disabled filter are not read.');
         $this->assertSame([[]], array_column($this->api->callsTo('GET', self::PEOPLE), 'query'));
     }
@@ -207,20 +207,6 @@ final class PeopleListBarTest extends AdminTestCase
 
         $this->get('/admin/people?search=ada&standing=lapsed&sort=-legalName')->assertStatus(303)->assertRedirect(self::LIST.'?search=ada&sort=-legalName');
         $this->assertSame([], $this->api->callsTo('GET', self::PEOPLE));
-    }
-
-    public function test_holds_what_entering_requires_is_offered_with_the_permission_to_see_holdings_and_sends_its_parameter(): void
-    {
-        $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersPersonView, PermissionKey::CertificationsHoldingView);
-        $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
-
-        $plain = (string) $this->get('/admin/people')->assertOk()->getContent();
-        $set = (string) $this->get('/admin/people?holdsCertificationsToEnter=no&sort=-createdAt')->assertOk()->getContent();
-
-        $group = self::between(self::menu($plain, 'addFilter'), 'data-testid="more-holdsCertificationsToEnter"', '</div>'."\n".'                                            </div>');
-        $this->assertStringContainsString('data-mh-add-pick hidden>Holds what entering requires</button>', $group);
-        $this->assertSame(['holdsCertificationsToEnter' => 'false', 'sort' => '-createdAt'], $this->api->callsTo('GET', self::PEOPLE)[1]['query'], 'One Apply sends the filter with the order.');
-        $this->assertStringContainsString('>Holds what entering requires: No', self::menu($set, 'pill-holdsCertificationsToEnter'));
     }
 
     public function test_add_filter_holds_people_of_a_course_completed_it_and_registered_for_a_coming_class_and_apply_sends_each(): void

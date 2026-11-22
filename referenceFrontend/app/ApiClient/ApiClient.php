@@ -1050,7 +1050,6 @@ final readonly class ApiClient
      * @param  string|null  $planId  Only people with a membership on this plan.
      * @param  bool|null  $suspended  Only people who are, or are not, suspended.
      * @param  bool|null  $hasSignIn  Only people who have, or have not, a sign-in.
-     * @param  bool|null  $hasChatAccount  Only people who have, or have not, an account tied at a chat transport (SLK-2).
      * @param  SavedMethodFilter|null  $savedMethod  Only people whose saved payment method is so now: none that can be charged, one that can be charged, or one kept by a payment company that the payment settings do not offer at checkout. It asks the permission to view payment methods for everyone.
      * @param  bool|null  $holdsCertificationsToEnter  Only people who do, or do not, hold every certification required to enter, each current now as the access decider counts a holding. Where nothing is required to enter, everyone holds it.
      * @param  PersonSort|null  $sort  The field to sort on. A leading minus sorts from last to first.
@@ -1062,7 +1061,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPeople(?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?bool $hasChatAccount = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $course = null, ?bool $courseCompleted = null, ?bool $hasComingRegistration = null, ?string $cursor = null, ?int $limit = null): PersonList|Refusal
+    public function listPeople(?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $course = null, ?bool $courseCompleted = null, ?bool $hasComingRegistration = null, ?string $cursor = null, ?int $limit = null): PersonList|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -1079,9 +1078,6 @@ final readonly class ApiClient
         }
         if ($hasSignIn !== null) {
             $query['hasSignIn'] = $hasSignIn ? 'true' : 'false';
-        }
-        if ($hasChatAccount !== null) {
-            $query['hasChatAccount'] = $hasChatAccount ? 'true' : 'false';
         }
         if ($savedMethod !== null) {
             $query['savedMethod'] = $savedMethod->value;
@@ -1352,7 +1348,6 @@ final readonly class ApiClient
      * @param  string|null  $planId  Only people with a membership on this plan.
      * @param  bool|null  $suspended  Only people who are, or are not, suspended.
      * @param  bool|null  $hasSignIn  Only people who have, or have not, a sign-in.
-     * @param  bool|null  $hasChatAccount  Only people who have, or have not, an account tied at a chat transport (SLK-2).
      * @param  SavedMethodFilter|null  $savedMethod  Only people whose saved payment method is so now: none that can be charged, one that can be charged, or one kept by a payment company that the payment settings do not offer at checkout. It asks the permission to view payment methods for everyone.
      * @param  bool|null  $holdsCertificationsToEnter  Only people who do, or do not, hold every certification required to enter, each current now as the access decider counts a holding. Where nothing is required to enter, everyone holds it.
      * @param  PersonSort|null  $sort  The field to sort on. A leading minus sorts from last to first.
@@ -1362,7 +1357,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readPersonNeighbors(string $personId, ?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?bool $hasChatAccount = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $course = null, ?bool $courseCompleted = null, ?bool $hasComingRegistration = null): ListNeighbors|Refusal
+    public function readPersonNeighbors(string $personId, ?string $search = null, ?Standing $standing = null, ?string $planId = null, ?bool $suspended = null, ?bool $hasSignIn = null, ?SavedMethodFilter $savedMethod = null, ?bool $holdsCertificationsToEnter = null, ?PersonSort $sort = null, ?string $course = null, ?bool $courseCompleted = null, ?bool $hasComingRegistration = null): ListNeighbors|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -1379,9 +1374,6 @@ final readonly class ApiClient
         }
         if ($hasSignIn !== null) {
             $query['hasSignIn'] = $hasSignIn ? 'true' : 'false';
-        }
-        if ($hasChatAccount !== null) {
-            $query['hasChatAccount'] = $hasChatAccount ? 'true' : 'false';
         }
         if ($savedMethod !== null) {
             $query['savedMethod'] = $savedMethod->value;

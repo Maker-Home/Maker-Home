@@ -24,9 +24,8 @@ use App\Support\Admin\MembershipWords;
 /**
  * The list of people as it declares itself (docs/design.md ADM-1, listPeople, readPersonNeighbors): the
  * search by name or email; the standing, the plan, whether suspended and whether the person can sign in,
- * shown from the start; whether they have a chat account, their saved payment method, whether they
- * hold what entering requires, the course, whether it was completed and whether they are registered for a
- * coming class, under Add filter; the six orders, by display name, by legal name and by when the record was made, each both ways; and the built-in views. Each filter and order names the permissions the
+ * shown from the start; their saved payment method, the course, whether it was completed and whether they
+ * are registered for a coming class, under Add filter; the six orders, by display name, by legal name and by when the record was made, each both ways; and the built-in views. Each filter and order names the permissions the
  * contract says show its field. The course gives the people of it as the API gives them: everyone
  * registered for one of its classes and, for a course whose roster is everyone who has not completed it,
  * the members in good standing who have not; the API refuses that second scope to a person who may not see
@@ -70,13 +69,11 @@ final readonly class PeopleList implements NeighborsRead
                 ListFilter::record('planId', 'Plan', PlanChoices::class, $membership)->shownFromStart(),
                 ListFilter::yesOrNo('suspended', 'Suspended', $membership)->shownFromStart(),
                 ListFilter::yesOrNo('hasSignIn', 'Can sign in', $person)->shownFromStart(),
-                ListFilter::yesOrNo('hasChatAccount', 'Has a chat account', $person),
                 ListFilter::choice('savedMethod', 'Saved payment method', [
                     SavedMethodFilter::None->value => 'None that can be charged',
                     SavedMethodFilter::Chargeable->value => 'Can be charged',
                     SavedMethodFilter::NotOfferedAtCheckout->value => 'At a company not offered at checkout',
                 ], PermissionKey::MoneyPaymentMethodView),
-                ListFilter::yesOrNo('holdsCertificationsToEnter', 'Holds what entering requires', PermissionKey::CertificationsHoldingView),
                 ListFilter::record('course', 'People of a course', CourseChoices::class, $person),
                 ListFilter::yesOrNo('courseCompleted', 'Completed it', PermissionKey::CertificationsHoldingView)->onlyWith('course', 'Choose a course first.'),
                 ListFilter::yesOrNo('hasComingRegistration', 'Registered for a coming class', PermissionKey::EventsRegistrationViewAll),
@@ -112,9 +109,7 @@ final readonly class PeopleList implements NeighborsRead
             planId: $query->get('planId'),
             suspended: $query->bool('suspended'),
             hasSignIn: $query->bool('hasSignIn'),
-            hasChatAccount: $query->bool('hasChatAccount'),
             savedMethod: SavedMethodFilter::tryFrom($query->get('savedMethod') ?? ''),
-            holdsCertificationsToEnter: $query->bool('holdsCertificationsToEnter'),
             course: $query->get('course'),
             courseCompleted: $query->bool('courseCompleted'),
             hasComingRegistration: $query->bool('hasComingRegistration'),
@@ -139,9 +134,7 @@ final readonly class PeopleList implements NeighborsRead
             planId: $query->get('planId'),
             suspended: $query->bool('suspended'),
             hasSignIn: $query->bool('hasSignIn'),
-            hasChatAccount: $query->bool('hasChatAccount'),
             savedMethod: SavedMethodFilter::tryFrom($query->get('savedMethod') ?? ''),
-            holdsCertificationsToEnter: $query->bool('holdsCertificationsToEnter'),
             course: $query->get('course'),
             courseCompleted: $query->bool('courseCompleted'),
             hasComingRegistration: $query->bool('hasComingRegistration'),

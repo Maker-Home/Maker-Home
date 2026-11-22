@@ -12,13 +12,13 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * The admin's list of referrals (docs/design.md REF-1 to REF-4), in routes/web/adminReferrals.php. The
- * menu offers Referrals in the People group, after the people, to a person who may list every membership,
+ * menu offers Referrals in the Money group, after instructor pay, to a person who may list every membership,
  * and draws it disabled for anyone else. A person's page leads to it, kept to the referrals they made.
  */
 final class AdminReferralsServiceProvider extends ServiceProvider
 {
-    /** Where the referrals stand in the People group. */
-    public const int POSITION = 10;
+    /** Where the referrals stand in the menu: in the Money group, after instructor pay and before billing. */
+    public const int POSITION = 38;
 
     /**
      * Add the referrals to the menu.
@@ -27,7 +27,7 @@ final class AdminReferralsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Referrals', 'admin.referrals', self::POSITION, PermissionKey::MembersMembershipList))->in(AdminMenuGroup::People));
+            $menu->add((new AdminMenuEntry('Referrals', 'admin.referrals', self::POSITION, PermissionKey::MembersMembershipList))->in(AdminMenuGroup::Money));
         });
     }
 }

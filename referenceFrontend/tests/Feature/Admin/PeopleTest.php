@@ -174,9 +174,9 @@ final class PeopleTest extends AdminTestCase
         $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersPersonView);
         $this->api->answer('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
 
-        $this->get('/admin/people?cursor=pageTwo&hasChatAccount=yes')->assertOk();
+        $this->get('/admin/people?cursor=pageTwo&hasSignIn=yes')->assertOk();
 
-        $this->assertSame(['hasChatAccount' => 'true', 'cursor' => 'pageTwo'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
+        $this->assertSame(['hasSignIn' => 'true', 'cursor' => 'pageTwo'], $this->api->callsTo('GET', self::PEOPLE)[0]['query']);
     }
 
     public function test_a_search_the_api_refuses_is_shown_above_the_list_in_its_words(): void

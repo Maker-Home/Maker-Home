@@ -95,7 +95,7 @@ final class PeopleListViewsTest extends AdminTestCase
         return [
             'a built-in view, before an own view of the same filters' => ['?standing=lapsed', 'View: Lapsed'],
             'an own view, before a shared view of the same filters' => ['?standing=grace&sort=displayName', 'View: Mine in grace'],
-            'a shared view' => ['?hasChatAccount=yes', 'View: Shared chat'],
+            'a shared view' => ['?hasSignIn=yes', 'View: Shared sign-in'],
             'a view named by its id, its filters changed since' => ['?standing=good&view=TheirsGraceTheirsGra01', 'View: Shared grace'],
             'no view' => ['?standing=good&sort=displayName', 'Views'],
         ];
@@ -108,7 +108,7 @@ final class PeopleListViewsTest extends AdminTestCase
             self::savedView('MineLapsedMineLapsed01', 'Mine lapsed', ['standing' => 'lapsed'], null, true),
             self::savedView(self::MINE, 'Mine in grace', ['standing' => 'grace'], 'displayName', true),
             self::savedView('TheirsGraceTheirsGra01', 'Shared grace', ['standing' => 'grace'], 'displayName', false),
-            self::savedView(self::THEIRS, 'Shared chat', ['hasChatAccount' => 'true'], null, false),
+            self::savedView(self::THEIRS, 'Shared sign-in', ['hasSignIn' => 'true'], null, false),
         ]);
 
         $views = self::views((string) $this->get('/admin/people'.$query.'&cursor=pageTwo')->assertOk()->getContent());
