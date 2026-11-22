@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 282 of 344. Partly built: 22. Not started: 40.
+In the whole section, built: 282 of 345. Partly built: 22. Not started: 41.
 
 ### Members and plans
 Built: 28 of 33.
@@ -213,7 +213,7 @@ Built: 20 of 34.
 | Billing by use: laser time, printer filament | Future | Asked | `design.md` section 22.3 | |
 
 ### Events and classes
-Built: 24 of 33.
+Built: 24 of 34.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -239,6 +239,7 @@ Built: 24 of 33.
 | A canceled event cancels and refunds every registration in full. Every registration is canceled whatever becomes of its refund: money that cannot go back stays on the registration and waits in the treasurer's queue until it is refunded. A moved event tells everyone registered and keeps their seats, and whoever cannot make the new time cancels for a full refund until it starts | Launch | Asked | EVT-8, EVT-7 | ✓ |
 | Requirements checked at registration, with the way forward | Launch | Asked | EVT-12 | ✓ |
 | Series and repeating events, and an event started from an earlier one, which is how every event is made today | Launch | WA | EVT-15 | ✓ |
+| An event recurs as on a standard calendar: daily, weekly on chosen days, monthly or yearly, ending on a date, after a count or never. An admin cancels, reschedules or changes this event, this and following events, or all events | Launch | Asked | EVT-15 | |
 | Drop-in events with no registration, and events the hackerspace lists and does not run, where a person signs up elsewhere | Launch | WA | EVT-28 | ✓ |
 | Categories, online events, and events held in an area of the hackerspace: the same record that its doors and tools belong to, so a place is entered once | Launch | WA | EVT-29, EVT-25 | ✓ |
 | Two events in one area at the same time are warned of as a double booking, and the person scheduling may go on; an area booked for a private use, which the public calendar shows as a block that says "Private event", with its area and times and nothing else | Launch | Asked | EVT-25, EVT-26 | ✓ |
