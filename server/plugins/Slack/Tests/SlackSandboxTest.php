@@ -46,6 +46,19 @@ use Tests\TestCase;
  * has one channel, which the app created. Slack over its rate limit is proven by the recorded answer alone, as the
  * vendor documents it (HTTP 429 with `Retry-After` in seconds), and the body of that answer is to
  * confirm.
+ *
+ * The cases of a channel's description each read the description first and write it back at their end,
+ * whatever happened. What a person checks in each:
+ * (a) `Tom & Jerry <b> > c` written, read, written back and read again is equal each time, and the Slack
+ * client shows the description exactly so, which confirms that a description is escaped as a message's
+ * text is;
+ * (b) an empty description written to a channel that has none is read back empty;
+ * (c) after a write and its putting back, the channel shows the line Slack posts at each change of a
+ * description, looked for by eye, since the app holds no scope to read a channel's messages;
+ * (d) 250 characters of two-byte letters and 250 of emoji are taken, and 251 are refused, which
+ * confirms how Slack counts the characters of a description;
+ * (e) what `conversations.setPurpose` answers as `purpose` equals what `conversations.info` then
+ * answers, which the plugin does not depend on.
  */
 #[Group('sandbox')]
 final class SlackSandboxTest extends TestCase
@@ -202,6 +215,102 @@ final class SlackSandboxTest extends TestCase
         $this->assertInstanceOf(PlaceAdditions::class, $back);
         $this->assertSame([[$account], []], [$back->added, $back->notAllowed]);
         $this->assertContains($account, $membersWith);
+    }
+
+    /**
+     * (a) A description of marks is written, read and written back, equal each time.
+     */
+    public function test_a_description_of_marks_is_written_and_read_back_as_typed(): void
+    {
+        $this->withDescriptionPutBack(function (SlackTransport $transport): void {
+            $written = $transport->writePersistentPlace($this->channel(), 'Tom & Jerry <b> > c');
+            $read = $transport->readPersistentPlace($this->channel());
+            $again = $transport->writePersistentPlace($this->channel(), is_string($read) ? $read : '');
+            $readAgain = $transport->readPersistentPlace($this->channel());
+
+            $this->assertSame(['Tom & Jerry <b> > c', 'Tom & Jerry <b> > c', 'Tom & Jerry <b> > c', 'Tom & Jerry <b> > c'], [$written, $read, $again, $readAgain]);
+        });
+    }
+
+    /**
+     * (b) An empty description is written to a channel that has none, and read back empty.
+     */
+    public function test_an_empty_description_is_written_and_read_back_empty(): void
+    {
+        $this->withDescriptionPutBack(function (SlackTransport $transport): void {
+            $cleared = $transport->writePersistentPlace($this->channel(), '');
+            $written = $transport->writePersistentPlace($this->channel(), '');
+            $read = $transport->readPersistentPlace($this->channel());
+
+            $this->assertSame(['', '', ''], [$cleared, $written, $read]);
+        });
+    }
+
+    /**
+     * (c) A description is written and put back; a person then looks in the channel for the line Slack
+     * posts at each change.
+     */
+    public function test_a_description_is_written_and_put_back_for_a_person_to_see_the_line_slack_posts(): void
+    {
+        $this->withDescriptionPutBack(function (SlackTransport $transport): void {
+            $text = 'This description is a test of the member system.';
+
+            $this->assertSame($text, $transport->writePersistentPlace($this->channel(), $text));
+        });
+    }
+
+    /**
+     * (d) 250 characters of two-byte letters and of emoji are taken, and 251 are refused.
+     */
+    public function test_250_characters_are_taken_and_251_are_refused(): void
+    {
+        $this->withDescriptionPutBack(function (SlackTransport $transport): void {
+            $letters = str_repeat('é', SlackChannels::PURPOSE_MOST);
+            $emoji = str_repeat("\u{1F600}", SlackChannels::PURPOSE_MOST);
+
+            $this->assertSame($letters, $transport->writePersistentPlace($this->channel(), $letters));
+            $this->assertSame($emoji, $transport->writePersistentPlace($this->channel(), $emoji));
+            $refused = $transport->writePersistentPlace($this->channel(), $letters.'é');
+
+            $this->assertInstanceOf(Refusal::class, $refused);
+            $this->assertSame(RefusalCode::NoWorkingChannel, $refused->code);
+        });
+    }
+
+    /**
+     * (e) What setPurpose answers as the description equals what conversations.info then answers.
+     */
+    public function test_what_set_purpose_answers_equals_what_info_then_answers(): void
+    {
+        $this->withDescriptionPutBack(function (): void {
+            $api = $this->app->make(SlackApi::class);
+            $token = (string) ($this->sandbox()['settings']['botToken'] ?? '');
+
+            $set = $api->write('conversations.setPurpose', ['channel' => $this->channel(), 'purpose' => 'This description is a test of the member system &amp; its plugin.'], $token);
+            $info = $api->read('conversations.info', ['channel' => $this->channel()], $token);
+
+            $this->assertIsArray($set);
+            $this->assertIsArray($info);
+            $this->assertTrue($set['ok'] ?? null);
+            $this->assertSame($info['channel']['purpose']['value'] ?? null, $set['purpose'] ?? null);
+        });
+    }
+
+    /**
+     * Run a case on the channel's description, read first and written back at the end, whatever happened.
+     *
+     * @param  \Closure(SlackTransport): void  $case  The case, given the plugin.
+     */
+    private function withDescriptionPutBack(\Closure $case): void
+    {
+        $transport = $this->transport();
+        $before = $transport->readPersistentPlace($this->channel());
+        $this->assertIsString($before, 'The channel\'s description is read first.');
+        try {
+            $case($transport);
+        } finally {
+            $transport->writePersistentPlace($this->channel(), $before);
+        }
     }
 
     /**

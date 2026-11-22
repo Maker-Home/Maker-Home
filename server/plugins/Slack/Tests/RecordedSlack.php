@@ -18,7 +18,10 @@ use Plugins\Slack\SlackApi;
  * channel's members: `conversations.list` (two pages, the general channel, one shared outside and a
  * private one among them), `.create`, `.join` (a warning when the app is already in the channel),
  * `.info`, `.members`, `.invite` (with `force`, an `errors` list naming each account refused) and
- * `.kick`, each keeping the members it changed. Every answer is HTTP
+ * `.kick`, each keeping the members it changed; and a channel's description: `.info` answers its
+ * `purpose` as `value`, `creator` and `last_set`, and `.setPurpose` (JSON in) stores the value as sent,
+ * refusing a channel the app is not a member of and a value past 250 characters, and answers it as the
+ * page's example does, a plain string. Every answer is HTTP
  * 200 with `ok`, and `error` when it is false; a token it did not issue is `invalid_auth`; over the limit
  * it answers 429 with `Retry-After`. Every request is kept, and nothing leaves the process.
  */
@@ -105,6 +108,13 @@ final class RecordedSlack
         self::PRIVATE => [self::APP_ACCOUNT],
     ];
 
+    /**
+     * Each channel's description as stored, by its id; a channel not here has none.
+     *
+     * @var array<string, string>
+     */
+    public array $purposes = [];
+
     /** How many messages it took. */
     private int $taken = 0;
 
@@ -168,7 +178,8 @@ final class RecordedSlack
             SlackApi::ADDRESS.'conversations.info',
             SlackApi::ADDRESS.'conversations.members',
             SlackApi::ADDRESS.'conversations.invite',
-            SlackApi::ADDRESS.'conversations.kick' => $this->conversation(substr($request->url(), strlen(SlackApi::ADDRESS)), $request),
+            SlackApi::ADDRESS.'conversations.kick',
+            SlackApi::ADDRESS.'conversations.setPurpose' => $this->conversation(substr($request->url(), strlen(SlackApi::ADDRESS)), $request),
             default => self::json(['ok' => false, 'error' => 'unknown_method']),
         };
     }
@@ -317,7 +328,8 @@ final class RecordedSlack
             'conversations.list' => $this->listed($data),
             'conversations.create' => $this->created($data),
             'conversations.join' => $this->joined($channel),
-            'conversations.info' => self::json(['ok' => true, 'channel' => self::channelObject($channel, in_array(self::APP_ACCOUNT, $this->members[$channel], true))]),
+            'conversations.info' => self::json(['ok' => true, 'channel' => $this->channelObject($channel, in_array(self::APP_ACCOUNT, $this->members[$channel], true))]),
+            'conversations.setPurpose' => $this->purposeSet($channel, $data),
             'conversations.members' => $this->listedMembers($channel, $data),
             'conversations.invite' => $this->invited($channel, $data),
             default => $this->kicked($channel, $data),
@@ -341,7 +353,7 @@ final class RecordedSlack
         }
         $page = $cursor === null ? [self::GENERAL, self::CHANNEL, self::OTHER_CHANNEL] : [self::SHARED, self::PRIVATE];
 
-        return self::json(['ok' => true, 'channels' => array_map(fn (string $id): array => self::channelObject($id, in_array(self::APP_ACCOUNT, $this->members[$id] ?? [], true)), $page), 'response_metadata' => ['next_cursor' => $cursor === null ? self::SECOND_PAGE : '']]);
+        return self::json(['ok' => true, 'channels' => array_map(fn (string $id): array => $this->channelObject($id, in_array(self::APP_ACCOUNT, $this->members[$id] ?? [], true)), $page), 'response_metadata' => ['next_cursor' => $cursor === null ? self::SECOND_PAGE : '']]);
     }
 
     /**
@@ -362,7 +374,7 @@ final class RecordedSlack
         $id = ($private ? 'G' : 'C').'0777'.strtoupper(substr(md5($name), 0, 6));
         $this->members[$id] = [self::APP_ACCOUNT];
 
-        return self::json(['ok' => true, 'channel' => [...self::channelObject($id, true), 'name' => $name, 'name_normalized' => $name, 'is_private' => $private, 'is_group' => $private, 'is_channel' => ! $private]]);
+        return self::json(['ok' => true, 'channel' => [...$this->channelObject($id, true), 'name' => $name, 'name_normalized' => $name, 'is_private' => $private, 'is_group' => $private, 'is_channel' => ! $private]]);
     }
 
     /**
@@ -381,7 +393,7 @@ final class RecordedSlack
             $this->members[$channel][] = self::APP_ACCOUNT;
         }
 
-        return self::json(['ok' => true, 'channel' => self::channelObject($channel, true), ...($already ? ['warning' => 'already_in_channel', 'response_metadata' => ['warnings' => ['already_in_channel']]] : [])]);
+        return self::json(['ok' => true, 'channel' => $this->channelObject($channel, true), ...($already ? ['warning' => 'already_in_channel', 'response_metadata' => ['warnings' => ['already_in_channel']]] : [])]);
     }
 
     /**
@@ -428,7 +440,7 @@ final class RecordedSlack
             }
         }
 
-        return self::json($errors === [] ? ['ok' => true, 'channel' => self::channelObject($channel, true)] : ['ok' => false, 'error' => $errors[0]['error'], 'errors' => $errors]);
+        return self::json($errors === [] ? ['ok' => true, 'channel' => $this->channelObject($channel, true)] : ['ok' => false, 'error' => $errors[0]['error'], 'errors' => $errors]);
     }
 
     /**
@@ -453,13 +465,37 @@ final class RecordedSlack
     }
 
     /**
+     * The answer to conversations.setPurpose: the app must be in the channel, and the value as sent is at
+     * most 250 characters; it is stored as sent and answered as the page's example answers it.
+     *
+     * @param  string  $channel  The channel's id.
+     * @param  array<array-key, mixed>  $data  The arguments.
+     */
+    private function purposeSet(string $channel, array $data): mixed
+    {
+        $purpose = $data['purpose'] ?? null;
+        if (! is_string($purpose)) {
+            return self::json(['ok' => false, 'error' => 'invalid_arguments']);
+        }
+        if (! in_array(self::APP_ACCOUNT, $this->members[$channel], true)) {
+            return self::json(['ok' => false, 'error' => 'not_in_channel']);
+        }
+        if (mb_strlen($purpose) > 250) {
+            return self::json(['ok' => false, 'error' => 'too_long']);
+        }
+        $this->purposes[$channel] = $purpose;
+
+        return self::json(['ok' => true, 'purpose' => $purpose]);
+    }
+
+    /**
      * A channel object, as conversations.list and its kin answer it.
      *
      * @param  string  $id  The channel's id.
      * @param  bool  $member  Whether the app is a member.
      * @return array<string, mixed>
      */
-    private static function channelObject(string $id, bool $member): array
+    private function channelObject(string $id, bool $member): array
     {
         $name = match ($id) {
             self::GENERAL => 'general',
@@ -498,7 +534,7 @@ final class RecordedSlack
             'pending_connected_team_ids' => [],
             'is_member' => $member,
             'topic' => ['value' => '', 'creator' => '', 'last_set' => 0],
-            'purpose' => ['value' => '', 'creator' => '', 'last_set' => 0],
+            'purpose' => isset($this->purposes[$id]) && $this->purposes[$id] !== '' ? ['value' => $this->purposes[$id], 'creator' => self::APP_ACCOUNT, 'last_set' => 1800000000] : ['value' => '', 'creator' => '', 'last_set' => 0],
             'properties' => [],
             'previous_names' => [],
             'num_members' => 1,

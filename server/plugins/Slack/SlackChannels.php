@@ -32,12 +32,26 @@ use Psr\Clock\ClockInterface;
  * core changes nothing and asks again. Nothing here is pinned to one workspace: the token names it.
  *
  * The channels a post may go to are those the settings name, each named by `conversations.info` with
- * the scopes the app already holds (MSG-12).
+ * the scopes the app already holds (MSG-12). Each keeps an announcement in its description, which Slack
+ * holds to {@see PURPOSE_MOST} characters: read by `conversations.info` and written by
+ * `conversations.setPurpose`, with the scopes the app already holds. The text is plain both ways: `&`,
+ * `<` and `>` are escaped as Slack escapes a message's text, and unescaped when read. Slack posts a line
+ * in the channel each time its description changes, which is accepted: the core writes only when the
+ * text changes.
  */
 final readonly class SlackChannels
 {
     /** The most channels or members asked for in one page, the most Slack's reference recommends. */
     public const int PAGE = 200;
+
+    /** The most characters of a channel's description: Slack's `too_long` is a description longer than 250 characters. */
+    public const int PURPOSE_MOST = 250;
+
+    /** Errors of conversations.info and .setPurpose that say Slack cannot be asked now, so the core asks again. */
+    private const array PURPOSE_UNAVAILABLE = ['ratelimited', 'internal_error', 'fatal_error', 'service_unavailable', 'request_timeout'];
+
+    /** Errors of conversations.info and .setPurpose that refuse the channel's description to the app, or the text. */
+    private const array PURPOSE_NO_CHANNEL = ['not_in_channel', 'is_archived', 'channel_not_found', 'method_not_supported_for_channel_type', 'user_is_restricted', 'too_long', 'missing_scope', 'no_permission'];
 
     /** Errors of conversations.create that refuse the name or the app's creating a channel. */
     private const array CREATE_NOT_ALLOWED = ['invalid_name', 'invalid_name_maxlength', 'invalid_name_punctuation', 'invalid_name_required', 'invalid_name_specials', 'no_channel', 'cannot_create_channel', 'restricted_action'];
@@ -300,7 +314,8 @@ final readonly class SlackChannels
 
     /**
      * The channels a post may go to: the first {@see SharedPlacePoster::MOST} the settings name, in their
-     * order, each named by its own `conversations.info`. A channel Slack does not know is left out and
+     * order, each named by its own `conversations.info`, each keeping an announcement in its description
+     * of at most {@see PURPOSE_MOST} characters. A channel Slack does not know is left out and
      * named among those unknown; no channel set asks Slack nothing. The whole listing takes at most the
      * seconds one call to the plugin may take: each request is given no more than is left of them, and
      * none is made once they have run out.
@@ -349,7 +364,7 @@ final readonly class SlackChannels
                 continue;
             }
             $channel = $answer['channel'] ?? null;
-            $place = is_array($channel) ? self::place($channel) : null;
+            $place = is_array($channel) ? self::place($channel, self::PURPOSE_MOST) : null;
             if ($place === null || $place->place !== $id) {
                 return self::notAsDocumented('conversations.info');
             }
@@ -357,6 +372,107 @@ final readonly class SlackChannels
         }
 
         return ['places' => $places, 'unknown' => $unknown];
+    }
+
+    /**
+     * The text a channel's description holds, by `conversations.info`, unescaped, so it is what a person
+     * reads. A channel the settings do not name is refused with no call.
+     *
+     * @param  SlackSettings  $settings  The plugin's settings, with the bot token and the channels.
+     * @param  string  $place  The channel's id.
+     * @return string|Refusal The text; the empty string where the description is unset. A refusal with code
+     *                        `noWorkingChannel` for a channel the settings do not name or Slack refuses to
+     *                        the app; `unavailable` for settings that are not complete, or Slack over its
+     *                        limit, refusing the token or failing.
+     *
+     * @throws PluginTimedOut When Slack cannot be reached in time.
+     */
+    public function readPurpose(SlackSettings $settings, string $place): string|Refusal
+    {
+        if (! $settings->allows($place)) {
+            return self::noChannel('The channel is not one the settings name.');
+        }
+
+        return $this->purposeOf($settings, $place);
+    }
+
+    /**
+     * Write a text as a channel's description by `conversations.setPurpose`, escaped as Slack escapes a
+     * message's text, then read it back by `conversations.info`, so the answer and every later read come
+     * from the same call. What setPurpose answers of the description is not read. A channel the settings
+     * do not name is refused with no call. Slack posts a line in the channel at each change, which is
+     * accepted: the core writes only when the text changes.
+     *
+     * @param  SlackSettings  $settings  The plugin's settings, with the bot token and the channels.
+     * @param  string  $place  The channel's id.
+     * @param  string  $text  The whole text, as a person reads it.
+     * @return string|Refusal The text as `conversations.info` then answers it, unescaped. A refusal with code
+     *                        `noWorkingChannel` for a channel the settings do not name or Slack refuses to
+     *                        the app, or a text Slack does not take; `unavailable` for settings that are not
+     *                        complete, or Slack over its limit, refusing the token or failing.
+     *
+     * @throws PluginTimedOut When Slack cannot be reached in time.
+     */
+    public function writePurpose(SlackSettings $settings, string $place, string $text): string|Refusal
+    {
+        if (! $settings->allows($place)) {
+            return self::noChannel('The channel is not one the settings name.');
+        }
+        $answer = $this->call($settings, 'write', 'conversations.setPurpose', ['channel' => $place, 'purpose' => str_replace(['&', '<', '>'], ['&amp;', '&lt;', '&gt;'], $text)]);
+        if ($answer instanceof Refusal) {
+            return $answer;
+        }
+        if ($answer['ok'] !== true) {
+            return self::purposeRefusal($answer, 'conversations.setPurpose');
+        }
+
+        return $this->purposeOf($settings, $place);
+    }
+
+    /**
+     * A channel's description as `conversations.info` answers it, unescaped.
+     *
+     * @param  SlackSettings  $settings  The plugin's settings, with the bot token.
+     * @param  string  $place  The channel's id.
+     *
+     * @throws PluginTimedOut When Slack cannot be reached in time.
+     */
+    private function purposeOf(SlackSettings $settings, string $place): string|Refusal
+    {
+        $answer = $this->call($settings, 'read', 'conversations.info', ['channel' => $place]);
+        if ($answer instanceof Refusal) {
+            return $answer;
+        }
+        if ($answer['ok'] !== true) {
+            return self::purposeRefusal($answer, 'conversations.info');
+        }
+        $channel = $answer['channel'] ?? null;
+        $purpose = is_array($channel) ? ($channel['purpose'] ?? null) : null;
+        $value = is_array($purpose) ? ($purpose['value'] ?? null) : null;
+        if (! is_string($value)) {
+            return self::notAsDocumented('conversations.info');
+        }
+
+        return str_replace(['&lt;', '&gt;', '&amp;'], ['<', '>', '&'], $value);
+    }
+
+    /**
+     * The refusal of an error of a method about a channel's description: Slack over its limit or failing is
+     * `unavailable`; about the channel, the app's place in it or the text, it is `noWorkingChannel`; any
+     * other, about the app or its token, is `unavailable`.
+     *
+     * @param  array<array-key, mixed>  $answer  The answer's body.
+     * @param  string  $method  The method.
+     */
+    private static function purposeRefusal(array $answer, string $method): Refusal
+    {
+        $error = SlackApi::errorOf($answer);
+
+        return match (true) {
+            in_array($error, self::PURPOSE_UNAVAILABLE, true) => self::unavailable("Slack cannot be asked about the channel's description now ({$method}: {$error})."),
+            in_array($error, self::PURPOSE_NO_CHANNEL, true) => self::noChannel("Slack's {$method} refused the channel's description ({$error})."),
+            default => self::unavailable("Slack did not answer {$method} ({$error})."),
+        };
     }
 
     /**
@@ -420,8 +536,9 @@ final readonly class SlackChannels
      * A channel object of Slack's as a place, or null when it is not one.
      *
      * @param  array<array-key, mixed>  $channel  The object.
+     * @param  ?int  $persistentMost  The most characters of its description, where a post may go there; null elsewhere.
      */
-    private static function place(array $channel): ?MessagePlace
+    private static function place(array $channel, ?int $persistentMost = null): ?MessagePlace
     {
         $id = $channel['id'] ?? null;
         $name = $channel['name'] ?? null;
@@ -430,7 +547,7 @@ final readonly class SlackChannels
             return null;
         }
         try {
-            return new MessagePlace($id, $name, $private);
+            return new MessagePlace($id, $name, $private, $persistentMost);
         } catch (PluginNonsense) {
             return null;
         }

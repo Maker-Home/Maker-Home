@@ -399,7 +399,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
      */
     private static function place(string $place, string $name): array
     {
-        return ['etag' => '"r3b2a1908f7e6d5c4b3a29180f7e6d5c4"', 'place' => $place, 'name' => $name];
+        return ['etag' => '"r3b2a1908f7e6d5c4b3a29180f7e6d5c4"', 'place' => $place, 'name' => $name, 'persistentMost' => null];
     }
 
     /**

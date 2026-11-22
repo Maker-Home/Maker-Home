@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\MessagePlace;
 use App\Contracts\Capabilities\MessagePlacePage;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
+use App\Contracts\Capabilities\PersistentPlaceKeeper;
 use App\Contracts\Capabilities\PlaceAdditions;
 use App\Contracts\Capabilities\PlaceMemberKeeper;
 use App\Contracts\Capabilities\PlaceMemberPage;
@@ -24,9 +25,9 @@ use Tests\Support\Integrations\FakeMessageTransportPlugin;
  * A chat transport that keeps its channels' members, for the channels part's tests (docs/design.md INT-5,
  * SLK-1): placed as a plugin folder of the test's own, so it is found, guarded and handed out by the real
  * registry, and handing every call to the test's {@see FakeMessageTransportPlugin}, which keeps the
- * places in memory.
+ * places, and the text of their persistent parts, in memory.
  */
-final readonly class KeepingTransport implements MessageTransportInterface, PlaceMemberKeeper, SharedPlacePoster
+final readonly class KeepingTransport implements MessageTransportInterface, PersistentPlaceKeeper, PlaceMemberKeeper, SharedPlacePoster
 {
     /**
      * @param  PluginContext  $context  Its name and its settings.
@@ -77,6 +78,29 @@ final readonly class KeepingTransport implements MessageTransportInterface, Plac
     public function listPostPlaces(): array|Refusal
     {
         return $this->fake()->listPostPlaces();
+    }
+
+    /**
+     * The text a place's persistent part holds.
+     *
+     * @param  string  $place  The place's id.
+     */
+    #[\Override]
+    public function readPersistentPlace(string $place): string|Refusal
+    {
+        return $this->fake()->readPersistentPlace($place);
+    }
+
+    /**
+     * Write a text in a place's persistent part.
+     *
+     * @param  string  $place  The place's id.
+     * @param  string  $text  The text.
+     */
+    #[\Override]
+    public function writePersistentPlace(string $place, string $text): string|Refusal
+    {
+        return $this->fake()->writePersistentPlace($place, $text);
     }
 
     /**

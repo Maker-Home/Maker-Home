@@ -10,6 +10,7 @@ use App\Contracts\Capabilities\MessagePlace;
 use App\Contracts\Capabilities\MessagePlacePage;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
+use App\Contracts\Capabilities\PersistentPlaceKeeper;
 use App\Contracts\Capabilities\PlaceAdditions;
 use App\Contracts\Capabilities\PlaceMemberKeeper;
 use App\Contracts\Capabilities\PlaceMemberPage;
@@ -52,13 +53,16 @@ use Psr\Log\LoggerInterface;
  * It finds the account of a person by their email address ({@see accountFor()}), for the core to tie as
  * a match (D149), as it declares. It keeps the members of the workspace's channels ({@see SlackChannels}),
  * as it declares too (SLK-4, D288). The channels a post may go to are those its settings name, as Slack
- * names them ({@see listPostPlaces()}, MSG-12). Calls are proven at the door ({@see EventProof}); the address check,
+ * names them ({@see listPostPlaces()}, MSG-12), and it keeps an announcement in each one's description,
+ * which Slack holds to 250 characters ({@see readPersistentPlace()}, {@see writePersistentPlace()}); Slack
+ * posts a line in the channel each time a description changes, which is accepted, since the core writes
+ * only when the text changes. Calls are proven at the door ({@see EventProof}); the address check,
  * once proven, is answered with its challenge as plain text, which the door sends back (Slack saves the
  * address only when it is answered so), as it declares too. An event changes nothing in this phase but for word that the
  * app was removed or its token revoked, which is warned of. Neither a message's text nor a call's body
  * is ever logged, and no refusal or fault carries a secret.
  */
-final readonly class SlackTransport implements MessageTransportInterface, PlaceMemberKeeper, SharedPlacePoster, WebhookReceiver
+final readonly class SlackTransport implements MessageTransportInterface, PersistentPlaceKeeper, PlaceMemberKeeper, SharedPlacePoster, WebhookReceiver
 {
     /** Slack's errors of chat.postMessage that refuse the recipient or the message, as against the app or the call. */
     private const array REFUSES_RECIPIENT = ['channel_not_found', 'not_in_channel', 'is_archived', 'user_not_found', 'user_disabled', 'cannot_dm_bot', 'restricted_action', 'msg_too_long', 'msg_blocks_too_long', 'invalid_blocks', 'no_text'];
@@ -220,7 +224,7 @@ final readonly class SlackTransport implements MessageTransportInterface, PlaceM
      * Slack answered is kept in the plugin's own memory for {@see POST_PLACES_SECONDS}, under the channels
      * set, so a form drawn again soon does not ask Slack again and a changed setting is asked at once; a
      * refusal or a failure is not kept. The ids Slack does not know are left out and logged, in one line
-     * each time Slack is asked.
+     * each time Slack is asked. Each channel carries the most characters of its description.
      *
      * @return list<MessagePlace>|Refusal A refusal with code `unavailable` for settings that are not
      *                                    complete, or Slack refusing the token or failing.
@@ -243,9 +247,36 @@ final readonly class SlackTransport implements MessageTransportInterface, PlaceM
         if ($found['unknown'] !== []) {
             $this->log->warning('A channel the Slack settings name is not one Slack knows, so a post cannot go there', ['plugin' => $this->context->name, 'channels' => $found['unknown']]);
         }
-        $this->context->cache->put($key, (string) json_encode(array_map(static fn (MessagePlace $place): array => [$place->place, $place->name, $place->private], $found['places'])), self::POST_PLACES_SECONDS);
+        $this->context->cache->put($key, (string) json_encode(array_map(static fn (MessagePlace $place): array => [$place->place, $place->name, $place->private, $place->persistentMost], $found['places'])), self::POST_PLACES_SECONDS);
 
         return $found['places'];
+    }
+
+    /**
+     * The text a channel's description holds ({@see SlackChannels::readPurpose()}).
+     *
+     * @param  string  $place  The channel's id.
+     *
+     * @throws PluginTimedOut When Slack cannot be reached in time.
+     */
+    #[\Override]
+    public function readPersistentPlace(string $place): string|Refusal
+    {
+        return $this->channels->readPurpose(SlackSettings::read($this->context->settings), $place);
+    }
+
+    /**
+     * Write a text as a channel's description ({@see SlackChannels::writePurpose()}).
+     *
+     * @param  string  $place  The channel's id.
+     * @param  string  $text  The whole text.
+     *
+     * @throws PluginTimedOut When Slack cannot be reached in time.
+     */
+    #[\Override]
+    public function writePersistentPlace(string $place, string $text): string|Refusal
+    {
+        return $this->channels->writePurpose(SlackSettings::read($this->context->settings), $place, $text);
     }
 
     /**
@@ -405,7 +436,9 @@ final readonly class SlackTransport implements MessageTransportInterface, PlaceM
     }
 
     /**
-     * The places kept in the plugin's memory, or null where none are, or what is kept is not a list of them.
+     * The places kept in the plugin's memory, or null where none are, or what is kept is not a list of them,
+     * each its id, name, private flag and most characters of its description: an entry of any other shape,
+     * such as one kept before the most was, is not kept, so Slack is asked again.
      *
      * @param  ?string  $kept  The value kept.
      * @return ?list<MessagePlace>
@@ -418,11 +451,11 @@ final readonly class SlackTransport implements MessageTransportInterface, PlaceM
         }
         $places = [];
         foreach ($values as $value) {
-            if (! is_array($value) || ! is_string($value[0] ?? null) || ! is_string($value[1] ?? null) || ! is_bool($value[2] ?? null)) {
+            if (! is_array($value) || ! array_is_list($value) || count($value) !== 4 || ! is_string($value[0]) || ! is_string($value[1]) || ! is_bool($value[2]) || ! is_int($value[3])) {
                 return null;
             }
             try {
-                $places[] = new MessagePlace($value[0], $value[1], $value[2]);
+                $places[] = new MessagePlace($value[0], $value[1], $value[2], $value[3]);
             } catch (PluginNonsense) {
                 return null;
             }

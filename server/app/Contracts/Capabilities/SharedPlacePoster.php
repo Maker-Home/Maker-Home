@@ -24,7 +24,8 @@ interface SharedPlacePoster
     /**
      * The shared places a post may go to, in the order of the plugin's settings, each once, at most
      * {@see MOST}. Each is a place's id, as a message to it names it, and the name the outside system
-     * gives it.
+     * gives it. Each place carries its `persistentMost` where the transport keeps an announcement in its
+     * persistent part ({@see PersistentPlaceKeeper}), and none where it does not.
      *
      * @return list<MessagePlace>|Refusal A refusal with code `unavailable` when the outside system cannot
      *                                    be asked now, or the plugin's settings are not complete.

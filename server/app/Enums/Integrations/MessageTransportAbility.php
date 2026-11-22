@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Integrations;
 
 use App\Contracts\Capabilities\MessageTransportInterface;
+use App\Contracts\Capabilities\PersistentPlaceKeeper;
 use App\Contracts\Capabilities\PlaceMemberKeeper;
 use App\Contracts\Capabilities\PluginAbility;
 use App\Contracts\Capabilities\SharedPlacePoster;
@@ -41,6 +42,12 @@ enum MessageTransportAbility: string implements PluginAbility
     case KeepsPlaceMembers = 'keepsPlaceMembers';
 
     /**
+     * It keeps an announcement in the persistent part of a shared place, such as a channel's description:
+     * it reads the text the part holds and writes a text there (MSG-12).
+     */
+    case KeepsPersistentPlaces = 'keepsPersistentPlaces';
+
+    /**
      * The PHP interface of the calls this ability adds, which a plugin that declares it implements; null for
      * one that adds no call.
      *
@@ -51,6 +58,7 @@ enum MessageTransportAbility: string implements PluginAbility
         return match ($this) {
             self::KeepsPlaceMembers => PlaceMemberKeeper::class,
             self::ToSharedPlace => SharedPlacePoster::class,
+            self::KeepsPersistentPlaces => PersistentPlaceKeeper::class,
             self::CarriesEmail, self::CarriesText, self::CarriesChat, self::ReportsDeliveries, self::FindsAccountByEmail => null,
         };
     }

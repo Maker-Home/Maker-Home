@@ -22,7 +22,7 @@ use Tests\Support\Integrations\StoppedClock;
 /**
  * The fake message transport passes its contract's conformance suite (docs/design.md INT-5), keeps
  * the plain text it is handed exactly as given, as the contract hands it over (R82), and keeps no answer
- * of its own (R101).
+ * of its own (R101). It declares every ability, keeping an announcement in one persistent place among them.
  */
 final class FakeMessageTransportPluginTest extends MessageTransportInterfaceConformance
 {
@@ -34,6 +34,7 @@ final class FakeMessageTransportPluginTest extends MessageTransportInterfaceConf
     {
         $fake = new FakeMessageTransportPlugin(new StoppedClock(new \DateTimeImmutable('@1800000000')), ['member@example.org' => 'U0000000001', 'shared@example.org' => ['U0000000002', 'U0000000003']]);
         $fake->places['announcements'] = ['name' => 'announcements', 'private' => false, 'members' => [FakeMessageTransportPlugin::OWN_ACCOUNT]];
+        $fake->persistent['announcements'] = '';
 
         return $fake;
     }

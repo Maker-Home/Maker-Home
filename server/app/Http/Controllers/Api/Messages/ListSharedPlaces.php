@@ -19,7 +19,8 @@ use Illuminate\Pagination\Cursor;
  * holder of the permission to write a blast. The transport is asked now, through the guard that calls
  * every plugin ({@see PostPlaces}), and names each place as its outside system does, in the order of its settings. A
  * transport that is off, does not fit or is not a message transport is not found; one that posts to no
- * shared place lists none. Paged by the place it stopped at, sealed as every cursor is.
+ * shared place lists none. A place with a `persistentMost` can be ticked as a persistent place, where an
+ * announcement stays shown until its end. Paged by the place it stopped at, sealed as every cursor is.
  */
 final readonly class ListSharedPlaces
 {

@@ -6,13 +6,19 @@ namespace Tests\Feature\Blasts;
 
 use App\Contracts\Capabilities\MessagePlace;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Integrations\PluginState;
+use App\Services\Integrations\PluginAdministration;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Notifications\NotificationSettings;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
+use Tests\Support\Channels\KeepingTransport;
+use Tests\Support\Channels\KeptPlaces;
+use Tests\Support\Integrations\FakeMessageTransportPlugin;
 use Tests\Support\Notifications\RecordingTransport;
 
 /**
@@ -68,10 +74,30 @@ final class MessageTransportListsTest extends BlastsTestCase
         $first = $this->callOperation('GET', $path.'?limit=1', headers: $as)->assertStatus(200);
         $second = $this->callOperation('GET', $path.'?limit=1&cursor='.urlencode((string) $first->json('nextCursor')), headers: $as)->assertStatus(200);
 
-        $this->assertSame([['place' => 'placeholder-one', 'name' => 'First placeholder']], self::withoutTags($first->json('items')));
-        $this->assertSame([['place' => 'placeholder-two', 'name' => 'Second placeholder']], self::withoutTags($second->json('items')));
+        $this->assertSame([['place' => 'placeholder-one', 'name' => 'First placeholder', 'persistentMost' => null]], self::withoutTags($first->json('items')));
+        $this->assertSame([['place' => 'placeholder-two', 'name' => 'Second placeholder', 'persistentMost' => null]], self::withoutTags($second->json('items')));
         $this->assertNull($second->json('nextCursor'));
         $this->assertSame(2, $this->outbox->postPlacesAsked, 'The transport is asked at each call.');
+    }
+
+    public function test_a_place_of_a_transport_that_keeps_persistent_places_is_listed_with_its_most(): void
+    {
+        [, $as] = $this->signedIn([Permission::MessagesBlastWrite]);
+        $kept = new KeptPlaces;
+        $kept->fake = new FakeMessageTransportPlugin($this->app->make(ClockInterface::class));
+        $kept->fake->places = ['C0PERSISTENT' => ['name' => 'notices', 'private' => false, 'members' => []], 'C0POSTED' => ['name' => 'shop-news', 'private' => false, 'members' => []]];
+        $kept->fake->persistent = ['C0PERSISTENT' => ''];
+        $this->app->instance(KeptPlaces::class, $kept);
+        $name = $this->folders->place(['class' => KeepingTransport::class, 'services' => [], 'abilities' => ['carriesChat', 'toSharedPlace', 'keepsPersistentPlaces'], 'settings' => [], 'webhook' => null, 'listensTo' => []]);
+        $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root], $this->app->make(LoggerInterface::class)));
+        $this->app->forgetInstance(PluginRegistry::class);
+        $administration = $this->app->make(PluginAdministration::class);
+        $keeper = DB::transaction(fn (): mixed => $administration->changeState($this->findByName($name), PluginState::InUse));
+        $this->assertInstanceOf(InstalledPlugin::class, $keeper);
+
+        $items = $this->callOperation('GET', '/api/v1/messageTransports/'.$keeper->id->value.'/sharedPlaces', headers: $as)->assertStatus(200)->json('items');
+
+        $this->assertSame([['place' => 'C0PERSISTENT', 'name' => 'notices', 'persistentMost' => FakeMessageTransportPlugin::PERSISTENT_MOST], ['place' => 'C0POSTED', 'name' => 'shop-news', 'persistentMost' => null]], self::withoutTags($items));
     }
 
     public function test_a_transport_that_fails_is_answered_unavailable_one_off_is_not_found_and_one_with_no_places_lists_none(): void

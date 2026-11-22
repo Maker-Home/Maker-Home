@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\MessagePlace;
 use App\Contracts\Capabilities\MessagePlacePage;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
+use App\Contracts\Capabilities\PersistentPlaceKeeper;
 use App\Contracts\Capabilities\PlaceAdditions;
 use App\Contracts\Capabilities\PlaceMemberKeeper;
 use App\Contracts\Capabilities\PlaceMemberPage;
@@ -36,7 +37,14 @@ use App\Support\Refusal;
  *
  * The call of the ability to post to shared places ({@see SharedPlacePoster}, MSG-12) goes through the
  * guard the same way, and only to a transport that declares it: a list that is not of places, holds one
- * twice or holds more than the most is nonsense.
+ * twice or holds more than the most is nonsense, and so is a place with a `persistentMost` from a
+ * transport that does not declare it keeps persistent places.
+ *
+ * The calls of the ability to keep an announcement in a persistent place ({@see PersistentPlaceKeeper},
+ * MSG-12) go through the guard the same way, and only to a transport that declares the ability and
+ * implements its calls; a call to one that does not throws. An answer is allowed where it is a string of
+ * valid UTF-8, and anything else is nonsense. An answer that ran past its time is not kept: it is a fault,
+ * answered `unavailable`, and the core reads the place again on its next run.
  */
 final readonly class GuardedMessageTransportPlugin implements MessageTransportInterface
 {
@@ -213,7 +221,44 @@ final readonly class GuardedMessageTransportPlugin implements MessageTransportIn
         }
         $poster = $this->inner;
 
-        return $this->guard->call($this->plugin, 'messageTransportInterface.listPostPlaces', static fn (): array|Refusal => $poster->listPostPlaces(), static fn (mixed $answer): bool => self::isPostPlaceList($answer));
+        return $this->guard->call($this->plugin, 'messageTransportInterface.listPostPlaces', static fn (): array|Refusal => $poster->listPostPlaces(), fn (mixed $answer): bool => $this->isPostPlaceList($answer));
+    }
+
+    /**
+     * Read the text a place's persistent part holds, guarded.
+     *
+     * @param  string  $place  The place's id.
+     *
+     * @throws \LogicException When the plugin does not declare that it keeps persistent places.
+     */
+    public function readPersistentPlace(string $place): string|Refusal
+    {
+        $keeper = $this->persistentKeeper();
+
+        return $this->guard->call($this->plugin, 'messageTransportInterface.readPersistentPlace', static fn (): string|Refusal => $keeper->readPersistentPlace($place), static fn (mixed $answer): bool => self::isText($answer));
+    }
+
+    /**
+     * Write a text in a place's persistent part, guarded.
+     *
+     * @param  string  $place  The place's id.
+     * @param  string  $text  The whole text the part is to hold.
+     *
+     * @throws \LogicException When the plugin does not declare that it keeps persistent places.
+     */
+    public function writePersistentPlace(string $place, string $text): string|Refusal
+    {
+        $keeper = $this->persistentKeeper();
+
+        return $this->guard->call($this->plugin, 'messageTransportInterface.writePersistentPlace', static fn (): string|Refusal => $keeper->writePersistentPlace($place, $text), static fn (mixed $answer): bool => self::isText($answer));
+    }
+
+    /**
+     * Whether the plugin keeps an announcement in a persistent place: it declares the ability.
+     */
+    public function keepsPersistentPlaces(): bool
+    {
+        return $this->plugin->can(MessageTransportAbility::KeepsPersistentPlaces) && $this->inner instanceof PersistentPlaceKeeper;
     }
 
     /**
@@ -225,18 +270,20 @@ final readonly class GuardedMessageTransportPlugin implements MessageTransportIn
     }
 
     /**
-     * Whether a plugin's answer is a list of places a post may go to: each a place, each once, at most the most.
+     * Whether a plugin's answer is a list of places a post may go to: each a place, each once, at most the
+     * most, and none with a `persistentMost` from a plugin that does not declare it keeps persistent places.
      *
      * @param  array<array-key, mixed>|object|scalar|null  $answer  What the plugin answered, which may be anything.
      */
-    private static function isPostPlaceList(mixed $answer): bool
+    private function isPostPlaceList(mixed $answer): bool
     {
         if (! is_array($answer) || ! array_is_list($answer) || count($answer) > SharedPlacePoster::MOST) {
             return false;
         }
+        $persistent = $this->keepsPersistentPlaces();
         $seen = [];
         foreach ($answer as $place) {
-            if (! $place instanceof MessagePlace || isset($seen[$place->place])) {
+            if (! $place instanceof MessagePlace || isset($seen[$place->place]) || (! $persistent && $place->persistentMost !== null)) {
                 return false;
             }
             $seen[$place->place] = true;
@@ -255,6 +302,31 @@ final readonly class GuardedMessageTransportPlugin implements MessageTransportIn
     {
         if (! $this->plugin->can(MessageTransportAbility::KeepsPlaceMembers) || ! $this->inner instanceof PlaceMemberKeeper) {
             throw new \LogicException("The plugin {$this->plugin->name()} does not declare keepsPlaceMembers; ask before relying on it.");
+        }
+
+        return $this->inner;
+    }
+
+    /**
+     * Whether a plugin's answer is a text: a string of valid UTF-8.
+     *
+     * @param  array<array-key, mixed>|object|scalar|null  $answer  What the plugin answered, which may be anything.
+     */
+    private static function isText(mixed $answer): bool
+    {
+        return is_string($answer) && mb_check_encoding($answer, 'UTF-8');
+    }
+
+    /**
+     * The plugin as the PHP interface of the calls that keep a persistent place, stopping a call to a
+     * plugin that does not declare the ability: the core asks before it relies on one.
+     *
+     * @throws \LogicException When it is not declared, or the plugin does not implement the ability's PHP interface.
+     */
+    private function persistentKeeper(): PersistentPlaceKeeper
+    {
+        if (! $this->plugin->can(MessageTransportAbility::KeepsPersistentPlaces) || ! $this->inner instanceof PersistentPlaceKeeper) {
+            throw new \LogicException("The plugin {$this->plugin->name()} does not declare keepsPersistentPlaces; ask before relying on it.");
         }
 
         return $this->inner;

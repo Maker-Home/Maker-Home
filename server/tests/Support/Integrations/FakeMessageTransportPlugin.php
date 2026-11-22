@@ -8,6 +8,7 @@ use App\Contracts\Capabilities\MessagePlace;
 use App\Contracts\Capabilities\MessagePlacePage;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
+use App\Contracts\Capabilities\PersistentPlaceKeeper;
 use App\Contracts\Capabilities\PlaceAdditions;
 use App\Contracts\Capabilities\PlaceMemberKeeper;
 use App\Contracts\Capabilities\PlaceMemberPage;
@@ -33,14 +34,24 @@ use Psr\Clock\ClockInterface;
  * members of the places a test gives it, or that it is asked to create, all on one page; it refuses the
  * accounts a test names as not allowed, and answers every call about places as unavailable while a test
  * says it is down. A post may go to each place it keeps, the first {@see SharedPlacePoster::MOST} of them.
+ * It keeps an announcement in the persistent part of each place a test gives it a text for, which holds
+ * {@see PERSISTENT_MOST} characters: a listed place with one carries that most, a write stores the text
+ * as given and a read answers it; a place with none, or a text past the most, is refused, and both are
+ * unavailable while it is down.
  */
-final class FakeMessageTransportPlugin implements MessageTransportInterface, PlaceMemberKeeper, PluginFactReporter, SharedPlacePoster
+final class FakeMessageTransportPlugin implements MessageTransportInterface, PersistentPlaceKeeper, PlaceMemberKeeper, PluginFactReporter, SharedPlacePoster
 {
+    /** The most characters a persistent part holds. */
+    public const int PERSISTENT_MOST = 250;
+
     /** Its own account, a member of every place it creates or joins. */
     public const string OWN_ACCOUNT = 'fake-app';
 
     /** @var array<string, array{name: string, private: bool, members: list<string>}> The places it keeps, by their ids. */
     public array $places = [];
+
+    /** @var array<string, string> The text each place's persistent part holds, by the place's id; a place not here has none. */
+    public array $persistent = [];
 
     /** @var list<string> The accounts it is not allowed to add or remove. */
     public array $notAllowed = [];
@@ -158,10 +169,48 @@ final class FakeMessageTransportPlugin implements MessageTransportInterface, Pla
         }
         $places = [];
         foreach (array_slice($this->places, 0, self::MOST, true) as $id => $place) {
-            $places[] = new MessagePlace((string) $id, $place['name'], $place['private']);
+            $places[] = new MessagePlace((string) $id, $place['name'], $place['private'], array_key_exists((string) $id, $this->persistent) ? self::PERSISTENT_MOST : null);
         }
 
         return $places;
+    }
+
+    /**
+     * The text a place's persistent part holds.
+     *
+     * @param  string  $place  The place's id.
+     */
+    #[\Override]
+    public function readPersistentPlace(string $place): string|Refusal
+    {
+        if ($this->down) {
+            return self::unavailable();
+        }
+
+        return $this->persistent[$place] ?? self::noPersistentPlace('The fake keeps no persistent part of this place.');
+    }
+
+    /**
+     * Store a text in a place's persistent part, and answer it as a read would.
+     *
+     * @param  string  $place  The place's id.
+     * @param  string  $text  The text.
+     */
+    #[\Override]
+    public function writePersistentPlace(string $place, string $text): string|Refusal
+    {
+        if ($this->down) {
+            return self::unavailable();
+        }
+        if (! array_key_exists($place, $this->persistent)) {
+            return self::noPersistentPlace('The fake keeps no persistent part of this place.');
+        }
+        if (mb_strlen($text) > self::PERSISTENT_MOST) {
+            return self::noPersistentPlace('The text is longer than the fake\'s persistent part holds.');
+        }
+        $this->persistent[$place] = $text;
+
+        return $text;
     }
 
     /**
@@ -285,6 +334,16 @@ final class FakeMessageTransportPlugin implements MessageTransportInterface, Pla
     private static function unavailable(): Refusal
     {
         return new Refusal(RefusalCode::Unavailable, 'The fake transport is down.', 'A test says it is down.');
+    }
+
+    /**
+     * The refusal of a persistent place it cannot write or read.
+     *
+     * @param  string  $why  Why, for the developer.
+     */
+    private static function noPersistentPlace(string $why): Refusal
+    {
+        return new Refusal(RefusalCode::NoWorkingChannel, 'The fake transport cannot keep an announcement there.', $why);
     }
 
     /**

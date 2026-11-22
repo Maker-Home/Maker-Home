@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "description": "Sends email through Amazon SES, and hears of bounces and complaints from the notices SES publishes to one SNS topic. Every notice is proven by its signature, with the signing certificate fetched only from the address in the settings, and a subscription to the topic is confirmed by asking Amazon back.",
   "capability": "messageTransportInterface",
-  "contractVersion": "5",
+  "contractVersion": "6",
   "class": "Plugins\\SesEmail\\SesEmailTransport",
   "abilities": ["carriesEmail", "reportsDeliveries", "asksBack"],
   "settings": [

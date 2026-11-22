@@ -10,6 +10,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 use Illuminate\Http\Client\Request;
 use PHPUnit\Framework\TestCase;
+use Plugins\Slack\SlackChannels;
 use Tests\Support\Integrations\MovingClock;
 
 /**
@@ -46,7 +47,7 @@ final class SlackPostPlacesTest extends TestCase
 
         $places = $transport->listPostPlaces();
 
-        $this->assertEquals([new MessagePlace(RecordedSlack::PRIVATE, 'admins', true), new MessagePlace(RecordedSlack::CHANNEL, 'workshop', false)], $places);
+        $this->assertEquals([new MessagePlace(RecordedSlack::PRIVATE, 'admins', true, SlackChannels::PURPOSE_MOST), new MessagePlace(RecordedSlack::CHANNEL, 'workshop', false, SlackChannels::PURPOSE_MOST)], $places);
         $calls = $this->harness->slack->requestsTo('conversations.info');
         $this->assertSame([RecordedSlack::PRIVATE, self::UNKNOWN, RecordedSlack::CHANNEL], array_map(static fn (Request $call): mixed => $call->data()['channel'] ?? null, $calls));
         $this->assertTrue($calls[0]->isForm());
@@ -99,7 +100,7 @@ final class SlackPostPlacesTest extends TestCase
         $first = $this->harness->transport($changes)->listPostPlaces();
         $second = $this->harness->transport($changes)->listPostPlaces();
 
-        $this->assertEquals([new MessagePlace(RecordedSlack::CHANNEL, 'workshop', false)], $first);
+        $this->assertEquals([new MessagePlace(RecordedSlack::CHANNEL, 'workshop', false, SlackChannels::PURPOSE_MOST)], $first);
         $this->assertEquals($first, $second);
         $this->assertCount(2, $this->harness->slack->requestsTo('conversations.info'), 'Slack is asked once for each channel.');
         $this->assertCount(1, $this->harness->log->messages('warning'));
@@ -114,7 +115,7 @@ final class SlackPostPlacesTest extends TestCase
 
         $changed = $this->harness->transport(['channels' => RecordedSlack::CHANNEL.', '.RecordedSlack::PRIVATE])->listPostPlaces();
 
-        $this->assertEquals([new MessagePlace(RecordedSlack::CHANNEL, 'workshop', false), new MessagePlace(RecordedSlack::PRIVATE, 'admins', true)], $changed);
+        $this->assertEquals([new MessagePlace(RecordedSlack::CHANNEL, 'workshop', false, SlackChannels::PURPOSE_MOST), new MessagePlace(RecordedSlack::PRIVATE, 'admins', true, SlackChannels::PURPOSE_MOST)], $changed);
         $this->assertCount(3, $this->harness->slack->requestsTo('conversations.info'));
     }
 
