@@ -11,17 +11,21 @@ use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Certifications\GrantMethod;
+use App\Enums\Certifications\PermissionsWithin;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\RateLimits\SecurityEventType;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
+use App\Models\Certifications\CertificationPermissionApart;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Areas\Areas;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
+use App\Services\Certifications\CertificationSources;
+use App\Services\Certifications\CertificationStandings;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Permissions\HoldingUses;
 use App\Services\Permissions\RoleGrantService;
@@ -52,8 +56,11 @@ use Tests\Support\FakeActorContext;
  * counts now, then every one stopped by training (PRM-7), with its person, what it is limited to, whether
  * it counts, the training it needs and since when, the day a holding due to stop stops and the training
  * due on it, when it was given and last used, an ended one left out and a holder whose name the caller
- * may not see in no row, stopped or counting; the row limit cuts across both, the statements read stay
- * the same for more holdings, and a caller who does not view every role given is refused it.
+ * may not see in no row, stopped or counting; after them every certification held that carries a permission
+ * and counts now, with its source, where it gives, its days and its last use, shown only to a caller who
+ * sees every holding, and none that carries nothing, has expired or is revoked; the row limit cuts across
+ * all, the statements read stay the same for more holdings, and a caller who does not view every role given
+ * is refused it.
  *
  * The clock is stopped at a moment of this test's own, far from where other tests count, so a period's
  * events are this test's alone; holdings are looked for by their person's id.
@@ -127,7 +134,9 @@ final class SecurityReportsTest extends ReportsTestCase
         $this->assertCount(1, $rows, 'A role that has ended is left out.');
         $this->assertSame([
             'person' => $holder->display_name,
+            'source' => 'Role',
             'role' => $steward->name,
+            'certification' => null,
             'limitedTo' => 'Area',
             'area' => $area->name,
             'course' => null,
@@ -324,6 +333,127 @@ final class SecurityReportsTest extends ReportsTestCase
         }
 
         $this->assertSame($few, $this->statementsOf(static fn (): array => $definition->rows($query, 100_000)), 'More holdings, counting, due to stop or stopped, take no read of their own.');
+    }
+
+    public function test_admin_roles_lists_each_certification_that_carries_a_permission_and_counts_after_the_roles_with_its_source(): void
+    {
+        $area = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(Areas::class)->create('Shop '.$this->ids->next()->value, null, null));
+        $this->assertInstanceOf(Area::class, $area);
+        [$roleHolder, $holder, $limited, $nothingHolder, $expiredHolder, $revokedHolder] = array_map(fn (int $each): Person => $this->people->person(), range(1, 6));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($roleHolder, $this->role([Permission::AccessToolView]), null, ActedBy::system()));
+        $everywhere = $this->carrying([Permission::MembersPersonList], validityDays: 30);
+        $withinArea = $this->carrying([Permission::AccessToolView], PermissionsWithin::Area, $area);
+        $nothing = $this->carrying([]);
+        $this->grantTo($expiredHolder, $this->carrying([Permission::MembersPersonList], validityDays: 1));
+        $this->travel(1)->days();
+        $this->grantTo($holder, $everywhere);
+        $this->grantTo($limited, $withinArea);
+        $this->grantTo($nothingHolder, $nothing);
+        $this->app->make(CertificationHoldings::class)->revoke($this->grantTo($revokedHolder, $everywhere), ActedBy::system(), 'Not safe at the bench.');
+        $ours = [$roleHolder, $holder, $limited, $nothingHolder, $expiredHolder, $revokedHolder];
+        $seeing = [Permission::ReportsReportRun, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport, Permission::AccessAreaView];
+        [, $admin] = $this->signedIn([...$seeing, Permission::CertificationsHoldingView]);
+        [, $holdingsBlind] = $this->signedIn($seeing);
+        [, $nameless] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemRoleView, Permission::ReportsPersonalDataExport, Permission::CertificationsHoldingView]);
+
+        $rows = $this->rowsOf($this->runReport('adminRoles', [], $admin), $ours);
+
+        $this->assertSame($roleHolder->public_id, array_key_first($rows), 'The roles come first.');
+        $this->assertEqualsCanonicalizing([$roleHolder->public_id, $holder->public_id, $limited->public_id], array_keys($rows), 'A certification that carries nothing, one expired and one revoked are in no row.');
+        $this->assertSame(['Role', null], [$rows[$roleHolder->public_id]['source'], $rows[$roleHolder->public_id]['certification']]);
+        $this->assertSame([
+            'person' => $holder->display_name,
+            'source' => 'Certification',
+            'role' => null,
+            'certification' => $everywhere->name,
+            'limitedTo' => null,
+            'area' => null,
+            'course' => null,
+            'mailingList' => null,
+            'status' => 'Counts',
+            'training' => null,
+            'stoppedOn' => null,
+            'stopsOn' => null,
+            'trainingDue' => null,
+            'givenOn' => $this->day(0),
+            'endsOn' => $this->day(29),
+            'lastUsed' => null,
+        ], $rows[$holder->public_id]);
+        $this->assertSame(['Certification', $withinArea->name, 'Area', $area->name, null], [$rows[$limited->public_id]['source'], $rows[$limited->public_id]['certification'], $rows[$limited->public_id]['limitedTo'], $rows[$limited->public_id]['area'], $rows[$limited->public_id]['endsOn']], 'Where it gives what it carries is the area it is managed from.');
+        $this->assertSame([$roleHolder->public_id], array_keys($this->rowsOf($this->runReport('adminRoles', [], $holdingsBlind), $ours)), 'A reader who does not see every holding is given no certification\'s row.');
+        $this->assertSame([], $this->rowsOf($this->runReport('adminRoles', [], $nameless), [$holder, $limited]), 'A holder whose name the caller may not see is in no row.');
+    }
+
+    public function test_admin_roles_gives_the_last_use_of_a_certification_after_a_call_it_let_in(): void
+    {
+        $holder = $this->people->person();
+        $this->grantTo($holder, $this->carrying([Permission::MembersPersonList]));
+        [$reader, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemRoleView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport, Permission::CertificationsHoldingView]);
+        $this->assertNull($this->rowsOf($this->runReport('adminRoles', [], $admin), [$holder])[$holder->public_id]['lastUsed']);
+        $this->travel(1)->days();
+
+        $this->callOperation('GET', '/api/v1/people?limit=1', headers: $this->signedInAgain($holder))->assertStatus(200);
+
+        $this->assertSame($this->day(0), $this->rowsOf($this->runReport('adminRoles', [], $this->signedInAgain($reader)), [$holder])[$holder->public_id]['lastUsed']);
+    }
+
+    public function test_admin_roles_reads_the_same_statements_for_more_holders_of_a_certification(): void
+    {
+        $certification = $this->carrying([Permission::MembersPersonList]);
+        $more = 20;
+        $batch = 200;
+        $today = $this->days->today();
+        [$counting, $bindings] = $this->app->make(CertificationStandings::class)->countingCondition($today);
+        $held = fn (): int => $this->app->make(CertificationHoldings::class)->listQuery(null, null, null, $today, null, $this->app->make(CertificationSources::class)->carriesCondition())->whereRaw($counting, $bindings)->count();
+        while ($held() === 0 || intdiv($held(), $batch) !== intdiv($held() + $more, $batch)) {
+            $this->grantTo($this->people->person(), $certification);
+        }
+        $definition = $this->app->make(ReportDefinitions::class)->find('adminRoles');
+        $this->assertNotNull($definition);
+        $query = new ReportQuery($today, $today, $this->days->now());
+        $definition->rows($query, 100_000);
+        $few = $this->statementsOf(static fn (): array => $definition->rows($query, 100_000));
+        foreach (range(1, $more) as $each) {
+            $this->grantTo($this->people->person(), $certification);
+        }
+
+        $this->assertSame($few, $this->statementsOf(static fn (): array => $definition->rows($query, 100_000)), 'More holders of a certification take no read of their own.');
+    }
+
+    /**
+     * A certification of the test's own that carries some permissions, given by hand and renewed by a new
+     * grant, its levels and permissions apart set directly, as no operation of this test's sets them.
+     *
+     * @param  list<Permission>  $permissions  What it carries: each at its level, or apart where it stands apart.
+     * @param  ?PermissionsWithin  $within  Where they reach; null for everywhere.
+     * @param  ?Area  $area  The area it is managed from; null for none.
+     * @param  ?int  $validityDays  How many days a period lasts; null where it never expires.
+     */
+    private function carrying(array $permissions, ?PermissionsWithin $within = null, ?Area $area = null, ?int $validityDays = null): Certification
+    {
+        $certification = $this->app->make(Certifications::class)->create(new CertificationFacts('Certification '.$this->ids->next()->value, '', $area, $validityDays, 10, 20, [RenewalMethod::Grant], null, null, true));
+        $levels = [];
+        $apart = [];
+        foreach ($permissions as $permission) {
+            $level = $permission->level();
+            if ($level === null) {
+                $apart[] = $permission;
+            } elseif (! ($levels[$permission->area()->value] ?? Level::None)->includes($level)) {
+                $levels[$permission->area()->value] = $level;
+            }
+        }
+        DB::transaction(static function () use ($certification, $levels, $apart, $within): void {
+            foreach (PermissionArea::cases() as $each) {
+                $certification->setAttribute($each->value.'_level', ($levels[$each->value] ?? Level::None)->value);
+            }
+            $certification->permissions_within = $within?->value;
+            $certification->save();
+            foreach ($apart as $permission) {
+                (new CertificationPermissionApart(['certification_id' => $certification->id, 'permission' => $permission->value]))->save();
+            }
+        });
+
+        return $certification->refresh();
     }
 
     /**
