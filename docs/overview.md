@@ -25,10 +25,10 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 282 of 348. Partly built: 26. Not started: 40.
+In the whole section, built: 291 of 351. Partly built: 22. Not started: 38.
 
 ### Members and plans
-Built: 28 of 33.
+Built: 29 of 33.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -45,7 +45,7 @@ Built: 28 of 33.
 | Identity checked in person. A certification can require an ID check, and nobody is granted it, by a class or by hand, until their check is on record. The hackerspace sets that on its orientation, which is done in onboarding. The ID check and the private photo are recorded only in onboarding and on a person's admin page: a class has no ID check step, and teaching a class gives neither. No image of the ID is taken or kept. The access card is given in onboarding or on a person's admin page, only by a holder of the permission to assign one, through a role or a course's instructor certification that carries it, for the course's students | Launch | Asked | MEM-18, MEM-22, CERT-15, ACC-18 | ✓ |
 | A person has two names, a legal name and a display name, each one field of free text: a name is never split into a first and a last, and every form that asks a name asks one long field. The display name is what other people see, and it starts as a copy of the legal name. The legal name is on agreements, invoices and receipts and at the ID check. An invoice or a receipt keeps the name as it was when it was made. A legal name that does not match the ID is corrected at the check by the person checking, or by an admin, and not by the person. Once the hackerspace has checked a person's ID and accepted their legal name, the person no longer changes it: only an admin does | Launch | Asked | MEM-13, MEM-18 | ✓ |
 | The organization's own profile fields, each with a type: a line of text, a number, a date, yes or no, one choice from a list, or several choices from it. The type is chosen when the field is made, and a value is checked against it wherever it is set. An admin makes, changes and retires the fields on a page of the admin's side: the name, the type, who sees a value and whether it may show in the directory | Launch | Asked | MEM-13 | Part: the fields exist as text, filled in by the person and an admin; no screen to define them and no types |
-| Onboarding, opened by Orientation in the Utilities card of the member's home, not from the menu, for the people who bring new members on: it finds the new member by name or by a scan of their own code, and lists the members still waiting for orientation, newest first. After the tour of the space they go through the steps in order: the agreements signed on the member's own phone or a paper one recorded, the ID check and the legal name, the fields the course lists for its instructors to set, as the private photo, an access card once hardware reads cards, and last the orientation certification granted. The tool records each step as it is done. Whoever holds the Membership role does every step for anyone, and there is no role of onboarding. An orientation instructor sees and onboards the members who have not completed the orientation course, in a class or on the spot, and reads nothing else of the member roll. Each step is a general permission the course's instructor certification carries within its course, once a system admin attaches it, and a step whose record they may not read, as signing, is left out. Such an instructor checks the ID, confirms the private photo from the one the person gave or takes a new one, and confirms or changes the date of birth and the emergency contact. Only a holder of the steps through a role adds such an instructor. A class of an Onboarding course opens this tool with its people, and the tool is also started by itself. Where no age is on record the tool first asks 18 or older or under 18, and a person under 18 signs with a parent or guardian standing there, in any name typed | Launch | Asked | MEM-22, EVT-1, PRM-3, PRM-5, PRM-7, CERT-11 | Part: the search, the scan, the list of people waiting, a class of an Onboarding course opening a person's steps, the steps with the age asked where none is on record and both parts of a person under 18, the ID check, the private photo, the card step, the course's fields with Confirm, Edit and Use this photo, and the grant by the course, and an instructor's students, Waiting and scan by each course they teach | Part |
+| Onboarding, opened by Orientation in the Utilities card of the member's home, not from the menu, for the people who bring new members on: it finds the new member by name or by a scan of their own code, and lists the members still waiting for orientation, newest first. After the tour of the space they go through the steps in order: the agreements signed on the member's own phone or a paper one recorded, the ID check and the legal name, the fields the course lists for its instructors to set, as the private photo, an access card once hardware reads cards, and last the orientation certification granted. The tool records each step as it is done. Whoever holds the Membership role does every step for anyone, and there is no role of onboarding. An orientation instructor sees and onboards the members who have not completed the orientation course, in a class or on the spot, and reads nothing else of the member roll. Each step is a general permission the course's instructor certification carries within its course, once a system admin attaches it, and a step whose record they may not read, as signing, is left out. Such an instructor checks the ID, confirms the private photo from the one the person gave or takes a new one, and confirms or changes the date of birth and the emergency contact. Only a holder of the steps through a role adds such an instructor. A class of an Onboarding course opens this tool with its people, and the tool is also started by itself. Where no age is on record the tool first asks 18 or older or under 18, and a person under 18 signs with a parent or guardian standing there, in any name typed | Launch | Asked | MEM-22, EVT-1, PRM-3, PRM-5, PRM-7, CERT-11 | ✓ |
 | Each person signs in with an email address of their own; a payer or a guardian acts for another person from their own sign-in, as far as the relationship on record allows, and any adult on a family account can view the whole account | Launch | Asked | MEM-20, PRM-15 | ✓ |
 | Changing a sign-in address: by the person, proving again who they are, or by an admin who first checks a photo ID; the old address is told | Launch | Asked | MEM-21 | ✓ |
 | Standing worked out from dates, never set by hand | Launch | Useful | MEM-6 | ✓ |
@@ -214,7 +214,7 @@ Built: 23 of 35.
 | Billing by use: laser time, printer filament | Future | Asked | `design.md` section 22.3 | |
 
 ### Events and classes
-Built: 24 of 34.
+Built: 25 of 34.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -240,7 +240,7 @@ Built: 24 of 34.
 | A canceled event cancels and refunds every registration in full. Every registration is canceled whatever becomes of its refund: money that cannot go back stays on the registration and waits in the treasurer's queue until it is refunded. A moved event tells everyone registered and keeps their seats, and whoever cannot make the new time cancels for a full refund until it starts | Launch | Asked | EVT-8, EVT-7 | ✓ |
 | Requirements checked at registration, with the way forward | Launch | Asked | EVT-12 | ✓ |
 | Series and repeating events, and an event started from an earlier one, which is how every event is made today | Launch | WA | EVT-15 | ✓ |
-| An event recurs as on a standard calendar: daily, weekly on chosen days, monthly or yearly, ending on a date, after a count or never. An admin cancels, reschedules or changes this event, this and following events, or all events | Launch | Asked | EVT-15 | Part: an event repeats by the rule, ending on a date, after a count or never, on the server and on the admin's Repeat form, with the daily job that keeps a recurrence that never ends made ahead; an admin cancels or reschedules this event, this and following events, or all events; not the three choices on changing an event's facts or its instructors |
+| An event recurs as on a standard calendar: daily, weekly on chosen days, monthly or yearly, ending on a date, after a count or never. The day, the times and how it repeats are one form. An admin cancels, reschedules or changes this event, this and following events, or all events | Launch | Asked | EVT-15 | ✓ |
 | Drop-in events with no registration, and events the hackerspace lists and does not run, where a person signs up elsewhere | Launch | WA | EVT-28 | ✓ |
 | Categories, online events, and events held in an area of the hackerspace: the same record that its doors and tools belong to, so a place is entered once | Launch | WA | EVT-29, EVT-25 | ✓ |
 | Two events in one area at the same time are warned of as a double booking, and the person scheduling may go on; an area booked for a private use, which the public calendar shows as a block that says "Private event", with its area and times and nothing else | Launch | Asked | EVT-25, EVT-26 | ✓ |
@@ -255,11 +255,11 @@ Built: 24 of 34.
 | A quiz lesson: a basic quiz written in MakerHome, with questions, choices and a pass mark. The server checks the answers, so the result cannot be made up in the browser | Later | Asked | ONL-7 | |
 
 ### Check-in, completion and no-shows
-Built: 15 of 16.
+Built: 16 of 16.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Teacher card on the instructor's phone, in the installed portal, reached by Roster in the Utilities card of the member's home, which asks which of their classes: the instructor takes the roster by scanning each attendee's code, which is their ticket to the class. A member shows their badge, and a nonmember the pass from their confirmation, on their phone or printed on paper | Launch | Asked | POR-12, EVT-9, EVT-33 | Part |
+| Teacher card on the instructor's phone, in the installed portal, reached by Roster in the Utilities card of the member's home, which asks which of their classes: the instructor takes the roster by scanning each attendee's code, which is their ticket to the class. A member shows their badge, and a nonmember the pass from their confirmation, on their phone or printed on paper | Launch | Asked | POR-12, EVT-9, EVT-33 | ✓ |
 | The teacher card answers every scan: checked in, already checked in, for another class or day, canceled, not registered, or not known | Launch | Useful | POR-12 | ✓ |
 | A check-in tablet at the room: hardware that an instructor points at their own class and leaves at the door. It shows no roster. Its screens are pages of the reference frontend | Launch | Asked | ADM-7, HW-11, EVT-9 | ✓ |
 | Web page roster check-in | Launch | Asked | EVT-9 | ✓ |
@@ -278,7 +278,7 @@ Built: 15 of 16.
 | A survey sent after a class to each person who attended, with a line to tip the instructor, and the tip passed on to the instructor | Future | Asked | D274, `design.md` section 22.7 | |
 
 ### Class requests and teachers
-Built: 6 of 8.
+Built: 7 of 8.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -286,13 +286,13 @@ Built: 6 of 8.
 | Requesters told first if a class is scheduled | Launch | Asked | EVT-17 | ✓ |
 | Needs-a-teacher board; the course's active instructors told, and nobody else | Launch | Asked | EVT-18, CERT-11 | ✓ |
 | Offer to teach from the portal or from Slack | Launch | Asked | EVT-18, SLK-8 | ✓ |
-| The Teaching page is for every member: it says what teaching is, and lists the courses that need teachers, those with one active instructor or none, a setting. One button, "Interested in teaching a course", opens a dropdown of every course, those that need teachers first, and a member applies for any of them, which makes an instructor application; the admins who manage events evaluate them and certify them to teach the course, or decline. Who can teach a course is whoever is certified to teach it, its active instructors are chosen from them, and a person newly certified is active at once. An instructor sees the same list at the foot of their Teaching page | Launch | Asked | EVT-41, POR-12, CERT-11 | ✓ |
-| Demand board: one list by course, with the people interested and the days and times that suit them, expiring certifications, waitlists and offers to teach. The people interested open from the course's row, and a class is scheduled from it | Launch | Asked | EVT-20 | Part |
+| The Classes page tells every member what teaching is, and lists the courses that need teachers, those with one active instructor or none, a setting. One button, "Interested in teaching a course", opens a dropdown of every course, those that need teachers first, and a member applies for any of them, which makes an instructor application; the admins who manage events evaluate them and certify them to teach the course, or decline. Who can teach a course is whoever is certified to teach it, its active instructors are chosen from them, and a person newly certified is active at once. An instructor sees the same list at the foot of their Classes page | Launch | Asked | EVT-41, POR-12, CERT-11 | ✓ |
+| Demand board: one list by course, with the people interested and the days and times that suit them, expiring certifications, waitlists and offers to teach. The people interested open from the course's row, and a class is scheduled from it | Launch | Asked | EVT-20 | ✓ |
 | Courses that regularly start with people still waiting are flagged as not meeting demand | Launch | Asked | REP-10 | ✓ |
 | Propose a brand-new course to teach | Next | Hand | EVT-19 | |
 
 ### Member portal
-Built: 18 of 25.
+Built: 23 of 28.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -301,12 +301,13 @@ Built: 18 of 25.
 | Opens with no network; badge works offline | Launch | Asked | POR-3, POR-4 | ✓ |
 | The badge's screen shows the code to scan, on a white panel, and says nothing of membership or standing. It asks the phone to keep its screen awake. The badge is opened from a button in the header at a phone's width, and from a tile on the home | Launch | Asked | POR-4 | ✓ |
 | The membership card on the home is not shown at a phone's width, except while it offers becoming a member, joining again or keeping a membership | Launch | Asked | POR-19 | ✓ |
-| A Utilities card on the member's home holds the tools a person works with: Orientation, which opens onboarding, and Roster, which opens the teacher card, asking which of their classes where they teach more than one today; neither is in the menu | Launch | Asked | POR-22 | |
+| A Utilities card on the member's home holds the tools a person works with: Orientation, which opens onboarding, and Roster, which opens the teacher card, asking which of their classes where they teach more than one today; neither is in the menu | Launch | Asked | POR-22 | ✓ |
 | Managing enrolled phones | Launch | Safe | POR-5 | ✓ |
 | Sign-in and security, on the portal's own pages: seeing where they are signed in and ending any one or all, changing a password or the sign-in address, turning a second factor on or off | Launch | Safe | POR-16, SEC-21 | ✓ |
 | Membership, services, payments, receipts | Launch | WA | POR-6 | ✓ |
 | Events, registrations, class requests. The Classes page lists the courses with a class scheduled first, the soonest first, and then those with nothing scheduled | Launch | WA | POR-8, EVT-17 | ✓ |
-| What an instructor teaches is part of the Classes page, and the Teaching page and its menu entry go: the classes and courses they teach, what needs a teacher, their applications and their pay | Launch | Asked | POR-8, POR-12 | |
+| What an instructor teaches is part of the Classes page, and there is no Teaching page or menu entry: the classes and courses they teach, what needs a teacher, their applications and their pay. An instructor sees what they teach first, and a member who teaches nothing the courses to come to | Launch | Asked | POR-8, POR-12 | ✓ |
+| A visitor reads Classes too, a public page beside the calendar: the courses with a class coming that is for everyone, the soonest first, each class opening its event's page. A course with no class coming is not shown to a visitor. Anyone signed in, a member or not, sees their own Classes page with everything on it | Launch | Asked | POR-8 | ✓ |
 | Profile, agreements, notification choices. A profile photo is chosen from a file or taken with the device's camera, a phone's or a webcam. A person opens and reads each agreement they signed, from their profile: the text of the version they signed, and when. The profile shows the certifications the member holds and when each ends | Launch | Asked | POR-9, MEM-13 | ✓ |
 | A person who gave no photo is shown by their Gravatar, which the server looks up by a hash of their email address and serves itself. On by default: a person switches it off for themselves, and the organization for everyone | Launch | Asked | MEM-13 |✓ |
 | Two photos of a person: the private photo, which the organization takes in person, which the person cannot delete and which only the person, admins and the instructors who see the person through a course see, and one the person gives and may remove, which members see | Launch | Asked | MEM-13 | ✓ |
@@ -339,7 +340,7 @@ Built: 15 of 16.
 | Mailing lists that follow the roll by themselves | Launch | WA | MSG-3 | ✓ |
 | Subscribed lists with confirmed opt-in | Launch | WA | MSG-3 | ✓ |
 | Blasts: preview, test, schedule, results | Launch | Asked | MSG-4 | ✓ |
-| Announcements: an announcement runs from a required start to a required end and shows on the website to Everyone or to Signed in only; whoever posts it ticks where else it goes, email, text and each messaging plugin's places one by one, posted once at the start or, in a persistent place such as a Slack channel's description, kept shown until the end, where several current announcements are appended after what the place held; no level or type | Launch | Asked | MSG-12 | Part |
+| Announcements: an announcement runs from a required start to a required end and shows on the website to Everyone or to Signed in only; whoever posts it ticks where else it goes, email, text and each messaging plugin's places one by one, posted once at the start or, in a persistent place such as a Slack channel's description, kept shown until the end, where several current announcements are appended after what the place held; no level or type | Launch | Asked | MSG-12 | Part: on the server, the start and end, the website choice, the blast sent at the start, the change and the retiring, and a messaging plugin's reading and writing of a persistent place, Slack's channel description among them; on the screens, the list, the form with its ticks, an announcement's page and the cards on the homes; not Starts, Ends and the website choice on the form, the ticks of persistent places or the keeping of one, or a closure's announcement |
 | One-click unsubscribe and consent records | Launch | Safe | MSG-5 | ✓ |
 | Bounce and complaint handling | Launch | Safe | MSG-6 | ✓ |
 | Text messages for the urgent few: a payment problem, a waitlist place to confirm, a closure. A text goes only to a confirmed number of a person who agreed to texts | Launch | Asked | MSG-9 | ✓ |
