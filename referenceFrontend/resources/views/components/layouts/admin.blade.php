@@ -13,7 +13,7 @@
     <details> element, open when it holds the page shown, so the menu works with script off. The switch is drawn only where
     $showsSwitch says the API gives the person a permission a role gives, so a member with no role, who
     holds only what their standing gives, never sees it; the
-    account menu shows $accountName and $accountAddress as the read of who is calling answers them. All four come from
+    account menu shows $accountName, $accountAddress and the picture $accountPhoto names as the read of who is calling answers them. All five come from
     App\Providers\AdminServiceProvider. `width` is the page's word for its width (App\Enums\PageWidth). The
     dialog that confirms it is you is drawn by the page shell.
 
@@ -61,7 +61,7 @@
         @if ($showsSwitch)
             <x-area-switch area="admin" />
         @endif
-        <x-account-menu :name="$accountName" :email="$accountAddress">
+        <x-account-menu :name="$accountName" :email="$accountAddress" :photo-version="$accountPhoto">
             <x-menu.entry :href="route('portal.profile')" label="Profile" />
         </x-account-menu>
     </x-slot:actions>

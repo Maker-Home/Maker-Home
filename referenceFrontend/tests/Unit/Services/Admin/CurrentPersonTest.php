@@ -58,6 +58,24 @@ final class CurrentPersonTest extends TestCase
         $this->assertFalse($nobody->holdsRolePermission());
     }
 
+    public function test_the_picture_is_told_by_a_version_that_changes_with_it_and_with_the_person_and_none_where_there_is_none(): void
+    {
+        $later = CarbonImmutable::parse(A::MOMENT)->addHour()->format('Y-m-d\TH:i:s\Z');
+        $versionOf = fn (string $personId, array $fields): ?string => new CurrentPerson(
+            new ApiClient(new FakeApiTransport([[200, (string) json_encode($fields + A::currentToken($personId, A::id('session')))]])),
+            $this->session(signedIn: true),
+            new MemoryLogger,
+        )->photoVersion();
+
+        $first = $versionOf(A::id('signedIn'), ['hasPhoto' => true, 'photoKeptAt' => A::MOMENT]);
+
+        $this->assertNotNull($first);
+        $this->assertSame($first, $versionOf(A::id('signedIn'), ['hasPhoto' => true, 'photoKeptAt' => A::MOMENT]));
+        $this->assertNotSame($first, $versionOf(A::id('signedIn'), ['hasPhoto' => true, 'photoKeptAt' => $later]));
+        $this->assertNotSame($first, $versionOf(A::id('other'), ['hasPhoto' => true, 'photoKeptAt' => A::MOMENT]));
+        $this->assertNull($versionOf(A::id('signedIn'), []));
+    }
+
     public function test_a_refusal_or_an_answer_that_cannot_be_read_holds_nothing(): void
     {
         $refused = new CurrentPerson(new ApiClient(new FakeApiTransport([[401, (string) json_encode(A::refusal('noCredential'))]])), $this->session(signedIn: true), new MemoryLogger);

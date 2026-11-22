@@ -53,7 +53,7 @@ use Psr\Log\LoggerInterface;
  * - **The calendar:** the events the server lists for the person, those for members among them, each
  *   with the price the server says they pay (App\Services\Calendar\CalendarFeed).
  * - **A block:** while a block from registering for missed classes holds (`readPerson`'s
- *   `registrationBlockedUntil`), a warning under the greeting that names the day it ends and says the
+ *   `registrationBlockedUntil`), a warning at the top of the page that names the day it ends and says the
  *   classes held stay the person's (EVT-21).
  * - **To finish:** first, a warning for a missed class not yet acknowledged (`readPerson`'s `noShowWarning`),
  *   with the way to acknowledge it (`acknowledgeNoShow`), and Appeal, which opens in the modal, while the

@@ -17,7 +17,8 @@ use Tests\Support\InPlace;
  * one field; a picture from Gravatar says so, with nothing to remove, and the box Use my Gravatar, drawn
  * where the organization looks pictures up, saves the person's choice; and the fields' form starts from the values on record,
  * leaves out the fields admins keep, and sends every value, an empty one cleared; each press, and each
- * modal's save, redrawing its card in place.
+ * modal's save, redrawing its card in place; and the person's own picture, at an address that names
+ * nobody, for the account mark.
  */
 final class ProfileMoreTest extends PortalTestCase
 {
@@ -33,6 +34,27 @@ final class ProfileMoreTest extends PortalTestCase
     private function person(): string
     {
         return '/api/v1/people/'.$this->personId;
+    }
+
+    public function test_the_own_photo_address_gives_the_signed_in_persons_picture_kept_by_no_shared_cache(): void
+    {
+        $this->signInAsMember(token: ['hasPhoto' => true, 'photoKeptAt' => A::MOMENT]);
+        $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
+
+        $answer = $this->get('/portal/profile/photo?v=0123456789abcdef')->assertOk();
+
+        $this->assertSame(self::PICTURE, $answer->getContent());
+        $this->assertSame('image/png', $answer->headers->get('Content-Type'));
+        $this->assertStringContainsString('private', (string) $answer->headers->get('Cache-Control'));
+        $this->assertStringContainsString('no-store', (string) $answer->headers->get('Cache-Control'));
+        $this->assertCount(1, $this->api->callsTo('GET', $this->person().'/photo'));
+    }
+
+    public function test_the_own_photo_address_refuses_a_visitor_and_asks_nothing(): void
+    {
+        $this->get('/portal/profile/photo')->assertRedirect('http://localhost/signIn?returnTo=%2Fportal%2Fprofile%2Fphoto');
+
+        $this->assertSame([], $this->api->calls);
     }
 
     public function test_the_profile_draws_the_photo_into_the_page_with_change_and_remove(): void

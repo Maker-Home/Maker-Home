@@ -68,7 +68,7 @@ final class ContractAnswers
             'etag' => '"r47c0d66199f4af8b686320d2c52e67c2"',
             'personId' => $personId, 'personName' => $name, 'signInAddress' => $signInAddress, 'permissionsHeld' => $permissionsHeld, 'clientId' => self::id('frontendClient'), 'personalTokenId' => null, 'scopes' => ['everything'],
             'issuedAt' => self::MOMENT, 'expiresAt' => '2030-01-15T09:45:00Z', 'signInSessionId' => $signInSessionId,
-            'factors' => [['factor' => 'password', 'provenAt' => self::MOMENT]], 'rolePowersLive' => true, 'rolePowersUntil' => '2030-01-15T21:30:00Z', 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false, 'member' => false,
+            'factors' => [['factor' => 'password', 'provenAt' => self::MOMENT]], 'rolePowersLive' => true, 'rolePowersUntil' => '2030-01-15T21:30:00Z', 'teaching' => false, 'schedulesClasses' => false, 'onFamilyAccount' => false, 'member' => false, 'hasPhoto' => false, 'photoKeptAt' => null,
         ];
     }
 

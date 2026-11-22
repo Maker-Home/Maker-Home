@@ -33,14 +33,18 @@ final class HomeTest extends PortalTestCase
         $this->assertSame([], $this->api->calls);
     }
 
-    public function test_the_home_greets_the_person_and_says_where_their_membership_stands(): void
+    public function test_the_home_has_one_hidden_main_heading_and_says_where_the_membership_stands(): void
     {
         $this->signInAsMember(['displayName' => 'Ada Sample'], [self::membershipAnswer('good', 'Sample monthly')]);
 
         $response = $this->get('/portal');
 
         self::assertPortalPage($response);
-        $response->assertSee('Hello, Ada Sample');
+        $response->assertDontSee('Hello, Ada Sample');
+        $response->assertDontSee('data-testid="greeting"', false);
+        $html = (string) $response->getContent();
+        $this->assertSame(1, substr_count($html, '<h1'));
+        $this->assertStringContainsString('<h1 class="visually-hidden" data-testid="pageTitle">Home</h1>', $html);
         $response->assertSee('Your membership is in good standing.');
         $response->assertSee('Plan: Sample monthly');
         $response->assertSee('data-mh-keep data-name="Ada Sample" data-standing="Your membership is in good standing."', false);
@@ -196,12 +200,12 @@ final class HomeTest extends PortalTestCase
         $this->assertStringContainsString('data-mh-notice data-testid="done">Your membership is kept. It renews as before.</div>', $html);
     }
 
-    public function test_a_block_from_registering_is_said_under_the_greeting_with_the_day_it_ends(): void
+    public function test_a_block_from_registering_is_said_at_the_top_with_the_day_it_ends(): void
     {
         $ends = CarbonImmutable::now('UTC')->startOfDay()->addDays(40);
         $this->signInAsMember(['registrationBlockedUntil' => $ends->format('Y-m-d\TH:i:s\Z')], [self::membershipAnswer('good')]);
 
-        $this->get('/portal')->assertOk()->assertSeeInOrder(['data-testid="greeting"', 'data-testid="registrationBlocked"', 'You can&#039;t register for classes until '.$ends->format('l, F j').'. The classes you&#039;re registered for are still yours.', 'data-testid="calendar"'], false);
+        $this->get('/portal')->assertOk()->assertSeeInOrder(['data-testid="pageTitle"', 'data-testid="registrationBlocked"', 'You can&#039;t register for classes until '.$ends->format('l, F j').'. The classes you&#039;re registered for are still yours.', 'data-testid="calendar"'], false);
     }
 
     public function test_without_a_block_the_home_says_nothing_of_one(): void
@@ -323,6 +327,28 @@ final class HomeTest extends PortalTestCase
         $this->assertStringContainsString('<span class="mh-account__name">Ada Sample</span>', $menu);
         $this->assertStringContainsString('<span class="mh-account__who-email">ada@example.org</span>', $menu);
         $this->assertStringContainsString('AS', $menu);
+    }
+
+    public function test_the_account_mark_draws_the_persons_picture_where_they_have_one_at_an_address_that_changes_with_it(): void
+    {
+        $this->signInAsMember(['displayName' => 'Ada Sample'], token: ['personName' => 'Ada Sample', 'hasPhoto' => true, 'photoKeptAt' => A::MOMENT]);
+
+        $menu = self::accountMenuOf($this->get('/portal'));
+
+        $this->assertMatchesRegularExpression('#<span class="mh-account__mark" aria-hidden="true">\s*<img class="mh-account__photo" src="http://localhost/portal/profile/photo\?v=[0-9a-f]{16}" alt="" width="34" height="34" data-testid="accountPhoto">\s*</span>#', $menu);
+        $this->assertStringNotContainsString('>AS<', str_replace([' ', "\n"], '', $menu));
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/tokens/current'), 'Who is calling is read once for the page, the picture with it.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/people/'.$this->personId.'/photo'), 'The page reads no picture: the browser asks for it.');
+    }
+
+    public function test_the_account_mark_draws_the_initials_where_the_person_has_no_picture(): void
+    {
+        $this->signInAsMember(['displayName' => 'Ada Sample'], token: ['personName' => 'Ada Sample']);
+
+        $menu = self::accountMenuOf($this->get('/portal'));
+
+        $this->assertMatchesRegularExpression('#<span class="mh-account__mark" aria-hidden="true">\s*AS\s*</span>#', $menu);
+        $this->assertStringNotContainsString('accountPhoto', $menu);
     }
 
     public function test_the_account_menu_names_the_person_from_who_is_calling_where_the_record_is_refused(): void

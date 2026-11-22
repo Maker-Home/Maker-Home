@@ -111,12 +111,13 @@ abstract class PortalTestCase extends AdminScreenTestCase
      * @param  list<array<string, mixed>>  $memberships  Their memberships not ended, the newest first.
      * @param  list<string>  $permissions  The permission keys the API says they hold through a role; none
      *                                     for a member with no role.
+     * @param  array<string, mixed>  $token  Fields of the read of who is calling in place of the defaults.
      */
-    protected function signInAsMember(array $fields = [], array $memberships = [], array $permissions = []): void
+    protected function signInAsMember(array $fields = [], array $memberships = [], array $permissions = [], array $token = []): void
     {
         $record = self::personAnswer($this->personId, ['memberships' => $memberships, ...self::agreementsIncluded([]), ...$fields]);
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
-        $this->api->answer('GET', '/api/v1/tokens/current', 200, ['onFamilyAccount' => ($record['household'] ?? null) !== null]
+        $this->api->answer('GET', '/api/v1/tokens/current', 200, $token + ['onFamilyAccount' => ($record['household'] ?? null) !== null]
             + A::currentToken($this->personId, $this->sessionId, $permissions, (string) $record['displayName'], is_string($record['signInAddress']) ? $record['signInAddress'] : null));
         $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, $record);

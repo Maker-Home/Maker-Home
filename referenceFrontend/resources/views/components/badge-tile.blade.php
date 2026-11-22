@@ -1,7 +1,7 @@
 {{--
     The badge tile on the member's home: one large link to the badge page (`href`), the QR icon on a white
     square, then "Show my membership QR code" over "Works with no signal.". It is drawn on a phone alone,
-    under 62rem, first under the greeting; from 62rem the stylesheet hides it.
+    under 62rem, first on the page; from 62rem the stylesheet hides it.
     Classes: .mh-badge-tile, .mh-badge-tile__icon, .mh-badge-tile__title, .mh-badge-tile__line.
 --}}
 @props(['href', 'testid' => 'badgeTile'])

@@ -14,8 +14,8 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Who is signed in, and what the API says they may do (docs/design.md R580, PRM-8, PRM-11): the one read
- * of who is calling, `readCurrentToken`, gives the person's id, name and sign-in address and the
- * permission keys they hold, so a page's frame asks nothing else about the caller. The admin menu offers
+ * of who is calling, `readCurrentToken`, gives the person's id, name, sign-in address and whether they
+ * have a picture, and the permission keys they hold, so a page's frame asks nothing else about the caller. The admin menu offers
  * a screen by these answers, and nothing here decides what a person may do: a screen still asks the API,
  * which refuses what the person may not.
  *
@@ -102,6 +102,23 @@ final class CurrentPerson
         $token = $this->token();
 
         return $token instanceof CurrentToken ? $token->signInAddress : null;
+    }
+
+    /**
+     * What tells one picture of the signed-in person from another, for the address the account mark draws
+     * it from: a short hash of who they are and when the picture on file was kept, as the read of who is
+     * calling answers them, so a changed picture, or another person's, is a new address.
+     *
+     * @return ?string Null when nobody is signed in, the API did not answer who, or they have no picture.
+     */
+    public function photoVersion(): ?string
+    {
+        $token = $this->token();
+        if (! $token instanceof CurrentToken || ! $token->hasPhoto || $token->photoKeptAt === null) {
+            return null;
+        }
+
+        return substr(hash('sha256', $token->personId.'|'.$token->photoKeptAt->format('Y-m-d\TH:i:s.uP')), 0, 16);
     }
 
     /**

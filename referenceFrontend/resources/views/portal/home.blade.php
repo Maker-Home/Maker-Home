@@ -1,8 +1,8 @@
 {{--
-    The member's home (App\Http\Controllers\Portal\Home\ShowHome): the person's name, then the calendar at
-    the centre with the cards beside it on a wide screen, the membership and what is left to finish at the
-    top of the side column. On a phone, under 62rem, the greeting is followed by the badge tile, what is
-    left to finish, the calendar and the rest. There the membership card is hidden by the stylesheet and
+    The member's home (App\Http\Controllers\Portal\Home\ShowHome): no title is drawn, and the page's one
+    main heading, Home, is read only by a screen reader. The calendar stands at the centre with the cards
+    beside it on a wide screen, the membership and what is left to finish at the top of the side column. On
+    a phone, under 62rem, the page starts with the badge tile, what is left to finish, the calendar and the rest. There the membership card is hidden by the stylesheet and
     stays in the markup for the portal's script; it is still shown while it offers Become a member, Join
     again or Keep membership, which nothing else on the home offers. The badge tile leads to the badge
     page and is drawn only once that page exists, that is once the route `portal.badge` is defined. Each
@@ -32,7 +32,7 @@
     back to the home. $balance is null where there is nothing owed,
     overdue or in credit. $waiting is null for a person with no role, or how many of the queues given to them hold something,
     for the Admin card. $blockedUntil is the day a block from registering for missed classes ends, in words,
-    while one holds; the warning under the greeting says it on a phone and wide alike. $noShowWarning is the
+    while one holds; the warning at the top of the page says it on a phone and wide alike. $noShowWarning is the
     warning for a missed class not yet acknowledged, first in To finish, and $noShowMissedOn the day its class
     ended, in words; beside Acknowledge, Appeal where $noShowAppealOffered, which opens the appeal's form in
     the modal (EVT-22), or the appeal's status in words ($noShowAppealStatus) once one is on file.
@@ -63,11 +63,7 @@
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
-    <div class="mh-page-header">
-        <div class="mh-page-header__text">
-            <h1 class="page-title" data-testid="greeting">{{ $person !== null ? 'Hello, '.$person->displayName : 'Your portal' }}</h1>
-        </div>
-    </div>
+    <h1 class="visually-hidden" data-testid="pageTitle">Home</h1>
     @if ($blockedUntil !== null)
         <div class="alert alert-warning" role="status" data-testid="registrationBlocked">You can't register for classes until {{ $blockedUntil }}. The classes you're registered for are still yours.</div>
     @endif

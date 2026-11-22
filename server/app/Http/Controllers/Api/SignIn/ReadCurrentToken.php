@@ -8,6 +8,7 @@ use App\Contracts\EventGround\CourseInstructorList;
 use App\Contracts\Events\Teaching;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Contracts\People\Households;
+use App\Contracts\People\PersonPhotoFiles;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\Permissions\RolePowers;
 use App\Contracts\Permissions\StandingPermissions;
@@ -25,7 +26,7 @@ use Illuminate\Http\Request;
  * stands for, with their name, their sign-in address and the permission keys they hold apart from any
  * one record, its client, its scopes and times, when each factor was last proven in its sign-in session,
  * whether the person's roles count now, whether they teach a class that is coming up or whose attendance is
- * not submitted, whether they may schedule a class of a course they teach, whether they are on a family account, and whether they are a member: in good standing or in grace now, by the one answer to where a person stands ({@see MembershipStandings}). It is the one read of who is calling: a page's frame asks it
+ * not submitted, whether they may schedule a class of a course they teach, whether they are on a family account, whether they are a member: in good standing or in grace now, by the one answer to where a person stands ({@see MembershipStandings}), and whether they have a picture and when it was kept, by the same answer the person's own read gives ({@see PersonPhotoFiles::givenPhotos()}), so the header shows it. It is the one read of who is calling: a page's frame asks it
  * and nothing else about the caller. The token is never in a path, so it is the current one, and the
  * answer names nobody but the person it stands for. Whether the roles count, and which keys are held,
  * are the permission function's own answers ({@see RolePowers}, {@see StandingPermissions}), so the
@@ -34,7 +35,7 @@ use Illuminate\Http\Request;
  *
  * Its largest cost is a fixed number of statements, the same for a person with one role and with
  * twenty: the person's sign-in address, their roles' holdings, their standing, whether they teach, whether they may schedule
- * a class, and their place in a household are each read once.
+ * a class, their place in a household and their picture are each read once.
  */
 final readonly class ReadCurrentToken
 {
@@ -47,6 +48,7 @@ final readonly class ReadCurrentToken
      * @param  CourseInstructorList  $courseInstructors  Whether the person may schedule a class of a course.
      * @param  Households  $households  Whether the person is on a family account.
      * @param  MembershipStandings  $standings  Whether the person is a member now.
+     * @param  PersonPhotoFiles  $photos  Whether the person has a picture, and when it was kept.
      */
     public function __construct(
         private SignInSessions $sessions,
@@ -57,6 +59,7 @@ final readonly class ReadCurrentToken
         private CourseInstructorList $courseInstructors,
         private Households $households,
         private MembershipStandings $standings,
+        private PersonPhotoFiles $photos,
     ) {}
 
     /**
@@ -84,6 +87,7 @@ final readonly class ReadCurrentToken
         $powersUntil = $browser && $live ? $this->sessions->rolePowersUntil($session) : null;
         $clientId = ! $browser || $token->clientId === null ? null : PublicId::fromText($token->clientId);
         $person = $session->signedInPerson();
+        $photo = $this->photos->givenPhotos([$person->id])[$person->id] ?? null;
 
         return new CurrentToken(
             $person->publicId(),
@@ -103,6 +107,8 @@ final readonly class ReadCurrentToken
             $this->courseInstructors->teachesAny($person->id),
             $this->households->placeOf($person) !== null,
             $this->standings->personNow($person)->standing?->isMember() ?? false,
+            $photo !== null,
+            $photo?->keptAt,
         );
     }
 }

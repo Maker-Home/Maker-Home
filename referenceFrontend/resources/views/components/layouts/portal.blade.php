@@ -16,7 +16,8 @@
     anything in the admin area: the read of who is calling, `readCurrentToken`, holds a permission a role
     gives, beyond what the person's standing gives (App\Services\Admin\CurrentPerson, asked once a page
     and kept nowhere). A member with no role never sees it, nor any word of the admin pages. It stands in the header on a wide screen and first
-    in the menu's sheet on a phone. The account menu names the person as that same read answers them, and
+    in the menu's sheet on a phone. The account menu names the person, and shows their picture where they
+    have one, as that same read answers them, and
     says "Signed in" where that read is refused, so the frame asks the API about the caller once (R580).
 
     The banners at the top of every page are the views later packages add (App\Support\Portal\PortalSlots).
@@ -113,7 +114,7 @@
             @if ($hasAdminPages)
                 <x-area-switch area="member" />
             @endif
-            <x-account-menu :name="$caller?->name()" :email="$caller?->signInAddress()">
+            <x-account-menu :name="$caller?->name()" :email="$caller?->signInAddress()" :photo-version="$caller?->photoVersion()">
                 @foreach ($accountEntries as $entry)
                     <x-menu.entry :label="$entry->label" :href="route($entry->routeName)" :current="request()->routeIs(...$entry->marksRoutes())" :no-permission="$entry->isDisabledFor($caller)" />
                 @endforeach

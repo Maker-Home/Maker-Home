@@ -30,8 +30,8 @@ use Tests\Support\TableText;
  * A person's Gravatar as their picture (docs/design.md MEM-13, SEC-65): looked up by a scheduled run, by the
  * hash of their address alone, for whoever may be asked, of any age; kept, or the answer that there is none,
  * and not asked again inside seven days; given by every read of the photo where the person gave none; ended
- * at once by the person's switch or the setting, and removed by the next run; removed by a merge. The
- * lookup over the call out asks the documented address, and a development site looks up over it as any
+ * at once by the person's switch or the setting, and removed by the next run; removed by a merge; and
+ * told by the read of who is calling as the person's own read tells it. The lookup over the call out asks the documented address, and a development site looks up over it as any
  * site does, while every application a test makes looks up through the tests' fake.
  */
 final class PersonGravatarTest extends DirectoryTestCase
@@ -196,6 +196,25 @@ final class PersonGravatarTest extends DirectoryTestCase
         $this->assertSame(0, $this->stored(PersonGravatar::class)->whereKey($mergedRow->id)->count());
         $this->assertSame(0, $this->stored(StoredFile::class)->where('purpose', PersonGravatars::PURPOSE)->where('owner_id', $mergedRow->id)->count());
         $this->assertSame($keptRow->picture_sha256, $this->rowOf($kept)->picture_sha256);
+    }
+
+    public function test_the_read_of_who_is_calling_says_whether_the_caller_has_a_picture_as_their_own_read_does(): void
+    {
+        [$uploaded, $uploadedAs] = $this->subject();
+        $this->photo($uploaded);
+        [$gravatar, $gravatarAs] = $this->subject();
+        $this->lookup->serve($this->hashOf($gravatar), self::png(5, 5));
+        [$none, $noneAs] = $this->subject();
+        $this->runJob();
+
+        foreach ([[$uploaded, $uploadedAs, true], [$gravatar, $gravatarAs, true], [$none, $noneAs, false]] as [$person, $as, $has]) {
+            $token = $this->callOperation('GET', '/api/v1/tokens/current', headers: $as)->assertStatus(200);
+            $read = $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $as)->assertStatus(200);
+            $this->assertSame([$has, $read->json('photoKeptAt')], [$token->json('hasPhoto'), $token->json('photoKeptAt')]);
+            $this->assertSame($has, $read->json('hasPhoto'));
+            $this->assertSame($has, $token->json('photoKeptAt') !== null);
+            $this->assertSame('no-store', $token->headers->get('Cache-Control'));
+        }
     }
 
     public function test_the_lookup_asks_the_documented_address_and_any_answer_but_a_picture_or_none_ends_the_run(): void
