@@ -30,9 +30,9 @@ final class FreeMonthsRacesTest extends MembershipsTestCase
 
             $outcomes = $this->together([$act, $act]);
 
-            $made = $this->stored(FreeMonthGrant::class)->where('membership_id', $membership->id)->orderBy('public_id')->pluck('public_id')->all();
+            $made = array_values($this->stored(FreeMonthGrant::class)->where('membership_id', $membership->id)->pluck('public_id')->map(static fn (mixed $id): string => (string) $id)->all());
             $this->assertCount(2, $made, 'Two grants, round '.$round.'.');
-            $this->assertSame($made, $this->sorted($outcomes), 'Each is answered with its own, round '.$round.'.');
+            $this->assertSame($this->sorted($made), $this->sorted($outcomes), 'Each is answered with its own, round '.$round.'.');
             $this->assertSame([2], array_values($this->app->make(FreeMonths::class)->leftOf([$membership])));
         }
     }
