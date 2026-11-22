@@ -126,6 +126,6 @@ final class PersonRelationshipReaderTest extends PeopleTestCase
      */
     private function between(Person $caller, Person $subject): array
     {
-        return $this->relationships->between($caller->publicId(), $subject);
+        return $this->relationships->between($caller, $subject);
     }
 }

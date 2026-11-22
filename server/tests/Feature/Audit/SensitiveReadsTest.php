@@ -72,12 +72,12 @@ final class SensitiveReadsTest extends TestCase
             /**
              * The relationships given.
              *
-             * @param  PublicId  $callerPersonId  The caller.
+             * @param  Person  $caller  The caller's person.
              * @param  Person  $subject  The person.
              * @return list<Relationship>
              */
             #[\Override]
-            public function between(PublicId $callerPersonId, Person $subject): array
+            public function between(Person $caller, Person $subject): array
             {
                 return $this->relationships;
             }
@@ -115,8 +115,9 @@ final class SensitiveReadsTest extends TestCase
         });
         $actors = $this->app->make(ActorContext::class);
         $person = $actors->actingAs(FakeActorContext::person(), fn (): Person => $this->app->make(PersonFixture::class)->person());
+        $reader = $actors->actingAs(FakeActorContext::person(), fn (): Person => $this->app->make(PersonFixture::class)->person());
         $ids = $this->app->make(PublicIdGenerator::class);
-        $caller = new Caller(CredentialType::Token, $ids->next(), $ids->next(), [TokenScope::Everything]);
+        $caller = new Caller(CredentialType::Token, $reader->publicId(), $ids->next(), [TokenScope::Everything]);
         $readings = $this->app->make(SensitiveReads::class);
         $before = DB::table('audit_entries')->where('record_public_id', $person->public_id)->where('type', 'sensitiveRead')->count();
 

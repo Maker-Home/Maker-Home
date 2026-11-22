@@ -24,13 +24,14 @@ use App\Support\PublicId;
 interface PersonRelationships
 {
     /**
-     * The relationships that hold, in the catalogue's order.
+     * The relationships that hold, in the catalogue's order. The caller's person is the record the asker
+     * already holds, so a list asks no read of the caller for each record (SEC-48).
      *
-     * @param  PublicId  $callerPersonId  The caller's person.
+     * @param  Person  $caller  The caller's person.
      * @param  Person  $subject  The person the record belongs to.
      * @return list<Relationship>
      */
-    public function between(PublicId $callerPersonId, Person $subject): array;
+    public function between(Person $caller, Person $subject): array;
 
     /**
      * The relationships that hold to each of many people, as {@see between()} answers for one, in a few

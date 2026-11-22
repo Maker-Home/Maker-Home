@@ -23,9 +23,6 @@ use Tests\ApiTestCase;
  */
 final class NoShowOnTheCalendarTest extends NoShowAppealsTestCase
 {
-    /** How a lookup of one person begins, as the permission function makes it for each record it is asked of. */
-    private const string PERSON_LOOKUP = 'select * from "people" where';
-
     public function test_an_events_yours_answers_the_callers_own_no_show_with_until_when_it_may_be_appealed_and_the_appeal_on_file(): void
     {
         [$person, $missed] = $this->missedOne();
@@ -60,14 +57,17 @@ final class NoShowOnTheCalendarTest extends NoShowAppealsTestCase
     }
 
     #[Group('slow')]
-    public function test_a_page_of_the_calendar_reads_as_many_statements_for_one_no_show_as_for_several(): void
+    public function test_a_page_of_the_calendar_reads_as_many_statements_for_one_no_show_as_for_several_and_no_more_for_none(): void
     {
         $from = CarbonImmutable::now()->utc()->subDay()->format('Y-m-d');
         $classes = array_map(fn (int $day): Event => $this->aClass($day), [3, 10, 17]);
+        $none = $this->member();
         $one = $this->member();
         $all = $this->member();
         $attending = [];
+        $everyMeeting = [];
         foreach ($classes as $class) {
+            $everyMeeting[$class->id] = $this->registered($class, $none);
             $attending[$class->id] = $this->registered($class, $one);
             $this->registered($class, $all);
         }
@@ -75,6 +75,7 @@ final class NoShowOnTheCalendarTest extends NoShowAppealsTestCase
         foreach ($classes as $class) {
             $meeting = $this->meetings($class)[0];
             $this->travelTo($meeting->starts_at);
+            $this->checkIn($class, $everyMeeting[$class->id], $meeting, $this->admin())->assertStatus(201);
             if (isset($attending[$class->id])) {
                 $this->checkIn($class, $attending[$class->id], $meeting, $this->admin())->assertStatus(201);
             }
@@ -83,11 +84,12 @@ final class NoShowOnTheCalendarTest extends NoShowAppealsTestCase
         $query = 'from='.$from.'&until='.CarbonImmutable::now()->utc()->addDays(30)->format('Y-m-d').'&categoryId='.$this->category->id;
 
         $costs = [];
-        foreach ([[$one, 1], [$all, 3]] as [$person, $noShows]) {
+        foreach ([[$none, 0], [$one, 1], [$all, 3]] as [$person, $noShows]) {
             $costs[] = $this->statementsOf($query, $this->signedIn(person: $person)[1], $noShows);
         }
 
-        $this->assertSame($costs[0], $costs[1], 'One no-show and three cost the same.');
+        $this->assertSame($costs[1], $costs[2], 'One no-show and three cost the same.');
+        $this->assertLessThanOrEqual($costs[1], $costs[0], 'A page with no no-show reads no more: the no-shows\' own reads are left out when there are none.');
     }
 
     /**
@@ -102,9 +104,7 @@ final class NoShowOnTheCalendarTest extends NoShowAppealsTestCase
 
     /**
      * How many statements one read of the calendar makes, after the same read once before, so that what
-     * a first read keeps is not counted, leaving out the lookups of one person that the answer's writer
-     * makes for each record whose fields are shown by a permission; the read answers each of the caller's
-     * no-shows.
+     * a first read keeps is not counted; the read answers each of the caller's no-shows.
      *
      * @param  string  $query  The calendar's query.
      * @param  array<string, string>  $headers  The header that names the caller.
@@ -117,7 +117,7 @@ final class NoShowOnTheCalendarTest extends NoShowAppealsTestCase
         DB::enableQueryLog();
         try {
             $read = $this->callOperation('GET', '/api/v1/events?'.$query, headers: $headers)->assertStatus(200)->assertJsonCount(3, 'items');
-            $count = count(array_filter(DB::getQueryLog(), static fn (array $entry): bool => ! str_starts_with((string) $entry['query'], self::PERSON_LOOKUP)));
+            $count = count(DB::getQueryLog());
         } finally {
             DB::disableQueryLog();
             DB::flushQueryLog();

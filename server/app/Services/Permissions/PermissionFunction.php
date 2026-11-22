@@ -246,6 +246,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      * @param  HeldCertificationSources  $certifications  The certification a refusal for a missing permission names, where one would give it.
      * @param  CourseStudents  $students  Who is a student of the caller's person, for `student` and for a person under a course limit.
      * @param  StudentsMemo  $studentsKept  Keeps who is a student of the caller's person for that caller's life.
+     * @param  PeopleMemo  $peopleKept  Keeps the caller's person, and each person a record is about, for that caller's life.
      * @param  CourseFieldLists  $fieldLists  The fields each course lets its instructors set for its students.
      * @param  RequestReach  $requestReach  Notes the courses the request reached a record through, which its audit entries name.
      * @param  RoleNeeds  $needs  The certification a refusal for a missing permission names, where a role held in date would give it but for what it needs.
@@ -273,6 +274,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         private HeldCertificationSources $certifications,
         private CourseStudents $students,
         private StudentsMemo $studentsKept,
+        private PeopleMemo $peopleKept,
         private CourseFieldLists $fieldLists,
         private RequestReach $requestReach,
         private RoleNeeds $needs,
@@ -363,7 +365,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         if ($personId === null || ! self::carriesRoles($caller)) {
             return null;
         }
-        $person = $this->people->find($personId->value);
+        $person = $this->callerPerson($caller);
         if ($person === null) {
             return null;
         }
@@ -729,7 +731,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         if ($byCourse === [] || ! in_array($permission, self::ABOUT_A_PERSON, true) || self::reachesItsSubjectAlone($caller) || $caller->personId === null) {
             return null;
         }
-        $holder = $this->people->find($caller->personId->value);
+        $holder = $this->callerPerson($caller);
         $personKey = $record instanceof Person ? $record->id : $record->personKey();
         if ($holder === null) {
             return StandardRefusals::notFound();
@@ -1002,7 +1004,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             return CourseFieldReach::none();
         }
         $byCourse = array_values(array_filter($this->held($caller)->givesWithin(Permission::MembersCourseFieldSet), static fn (LimitedGiving $giving): bool => $giving->limit->type === HoldingLimitType::Course));
-        $holder = $byCourse === [] ? null : $this->people->find($caller->personId->value);
+        $holder = $byCourse === [] ? null : $this->callerPerson($caller);
         if ($holder === null) {
             return CourseFieldReach::none();
         }
@@ -1042,7 +1044,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         if (! $permission->heldInGoodStanding() || $caller->personId === null || ! self::cameWithToken($caller) || self::reachesItsSubjectAlone($caller)) {
             return false;
         }
-        $person = $this->people->find($caller->personId->value);
+        $person = $this->callerPerson($caller);
 
         return $person !== null && $this->isMemberNow($person);
     }
@@ -1092,7 +1094,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             return [];
         }
         $held = $this->held($caller);
-        $person = $this->people->find($caller->personId->value);
+        $person = $this->callerPerson($caller);
         $byStanding = $person === null ? [] : $this->heldByStanding($person);
 
         return array_values(array_filter(
@@ -1242,7 +1244,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             if ($toPerson === null) {
                 $subject = $this->people->find($personId->value);
                 $student = $subject !== null && ($asIfLive || $this->powers->areLive($caller)) && $this->isStudent($caller, $subject) ? [Relationship::Student] : [];
-                $toPerson = $subject === null ? [] : self::values(self::withinScope($caller, [...$this->relationships->between($caller->personId, $subject), ...$student]));
+                $toPerson = $subject === null ? [] : self::values(self::withinScope($caller, [...$this->betweenCaller($caller, $subject), ...$student]));
             }
             if (array_intersect(self::values($class->seenThrough()), $toPerson) !== []) {
                 $visible[] = $class;
@@ -1388,7 +1390,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
                 continue;
             }
             if ($taught === null) {
-                $person = $this->people->find($caller->personId->value);
+                $person = $this->callerPerson($caller);
                 $taught = $person === null ? [] : $this->teaching->taughtOf($person->id, array_map(static fn (InstructedRecord $record): int => $record->instructedEventKey(), $records));
             }
             $answers[$permission->value] = array_values(array_filter($records, static fn (InstructedRecord $record): bool => in_array($record->instructedEventKey(), $taught, true)));
@@ -1494,8 +1496,8 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             return PersonHoldings::none();
         }
 
-        return $this->memo->remember($caller, function () use ($personId): PersonHoldings {
-            $person = $this->people->find($personId->value);
+        return $this->memo->remember($caller, function () use ($caller): PersonHoldings {
+            $person = $this->callerPerson($caller);
 
             return $person === null ? PersonHoldings::none() : $this->holdings->of($person->id);
         });
@@ -1552,6 +1554,44 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     }
 
     /**
+     * The caller's person, where one stands for the caller, read once for the caller's life ({@see PeopleMemo}).
+     *
+     * @param  Caller  $caller  Who is calling.
+     */
+    private function callerPerson(Caller $caller): ?Person
+    {
+        $personId = $caller->personId;
+
+        return $personId === null ? null : $this->peopleKept->caller($caller, fn (): ?Person => $this->people->find($personId->value));
+    }
+
+    /**
+     * A person a record is about, by row key, read once for the caller's life ({@see PeopleMemo}).
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  int  $key  The person's row key.
+     */
+    private function personByKey(Caller $caller, int $key): ?Person
+    {
+        return $this->peopleKept->person($caller, $key, static fn (): ?Person => Person::query()->whereKey($key)->first());
+    }
+
+    /**
+     * The relationships of PRM-15 between the caller's person and another person: none where no person
+     * stands for the caller.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Person  $subject  The other person.
+     * @return list<Relationship>
+     */
+    private function betweenCaller(Caller $caller, Person $subject): array
+    {
+        $person = $this->callerPerson($caller);
+
+        return $person === null ? [] : $this->relationships->between($person, $subject);
+    }
+
+    /**
      * The relationships between the caller's person and a record. A membership that covers a household is
      * the household's account, so the caller's relationships to it are theirs to the household's present
      * payer, and not to the holder it was made with: after a change of payer only the new payer holds it
@@ -1579,17 +1619,17 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         }
         $found = [];
         if ($record instanceof Person) {
-            $found = $this->relationships->between($personId, $record);
+            $found = $this->betweenCaller($caller, $record);
         } elseif ($record instanceof Household) {
-            $found = $this->relationshipsToHousehold($personId, $record, self::reachesOthers($caller));
+            $found = $this->relationshipsToHousehold($caller, $personId, $record, self::reachesOthers($caller));
         } elseif ($record instanceof Membership || $record instanceof MembershipInvitation) {
             $membership = $record instanceof Membership ? $record : Membership::query()->whereKey($record->membership_id)->first();
-            $found = $membership === null ? [] : $this->relationshipsToMembership($personId, $membership);
+            $found = $membership === null ? [] : $this->relationshipsToMembership($caller, $personId, $membership);
         } elseif ($record instanceof RecordOfPerson) {
-            $subject = Person::query()->whereKey($record->personKey())->first();
-            $found = $subject === null ? [] : $this->relationships->between($personId, $subject);
+            $subject = $this->personByKey($caller, $record->personKey());
+            $found = $subject === null ? [] : $this->betweenCaller($caller, $subject);
             if ($record instanceof RecordPaidByPerson && ! in_array(Relationship::Payer, $found, true)
-                && Person::query()->whereKey($record->payerKey())->value('public_id') === $personId->value) {
+                && $this->personByKey($caller, $record->payerKey())?->public_id === $personId->value) {
                 $found[] = Relationship::Payer;
             }
         }
@@ -1611,7 +1651,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         if (in_array(Relationship::CertificationSteward, $through, true) && ! self::mustBeSigned($record) && $this->stewardReach($caller, $record) === true) {
             $found[] = Relationship::CertificationSteward;
         }
-        if (in_array(Relationship::Audience, $through, true) && $record instanceof AudienceRecord && $this->inAudience($personId, $record)) {
+        if (in_array(Relationship::Audience, $through, true) && $record instanceof AudienceRecord && $this->inAudience($caller, $record)) {
             $found[] = Relationship::Audience;
         }
         if (in_array(Relationship::ScopeSubject, $through, true)) {
@@ -1625,19 +1665,20 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      * The relationships between the caller's person and a membership: theirs to the person it is answered as,
      * the household's present payer where it covers one, and `payer` where the caller pays for it.
      *
+     * @param  Caller  $caller  Who is calling.
      * @param  PublicId  $personId  The caller's person.
      * @param  Membership  $membership  The membership.
      * @return list<Relationship>
      */
-    private function relationshipsToMembership(PublicId $personId, Membership $membership): array
+    private function relationshipsToMembership(Caller $caller, PublicId $personId, Membership $membership): array
     {
         $household = $membership->household_id === null ? null : Household::query()->whereKey($membership->household_id)->first();
         if ($membership->household_id !== null && $household === null) {
             return [];
         }
-        $holder = $household === null ? Person::query()->whereKey($membership->person_id)->first() : $this->households->payer($household);
-        $payer = $household === null ? Person::query()->whereKey($membership->payer_person_id)->first() : $holder;
-        $found = $holder === null ? [] : $this->relationships->between($personId, $holder);
+        $holder = $household === null ? $this->personByKey($caller, $membership->person_id) : $this->households->payer($household);
+        $payer = $household === null ? $this->personByKey($caller, $membership->payer_person_id) : $holder;
+        $found = $holder === null ? [] : $this->betweenCaller($caller, $holder);
         if ($payer?->public_id === $personId->value && ! in_array(Relationship::Payer, $found, true)) {
             $found[] = Relationship::Payer;
         }
@@ -1652,12 +1693,12 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      * due for renewal or expired), and with the document itself where the set follows it (CNT-1: the people
      * registered for a class of a course it goes with), and every other record's as the set plainly stands.
      *
-     * @param  PublicId  $personId  The caller's person.
+     * @param  Caller  $caller  Who is calling, with a person.
      * @param  AudienceRecord  $record  The record.
      */
-    private function inAudience(PublicId $personId, AudienceRecord $record): bool
+    private function inAudience(Caller $caller, AudienceRecord $record): bool
     {
-        $person = $this->people->find($personId->value);
+        $person = $this->callerPerson($caller);
         $audience = $record->audience();
         if ($person === null || $audience === null) {
             return $person !== null;
@@ -1704,12 +1745,13 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      * guardian's reach to one of its people reaches nothing of it. A credential that reaches nobody
      * else reaches it as its payer's own account alone.
      *
+     * @param  Caller  $caller  Who is calling.
      * @param  PublicId  $personId  The caller's person.
      * @param  Household  $household  The household.
      * @param  bool  $reachesOthers  Whether the caller's credential reaches other people's records.
      * @return list<Relationship>
      */
-    private function relationshipsToHousehold(PublicId $personId, Household $household, bool $reachesOthers): array
+    private function relationshipsToHousehold(Caller $caller, PublicId $personId, Household $household, bool $reachesOthers): array
     {
         $found = [];
         $isMember = false;
@@ -1720,7 +1762,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
 
                 continue;
             }
-            foreach ($this->relationships->between($personId, $member) as $relationship) {
+            foreach ($this->betweenCaller($caller, $member) as $relationship) {
                 if (in_array($relationship, [Relationship::Payer, Relationship::HouseholdAdult], true)) {
                     $found[] = $relationship;
                 }
@@ -1834,7 +1876,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
         if (! $record instanceof InstructedRecord || $caller->personId === null || self::reachesItsSubjectAlone($caller)) {
             return false;
         }
-        $person = $this->people->find($caller->personId->value);
+        $person = $this->callerPerson($caller);
 
         return $person !== null && $this->teaching->teachesEvent($person->id, $record->instructedEventKey());
     }
@@ -1980,7 +2022,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             return null;
         }
 
-        return $this->people->find($caller->personId->value);
+        return $this->callerPerson($caller);
     }
 
     /**
@@ -2014,8 +2056,8 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             return [];
         }
 
-        return $this->courseLists->remember($caller, function () use ($personId): array {
-            $person = $this->people->find($personId->value);
+        return $this->courseLists->remember($caller, function () use ($caller): array {
+            $person = $this->callerPerson($caller);
 
             return $person === null ? [] : $this->courseInstructors->listedOn($person->id);
         });

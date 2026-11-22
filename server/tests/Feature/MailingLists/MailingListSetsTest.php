@@ -28,15 +28,6 @@ use Tests\ApiTestCase;
  */
 final class MailingListSetsTest extends MailingListsTestCase
 {
-    /**
-     * The statements the API layer makes for each person an answer names, as it asks the permission function
-     * what the caller sees of that person.
-     */
-    private const array WRITER_ASKS = [
-        'select * from "people" where "public_id" = ? and "merged_into_person_id" is null limit 1',
-        'select "household_id" from "household_members" where "person_id" in (?, ?) and "last_day" is null',
-    ];
-
     public function test_each_set_says_the_type_of_record_it_is_chosen_with(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesListView]);
@@ -150,8 +141,7 @@ final class MailingListSetsTest extends MailingListsTestCase
 
     /**
      * How many statements a read of a list's members makes, after the same read once before, holding how many
-     * members it names: those of the API layer's own check of each person written left aside, which every
-     * answer that names people makes.
+     * members it names.
      *
      * @param  MailingList  $list  The list.
      * @param  array<string, string>  $as  Who calls.
@@ -172,6 +162,6 @@ final class MailingListSetsTest extends MailingListsTestCase
         }
         $this->assertCount($named, array_filter(array_column($items, 'person')));
 
-        return count(array_filter($log, static fn (array $query): bool => ! in_array((string) $query['query'], self::WRITER_ASKS, true)));
+        return count($log);
     }
 }

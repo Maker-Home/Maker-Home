@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Audit;
 
+use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PersonRelationships;
 use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\VisibilityClass;
@@ -21,10 +22,12 @@ use App\Support\Api\Caller;
 final readonly class SensitiveReads
 {
     /**
+     * @param  PersonRecords  $people  Finds the caller's person.
      * @param  PersonRelationships  $relationships  How the caller is related to the person.
      * @param  AuditPath  $audit  Records the reading.
      */
     public function __construct(
+        private PersonRecords $people,
         private PersonRelationships $relationships,
         private AuditPath $audit,
     ) {}
@@ -41,9 +44,10 @@ final readonly class SensitiveReads
         if ($shown === []) {
             return false;
         }
+        $callerPerson = $caller->personId === null ? null : $this->people->find($caller->personId->value);
         $held = array_map(
             static fn (Relationship $relationship): string => $relationship->value,
-            $caller->personId === null ? [] : $this->relationships->between($caller->personId, $person),
+            $callerPerson === null ? [] : $this->relationships->between($callerPerson, $person),
         );
         if (in_array(Relationship::Own->value, $held, true)) {
             return false;

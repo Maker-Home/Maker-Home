@@ -48,18 +48,14 @@ final readonly class PersonRelationshipReader implements PersonRelationships
     /**
      * The relationships that hold.
      *
-     * @param  PublicId  $callerPersonId  The caller's person.
+     * @param  Person  $caller  The caller's person, as the asker read it.
      * @param  Person  $subject  The person the record belongs to.
      * @return list<Relationship>
      */
     #[\Override]
-    public function between(PublicId $callerPersonId, Person $subject): array
+    public function between(Person $caller, Person $subject): array
     {
-        if ($subject->isMerged()) {
-            return [];
-        }
-        $caller = $this->people->find($callerPersonId->value);
-        if ($caller === null) {
+        if ($subject->isMerged() || $caller->isMerged()) {
             return [];
         }
         if ($caller->id === $subject->id) {

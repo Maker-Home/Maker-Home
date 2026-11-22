@@ -22,9 +22,6 @@ use PHPUnit\Framework\Attributes\Group;
 #[Group('slow')]
 final class CalendarYoursRegistrationTest extends RegistrationsTestCase
 {
-    /** How a lookup of one person begins, as the permission function makes it for each record it is asked of. */
-    private const string PERSON_LOOKUP = 'select * from "people" where';
-
     public function test_yours_carries_the_registration_with_its_reads_tag_and_a_page_costs_the_same_for_one_as_for_several(): void
     {
         $classes = array_map(fn (int $hours): Event => $this->events->membersClass($this->ground->area(), $this->category, $this->ground->membersCourse($this->money(0), 4), CarbonImmutable::now()->addHours($hours)->startOfHour()->toDateTimeImmutable()), [30, 54, 78]);
@@ -51,8 +48,7 @@ final class CalendarYoursRegistrationTest extends RegistrationsTestCase
 
     /**
      * How many statements one read of a page of the calendar makes, after the same read once before, so that
-     * what a first read keeps is not counted, leaving out the lookups of one person that the answer's writer
-     * makes for each record whose fields are shown by a permission.
+     * what a first read keeps is not counted.
      *
      * @param  string  $query  The calendar's query.
      * @param  array<string, string>  $headers  The header that names the caller.
@@ -65,7 +61,7 @@ final class CalendarYoursRegistrationTest extends RegistrationsTestCase
         DB::enableQueryLog();
         try {
             $read = $this->callOperation('GET', '/api/v1/events?'.$query, headers: $headers)->assertStatus(200)->assertJsonCount($registrations, 'items');
-            $count = count(array_filter(DB::getQueryLog(), static fn (array $entry): bool => ! str_starts_with((string) $entry['query'], self::PERSON_LOOKUP)));
+            $count = count(DB::getQueryLog());
         } finally {
             DB::disableQueryLog();
             DB::flushQueryLog();

@@ -65,7 +65,7 @@ final class DocumentForCertificationHoldersTest extends DocumentsTestCase
     ];
 
     /** The statements one call of the list costs a holder, whatever the documents for the holders number. */
-    private const int LIST_STATEMENTS = 24;
+    private const int LIST_STATEMENTS = 23;
 
     /** An organization's time zone behind the server's clock. */
     private const string ZONE_BEHIND_UTC = 'Pacific/Honolulu';

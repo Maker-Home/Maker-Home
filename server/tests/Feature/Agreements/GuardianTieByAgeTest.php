@@ -95,7 +95,7 @@ final class GuardianTieByAgeTest extends AgreementsTestCase
             });
 
             $this->assertSame([$child->id => [Relationship::Guardian], $adult->id => [], $stranger->id => []], $relationships->betweenMany($guardian->publicId(), [$child, $adult, $stranger]), $what);
-            $this->assertSame([Relationship::Child], $relationships->between($child->publicId(), $guardian), $what);
+            $this->assertSame([Relationship::Child], $relationships->between($child, $guardian), $what);
             $this->assertSame([$guardian->id => [Relationship::Child]], $relationships->betweenMany($child->publicId(), [$guardian]), $what);
         }
     }

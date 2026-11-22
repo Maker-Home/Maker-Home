@@ -71,7 +71,7 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
     private const int LIST_STATEMENTS_A_CLASS = 42;
 
     /** How many statements a class's check-in list costs, however many check-ins it holds. */
-    private const int CHECK_IN_LIST_STATEMENTS = 51;
+    private const int CHECK_IN_LIST_STATEMENTS = 49;
 
     /** What checking people in at any class asks. */
     private const array CHECKING_IN = [Permission::EventsCheckInMake, Permission::EventsRosterView, Permission::MembersPersonView];

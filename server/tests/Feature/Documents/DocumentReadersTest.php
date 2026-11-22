@@ -62,7 +62,7 @@ final class DocumentReadersTest extends DocumentsTestCase
     private const string FIRST = '00000000000000000000000000000000';
 
     /** The statements one call of the list costs a member, whatever the documents of two audiences number. */
-    private const int LIST_STATEMENTS = 31;
+    private const int LIST_STATEMENTS = 30;
 
     /** The statements one call of the list costs a caller who reads every document, likewise. */
     private const int LIST_STATEMENTS_FOR_EVERY = 26;

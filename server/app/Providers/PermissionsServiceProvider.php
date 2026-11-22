@@ -32,6 +32,7 @@ use App\Enums\PeopleSets\PeopleSetKey;
 use App\Jobs\Permissions\AnnounceEndedRoles;
 use App\Jobs\Permissions\AnnounceStoppedSystemAdmins;
 use App\Listeners\Permissions\MakeStartingRoles;
+use App\Models\People\Person;
 use App\Services\PeopleSets\CertificationHolders;
 use App\Services\PeopleSets\CompletedCourse;
 use App\Services\PeopleSets\CourseRegistrants;
@@ -45,6 +46,7 @@ use App\Services\Permissions\CourseListsMemo;
 use App\Services\Permissions\GivenRolePathResolver;
 use App\Services\Permissions\HoldingsMemo;
 use App\Services\Permissions\HoldingUses;
+use App\Services\Permissions\PeopleMemo;
 use App\Services\Permissions\PermissionFunction;
 use App\Services\Permissions\PermissionKeyPathResolver;
 use App\Services\Permissions\RoleAnnouncements;
@@ -119,6 +121,7 @@ final class PermissionsServiceProvider extends ServiceProvider
         $this->app->singleton(HoldingsCache::class, HoldingsMemo::class);
         $this->app->singleton(CourseListsMemo::class);
         $this->app->singleton(StudentsMemo::class);
+        $this->app->singleton(PeopleMemo::class);
         $this->app->singleton(HoldingUses::class);
         $this->app->singleton(RoleHoldings::class);
         $this->app->singleton(RoleGivings::class, RoleHoldings::class);
@@ -150,7 +153,7 @@ final class PermissionsServiceProvider extends ServiceProvider
 
     /**
      * Point the gate at the permission function, resolve the part's path parameters and register the role's
-     * answer a write's If-Match is compared with, register the part's holder of references to people, make the starting roles after every run of migrations, and
+     * answer a write's If-Match is compared with, register the part's holder of references to people, make the starting roles after every run of migrations, forget the people the permission function keeps when a person is saved, and
      * register and schedule the job that announces the holdings that reached their end.
      */
     public function boot(): void
@@ -202,6 +205,10 @@ final class PermissionsServiceProvider extends ServiceProvider
         $this->app->make(SettingChecks::class)->add(ShellAccessSettings::PERSON_IDS, ShellAccessSettings::personIdsCheck(fn (string $personId): bool => $this->app->make(PersonRecords::class)->find($personId) !== null));
 
         Event::listen([MigrationsEnded::class, NoPendingMigrations::class], MakeStartingRoles::class);
+        // A person saved or deleted in this process is read afresh by the next question the permission function is asked.
+        Event::listen(['eloquent.saved: '.Person::class, 'eloquent.deleted: '.Person::class], function (): void {
+            $this->app->make(PeopleMemo::class)->forget();
+        });
         $this->app->make(SchedulableJobs::class)->register(AnnounceEndedRoles::class);
         $this->app->make(SchedulableJobs::class)->register(AnnounceStoppedSystemAdmins::class);
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
