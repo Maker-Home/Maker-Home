@@ -69,8 +69,10 @@ final class ToolHoursReportTest extends ToolSessionsTestCase
         $lathe = $this->tool();
         $reader = $this->readerAt($lathe);
         $person = $this->states->inGoodStanding();
+        // Tomorrow's half past eleven at night, never today's: late in the day today's has passed, and a clock
+        // set back to before the tool and the person were made counts no session.
+        $this->travelTo(CarbonImmutable::instance($this->days()->startOf($this->days()->today()))->addDay()->setTime(23, 30));
         $day = $this->days()->today();
-        $this->travelTo(CarbonImmutable::instance($this->days()->startOf($day))->setTime(23, 30));
         $this->scan($person, $reader);
         $this->travel(90)->minutes();
         $this->scan($person, $reader);
