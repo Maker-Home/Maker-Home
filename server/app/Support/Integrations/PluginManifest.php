@@ -96,7 +96,7 @@ use App\Enums\Integrations\WebhookReceiverAbility;
 final readonly class PluginManifest
 {
     /** The headers a manifest may never keep, since each carries a credential of its own. */
-    private const array CREDENTIAL_HEADERS = ['authorization', 'proxy-authorization', 'cookie', 'mh-integration-key', 'mh-hardware-key'];
+    private const array CREDENTIAL_HEADERS = ['authorization', 'proxy-authorization', 'cookie', 'mh-integration-key', 'mh-caller-key'];
 
     /** The first part of the action of each call to an access rule, and to a plugin that brings only one. */
     public const string ACCESS_RULE_ACTIONS = 'accessRule';

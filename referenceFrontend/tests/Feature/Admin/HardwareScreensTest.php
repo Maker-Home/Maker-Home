@@ -33,7 +33,8 @@ use Tests\Support\InPlace;
  * viewer is drawn every change disabled, and the page drawn with its view permission alone leaves out no
  * control. Each press but Set up and Replace key, and each modal of the page, acts in place: its answer
  * redraws the list, with its sentence as the notice, and a refused press on a row is said as the notice,
- * with the piece's name, since the list reads itself again.
+ * with the piece's name, since the list reads itself again. Each row carries the moment its piece was
+ * last seen, which the list's script compares at each read to make the dot beside its status beat.
  */
 final class HardwareScreensTest extends AdminScreenTestCase
 {
@@ -90,7 +91,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->assertSame(3, substr_count($html, 'data-testid="replaceHardwareKey"'), 'Replace key is offered for pieces online or offline alone.');
         $this->assertSame(3, substr_count($html, 'data-testid="revokeHardwareKey"'), 'Revoke key is offered for pieces online or offline alone.');
         $this->assertSame(5, substr_count($html, 'data-testid="retireHardware"'), 'A retired piece is offered nothing.');
-        $this->assertSame(1, substr_count($html, 'class="badge me-1 bg-warning"'), 'The offline piece alone has the dot of offline.');
+        $this->assertSame(1, substr_count($html, 'class="badge me-1 mh-heartbeat-mark bg-warning"'), 'The offline piece alone has the dot of offline.');
         $page->assertDontSee('/admin/readers', false);
     }
 
@@ -532,6 +533,40 @@ final class HardwareScreensTest extends AdminScreenTestCase
             $this->assertStringNotContainsString('This hardware is in use.', InPlace::part($page, ListHardware::LIST), 'Nothing of it is drawn in the list, which reads itself again.');
             $this->assertSame(1, substr_count($page, 'This hardware is in use.'));
         }
+    }
+
+    public function test_each_row_carries_the_moment_its_piece_was_last_seen_and_a_read_of_the_list_draws_the_later_one(): void
+    {
+        $this->signInHolding(['access.hardware.view']);
+        $earlier = $this->now->modify('-8 seconds');
+        $later = $this->now->modify('-1 second');
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([['lastSeenAt' => $this->at('-8 seconds')] + $this->piece('front', 'Front door'), $this->piece('mill', 'Mill')]));
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([['lastSeenAt' => $this->at('-1 second')] + $this->piece('front', 'Front door'), $this->piece('mill', 'Mill')]));
+
+        $html = (string) $this->get('/admin/hardware')->assertOk()->getContent();
+
+        $this->assertStringContainsString('data-testid="hardwareRow" data-mh-heartbeat="'.A::id('front').'" data-mh-heartbeat-at="'.$earlier->getTimestamp().'"', $html, 'The row carries the moment its piece was last seen, in seconds.');
+        $this->assertStringContainsString('data-testid="hardwareRow" data-mh-heartbeat="'.A::id('mill').'" data-mh-heartbeat-at=""', $html, 'A piece never seen carries no moment.');
+        $this->assertSame(2, substr_count($html, 'class="badge me-1 mh-heartbeat-mark bg-success" aria-hidden="true"'), 'The dot beside each status is the mark, hidden from a screen reader.');
+        $this->assertStringNotContainsString('mh-heartbeat--beat', $html, 'The page is drawn with every mark still.');
+
+        $part = InPlace::part((string) $this->get('/admin/hardware', InPlace::read(ListHardware::LIST))->assertOk()->getContent(), ListHardware::LIST);
+
+        $this->assertStringContainsString('data-mh-heartbeat="'.A::id('front').'" data-mh-heartbeat-at="'.$later->getTimestamp().'"', $part, 'The list read again carries the later moment, for the script to compare.');
+    }
+
+    public function test_the_lists_script_makes_a_row_seen_again_beat_and_leaves_one_seen_at_the_same_moment_still(): void
+    {
+        $parts = (string) file_get_contents(public_path('assets/parts.js'));
+        $styles = (string) file_get_contents(public_path('assets/app.css'));
+
+        $this->assertMatchesRegularExpression('/const seen = heartbeatsIn\(here\);\s*here\.replaceChildren\(.*\);\s*beat\(here, seen\);/', $parts, 'A part redrawn is compared with the moments it was drawn with before.');
+        $this->assertStringContainsString('const seenAgain = (drawnBefore, was, now) => drawnBefore && now !== null && (was === null || now > was);', $parts, 'A later moment beats; the same moment, none now, or a row not drawn before does not.');
+        $this->assertStringContainsString('element.classList.toggle(BEAT, seenAgain(before.has(thing), before.get(thing) ?? null, seenAt(element)));', $parts, 'A row not seen again is left still at each redraw.');
+        $this->assertStringContainsString("const BEAT = 'mh-heartbeat--beat';", $parts);
+        $this->assertDoesNotMatchRegularExpression('/heartbeat[^\n]*(?:localStorage|sessionStorage)|(?:localStorage|sessionStorage)[^\n]*heartbeat/i', $parts, 'Nothing of it is kept in the browser.');
+        $this->assertStringContainsString(".mh-heartbeat--beat .mh-heartbeat-mark {\n    animation: mh-heartbeat 0.7s ease-out 1;\n}", $styles, 'It beats once.');
+        $this->assertMatchesRegularExpression('/@media \(prefers-reduced-motion: reduce\) \{\s*\.mh-heartbeat--beat \.mh-heartbeat-mark \{\s*animation: none;\s*outline: 2px solid currentColor;/', $styles, 'With reduced motion it changes without moving.');
     }
 
     public function test_each_modal_of_the_hardware_page_names_the_list_and_its_save_redraws_it_in_place(): void

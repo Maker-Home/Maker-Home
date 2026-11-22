@@ -1,7 +1,8 @@
 {{--
     The Hardware page (App\Http\Controllers\Admin\Hardware\ListHardware): everything the organization has
     attached or placed, by name, each with its type, the types of credential it reads and its location in words; its status, the state the
-    server worked out, with a dot, "In use until" the end of the tool session its key holds open, and when it was last seen ($now is the moment seen from); its key,
+    server worked out, with a dot that beats once each time a read of the list shows the piece seen since the
+    list was drawn before (its row carries the moment it was last seen, data-mh-heartbeat, public/assets/parts.js), and is still otherwise, "In use until" the end of the tool session its key holds open, and when it was last seen ($now is the moment seen from); its key,
     by its name as a link to the key's page, with the networks it may be used from (App\Support\Admin\KeyNetworks), where the piece holds
     a working key the person may see; its version, the name and version of the software in it, or Unknown; its screen; and the demonstration it is in,
     with its title where the reference reader knows the name and when it ends, and a sentence that it
@@ -63,13 +64,13 @@
                         @php($setUp = HardwareWords::hasWorkingKey($piece))
                         @php($retired = $piece->state === HardwareState::Retired)
                         @php($lastSeen = HardwareWords::lastSeen($piece, $now))
-                        <tr data-testid="hardwareRow">
+                        <tr data-testid="hardwareRow" data-mh-heartbeat="{{ $piece->id }}" data-mh-heartbeat-at="{{ $piece->lastSeenAt?->getTimestamp() }}">
                             <td>{{ $piece->name }}</td>
                             <td>{{ HardwareWords::type($piece->type) }}</td>
                             <td data-testid="hardwareReads">{{ HardwareWords::reads($piece) }}</td>
                             <td data-testid="hardwareLocation">{{ HardwareWords::location($piece) }}</td>
                             <td data-testid="hardwareStatus">
-                                <span @class(['badge', 'me-1', 'bg-success' => $piece->state === HardwareState::Online, 'bg-warning' => $piece->state === HardwareState::Offline, 'bg-secondary' => ! $setUp]) aria-hidden="true"></span>
+                                <span @class(['badge', 'me-1', 'mh-heartbeat-mark', 'bg-success' => $piece->state === HardwareState::Online, 'bg-warning' => $piece->state === HardwareState::Offline, 'bg-secondary' => ! $setUp]) aria-hidden="true"></span>
                                 {{ HardwareWords::status($piece) }}
                                 @php($session = HardwareWords::session($piece, $moments->zone()))
                                 @if ($session !== null)

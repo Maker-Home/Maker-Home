@@ -102,6 +102,14 @@
 // focused instead. Then the event mh:parts is fired on the document with the ids, so a
 // part's own script can draw it again.
 //
+// A row or an element of a part that shows when a thing was last seen marks itself data-mh-heartbeat,
+// naming the thing, with the moment it was drawn with in data-mh-heartbeat-at, in seconds, blank where
+// the thing was never seen. When the part is redrawn, an element whose thing the part drew before, with
+// a moment now later than the one it was drawn with then or with none then, is given the class
+// mh-heartbeat--beat, and its mark (.mh-heartbeat-mark, assets/app.css) beats once; one with the same
+// moment, one blank now, and one the part did not draw before are drawn still. Nothing is kept but the
+// moments on the elements themselves. With script off the mark is still.
+//
 // A press is never sent twice by this script. A press whose answer does not arrive within WAIT_MS says
 // that it may have gone through, and the parts are read again; it never says to try again. An answer
 // that came back and is neither a save nor a page this script can draw from (a fault, a refusal of
@@ -178,6 +186,9 @@
 
     /** What is never taken into the page from an answer, since it would run, load or lead elsewhere. */
     const UNSAFE = 'script, meta, base, object, embed, iframe[srcdoc]';
+
+    /** The class an element marked data-mh-heartbeat is given when a redraw shows its thing seen again. */
+    const BEAT = 'mh-heartbeat--beat';
 
     /** How many times a wait for one thing to settle (data-mh-read-again-for) is read again by itself. */
     const MOST_READS = 20;
@@ -507,6 +518,55 @@
     };
 
     /**
+     * The moment an element marked data-mh-heartbeat says its thing was last seen, in seconds, or null
+     * where it says none.
+     *
+     * @param {Element} element The element.
+     * @returns {number|null}
+     */
+    const seenAt = (element) => {
+        const at = (element.getAttribute('data-mh-heartbeat-at') || '').trim();
+        return at !== '' && Number.isFinite(Number(at)) ? Number(at) : null;
+    };
+
+    /**
+     * The moment each thing a part draws was last seen, as the part was drawn (data-mh-heartbeat, with
+     * data-mh-heartbeat-at in seconds), by the thing; null for a thing never seen.
+     *
+     * @param {Element} part The part.
+     * @returns {Map<string, (number|null)>}
+     */
+    const heartbeatsIn = (part) => new Map(Array.from(part.querySelectorAll('[data-mh-heartbeat]'), (element) => [
+        element.getAttribute('data-mh-heartbeat') || '',
+        seenAt(element),
+    ]));
+
+    /**
+     * Whether a thing drawn before has been seen again: it is seen now, and was drawn with no moment or
+     * with an earlier one. A thing not drawn before has nothing to be seen again since.
+     *
+     * @param {boolean} drawnBefore Whether the part drew the thing before.
+     * @param {number|null} was The moment it was drawn with before.
+     * @param {number|null} now The moment it is drawn with now.
+     * @returns {boolean}
+     */
+    const seenAgain = (drawnBefore, was, now) => drawnBefore && now !== null && (was === null || now > was);
+
+    /**
+     * Mark to beat each element of a part just redrawn whose thing has been seen again since the part
+     * was drawn before.
+     *
+     * @param {Element} part The part, redrawn.
+     * @param {Map<string, (number|null)>} before The moments the part was drawn with before (heartbeatsIn).
+     */
+    const beat = (part, before) => {
+        part.querySelectorAll('[data-mh-heartbeat]').forEach((element) => {
+            const thing = element.getAttribute('data-mh-heartbeat') || '';
+            element.classList.toggle(BEAT, seenAgain(before.has(thing), before.get(thing) ?? null, seenAt(element)));
+        });
+    };
+
+    /**
      * The sentences of a page marked as notices, each with whether it is a refusal.
      *
      * @param {Document} page The page.
@@ -706,7 +766,9 @@
             if (wasWait || here.hasAttribute('data-mh-read-again-for')) {
                 here.setAttribute('aria-live', 'polite');
             }
+            const seen = heartbeatsIn(here);
             here.replaceChildren(...Array.from(there.childNodes).map((node) => document.adoptNode(node)));
+            beat(here, seen);
             if (!how.quiet) {
                 pressed.set(here.id, (pressed.get(here.id) || 0) + 1);
             }

@@ -2950,14 +2950,48 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     }
 }
 
-/* A set-up code's QR picture on the Hardware page: large enough to be scanned from a screen held at arm's
-   length, and never wider than the page. */
+/* A key's QR picture on the page that shows a key just made or replaced (admin/keys/made), which a device
+   scans when it is set up: large enough to be scanned from a screen held at arm's length, and never wider
+   than the page. */
 .mh-set-up-qr {
     display: block;
     width: 100%;
     max-width: 22rem;
     height: auto;
     background: #fff;
+}
+
+/* The dot beside a piece's status on the Hardware page (data-mh-heartbeat, public/assets/parts.js): it
+   beats once when a read of the list shows the piece seen again, and is still otherwise. Where a person
+   asks for reduced motion it does not move: it is ringed instead, until the next read. */
+.mh-heartbeat-mark {
+    position: relative;
+}
+
+.mh-heartbeat--beat .mh-heartbeat-mark {
+    animation: mh-heartbeat 0.7s ease-out 1;
+}
+
+@keyframes mh-heartbeat {
+    0% {
+        transform: scale(1);
+    }
+
+    30% {
+        transform: scale(1.8);
+    }
+
+    100% {
+        transform: scale(1);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .mh-heartbeat--beat .mh-heartbeat-mark {
+        animation: none;
+        outline: 2px solid currentColor;
+        outline-offset: 2px;
+    }
 }
 
 /* The search box in the header (<x-search-box>): after the brand and the menu, growing to 26rem and

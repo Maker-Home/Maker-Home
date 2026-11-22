@@ -149,7 +149,7 @@ func TestSetUpSaysWhyItDidNot(t *testing.T) {
 		{"off the network", typedKey + " " + api.URL, settings.Settings{}, &apitest.Refusal{Status: 403, Code: "addressNotAllowed"}, "", saidOffNetwork},
 		{"anything else", typedKey + " " + api.URL, settings.Settings{}, &apitest.Refusal{Status: 500, Code: "unexpected"}, "", saidNotTaken},
 		{"a near key", typedKey[:len(typedKey)-1] + " " + api.URL, settings.Settings{}, nil, "", saidNotAKey},
-		{"a set-up code", "mhs_7KQM3XWDP2HN " + api.URL, settings.Settings{}, nil, "", saidNotAKey},
+		{"text that is not a key", "abc_7KQM3XWDP2HN " + api.URL, settings.Settings{}, nil, "", saidNotAKey},
 		{"no server named", typedKey, settings.Settings{}, nil, "", saidNoServer},
 		{"another server", typedKey + " https://other.example.org", settings.Settings{Server: api.URL}, nil, "", saidWrongServer},
 	} {

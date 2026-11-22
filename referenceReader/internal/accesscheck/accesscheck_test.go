@@ -718,9 +718,9 @@ func TestEachRenamedFieldIsReadByItsOldNameAloneItsNewNameAloneAndTheNewOneWins(
 		{"the area it is placed at, under its old name", `"shop":{"id":"s_1","name":"Wood Shop"}`},
 		{"the area it is placed at", `"area":{"id":"a_1","name":"Wood Shop"}`},
 		{"the area it is placed at, under both names, and odd", `"shop":7,"area":[1]`},
-		{"when its set-up code runs out, old name alone", `"setUpEndsAt":"2030-01-01T00:10:00Z"`},
-		{"when its set-up code runs out, new name alone", `"setUpExpiresAt":"2030-01-01T00:10:00Z"`},
-		{"when its set-up code runs out, both names, and odd", `"setUpEndsAt":7,"setUpExpiresAt":{"x":1}`},
+		{"a field it no longer has, old name alone", `"setUpEndsAt":"2030-01-01T00:10:00Z"`},
+		{"a field it no longer has, new name alone", `"setUpExpiresAt":"2030-01-01T00:10:00Z"`},
+		{"a field it no longer has, both names, and odd", `"setUpEndsAt":7,"setUpExpiresAt":{"x":1}`},
 	} {
 		with, err := stateWith(t, `{`+held+`,"hardware":{"state":"online","screen":{"layout":"welcome","values":{"note":"x"}},`+c.hardware+`}}`)
 		without, _ := stateWith(t, `{`+held+`,"hardware":{"state":"online","screen":{"layout":"welcome","values":{"note":"x"}}}}`)

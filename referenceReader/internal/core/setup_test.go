@@ -89,7 +89,7 @@ func TestAKeyIsToldFromACredentialByItsForm(t *testing.T) {
 		"mhk_7KQM3XWDP2HN":  aBadKey,
 		" " + goodKey:       aCredential,
 		"MHK_AbCdEfGh1234_0123456789abcdefghijABCDEFGHIJ01": aCredential,
-		"mhs_7KQM3XWDP2HN": aCredential,
+		"abc_7KQM3XWDP2HN": aCredential,
 		"member":           aCredential,
 		"mb.v1.one":        aCredential,
 

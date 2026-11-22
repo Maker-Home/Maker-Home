@@ -132,7 +132,7 @@ func (a *API) current(w http.ResponseWriter) {
 		"hardware": map[string]any{
 			"id": "hw0000000000000000000a", "name": a.Name, "createdAt": stamp(), "type": "wallDisplay",
 			"credentialTypes": []string{}, "location": nil, "area": nil, "inService": true, "outOfServiceReason": nil,
-			"state": a.State, "setUpExpiresAt": nil, "lastSeenAt": nil, "software": nil,
+			"state": a.State, "lastSeenAt": nil, "software": nil,
 			"screen":        map[string]any{"layout": a.Layout, "values": map[string]string{}},
 			"demonstration": nil, "key": nil, "addedBy": nil,
 		},

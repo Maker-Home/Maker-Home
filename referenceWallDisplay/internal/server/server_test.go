@@ -176,7 +176,7 @@ func TestReadKeyRefusesANearKeyAndACredential(t *testing.T) {
 		"mhk_AbCdEfGh123_0123456789abcdefghijABCDEFGHIJ014",
 		"mhk_AbCdEfGh1234-0123456789abcdefghijABCDEFGHIJ01",
 		"mhk_AbCdEfGh1234_0123456789abcdefghijABCDEFGHIJ0!",
-		"mhs_7KQM3XWDP2HN",
+		"abc_7KQM3XWDP2HN",
 		"0004567890",
 		typed + " http://members.example.org",
 		typed + " https://members.example.org/path",

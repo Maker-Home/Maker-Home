@@ -67,6 +67,7 @@ final class PluginManifestTest extends TestCase
             'a secret and an empty least authority' => [['leastAuthority' => ' '], 'does not state the least authority'],
             'services that are not a list' => [['services' => 'clock'], 'services as something other than a list'],
             'a kept header that carries a credential' => [['webhook' => ['contractVersion' => '1', 'headers' => ['Authorization']]], 'carries a credential'],
+            'a kept header that carries a caller\'s key' => [['webhook' => ['contractVersion' => '1', 'headers' => ['MH-Caller-Key']]], 'carries a credential'],
             'a kept header that is no header' => [['webhook' => ['contractVersion' => '1', 'headers' => ['x event']]], 'not a header'],
         ];
     }
