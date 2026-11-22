@@ -9,11 +9,13 @@ use App\Contracts\SettingsReader;
 use App\Enums\CheckoutGuard\CheckoutGuardState;
 use App\Enums\System\OrganizationDetail;
 use App\Http\Resources\System\Organization;
+use App\Http\Resources\System\OrganizationLogo;
 use App\Services\CheckoutGuard\CheckoutChallenges;
 use App\Services\CheckoutGuard\CheckoutConditions;
 use App\Services\EventGround\WaitlistModes;
 use App\Services\Hardware\AccessCardReaders;
 use App\Services\Settings\SettingsStore;
+use App\Services\System\OrganizationLogos;
 use App\Support\Access\AccessSettings;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\Caller;
@@ -24,7 +26,7 @@ use App\Support\System\SystemSettings;
 use Illuminate\Http\Request;
 
 /**
- * Read what the organization calls itself (docs/design.md OPS-9, SEC-31, QUE-1): its name, time zone and
+ * Read what the organization calls itself (docs/design.md OPS-9, SEC-31, QUE-1): its name, its logo, time zone and
  * currency, which a frontend needs before anyone signs in, and which of those three nobody has set yet,
  * so that a client tells a placeholder from a name; the headline of its public home and the line under
  * it, which no view of a frontend holds; the reasons to join, which a person who is not signed in reads
@@ -50,6 +52,7 @@ final readonly class ReadOrganization
      * @param  AccessCardReaders  $accessCardReaders  Whether any hardware reads access cards.
      * @param  CheckoutChallenges  $challenges  Whether a challenge plugin is in use.
      * @param  CheckoutConditions  $conditions  Whether public checkout asks a challenge now.
+     * @param  OrganizationLogos  $logos  The organization's logo.
      */
     public function __construct(
         private SettingsReader $settings,
@@ -60,6 +63,7 @@ final readonly class ReadOrganization
         private AccessCardReaders $accessCardReaders,
         private CheckoutChallenges $challenges,
         private CheckoutConditions $conditions,
+        private OrganizationLogos $logos,
     ) {}
 
     /**
@@ -73,6 +77,7 @@ final readonly class ReadOrganization
         $details = OrganizationDetail::cases();
         $reasons = $this->settings->text(SystemSettings::ORGANIZATION_REASONS_TO_JOIN);
         $aboutTeaching = $this->settings->text(SystemSettings::ORGANIZATION_ABOUT_TEACHING);
+        $logo = $this->logos->now();
         $stored = $this->store->storedOf(array_map(static fn (OrganizationDetail $detail): string => $detail->setting(), $details));
 
         return new Organization(
@@ -92,6 +97,7 @@ final readonly class ReadOrganization
             ! Caller::of($request)->isSomebody(AddressFacts::of($request)) && $this->challenges->canAsk() && $this->conditions->now()->state === CheckoutGuardState::Challenged,
             $this->settings->boolean(ReferralSettings::ON),
             $this->settings->integer(AccessSettings::DOOR_UNLOCK_MAX_SECONDS),
+            $logo === null ? null : OrganizationLogo::of(...$logo),
         );
     }
 }

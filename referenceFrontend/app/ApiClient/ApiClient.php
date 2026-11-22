@@ -4682,6 +4682,63 @@ final readonly class ApiClient
     }
 
     /**
+     * Set the organization's logo, in place of the one it had.
+     *
+     * `PUT /api/v1/organization/logo`, permission system.setting.manage.
+     *
+     * @param  string  $file  The file's bytes, sent as they are.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setOrganizationLogo(string $file): Organization|Refusal
+    {
+        $headers = [];
+        $headers['Content-Type'] = 'application/octet-stream';
+        $response = $this->transport->send('PUT', '/api/v1/organization/logo', [], $file, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Organization::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Remove the organization's logo.
+     *
+     * `DELETE /api/v1/organization/logo`, permission system.setting.manage.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function removeOrganizationLogo(): true|Refusal
+    {
+        $response = $this->transport->send('DELETE', '/api/v1/organization/logo', [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
+     * Read the organization's logo, as the file.
+     *
+     * `GET /api/v1/organization/logos/{organizationLogoId}`, public.
+     *
+     * @param  string  $organizationLogoId  The organization logo's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readOrganizationLogo(string $organizationLogoId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/organization/logos/{organizationLogoId}', ['{organizationLogoId}' => rawurlencode((string) $organizationLogoId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
      * Read this specification.
      *
      * `GET /api/v1/specification`, public.

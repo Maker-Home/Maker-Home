@@ -5,7 +5,8 @@
     the kit's and public/assets/signIn.css, are the server's own copies, each address carrying the file's
     modification time so a changed file is fetched again. Its icon, public/assets/icon.svg, is the server's
     copy of the reference frontend's, so a browser asks for no other. The organization's name, from its settings, heads
-    the card and ends the title (OPS-9); no page writes it in. Every value is written with {{ }},
+    the card and ends the title (OPS-9); no page writes it in. Where the organization has a logo, it heads the card
+    in the name's place, read from the server's own public address, with the name as its text alternative. Every value is written with {{ }},
     which escapes it. A page gives its title and its content; what went wrong with a form, and a word
     the page it came from left, are shown above the content.
 --}}
@@ -32,7 +33,9 @@
 <div class="page page-center">
     <div class="container container-tight py-4">
         <header class="text-center mb-4">
-            @if (($organization ?? '') !== '')
+            @if (($logo ?? null) !== null)
+                <img class="mh-sign-in-logo" src="/api/v1/organization/logos/{{ $logo['id'] }}" alt="{{ $organization ?? '' }}" width="{{ $logo['width'] }}" height="{{ $logo['height'] }}" data-testid="organization-logo">
+            @elseif (($organization ?? '') !== '')
                 <p class="mh-sign-in-name mb-0" data-testid="organization">{{ $organization }}</p>
             @endif
         </header>

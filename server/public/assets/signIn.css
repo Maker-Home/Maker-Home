@@ -51,6 +51,16 @@
     color: var(--tblr-emphasis-color);
 }
 
+/* The organization's logo above the card, in the name's place: kept to its own proportions, no taller than
+   4rem and no wider than the card. */
+.mh-sign-in-logo {
+    max-height: 4rem;
+    max-width: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+}
+
 /* A form's parts: a label above its field, as the kit's form-label and form-control draw them. */
 .mh-sign-in label {
     display: block;

@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Console\Commands\Scheduling\RunScheduledJobCommand;
+use App\Contracts\NamedLock;
+use App\Contracts\PathRecordResolver;
 use App\Contracts\Queues\QueueReader;
 use App\Contracts\SettingsReader;
 use App\Contracts\System\Alerts;
@@ -21,13 +23,18 @@ use App\Jobs\System\PostMissedAlerts;
 use App\Jobs\System\PurgeExpiredCache;
 use App\Jobs\System\PurgeLogEntries;
 use App\Services\Audit\WorkingStore;
+use App\Services\Files\StoredFiles;
 use App\Services\Integrations\PluginDependents;
 use App\Services\Notifications\MessageTransports;
 use App\Services\Queues\Facts\SystemFaults;
 use App\Services\RateLimits\AfterTransactions;
 use App\Services\System\ChannelAlerts;
+use App\Services\System\OrganizationLogoPathResolver;
+use App\Services\System\OrganizationLogos;
 use App\Services\System\StoredLog;
 use App\Support\Api\CursorPager;
+use App\Support\Api\PathRecords;
+use App\Support\Files\FilePurposes;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\PublicIdGenerator;
 use App\Support\Queues\QueueDeclaration;
@@ -55,7 +62,8 @@ use Symfony\Component\Console\Input\ArgvInput;
 
 /**
  * The system part (docs/design.md OPS-4, OPS-9, API-9, LOG-4, LOG-6, SEC-31): what the organization
- * calls itself, the health address, the published specification and its page, the security contact at
+ * calls itself and its logo, whose files' purpose it declares and whose id in a path it resolves
+ * (`organizationLogoId`), the health address, the published specification and its page, the security contact at
  * its well-known address, and the stored log with its daily purge.
  *
  * The stored log is one more destination of the configured log channel, added as a tap on it, so the
@@ -155,6 +163,14 @@ final class SystemServiceProvider extends ServiceProvider
             },
         ));
 
+        // Makes the file store only when a file is asked for, so a part that takes it as it is made never
+        // makes the store early.
+        $this->app->bind(OrganizationLogos::class, static fn (Application $app): OrganizationLogos => new OrganizationLogos(
+            static fn (): StoredFiles => $app->make(StoredFiles::class),
+            $app->make(ConnectionResolverInterface::class),
+            $app->make(NamedLock::class),
+        ));
+
         $this->app->singleton(StoredLog::class, static fn (Application $app): StoredLog => new StoredLog(
             new WorkingStore(new NamedConnectionResolver($app->make(ConnectionResolverInterface::class), StoredLog::CONNECTION)),
             $app->make(WorkingStore::class),
@@ -171,11 +187,13 @@ final class SystemServiceProvider extends ServiceProvider
     }
 
     /**
-     * Declare the settings and their checks, serve the specification's page and the security contact, and
-     * schedule the purge of the stored log.
+     * Declare the settings and their checks, the logo's purpose and its path parameter, serve the
+     * specification's page and the security contact, and schedule the purge of the stored log.
      */
     public function boot(): void
     {
+        $this->app->make(PathRecords::class)->register('organizationLogoId', fn (): PathRecordResolver => $this->app->make(OrganizationLogoPathResolver::class));
+        $this->app->make(FilePurposes::class)->declare(OrganizationLogos::purpose());
         $declarations = $this->app->make(SettingDeclarations::class);
         foreach (SystemSettings::declarations() as $declaration) {
             $declarations->declare($declaration);

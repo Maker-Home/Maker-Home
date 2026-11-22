@@ -19,6 +19,7 @@ use App\Services\SignInPages\QueuedSetUpLinks;
 use App\Services\SignInPages\SignInAddressRequests;
 use App\Services\SignInPages\SignInPagesReferenceHolder;
 use App\Services\SignInPages\StoredRecoveryStamps;
+use App\Services\System\OrganizationLogos;
 use App\Support\Hooks\HookListeners;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\People\PersonReferenceHolders;
@@ -46,7 +47,8 @@ use Illuminate\Support\ServiceProvider;
  * factor ({@see SecondFactorStep}) is the second factor's pages' to bind. It declares its settings and
  * its notices, registers its holder of passwords and links for a merge, and listens for an address for
  * messages typed here, to send it the link that confirms it ({@see ConfirmTypedMessageAddress}). The
- * pages' layout is given the organization's name from its settings, so no page writes it in (OPS-9). It sets how long the
+ * pages' layout is given the organization's name from its settings, so no page writes it in, and its logo's
+ * id, width and height where it has one, which the layout draws in place of the name (OPS-9). It sets how long the
  * browser's session at the pages lives from its setting, never less than a sign-in session's greatest
  * age, so a browser signed in there stays signed in, and known, as long as its sign-in session (R93).
  */
@@ -98,6 +100,7 @@ final class SignInPagesServiceProvider extends ServiceProvider
 
         $this->app->make(ViewFactory::class)->composer(self::LAYOUT, function (View $view): void {
             $view->with('organization', $this->organizationName());
+            $view->with('logo', $this->logo());
         });
 
         $this->callAfterResolving('session', function (): void {
@@ -105,6 +108,23 @@ final class SignInPagesServiceProvider extends ServiceProvider
             $seconds = max($settings->integer(SignInPagesSettings::SIGN_IN_PAGES_SESSION_SECONDS), $settings->integer(SignInSettings::GREATEST_AGE_SECONDS));
             config(['session.lifetime' => intdiv($seconds + 59, 60)]);
         });
+    }
+
+    /**
+     * The organization's logo's id, width and height, for the pages' layout; null where there is none, or
+     * where it cannot be read, so the page that says something went wrong is still drawn.
+     *
+     * @return array{id: string, width: int, height: int}|null
+     */
+    private function logo(): ?array
+    {
+        try {
+            $logo = $this->app->make(OrganizationLogos::class)->now();
+        } catch (\Throwable) {
+            return null;
+        }
+
+        return $logo === null ? null : ['id' => $logo[0]->public_id, 'width' => $logo[0]->width, 'height' => $logo[0]->height];
     }
 
     /**
