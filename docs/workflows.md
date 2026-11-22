@@ -60,6 +60,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-117 | An admin types what a reader shows while it waits (*Proposed*) | Admin |
 | W-119 | A wall display shows who is in the building | Everyone who comes in, admin |
 | W-120 | A person signs the waiver at the station (*Next*) | Visitor, member |
+| W-133 | An admin updates the readers | Admin, system admin |
 | W-33 | Another system asks whether a person may use something | Integration |
 | **Certifications** | | |
 | W-34 | Setting up a certification, its course and what it unlocks | Events, shop steward |
@@ -708,6 +709,22 @@ This is built: the wall display on the server, its screen chosen on the Hardware
 **Ends with:** a signed waiver on the person's record, which names the station it was signed at, and a visit on record.
 **Goes wrong:** the person types an address that is someone else's (the signature says that it was signed at the station by a person who showed no credential, and nothing else on that record changes); the person walks away mid-form (the station clears itself after a short time idle).
 **Needs:** HW-12, HW-13, ADM-8, AGR-2, AGR-5, AGR-8, SEC-16.
+
+### W-133 An admin updates the readers
+**Who:** a system admin, or an admin who may manage all hardware, who uploads a release; an admin who may manage a reader, who orders it. **Starts when:** a new version of the reader's program is ready.
+1. Once, before the first reader is set up, a system admin makes the reader type's signing key with `mh hardware make-release-key`, and the public half it prints is installed on each reader when it is set up (`design.md` HW-15, W-32).
+2. On the Hardware page, under Releases, the admin chooses the type, the file and its version, and presses Upload, with a standing reauthentication. The release joins the list, with its size, who uploaded it and when (HW-15, SEC-59).
+3. On one reader's row they press Update, keep the newest version chosen, and press Update, with a standing reauthentication. The reader's Version column shows Update pending, with the version and when it was ordered (HW-15).
+4. At its next state read the reader learns the order, fetches the program and its signed statement with its own key, checks the signature against the public half it holds, and installs the program once it is idle (HW-7, HW-15, ACC-23).
+5. The reader restarts into the new program and states the new version on its calls. That ends the order, and the Version column shows the new version, with no badge (INT-14, HW-15).
+6. Once the release has run well on that reader, the admin presses Update all beside Add hardware and chooses the release. It orders it onto every reader that the admin manages and that was seen in the last 24 hours, and the page says how many (HW-15).
+7. Where the release proves bad, the admin orders an earlier release for each reader, by Update or Update all. The order records the version it goes back from, the statement says so, and each reader goes back (HW-15).
+
+This is not built: the server's half and the Hardware page's. The reference reader's half is built, and tested against a stand-in of the server (`design.md` HW-15, ACC-23).
+
+**Ends with:** every reader running the release the admin chose, with no visit to any of them.
+**Goes wrong:** no reader runs the release yet (Update all is drawn disabled, with "Update one reader first"); the reader's version moved since the form was drawn (refused, and it is ordered again); the reader does not take the update within 24 hours, or takes it and its new program never reaches the server (the order ends, and the Version column says the update was not taken, with the last fault the reader reported, until the next order; a program that reaches no server is put back after five minutes or three starts); the program's own version differs from the one typed (the reader puts it back and refuses that version from then on, so the corrected program is uploaded as a new version); the signature does not match, because the type's key was replaced and the reader holds the old public half (the reader refuses every update until the new public half is installed by hand); the release is deleted (nothing already signed is withdrawn, `threatReview.md` section 18).
+**Needs:** HW-2, HW-7, HW-15, ACC-23, INT-14, SEC-4, SEC-59, SEC-64, ADM-16.
 
 ### W-33 Another system asks whether a person may use something
 1. Another system asks "may this person use this tool now?" with its integration key, which may make the access check.
