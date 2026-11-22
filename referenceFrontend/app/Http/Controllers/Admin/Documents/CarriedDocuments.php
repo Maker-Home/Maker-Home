@@ -60,7 +60,7 @@ final readonly class CarriedDocuments
      *
      * @param  list<DocumentSummary>  $carried  The documents the record carries, in its order.
      * @param  Request  $request  The request, with what the form's last sending left.
-     * @return list<array{id: string, title: string, signing: bool, chosen: bool, position: string}>|ShownRefusal
+     * @return list<array{id: string, title: string, mustBeSigned: bool, chosen: bool, position: string}>|ShownRefusal
      */
     public function rows(array $carried, Request $request): array|ShownRefusal
     {
@@ -73,7 +73,7 @@ final readonly class CarriedDocuments
             }
             foreach ($read->items as $document) {
                 if ($document->retiredAt === null) {
-                    $listed[$document->id] = ['id' => $document->id, 'title' => $document->title, 'signing' => $document->signing !== null];
+                    $listed[$document->id] = ['id' => $document->id, 'title' => $document->title, 'mustBeSigned' => $document->signing !== null];
                 }
             }
             $cursor = $read->nextCursor;
@@ -83,7 +83,7 @@ final readonly class CarriedDocuments
         }
         $known = $listed;
         foreach ($carried as $document) {
-            $known[$document->id] ??= ['id' => $document->id, 'title' => $document->title, 'signing' => $document->signing];
+            $known[$document->id] ??= ['id' => $document->id, 'title' => $document->title, 'mustBeSigned' => $document->mustBeSigned];
         }
         $positionsBefore = self::positionsBefore($request);
         $chosen = self::sentBefore($request, $positionsBefore) ?? array_map(static fn (DocumentSummary $document): string => $document->id, $carried);

@@ -456,12 +456,12 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
      *
      * @param  string  $word  The word its id is made from.
      * @param  string  $title  Its title.
-     * @param  bool  $signing  Whether it must be signed.
+     * @param  bool  $mustBeSigned  Whether it must be signed.
      * @return array<string, mixed>
      */
-    private static function summary(string $word, string $title, bool $signing): array
+    private static function summary(string $word, string $title, bool $mustBeSigned): array
     {
-        return ['id' => A::id($word), 'etag' => '"r1d190318e149f56aeb7c0ee36f745618"', 'title' => $title, 'signing' => $signing];
+        return ['id' => A::id($word), 'etag' => '"r1d190318e149f56aeb7c0ee36f745618"', 'title' => $title, 'mustBeSigned' => $mustBeSigned];
     }
 
     /**

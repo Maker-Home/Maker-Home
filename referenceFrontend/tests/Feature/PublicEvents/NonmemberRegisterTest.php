@@ -646,7 +646,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     {
         $rules = A::id('laserRules');
         $this->scriptEvent(['waiverAsked' => true, 'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null],
-            'documents' => [['id' => $rules, 'etag' => '"rf4454e76f581ab84cabf4335343f00d2"', 'title' => 'Laser safety rules', 'signing' => true]]]);
+            'documents' => [['id' => $rules, 'etag' => '"rf4454e76f581ab84cabf4335343f00d2"', 'title' => 'Laser safety rules', 'mustBeSigned' => true]]]);
         $this->hold(1);
         $laser = static fn (int $attendee, bool $signed): array => ['documentId' => $rules, 'versionNumber' => 2, 'title' => 'Laser safety rules', 'attendee' => $attendee, 'required' => false, 'signed' => $signed, 'guardianSigns' => false];
         $this->scriptPurchase(['agreements' => [self::agreement(0, true), $laser(0, false), self::agreement(1), $laser(1, false)], 'price' => self::price(0)]);

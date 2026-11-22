@@ -33,7 +33,7 @@ final class AttachedDocumentsTest extends AttachedDocumentsTestCase
         [$one, $two, $three] = [$this->procedure(), $this->procedure(), $this->procedure()];
 
         $this->callOperationFromRead('PATCH', $path, ['documentIds' => [$two->public_id, $one->public_id]], $admin)->assertStatus(200)
-            ->assertJsonPath('documents.*.id', [$two->public_id, $one->public_id])->assertJsonPath('documents.0.signing', false)
+            ->assertJsonPath('documents.*.id', [$two->public_id, $one->public_id])->assertJsonPath('documents.0.mustBeSigned', false)
             ->assertJsonPath('documents.0.title', $this->current($two)->title);
         $this->callOperationFromRead('PATCH', $path, ['documentIds' => [$three->public_id, $two->public_id]], $admin)->assertStatus(200)
             ->assertJsonPath('documents.*.id', [$three->public_id, $two->public_id]);

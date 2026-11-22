@@ -19,12 +19,12 @@ final readonly class DocumentSummary
     /**
      * @param  PublicId  $id  The document's id.
      * @param  string  $title  Its title, at the version it stands at.
-     * @param  bool  $signing  Whether it must be signed: an agreement.
+     * @param  bool  $mustBeSigned  Whether it must be signed: an agreement.
      */
     public function __construct(
         public PublicId $id,
         public string $title,
-        public bool $signing,
+        public bool $mustBeSigned,
     ) {}
 
     /**

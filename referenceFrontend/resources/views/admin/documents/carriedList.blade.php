@@ -11,7 +11,7 @@
         @foreach ($documents as $carried)
             <li data-testid="carriedDocument">
                 <a href="{{ route('admin.documents.show', ['documentId' => $carried->id]) }}">{{ $carried->title }}</a>
-                @if ($carried->signing)
+                @if ($carried->mustBeSigned)
                     <span class="badge bg-warning-lt ms-1" data-testid="mustBeSigned">Must be signed</span>
                 @endif
             </li>

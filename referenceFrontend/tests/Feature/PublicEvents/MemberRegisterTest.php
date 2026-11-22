@@ -884,12 +884,12 @@ final class MemberRegisterTest extends PortalTestCase
      *
      * @param  string  $word  The word its id is made from.
      * @param  string  $title  Its title.
-     * @param  bool  $signing  Whether it must be signed.
+     * @param  bool  $mustBeSigned  Whether it must be signed.
      * @return array<string, mixed>
      */
-    private static function document(string $word, string $title, bool $signing): array
+    private static function document(string $word, string $title, bool $mustBeSigned): array
     {
-        return ['id' => A::id($word), 'etag' => '"r238c9084bd9777dbe25caaff9c4d0403"', 'title' => $title, 'signing' => $signing];
+        return ['id' => A::id($word), 'etag' => '"r238c9084bd9777dbe25caaff9c4d0403"', 'title' => $title, 'mustBeSigned' => $mustBeSigned];
     }
 
     /**

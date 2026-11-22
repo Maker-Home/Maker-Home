@@ -190,12 +190,12 @@ final class ProfileCertificationsTest extends PortalTestCase
      *
      * @param  string  $word  The word its id is made from.
      * @param  string  $title  Its title.
-     * @param  bool  $signing  Whether it must be signed.
+     * @param  bool  $mustBeSigned  Whether it must be signed.
      * @return array<string, mixed>
      */
-    private static function document(string $word, string $title, bool $signing): array
+    private static function document(string $word, string $title, bool $mustBeSigned): array
     {
-        return ['id' => A::id($word), 'etag' => '"rd82a8c5e346448e7a811f8ff25bec47d"', 'title' => $title, 'signing' => $signing];
+        return ['id' => A::id($word), 'etag' => '"rd82a8c5e346448e7a811f8ff25bec47d"', 'title' => $title, 'mustBeSigned' => $mustBeSigned];
     }
 
     /**
