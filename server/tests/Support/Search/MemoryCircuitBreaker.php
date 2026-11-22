@@ -7,6 +7,7 @@ namespace Tests\Support\Search;
 use App\Contracts\SettingsReader;
 use App\Services\RateLimits\AfterTransactions;
 use App\Services\Search\SearchCircuitBreaker;
+use App\Support\Database\TransactionTry;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\RateLimiter;
 use Illuminate\Cache\Repository;
@@ -34,6 +35,6 @@ final class MemoryCircuitBreaker
         $connections = new ConnectionResolver(['memory' => new Connection(static fn (): never => throw new \LogicException('The breaker\'s test opens no database.'))]);
         $connections->setDefaultConnection('memory');
 
-        return new SearchCircuitBreaker(new RateLimiter($cache), $cache, $settings, new AfterTransactions($connections), $log ?? new NullLogger);
+        return new SearchCircuitBreaker(new RateLimiter($cache), $cache, $settings, new AfterTransactions($connections, new TransactionTry), $log ?? new NullLogger);
     }
 }

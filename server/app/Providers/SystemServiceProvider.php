@@ -149,9 +149,9 @@ final class SystemServiceProvider extends ServiceProvider
             $app->environment('production'),
             $app->basePath(),
             // A line logged inside the request's transaction is posted once it has ended: after a failed
-            // statement it is aborted, and where alerts go cannot be read on it.
+            // statement it is aborted, and where alerts go cannot be read on it. A try run again keeps it.
             static function (\Closure $post) use ($app): void {
-                $app->make(AfterTransactions::class)->run($post);
+                $app->make(AfterTransactions::class)->runAfterEnd($post);
             },
         ));
 

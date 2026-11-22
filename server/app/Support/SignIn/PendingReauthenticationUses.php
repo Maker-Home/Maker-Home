@@ -9,8 +9,8 @@ namespace App\Support\SignIn;
  * reauthentication step names each here, and the claim that it is used is written as the call's own
  * transaction commits, so a call that is refused or fails afterwards leaves its reauthentication unused.
  *
- * One per process, held in memory: a reauthentication named here and not used by the next commit is dropped when
- * that transaction rolls back or the request ends.
+ * One per process, held in memory: the claim reads them and leaves them named, so a try of the call that is run
+ * again after a rollback claims them again (API-28), and they are forgotten when the request ends.
  */
 final class PendingReauthenticationUses
 {
@@ -25,6 +25,16 @@ final class PendingReauthenticationUses
     public function add(int $reauthenticationId): void
     {
         $this->reauthenticationIds[] = $reauthenticationId;
+    }
+
+    /**
+     * Every reauthentication named, still named after: a try of the call that is run again claims them again.
+     *
+     * @return list<int>
+     */
+    public function all(): array
+    {
+        return $this->reauthenticationIds;
     }
 
     /**

@@ -152,7 +152,8 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
     /**
      * Claim every reauthentication the call named as used, as the first statement of its transaction. A claim
      * another call holds is waited on: the database holds the second insert of a key until the first
-     * transaction ends. Nothing is claimed while no reauthentication is asked.
+     * transaction ends. Nothing is claimed while no reauthentication is asked. The ids stay named until the call
+     * ends ({@see forgetPending()}), so a try run again after its rollback claims them again (API-28).
      */
     #[\Override]
     public function claim(): bool
@@ -160,7 +161,7 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
         if (! $this->switch->isOn()) {
             return true;
         }
-        $reauthenticationIds = $this->pending->take();
+        $reauthenticationIds = $this->pending->all();
         if ($reauthenticationIds === []) {
             return true;
         }
@@ -171,7 +172,7 @@ final readonly class ReauthenticationService implements Reauthentications, Reaut
     }
 
     /**
-     * Forget the reauthentications named, when the call ends without reaching its transaction.
+     * Forget the reauthentications named, when the call ends.
      */
     public function forgetPending(): void
     {

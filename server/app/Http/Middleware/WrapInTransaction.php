@@ -17,18 +17,26 @@ use App\Services\Api\IdempotencyKeyStore;
 use App\Support\Api\AddressFacts;
 use App\Support\Api\AnswerWithheld;
 use App\Support\Api\Caller;
+use App\Support\Api\FailedAnswer;
 use App\Support\Api\IdempotencyClaim;
 use App\Support\Api\IfMatchCheck;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\PeopleAnswered;
 use App\Support\Api\RefusalResponse;
+use App\Support\Api\ResolvedPath;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\Actor;
+use App\Support\Database\ConcurrencyFailure;
+use App\Support\Database\TransactionTry;
 use Closure;
 use Illuminate\Database\ConnectionResolverInterface;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response as IlluminateResponse;
 use Illuminate\Log\Context\Repository as Context;
 use Illuminate\Routing\Route;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
@@ -56,6 +64,17 @@ use Symfony\Component\HttpFoundation\Response;
  * session. A link's token that stands for an address and no person is the link acting (R56): the entry
  * names the link's sign-in session, which names the link, and no person.
  *
+ * A try is everything above, from the transaction's start to its commit. One the database ended for a deadlock
+ * or a serialization failure, thrown here, carried on the answer the router made of a failure thrown inside,
+ * or at the commit, is rolled back and run again whole, up to {@see TransactionTry::TRIES} tries and with no
+ * wait (API-28), unless it called a plugin or wrote what a rollback keeps, which a second try would repeat,
+ * or work ran once the database committed ({@see TransactionTry}): a try is run again only while its
+ * transaction is known to have been rolled back whole. Before a try run again the request is put back as it
+ * stood before the first: its attributes, the mark of a failed answer, the caller, whose kept permissions are
+ * asked again, and the path's records as they were resolved, whether each exists among them. A pending
+ * reauthentication is claimed again, and a count asked in the try that was rolled back is dropped. Each try run again is one warning in the log. The last try's failure,
+ * a refusal, any other failure and a wait for a lock that ran out are answered as they are.
+ *
  * An operation that keeps its own transactions ({@see KeepsOwnTransactions}) is run with the actor set
  * and no transaction opened: it claims no reauthentication and keeps no answer, since it may declare neither, and
  * its service opens its own after its check. An operation that is first-party only
@@ -82,6 +101,8 @@ final readonly class WrapInTransaction
      * @param  IntegrationKeyVerifier  $keys  Records a key's export.
      * @param  RefusedPermissions  $refusals  Counts a withheld answer as a refusal.
      * @param  IfMatchCheck  $ifMatch  Compares a write's `If-Match` with its record.
+     * @param  TransactionTry  $tries  The try open now, and whether it may be run again.
+     * @param  LoggerInterface  $log  The log, told of each try run again.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -93,18 +114,22 @@ final readonly class WrapInTransaction
         private IntegrationKeyVerifier $keys,
         private RefusedPermissions $refusals,
         private IfMatchCheck $ifMatch,
+        private TransactionTry $tries,
+        private LoggerInterface $log,
     ) {}
 
     /**
-     * Run the operation in one transaction, or with none where it keeps its own.
+     * Run the operation in one transaction, or with none where it keeps its own, and run the whole try again
+     * where the database stopped it for a deadlock or a serialization failure and it may be run again.
      *
      * @param  Request  $request  The request.
      * @param  Closure(Request): Response  $next  The operation, and the steps after this one.
      *
-     * @throws \Throwable What the commit or the rollback threw.
+     * @throws \Throwable What the operation, the commit or the rollback threw, and was not run again for.
      */
     public function handle(Request $request, Closure $next): Response
     {
+        $this->tries->reset();
         $actor = $this->actorFor($request);
         $route = $request->route();
         if ($route instanceof Route && KeepsOwnTransactions::isDeclaredOn($route)) {
@@ -113,6 +138,37 @@ final readonly class WrapInTransaction
 
             return $response;
         }
+        $attributes = $request->attributes->all();
+        $records = $this->pathRecordsOf($request);
+        try {
+            for ($try = 1; ; $try++) {
+                if ($try > 1) {
+                    $this->startClean($request, $attributes, $records);
+                }
+                $this->tries->begin($try);
+                $response = $this->attempt($request, $next, $actor);
+                if ($response !== null) {
+                    return $response;
+                }
+            }
+        } finally {
+            $this->tries->end();
+        }
+    }
+
+    /**
+     * One try: begin, the claim, the `If-Match` check, the operation with its export entry, keeping the
+     * idempotency answer, and the commit. A try that ended with a failure it is run again for is rolled back
+     * and answers null.
+     *
+     * @param  Request  $request  The request.
+     * @param  Closure(Request): Response  $next  The operation, and the steps after this one.
+     * @param  Actor  $actor  Who is acting.
+     *
+     * @throws \Throwable What the operation, the commit or the rollback threw, where the try is not run again.
+     */
+    private function attempt(Request $request, Closure $next, Actor $actor): ?Response
+    {
         $this->connections->connection()->beginTransaction();
         try {
             if (! $this->reauthentications->claim()) {
@@ -135,23 +191,130 @@ final readonly class WrapInTransaction
                 return $response;
             });
         } catch (\Throwable $thrown) {
-            $this->connections->connection()->rollBack();
+            if ($this->rollBackFor($request, $thrown)) {
+                return null;
+            }
 
             throw $thrown;
         }
         if (! $response->isSuccessful()) {
-            $this->connections->connection()->rollBack();
+            if ($this->rollBackFor($request, self::failureCarriedBy($response))) {
+                return null;
+            }
             $this->countWithheld($request);
 
             return $response;
         }
-        $claim = IdempotencyClaim::on($request);
-        if ($claim !== null) {
-            $this->idempotency->keep($claim, $response, PeopleAnswered::classesOf($request), PeopleAnswered::reachedOf($request));
+        try {
+            $claim = IdempotencyClaim::on($request);
+            if ($claim !== null) {
+                $this->idempotency->keep($claim, $response, PeopleAnswered::classesOf($request), PeopleAnswered::reachedOf($request));
+            }
+            $this->connections->connection()->commit();
+        } catch (\Throwable $thrown) {
+            if ($this->rollBackFor($request, $thrown)) {
+                return null;
+            }
+
+            throw $thrown;
         }
-        $this->connections->connection()->commit();
 
         return $response;
+    }
+
+    /**
+     * Roll the try back, and say whether it is run again: where it ended with a deadlock or a serialization
+     * failure, is not the last, and did nothing a rollback does not undo. A try run again is logged once, at
+     * warning, and what waits for the rollback to count it is dropped, since the next try asks it again.
+     *
+     * @param  Request  $request  The request.
+     * @param  ?\Throwable  $failure  What the try ended with; null for an answer that is not a failure.
+     *
+     * @throws \Throwable What the rollback threw.
+     */
+    private function rollBackFor(Request $request, ?\Throwable $failure): bool
+    {
+        if ($failure === null || ! $this->tries->runsAgainAfter($failure)) {
+            $this->connections->connection()->rollBack();
+
+            return false;
+        }
+        $this->tries->endToRunAgain(function (): void {
+            $this->connections->connection()->rollBack();
+        });
+        $route = $request->route();
+        $this->log->warning('A write was run again after the database stopped it', [
+            'operationId' => $route instanceof Route ? $this->operations->operationId($route) : null,
+            'try' => $this->tries->number() + 1,
+            'sqlState' => ConcurrencyFailure::sqlStateOf($failure),
+        ]);
+
+        return true;
+    }
+
+    /**
+     * Put the request back as it stood before the first try, for a try run again: its attributes as they were,
+     * the mark of a failed answer cleared, the caller as a copy, so that what was kept of the caller's
+     * permissions in a try is asked again, and each record of the path as it was resolved, which a try may have
+     * changed in place: its attributes, the original ones its dirty check compares with, its relations, whether
+     * it exists, which `save()` and `delete()` read to choose their statement, and whether it was just made.
+     *
+     * @param  Request  $request  The request.
+     * @param  array<string, mixed>  $attributes  Its attributes before the first try.
+     * @param  list<array{record: Model, attributes: array<string, mixed>, original: array<string, mixed>, relations: array<string, mixed>, exists: bool, wasRecentlyCreated: bool}>  $records  Each record of the path, as resolved.
+     */
+    private function startClean(Request $request, array $attributes, array $records): void
+    {
+        $request->attributes->replace($attributes);
+        FailedAnswer::clear($request);
+        $caller = Caller::of($request);
+        (clone $caller)->keepOn($request);
+        foreach ($records as $kept) {
+            $record = $kept['record'];
+            $record->setRawAttributes($kept['original'], true);
+            $record->setRawAttributes($kept['attributes']);
+            $record->setRelations($kept['relations']);
+            $record->exists = $kept['exists'];
+            $record->wasRecentlyCreated = $kept['wasRecentlyCreated'];
+        }
+    }
+
+    /**
+     * The records of the path that are Eloquent models, each with its own state as resolved.
+     *
+     * @param  Request  $request  The request.
+     * @return list<array{record: Model, attributes: array<string, mixed>, original: array<string, mixed>, relations: array<string, mixed>, exists: bool, wasRecentlyCreated: bool}>
+     */
+    private function pathRecordsOf(Request $request): array
+    {
+        $kept = [];
+        foreach (ResolvedPath::find($request)->records ?? [] as $record) {
+            if ($record instanceof Model) {
+                $kept[] = [
+                    'record' => $record,
+                    'attributes' => $record->getAttributes(),
+                    'original' => $record->getRawOriginal(),
+                    'relations' => $record->getRelations(),
+                    'exists' => $record->exists,
+                    'wasRecentlyCreated' => $record->wasRecentlyCreated,
+                ];
+            }
+        }
+
+        return $kept;
+    }
+
+    /**
+     * The failure an answer that is not successful carries, where the router answered one thrown inside
+     * the transaction; null for a refusal.
+     *
+     * @param  Response  $response  The answer.
+     */
+    private static function failureCarriedBy(Response $response): ?\Throwable
+    {
+        $failure = $response instanceof JsonResponse || $response instanceof IlluminateResponse ? $response->exception : null;
+
+        return $failure instanceof \Throwable ? $failure : null;
     }
 
     /**

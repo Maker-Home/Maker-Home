@@ -277,6 +277,20 @@ final class StandardRefusals
     }
 
     /**
+     * The database stopped a write because other calls were changing the same records at the same moment, and
+     * running it again did not get it done, or it waited for a lock longer than a call waits (API-28). Answered
+     * with `Retry-After`.
+     */
+    public static function busy(): Refusal
+    {
+        return new Refusal(
+            RefusalCode::Unavailable,
+            'That could not be done just now. Please try again in a moment.',
+            'Other calls were changing the same records at the same moment. Retry-After gives the seconds to wait.',
+        );
+    }
+
+    /**
      * The caller is over a rate limit (SEC-7).
      */
     public static function overLimit(): Refusal

@@ -21,6 +21,9 @@ final class ScriptedReauthentications implements ReauthenticationVerifier
     /** Whether the call's claim on its reauthentication holds, or another call claimed it first. */
     public bool $claimHolds = true;
 
+    /** A failure the next claim throws, once; null for none. */
+    public ?\Throwable $claimThrows = null;
+
     /** @var list<array{Reauthentication, string, list<string>}> Each question: what was asked, the operation, the ids. */
     public array $asked = [];
 
@@ -41,11 +44,20 @@ final class ScriptedReauthentications implements ReauthenticationVerifier
     }
 
     /**
-     * Whether the claim holds, as the test scripted it.
+     * Whether the claim holds, as the test scripted it, or the failure the test scripted for it.
+     *
+     * @throws \Throwable The failure scripted, once.
      */
     #[\Override]
     public function claim(): bool
     {
+        $failure = $this->claimThrows;
+        if ($failure !== null) {
+            $this->claimThrows = null;
+
+            throw $failure;
+        }
+
         return $this->claimHolds;
     }
 }

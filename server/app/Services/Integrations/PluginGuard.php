@@ -11,6 +11,7 @@ use App\Contracts\Capabilities\SentMessage;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Integrations\PluginFaultType;
+use App\Support\Database\TransactionTry;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Integrations\IntegrationSettings;
 use App\Support\Refusal;
@@ -47,7 +48,9 @@ use Psr\Log\LoggerInterface;
  * Inside a transaction each call runs under a savepoint of its own, and a call that faults is rolled back
  * to it before its fault is recorded: nothing a faulting plugin wrote is kept, and a database error it
  * caused (a deadlock, two first writes of one store key) leaves the caller's transaction usable, so the
- * fault is recorded and the caller is answered.
+ * fault is recorded and the caller is answered. A call inside a transaction, making a plugin aside, marks the
+ * try of the API write it is made in as one that is never run again ({@see TransactionTry}): the outside
+ * system may have acted, and a second try would ask it twice (API-28).
  */
 final readonly class PluginGuard
 {
@@ -60,6 +63,7 @@ final readonly class PluginGuard
      * @param  ClockInterface  $clock  Times each call.
      * @param  ConnectionResolverInterface  $connections  The transaction each call is given a savepoint in. Its default connection is asked at each call.
      * @param  LoggerInterface  $log  The log.
+     * @param  TransactionTry  $tries  The try of an API write open now, marked by a call made in it.
      */
     public function __construct(
         private PluginFaults $faults,
@@ -67,6 +71,7 @@ final readonly class PluginGuard
         private ClockInterface $clock,
         private ConnectionResolverInterface $connections,
         private LoggerInterface $log,
+        private TransactionTry $tries,
     ) {}
 
     /**
@@ -94,6 +99,9 @@ final readonly class PluginGuard
     {
         $limit = $this->settings->integer($limitSetting);
         $savepoint = $this->connections->connection()->transactionLevel() > 0;
+        if ($savepoint && ! str_ends_with($action, self::MAKE)) {
+            $this->tries->markUnrepeatable();
+        }
         if ($savepoint) {
             $this->connections->connection()->beginTransaction();
         }

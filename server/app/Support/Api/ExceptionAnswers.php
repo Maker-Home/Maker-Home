@@ -8,6 +8,8 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\System\HealthStatus;
 use App\Services\System\Health;
 use App\Support\Audit\RecordGone;
+use App\Support\Database\ConcurrencyFailure;
+use App\Support\Database\TransactionTry;
 use App\Support\Refusal;
 use Illuminate\Auth\AuthenticationException;
 use Illuminate\Http\JsonResponse;
@@ -21,7 +23,11 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
  * validation is malformed, an unknown path or method is not found, a record another caller removed
  * while the request was writing it ({@see RecordGone}) is not found, too many requests is over the limit
  * with the time to wait, a request too large is `requestTooLarge` (413), maintenance is `unavailable`
- * (503), and anything else unexpected is `unexpected` (500), a failure that says nothing of what went
+ * (503), a write the database stopped for a deadlock or a serialization failure that running it again did
+ * not get done, or a wait for a lock that ran out, is `unavailable` (503) with the seconds to wait (API-28),
+ * only where its transaction was rolled back whole: a failure of work run once the database committed, whatever
+ * it holds, is `unexpected`, since the write stands and sending it again would make it twice,
+ * and anything else unexpected is `unexpected` (500), a failure that says nothing of what went
  * wrong. Laravel has already logged an unexpected one, with the request id.
  *
  * Only a request under `/api/` is answered here; a sign-in page keeps Laravel's own pages. The health
@@ -31,6 +37,11 @@ use Symfony\Component\HttpKernel\Exception\HttpExceptionInterface;
  */
 final readonly class ExceptionAnswers
 {
+    /**
+     * @param  TransactionTry  $tries  Whether work after the call's commit failed.
+     */
+    public function __construct(private TransactionTry $tries) {}
+
     /**
      * The answer to a request that ended in an exception.
      *
@@ -58,6 +69,10 @@ final readonly class ExceptionAnswers
             NoStoreHeaders::apply($answer);
 
             return $answer;
+        }
+        $stopped = ConcurrencyFailure::sqlStateOf($exception) !== null || ConcurrencyFailure::isLockTimeout($exception);
+        if ($stopped && ! $this->tries->failedAfterCommit()) {
+            return new RefusalResponse(StandardRefusals::busy(), ['Retry-After' => (string) ConcurrencyFailure::RETRY_AFTER_SECONDS]);
         }
         if (! $exception instanceof HttpExceptionInterface) {
             return new FailureResponse;

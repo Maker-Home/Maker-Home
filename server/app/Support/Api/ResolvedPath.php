@@ -42,6 +42,18 @@ final readonly class ResolvedPath
     }
 
     /**
+     * What the step kept on a request; null where it kept nothing.
+     *
+     * @param  Request  $request  The request.
+     */
+    public static function find(Request $request): ?self
+    {
+        $resolved = $request->attributes->get(self::ATTRIBUTE);
+
+        return $resolved instanceof self ? $resolved : null;
+    }
+
+    /**
      * Keep these on a request.
      *
      * @param  Request  $request  The request.

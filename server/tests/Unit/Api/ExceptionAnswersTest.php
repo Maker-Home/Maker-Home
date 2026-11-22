@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Unit\Api;
 
 use App\Support\Api\ExceptionAnswers;
+use App\Support\Database\TransactionTry;
 use Illuminate\Http\Exceptions\PostTooLargeException;
 use Illuminate\Http\Request;
 use PHPUnit\Framework\TestCase;
@@ -37,7 +38,7 @@ final class ExceptionAnswersTest extends TestCase
 
     public function test_a_request_that_is_not_to_the_api_is_not_answered_here(): void
     {
-        $this->assertNull((new ExceptionAnswers)->answer(new \RuntimeException('Failed.'), Request::create('/signIn')));
+        $this->assertNull((new ExceptionAnswers(new TransactionTry))->answer(new \RuntimeException('Failed.'), Request::create('/signIn')));
     }
 
     /**
@@ -47,7 +48,7 @@ final class ExceptionAnswersTest extends TestCase
      */
     private function answer(\Throwable $exception): ?Response
     {
-        return (new ExceptionAnswers)->answer($exception, Request::create('/api/v1/sample', 'POST'));
+        return (new ExceptionAnswers(new TransactionTry))->answer($exception, Request::create('/api/v1/sample', 'POST'));
     }
 
     /**

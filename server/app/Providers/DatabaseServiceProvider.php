@@ -21,6 +21,7 @@ use App\Services\Database\RecordedSteps;
 use App\Support\Database\DatabaseFailure;
 use App\Support\Database\PostgresNamedLock;
 use App\Support\Database\RuntimeEnvironment;
+use App\Support\Database\TransactionTry;
 use App\Support\SettingDeclaration;
 use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
@@ -38,7 +39,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * The database part: database migrations with deferred steps (docs/design.md OPS-11, D162), the disk
- * guard, the named lock, and the `mh db` commands.
+ * guard, the named lock, the try of an API write that is open now, and the `mh db` commands.
  *
  * Laravel's record of migrations is {@see MigrationRecord}, which keeps when each one applied. The
  * scheduler of deferred steps is bound only when no part has bound one; this part's own runs the
@@ -54,6 +55,7 @@ final class DatabaseServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(NamedLock::class, PostgresNamedLock::class);
+        $this->app->scoped(TransactionTry::class);
         $this->app->singleton(DatabaseHostDisk::class, PostgresHostDisk::class);
         $this->app->singletonIf(DeferredStepScheduler::class, ForegroundStepScheduler::class);
         $this->app->singleton(RecordedSteps::class);

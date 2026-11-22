@@ -15,6 +15,7 @@ use App\Enums\SignIn\SignInSessionEnd;
 use App\Models\People\Person;
 use App\Models\SignIn\SignInSession;
 use App\Support\Api\AddressFacts;
+use App\Support\Database\TransactionTry;
 use App\Support\FirstParty\FirstPartyCall;
 use App\Support\SignInPages\SignInInProgress;
 use App\Support\SignInPages\SignInOutcome;
@@ -70,6 +71,7 @@ final readonly class SignIns
      * @param  KnownBrowsers  $known  What a browser has signed in as.
      * @param  HookAnnouncer  $hooks  Announces a sign-in from a new device.
      * @param  ConnectionResolverInterface  $connections  The transaction a session is started and announced in. Its default connection is asked at each call.
+     * @param  TransactionTry  $tries  The try of an API write open now, marked by a sign-out made in it.
      */
     public function __construct(
         private SignInSessions $sessions,
@@ -80,6 +82,7 @@ final readonly class SignIns
         private KnownBrowsers $known,
         private HookAnnouncer $hooks,
         private ConnectionResolverInterface $connections,
+        private TransactionTry $tries,
     ) {}
 
     /**
@@ -236,12 +239,15 @@ final readonly class SignIns
     }
 
     /**
-     * Sign the browser out: end its sign-in session and start its browser session afresh.
+     * Sign the browser out: end its sign-in session and start its browser session afresh. The browser's session
+     * and Laravel's guard are changed in memory, which a rollback does not undo, so the try of an API write this is
+     * done in is never run again (API-28): a second would find the browser signed out and end nothing.
      *
      * @param  Request  $request  The page's request.
      */
     public function signOut(Request $request): void
     {
+        $this->tries->markUnrepeatable();
         $session = $this->current();
         if ($session !== null) {
             $this->sessions->end($session, SignInSessionEnd::SignedOut);

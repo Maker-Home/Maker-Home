@@ -10,6 +10,7 @@ use App\Contracts\Capabilities\PluginSettings;
 use App\Services\Integrations\OwnPluginCache;
 use App\Services\Integrations\PluginClaims;
 use App\Services\RateLimits\AfterTransactions;
+use App\Support\Database\TransactionTry;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Cache\Repository;
 use Illuminate\Database\ConnectionResolver;
@@ -48,7 +49,7 @@ final class SamplePaymentsInTransactionsTest extends SamplePaymentsTest
         $connections = new ConnectionResolver(['run' => $this->connection]);
         $connections->setDefaultConnection('run');
         $store = new ArrayStore;
-        $memory = new OwnPluginCache(new Repository($store), new AfterTransactions($connections), 1, new PluginClaims($store));
+        $memory = new OwnPluginCache(new Repository($store), new AfterTransactions($connections, new TransactionTry), 1, new PluginClaims($store));
         $this->context = new PluginContext('SamplePayments', new PluginSettings([]), new MemoryPluginStore, $memory);
     }
 

@@ -30,7 +30,8 @@
  * takes its record's version tag the refusal of a call that carries none or one of another form, a repeat that
  * has a kept answer (answered with it, under the idempotency key), the reauthentication, one transaction (which claims a
  * reauthentication given each time as its first statement, then compares the version tag a write sent with its
- * record under the record's lock, and keeps a new answer to an idempotency key), unless
+ * record under the record's lock, and keeps a new answer to an idempotency key, and runs all of that again,
+ * up to three tries, when the database stopped it for a deadlock or a serialization failure), unless
  * the operation keeps its own, and the operation's own declarations of its refusals and status. The answer
  * itself is written where Laravel turns the controller's return value into a response
  * (App\Support\Api\AnswerWriter). Laravel's own exceptions leave in the same envelope.
@@ -70,6 +71,7 @@ use App\Http\Middleware\WrapInTransaction;
 use App\Support\Api\ApiRouteFiles;
 use App\Support\Api\ExceptionAnswers;
 use App\Support\Api\OperationDeclarations;
+use App\Support\Database\TransactionTry;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -142,6 +144,8 @@ $app = Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // A failure the transaction step runs its write again after is not reported; its warning says so (API-28).
+        $exceptions->dontReportWhen(static fn (Throwable $exception): bool => app(TransactionTry::class)->runsAgainAfter($exception));
         $exceptions->render(fn (Throwable $exception, Request $request): ?Response => app(ExceptionAnswers::class)->answer($exception, $request));
     })
     ->create();

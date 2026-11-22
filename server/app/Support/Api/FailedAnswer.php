@@ -53,6 +53,20 @@ final class FailedAnswer
     }
 
     /**
+     * Clear a call's mark, keeping its holder: before a try of the call that is run again (API-28), whose answer
+     * marks it afresh.
+     *
+     * @param  Request  $request  The call.
+     */
+    public static function clear(Request $request): void
+    {
+        $holder = $request->attributes->get(self::ATTRIBUTE);
+        if ($holder instanceof self) {
+            $holder->marked = false;
+        }
+    }
+
+    /**
      * Whether a call's answer is marked as a failure.
      *
      * @param  Request  $request  The call.

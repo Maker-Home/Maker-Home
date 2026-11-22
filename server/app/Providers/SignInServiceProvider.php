@@ -201,7 +201,7 @@ final class SignInServiceProvider extends ServiceProvider
             $schedule->job(PurgeOAuthRows::class)->daily();
         });
 
-        // A reauthentication named for a call that never reached its transaction is not carried to the next call.
+        // A reauthentication named for a call is not carried to the next call, whether or not its transaction claimed it.
         Event::listen(RequestHandled::class, function (): void {
             $this->app->make(ReauthenticationService::class)->forgetPending();
         });
