@@ -6,7 +6,8 @@
 // the one chosen: no price or seat typed for a class, whose course states them. A check box of that name
 // is read as a radio button is too: ticked, it is chosen with its value; unticked, it is chosen with no
 // value, so an element shown for its value is hidden: no day to sign again by while nobody is asked to
-// sign again. It is only an enhancement: with script off every field shows, and the frontend's
+// sign again. Where several check boxes share the name, as a list of doors does, the one whose value is
+// listed is read: a door's line is shown only while that door is ticked. It is only an enhancement: with script off every field shows, and the frontend's
 // server sends nothing that does not fit. It works on a form drawn in the page and on one a modal shows,
 // stores nothing and talks to no address.
 'use strict';
@@ -27,10 +28,12 @@
             }
             const name = rule.slice(0, split);
             const values = rule.slice(split + 1).split(' ');
-            const chosen = Array.from(form.elements).find((field) =>
-                (field instanceof HTMLInputElement && field.type === 'radio' && field.name === name && field.checked)
-                || (field instanceof HTMLInputElement && field.type === 'checkbox' && field.name === name)
-                || (field instanceof HTMLSelectElement && field.name === name));
+            const fields = Array.from(form.elements);
+            const chosen = fields.find((field) => field instanceof HTMLInputElement && field.type === 'checkbox' && field.name === name && values.includes(field.value))
+                || fields.find((field) =>
+                    (field instanceof HTMLInputElement && field.type === 'radio' && field.name === name && field.checked)
+                    || (field instanceof HTMLInputElement && field.type === 'checkbox' && field.name === name)
+                    || (field instanceof HTMLSelectElement && field.name === name));
             const value = chosen instanceof HTMLInputElement && chosen.type === 'checkbox' && !chosen.checked ? '' : chosen?.value;
             element.hidden = chosen !== undefined && !values.includes(value);
         }

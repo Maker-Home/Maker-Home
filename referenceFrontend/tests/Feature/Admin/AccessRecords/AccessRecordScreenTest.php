@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\AccessRecords\AccessRecordList;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\Lists\ListRegistry;
 use App\Support\Kit\NoPermission;
+use Carbon\CarbonImmutable;
 use Tests\Feature\Admin\IntegrationScreenTestCase;
 
 /**
@@ -19,7 +20,8 @@ use Tests\Feature\Admin\IntegrationScreenTestCase;
  * pill, a mended address, one page read for each page drawn, the reauthentication the read asks for, a
  * person, tool, area or hardware the API gave as null not shown, a refusal above the checks in the API's
  * words, the menu entry offered only to a person who may read it, and a check that was only asked tagged
- * Ask, listed by the Action filter as the bar's other filters are.
+ * Ask, listed by the Action filter as the bar's other filters are, and a door kept unlocked for an event
+ * tagged Unlocked with its event and until when.
  */
 final class AccessRecordScreenTest extends IntegrationScreenTestCase
 {
@@ -247,6 +249,39 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
         $this->assertStringContainsString('href="http://localhost/admin/accessRecords?action=ask&amp;cursor=nextRecords"', $html, 'The next page keeps the filter.');
     }
 
+    public function test_an_unlock_entry_carries_the_unlocked_tag_and_names_its_event_with_a_link_or_says_an_event(): void
+    {
+        $this->holding(PermissionKey::AccessRecordView);
+        $until = self::at('+2 hours');
+        $unlock = ['person' => null, 'tool' => null, 'credentialType' => null, 'unlockedUntil' => $until];
+        $this->api->answer('GET', self::PATH, 200, ['items' => [
+            ['etag' => '"rc2d1f56c0f721571b9055e0fbb9866b5"', ...self::record('RecordId00000000000008', '-1 minute', action: 'unlock'), ...$unlock, 'event' => ['id' => 'SampleEventId000000001', 'etag' => '"r0bd6f71fd676b9ac112fd94eaade2c61"', 'title' => 'Open shop night']],
+            ['etag' => '"r834ae3756cd6a4448a5060c1c357fa73"', ...self::record('RecordId00000000000009', '-2 minutes', action: 'unlock'), ...$unlock],
+        ], 'nextCursor' => null]);
+
+        $html = (string) $this->get('/admin/accessRecords')->assertOk()->getContent();
+
+        $time = CarbonImmutable::parse($until)->setTimezone(self::ZONE)->format('g:i A');
+        $named = $this->rowOf($html, 'RecordId00000000000008');
+        $this->assertStringContainsString('<span class="badge bg-warning-lt" data-testid="accessRecordUnlock">Unlocked</span>', $named);
+        $this->assertStringContainsString('data-testid="accessRecordUnlockAnswer">For <a href="http://localhost/admin/events/SampleEventId000000001">Open shop night</a> until '.$time.'</span>', $named);
+        $this->assertStringNotContainsString('Allowed', $named, 'The tag stands in place of the result.');
+        $this->assertMatchesRegularExpression('#data-testid="accessRecordPerson"[^>]*>\s*<span class="text-secondary">—</span>#', $named);
+        $this->assertStringContainsString('data-testid="accessRecordUnlockAnswer">For an event until '.$time.'</span>', $this->rowOf($html, 'RecordId00000000000009'), 'An event the caller may not read is not named.');
+    }
+
+    public function test_the_action_filter_offers_unlocked_after_start_and_ask_and_sends_it(): void
+    {
+        $this->holding(PermissionKey::AccessRecordView);
+        $this->api->answer('GET', self::PATH, 200, ['items' => [], 'nextCursor' => null]);
+
+        $html = (string) $this->get('/admin/accessRecords?action=unlock')->assertOk()->getContent();
+
+        $this->assertSame(['action' => 'unlock'], $this->onlyCallTo('GET', self::PATH)['query']);
+        $this->assertStringContainsString('>Action: Unlocked<', $html);
+        $this->assertMatchesRegularExpression('#<span>Start</span>.*<span>Ask</span>.*<span>Unlocked</span>#s', $html);
+    }
+
     public function test_a_saved_view_keeps_the_action_filter(): void
     {
         $this->holding(PermissionKey::AccessRecordView);
@@ -317,7 +352,7 @@ final class AccessRecordScreenTest extends IntegrationScreenTestCase
      * @param  ?array<string, string>  $area  The area, or null.
      * @param  ?array<string, string>  $hardware  The hardware, or null.
      * @param  ?string  $credentialType  The type of credential, or null.
-     * @param  string  $action  `start` or `ask`.
+     * @param  string  $action  `start`, `ask` or `unlock`.
      * @return array<string, mixed>
      */
     private static function record(

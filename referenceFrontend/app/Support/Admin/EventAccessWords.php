@@ -8,11 +8,13 @@ use App\ApiClient\AccessRecord;
 use App\ApiClient\AreaSummary;
 use App\ApiClient\EventAccess;
 use App\ApiClient\EventAccessTool;
+use App\ApiClient\EventAccessUnlock;
 
 /**
  * What an event's Access card, its form and its Access log say (docs/design.md EVT-34, EVT-37): the doors
  * and tools a registration opens, each by the name the server gives it, the window around each meeting,
- * whether outside doors wait for an instructor, and of each scan of a pass, its answer. Every value comes
+ * whether outside doors wait for an instructor, each door kept unlocked by itself and for how long
+ * (EVT-39), and of each scan of a pass or unlock of a door, its answer. Every value comes
  * from the server's answer; nothing here decides what a pass opens.
  */
 final readonly class EventAccessWords
@@ -49,6 +51,71 @@ final readonly class EventAccessWords
 
     /** Seconds in a minute: the window is typed and shown in minutes. */
     public const int MINUTE = 60;
+
+    /** Seconds in an hour: a door's unlock is typed and shown in hours and minutes. */
+    public const int HOUR = 3600;
+
+    /** The tick beside a door that keeps it unlocked by itself. */
+    public const string KEEP_UNLOCKED = 'Keep unlocked';
+
+    /** What stands between that tick and its hours and minutes. */
+    public const string FOR = 'for';
+
+    /** The unit after a door's unlock hours, and their field's label. */
+    public const string HOURS = 'hours';
+
+    /** The unit after a door's unlock minutes, and their field's label. */
+    public const string MINUTES = 'minutes';
+
+    /** What the Access log's answer says of a door kept unlocked, before its moment. */
+    public const string UNLOCKED_UNTIL = 'until';
+
+    /**
+     * The hint under a door's unlock: "From 15 minutes before each meeting. Up to 8 hours. Anyone can walk
+     * in, unrecorded." The limit is left out where it could not be read.
+     *
+     * @param  int  $beforeSeconds  The window before each meeting, as the form draws it.
+     * @param  ?int  $limitSeconds  The limit readOrganization answers; null where it could not be read.
+     */
+    public static function unlockHint(int $beforeSeconds, ?int $limitSeconds): string
+    {
+        $from = $beforeSeconds === 0 ? 'From the start of each meeting.' : 'From '.self::minutes($beforeSeconds).' before each meeting.';
+
+        return $from.($limitSeconds === null ? '' : ' Up to '.self::duration($limitSeconds).'.').' Anyone can walk in, unrecorded.';
+    }
+
+    /**
+     * Each door kept unlocked, in the server's order: "Wood shop: kept unlocked for 2 hours 30 minutes from
+     * 15 minutes before each meeting."; empty for none.
+     *
+     * @param  EventAccess  $access  The event's access, as the server answered it.
+     * @return list<string>
+     */
+    public static function unlocks(EventAccess $access): array
+    {
+        $from = $access->startsBeforeSeconds === 0 ? 'from the start of each meeting.' : 'from '.self::minutes($access->startsBeforeSeconds).' before each meeting.';
+
+        return array_map(static fn (EventAccessUnlock $unlock): string => $unlock->area->name.': kept unlocked for '.self::duration($unlock->unlockSeconds).' '.$from, $access->unlockAreas);
+    }
+
+    /**
+     * A length in hours and minutes: "8 hours", "2 hours 30 minutes", "1 hour", "45 minutes"; seconds
+     * that are not whole minutes are said too.
+     *
+     * @param  int  $seconds  The seconds, as the server answered them.
+     */
+    public static function duration(int $seconds): string
+    {
+        $hours = intdiv($seconds, self::HOUR);
+        $left = $seconds % self::HOUR;
+        $hourWords = $hours.($hours === 1 ? ' hour' : ' hours');
+
+        return match (true) {
+            $hours === 0 => self::minutes($left),
+            $left === 0 => $hourWords,
+            default => $hourWords.' '.self::minutes($left),
+        };
+    }
 
     /**
      * The doors, the areas by name in the server's order, or "None".

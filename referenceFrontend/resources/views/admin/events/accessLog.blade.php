@@ -3,7 +3,9 @@
     (admin/events/show.blade.php, EVT-37), as $accessLog says (App\Http\Controllers\Admin\Events\EventAccessLog):
     every scan of a pass of a registration for it, newest first, a page at a time: when, who, where (the
     tool, or the area), the type of credential and the answer, "Allowed" or why it was refused
-    (App\Support\Admin\EventAccessWords, App\Support\Admin\AccessRecordWords). Each cell is what the server
+    (App\Support\Admin\EventAccessWords, App\Support\Admin\AccessRecordWords). A door kept unlocked by
+    itself for the event (EVT-39) is a row like the others, its door the place, and its answer the tag
+    Unlocked with until when. Each cell is what the server
     gave this caller, and one it gave as null is a dash; nothing scanned is ever drawn. "Nobody has scanned
     in for this class yet." for none. For an admin the API does not say may see every registration, the
     card's one control, Show who came in, is drawn disabled with the kit's sentence and nothing is read.
@@ -14,6 +16,7 @@
 @use('App\Http\Controllers\Admin\Events\EventAccessLog')
 @use('App\Support\Admin\AccessRecordWords')
 @use('App\Support\Admin\EventAccessWords')
+@inject('moments', 'App\Services\Admin\OrganizationTime')
 <section id="eventAccessLog" data-mh-part class="card mt-3" aria-labelledby="eventAccessLogTitle" data-testid="eventAccessLog">
     <div class="card-header">
         <h2 class="card-title" id="eventAccessLogTitle">Access log</h2>
@@ -46,7 +49,14 @@
                     <td data-testid="accessLogWhere">{{ $where ?? '—' }}</td>
                     <td data-testid="accessLogCredential">{{ $credential === '' ? '—' : $credential }}</td>
                     <td data-testid="accessLogAnswer">
-                        <span @class(['badge', 'bg-success-lt' => $record->allowed, 'bg-danger-lt' => ! $record->allowed])>{{ EventAccessWords::answer($record) }}</span>
+                        @if ($record->action === \App\ApiClient\AccessAction::Unlock)
+                            <span class="badge bg-warning-lt" data-testid="accessLogUnlock">{{ AccessRecordWords::action($record->action) }}</span>
+                            @if ($record->unlockedUntil !== null)
+                                {{ EventAccessWords::UNLOCKED_UNTIL }} {{ AccessRecordWords::until($record->unlockedUntil, $moments->zone()) }}
+                            @endif
+                        @else
+                            <span @class(['badge', 'bg-success-lt' => $record->allowed, 'bg-danger-lt' => ! $record->allowed])>{{ EventAccessWords::answer($record) }}</span>
+                        @endif
                     </td>
                 </tr>
             @endforeach

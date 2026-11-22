@@ -16,7 +16,15 @@
     it already names are carried as they are, so they are sent unchanged. A retired place still set is
     drawn ticked with "(retired)" after its name, and its list says to untick it to save. Then the window,
     in whole minutes from 0 to 120, each field carrying the seconds it was drawn from, so one left as drawn
-    sends those seconds exactly; and whether outside doors wait for an instructor. After a refused save
+    sends those seconds exactly; and whether outside doors wait for an instructor.
+
+    Under each door, a door kept unlocked by itself (EVT-39): a tick "Keep unlocked", "for" hours and
+    minutes, and the hint that says from when, up to the limit readOrganization answers
+    ($accessChoices['unlockLimit']), and that anyone can walk in, unrecorded; with script on it is shown
+    only while its door is ticked. A door set is drawn ticked with its time; one not set unticked, with the
+    time it starts at ($accessChoices['unlockStart']). Each pair carries the seconds it was drawn from, as
+    the window does. Where the doors' list is drawn disabled, each door's unlock is drawn disabled with it
+    and carried as it is. A refusal at a door's unlock is drawn under its line. After a refused save
     every field is drawn as it was sent, and a refusal that names a place is drawn at that place in the
     server's words.
 --}}
@@ -38,7 +46,40 @@
     $toolWaits = static fn (string $id): bool => $oldTools !== null && ($oldTools[$id]['on'] ?? null) === '1' ? (($oldTools[$id]['instructorFirst'] ?? null) === '1') : ($setTools[$id] ?? true);
     $minutes = static fn (string $field, int $seconds): string => $old !== null && is_string($old[$field] ?? null) ? $old[$field] : (string) intdiv($seconds, F::MINUTE);
     $outside = $old !== null ? (($old[F::OUTSIDE] ?? null) === '1') : $set['instructorFirstAtOutsideDoors'];
+    $setUnlocks = [];
+    foreach ($set['unlockAreas'] as $setUnlock) {
+        $setUnlocks[$setUnlock['areaId']] = $setUnlock['unlockSeconds'];
+    }
+    $oldUnlocks = $old !== null && is_array($old[F::UNLOCK] ?? null) ? $old[F::UNLOCK] : null;
+    $unlockLimit = $accessChoices['unlockLimit'];
+    $unlockHint = EventAccessWords::unlockHint($set['startsBeforeSeconds'], $unlockLimit);
+    $unlockLine = static function (string $areaId) use ($setUnlocks, $oldUnlocks, $accessChoices): array {
+        $seconds = $setUnlocks[$areaId] ?? $accessChoices['unlockStart'];
+        $sent = $oldUnlocks !== null && is_array($oldUnlocks[$areaId] ?? null) ? $oldUnlocks[$areaId] : null;
+
+        return [
+            'on' => $oldUnlocks !== null ? ($sent !== null && ($sent['on'] ?? null) === '1') : array_key_exists($areaId, $setUnlocks),
+            'hours' => $sent !== null && is_string($sent['hours'] ?? null) ? $sent['hours'] : (string) intdiv($seconds, F::HOUR),
+            'minutes' => $sent !== null && is_string($sent['minutes'] ?? null) ? $sent['minutes'] : (string) intdiv($seconds % F::HOUR, F::MINUTE),
+            'seconds' => $seconds,
+        ];
+    };
     $fields = $faults->refusalFor($accessForm)?->fields ?? [];
+    $sentUnlocks = $old !== null ? F::unlockOrder($old) : [];
+    $unlockFaults = [];
+    $unlockListFault = null;
+    foreach ($fields as $field => $words) {
+        $field = (string) $field;
+        if ($field !== $accessPrefix.'unlockAreas' && ! str_starts_with($field, $accessPrefix.'unlockAreas.')) {
+            continue;
+        }
+        $index = explode('.', substr($field, strlen($accessPrefix.'unlockAreas.')))[0];
+        if (ctype_digit($index) && isset($sentUnlocks[(int) $index])) {
+            $unlockFaults[$sentUnlocks[(int) $index]] ??= $words;
+        } else {
+            $unlockListFault ??= $words;
+        }
+    }
     $sentAreas = $old !== null ? array_values(array_filter((array) ($old[F::AREAS] ?? []), 'is_string')) : [];
     $sentTools = [];
     foreach ($oldTools ?? [] as $sentToolId => $sentLine) {
@@ -85,16 +126,23 @@
                 @if (isset($placeFaults[F::AREAS][$area['id']]))
                     <div class="invalid-feedback d-block" data-testid="eventAccessPlaceFault">{{ $placeFaults[F::AREAS][$area['id']] }}</div>
                 @endif
+                @include('admin.shared.eventAccessUnlock', ['unlockAreaId' => $area['id'], 'unlockDepth' => $area['depth'] + 1, 'unlockShownWhen' => $group.'['.F::AREAS.'][]:'.$area['id']])
             @empty
                 <p class="text-secondary mb-1">No area is set up yet.</p>
             @endforelse
         @else
             @foreach ($access?->areas ?? [] as $area)
                 <p class="mb-1" data-testid="eventAccessKeptArea">{{ $area->name }}</p>
+                @if (array_key_exists($area->id, $setUnlocks))
+                    @include('admin.shared.eventAccessUnlock', ['unlockAreaId' => $area->id, 'unlockDepth' => 1, 'unlockShownWhen' => null])
+                @endif
             @endforeach
         @endif
         @if ($listFaults[F::AREAS] !== null)
             <div class="invalid-feedback d-block">{{ $listFaults[F::AREAS] }}</div>
+        @endif
+        @if ($unlockListFault !== null)
+            <div class="invalid-feedback d-block" data-testid="eventAccessUnlockFault">{{ $unlockListFault }}</div>
         @endif
         @if (is_array($areas) && in_array(true, array_column($areas, 'retired'), true))
             <div class="form-hint" data-testid="eventAccessRetiredHint">{{ EventAccessWords::RETIRED_HINT }}</div>
@@ -107,6 +155,12 @@
     @if (! is_array($areas))
         @foreach ($set['areaIds'] as $keptArea)
             <input type="hidden" name="{{ $group }}[{{ F::AREAS }}][]" value="{{ $keptArea }}">
+        @endforeach
+        @foreach ($set['unlockAreas'] as $keptUnlock)
+            <input type="hidden" name="{{ $group }}[{{ F::UNLOCK }}][{{ $keptUnlock['areaId'] }}][on]" value="1">
+            <input type="hidden" name="{{ $group }}[{{ F::UNLOCK }}][{{ $keptUnlock['areaId'] }}][hours]" value="{{ intdiv($keptUnlock['unlockSeconds'], F::HOUR) }}">
+            <input type="hidden" name="{{ $group }}[{{ F::UNLOCK }}][{{ $keptUnlock['areaId'] }}][minutes]" value="{{ intdiv($keptUnlock['unlockSeconds'] % F::HOUR, F::MINUTE) }}">
+            <input type="hidden" name="{{ $group }}[{{ F::UNLOCK }}][{{ $keptUnlock['areaId'] }}][{{ F::UNLOCK_DRAWN }}]" value="{{ $keptUnlock['unlockSeconds'] }}">
         @endforeach
     @endif
 

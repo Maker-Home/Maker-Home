@@ -84,7 +84,7 @@ final readonly class ShowEditCourse
             'rosterTypes' => $this->choices->rosterTypes(),
             'mayManage' => $this->access->holds(PermissionKey::EventsCourseManage),
             'editableFields' => $this->editableFields->offered(),
-            'accessChoices' => $this->accessChoices->around($course->access),
+            'accessChoices' => $this->accessChoices->around($course->access, $course->lengthSeconds),
             'othersSaved' => EventPictureInput::othersSaved($this->feedback),
             'taxChoices' => $this->taxClasses->choices(),
             'etag' => RecordTags::forForm($request, CreateCourse::FORM, $course->etag),

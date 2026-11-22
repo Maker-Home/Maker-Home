@@ -8,12 +8,15 @@ use App\ApiClient\AreaSummary;
 use App\ApiClient\EventAccess;
 use App\ApiClient\EventAccessInput;
 use App\ApiClient\EventAccessInputTools;
+use App\ApiClient\EventAccessInputUnlockAreas;
 use App\ApiClient\EventAccessTool;
+use App\ApiClient\EventAccessUnlock;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\ApiClient\SetEventAccessRequest;
 use App\ApiClient\SetEventAccessRequestTools;
+use App\ApiClient\SetEventAccessRequestUnlockAreas;
 use Illuminate\Http\Request;
 
 /**
@@ -21,7 +24,8 @@ use Illuminate\Http\Request;
  * them (resources/views/admin/shared/eventAccessFields.blade.php) for an event's Access form and for the
  * course form, all under the group {@see GROUP}: the areas ticked, each tool ticked with whether it waits
  * for an instructor, the window before and after each meeting typed in whole minutes and sent as
- * seconds, and whether outside doors wait for an instructor. It is read whole and sent whole
+ * seconds, whether outside doors wait for an instructor, and each ticked door kept unlocked by itself
+ * (docs/design.md EVT-39), its time typed in hours and minutes and sent as seconds. It is read whole and sent whole
  * (setEventAccess, and `access` of createCourse and changeCourse). A list drawn disabled for an admin who
  * may not see it carries the places already set as hidden fields, so they are sent as they were. Nothing
  * here judges a place: whether one may be named is the server's to say.
@@ -71,8 +75,27 @@ final readonly class EventAccessFields
     /** Seconds in a minute. */
     public const int MINUTE = 60;
 
+    /** Seconds in an hour: a door's unlock is typed in hours and minutes. */
+    public const int HOUR = 3600;
+
+    /**
+     * The doors kept unlocked, each by its area's id, with `on` where "Keep unlocked" is ticked, the
+     * `hours` and `minutes` typed, and the seconds the pair was drawn from ({@see UNLOCK_DRAWN}), so one
+     * left as drawn sends those seconds exactly.
+     */
+    public const string UNLOCK = 'unlock';
+
+    /** The field of a door's unlock that carries the seconds its hours and minutes were drawn from. */
+    public const string UNLOCK_DRAWN = 'drawnSeconds';
+
+    /** The least a door is kept unlocked: the server's bound of a minute. */
+    public const int LEAST_UNLOCK_SECONDS = 60;
+
     /** What a minute field that is not one says. */
     private const string NOT_MINUTES = 'Give a whole number of minutes from 0 to 120.';
+
+    /** What a door's unlock that is not hours and minutes says. */
+    private const string NOT_HOURS = 'Give whole hours, and minutes from 0 to 59.';
 
     /**
      * Whether the form drew the group, and so sends it.
@@ -91,7 +114,7 @@ final readonly class EventAccessFields
      * @param  Request  $request  The form's request.
      * @param  string  $prefix  What comes before the group's own fields in the operation's body, which a
      *                          refusal names: empty for setEventAccess, `access.` for a course.
-     * @return array{areaIds: list<string>, tools: list<array{toolId: string, instructorFirst: bool}>, startsBeforeSeconds: int, endsAfterSeconds: int, instructorFirstAtOutsideDoors: bool}|Refusal `malformed`, as the API answers one, on the field of a window that is not a whole number of minutes from 0 to 120.
+     * @return array{areaIds: list<string>, tools: list<array{toolId: string, instructorFirst: bool}>, startsBeforeSeconds: int, endsAfterSeconds: int, instructorFirstAtOutsideDoors: bool, unlockAreas: list<array{areaId: string, unlockSeconds: int}>}|Refusal `malformed`, as the API answers one, on the field of a window that is not a whole number of minutes from 0 to 120.
      */
     public static function read(Request $request, string $prefix): array|Refusal
     {
@@ -117,8 +140,19 @@ final readonly class EventAccessFields
         if ($after === null) {
             $faults[$prefix.'endsAfterSeconds'] = self::NOT_MINUTES;
         }
-        if ($before === null || $after === null) {
-            return new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what was entered needs another look.', 'The frontend could not send a window that is not a whole number of minutes from 0 to 120.', $faults, null, null, null, null, null, null, null, null, null, null, null, null));
+        $unlockAreas = [];
+        foreach (self::unlockOrder($group) as $index => $areaId) {
+            $line = is_array($group[self::UNLOCK] ?? null) ? ($group[self::UNLOCK][$areaId] ?? null) : null;
+            $seconds = is_array($line) ? self::unlockSeconds($line) : null;
+            if ($seconds === null) {
+                $faults[$prefix.'unlockAreas.'.$index.'.unlockSeconds'] = self::NOT_HOURS;
+
+                continue;
+            }
+            $unlockAreas[] = ['areaId' => $areaId, 'unlockSeconds' => $seconds];
+        }
+        if ($faults !== [] || $before === null || $after === null) {
+            return new Refusal(new RefusalError(RefusalCode::Malformed->value, 'Some of what was entered needs another look.', 'The frontend could not send a window that is not a whole number of minutes from 0 to 120, or a door\'s unlock that is not hours and minutes.', $faults, null, null, null, null, null, null, null, null, null, null, null, null));
         }
 
         return [
@@ -127,13 +161,54 @@ final readonly class EventAccessFields
             'startsBeforeSeconds' => $before,
             'endsAfterSeconds' => $after,
             'instructorFirstAtOutsideDoors' => ($group[self::OUTSIDE] ?? null) === '1',
+            'unlockAreas' => $unlockAreas,
         ];
+    }
+
+    /**
+     * The doors sent kept unlocked, in the order sent: each area ticked whose "Keep unlocked" is ticked,
+     * once. Its place in the list is the index a refusal at `unlockAreas.{i}` names.
+     *
+     * @param  array<array-key, mixed>  $group  The group as sent.
+     * @return list<string> Each door's area id.
+     */
+    public static function unlockOrder(array $group): array
+    {
+        $unlock = is_array($group[self::UNLOCK] ?? null) ? $group[self::UNLOCK] : [];
+        $order = [];
+        foreach (is_array($group[self::AREAS] ?? null) ? $group[self::AREAS] : [] as $areaId) {
+            if (is_string($areaId) && $areaId !== '' && ! in_array($areaId, $order, true) && is_array($unlock[$areaId] ?? null) && ($unlock[$areaId]['on'] ?? null) === '1') {
+                $order[] = $areaId;
+            }
+        }
+
+        return $order;
+    }
+
+    /**
+     * The time a door is kept unlocked when the form draws it not set yet: the window around one meeting
+     * (the time before, the meeting's length and the time after), cut at the limit; the limit where the
+     * meeting's length is not known. Never less than the server's least.
+     *
+     * @param  int  $beforeSeconds  The window before each meeting, as set.
+     * @param  int  $afterSeconds  The window after each meeting, as set.
+     * @param  ?int  $meetingSeconds  The first meeting's length, or the course's; null where none is known.
+     * @param  ?int  $limitSeconds  The limit readOrganization answers; null where it could not be read.
+     */
+    public static function startingUnlock(int $beforeSeconds, int $afterSeconds, ?int $meetingSeconds, ?int $limitSeconds): int
+    {
+        $seconds = $meetingSeconds === null ? ($limitSeconds ?? $beforeSeconds + $afterSeconds) : $beforeSeconds + $meetingSeconds + $afterSeconds;
+        if ($limitSeconds !== null) {
+            $seconds = min($seconds, $limitSeconds);
+        }
+
+        return max($seconds, self::LEAST_UNLOCK_SECONDS);
     }
 
     /**
      * The body of setEventAccess.
      *
-     * @param  array{areaIds: list<string>, tools: list<array{toolId: string, instructorFirst: bool}>, startsBeforeSeconds: int, endsAfterSeconds: int, instructorFirstAtOutsideDoors: bool}  $read  The group as {@see read()} gave it.
+     * @param  array{areaIds: list<string>, tools: list<array{toolId: string, instructorFirst: bool}>, startsBeforeSeconds: int, endsAfterSeconds: int, instructorFirstAtOutsideDoors: bool, unlockAreas: list<array{areaId: string, unlockSeconds: int}>}  $read  The group as {@see read()} gave it.
      */
     public static function toSet(array $read): SetEventAccessRequest
     {
@@ -143,13 +218,14 @@ final readonly class EventAccessFields
             $read['startsBeforeSeconds'],
             $read['endsAfterSeconds'],
             $read['instructorFirstAtOutsideDoors'],
+            array_map(static fn (array $unlock): SetEventAccessRequestUnlockAreas => new SetEventAccessRequestUnlockAreas($unlock['areaId'], $unlock['unlockSeconds']), $read['unlockAreas']),
         );
     }
 
     /**
      * The `access` a course is made or changed with.
      *
-     * @param  array{areaIds: list<string>, tools: list<array{toolId: string, instructorFirst: bool}>, startsBeforeSeconds: int, endsAfterSeconds: int, instructorFirstAtOutsideDoors: bool}  $read  The group as {@see read()} gave it.
+     * @param  array{areaIds: list<string>, tools: list<array{toolId: string, instructorFirst: bool}>, startsBeforeSeconds: int, endsAfterSeconds: int, instructorFirstAtOutsideDoors: bool, unlockAreas: list<array{areaId: string, unlockSeconds: int}>}  $read  The group as {@see read()} gave it.
      */
     public static function toInput(array $read): EventAccessInput
     {
@@ -159,15 +235,17 @@ final readonly class EventAccessFields
             $read['startsBeforeSeconds'],
             $read['endsAfterSeconds'],
             $read['instructorFirstAtOutsideDoors'],
+            array_map(static fn (array $unlock): EventAccessInputUnlockAreas => new EventAccessInputUnlockAreas($unlock['areaId'], $unlock['unlockSeconds']), $read['unlockAreas']),
         );
     }
 
     /**
      * What an arrangement is, written so that two of them compare: the areas and the tools each sorted by
-     * id, the window and the outside doors. The course's change form carries it of what it drew, and
+     * id, the window, the outside doors and the doors kept unlocked, each sorted by id with its seconds.
+     * The course's change form carries it of what it drew, and
      * sends `access` only where what is sent differs.
      *
-     * @param  array{areaIds: list<string>, tools: list<array{toolId: string, instructorFirst: bool}>, startsBeforeSeconds: int, endsAfterSeconds: int, instructorFirstAtOutsideDoors: bool}  $read  The group as {@see read()} gave it, or as {@see ofAnswer()} gives the server's.
+     * @param  array{areaIds: list<string>, tools: list<array{toolId: string, instructorFirst: bool}>, startsBeforeSeconds: int, endsAfterSeconds: int, instructorFirstAtOutsideDoors: bool, unlockAreas: list<array{areaId: string, unlockSeconds: int}>}  $read  The group as {@see read()} gave it, or as {@see ofAnswer()} gives the server's.
      */
     public static function signature(array $read): string
     {
@@ -175,21 +253,24 @@ final readonly class EventAccessFields
         sort($areas);
         $tools = array_map(static fn (array $tool): string => $tool['toolId'].($tool['instructorFirst'] ? ':1' : ':0'), $read['tools']);
         sort($tools);
+        $unlocks = array_map(static fn (array $unlock): string => $unlock['areaId'].':'.$unlock['unlockSeconds'], $read['unlockAreas']);
+        sort($unlocks);
 
-        return implode(' ', $areas).'|'.implode(' ', $tools).'|'.$read['startsBeforeSeconds'].'|'.$read['endsAfterSeconds'].'|'.($read['instructorFirstAtOutsideDoors'] ? '1' : '0');
+        return implode(' ', $areas).'|'.implode(' ', $tools).'|'.$read['startsBeforeSeconds'].'|'.$read['endsAfterSeconds'].'|'.($read['instructorFirstAtOutsideDoors'] ? '1' : '0').'|'.implode(' ', $unlocks);
     }
 
     /**
      * An arrangement as the server answered it, in the shape {@see read()} gives; null gives a new
-     * course's start: no place, 15 minutes before and after, and outside doors waiting.
+     * course's start: no place, 15 minutes before and after, outside doors waiting, and no door kept
+     * unlocked.
      *
      * @param  ?EventAccess  $access  The server's answer; null for a new course.
-     * @return array{areaIds: list<string>, tools: list<array{toolId: string, instructorFirst: bool}>, startsBeforeSeconds: int, endsAfterSeconds: int, instructorFirstAtOutsideDoors: bool}
+     * @return array{areaIds: list<string>, tools: list<array{toolId: string, instructorFirst: bool}>, startsBeforeSeconds: int, endsAfterSeconds: int, instructorFirstAtOutsideDoors: bool, unlockAreas: list<array{areaId: string, unlockSeconds: int}>}
      */
     public static function ofAnswer(?EventAccess $access): array
     {
         if ($access === null) {
-            return ['areaIds' => [], 'tools' => [], 'startsBeforeSeconds' => self::DEFAULT_MINUTES * self::MINUTE, 'endsAfterSeconds' => self::DEFAULT_MINUTES * self::MINUTE, 'instructorFirstAtOutsideDoors' => true];
+            return ['areaIds' => [], 'tools' => [], 'startsBeforeSeconds' => self::DEFAULT_MINUTES * self::MINUTE, 'endsAfterSeconds' => self::DEFAULT_MINUTES * self::MINUTE, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []];
         }
 
         return [
@@ -198,6 +279,7 @@ final readonly class EventAccessFields
             'startsBeforeSeconds' => $access->startsBeforeSeconds,
             'endsAfterSeconds' => $access->endsAfterSeconds,
             'instructorFirstAtOutsideDoors' => $access->instructorFirstAtOutsideDoors,
+            'unlockAreas' => array_map(static fn (EventAccessUnlock $unlock): array => ['areaId' => $unlock->area->id, 'unlockSeconds' => $unlock->unlockSeconds], $access->unlockAreas),
         ];
     }
 
@@ -232,6 +314,35 @@ final readonly class EventAccessFields
         $drawnSeconds = is_string($drawn) && preg_match('/^[0-9]{1,4}$/', $drawn) === 1 ? (int) $drawn : null;
 
         return $drawnSeconds !== null && $drawnSeconds <= self::MOST_SECONDS && intdiv($drawnSeconds, self::MINUTE) === $minutes ? $drawnSeconds : $minutes * self::MINUTE;
+    }
+
+    /**
+     * A door's unlock in seconds: those it was drawn from where the hours and minutes typed are those
+     * drawn, and otherwise the hours and minutes typed. An empty field counts as none of its unit. The
+     * limit is the server's to judge, in its words.
+     *
+     * @param  array<array-key, mixed>  $line  The door's unlock as sent.
+     * @return ?int Null where it is not whole hours and minutes from 0 to 59, or is nothing at all.
+     */
+    private static function unlockSeconds(array $line): ?int
+    {
+        $hoursTyped = is_string($line['hours'] ?? null) ? trim($line['hours']) : '';
+        $minutesTyped = is_string($line['minutes'] ?? null) ? trim($line['minutes']) : '';
+        if (($hoursTyped === '' && $minutesTyped === '') || preg_match('/^[0-9]{0,3}$/', $hoursTyped) !== 1 || preg_match('/^[0-9]{0,2}$/', $minutesTyped) !== 1) {
+            return null;
+        }
+        $hours = (int) $hoursTyped;
+        $minutes = (int) $minutesTyped;
+        if ($minutes >= 60) {
+            return null;
+        }
+        $drawn = $line[self::UNLOCK_DRAWN] ?? null;
+        $drawnSeconds = is_string($drawn) && preg_match('/^[0-9]{1,7}$/', $drawn) === 1 ? (int) $drawn : null;
+        if ($drawnSeconds !== null && intdiv($drawnSeconds, self::HOUR) === $hours && intdiv($drawnSeconds % self::HOUR, self::MINUTE) === $minutes) {
+            return $drawnSeconds;
+        }
+
+        return $hours * self::HOUR + $minutes * self::MINUTE;
     }
 
     /**

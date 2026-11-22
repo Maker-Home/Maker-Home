@@ -1,7 +1,8 @@
 {{--
     What a registration lets its holder into, on the admins' page of an event people register for here
     (admin/events/show.blade.php, EVT-34): the doors by name, the tools by name each with whether it
-    waits for an instructor, the window around each meeting, and whether outside doors wait, every word
+    waits for an instructor, under the doors each one kept unlocked by itself and for how long (EVT-39),
+    the window around each meeting, and whether outside doors wait, every word
     from $event->access as readEvent answered it (App\Support\Admin\EventAccessWords), and under
     them that a registration with no door or tool named opens nothing. Edit access, in the card's head,
     opens its form in a modal (admin/events/access.blade.php), whose save redraws this card in place,
@@ -11,6 +12,7 @@
 @use('App\Support\Admin\EventAccessWords')
 @php
     $accessTools = EventAccessWords::tools($event->access);
+    $accessUnlocks = EventAccessWords::unlocks($event->access);
     $accessCanceled = $event->cancellation !== null;
 @endphp
 <section id="eventAccess" data-mh-part class="card mt-3" aria-labelledby="eventAccessTitle" data-testid="eventAccess">
@@ -25,7 +27,13 @@
     <div class="card-body">
         <dl class="mb-2">
             <dt>Doors</dt>
-            <dd data-testid="accessDoors">{{ EventAccessWords::doors($event->access) }}</dd>
+            <dd data-testid="accessDoors">{{ EventAccessWords::doors($event->access) }}@if ($accessUnlocks !== [])
+                <ul class="list-unstyled mb-0" data-testid="accessUnlocks">
+                    @foreach ($accessUnlocks as $accessUnlock)
+                        <li>{{ $accessUnlock }}</li>
+                    @endforeach
+                </ul>
+            @endif</dd>
             <dt>Tools</dt>
             <dd data-testid="accessTools">
                 @if ($accessTools === [])

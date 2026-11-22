@@ -65,7 +65,7 @@ final readonly class ShowCreateCourse
             'rosterTypes' => $this->choices->rosterTypes(),
             'mayManage' => $this->access->holds(PermissionKey::EventsCourseManage),
             'editableFields' => $this->editableFields->offered(),
-            'accessChoices' => $this->accessChoices->around(null),
+            'accessChoices' => $this->accessChoices->around(null, null),
             'taxChoices' => $this->taxClasses->choices(),
         ]);
     }

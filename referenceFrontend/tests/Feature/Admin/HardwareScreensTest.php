@@ -112,6 +112,21 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $page->assertDontSee('href="http://localhost/admin/hardware/new"', false)->assertDontSee('data-testid="setUpHardware"', false);
     }
 
+    public function test_a_piece_whose_door_is_kept_unlocked_says_until_when_and_a_locked_one_says_nothing(): void
+    {
+        $this->signInHolding(['access.hardware.view']);
+        $until = $this->now->setTime(21, 15);
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([
+            ['unlockedUntil' => $until->format('Y-m-d\TH:i:s\Z')] + $this->piece('front', 'Front door'),
+            $this->piece('mill', 'Mill'),
+        ]));
+
+        $html = (string) $this->get('/admin/hardware')->assertOk()->getContent();
+
+        $this->assertStringContainsString('<span class="badge bg-warning-lt" data-testid="hardwareUnlocked">Unlocked until 9:15 PM</span>', $html);
+        $this->assertSame(1, substr_count($html, 'data-testid="hardwareUnlocked"'), 'A piece whose unlockedUntil is null says nothing of it.');
+    }
+
     public function test_the_hardware_page_drawn_with_the_view_permission_alone_leaves_out_no_control(): void
     {
         $this->assertControlsDisabledNotLeftOut('/admin/hardware', [PermissionKey::AccessHardwareView], function (): void {

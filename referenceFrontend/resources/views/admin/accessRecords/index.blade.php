@@ -17,9 +17,15 @@
     reason and a credential's type are worded by App\Support\Admin\AccessRecordWords, as the bar's Reason is.
     A check that was only asked (ACC-14), where nobody was at a door, carries the tag Ask beside its result.
     An ask about a person named by id showed no credential, so its Credential cell is left empty, not a dash.
+    A door kept unlocked by itself for an event (EVT-39) carries the tag Unlocked in place of the result,
+    with "For" the event's title, a link to its page, and until when; "For an event" where the API gives
+    no event, which the caller may not read. Its person, reason and credential are dashes.
 --}}
+@inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
     use App\Support\Admin\AccessRecordWords;
+
+    $zone = $moments->zone();
 
     $items = $records !== null ? $records->items : [];
 @endphp
@@ -54,6 +60,7 @@
                             $reason = AccessRecordWords::reason($record->reason);
                             $credential = AccessRecordWords::credentialType($record->credentialType);
                             $asked = $record->action === \App\ApiClient\AccessAction::Ask;
+                            $unlocked = $record->action === \App\ApiClient\AccessAction::Unlock;
                         @endphp
                         <tr data-testid="accessRecord" data-id="{{ $record->id }}">
                             <td><x-moment :at="$record->checkedAt" /></td>
@@ -74,7 +81,11 @@
                                 @endif
                             </td>
                             <td>
-                                @if ($record->allowed)
+                                @if ($unlocked)
+                                    @php([$before, $after] = AccessRecordWords::unlockAnswer($record->event !== null, $record->unlockedUntil, $zone))
+                                    <span class="badge bg-warning-lt" data-testid="accessRecordUnlock">{{ AccessRecordWords::action($record->action) }}</span>
+                                    <span data-testid="accessRecordUnlockAnswer">{{ $before }}@if ($record->event !== null)<a href="{{ route('admin.events.show', ['eventId' => $record->event->id]) }}">{{ $record->event->title }}</a>@endif{{ $after }}</span>
+                                @elseif ($record->allowed)
                                     <span class="badge bg-success-lt">Allowed</span>
                                 @elseif ($record->reason === \App\ApiClient\AccessReason::SessionEnded)
                                     {{-- A scan off ends a session at a tool: nobody was refused. --}}

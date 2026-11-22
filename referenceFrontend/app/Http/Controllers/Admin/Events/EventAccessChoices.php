@@ -10,8 +10,10 @@ use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\Tool;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\AreaTree;
+use App\Support\Admin\Events\EventAccessFields;
 use App\Support\Admin\PlaceShown;
 use App\Support\Api\ShownRefusal;
 
@@ -23,7 +25,9 @@ use App\Support\Api\ShownRefusal;
  * tool through its area, so an admin without it would be refused every tool ticked. A place already set
  * that the list does not offer, past the page or retired since, is drawn after the list by the name the
  * server answered, a retired one marked so, so the admin sees it ticked and may take it off. A list the
- * admin may not see is null, and the partial draws it disabled.
+ * admin may not see is null, and the partial draws it disabled. Beside them, for a door kept unlocked by
+ * itself (EVT-39), the limit readOrganization answers, and the time a door not set yet starts at
+ * ({@see EventAccessFields::startingUnlock()}).
  */
 final readonly class EventAccessChoices
 {
@@ -34,22 +38,33 @@ final readonly class EventAccessChoices
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $person  What the admin may see.
      * @param  RefusalsForPeople  $refusals  A refused list as the form shows it.
+     * @param  OrganizationTime  $organization  The organization's limit of a door kept unlocked.
      */
     public function __construct(
         private ApiClient $api,
         private CurrentPerson $person,
         private RefusalsForPeople $refusals,
+        private OrganizationTime $organization,
     ) {}
 
     /**
      * The choices, around what is set now.
      *
      * @param  ?EventAccess  $access  What is set now, as the server answered it; null for a new course.
-     * @return array{areas: list<array{id: string, name: string, depth: int, retired: bool}>|ShownRefusal|null, tools: list<array{id: string, name: string, retired: bool}>|ShownRefusal|null}
+     * @param  ?int  $meetingSeconds  The length of the event's first meeting, or of the course's meeting; null where none is known.
+     * @return array{areas: list<array{id: string, name: string, depth: int, retired: bool}>|ShownRefusal|null, tools: list<array{id: string, name: string, retired: bool}>|ShownRefusal|null, unlockLimit: ?int, unlockStart: int} The limit is null where readOrganization could not be read.
      */
-    public function around(?EventAccess $access): array
+    public function around(?EventAccess $access, ?int $meetingSeconds): array
     {
-        return ['areas' => $this->areas($access), 'tools' => $this->tools($access)];
+        $set = EventAccessFields::ofAnswer($access);
+        $limit = $this->organization->organization()?->doorUnlockMaxSeconds;
+
+        return [
+            'areas' => $this->areas($access),
+            'tools' => $this->tools($access),
+            'unlockLimit' => $limit,
+            'unlockStart' => EventAccessFields::startingUnlock($set['startsBeforeSeconds'], $set['endsAfterSeconds'], $meetingSeconds, $limit),
+        ];
     }
 
     /**

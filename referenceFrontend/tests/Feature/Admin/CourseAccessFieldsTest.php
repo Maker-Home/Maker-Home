@@ -15,7 +15,8 @@ use Tests\Support\Admin\ContractAnswers as A;
  * What a class's registrations open, on the course form (docs/design.md EVT-34, R392): the fieldset Access
  * after the prices, on create and on edit, sent whole as `access`. A new course left as it starts sends no
  * door, no tool, 15 minutes either side and outside doors waiting; a change sends it only where it differs
- * from what the page drew; a list the admin may not see is drawn disabled and its places are kept.
+ * from what the page drew; a list the admin may not see is drawn disabled and its places are kept; a door
+ * not kept unlocked yet starts at the window around the course's length, or at the limit.
  */
 final class CourseAccessFieldsTest extends AdminScreenTestCase
 {
@@ -45,7 +46,7 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
 
         $body = $this->api->callsTo('POST', '/api/v1/courses')[0]['body'];
         $this->assertIsArray($body);
-        $this->assertSame(['areaIds' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true], $body['access']);
+        $this->assertSame(['areaIds' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []], $body['access']);
     }
 
     public function test_the_edit_form_draws_the_courses_access_and_sends_it_only_where_it_differs(): void
@@ -72,7 +73,7 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
         $this->assertIsArray($calls[0]['body']);
         $this->assertArrayNotHasKey('access', $calls[0]['body'], 'Access left as drawn is not sent.');
         $this->assertIsArray($calls[1]['body']);
-        $this->assertSame(['areaIds' => [A::id('shop'), A::id('building')], 'tools' => [['toolId' => A::id('laser'), 'instructorFirst' => true]], 'startsBeforeSeconds' => 600, 'endsAfterSeconds' => 0, 'instructorFirstAtOutsideDoors' => false], $calls[1]['body']['access'], 'A change sends it whole.');
+        $this->assertSame(['areaIds' => [A::id('shop'), A::id('building')], 'tools' => [['toolId' => A::id('laser'), 'instructorFirst' => true]], 'startsBeforeSeconds' => 600, 'endsAfterSeconds' => 0, 'instructorFirstAtOutsideDoors' => false, 'unlockAreas' => []], $calls[1]['body']['access'], 'A change sends it whole.');
     }
 
     public function test_an_untouched_course_with_a_window_of_seconds_sends_no_access_and_the_form_says_classes_keep_theirs(): void
@@ -111,6 +112,52 @@ final class CourseAccessFieldsTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#data-testid="eventAccessTools" disabled>#', $html);
         $this->assertGreaterThanOrEqual(2, substr_count($html, '<div class="form-hint">'.NoPermission::WORDS.'</div>'));
         $this->assertStringContainsString('<input type="hidden" name="access[areaIds][]" value="'.A::id('shop').'">', $html);
+    }
+
+    public function test_a_door_not_set_starts_at_the_window_around_the_courses_length_and_a_new_course_at_the_limit(): void
+    {
+        $this->manageCourses(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
+        $this->scriptPlaces();
+        $access = ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 600, 'endsAfterSeconds' => 0, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []];
+        $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access, 'lengthSeconds' => 5400]));
+
+        $edit = (string) $this->get('/admin/courses/'.self::COURSE.'/edit', self::FROM_MODAL)->assertOk()->getContent();
+
+        $this->assertStringContainsString('name="access[unlock]['.A::id('shop').'][hours]" value="1"', $edit);
+        $this->assertStringContainsString('name="access[unlock]['.A::id('shop').'][minutes]" value="40"', $edit, 'Ten minutes before and an hour and a half.');
+        $this->assertStringContainsString('From 10 minutes before each meeting. Up to 8 hours. Anyone can walk in, unrecorded.', $edit);
+
+        $this->manageCourses(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
+        $new = (string) $this->get('/admin/courses/new', self::FROM_MODAL)->assertOk()->getContent();
+
+        $this->assertStringContainsString('name="access[unlock]['.A::id('shop').'][hours]" value="8"', $new, 'With no length known a door starts at the limit.');
+        $this->assertStringContainsString('name="access[unlock]['.A::id('shop').'][minutes]" value="0"', $new);
+    }
+
+    public function test_a_course_whose_unlock_is_left_as_drawn_sends_no_access_and_one_changed_sends_it_whole(): void
+    {
+        $this->manageCourses(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
+        $this->scriptPlaces();
+        $shop = ['id' => A::id('shop'), 'etag' => '"r98b56d02a6811f803d653bbe35704e75"', 'name' => 'Wood shop'];
+        $access = ['areas' => [$shop], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => [['area' => $shop, 'unlockSeconds' => 7230]]];
+        $this->api->fallback('GET', '/api/v1/courses/'.self::COURSE, 200, self::course(['access' => $access]));
+        $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::course());
+        $this->api->answer('PATCH', '/api/v1/courses/'.self::COURSE, 200, self::course());
+
+        $html = (string) $this->get('/admin/courses/'.self::COURSE.'/edit', self::FROM_MODAL)->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#name="access\[unlock\]\['.A::id('shop').'\]\[on\]" value="1" checked#', $html);
+        $this->assertSame(1, preg_match('#name="access\[drawn\]" value="([^"]*)"#', $html, $drawn));
+        $asDrawn = ['sent' => '1', 'drawn' => html_entity_decode($drawn[1] ?? ''), 'areaIds' => [A::id('shop')], 'startsBeforeMinutes' => '15', 'endsAfterMinutes' => '15', 'instructorFirstAtOutsideDoors' => '1',
+            'unlock' => [A::id('shop') => ['on' => '1', 'hours' => '2', 'minutes' => '0', 'drawnSeconds' => '7230']]];
+        $this->patch('/admin/courses/'.self::COURSE, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'name' => 'Typed again', 'currency' => 'USD', 'drawn' => ['name' => 'Safety class one'], 'access' => $asDrawn])->assertRedirect();
+        $this->patch('/admin/courses/'.self::COURSE, ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'currency' => 'USD', 'drawn' => [], 'access' => [...$asDrawn, 'unlock' => [A::id('shop') => ['on' => '1', 'hours' => '3', 'minutes' => '0', 'drawnSeconds' => '7230']]]])->assertRedirect();
+
+        $calls = $this->api->callsTo('PATCH', '/api/v1/courses/'.self::COURSE);
+        $this->assertIsArray($calls[0]['body']);
+        $this->assertArrayNotHasKey('access', $calls[0]['body'], 'An unlock left as drawn, to the second, changes nothing of access.');
+        $this->assertIsArray($calls[1]['body']);
+        $this->assertSame([['areaId' => A::id('shop'), 'unlockSeconds' => 10800]], $calls[1]['body']['access']['unlockAreas']);
     }
 
     #[\Override]

@@ -12,6 +12,7 @@ use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\EventAccessWords;
 use App\Support\Kit\NoPermission;
+use Carbon\CarbonImmutable;
 use Dom\HTMLDocument;
 use Tests\Feature\Admin\PlaceScreensTest;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -21,7 +22,8 @@ use Tests\Support\InPlace;
  * What a registration lets its holder into, on an event's admin page (docs/design.md EVT-34, EVT-37): the
  * Access card drawn from the server's answer, Edit access and its form sent whole with the window in
  * seconds, the card redrawn in place, every refusal drawn in the server's words, a list the admin may
- * not see drawn disabled with its places kept, and the Access log of who came in on the class's passes.
+ * not see drawn disabled with its places kept, each door kept unlocked by itself (EVT-39) with its time
+ * and its refusal beside it, and the Access log of who came in on the class's passes and each unlock.
  * Access is at stake, so each refusal and each disabled control is held here.
  */
 final class EventAccessScreensTest extends EventsScreenTestCase
@@ -151,6 +153,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
             'startsBeforeSeconds' => 1800,
             'endsAfterSeconds' => 60,
             'instructorFirstAtOutsideDoors' => false,
+            'unlockAreas' => [],
         ], $this->api->callsTo('PUT', self::API)[0]['body']);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowEvent::ACCESS))->assertOk()->getContent();
         $card = InPlace::part($html, ShowEvent::ACCESS);
@@ -249,6 +252,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
             'startsBeforeSeconds' => 90,
             'endsAfterSeconds' => 45,
             'instructorFirstAtOutsideDoors' => false,
+            'unlockAreas' => [],
         ], $this->api->callsTo('PUT', self::API)[0]['body'], 'What is sent is what was read, the window to the second.');
     }
 
@@ -291,6 +295,154 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->assertMatchesRegularExpression('#value="'.A::id('retired').'" checked\s+data-testid="eventAccessArea">\s*<span class="form-check-label">Retired room '.preg_quote(EventAccessWords::RETIRED_MARK, '#').'</span>#', $html);
         $this->assertSame(1, substr_count($html, EventAccessWords::RETIRED_HINT), 'Only the list that draws one says it.');
         $this->assertStringNotContainsString('Main building '.EventAccessWords::RETIRED_MARK, $html);
+    }
+
+    public function test_the_form_draws_a_door_kept_unlocked_with_its_time_and_one_not_set_from_the_first_meetings_window(): void
+    {
+        $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::unlocking()]));
+        $this->scriptPlaces();
+
+        $html = (string) $this->get(self::FORM)->assertOk()->getContent();
+
+        $shop = self::unlockOf($html, A::id('shop'));
+        $this->assertMatchesRegularExpression('#name="access\[unlock\]\['.A::id('shop').'\]\[on\]" value="1" checked#', $shop);
+        $this->assertStringContainsString('name="access[unlock]['.A::id('shop').'][hours]" value="2"', $shop);
+        $this->assertStringContainsString('name="access[unlock]['.A::id('shop').'][minutes]" value="30"', $shop);
+        $this->assertStringContainsString('name="access[unlock]['.A::id('shop').'][drawnSeconds]" value="9000"', $shop);
+        $this->assertStringContainsString('data-mh-shown-when="access[areaIds][]:'.A::id('shop').'"', $shop, 'With script on the line shows only while its door is ticked.');
+        $this->assertStringContainsString('From 30 minutes before each meeting. Up to 8 hours. Anyone can walk in, unrecorded.', $shop);
+        $this->assertStringContainsString('max="8"', $shop, 'The hours are offered up to the limit.');
+        $building = self::unlockOf($html, A::id('building'));
+        $this->assertDoesNotMatchRegularExpression('#\[on\]" value="1" checked#', $building, 'A door not set starts unticked.');
+        $this->assertStringContainsString('[hours]" value="2"', $building);
+        $this->assertStringContainsString('[minutes]" value="31"', $building, 'It starts at the first meeting\'s window: 30 minutes, 2 hours and 1 minute.');
+        $this->assertStringContainsString('[drawnSeconds]" value="9060"', $building);
+    }
+
+    public function test_a_door_not_set_starts_cut_at_the_limit_the_organization_answers(): void
+    {
+        $this->api->answer('GET', '/api/v1/organization', 200, ['etag' => '"rd4affd1eac5302007633a3b3dd08cbb4"', ...A::organization(self::ZONE), 'doorUnlockMaxSeconds' => 5400]);
+        $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::access()]));
+        $this->scriptPlaces();
+
+        $building = self::unlockOf((string) $this->get(self::FORM)->assertOk()->getContent(), A::id('building'));
+
+        $this->assertStringContainsString('[hours]" value="1"', $building);
+        $this->assertStringContainsString('[minutes]" value="30"', $building);
+        $this->assertStringContainsString('max="1"', $building);
+        $this->assertStringContainsString('Up to 1 hour 30 minutes.', $building);
+    }
+
+    public function test_save_sends_each_ticked_door_kept_unlocked_its_drawn_seconds_or_the_time_typed_and_none_for_an_unticked_one(): void
+    {
+        $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
+        $this->scriptPage(['access' => self::unlocking()]);
+        $this->api->answer('PUT', self::API, 200, self::managed(['access' => self::unlocking()]));
+
+        $this->put(self::FORM, ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY, 'access' => [
+            'sent' => '1',
+            'areaIds' => [A::id('building'), A::id('shop'), A::id('classroom')],
+            'startsBeforeMinutes' => '30',
+            'endsAfterMinutes' => '1',
+            'unlock' => [
+                A::id('building') => ['on' => '1', 'hours' => '1', 'minutes' => '15', 'drawnSeconds' => '9060'],
+                A::id('shop') => ['on' => '1', 'hours' => '2', 'minutes' => '31', 'drawnSeconds' => '9090'],
+                A::id('classroom') => ['hours' => '3', 'minutes' => '0', 'drawnSeconds' => '10800'],
+                A::id('retired') => ['on' => '1', 'hours' => '3', 'minutes' => '0'],
+            ],
+        ]])->assertRedirect(self::PAGE);
+
+        $body = $this->api->callsTo('PUT', self::API)[0]['body'];
+        $this->assertIsArray($body);
+        $this->assertSame([['areaId' => A::id('building'), 'unlockSeconds' => 4500], ['areaId' => A::id('shop'), 'unlockSeconds' => 9090]], $body['unlockAreas'], 'A time changed is sent as typed, one left as drawn to the second, and a door unticked or not ticked is not sent.');
+    }
+
+    public function test_a_save_that_changes_nothing_sends_the_doors_kept_unlocked_as_they_were_read(): void
+    {
+        $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
+        $access = self::unlocking(9010);
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => $access]));
+        $this->scriptPlaces();
+        $this->api->answer('PUT', self::API, 200, self::managed(['access' => $access]));
+
+        $this->put(self::FORM, self::fieldsOf((string) $this->get(self::FORM)->assertOk()->getContent(), 'eventAccessForm'))->assertRedirect(self::PAGE);
+
+        $body = $this->api->callsTo('PUT', self::API)[0]['body'];
+        $this->assertIsArray($body);
+        $this->assertSame([['areaId' => A::id('shop'), 'unlockSeconds' => 9010]], $body['unlockAreas']);
+    }
+
+    public function test_where_the_doors_are_drawn_disabled_their_unlock_is_drawn_disabled_and_carried_as_it_is(): void
+    {
+        $this->managing();
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::unlocking()]));
+        $this->api->answer('PUT', self::API, 200, self::managed(['access' => self::unlocking()]));
+
+        $html = (string) $this->get(self::FORM)->assertOk()->getContent();
+
+        $doors = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('fieldset[data-testid="eventAccessAreas"]');
+        $this->assertNotNull($doors);
+        $this->assertTrue($doors->hasAttribute('disabled'));
+        $line = $doors->querySelector('[data-testid="eventAccessUnlock"]');
+        $this->assertNotNull($line, 'The door kept unlocked is drawn inside the disabled list.');
+        $this->assertSame('2', $line->querySelector('[data-testid="eventAccessUnlockHours"]')?->getAttribute('value'));
+        $this->assertFalse($line->hasAttribute('data-mh-shown-when'));
+        $this->put(self::FORM, self::fieldsOf($html, 'eventAccessForm'))->assertRedirect(self::PAGE);
+        $body = $this->api->callsTo('PUT', self::API)[0]['body'];
+        $this->assertIsArray($body);
+        $this->assertSame([['areaId' => A::id('shop'), 'unlockSeconds' => 9000]], $body['unlockAreas']);
+    }
+
+    public function test_a_time_above_the_limit_is_drawn_beside_its_door_in_the_servers_words_with_what_was_sent(): void
+    {
+        $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
+        $words = 'A door can be kept unlocked for at most 8 hours.';
+        $this->api->answer('PUT', self::API, 400, self::refused('malformed', $words, ['unlockAreas.1.unlockSeconds' => $words]));
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::unlocking()]));
+        $this->scriptPlaces();
+
+        $this->put(self::FORM, ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY, 'access' => [
+            'sent' => '1', 'areaIds' => [A::id('building'), A::id('shop')], 'startsBeforeMinutes' => '30', 'endsAfterMinutes' => '1',
+            'unlock' => [A::id('building') => ['on' => '1', 'hours' => '1', 'minutes' => '0'], A::id('shop') => ['on' => '1', 'hours' => '9', 'minutes' => '5', 'drawnSeconds' => '9000']],
+        ]])->assertRedirect(self::FORM);
+
+        $html = (string) $this->get(self::FORM)->assertOk()->getContent();
+        $shop = self::unlockOf($html, A::id('shop'));
+        $this->assertStringContainsString('data-testid="eventAccessUnlockFault">'.$words.'</div>', $shop);
+        $this->assertStringContainsString('[hours]" value="9"', $shop, 'What was sent is drawn again.');
+        $this->assertStringContainsString('[minutes]" value="5"', $shop);
+        $this->assertStringNotContainsString('eventAccessUnlockFault', self::unlockOf($html, A::id('building')));
+    }
+
+    public function test_the_card_says_each_door_kept_unlocked_and_for_how_long_and_nothing_where_none_is(): void
+    {
+        $this->managing();
+        $this->scriptPage(['access' => self::unlocking()]);
+
+        $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowEvent::ACCESS);
+
+        $this->assertStringContainsString('<li>Wood shop: kept unlocked for 2 hours 30 minutes from 30 minutes before each meeting.</li>', $card);
+        $this->assertStringContainsString('data-testid="accessDoors">Main building, Wood shop', $card);
+    }
+
+    public function test_the_access_log_draws_an_unlock_of_a_door_as_a_row_tagged_unlocked_until_when(): void
+    {
+        $this->managing();
+        $this->scriptPage();
+        $until = self::at('+3 hours');
+        $this->api->answer('GET', self::LOG, 200, A::list([
+            ['etag' => '"r972d4ecd411272ad2f43148a79800aa1"', ...self::record('unlock', '-5 minutes', true, null, null), 'action' => 'unlock', 'credentialType' => null, 'eventRegistrationId' => null, 'event' => ['id' => self::EVENT, 'etag' => '"r8a1b52a83fedf694f8ff3e0f632184b5"', 'title' => 'Safety class one'], 'unlockedUntil' => $until],
+        ]));
+
+        $log = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), 'eventAccessLog');
+
+        $this->assertMatchesRegularExpression('#data-testid="accessLogWho"[^>]*>—</td>#', $log);
+        $this->assertMatchesRegularExpression('#data-testid="accessLogWhere"[^>]*>Main building</td>#', $log);
+        $this->assertMatchesRegularExpression('#data-testid="accessLogCredential"[^>]*>—</td>#', $log);
+        $this->assertMatchesRegularExpression('#<span class="badge bg-warning-lt" data-testid="accessLogUnlock">Unlocked</span>\s*until '.CarbonImmutable::parse($until)->setTimezone(self::ZONE)->format('g:i A').'#', $log);
+        $this->assertStringNotContainsString('>Allowed</span>', $log);
     }
 
     public function test_the_access_log_lists_who_came_in_newest_first_with_only_what_the_server_gave(): void
@@ -465,6 +617,34 @@ final class EventAccessScreensTest extends EventsScreenTestCase
             'instructorFirstAtOutsideDoors' => false,
             'unlockAreas' => [],
         ];
+    }
+
+    /**
+     * An event's access as {@see access()} gives it, with the wood shop kept unlocked.
+     *
+     * @param  int  $seconds  How long the shop is kept unlocked.
+     * @return array<string, mixed>
+     */
+    private static function unlocking(int $seconds = 9000): array
+    {
+        return [...self::access(), 'unlockAreas' => [['area' => ['id' => A::id('shop'), 'etag' => '"r2ab19db152729b0e520bd381759974c8"', 'name' => 'Wood shop'], 'unlockSeconds' => $seconds]]];
+    }
+
+    /**
+     * The markup of one door's unlock line on the form.
+     *
+     * @param  string  $html  The form's page.
+     * @param  string  $areaId  The door's area.
+     */
+    private static function unlockOf(string $html, string $areaId): string
+    {
+        $page = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        foreach ($page->querySelectorAll('[data-testid="eventAccessUnlock"]') as $line) {
+            if ($line->querySelector('input[name="access[unlock]['.$areaId.'][on]"]') !== null) {
+                return $page->saveHtml($line);
+            }
+        }
+        self::fail('The form draws the unlock of '.$areaId.'.');
     }
 
     /**

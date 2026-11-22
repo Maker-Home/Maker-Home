@@ -7,7 +7,8 @@ namespace App\Support\Admin;
 /**
  * What the Access record page says of a check (docs/design.md ACC-13, ACC-4, ACC-9): why it was not
  * allowed (a holder's scan off that ended a session at a tool among them), the type of credential shown,
- * and whether it was a start or only an ask (ACC-14), each from one list of words by the value the API sends, and for a value the
+ * and whether it was a start or only an ask (ACC-14), or a door kept unlocked by itself for an event
+ * (EVT-39) and until when, each from one list of words by the value the API sends, and for a value the
  * list does not know, the value read as plain words. The types of credential change (D308), so nothing
  * here is written for one type beyond its word.
  */
@@ -54,7 +55,49 @@ final readonly class AccessRecordWords
     private const array ACTIONS = [
         'start' => 'Start',
         'ask' => 'Ask',
+        'unlock' => 'Unlocked',
     ];
+
+    /** How the moment a door is unlocked until is shown, in the organization's time zone. */
+    private const string TIME = 'g:i A';
+
+    /**
+     * The moment a door is kept unlocked until: "9:15 PM".
+     *
+     * @param  \DateTimeInterface  $until  The moment, as the API gave it.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     */
+    public static function until(\DateTimeInterface $until, \DateTimeZone $zone): string
+    {
+        return \DateTimeImmutable::createFromInterface($until)->setTimezone($zone)->format(self::TIME);
+    }
+
+    /**
+     * What a piece of hardware whose door is kept unlocked now says: "Unlocked until 9:15 PM".
+     *
+     * @param  \DateTimeInterface  $until  The moment, as the API gave it.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     */
+    public static function unlockedUntil(\DateTimeInterface $until, \DateTimeZone $zone): string
+    {
+        return 'Unlocked until '.self::until($until, $zone);
+    }
+
+    /**
+     * The answer of an unlock entry, before and after its event's title: "For " and " until 9:15 PM"; with
+     * no event, which the caller may not read, the whole of it: "For an event until 9:15 PM".
+     *
+     * @param  bool  $named  Whether the entry names its event.
+     * @param  ?\DateTimeInterface  $until  The moment, as the API gave it.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     * @return array{0: string, 1: string} What stands before the title and after it.
+     */
+    public static function unlockAnswer(bool $named, ?\DateTimeInterface $until, \DateTimeZone $zone): array
+    {
+        $after = $until === null ? '' : ' until '.self::until($until, $zone);
+
+        return $named ? ['For ', $after] : ['For an event'.$after, ''];
+    }
 
     /**
      * Why a check refused, in words; empty where it gave no reason.

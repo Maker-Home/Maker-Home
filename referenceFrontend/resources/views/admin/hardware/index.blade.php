@@ -76,6 +76,9 @@
                                 @if ($session !== null)
                                     <div data-testid="hardwareSession">{{ $session }}</div>
                                 @endif
+                                @if ($piece->unlockedUntil !== null)
+                                    <div><span class="badge bg-warning-lt" data-testid="hardwareUnlocked">{{ \App\Support\Admin\AccessRecordWords::unlockedUntil($piece->unlockedUntil, $moments->zone()) }}</span></div>
+                                @endif
                                 @if (! $piece->inService)
                                     <div data-testid="hardwareOutOfService"><span class="badge bg-danger-lt">Out of service</span> {{ $piece->outOfServiceReason }}</div>
                                 @endif
