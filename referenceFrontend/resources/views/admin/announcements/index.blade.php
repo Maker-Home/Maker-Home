@@ -9,6 +9,7 @@
     the new announcement's page, and is drawn disabled where the person may not post announcements
     ($mayPost). On a phone the table is a stack of blocks.
 --}}
+@use('App\ApiClient\AnnouncementWebsiteVisibility')
 @use('App\Http\Controllers\Admin\Announcements\AnnouncementWords')
 <x-layouts.admin title="Announcements">
     <x-slot:scripts>
@@ -37,7 +38,7 @@
                             <td><a href="{{ route('admin.announcements.show', ['announcementId' => $announcement->id]) }}" data-testid="announcementLink">{{ $announcement->title }}</a></td>
                             <td><x-moment :at="$announcement->postedAt" /></td>
                             <td>{{ AnnouncementWords::postedBy($announcement) ?? '—' }}</td>
-                            <td data-testid="announcementWhere">{{ $announcement->onWebsite ? 'Homepage, Website' : 'Homepage' }}@if ($announcement->blastId !== null), <a href="{{ route('admin.blasts.show', ['blastId' => $announcement->blastId]) }}">Blast</a>@endif</td>
+                            <td data-testid="announcementWhere">{{ $announcement->websiteVisibility === AnnouncementWebsiteVisibility::Everyone ? 'Homepage, Website' : 'Homepage' }}@if ($announcement->blastId !== null), <a href="{{ route('admin.blasts.show', ['blastId' => $announcement->blastId]) }}">Blast</a>@endif</td>
                             <td><span class="{{ AnnouncementWords::badge($announcement->status) }}" data-testid="announcementStatus">{{ AnnouncementWords::status($announcement->status) }}</span></td>
                         </tr>
                     @endforeach

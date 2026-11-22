@@ -12,6 +12,7 @@ use App\Models\Announcements\Announcement;
 use App\Models\Blasts\Blast;
 use App\Services\Announcements\AnnouncementBook;
 use App\Services\Blasts\BlastBook;
+use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Blasts\BlastsTestCase;
@@ -87,7 +88,7 @@ abstract class AnnouncementsTestCase extends BlastsTestCase
      * Post an announcement through the operation, under a key of its own.
      *
      * @param  array<string, string>  $as  The caller's headers.
-     * @param  array<string, mixed>  $body  The announcement; a title of the test's own and a body are added where it names none.
+     * @param  array<string, mixed>  $body  The announcement; a title of the test's own, a body, an end ten days on and a website choice of those signed in are added where it names none.
      * @param  ?string  $key  The idempotency key; a new one when null.
      * @return TestResponse<Response>
      */
@@ -96,9 +97,28 @@ abstract class AnnouncementsTestCase extends BlastsTestCase
         return $this->callOperation('POST', '/api/v1/announcements', [
             'title' => 'Notice '.$this->unknownId()->value,
             'body' => 'The space opens late tonight.',
-            'onWebsite' => false,
+            'endsAt' => $this->moment($this->now()->addDays(10)),
+            'websiteVisibility' => 'signedIn',
             ...$body,
         ], [...$as, 'Idempotency-Key' => $key ?? 'announcement-'.$this->unknownId()->value]);
+    }
+
+    /**
+     * The test's clock now, in UTC.
+     */
+    protected function now(): CarbonImmutable
+    {
+        return CarbonImmutable::now('UTC');
+    }
+
+    /**
+     * A moment as the operations take it.
+     *
+     * @param  CarbonImmutable  $moment  The moment.
+     */
+    protected function moment(CarbonImmutable $moment): string
+    {
+        return $moment->utc()->format('Y-m-d\TH:i:s.up');
     }
 
     /**

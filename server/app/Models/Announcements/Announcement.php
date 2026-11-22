@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Models\Announcements;
 
 use App\Contracts\AuditedRecord;
+use App\Enums\Announcements\AnnouncementStatus;
+use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\AuditClass;
 use App\Models\Blasts\Blast;
 use App\Models\Concerns\Audited;
@@ -20,16 +22,19 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * An announcement (docs/design.md MSG-12): a title and a body shown on the homes until it is retired, whether
- * the website shows it too, who posted it, and the one blast that sent it to its other places, where any was
- * ticked. When it was posted is when it was made. Retired, it stays on record with its blast. Made, changed
- * and retired only through {@see AnnouncementBook}.
+ * An announcement (docs/design.md MSG-12): a title and a body shown on the homes from its start to its end,
+ * who sees it on the website, who posted it, and the one blast that sent it to its other places at its
+ * start, where any was ticked. When it was posted is when it was made. Retired, it ends at once and stays on
+ * record with its blast. Whether it is scheduled, current or ended is {@see status()}, never kept. Made,
+ * changed and retired only through {@see AnnouncementBook}.
  *
  * @property int $id
  * @property string $public_id
  * @property string $title
  * @property string $body The admin's text with the documents' marks.
- * @property bool $on_website
+ * @property CarbonImmutable $starts_at When it is first shown, and its blast sent.
+ * @property CarbonImmutable $ends_at When it is no longer shown; always after its start.
+ * @property AnnouncementWebsiteVisibility $website_visibility
  * @property ?int $posted_by_person_id Who posted it; null for a caller who is no person.
  * @property ?int $posted_by_integration_key_id The integration key that posted it, where a key called alone; null otherwise.
  * @property ?int $blast_id The blast that sent it beyond the homes; null where nothing was sent.
@@ -38,7 +43,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('announcements')]
-#[Fillable(['title', 'body', 'on_website', 'posted_by_person_id', 'posted_by_integration_key_id', 'blast_id', 'retired_at'])]
+#[Fillable(['title', 'body', 'starts_at', 'ends_at', 'website_visibility', 'posted_by_person_id', 'posted_by_integration_key_id', 'blast_id', 'retired_at'])]
 final class Announcement extends Model implements AuditedRecord
 {
     use Audited;
@@ -57,7 +62,9 @@ final class Announcement extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'title' => AuditClass::Ordinary,
             'body' => AuditClass::Ordinary,
-            'on_website' => AuditClass::Ordinary,
+            'starts_at' => AuditClass::Ordinary,
+            'ends_at' => AuditClass::Ordinary,
+            'website_visibility' => AuditClass::Ordinary,
             'posted_by_person_id' => AuditClass::Ordinary,
             'posted_by_integration_key_id' => AuditClass::Ordinary,
             'blast_id' => AuditClass::Ordinary,
@@ -65,6 +72,22 @@ final class Announcement extends Model implements AuditedRecord
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
+    }
+
+    /**
+     * Where it stands at a moment: ended where it was retired or its end has come; else scheduled where its
+     * start is to come; else current. The one rule, which {@see AnnouncementBook::page()} keeps as query
+     * conditions.
+     *
+     * @param  CarbonImmutable  $now  The time now.
+     */
+    public function status(CarbonImmutable $now): AnnouncementStatus
+    {
+        return match (true) {
+            $this->retired_at !== null || $this->ends_at->lessThanOrEqualTo($now) => AnnouncementStatus::Ended,
+            $now->lessThan($this->starts_at) => AnnouncementStatus::Scheduled,
+            default => AnnouncementStatus::Current,
+        };
     }
 
     /**
@@ -91,7 +114,9 @@ final class Announcement extends Model implements AuditedRecord
     protected function casts(): array
     {
         return [
-            'on_website' => 'boolean',
+            'starts_at' => 'immutable_datetime',
+            'ends_at' => 'immutable_datetime',
+            'website_visibility' => AnnouncementWebsiteVisibility::class,
             'posted_by_person_id' => 'integer',
             'posted_by_integration_key_id' => 'integer',
             'blast_id' => 'integer',

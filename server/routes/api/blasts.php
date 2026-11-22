@@ -5,7 +5,8 @@
  * mailing lists, by email, by text and to shared places; its preview and its test; its one send, set now or
  * for a set time, moved or canceled; and what came of it. Sending asks the permission to send for every
  * list of the blast, which the step for records asks of the blast the path names, so a holding limited to
- * one list sends to that list alone. Loaded under /api/v1 in the api group.
+ * one list sends to that list alone. A blast that sends an announcement is read here, and changed, sent,
+ * canceled and kept only through the announcement (MSG-12). Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -62,12 +63,12 @@ Route::post('/blasts', [CreateBlast::class, '__invoke'])->middleware([
 Route::get('/blasts/{blastId}', [ReadBlast::class, '__invoke'])->middleware($view);
 Route::patch('/blasts/{blastId}', [ChangeBlast::class, '__invoke'])->middleware([
     ...$write,
-    DeclareRefusals::using(RefusalCode::AlreadySent, RefusalCode::UnknownReference),
+    DeclareRefusals::using(RefusalCode::AlreadySent, RefusalCode::BlastOfAnnouncement, RefusalCode::UnknownReference),
     RequireIfMatch::of('blastId'),
 ]);
 Route::delete('/blasts/{blastId}', [RemoveBlast::class, '__invoke'])->middleware([
     ...$write,
-    DeclareRefusals::using(RefusalCode::AlreadySent),
+    DeclareRefusals::using(RefusalCode::AlreadySent, RefusalCode::BlastOfAnnouncement),
     RequireIfMatch::of('blastId'),
 ]);
 Route::post('/blasts/{blastId}/previews', [PreviewBlast::class, '__invoke'])->middleware([...$write, RequireIfMatch::none(NoIfMatch::SafeToRepeat)]);
@@ -83,7 +84,7 @@ Route::put('/blasts/{blastId}/send', [SendBlast::class, '__invoke'])->middleware
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::AlreadySent, RefusalCode::InChargeElsewhere, RefusalCode::NoWorkingChannel, RefusalCode::SettingsNeeded, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::AlreadySent, RefusalCode::BlastOfAnnouncement, RefusalCode::InChargeElsewhere, RefusalCode::NoWorkingChannel, RefusalCode::SettingsNeeded, RefusalCode::Unavailable),
     AnswerStatus::using(202),
     RequireIfMatch::of('blastId'),
 ]);
@@ -92,6 +93,6 @@ Route::delete('/blasts/{blastId}/send', [CancelBlastSend::class, '__invoke'])->m
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::AlreadySent),
+    DeclareRefusals::using(RefusalCode::AlreadySent, RefusalCode::BlastOfAnnouncement),
     RequireIfMatch::of('blastId'),
 ]);

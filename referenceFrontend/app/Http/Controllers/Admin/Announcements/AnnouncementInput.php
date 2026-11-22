@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Announcements;
 
+use App\ApiClient\AnnouncementWebsiteVisibility;
 use App\ApiClient\Omitted;
 use App\ApiClient\PostAnnouncementRequest;
 use App\ApiClient\PostAnnouncementRequestChannels;
@@ -20,6 +21,13 @@ use App\Support\Admin\IdempotencyKeys;
  */
 final readonly class AnnouncementInput
 {
+    /**
+     * How many days after the day of the post an announcement ends, at the end of that day where the
+     * organization is, so every press of one form on one day sends the same end. The screens package
+     * replaces it with the form's Ends.
+     */
+    public const int ENDS_AFTER_DAYS = 30;
+
     /** The field of the boxes of where it is shown beside the homepage. */
     public const string WHERE = 'where';
 
@@ -79,16 +87,22 @@ final readonly class AnnouncementInput
     }
 
     /**
-     * The body of postAnnouncement: the channels and the places left out where none is ticked.
+     * The body of postAnnouncement: shown from now to the end of the day {@see self::ENDS_AFTER_DAYS} days on,
+     * to everyone on the website where Website is ticked and to those signed in otherwise; the channels and
+     * the places left out where none is ticked.
+     *
+     * @param  \DateTimeImmutable  $now  The moment of the post.
+     * @param  \DateTimeZone  $zone  The organization's time zone, whose days the end keeps to.
      */
-    public function toPost(): PostAnnouncementRequest
+    public function toPost(\DateTimeImmutable $now, \DateTimeZone $zone): PostAnnouncementRequest
     {
         return new PostAnnouncementRequest(
             $this->title,
             $this->body,
-            $this->onWebsite,
-            $this->channels === [] ? Omitted::Field : $this->channels,
-            $this->places === [] ? Omitted::Field : array_map(static fn (AnnouncementPlace $place): SharedPlaceInput => new SharedPlaceInput($place->pluginId, $place->place), $this->places),
+            $now->setTimezone($zone)->setTime(0, 0)->modify('+'.(self::ENDS_AFTER_DAYS + 1).' days'),
+            $this->onWebsite ? AnnouncementWebsiteVisibility::Everyone : AnnouncementWebsiteVisibility::SignedIn,
+            channels: $this->channels === [] ? Omitted::Field : $this->channels,
+            sharedPlaces: $this->places === [] ? Omitted::Field : array_map(static fn (AnnouncementPlace $place): SharedPlaceInput => new SharedPlaceInput($place->pluginId, $place->place), $this->places),
         );
     }
 

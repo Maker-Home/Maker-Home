@@ -6,8 +6,8 @@ namespace App\Http\Requests\Blasts;
 
 use App\Enums\Blasts\BlastChannel;
 use App\Http\Requests\MailingLists\MailingListFields;
-use App\Services\Blasts\BlastWords;
 use App\Support\Blasts\BlastLongVersion;
+use App\Support\Blasts\BlastWriting;
 use App\Support\Notifications\SharedPlace;
 use App\Support\PublicId;
 use App\Support\Refusal;
@@ -29,13 +29,6 @@ trait BlastFields
     /** The longest body of the long version. */
     private const int BODY_MAX = 20000;
 
-    /**
-     * The longest short version: a text of it, with the blank line and the stop line it ends with
-     * ({@see BlastWords::STOP_LINE}), is at most ten parts of a text, the 1,600 characters a text
-     * transport takes.
-     */
-    private const int SHORT_MAX = 1600 - 2 - 24;
-
     /** The most shared places a blast is posted to. */
     private const int MOST_PLACES = 10;
 
@@ -53,7 +46,7 @@ trait BlastFields
             'longVersion.subject' => ['required_with:longVersion', 'string', 'min:1', 'max:'.self::SUBJECT_MAX, MailingListFields::LINE_PATTERN],
             'longVersion.body' => ['required_with:longVersion', 'string', 'min:1', 'max:'.self::BODY_MAX, MailingListFields::TEXT_PATTERN],
             'shortVersion' => ['sometimes', 'nullable', 'array', 'min:1'],
-            'shortVersion.body' => ['required_with:shortVersion', 'string', 'min:1', 'max:'.self::SHORT_MAX, MailingListFields::TEXT_PATTERN],
+            'shortVersion.body' => ['required_with:shortVersion', 'string', 'min:1', 'max:'.BlastWriting::SHORT_MAX, MailingListFields::TEXT_PATTERN],
             'lists' => ['sometimes', 'list', 'max:'.MailingListFields::MOST_LISTS],
             'lists.*' => ['string', 'distinct', MailingListFields::ID_PATTERN],
             'sharedPlaces' => ['sometimes', 'list', 'max:'.self::MOST_PLACES],

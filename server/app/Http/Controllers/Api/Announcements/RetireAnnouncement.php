@@ -12,9 +12,11 @@ use App\Support\Api\Caller;
 use Illuminate\Http\Request;
 
 /**
- * Retire an announcement (docs/design.md MSG-12): its page's Retire. It comes off the homes and the website,
- * and stays on record with its blast, so what was sent is kept. It takes the version tag the page was drawn
- * from, and answers the announcement, retired, with its new tag. One retired already is answered as it is.
+ * Retire an announcement (docs/design.md MSG-12): its page's Retire. It ends at once, off the homes and the
+ * website, and stays on record with its blast, so what was sent is kept. A send of its blast that has not
+ * started, even where the start has come, is canceled, and the blast is a draft again. It takes the
+ * version tag the page was drawn from, and answers the announcement, ended, with its new tag. One ended
+ * already is answered as it is.
  */
 final readonly class RetireAnnouncement
 {

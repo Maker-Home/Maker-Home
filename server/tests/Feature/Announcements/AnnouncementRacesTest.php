@@ -12,9 +12,14 @@ use Tests\Support\Announcements\ConcurrentAnnouncementPost;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * One press of Post sent twice at once posts one announcement and orders one send (docs/design.md MSG-12,
- * API-4): the two calls carry the form's one key, so one runs and the other answers its result or is told the
- * key is still in flight, and never a second announcement, a second blast or a second send.
+ * Two calls of the announcements at once (docs/design.md MSG-12, API-4). One press of Post sent twice at once
+ * posts one announcement and orders one send: the two calls carry the form's one key, so one runs and the
+ * other answers its result or is told the key is still in flight, and never a second announcement, a second
+ * blast or a second send. A change of a scheduled one beside the send of the blasts due at its start either
+ * moves the blast, with the new words, to the new start before the send reaches it, or comes after the send
+ * started and leaves it whole: never a send canceled half done. A retire beside that send either cancels
+ * the blast before it starts, so nothing is sent then or after, or comes after the send started and leaves
+ * it whole.
  */
 #[Group('races')]
 final class AnnouncementRacesTest extends AnnouncementsTestCase
@@ -26,7 +31,7 @@ final class AnnouncementRacesTest extends AnnouncementsTestCase
         $title = 'Notice '.$this->unknownId()->value;
         $blasts = DB::table('blasts')->count();
         $call = [
-            'body' => ['title' => $title, 'body' => 'Open late.', 'onWebsite' => true, 'channels' => ['email']],
+            'body' => ['title' => $title, 'body' => 'Open late.', 'endsAt' => $this->moment($this->now()->addDay()), 'websiteVisibility' => 'everyone', 'channels' => ['email']],
             'headers' => [...$as, 'Idempotency-Key' => 'announcement-'.$this->unknownId()->value],
             'settings' => [SystemSettings::ORGANIZATION_POSTAL_ADDRESS => self::POSTAL, SystemSettings::FRONTEND_ADDRESS => $this->settings->text(SystemSettings::FRONTEND_ADDRESS)],
             'pluginFolder' => $this->folders->root,
@@ -54,11 +59,77 @@ final class AnnouncementRacesTest extends AnnouncementsTestCase
         $this->assertGreaterThanOrEqual(1, $posted);
     }
 
+    public function test_a_change_beside_the_send_at_the_start_moves_the_blast_or_leaves_the_send_whole(): void
+    {
+        $this->knownMember();
+        $as = KeysAlone::headers(KeysAlone::make($this->app, $this->people, self::ADMIN));
+        $startsAt = $this->now()->addHour();
+        $movedTo = $startsAt->addHour();
+        $id = (string) $this->announce($as, ['title' => 'Notice first', 'channels' => ['email'], 'startsAt' => $this->moment($startsAt)])->assertStatus(201)->json('id');
+        $path = '/api/v1/announcements/'.$id;
+        $tag = (string) $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->json('etag');
+        $common = [
+            'settings' => [SystemSettings::ORGANIZATION_POSTAL_ADDRESS => self::POSTAL, SystemSettings::FRONTEND_ADDRESS => $this->settings->text(SystemSettings::FRONTEND_ADDRESS)],
+            'pluginFolder' => $this->folders->root,
+        ];
+
+        [[$changed, $answer]] = $this->sendTogether([
+            [...$common, 'method' => 'PATCH', 'path' => $path, 'at' => $this->moment($startsAt->subSecond()), 'body' => ['title' => 'Notice moved', 'startsAt' => $this->moment($movedTo)], 'headers' => [...$as, 'If-Match' => $tag]],
+            [...$common, 'sendDue' => true, 'at' => $this->moment($startsAt)],
+        ]);
+
+        $blast = $this->blastOf($id);
+        $this->assertNull($blast->canceled_at, 'No send is canceled.');
+        if ($changed === 200) {
+            $this->assertNull($blast->started_at, 'The change came first, so the send waits for the new start.');
+            $this->assertSame([$movedTo->format('Uu'), 'Notice moved'], [$blast->send_at?->format('Uu'), $blast->subject]);
+            $this->assertSame('Notice moved', $this->announcement($id)->title);
+        } else {
+            $this->assertSame(400, $changed, 'The send started first, so the start is no longer changed.');
+            $this->assertArrayHasKey('startsAt', $answer['error']['fields'] ?? []);
+            $this->assertNotNull($blast->started_at);
+            $this->assertSame(['Notice first', 'Notice first'], [$blast->subject, $this->announcement($id)->title], 'The send goes on whole with what it started with.');
+        }
+    }
+
+    public function test_a_retire_beside_the_send_at_the_start_sends_it_once_or_not_at_all(): void
+    {
+        $this->knownMember();
+        $as = KeysAlone::headers(KeysAlone::make($this->app, $this->people, self::ADMIN));
+        $startsAt = $this->now()->addHour();
+        $id = (string) $this->announce($as, ['channels' => ['email'], 'startsAt' => $this->moment($startsAt)])->assertStatus(201)->json('id');
+        $path = '/api/v1/announcements/'.$id;
+        $tag = (string) $this->callOperation('GET', $path, headers: $as)->assertStatus(200)->json('etag');
+        $common = [
+            'settings' => [SystemSettings::ORGANIZATION_POSTAL_ADDRESS => self::POSTAL, SystemSettings::FRONTEND_ADDRESS => $this->settings->text(SystemSettings::FRONTEND_ADDRESS)],
+            'pluginFolder' => $this->folders->root,
+            'at' => $this->moment($startsAt),
+        ];
+
+        [[$retired]] = $this->sendTogether([
+            [...$common, 'method' => 'DELETE', 'path' => $path, 'headers' => [...$as, 'If-Match' => $tag]],
+            [...$common, 'sendDue' => true],
+        ]);
+
+        $this->assertSame(200, $retired);
+        $this->assertNotNull($this->announcement($id)->retired_at);
+        $blast = $this->blastOf($id);
+        $this->assertNull($blast->canceled_at, 'No send is canceled half done.');
+        if ($blast->started_at === null) {
+            $this->assertNull($blast->send_at, 'The retire came first: the blast is a draft, and nothing is sent.');
+            $this->travelTo($startsAt);
+            $this->tick();
+            $this->assertNull($blast->refresh()->started_at, 'Nor is it sent after.');
+        } else {
+            $this->assertTrue(DB::table('blast_recipients')->where('blast_id', $blast->id)->exists(), 'The send came first and goes on whole.');
+        }
+    }
+
     /**
-     * Send several posts in processes of their own, released together, and give the status and the
+     * Send several calls in processes of their own, released together, and give the status and the
      * decoded body each was answered with, in the order they were given.
      *
-     * @param  list<array{body: array<string, mixed>, headers: array<string, string>, settings: array<string, string>, pluginFolder: string}>  $calls  The posts.
+     * @param  list<array{body?: array<string, mixed>, headers?: array<string, string>, method?: string, path?: string, sendDue?: bool, at?: string, settings: array<string, string>, pluginFolder: string}>  $calls  The calls.
      * @return list<array{0: int, 1: array<string, mixed>}>
      */
     private function sendTogether(array $calls): array

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Announcements;
 
+use App\Support\Blasts\BlastWriting;
+
 /**
  * How an announcement's title and body are written (docs/design.md MSG-12, CNT-1): a title of one line and a
  * body with the documents' marks, but no file or picture, since an announcement has no files. The body goes
@@ -22,6 +24,9 @@ final class AnnouncementText
 
     /** The most characters a body has. */
     public const int BODY_MAX = 20000;
+
+    /** What a person is told of a title and a body too long together for a text or a post. */
+    public const string SHORT_TOO_LONG = 'A text or a post carries the title and the body together, at most '.BlastWriting::SHORT_MAX.' characters. Shorten it, or send it by email alone.';
 
     /**
      * What a text and a post carry: the title, a blank line, and the body.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Blasts;
 
 use App\Enums\Blasts\BlastChannel;
+use App\Services\Blasts\BlastWords;
 use App\Support\Notifications\SharedPlace;
 
 /**
@@ -14,6 +15,13 @@ use App\Support\Notifications\SharedPlace;
  */
 final readonly class BlastWriting
 {
+    /**
+     * The longest short version: a text of it, with the blank line and the stop line it ends with
+     * ({@see BlastWords::STOP_LINE}), is at most ten parts of a text, the 1,600 characters a text
+     * transport takes.
+     */
+    public const int SHORT_MAX = 1600 - 2 - 24;
+
     /**
      * @param  string  $name  What it is called.
      * @param  ?BlastLongVersion  $longVersion  The subject and body an email carries; null until written.

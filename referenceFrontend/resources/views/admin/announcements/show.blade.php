@@ -12,6 +12,7 @@
     offers neither. Each press acts in place, redrawing ShowAnnouncement::CHANGE, and a refusal of Retire
     stands beside it.
 --}}
+@use('App\ApiClient\AnnouncementWebsiteVisibility')
 @use('App\Http\Controllers\Admin\Announcements\AnnouncementWords')
 @use('App\Http\Controllers\Admin\Announcements\RetireAnnouncement')
 @use('App\Http\Controllers\Admin\Announcements\ShowAnnouncement')
@@ -34,7 +35,7 @@
                         <dt class="col-6">Homepage</dt>
                         <dd class="col-6">{{ AnnouncementWords::ALWAYS_SHOWN }}</dd>
                         <dt class="col-6">Website</dt>
-                        <dd class="col-6" data-testid="whereWebsite">{{ $announcement->onWebsite ? 'Shown' : 'Not shown' }}</dd>
+                        <dd class="col-6" data-testid="whereWebsite">{{ $announcement->websiteVisibility === AnnouncementWebsiteVisibility::Everyone ? 'Shown' : 'Not shown' }}</dd>
                         @if ($blast !== null)
                             @foreach ($blast->results as $row)
                                 <dt class="col-6">{{ BlastWords::channel($row->channel) }}</dt>

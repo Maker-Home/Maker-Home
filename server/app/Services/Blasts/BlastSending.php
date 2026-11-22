@@ -12,6 +12,7 @@ use App\Jobs\Blasts\SendBlastMessage;
 use App\Models\Blasts\Blast;
 use App\Models\Integrations\PluginRecord;
 use App\Models\People\Person;
+use App\Services\Announcements\AnnouncementBook;
 use App\Services\Notifications\MessageRecords;
 use App\Services\Notifications\TextHours;
 use App\Support\Blasts\BlastRecipient;
@@ -77,6 +78,7 @@ final readonly class BlastSending
      * @param  ConnectionResolverInterface  $connections  The transaction a message and its job are written in. Its default connection is asked at each call.
      * @param  ClockInterface  $clock  The time now.
      * @param  LoggerInterface  $log  The log.
+     * @param  AnnouncementBook  $announcements  Stops the send of an announcement that has ended.
      */
     public function __construct(
         private NamedLock $locks,
@@ -91,6 +93,7 @@ final readonly class BlastSending
         private ConnectionResolverInterface $connections,
         private ClockInterface $clock,
         private LoggerInterface $log,
+        private AnnouncementBook $announcements,
     ) {}
 
     /**
@@ -134,13 +137,19 @@ final readonly class BlastSending
     }
 
     /**
-     * Start one send that is due, writing who it goes to.
+     * Start one send that is due, writing who it goes to. The send of an announcement that has ended does not
+     * start: the announcements set its blast back to a draft.
      *
      * @param  Blast  $blast  The blast.
      * @return bool Whether it was started now.
      */
     private function start(Blast $blast): bool
     {
+        if ($this->announcements->stopsSendOfEnded($blast)) {
+            $this->log->info('A blast\'s send was not started, its announcement having ended', ['blastId' => $blast->public_id]);
+
+            return false;
+        }
         $written = 0;
         $started = $this->blasts->start($blast, function (Blast $locked) use (&$written): void {
             $written = $this->recipients->write($locked->id, $this->audience->recipients($locked));

@@ -7,11 +7,13 @@ namespace App\Http\Controllers\Admin\Announcements;
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
+use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Psr\Clock\ClockInterface;
 
 /**
  * `POST /admin/announcements`: post an announcement, from its confirm (docs/design.md MSG-12,
@@ -36,12 +38,16 @@ final readonly class PostAnnouncement
      * @param  UrlGenerator  $urls  The form and the announcement's page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
      * @param  ShowAnnouncementForm  $form  The form, drawn again by Back.
+     * @param  ClockInterface  $clock  The moment of the post.
+     * @param  OrganizationTime  $time  The organization's time zone, whose days the post's end keeps to.
      */
     public function __construct(
         private ApiClient $api,
         private UrlGenerator $urls,
         private FormOutcome $outcome,
         private ShowAnnouncementForm $form,
+        private ClockInterface $clock,
+        private OrganizationTime $time,
     ) {}
 
     /**
@@ -56,7 +62,7 @@ final readonly class PostAnnouncement
         if (FormInput::sent($request, 'press') === self::BACK) {
             return $this->form->page($request, $input);
         }
-        $posted = $this->api->postAnnouncement($input->toPost(), $input->idempotencyKey);
+        $posted = $this->api->postAnnouncement($input->toPost($this->clock->now(), $this->time->zone()), $input->idempotencyKey);
         if ($posted instanceof Refusal) {
             return $this->outcome->refused($request, $posted, 'postAnnouncement', self::FORM, $this->urls->route('admin.announcements.create'), []);
         }

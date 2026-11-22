@@ -9521,11 +9521,11 @@ final readonly class ApiClient
     }
 
     /**
-     * List the announcements, the newest first.
+     * List the announcements, the newest start first.
      *
      * `GET /api/v1/announcements`, public.
      *
-     * @param  AnnouncementStatus|null  $status  Only announcements that stand so. `current` is taken from anyone; `retired` only from a caller who reads every blast, and from anyone else is refused with permissionMissing. Left out, every announcement the caller may read: to a caller who does not read every blast, the current ones.
+     * @param  AnnouncementStatus|null  $status  Only announcements that stand so now: `scheduled` before its start, `current` from its start until its end, `ended` at its end or once retired. `current` is taken from anyone; `scheduled` and `ended` only from a caller who reads every blast, and from anyone else are refused with permissionMissing. Left out, every announcement to a caller who reads every blast; the current ones to anyone else, and to a visitor only those shown to everyone on the website. Each list is ordered by its start, the newest first.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
@@ -9593,7 +9593,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Change an announcement's title or body.
+     * Change an announcement.
      *
      * `PATCH /api/v1/announcements/{announcementId}`, permission messages.blast.send.
      *

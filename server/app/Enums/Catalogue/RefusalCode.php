@@ -447,6 +447,12 @@ enum RefusalCode: string
      */
     case AlreadySent = 'alreadySent';
 
+    /**
+     * The blast sends an announcement, so it is written, sent and canceled only through the announcement:
+     * change or retire the announcement instead (MSG-12).
+     */
+    case BlastOfAnnouncement = 'blastOfAnnouncement';
+
     // The permissions part.
 
     /** A holding of this role cannot be limited to that record (PRM-5). */
@@ -578,6 +584,9 @@ enum RefusalCode: string
 
     /** The event is over: its last meeting has ended, so it is moved, published or canceled no more (EVT-8). */
     case EventEnded = 'eventEnded';
+
+    /** The announcement has ended, by its end or by being retired, so it is changed no more (MSG-12). */
+    case AnnouncementEnded = 'announcementEnded';
 
     /**
      * The event lacks what publishing asks: a meeting that has not ended, a place, and, where people
@@ -1147,7 +1156,8 @@ enum RefusalCode: string
             self::ConsentWordingChanged,
             self::PhoneCodeRanOut => RefusalType::Conflict,
             // The blasts part.
-            self::AlreadySent => RefusalType::Conflict,
+            self::AlreadySent,
+            self::BlastOfAnnouncement => RefusalType::Conflict,
             // The permissions part.
             self::LimitNotAllowed,
             self::RoleHasAllPermissions,
@@ -1178,7 +1188,8 @@ enum RefusalCode: string
             // The events part.
             self::AreaClash,
             self::EventCanceled,
-            self::EventEnded => RefusalType::Conflict,
+            self::EventEnded,
+            self::AnnouncementEnded => RefusalType::Conflict,
             self::EventIncomplete,
             self::AgeBandUnknown,
             self::PrivateNotPublished,

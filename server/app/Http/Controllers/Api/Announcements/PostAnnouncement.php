@@ -17,10 +17,11 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Post an announcement (docs/design.md MSG-12): the admin's form, New announcement. It shows on the homes
- * of everyone signed in, and on the visitors' home where the website is ticked, until it is retired. Where
- * email, text or a shared place is ticked, it is sent there once, now, by one blast to the members in good
- * standing and the places ticked, which the blasts part sends at the pace the transports allow, with the
+ * Post an announcement (docs/design.md MSG-12): the admin's form, New announcement. It shows from its start,
+ * the moment of the post where none is given, to its end, on the homes of everyone signed in, and on the
+ * visitors' home where it is shown to everyone. Where email, text or a shared place is ticked, it is sent
+ * there once, at its start, by one blast to the members in good standing and the places ticked, scheduled
+ * where the start is to come, which the blasts part sends at the pace the transports allow, with the
  * unsubscribes, the do-not-send list and consent to texts it keeps for every blast; the answer's `blastId`
  * reads where each went. The caller must hold the permission to send a blast with no limit to a mailing
  * list, and must have confirmed it is them a little while ago, as a blast's send asks. The idempotency key
@@ -53,7 +54,8 @@ final readonly class PostAnnouncement
      *                              its plugin does not list, or at no plugin that is on and posts to one;
      *                              `unavailable` when a plugin cannot list its places now; `settingsNeeded`
      *                              naming each setting an email needs that is empty; `noWorkingChannel` for
-     *                              a channel no transport in use carries now.
+     *                              a channel no transport in use carries now; `malformed` naming `startsAt`
+     *                              for a start that passed while the post was made.
      */
     public function __invoke(PostAnnouncementRequest $request): Announcement|Refusal
     {

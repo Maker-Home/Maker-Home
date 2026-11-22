@@ -127,6 +127,7 @@ enum RefusalCode: string
     case PhoneCodeWrong = 'phoneCodeWrong';
     case PhoneCodeRanOut = 'phoneCodeRanOut';
     case AlreadySent = 'alreadySent';
+    case BlastOfAnnouncement = 'blastOfAnnouncement';
     case LimitNotAllowed = 'limitNotAllowed';
     case RoleHasAllPermissions = 'roleHasAllPermissions';
     case GlobalAdminOnCertification = 'globalAdminOnCertification';
@@ -149,6 +150,7 @@ enum RefusalCode: string
     case AreaClash = 'areaClash';
     case EventCanceled = 'eventCanceled';
     case EventEnded = 'eventEnded';
+    case AnnouncementEnded = 'announcementEnded';
     case EventIncomplete = 'eventIncomplete';
     case AgeBandUnknown = 'ageBandUnknown';
     case PrivateNotPublished = 'privateNotPublished';

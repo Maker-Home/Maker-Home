@@ -67,6 +67,6 @@ final class HomeAnnouncementsTest extends TestCase
      */
     private static function announcement(string $word, string $title, string $body, string $postedAt): array
     {
-        return ['id' => A::id($word), 'etag' => '"r5d1f0a3b6c2e4d7f8a9b0c1d2e3f4a5b"', 'title' => $title, 'body' => $body, 'status' => 'current', 'onWebsite' => true, 'postedAt' => $postedAt];
+        return ['id' => A::id($word), 'etag' => '"r5d1f0a3b6c2e4d7f8a9b0c1d2e3f4a5b"', 'title' => $title, 'body' => $body, 'status' => 'current', 'startsAt' => $postedAt, 'endsAt' => '2030-02-14T09:30:00Z', 'websiteVisibility' => 'everyone', 'postedAt' => $postedAt];
     }
 }

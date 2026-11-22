@@ -18,8 +18,9 @@ final class AnnouncementWords
 {
     /** The statuses, by value, in the list's order. */
     public const array STATUSES = [
+        'scheduled' => 'Scheduled',
         'current' => 'Current',
-        'retired' => 'Retired',
+        'ended' => 'Ended',
     ];
 
     /** What the Homepage tick says under it: it cannot be unticked. */

@@ -14,14 +14,18 @@ final readonly class PostAnnouncementRequest
      *
      * @param  string  $title  What the announcement says in one line: the subject of its email, and the first line of a text or a post.
      * @param  string  $body  The announcement's text: plain text with a fixed set of marks, which a client draws as markup of its own. A line that begins with one to three # and a space is a heading. A line that begins with "- " is an item of a list. *text* is emphasis. [text](address) is a link. A client shows everything else exactly as it was typed, markup included, and never as markup of its own; it makes a link only of an address that begins http:, https: or mailto:. No control character is taken but a tab and the end of a line, which is kept as a line feed; nor are the two line separators or the characters that override, embed or isolate the direction of text, though the two marks that set its direction are. An email carries it as written; a text and a post carry the title, a blank line and it.
-     * @param  bool  $onWebsite  Whether the visitors' home shows it too. The homes of everyone signed in show it whatever this says.
+     * @param  \DateTimeImmutable  $endsAt  When it is no longer shown: a moment after its start and after now, or it is refused with malformed.
+     * @param  AnnouncementWebsiteVisibility  $websiteVisibility  Who sees it on the website while it is current. The homes of everyone signed in show it whatever this says.
+     * @param  \DateTimeImmutable|Omitted  $startsAt  When it is first shown, and sent where it is ticked: a moment not yet passed. Left out, the moment it is posted. A start that has passed is refused with malformed.
      * @param  list<PostAnnouncementRequestChannels>|Omitted  $channels  The channels it is sent by to the members in good standing, each once: email to every one of them, text to those who agreed to texts. None where it is left out.
      * @param  list<SharedPlaceInput>|Omitted  $sharedPlaces  The shared places it is posted to, each one its messaging plugin lists now (listSharedPlaces); none where it is left out. A place its plugin does not list, or at no plugin that is on and posts to one, is refused with unknownReference.
      */
     public function __construct(
         public string $title,
         public string $body,
-        public bool $onWebsite,
+        public \DateTimeImmutable $endsAt,
+        public AnnouncementWebsiteVisibility $websiteVisibility,
+        public \DateTimeImmutable|Omitted $startsAt = Omitted::Field,
         public array|Omitted $channels = Omitted::Field,
         public array|Omitted $sharedPlaces = Omitted::Field,
     ) {}
@@ -38,7 +42,9 @@ final readonly class PostAnnouncementRequest
         return new self(
             title: Decode::asString(Decode::field($data, 'title')),
             body: Decode::asString(Decode::field($data, 'body')),
-            onWebsite: Decode::asBool(Decode::field($data, 'onWebsite')),
+            endsAt: Decode::asMoment(Decode::field($data, 'endsAt')),
+            websiteVisibility: Decode::case(AnnouncementWebsiteVisibility::class, Decode::asString(Decode::field($data, 'websiteVisibility'))),
+            startsAt: array_key_exists('startsAt', $data) ? (Decode::asMoment($data['startsAt'])) : Omitted::Field,
             channels: array_key_exists('channels', $data) ? (array_map(static fn (mixed $item): PostAnnouncementRequestChannels => Decode::case(PostAnnouncementRequestChannels::class, Decode::asString($item)), Decode::asList($data['channels']))) : Omitted::Field,
             sharedPlaces: array_key_exists('sharedPlaces', $data) ? (array_map(static fn (mixed $item): SharedPlaceInput => SharedPlaceInput::fromArray(Decode::asObject($item)), Decode::asList($data['sharedPlaces']))) : Omitted::Field,
         );
@@ -54,7 +60,11 @@ final readonly class PostAnnouncementRequest
         $fields = [];
         $fields['title'] = $this->title;
         $fields['body'] = $this->body;
-        $fields['onWebsite'] = $this->onWebsite;
+        $fields['endsAt'] = Decode::moment($this->endsAt);
+        $fields['websiteVisibility'] = $this->websiteVisibility->value;
+        if ($this->startsAt !== Omitted::Field) {
+            $fields['startsAt'] = Decode::moment($this->startsAt);
+        }
         if ($this->channels !== Omitted::Field) {
             $fields['channels'] = array_map(static fn (PostAnnouncementRequestChannels $item): string => $item->value, $this->channels);
         }

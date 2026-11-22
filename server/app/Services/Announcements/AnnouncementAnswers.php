@@ -6,6 +6,7 @@ namespace App\Services\Announcements;
 
 use App\Contracts\PermissionAnswer;
 use App\Enums\Announcements\AnnouncementStatus;
+use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Announcements\Announcement as AnnouncementAnswer;
 use App\Http\Resources\Roles\PersonSummary;
@@ -15,12 +16,14 @@ use App\Models\People\Person;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Queues\NamesShown;
 use App\Support\Api\Caller;
+use Carbon\CarbonImmutable;
+use Psr\Clock\ClockInterface;
 
 /**
  * The answer for an announcement (docs/design.md MSG-12), and who may read which. A visitor reads a current
- * announcement the website shows; anyone signed in, a person or an integration key, reads every current
- * one; a caller who reads every blast reads every one, retired among them, and is given who posted it, its
- * blast and when it was retired. A page is answered in a fixed number of statements however many it holds,
+ * announcement shown to everyone on the website; anyone signed in, a person or an integration key, reads
+ * every current one; a caller who reads every blast reads every one, scheduled and ended among them, and is
+ * given who posted it, its blast and when it was retired. A page is answered in a fixed number of statements however many it holds,
  * and for a caller who is given none of those three, in none.
  */
 final readonly class AnnouncementAnswers
@@ -29,15 +32,17 @@ final readonly class AnnouncementAnswers
      * @param  PermissionAnswer  $permissions  Whether the caller reads every blast.
      * @param  NamesShown  $names  Whose names the caller may see.
      * @param  IntegrationKeyService  $keys  The id of the integration key that posted one.
+     * @param  ClockInterface  $clock  The time now, at which each stands.
      */
     public function __construct(
         private PermissionAnswer $permissions,
         private NamesShown $names,
         private IntegrationKeyService $keys,
+        private ClockInterface $clock,
     ) {}
 
     /**
-     * Whether a caller reads every announcement, retired among them, and what a blast reader is given of each.
+     * Whether a caller reads every announcement, scheduled and ended among them, and what a blast reader is given of each.
      *
      * @param  Caller  $caller  Who is calling.
      */
@@ -47,15 +52,18 @@ final readonly class AnnouncementAnswers
     }
 
     /**
-     * Whether a caller reads an announcement.
+     * Whether a caller reads an announcement now: a reader of every blast every one; anyone else a current
+     * one alone, and a visitor only one shown to everyone. The one rule of the read, the list's filter and
+     * the check of a write's If-Match.
      *
      * @param  Announcement  $announcement  The announcement.
      * @param  bool  $signedIn  Whether the caller is somebody signed in, a person or a key, and not a visitor.
      * @param  bool  $readsAll  Whether the caller reads every announcement ({@see readsAll()}).
      */
-    public static function reads(Announcement $announcement, bool $signedIn, bool $readsAll): bool
+    public function reads(Announcement $announcement, bool $signedIn, bool $readsAll): bool
     {
-        return $readsAll || ($announcement->retired_at === null && ($signedIn || $announcement->on_website));
+        return $readsAll || ($announcement->status($this->now()) === AnnouncementStatus::Current
+            && ($signedIn || $announcement->website_visibility === AnnouncementWebsiteVisibility::Everyone));
     }
 
     /**
@@ -91,6 +99,7 @@ final readonly class AnnouncementAnswers
             $blasts = $blastKeys === [] ? [] : Blast::query()->whereIn('id', $blastKeys)->get(['id', 'public_id'])->keyBy('id')->all();
             $shown = $this->names->for($caller);
         }
+        $now = $this->now();
         $answers = [];
         foreach ($announcements as $announcement) {
             $poster = $announcement->posted_by_person_id === null ? null : ($posters[$announcement->posted_by_person_id] ?? null);
@@ -99,8 +108,10 @@ final readonly class AnnouncementAnswers
                 $announcement->publicId(),
                 $announcement->title,
                 $announcement->body,
-                $announcement->retired_at === null ? AnnouncementStatus::Current : AnnouncementStatus::Retired,
-                $announcement->on_website,
+                $announcement->status($now),
+                $announcement->starts_at,
+                $announcement->ends_at,
+                $announcement->website_visibility,
                 $announcement->created_at,
                 $poster instanceof Person && $shown($poster) ? PersonSummary::of($poster) : null,
                 $postingKeys[$announcement->posted_by_integration_key_id ?? 0] ?? null,
@@ -110,5 +121,13 @@ final readonly class AnnouncementAnswers
         }
 
         return $answers;
+    }
+
+    /**
+     * The time now, in UTC.
+     */
+    private function now(): CarbonImmutable
+    {
+        return CarbonImmutable::instance($this->clock->now())->utc();
     }
 }

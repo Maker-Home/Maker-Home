@@ -70,7 +70,7 @@ final readonly class ShowAnnouncement
         return new Response($this->views->make('admin.announcements.show', [
             'announcement' => $announcement,
             'text' => VersionBody::of($announcement->body, null),
-            'current' => $announcement->status === AnnouncementStatus::Current,
+            'current' => $announcement->status !== AnnouncementStatus::Ended,
             'blast' => $blast instanceof Blast ? $blast : null,
             'blastRefused' => $blast instanceof Refusal ? $this->refusals->forPerson($blast, 'readBlast') : null,
             'readAgain' => $blast instanceof Blast && self::notDone($blast),

@@ -412,7 +412,7 @@ final class OperationReauthentications
         'listAnnouncements' => Reauthentication::None,
         'postAnnouncement' => Reauthentication::Recent,
         'readAnnouncement' => Reauthentication::None,
-        'changeAnnouncement' => Reauthentication::None,
+        'changeAnnouncement' => Reauthentication::Recent,
         'retireAnnouncement' => Reauthentication::None,
         'listAutomaticChannels' => Reauthentication::None,
         'createAutomaticChannel' => Reauthentication::Recent,

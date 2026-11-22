@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Announcements;
 
 use App\Contracts\People\PersonMerger;
+use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\Catalogue\HookName;
 use App\Models\Announcements\Announcement;
 use App\Models\Blasts\Blast;
@@ -13,6 +14,7 @@ use App\Services\Announcements\AnnouncementBook;
 use App\Support\ActedBy;
 use App\Support\Announcements\AnnouncementWriting;
 use App\Support\Refusal;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Audit\AuditedModelCensus;
 use Tests\Support\FakeActorContext;
@@ -38,7 +40,7 @@ final class AnnouncementsCensusTest extends AnnouncementsTestCase
         $merged = $this->people->person();
         $kept = $this->people->person();
         $book = $this->app->make(AnnouncementBook::class);
-        $posted = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => $book->post(new AnnouncementWriting('Notice of a merge', 'Open late.', false, [], []), ActedBy::person($merged), static fn (Blast $blast): ?Refusal => null));
+        $posted = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => $book->post(new AnnouncementWriting('Notice of a merge', 'Open late.', null, CarbonImmutable::now('UTC')->addDay(), AnnouncementWebsiteVisibility::SignedIn, [], []), ActedBy::person($merged), static fn (Blast $blast): ?Refusal => null));
         $this->assertInstanceOf(Announcement::class, $posted);
         $id = $this->keep($posted)->public_id;
 
@@ -52,14 +54,14 @@ final class AnnouncementsCensusTest extends AnnouncementsTestCase
         [, $admin] = $this->signedIn(self::ADMIN);
         [, $member] = $this->signedIn();
         foreach (range(1, 3) as $first) {
-            $this->announce($admin, ['onWebsite' => true])->assertStatus(201);
+            $this->announce($admin, ['websiteVisibility' => 'everyone'])->assertStatus(201);
         }
         $counted = [];
         foreach ([[], $member, $admin] as $headers) {
             $counted[] = $this->statements($headers);
         }
         foreach (range(1, 4) as $more) {
-            $this->announce($admin, ['onWebsite' => true])->assertStatus(201);
+            $this->announce($admin, ['websiteVisibility' => 'everyone'])->assertStatus(201);
         }
 
         foreach ([[], $member, $admin] as $index => $headers) {

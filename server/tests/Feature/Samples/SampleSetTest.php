@@ -24,6 +24,7 @@ use App\Enums\Events\EventState;
 use App\Enums\Memberships\Standing;
 use App\Enums\People\ContactPointType;
 use App\Enums\SignIn\SignInFactor;
+use App\Models\Announcements\Announcement;
 use App\Models\Events\Event;
 use App\Models\Hardware\Hardware;
 use App\Models\People\Person;
@@ -180,6 +181,28 @@ final class SampleSetTest extends ApiTestCase
         $this->assertSame(2, DB::table('documents')->join('document_versions', 'document_versions.document_id', '=', 'documents.id')->where('documents.signing', true)->where('document_versions.number', 1)
             ->whereIn('document_versions.body', array_column(SampleSetWords::AGREEMENTS, 1))->count(), 'The two agreements are documents that must be signed, made once.');
         $this->assertGreaterThanOrEqual(2, DB::table('invoices')->where('payer_person_id', $this->person('Ada')->id)->count(), 'Eight weeks of dues are behind the sample member.');
+    }
+
+    public function test_the_announcements_load_twice_into_one_of_each_standing_and_shown_each_way(): void
+    {
+        [$exit, $output] = $this->runCommand('mh:db:load-samples');
+        $this->assertSame(0, $exit, $output);
+
+        $made = (new Announcement)->newQuery()->whereIn('title', ['Spring cleanup day', 'Holiday hours', 'Laser cutter back in service', 'Wood shop closed Saturday', 'Open house next month'])->get()->all();
+        $standings = [];
+        foreach ($made as $announcement) {
+            // Where each stood when the load made it, so a load of another test, its clock moved, changes nothing here.
+            $standings[$announcement->title] = [$announcement->status($announcement->created_at)->value, $announcement->retired_at !== null, $announcement->website_visibility->value, $announcement->blast_id];
+        }
+        ksort($standings);
+
+        $this->assertSame([
+            'Holiday hours' => ['ended', true, 'everyone', null],
+            'Laser cutter back in service' => ['current', false, 'signedIn', null],
+            'Open house next month' => ['scheduled', false, 'everyone', null],
+            'Spring cleanup day' => ['ended', false, 'signedIn', null],
+            'Wood shop closed Saturday' => ['current', false, 'everyone', null],
+        ], $standings, 'One of each, each once, and none sent.');
     }
 
     public function test_the_mailing_lists_of_both_types_are_there_and_every_blast_is_a_draft_whose_send_nobody_ordered(): void

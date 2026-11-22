@@ -18,13 +18,15 @@ final readonly class Announcement
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $title  Its title, one line.
      * @param  string  $body  Its body, plain text with the documents' marks, but no file or picture.
-     * @param  AnnouncementStatus|string  $status  Whether it is current or retired, worked out from when it was retired.
-     * @param  bool  $onWebsite  Whether the visitors' home shows it too. Every home of a person signed in shows it while it is current.
+     * @param  AnnouncementStatus|string  $status  Where it stands now, worked out at each read: scheduled before its start, current from its start until its end, and ended at its end or once it is retired.
+     * @param  \DateTimeImmutable  $startsAt  When it is first shown, and sent where it was ticked.
+     * @param  \DateTimeImmutable  $endsAt  When it is no longer shown, unless it was retired before.
+     * @param  AnnouncementWebsiteVisibility|string  $websiteVisibility  Who sees it on the website while it is current. Every home of a person signed in shows it while it is current.
      * @param  \DateTimeImmutable  $postedAt  When it was posted.
      * @param  PersonSummary|null  $postedBy  Who posted it; null where the caller may not see their name, or where an integration key posted it.
      * @param  string|null  $postedByIntegrationKeyId  The integration key that posted it, where a key did; null where a person did. Given only to a caller who may see integration keys.
      * @param  string|null  $blastId  The blast that sent it by email, by text or to shared places, which tells where it went and how each place stands; null where it went to the homes alone.
-     * @param  \DateTimeImmutable|null  $retiredAt  When it was taken off the homes; null while it is current.
+     * @param  \DateTimeImmutable|null  $retiredAt  When it was retired, which ended it at once; null where it was not.
      */
     public function __construct(
         public string $id,
@@ -32,7 +34,9 @@ final readonly class Announcement
         public string $title,
         public string $body,
         public AnnouncementStatus|string $status,
-        public bool $onWebsite,
+        public \DateTimeImmutable $startsAt,
+        public \DateTimeImmutable $endsAt,
+        public AnnouncementWebsiteVisibility|string $websiteVisibility,
         public \DateTimeImmutable $postedAt,
         public ?PersonSummary $postedBy,
         public ?string $postedByIntegrationKeyId,
@@ -55,7 +59,9 @@ final readonly class Announcement
             title: Decode::asString(Decode::field($data, 'title')),
             body: Decode::asString(Decode::field($data, 'body')),
             status: Decode::caseOrValue(AnnouncementStatus::class, Decode::asString(Decode::field($data, 'status'))),
-            onWebsite: Decode::asBool(Decode::field($data, 'onWebsite')),
+            startsAt: Decode::asMoment(Decode::field($data, 'startsAt')),
+            endsAt: Decode::asMoment(Decode::field($data, 'endsAt')),
+            websiteVisibility: Decode::caseOrValue(AnnouncementWebsiteVisibility::class, Decode::asString(Decode::field($data, 'websiteVisibility'))),
             postedAt: Decode::asMoment(Decode::field($data, 'postedAt')),
             postedBy: ($data['postedBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['postedBy'] ?? null)),
             postedByIntegrationKeyId: ($data['postedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['postedByIntegrationKeyId'] ?? null),
@@ -77,7 +83,9 @@ final readonly class Announcement
         $fields['title'] = $this->title;
         $fields['body'] = $this->body;
         $fields['status'] = ($this->status instanceof AnnouncementStatus ? $this->status->value : $this->status);
-        $fields['onWebsite'] = $this->onWebsite;
+        $fields['startsAt'] = Decode::moment($this->startsAt);
+        $fields['endsAt'] = Decode::moment($this->endsAt);
+        $fields['websiteVisibility'] = ($this->websiteVisibility instanceof AnnouncementWebsiteVisibility ? $this->websiteVisibility->value : $this->websiteVisibility);
         $fields['postedAt'] = Decode::moment($this->postedAt);
         $fields['postedBy'] = $this->postedBy === null ? null : $this->postedBy->toArray();
         $fields['postedByIntegrationKeyId'] = $this->postedByIntegrationKeyId;

@@ -27,7 +27,7 @@ final class AnnouncementSendingTest extends AnnouncementsTestCase
     {
         [, $as] = $this->signedIn(self::ADMIN);
         $key = 'announcement-'.$this->unknownId()->value;
-        $body = ['title' => 'Notice '.$this->unknownId()->value, 'body' => 'Open late.', 'onWebsite' => true, 'channels' => ['email']];
+        $body = ['title' => 'Notice '.$this->unknownId()->value, 'body' => 'Open late.', 'endsAt' => $this->moment($this->now()->addDay()), 'websiteVisibility' => 'everyone', 'channels' => ['email']];
         $blasts = DB::table('blasts')->count();
 
         $this->callOperation('POST', '/api/v1/announcements', $body, $as)->assertStatus(400)->assertJsonPath('error.code', 'idempotencyKeyNeeded');
@@ -48,7 +48,7 @@ final class AnnouncementSendingTest extends AnnouncementsTestCase
         [, $as] = $this->signedIn(self::ADMIN);
         $blasts = DB::table('blasts')->count();
 
-        $posted = $this->announce($as, ['onWebsite' => true])->assertStatus(201)->assertJsonPath('blastId', null);
+        $posted = $this->announce($as, ['websiteVisibility' => 'everyone'])->assertStatus(201)->assertJsonPath('blastId', null);
 
         $this->assertNull($this->announcement((string) $posted->json('id'))->blast_id);
         $this->assertSame($blasts, DB::table('blasts')->count());

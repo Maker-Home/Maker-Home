@@ -91,6 +91,22 @@ final readonly class BlastSendOrders
     }
 
     /**
+     * Order the send at a set time of a blast an operation of another part made, whose own permission
+     * decides who may send it: an announcement's blast, sent at its start (MSG-12). Every other check is
+     * made as {@see order()} makes it, of the blast as it stands under its lock.
+     *
+     * @param  Blast  $blast  The blast.
+     * @param  CarbonImmutable  $sendAt  When it is to start.
+     * @param  ActedBy  $orderedBy  Who orders it: a person, or an integration key.
+     * @param  \Closure(Blast): ?Refusal  $allowed  Why the caller may not send the blast, given locked; null where they may.
+     * @return Blast|Refusal The blast; a refusal as {@see order()} answers, or what `$allowed` answered.
+     */
+    public function orderAt(Blast $blast, CarbonImmutable $sendAt, ActedBy $orderedBy, \Closure $allowed): Blast|Refusal
+    {
+        return $this->ordered($blast, $sendAt, $orderedBy, $allowed);
+    }
+
+    /**
      * Order the send, or move it, once the caller is allowed it.
      *
      * @param  Blast  $blast  The blast.

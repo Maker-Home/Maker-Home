@@ -21,11 +21,12 @@ use App\Support\People\PersonReferenceHolders;
 use Illuminate\Support\ServiceProvider;
 
 /**
- * The announcements part (docs/design.md MSG-12): a title and a body shown on the homes until it is retired,
- * sent once beyond them by one blast where that is ticked.
+ * The announcements part (docs/design.md MSG-12): a title and a body shown on the homes from its start to its
+ * end, sent once beyond them at its start by one blast where that is ticked.
  *
  * It resolves the path parameter `announcementId`, and answers an announcement as its read gives it for the
- * check of a write's `If-Match`, to a caller signed in, which every writer is; and registers its references
+ * check of a write's `If-Match`, by the read's one rule of who reads which, to a caller signed in, which
+ * every writer is; and registers its references
  * to people for a merge. Its operations are in `routes/api/announcements.php`.
  */
 final class AnnouncementsServiceProvider extends ServiceProvider
@@ -46,7 +47,7 @@ final class AnnouncementsServiceProvider extends ServiceProvider
                 $answers = $this->app->make(AnnouncementAnswers::class);
                 $readsAll = $answers->readsAll($caller);
 
-                return AnnouncementAnswers::reads($announcement, ! $caller->isNobody(), $readsAll) ? $answers->of([$announcement], $caller, $readsAll)[0] : null;
+                return $answers->reads($announcement, ! $caller->isNobody(), $readsAll) ? $answers->of([$announcement], $caller, $readsAll)[0] : null;
             },
         ));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(AnnouncementReferenceHolder::class));

@@ -4,27 +4,34 @@ declare(strict_types=1);
 
 namespace App\Support\Announcements;
 
+use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\Blasts\BlastChannel;
 use App\Support\Notifications\SharedPlace;
+use Carbon\CarbonImmutable;
 
 /**
- * An announcement as an admin posts it (docs/design.md MSG-12): its title and body, whether the website
- * shows it too, and the ticks of where else it is sent: email and text to the members in good standing, and
- * each shared place a post goes to. The homes always show it.
+ * An announcement as an admin posts it (docs/design.md MSG-12): its title and body, its start and end, who
+ * sees it on the website, and the ticks of where else it is sent at its start: email and text to the members
+ * in good standing, and each shared place a post goes to. The homes of everyone signed in show it while it is
+ * current.
  */
 final readonly class AnnouncementWriting
 {
     /**
      * @param  string  $title  Its title, one line.
      * @param  string  $body  Its body, with the documents' marks, every line ended by a line feed.
-     * @param  bool  $onWebsite  Whether the visitors' home shows it too.
+     * @param  ?CarbonImmutable  $startsAt  When it is first shown and sent; null for the moment it is posted.
+     * @param  CarbonImmutable  $endsAt  When it is no longer shown.
+     * @param  AnnouncementWebsiteVisibility  $websiteVisibility  Who sees it on the website.
      * @param  list<BlastChannel>  $channels  Email or text or both, each once, in their fixed order; never a post, which its places say.
      * @param  list<SharedPlace>  $places  The shared places a post goes to.
      */
     public function __construct(
         public string $title,
         public string $body,
-        public bool $onWebsite,
+        public ?CarbonImmutable $startsAt,
+        public CarbonImmutable $endsAt,
+        public AnnouncementWebsiteVisibility $websiteVisibility,
         public array $channels,
         public array $places,
     ) {}

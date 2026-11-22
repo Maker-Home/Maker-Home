@@ -4,38 +4,70 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Announcements;
 
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Announcements\ChangeAnnouncementRequest;
 use App\Http\Resources\Announcements\Announcement as AnnouncementAnswer;
 use App\Models\Announcements\Announcement;
+use App\Models\Blasts\Blast;
 use App\Services\Announcements\AnnouncementAnswers;
 use App\Services\Announcements\AnnouncementBook;
+use App\Services\IntegrationKeys\ActedByCaller;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
+use App\Support\Refusal;
 
 /**
- * Change an announcement's title or body (docs/design.md MSG-12): its page's Edit. The homes show the new
- * words; what was sent by email, by text or to a shared place stays as it was sent, and nothing is sent
- * again. Where it went is fixed at posting. It takes the version tag the form was drawn from, and answers
- * the announcement with its new tag.
+ * Change an announcement (docs/design.md MSG-12): its page's Edit. Its title, body, website choice and end
+ * change on the homes, and, while it is scheduled and its blast has not started, its start. A change while
+ * its blast's send has not started is carried into the blast not yet sent: a new title, body or start
+ * rewrites the blast and orders its send again for the start, by the caller, who must still hold the
+ * permission to send to every list and have confirmed it is them a little while ago, as a blast's send
+ * asks. What was sent by email, by text or to a shared place stays as it was sent, and nothing is sent again.
+ * Where it goes was fixed at posting. An announcement that has ended is changed no more. It takes the version
+ * tag the form was drawn from, and answers the announcement with its new tag.
  */
 final readonly class ChangeAnnouncement
 {
     /**
      * @param  AnnouncementBook  $announcements  The announcements.
      * @param  AnnouncementAnswers  $answers  The answer.
+     * @param  ActedByCaller  $actors  Who changes it: the caller's person, or an integration key.
+     * @param  PermissionAnswer  $permissions  Whether the caller may still send the blast, asked of it locked.
      */
     public function __construct(
         private AnnouncementBook $announcements,
         private AnnouncementAnswers $answers,
+        private ActedByCaller $actors,
+        private PermissionAnswer $permissions,
     ) {}
 
     /**
      * Change it.
      *
-     * @param  ChangeAnnouncementRequest  $request  The new title, body or both.
+     * @param  ChangeAnnouncementRequest  $request  What changes.
      * @param  Announcement  $announcementId  The announcement the path names.
+     * @return AnnouncementAnswer|Refusal A refusal with code `announcementEnded` once it has ended; `malformed`
+     *                                    for a start that may not change, an end not after the start or not
+     *                                    after now, or a title and body too long for a text the blast still
+     *                                    carries; and, for a blast ordered again, `settingsNeeded` naming each
+     *                                    setting an email needs that is empty, `noWorkingChannel` for a channel
+     *                                    no transport in use carries now, and `permissionMissing` where the
+     *                                    caller may no longer send to every list.
      */
-    public function __invoke(ChangeAnnouncementRequest $request, Announcement $announcementId): AnnouncementAnswer
+    public function __invoke(ChangeAnnouncementRequest $request, Announcement $announcementId): AnnouncementAnswer|Refusal
     {
-        return $this->answers->one($this->announcements->change($announcementId, $request->title(), $request->body()), Caller::of($request));
+        $caller = Caller::of($request);
+        $changer = $this->actors->of($caller);
+        if ($changer === null) {
+            return StandardRefusals::noCredential();
+        }
+        $changed = $this->announcements->change($announcementId, $request->change(), $changer, function (Blast $blast) use ($caller): ?Refusal {
+            $allowed = $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBlastSend);
+
+            return $allowed instanceof Refusal ? $allowed : null;
+        });
+
+        return $changed instanceof Refusal ? $changed : $this->answers->one($changed, $caller);
     }
 }
