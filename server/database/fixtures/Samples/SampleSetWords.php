@@ -65,6 +65,23 @@ final class SampleSetWords
         'textiles' => 'Textiles',
     ];
 
+    /**
+     * The sample doors that take the access card: each door reader's name, by the name of the sample area
+     * it is located at. The building has its main entrance, the wood shop a rear door, and the machine shop
+     * a door of its own ({@see DoorSamples}).
+     */
+    public const array DOORS = [
+        self::BUILDING => 'Main entrance',
+        self::EVENT_AREAS['woodShop'] => 'Rear door',
+        self::EVENT_AREAS['machineShop'] => 'Machine shop door',
+    ];
+
+    /**
+     * The certification the machine shop's door requires, granted by hand by a steward or an admin and by
+     * no course: its name and its description.
+     */
+    public const array MACHINE_SHOP_ACCESS = ['Machine shop access', 'Opens the machine shop door. A machine shop steward grants it after a walk through the shop with you.'];
+
     /** The area inside the site that was retired, which is offered to no new event. */
     public const string RETIRED_AREA = 'Unit 4933';
 

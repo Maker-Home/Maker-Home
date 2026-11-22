@@ -61,6 +61,7 @@ final readonly class SampleSetLoader
      * @param  ShadowBillingSamples  $shadowBilling  The memberships the import source bills, and shadow billing beside them.
      * @param  RecoverySamples  $recovery  The cases of the members behind on their dues.
      * @param  CertificationSamples  $certifications  The certifications and who holds them.
+     * @param  DoorSamples  $doors  The doors that take the access card, and the machine shop's certification.
      * @param  QueueSamples  $queues  The items left in the queues of work an admin opens.
      * @param  ReportedPaymentSamples  $reportedPayments  The disputes and the payment held, as the development payment plugin reports them.
      * @param  MailingListSamples  $mailingLists  The mailing lists and the blasts, every one a draft.
@@ -98,6 +99,7 @@ final readonly class SampleSetLoader
         ShadowBillingSamples $shadowBilling,
         RecoverySamples $recovery,
         CertificationSamples $certifications,
+        DoorSamples $doors,
         QueueSamples $queues,
         ReportedPaymentSamples $reportedPayments,
         MailingListSamples $mailingLists,
@@ -105,7 +107,7 @@ final readonly class SampleSetLoader
         ReferralSamples $referrals,
         SearchSamples $search,
     ) {
-        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $toolSessions, $registrations, $instructors, $payouts, $classRequests, $teachingOffers, $instructorApplications, $changeRequests, $shadowBilling, $recovery, $certifications, $payArrangements, $attendance, $noShows, $timeEntries, $instructorEarnings, $instructorPayments, $queues, $reportedPayments, $mailingLists, $announcements, $referrals, $search];
+        $this->chapters = [$organization, $areas, $courses, $events, $plans, $people, $money, $rest, $cards, $toolSessions, $registrations, $instructors, $payouts, $classRequests, $teachingOffers, $instructorApplications, $changeRequests, $shadowBilling, $recovery, $certifications, $doors, $payArrangements, $attendance, $noShows, $timeEntries, $instructorEarnings, $instructorPayments, $queues, $reportedPayments, $mailingLists, $announcements, $referrals, $search];
     }
 
     /**

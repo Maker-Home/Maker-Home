@@ -32,12 +32,13 @@ final class SampleWordsTest extends TestCase
 
     /**
      * Names the sample set finds its records by, besides its items', that no other file uses yet: a
-     * donation's, a plan's and a certification's. The rest of those names are still used elsewhere.
+     * donation's, a plan's, a certification's and a door reader's. The rest of those names are still used elsewhere.
      */
     private const array NAMES_FOUND = [
         'Give to the space', 'Drinks for the fridge',
         'Regular Monthly', 'Regular Annual', 'Family Monthly', 'Family Annual', 'Supporting Monthly', 'Supporting Annual', 'Weekday Daytime Monthly',
-        'Jointer, planer and bandsaw',
+        'Jointer, planer and bandsaw', 'Machine shop access',
+        'Main entrance', 'Rear door', 'Machine shop door',
     ];
 
     public function test_the_organizations_words_stand_in_no_other_file(): void

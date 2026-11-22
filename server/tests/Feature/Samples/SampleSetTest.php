@@ -12,9 +12,11 @@ use App\Contracts\NoShows\NoShows;
 use App\Contracts\People\PersonAges;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\SignIn\SignInSessions;
+use App\Enums\Access\AccessCredentialType;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\Catalogue\Area as PermissionArea;
+use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Enums\EventGround\AgeLine;
@@ -23,6 +25,7 @@ use App\Enums\Memberships\Standing;
 use App\Enums\People\ContactPointType;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Events\Event;
+use App\Models\Hardware\Hardware;
 use App\Models\People\Person;
 use App\Models\Referrals\Referral;
 use App\Models\Registrations\Registration;
@@ -48,6 +51,7 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\CallerFixture;
 use Database\Fixtures\Samples\AreaSamples;
 use Database\Fixtures\Samples\CertificationSamples;
+use Database\Fixtures\Samples\DoorSamples;
 use Database\Fixtures\Samples\EventPlan;
 use Database\Fixtures\Samples\IncludedSourceSamples;
 use Database\Fixtures\Samples\NoShowSamples;
@@ -274,6 +278,25 @@ final class SampleSetTest extends ApiTestCase
         $this->assertSame('course', $certification->permissions_within);
         $this->assertTrue(DB::table('certification_holdings')->where('certification_id', $certification->id)->where('person_id', $guide->id)->whereNull('revoked_at')->exists(), 'The guide is one of its instructors.');
         $this->assertSame(0, DB::table('role_grants')->where('person_id', $guide->id)->count(), 'The guide holds no role.');
+    }
+
+    public function test_three_doors_take_the_access_card_and_the_machine_shops_door_requires_a_certification_granted_by_hand_beside_the_one_its_lathe_course_grants(): void
+    {
+        foreach (SampleSetWords::DOORS as $areaName => $name) {
+            $door = (new Hardware)->newQuery()->where('type', HardwareType::Reader->value)->where('name', $name)->sole();
+            $this->assertSame(DB::table('areas')->where('name', $areaName)->whereNull('retired_at')->value('id'), $door->area_id, "{$name} is at {$areaName}.");
+            $this->assertSame([AccessCredentialType::AccessCard], $door->credentialTypes(), "{$name} takes the access card.");
+            $this->assertSame(0, DB::table('integration_keys')->where('hardware_id', $door->id)->count(), "{$name} is not set up.");
+        }
+        $shop = DB::table('areas')->where('name', SampleSetWords::EVENT_AREAS['machineShop'])->whereNull('retired_at')->value('id');
+        $access = DB::table('certifications')->where('name', SampleSetWords::MACHINE_SHOP_ACCESS[0])->whereNull('retired_at')->sole();
+        $lathe = DB::table('certifications')->where('name', CertificationSamples::CERTIFICATIONS['metalLathe'][0])->whereNull('retired_at')->sole();
+
+        $this->assertSame([[$access->id, true]], DB::table('area_certifications')->where('area_id', $shop)->get()->map(static fn (object $row): array => [$row->certification_id, $row->required])->all(), 'The machine shop requires its own certification.');
+        $this->assertSame([true, null], [$access->granted_by_hand, $access->course_id], 'It is granted by hand and by no course.');
+        $this->assertSame(DB::table('courses')->where('name', SampleSetWords::COURSES['lathe101'][0])->value('id'), $lathe->course_id, 'The lathe course grants the metal lathe on completion.');
+        $holders = DB::table('certification_holdings')->where('certification_id', $access->id)->whereNull('revoked_at')->count();
+        $this->assertTrue($holders >= 1 && $holders <= DoorSamples::MACHINE_SHOP_HOLDERS, "A few members hold it, not {$holders}.");
     }
 
     #[Group('slow')]
