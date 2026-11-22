@@ -80,6 +80,8 @@ return [
     'App\\Http\\Resources\\Hardware\\CheckInTabletList' => null,
     'App\\Http\\Resources\\Hardware\\Hardware' => null,
     'App\\Http\\Resources\\Hardware\\HardwareList' => null,
+    'App\\Http\\Resources\\Hardware\\HardwareRelease' => null,
+    'App\\Http\\Resources\\Hardware\\HardwareReleaseList' => null,
     'App\\Http\\Resources\\Hooks\\IncomingWebhook' => null,
     'App\\Http\\Resources\\Hooks\\IncomingWebhookList' => null,
     'App\\Http\\Resources\\Hooks\\WebhookDelivery' => null,

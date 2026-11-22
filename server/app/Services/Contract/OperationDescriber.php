@@ -19,6 +19,7 @@ use App\Support\Api\PathRecords;
 use App\Support\Api\RecordTag;
 use App\Support\Api\RefusalResponse;
 use App\Support\Api\TokenChoice;
+use App\Support\Contract\AnswersFileRange;
 use App\Support\Contract\ContractError;
 use App\Support\Contract\ContractFrame;
 use App\Support\Contract\PathParameterSchemas;
@@ -84,6 +85,9 @@ final readonly class OperationDescriber
 
     /** What the version tag a write takes says. */
     private const string IF_MATCH = 'The record\'s `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.';
+
+    /** What the range of a file answers, beside the whole file. */
+    private const string FILE_RANGE_ANSWER = 'The file from the byte `Range: bytes=N-` asked for to its end, where that byte is inside it, with the same headers as the whole file and its Content-Range. Any other range is answered with the whole file.';
 
     /** What a stored file's answer says. */
     private const string FILE_ANSWER = 'The file, its bytes of the type they are, sent as an attachment that is never shown as a page and that nothing along the way may keep.';
@@ -274,6 +278,9 @@ final readonly class OperationDescriber
             $operation['requestBody'] = ['required' => true, 'content' => [($input['form'] ?? false) ? FormBodyRequest::CONTENT_TYPE : 'application/json' => ['schema' => $reference]]];
         }
         $operation['responses'] = $this->responses($declared, $answer['schema'], $answer['opaque'] ?? false, $answer['file'] ?? false, $answer['text'] ?? null);
+        if ($controller->getAttributes(AnswersFileRange::class) !== []) {
+            $operation['responses'] = $this->withFileRange($operation['responses'], $answer['file'] ?? false);
+        }
 
         return [
             'method' => strtolower($declared->method),
@@ -475,6 +482,30 @@ final readonly class OperationDescriber
         ksort($other);
 
         return $one === $other;
+    }
+
+    /**
+     * The answers of an operation that answers a range of its file too ({@see AnswersFileRange}): its file's
+     * answer, and beside it the range from a byte to the end, 206 with its `Content-Range`.
+     *
+     * @param  array<int, array<string, mixed>>  $responses  Its answers, by status, the file's at 200.
+     * @param  bool  $file  Whether it answers a stored file.
+     * @return array<int, array<string, mixed>> By status.
+     *
+     * @throws ContractError When it answers no stored file, or the file's answer is not at 200.
+     */
+    private function withFileRange(array $responses, bool $file): array
+    {
+        if (! $file || ! isset($responses[200]['headers']) || ! is_array($responses[200]['headers'])) {
+            throw new ContractError(['it is marked as answering a range of a file, and its answer at 200 is no stored file']);
+        }
+        $range = $responses[200];
+        $range['description'] = self::FILE_RANGE_ANSWER;
+        $range['headers'] = [...$responses[200]['headers'], 'Content-Range' => ['description' => 'The bytes given, from the one asked for to the last, and the file\'s whole size: `bytes N-L/S`.', 'schema' => ['type' => 'string', 'pattern' => '^bytes [0-9]+-[0-9]+/[0-9]+$']]];
+        $responses[206] = $range;
+        ksort($responses);
+
+        return $responses;
     }
 
     /**

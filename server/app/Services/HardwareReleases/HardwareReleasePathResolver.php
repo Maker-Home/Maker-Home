@@ -1,0 +1,32 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Services\HardwareReleases;
+
+use App\Contracts\PathRecordResolver;
+use App\Models\HardwareReleases\HardwareRelease;
+
+/**
+ * Resolves `hardwareReleaseId` in a path (docs/design.md HW-15): a release by its public id. An id that
+ * names no release, or is of the wrong shape, is not found.
+ */
+final readonly class HardwareReleasePathResolver implements PathRecordResolver
+{
+    /**
+     * @param  HardwareReleases  $releases  The releases.
+     */
+    public function __construct(private HardwareReleases $releases) {}
+
+    /**
+     * The release an id names.
+     *
+     * @param  string  $value  The path segment.
+     * @param  array<string, object>  $resolvedBefore  Nothing comes before it in a path.
+     */
+    #[\Override]
+    public function resolve(string $value, array $resolvedBefore): ?HardwareRelease
+    {
+        return preg_match('/^[0-9A-Za-z]{22}$/', $value) === 1 ? $this->releases->find($value) : null;
+    }
+}

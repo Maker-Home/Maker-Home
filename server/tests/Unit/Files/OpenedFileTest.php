@@ -13,7 +13,8 @@ use PHPUnit\Framework\TestCase;
 /**
  * An opened file gives its bytes only as the file its record holds (docs/design.md SEC-17): kept as it is
  * or encrypted, it reads back whole; one whose bytes were changed where they are kept, or that is longer
- * or shorter than its record says, is damaged, and its last part is never given.
+ * or shorter than its record says, is damaged, and its last part is never given. Read from a byte part
+ * way, it gives the rest and is still held to its record from its first byte (HW-15).
  */
 final class OpenedFileTest extends TestCase
 {
@@ -60,6 +61,40 @@ final class OpenedFileTest extends TestCase
                 $this->fail('A file of another size was given.');
             } catch (StoredFileDamaged $damaged) {
                 $this->assertNotSame('', $damaged->getMessage());
+            }
+        }
+    }
+
+    public function test_a_file_read_from_a_byte_gives_the_rest_and_is_still_proved_whole(): void
+    {
+        $bytes = random_bytes(150_000);
+        $changed = $bytes;
+        $changed[10] = chr(ord($changed[10]) ^ 1);
+        $given = '';
+
+        $rest = implode('', iterator_to_array($this->opened($this->stream($bytes), $bytes, null)->parts(100_000), false));
+        try {
+            foreach ($this->opened($this->stream($changed), $bytes, null)->parts(100_000) as $part) {
+                $given .= $part;
+            }
+            $this->fail('A file changed before the byte asked for was given whole from it.');
+        } catch (StoredFileDamaged) {
+            $this->assertLessThan(50_000, strlen($given));
+        }
+
+        $this->assertSame(substr($bytes, 100_000), $rest);
+    }
+
+    public function test_a_byte_outside_the_file_is_refused(): void
+    {
+        $bytes = random_bytes(1000);
+
+        foreach ([-1, 1000, 5000] as $from) {
+            try {
+                iterator_to_array($this->opened($this->stream($bytes), $bytes, null)->parts($from), false);
+                $this->fail("The byte {$from} was taken.");
+            } catch (\InvalidArgumentException $refused) {
+                $this->assertNotSame('', $refused->getMessage());
             }
         }
     }

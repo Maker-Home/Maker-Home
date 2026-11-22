@@ -11,6 +11,7 @@ use App\Http\Resources\Hardware\Hardware as HardwareAnswer;
 use App\Http\Resources\Hardware\HardwareCheckInWindow;
 use App\Http\Resources\Hardware\HardwareKeySummary;
 use App\Http\Resources\Hardware\HardwarePointedAt;
+use App\Http\Resources\Hardware\HardwareReleaseOrder;
 use App\Http\Resources\Hardware\HardwareSession;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Access\ToolSession;
@@ -18,18 +19,21 @@ use App\Models\Areas\Area;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\Hardware\Hardware;
+use App\Models\HardwareReleases\HardwareRelease;
 use App\Models\People\Person;
 use App\Services\Access\AccessDecision;
 use App\Services\Access\ToolSessions;
 use App\Services\Events\EarlyStarts;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventRules;
+use App\Services\HardwareReleases\HardwareReleaseOrders;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Queues\NamesShown;
 use App\Support\Access\AccessUnlock;
 use App\Support\Access\UnlockQuestion;
 use App\Support\Api\Caller;
 use App\Support\Areas\AreaChain;
+use App\Support\HardwareReleases\ReleaseOrder;
 use Illuminate\Database\Eloquent\Collection;
 use Psr\Clock\ClockInterface;
 
@@ -57,6 +61,10 @@ use Psr\Clock\ClockInterface;
  * to, on its own read and on its read of the hardware alike, so only a key that writes the entry is ever
  * told to hold a latch; a person's read, and a key's read of another piece, still show it.
  *
+ * The release each piece is ordered to run is read for every piece of an answer in one statement, and in
+ * none where no piece keeps an order; whether that order stands, or ended not taken, is
+ * {@see ReleaseOrder}'s one rule, asked with the version the piece last stated (HW-15).
+ *
  * Two fields name another record, and each is given only to a caller who may be given that record,
  * and is otherwise null, as for none: its key, to a caller who may see integration keys, and who added
  * it, to a caller who may see that piece of hardware and that person's name, whole or not at all. So the hardware
@@ -76,6 +84,7 @@ final readonly class HardwareAnswers
      * @param  EventDays  $days  The day a meeting starts on where the organization is.
      * @param  ToolSessions  $sessions  The open tool session each piece's working key opened.
      * @param  AccessDecision  $decision  Whether the door each piece stands at is kept unlocked by itself now.
+     * @param  HardwareReleaseOrders  $orders  The release each piece's order names.
      */
     public function __construct(
         private HardwareService $hardware,
@@ -89,6 +98,7 @@ final readonly class HardwareAnswers
         private EventDays $days,
         private ToolSessions $sessions,
         private AccessDecision $decision,
+        private HardwareReleaseOrders $orders,
     ) {}
 
     /**
@@ -173,9 +183,12 @@ final readonly class HardwareAnswers
         }
         $sessions = $this->sessions->openOfKeys($workingKeys, $now);
         $unlocks = $own ? [$ownUnlock] : $this->withoutOwnUnlock($this->unlocksOf($hardware, $chains, $now), $hardware, $caller);
+        $releases = $this->orders->releasesOf($hardware);
         $answers = [];
         foreach ($hardware as $index => $piece) {
             $pieceFacts = $facts[$piece->id];
+            $release = $piece->release_id === null ? null : $releases[$piece->release_id] ?? null;
+            $stated = $pieceFacts->seen?->clientVersion;
             $adder = $piece->added_by_person_id === null || ! $seesAdder[$piece->id] ? null : $adders[$piece->added_by_person_id] ?? null;
             $answers[] = HardwareAnswer::of(
                 $piece,
@@ -188,6 +201,8 @@ final readonly class HardwareAnswers
                 isset($reached[$piece->id]) ? $this->pointedAt($reached[$piece->id], $rules[$reached[$piece->id]->id]->title, $own) : null,
                 self::session($pieceFacts->workingKey === null ? null : $sessions[$pieceFacts->workingKey->id] ?? null),
                 ($unlocks[$index] ?? null)?->until,
+                ReleaseOrder::stands($piece, $release, $stated, $now) ? self::order($piece, $release) : null,
+                ReleaseOrder::notTaken($piece, $release, $stated, $now) ? self::order($piece, $release) : null,
             );
         }
 
@@ -250,6 +265,17 @@ final readonly class HardwareAnswers
         }
 
         return $unlocks;
+    }
+
+    /**
+     * The answer for the order a piece keeps; null where it keeps none.
+     *
+     * @param  Hardware  $piece  The piece.
+     * @param  ?HardwareRelease  $release  The release its order names.
+     */
+    private static function order(Hardware $piece, ?HardwareRelease $release): ?HardwareReleaseOrder
+    {
+        return $release === null || $piece->release_ordered_at === null ? null : new HardwareReleaseOrder($release->version, $piece->release_ordered_at);
     }
 
     /**

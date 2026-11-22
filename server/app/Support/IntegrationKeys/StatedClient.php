@@ -13,7 +13,10 @@ namespace App\Support\IntegrationKeys;
  * of the characters a token of HTTP may hold: letters, digits and ``!#$%&'*+-.^_`|~``. A header that is
  * missing, empty, too long in either part or holds any other character there states nothing: that is
  * never an error and never cut short, and the call is answered all the same. It is text a stranger
- * chose: kept and shown as text, and read by no code that decides or announces anything.
+ * chose: kept and shown as text, and read by no code that announces anything. One thing is decided by it,
+ * for hardware that takes releases (HW-15): the version a piece states ends an order to run a release once
+ * it is that release's, and an order made records the version it goes back from as the piece last stated
+ * it, worked out as the order is made and never from the call that reads what is signed.
  */
 final readonly class StatedClient
 {

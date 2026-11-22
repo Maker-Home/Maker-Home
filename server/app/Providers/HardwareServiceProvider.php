@@ -8,6 +8,7 @@ use App\Console\Commands\Hardware\MakeReleaseKeyCommand;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
+use App\Enums\Catalogue\HardwareType;
 use App\Http\Controllers\Api\Hardware\ReadHardware;
 use App\Http\Resources\Hardware\Hardware as HardwareAnswer;
 use App\Models\Hardware\Hardware;
@@ -18,13 +19,18 @@ use App\Services\Hardware\HardwarePathResolver;
 use App\Services\Hardware\HardwareReferenceHolder;
 use App\Services\Hardware\HardwareService;
 use App\Services\HardwareReleases\HardwareReleaseKeys;
+use App\Services\HardwareReleases\HardwareReleasePathResolver;
 use App\Services\HardwareReleases\HardwareReleases;
+use App\Services\HardwareReleases\HardwareTypePathResolver;
+use App\Services\HardwareReleases\ReleaseVersionPathResolver;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\Api\Caller;
 use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
+use App\Support\Contract\PathParameterSchemas;
 use App\Support\Files\FilePurposes;
+use App\Support\HardwareReleases\ReleaseVersion;
 use App\Support\People\PersonReferenceHolders;
 use App\Support\Settings\ReencryptableStores;
 use Illuminate\Contracts\Foundation\Application;
@@ -35,7 +41,9 @@ use Illuminate\Support\ServiceProvider;
  * The hardware part (docs/design.md D38, HW-3, MEM-14): what the organization attaches or places, each
  * piece of a type, set up by an integration key tied to it.
  *
- * It binds the part's services; resolves the path parameter `hardwareId`, which names its record;
+ * It binds the part's services; resolves the path parameter `hardwareId`, which names its record, and those
+ * of the releases (HW-15): `hardwareReleaseId`, which names a release, and `hardwareType` and
+ * `releaseVersion`, a type and a version, declaring the two that are not ids;
  * registers its holder of references to people, so a merge moves who added a piece, who pointed it and who
  * ordered its release, and who uploaded each release, to the person kept; declares the purpose a release's
  * program is kept under (HW-15); and registers the keys releases are signed with as a re-encryptable store,
@@ -70,6 +78,12 @@ final class HardwareServiceProvider extends ServiceProvider
         $paths = $this->app->make(PathRecords::class);
         $paths->register('hardwareId', fn (): PathRecordResolver => $this->app->make(HardwarePathResolver::class));
         $paths->registerAnswer('hardwareId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'hardwareId', Hardware::class, ReadHardware::class, fn (Hardware $hardware, Caller $caller): HardwareAnswer => $this->app->make(HardwareAnswers::class)->one($hardware, $caller)));
+        $paths->register('hardwareType', fn (): PathRecordResolver => $this->app->make(HardwareTypePathResolver::class));
+        $paths->register('releaseVersion', fn (): PathRecordResolver => $this->app->make(ReleaseVersionPathResolver::class));
+        $paths->register('hardwareReleaseId', fn (): PathRecordResolver => $this->app->make(HardwareReleasePathResolver::class));
+        $schemas = $this->app->make(PathParameterSchemas::class);
+        $schemas->declare('hardwareType', 'The key of a type of hardware.', enum: HardwareType::class);
+        $schemas->declare('releaseVersion', 'A release\'s version: numbers with dots, such as 0.4.0, at most '.ReleaseVersion::MOST_CHARACTERS.' characters.', pattern: '^[0-9]+(\\.[0-9]+)*$', maxLength: ReleaseVersion::MOST_CHARACTERS);
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(HardwareReferenceHolder::class));
         $this->app->make(FilePurposes::class)->declare(HardwareReleases::purpose());
         // Added once the application has booted, so the settings' store, which every other store's walk

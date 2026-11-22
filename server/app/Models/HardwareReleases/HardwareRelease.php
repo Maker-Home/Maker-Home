@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\HardwareReleases;
 
 use App\Contracts\AuditedRecord;
+use App\Contracts\Permissions\LimitedRecord;
 use App\Enums\AuditAction;
 use App\Enums\AuditClass;
 use App\Enums\Catalogue\HardwareType;
@@ -17,6 +18,7 @@ use App\Services\HardwareReleases\HardwareReleases;
 use App\Support\Audit\AuditPathViolation;
 use App\Support\Audit\AuditReference;
 use App\Support\HardwareReleases\ReleaseVersion;
+use App\Support\Permissions\HoldingLimit;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -35,6 +37,9 @@ use Illuminate\Database\Eloquent\Model;
  * release is first saved and by nothing else, and the
  * database holds the type and it unique.
  *
+ * It belongs to no area, so no limit of a holding reaches it: a permission held only in some areas gives
+ * nothing on a release, and an act on one asks the permission for every record (PRM-5).
+ *
  * @property int $id
  * @property string $public_id
  * @property string $hardware_type A key of the catalogue of hardware types, of a type that takes releases.
@@ -47,7 +52,7 @@ use Illuminate\Database\Eloquent\Model;
  */
 #[Table('hardware_releases')]
 #[Fillable(['hardware_type', 'version', 'uploaded_by_person_id', 'uploaded_by_integration_key_id'])]
-final class HardwareRelease extends Model implements AuditedRecord
+final class HardwareRelease extends Model implements AuditedRecord, LimitedRecord
 {
     use Audited;
     use HasPublicId;
@@ -117,6 +122,17 @@ final class HardwareRelease extends Model implements AuditedRecord
 
         return $this->auditedConnection()->recordServices()->auditPath
             ->write($this, AuditAction::Updated, fn (): bool => parent::performUpdate($query));
+    }
+
+    /**
+     * Never: a release belongs to no area, and so is under no limit.
+     *
+     * @param  list<HoldingLimit>  $limits  The limits the caller's holdings carry.
+     */
+    #[\Override]
+    public function isUnderLimits(array $limits): bool
+    {
+        return false;
     }
 
     /**

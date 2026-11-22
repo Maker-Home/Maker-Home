@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Enums\Catalogue;
 
+use App\Contracts\CatalogueEntryInPath;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Hardware\HardwareLocationType;
 use App\Support\Hardware\HardwarePreset;
@@ -18,9 +19,10 @@ use App\Support\IntegrationKeys\AllowedNetworks;
  * draws, where it states them (HW-9); the types of credential a new piece reads; the preset of its
  * device's key ({@see preset()}), which a page sends to make that key as for any key; and whether it takes
  * releases from the server, with what its releases are signed as ({@see releases()}, HW-15). An operation never
- * names a type, so a type added here is served by every operation as it is.
+ * names a type, so a type added here is served by every operation as it is. A path that names a type, as
+ * the upload of a release does, names no record.
  */
-enum HardwareType: string
+enum HardwareType: string implements CatalogueEntryInPath
 {
     /**
      * A reader at a door or a tool: a person shows it a credential, and it asks the access check whether

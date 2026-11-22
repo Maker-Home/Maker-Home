@@ -10399,6 +10399,44 @@ final readonly class ApiClient
     }
 
     /**
+     * Read the program of the release the calling hardware is ordered to run, as `application/octet-stream`.
+     *
+     * `GET /api/v1/hardware/current/releases/{releaseVersion}/program`, public.
+     *
+     * @param  string  $releaseVersion  A release's version: numbers with dots, such as 0.4.0, at most 32 characters.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readHardwareReleaseProgram(string $releaseVersion): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/hardware/current/releases/{releaseVersion}/program', ['{releaseVersion}' => rawurlencode((string) $releaseVersion)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
+     * Read the signed statement of the release the calling hardware is ordered to run.
+     *
+     * `GET /api/v1/hardware/current/releases/{releaseVersion}/statement`, public.
+     *
+     * @param  string  $releaseVersion  A release's version: numbers with dots, such as 0.4.0, at most 32 characters.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readHardwareReleaseStatement(string $releaseVersion): string|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/hardware/current/releases/{releaseVersion}/statement', ['{releaseVersion}' => rawurlencode((string) $releaseVersion)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return $response->body();
+    }
+
+    /**
      * Read a piece of hardware.
      *
      * `GET /api/v1/hardware/{hardwareId}`, permission access.hardware.view.
@@ -10576,6 +10614,29 @@ final readonly class ApiClient
     }
 
     /**
+     * Order a piece of hardware to run a release.
+     *
+     * `PUT /api/v1/hardware/{hardwareId}/release`, permission access.hardware.manage.
+     *
+     * @param  string  $hardwareId  The hardware's id.
+     * @param  SetHardwareReleaseRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setHardwareRelease(string $hardwareId, SetHardwareReleaseRequest $body, string $ifMatch): Hardware|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/hardware/{hardwareId}/release', ['{hardwareId}' => rawurlencode((string) $hardwareId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Hardware::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Set what a piece of hardware shows while it waits.
      *
      * `PUT /api/v1/hardware/{hardwareId}/screen`, permission access.hardware.manage.
@@ -10596,6 +10657,79 @@ final readonly class ApiClient
         }
 
         return Hardware::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the releases hardware takes from the server.
+     *
+     * `GET /api/v1/hardwareReleases`, permission access.hardware.view.
+     *
+     * @param  HardwareType|null  $type  Only releases for this type of hardware.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listHardwareReleases(?HardwareType $type = null, ?string $cursor = null, ?int $limit = null): HardwareReleaseList|Refusal
+    {
+        $query = [];
+        if ($type !== null) {
+            $query['type'] = $type->value;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/hardwareReleases', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return HardwareReleaseList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Delete a release.
+     *
+     * `DELETE /api/v1/hardwareReleases/{hardwareReleaseId}`, permission access.hardware.manage.
+     *
+     * @param  string  $hardwareReleaseId  The hardware release's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function removeHardwareRelease(string $hardwareReleaseId): true|Refusal
+    {
+        $response = $this->transport->send('DELETE', strtr('/api/v1/hardwareReleases/{hardwareReleaseId}', ['{hardwareReleaseId}' => rawurlencode((string) $hardwareReleaseId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
+    }
+
+    /**
+     * Upload a release of a program for one type of hardware at one version.
+     *
+     * `PUT /api/v1/hardwareTypes/{hardwareType}/releases/{releaseVersion}`, permission access.hardware.manage.
+     *
+     * @param  HardwareType  $hardwareType  The key of a type of hardware.
+     * @param  string  $releaseVersion  A release's version: numbers with dots, such as 0.4.0, at most 32 characters.
+     * @param  string  $file  The file's bytes, sent as they are.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function uploadHardwareRelease(HardwareType $hardwareType, string $releaseVersion, string $file): HardwareRelease|Refusal
+    {
+        $headers = [];
+        $headers['Content-Type'] = 'application/octet-stream';
+        $response = $this->transport->send('PUT', strtr('/api/v1/hardwareTypes/{hardwareType}/releases/{releaseVersion}', ['{hardwareType}' => rawurlencode((string) $hardwareType->value), '{releaseVersion}' => rawurlencode((string) $releaseVersion)]), [], $file, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return HardwareRelease::fromArray(Decode::asObject($response->object()));
     }
 
     /**

@@ -16,6 +16,7 @@ use App\Support\Api\OperationDeclarations;
 use App\Support\Api\PathRecords;
 use App\Support\Api\RecordTag;
 use App\Support\Api\RefusalResponse;
+use App\Support\Contract\AnswersFileRange;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Route;
@@ -435,7 +436,9 @@ abstract class ApiTestCase extends TestCase
 
         if ($status >= 200 && $status < 300) {
             $this->assertNotNull($declaration, 'Only an operation answers with a success.');
-            $this->assertSame($declaration->answerStatus ?? ($content === '' ? 204 : 200), $status, 'The answer has the status the operation declares.');
+            // A range of a file is answered 206, by an operation that declares it answers one.
+            $ranged = $status === 206 && class_exists($declaration->controller) && (new \ReflectionClass($declaration->controller))->getAttributes(AnswersFileRange::class) !== [];
+            $this->assertSame($ranged ? 206 : ($declaration->answerStatus ?? ($content === '' ? 204 : 200)), $status, 'The answer has the status the operation declares.');
             // A text document is the text its operation declares, which the check of the contract above holds it to.
             $text = str_starts_with((string) $response->headers->get('Content-Type'), 'text/');
             if ($content !== '' && ! $text && ! $response->baseResponse instanceof OpaqueAnswer && ! $response->baseResponse instanceof StreamedResponse) {

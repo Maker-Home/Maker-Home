@@ -7,12 +7,12 @@ namespace App\Support\Files;
 use App\Enums\Files\StoredFileType;
 
 /**
- * A stored file opened through the record it belongs to (docs/design.md SEC-17, CNT-3): what its record
- * says of it and its bytes as a stream, decrypted as they are read where it was kept encrypted. The
- * bytes are read once, from the start; what is read is held to the size and the fingerprint its record
- * holds, so a file changed where it is kept is never taken for the one that was stored. A file kept
- * encrypted has no plain fingerprint on its record: its sealed stream, which tells a part changed, cut
- * short or carrying more, proves it instead.
+ * A stored file opened through the record it belongs to (docs/design.md SEC-17, CNT-3, HW-15): what its
+ * record says of it and its bytes as a stream, decrypted as they are read where it was kept encrypted. The
+ * bytes are read once, from the start, even where only those from a byte part way are given; what is
+ * read is held to the size and the fingerprint its record holds, so a file changed where it is kept is
+ * never taken for the one that was stored. A file kept encrypted has no plain fingerprint on its record:
+ * its sealed stream, which tells a part changed, cut short or carrying more, proves it instead.
  */
 final readonly class OpenedFile
 {
@@ -43,28 +43,39 @@ final readonly class OpenedFile
     }
 
     /**
-     * Its bytes, a part at a time, from the start. The last part is given only once the whole file has
-     * been found to be the one stored.
+     * Its bytes, a part at a time, from the start or from a byte inside it. The whole file is read and
+     * held to its record from its first byte whatever byte is asked for, so a file read from part way is
+     * still proved whole; only the bytes from that one on are given. The last part is given only once the
+     * whole file has been found to be the one stored.
      *
+     * @param  int  $from  The first byte to give, from 0; the start where none is named.
      * @return \Generator<int, string>
      *
      * @throws StoredFileDamaged When what is kept is not the file stored.
+     * @throws \InvalidArgumentException When the byte asked for is not inside the file.
      */
-    public function parts(): \Generator
+    public function parts(int $from = 0): \Generator
     {
+        if ($from < 0 || ($from > 0 && $from >= $this->sizeBytes)) {
+            throw new \InvalidArgumentException('The first byte given is inside the file.');
+        }
         $digest = hash_init('sha256');
         $size = 0;
         $waiting = null;
         foreach ($this->raw() as $part) {
             hash_update($digest, $part);
+            $start = $size;
             $size += strlen($part);
             if ($size > $this->sizeBytes) {
                 throw new StoredFileDamaged('The stored file is larger than its record says.');
             }
+            if ($size <= $from) {
+                continue;
+            }
             if ($waiting !== null) {
                 yield $waiting;
             }
-            $waiting = $part;
+            $waiting = $start >= $from ? $part : substr($part, $from - $start);
         }
         if ($size !== $this->sizeBytes || ($this->sha256 !== null && hash_final($digest) !== $this->sha256)) {
             throw new StoredFileDamaged('The stored file is not the one its record holds the fingerprint of.');

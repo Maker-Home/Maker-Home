@@ -15,6 +15,7 @@ use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Files\FilePurpose;
 use App\Support\Files\FileRefused;
+use App\Support\Files\OpenedFile;
 use App\Support\HardwareReleases\ReleaseRefused;
 use App\Support\HardwareReleases\ReleaseVersion;
 use App\Support\People\PersonMerge;
@@ -77,7 +78,10 @@ final readonly class HardwareReleases
      *                                                                      a type that takes no releases,
      *                                                                      `malformed` for a version on
      *                                                                      file for the type, 0.4 and 0.4.0
-     *                                                                      being one, or `unavailable` when
+     *                                                                      being one, unless it is the same
+     *                                                                      version and program sent again,
+     *                                                                      which is answered with the
+     *                                                                      release on file; or `unavailable` when
      *                                                                      no storage plugin can take it
      *                                                                      now; refused for the program's
      *                                                                      type, its size, or as empty; and
@@ -118,26 +122,67 @@ final readonly class HardwareReleases
                 throw $exception;
             }
 
-            return StandardRefusals::malformed(['releaseVersion' => 'A release of this type is on file at this version. A corrected program takes a new version.']);
+            $same = $this->sameAsOnFile($type, $version, $program);
+
+            return $same ?? StandardRefusals::malformed(['releaseVersion' => 'A release of this type is on file at this version. A corrected program takes a new version.']);
         }
     }
 
     /**
+     * The release on file for a type at a version, with its program, where it is the one sent again: the
+     * same version written alike and the same program, byte for byte by its size and SHA-256. So an upload
+     * sent twice, one after the other or at once, keeps one release and answers both with it, and nothing
+     * is written the second time.
+     *
+     * @param  HardwareType  $type  The type.
+     * @param  string  $version  The version as sent.
+     * @param  \SplFileObject  $program  The program as sent.
+     * @return ?array{0: HardwareRelease, 1: StoredFile} Null where none is on file at that version, or the one on
+     *                                                   file is written otherwise or holds another program.
+     *
+     * @throws \RuntimeException When the program sent cannot be read.
+     */
+    private function sameAsOnFile(HardwareType $type, string $version, \SplFileObject $program): ?array
+    {
+        $release = HardwareRelease::query()->where('hardware_type', $type->value)->where('comparable_version', ReleaseVersion::comparable($version))->first();
+        $kept = $release === null || $release->version !== $version ? null : $this->programOf($release);
+        if ($release === null || $kept === null || $kept->sha256 === null) {
+            return null;
+        }
+        $digest = hash_init('sha256');
+        $size = 0;
+        $program->rewind();
+        while (! $program->eof()) {
+            $part = $program->fread(65536);
+            if ($part === false) {
+                throw new \RuntimeException('The program sent could not be read.');
+            }
+            hash_update($digest, $part);
+            $size += strlen($part);
+        }
+
+        return $size === $kept->size_bytes && hash_equals($kept->sha256, hash_final($digest)) ? [$release, $kept] : null;
+    }
+
+    /**
      * Remove a release: every order that names it, then its program, then its record. A piece ordered to
-     * run it is left with no order. The release's row is locked first and the pieces after it, the one
-     * order of locks every change of a release and its orders takes, so an order made meanwhile waits
-     * for the removal and finds the release gone; a release gone already is left as it is.
+     * run it is left with no order. Every piece of its type is locked first, lower key first, and the
+     * release after them: the one order every change of a release and its orders takes, since an order
+     * locks its piece before the release ({@see HardwareReleaseOrders::order()}). So an order made meanwhile
+     * is either written before the removal reads which pieces name the release, and is ended with them, or
+     * waits for it and finds the release gone. A release gone already is left as it is.
      *
      * @param  HardwareRelease  $release  The release.
      */
     public function remove(HardwareRelease $release): void
     {
         $this->connections->connection()->transaction(function () use ($release): void {
+            Hardware::query()->where('type', $release->hardware_type)->orderBy('id')->lockForUpdate()->pluck('id');
             $release = HardwareRelease::query()->whereKey($release->id)->lockForUpdate()->first();
             if ($release === null) {
                 return;
             }
-            foreach (Hardware::query()->where('release_id', $release->id)->orderBy('id')->lockForUpdate()->get() as $piece) {
+            foreach (Hardware::query()->where('release_id', $release->id)->orderBy('id')->get() as $piece) {
                 $piece->fill([
                     'release_id' => null,
                     'release_ordered_at' => null,
@@ -162,6 +207,20 @@ final readonly class HardwareReleases
     public function programOf(HardwareRelease $release): ?StoredFile
     {
         return $this->files()->of(self::PURPOSE, $release)[0] ?? null;
+    }
+
+    /**
+     * A release's program opened for reading, held to the size and SHA-256 its record keeps.
+     *
+     * @param  HardwareRelease  $release  The release.
+     * @return OpenedFile|Refusal A refusal with code `notFound` where the program is gone, or `unavailable`
+     *                            when the plugin that keeps it cannot give it now.
+     */
+    public function openProgram(HardwareRelease $release): OpenedFile|Refusal
+    {
+        $program = $this->programOf($release);
+
+        return $program === null ? StandardRefusals::notFound() : $this->files()->open(self::PURPOSE, $release, $program->public_id);
     }
 
     /**
