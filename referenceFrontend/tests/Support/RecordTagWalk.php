@@ -204,7 +204,7 @@ final class RecordTagWalk
             foreach (['x-modal-page', 'x-confirm-action'] as $part) {
                 preg_match_all('/<'.$part.'(?=[\s>\/])(?:[^>"\']|"[^"]*"|\'[^\']*\')*>/', $markup, $tags, PREG_OFFSET_CAPTURE);
                 foreach ($tags[0] as [$tag, $at]) {
-                    $close = strpos($markup, '</'.$part.'>', $at);
+                    $close = str_ends_with($tag, '/>') ? false : strpos($markup, '</'.$part.'>', $at);
                     $body = $close === false ? '' : substr($markup, $at + strlen($tag), $close - $at - strlen($tag));
                     foreach (self::guardedRoutes($tag, $prefixes, $routes, $callers) as $route) {
                         if (preg_match('/\s:?etag=/', $tag) !== 1 && ! str_contains($body, '<x-record-tag')) {

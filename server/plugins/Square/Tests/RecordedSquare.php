@@ -271,6 +271,22 @@ final class RecordedSquare
     }
 
     /**
+     * A sale at the register's location, in one payment, which collected tax, that Square answers with no
+     * `application_details`, as it may for a payment no application of Square's names.
+     *
+     * @param  int  $amount  What was taken, tax included, in cents.
+     * @param  int  $tax  The tax the order collected, in cents.
+     * @return string The payment's id.
+     */
+    public function saleWithoutApplicationDetails(int $amount, int $tax): string
+    {
+        $id = $this->registerSale($amount, $tax);
+        unset($this->payments[$id]['application_details']);
+
+        return $id;
+    }
+
+    /**
      * Payments at the register's location, one for each part, all of one order whose tenders name them in
      * turn, made through a product of Square's.
      *

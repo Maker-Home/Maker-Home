@@ -88,6 +88,20 @@ final class SquareReadingTest extends TestCase
     }
 
     /**
+     * A payment Square answers with no application details is read on the channel Register.
+     */
+    public function test_a_payment_with_no_application_details_is_read_on_the_channel_register(): void
+    {
+        $sale = $this->harness->square->saleWithoutApplicationDetails(1070, 70);
+        $this->harness->clock->advance(60);
+
+        $page = $this->readAll($this->period())[0];
+
+        $this->assertSame([$sale], self::ids($page->payments));
+        $this->assertSame([OutsideSaleChannel::Register, 1070, 70], [$page->payments[0]->channel, $page->payments[0]->amount->amount, $page->payments[0]->tax?->amount]);
+    }
+
+    /**
      * A register sale given back later is read again by the time it changed with what was given back.
      */
     public function test_a_register_sale_given_back_later_is_read_again_by_the_time_it_changed_with_what_was_given_back(): void

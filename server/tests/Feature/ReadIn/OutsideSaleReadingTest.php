@@ -25,10 +25,12 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
+use Psr\Log\LoggerInterface;
 use Tests\Feature\Integrations\IntegrationsTestCase;
 use Tests\Support\FakeActorContext;
 use Tests\Support\Integrations\FakePaymentCompany;
 use Tests\Support\Integrations\FakePaymentPlugin;
+use Tests\Support\MemoryLogger;
 
 /**
  * The sales taken at a payment company outside this system, read from the payment plugins (docs/design.md
@@ -36,7 +38,8 @@ use Tests\Support\Integrations\FakePaymentPlugin;
  * more was given back of it when it is read again by the time it changed, however often it runs; it moves
  * each plugin's mark when a period is read whole and leaves it at a refusal; a plugin's fault or slow
  * answer stops its reading alone; it reads nothing while another run is at work; and it asks nothing of a
- * plugin that does not report such sales, or is not in use.
+ * plugin that does not report such sales, or is not in use. A sale read again on another channel keeps its
+ * first, with a warning.
  */
 final class OutsideSaleReadingTest extends IntegrationsTestCase
 {
@@ -82,11 +85,17 @@ final class OutsideSaleReadingTest extends IntegrationsTestCase
         $expected = [$first->name() => ['sales' => 2, 'refunds' => 0], $second->name() => ['sales' => 2, 'refunds' => 0]];
         ksort($expected);
         $this->assertSame($expected, $read, 'The run answers what it wrote for each plugin.');
+        $this->company->outside = [
+            $this->sale('sq-read-a', $installed->modify('+1 day'), 1_500, changedAt: $installed->modify('+10 days +1 hour')),
+            $this->sale('sq-read-b', $installed->modify('+9 days'), 2_500, changedAt: $installed->modify('+10 days +1 hour')),
+        ];
+        Carbon::setTestNow(Carbon::instance($installed->modify('+10 days +2 hours')));
         $this->runJob();
 
         $marks = $this->app->make(ReadInMarks::class);
         foreach ([$first, $second] as $plugin) {
-            $this->assertSame(2, $this->salesOf($plugin), 'Two periods of a week were read, and each sale written once.');
+            $this->assertSame(2, $this->salesOf($plugin), 'Two periods of a week were read, and each sale written once, though the next run was given both again.');
+            $this->assertSame(0, $this->refundsOf($plugin), 'A sale given again with nothing more given back writes no refund.');
             $this->assertSame($this->now()->getTimestamp(), $marks->readUntil($this->key($plugin), ReadInType::OutsidePayments)?->getTimestamp(), 'Each plugin has its own mark.');
             $this->assertNull($marks->readUntil($this->key($plugin), ReadInType::Payouts), 'The payouts\' mark is another.');
         }
@@ -120,6 +129,26 @@ final class OutsideSaleReadingTest extends IntegrationsTestCase
             DB::table('outside_sales')->where('plugin_id', $this->key($plugin))->orderBy('company_reference')->pluck('channel', 'company_reference')->all(),
             'Each sale is written once, on the channel its plugin reported, and on register where it reported none.',
         );
+    }
+
+    public function test_a_sale_read_again_on_the_other_channel_keeps_its_first_channel_and_says_so(): void
+    {
+        $log = new MemoryLogger;
+        $this->app->instance(LoggerInterface::class, $log);
+        $plugin = $this->payments();
+        $installed = $this->now();
+        $this->company->outside = [$this->sale('sq-channel-moved', $installed->modify('+1 day'), 1_000)];
+        Carbon::setTestNow(Carbon::instance($installed->modify('+2 days')));
+        $this->runJob();
+
+        $this->company->outside = [new PaymentOutsidePayment('sq-channel-moved', null, new Money(1_000, 'USD'), null, $installed->modify('+1 day'), 'Front desk', changedAt: $installed->modify('+3 days'), channel: OutsideSaleChannel::Invoice)];
+        Carbon::setTestNow(Carbon::instance($installed->modify('+4 days')));
+        $this->runJob();
+
+        $this->assertSame(['register'], DB::table('outside_sales')->where('plugin_id', $this->key($plugin))->pluck('channel')->all(), 'The sale is written once and keeps the channel it was first read on.');
+        $warned = array_values(array_filter($log->entries(), static fn (array $entry): bool => $entry['level'] === 'warning' && $entry['message'] === 'A sale read again differs from what was written of it, which is kept as it was'));
+        $this->assertCount(1, $warned, 'A warning says the sale read again differs.');
+        $this->assertSame(['channel'], $warned[0]['context']['values'], 'It names the channel alone.');
     }
 
     public function test_a_refusal_fault_or_slow_answer_of_one_plugin_stops_its_reading_alone_and_leaves_its_mark(): void
@@ -244,6 +273,16 @@ final class OutsideSaleReadingTest extends IntegrationsTestCase
     private function salesOf(InstalledPlugin $plugin): int
     {
         return DB::table('outside_sales')->where('plugin_id', $this->key($plugin))->count();
+    }
+
+    /**
+     * How many refunds of a plugin's sales were read.
+     *
+     * @param  InstalledPlugin  $plugin  The plugin.
+     */
+    private function refundsOf(InstalledPlugin $plugin): int
+    {
+        return DB::table('outside_sale_refunds')->join('outside_sales', 'outside_sales.id', '=', 'outside_sale_refunds.outside_sale_id')->where('outside_sales.plugin_id', $this->key($plugin))->count();
     }
 
     /**

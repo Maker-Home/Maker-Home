@@ -21,9 +21,10 @@ use App\Support\Refusal;
  * Items, their prices and their units for tests (docs/codingStandards.md, Tests), built through
  * the items part's items as an operation would build them, never by writing rows.
  *
- * Every item's name and every unit's number carries a random tail, so what one test makes never meets
- * what another made. The caller sets who is acting and the organization's currency, which every price
- * is in.
+ * Every item's name and every unit's number carries a random tail of sixteen hex digits, so what one test
+ * makes never meets what another made in the database a run shares; a unit's number stays within the twenty
+ * characters a number may have. The caller sets who is acting and the organization's currency, which every
+ * price is in.
  */
 final readonly class ItemFixture
 {
@@ -55,7 +56,7 @@ final readonly class ItemFixture
             array_unshift($terms, new ItemPriceInput(ItemPriceTerm::Monthly, $monthly));
         }
 
-        $item = $this->accepted($this->items->create(new NewItem('Sample service '.bin2hex($this->random->bytes(4)), $terms, $numbered, $takenBy, 1_209_600, true)));
+        $item = $this->accepted($this->items->create(new NewItem('Sample service '.bin2hex($this->random->bytes(8)), $terms, $numbered, $takenBy, 1_209_600, true)));
 
         return $taxClassKey === null ? $item : $this->accepted($this->items->setTaxClass($item, $taxClassKey, PricingFixture::ADVICE));
     }
@@ -75,7 +76,7 @@ final readonly class ItemFixture
         if ($monthly !== null) {
             $terms[] = new ItemPriceInput(ItemPriceTerm::Monthly, $monthly);
         }
-        $item = $this->accepted($this->items->create(new NewItem('Sample item '.bin2hex($this->random->bytes(4)), $terms, false, $takenBy, 0, true)));
+        $item = $this->accepted($this->items->create(new NewItem('Sample item '.bin2hex($this->random->bytes(8)), $terms, false, $takenBy, 0, true)));
 
         return $taxClassKey === null ? $item : $this->accepted($this->items->setTaxClass($item, $taxClassKey, PricingFixture::ADVICE));
     }
@@ -96,7 +97,7 @@ final readonly class ItemFixture
             array_unshift($prices, new ItemPriceInput(ItemPriceTerm::Once, $once), ...array_map(static fn (int $amount): ItemPriceInput => new ItemPriceInput(ItemPriceTerm::Once, $amount), $moreOnce));
         }
 
-        return $this->accepted($this->items->create(new NewItem('Sample donation '.bin2hex($this->random->bytes(4)), $prices, false, $takenBy, 1_209_600, true, 'Toward the space.', true)));
+        return $this->accepted($this->items->create(new NewItem('Sample donation '.bin2hex($this->random->bytes(8)), $prices, false, $takenBy, 1_209_600, true, 'Toward the space.', true)));
     }
 
     /**
@@ -107,7 +108,7 @@ final readonly class ItemFixture
      */
     public function unit(Item $item, ?string $number = null): ItemUnit
     {
-        return $this->accepted($this->units->add($item, $number ?? 'U-'.bin2hex($this->random->bytes(3)), 'The sample rack'));
+        return $this->accepted($this->units->add($item, $number ?? 'U-'.bin2hex($this->random->bytes(8)), 'The sample rack'));
     }
 
     /**

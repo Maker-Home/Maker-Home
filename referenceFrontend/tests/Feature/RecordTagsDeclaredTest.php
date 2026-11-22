@@ -185,6 +185,18 @@ final class RecordTagsDeclaredTest extends TestCase
         $this->assertSame(['sample.blade.php sample.change', 'sample.blade.php sample.set'], $untagged, 'The bare form and the page are found; the tagged form, the tagged box and a route that takes no tag are not.');
     }
 
+    public function test_the_walk_finds_a_self_closing_box_without_the_tag_before_a_box_that_holds_one(): void
+    {
+        $views = ['sample.blade.php' => <<<'BLADE'
+            <x-confirm-action id="bare" :action="route('sample.change')" />
+            <x-confirm-action id="held" :action="route('sample.set')"><x-record-tag :etag="$tag" /></x-confirm-action>
+            BLADE];
+
+        $untagged = RecordTagWalk::untaggedForms($views, ['sample.change' => 'App\\Sample\\Change', 'sample.set' => 'App\\Sample\\Change'], ['App\\Sample\\Change']);
+
+        $this->assertSame(['sample.blade.php sample.change'], $untagged, 'A box that closes itself holds nothing, so the tag in the box after it does not count for it.');
+    }
+
     /**
      * The walk of the frontend's classes, made once.
      *
