@@ -76,14 +76,30 @@ func aPi(t *testing.T, rs *releases, running string) *update.Swap {
 	return swap
 }
 
-// withUpdates runs the reader's half of an update beside the loop, as the reader's program does.
+// noWait is the wait before a program in a test that does not time it.
+func noWait() time.Duration { return 0 }
+
+// withUpdates runs the reader's half of an update beside the loop, as the reader's program does: the
+// loop's state reads keep the release the stand-in orders, and the update reads it from there.
 func withUpdates(swap *update.Swap, rs *releases, running, key string) func(*rig, *core.Options) {
-	return func(r *rig, _ *core.Options) {
+	return func(r *rig, o *core.Options) {
+		order := &accesscheck.ReleaseOrder{}
+		o.Connect = func() (core.Checker, error) {
+			checker, err := accesscheck.New(r.web.URL, key, "", "endToEnd", r.web.Client())
+			if err != nil {
+				return nil, err
+			}
+			return checker.Keeping(order), nil
+		}
 		fetcher := &update.Fetcher{
 			Running: running, Folder: swap.Fetched, Own: swap.Own, PublicKey: rs.public, DownloadFor: 5 * time.Second,
 			Log: slog.New(slog.DiscardHandler),
 			Source: func() (update.Source, error) {
-				return accesscheck.New(r.web.URL, key, "", running, r.web.Client())
+				source, err := accesscheck.New(r.web.URL, key, "", running, r.web.Client())
+				if err != nil {
+					return nil, err
+				}
+				return source.Keeping(order).WaitingBeforePrograms(noWait), nil
 			},
 		}
 		go fetcher.Run(r.t.Context(), 100*time.Millisecond, r.faults, r.ready)
@@ -171,7 +187,13 @@ func TestADownloadCutShortIsNotInstalledAndGoesOnFromWhereItWasCut(t *testing.T)
 	swap := aPi(t, rs, "0.2.0")
 	fetcher := &update.Fetcher{
 		Running: "0.2.0", Folder: swap.Fetched, Own: swap.Own, PublicKey: rs.public, DownloadFor: 5 * time.Second, Log: slog.New(slog.DiscardHandler),
-		Source: func() (update.Source, error) { return accesscheck.New(web.URL, "benchKey", "", "0.2.0", web.Client()) },
+		Source: func() (update.Source, error) {
+			source, err := accesscheck.New(web.URL, "benchKey", "", "0.2.0", web.Client())
+			if err != nil {
+				return nil, err
+			}
+			return source.WaitingBeforePrograms(noWait), nil
+		},
 	}
 	fetcher.Start()
 	ready, fault := fetcher.Check(context.Background())
@@ -349,5 +371,92 @@ func TestTheStandInRefusesAFieldTheContractDoesNotNameAndAnAuthorizationHeader(t
 	response.Body.Close()
 	if response.StatusCode != http.StatusUnauthorized {
 		t.Fatalf("a call with an Authorization header was answered %d", response.StatusCode)
+	}
+}
+
+// serverFixture is the server's own signed release, which the server's tests hold it to byte for
+// byte: a program, a statement of it as 0.4.0, one as 0.3.0 that goes back from 0.4.0, and the public
+// key a reader installs.
+const serverFixture = "../../../server/tests/Fixtures/hardwareRelease"
+
+// fixtureReleases is a stand-in's folder of the server's fixture: 0.4.0 with the statement that moves
+// forward and 0.3.0 with the one that goes back, each with the program, and the fixture's public key.
+func fixtureReleases(t *testing.T) (*releases, []byte) {
+	t.Helper()
+	read := func(name string) []byte {
+		text, err := os.ReadFile(filepath.Join(serverFixture, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return text
+	}
+	public, err := release.PublicKey(read("release.pub"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	rs := &releases{folder: t.TempDir(), public: public}
+	program := read("program")
+	for version, statement := range map[string]string{"0.4.0": "forward.statement", "0.3.0": "back.statement"} {
+		if err := os.MkdirAll(filepath.Join(rs.folder, version), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		for name, text := range map[string][]byte{"program": program, "statement": read(statement)} {
+			if err := os.WriteFile(filepath.Join(rs.folder, version, name), text, 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	return rs, program
+}
+
+// updatedTo runs a reader on the version given against a stand-in that orders it to run another, waits
+// for it to stop for the update, and puts the update in place on the Pi as the swap does, and once the
+// new program reaches the server, keeps it.
+func updatedTo(t *testing.T, rs *releases, swap *update.Swap, running, ordered string, program []byte) {
+	t.Helper()
+	r := start(t, standin.Options{Seconds: 1, Releases: rs.folder, Offers: ordered}, "benchKey", "", withUpdates(swap, rs, running, "benchKey"))
+	r.stopsAs = "updating"
+	select {
+	case <-r.done:
+	case <-time.After(5 * time.Second):
+		t.Fatalf("a reader on %s did not stop for the update to %s", running, ordered)
+	}
+	if err := swap.Apply(); err != nil {
+		t.Fatal(err)
+	}
+	if installed, _ := os.ReadFile(swap.Program); !bytes.Equal(installed, program) {
+		t.Fatalf("the program of %s is not in place", ordered)
+	}
+	if err := os.WriteFile(swap.Healthy, []byte(ordered+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := swap.Apply(); err != nil {
+		t.Fatal(err)
+	}
+	if outcome := update.ReadOutcome(swap.Own); outcome.What != "installed" || outcome.Version != ordered || outcome.From != running {
+		t.Fatalf("after the update to %s the swap says %+v", ordered, outcome)
+	}
+}
+
+func TestAReaderOrderedToRunAReleaseTakesTheServersSignedFilesForwardAndBackFromItsOwnVersion(t *testing.T) {
+	rs, program := fixtureReleases(t)
+	swap := aPi(t, rs, "0.3.0")
+	updatedTo(t, rs, swap, "0.3.0", "0.4.0", program)
+	updatedTo(t, rs, swap, "0.4.0", "0.3.0", program)
+
+	other := aPi(t, rs, "0.5.0")
+	r := start(t, standin.Options{Seconds: 1, Releases: rs.folder, Offers: "0.3.0"}, "benchKey", "", withUpdates(other, rs, "0.5.0", "benchKey"))
+	r.waitForState(plugins.Ready)
+	faults := r.reported(func(faults []standin.Fault) bool { return len(faults) == 1 })
+	if faults[0].Code != update.FaultFailed || !strings.Contains(faults[0].Text, "The update to 0.3.0 is refused: 0.3.0 is older than 0.5.0") {
+		t.Fatalf("a statement going back from 0.4.0 at a reader on 0.5.0 was reported as %+v", faults)
+	}
+	if _, err := os.Stat(filepath.Join(other.Fetched, update.FetchedProgram+".part")); err == nil {
+		t.Fatal("the program of a release refused by its statement was fetched")
+	}
+	select {
+	case <-r.done:
+		t.Fatal("the reader stopped for a release that does not go back from its version")
+	case <-time.After(300 * time.Millisecond):
 	}
 }

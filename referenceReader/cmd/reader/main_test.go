@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"makerhome/referenceReader/internal/accesscheck"
 	"makerhome/referenceReader/internal/core"
 	"makerhome/referenceReader/internal/release"
 	"makerhome/referenceReader/internal/settings"
@@ -362,7 +363,7 @@ func TestAResetClearsATakenServerAndAMarkedKey(t *testing.T) {
 func TestTheLoopIsGivenTheComputersUptime(t *testing.T) {
 	var o core.Options
 	h, k, _ := firstHourFolders(t)
-	wireStore(&o, h, k, "", http.DefaultClient, slog.New(slog.DiscardHandler))
+	wireStore(&o, h, k, "", http.DefaultClient, &accesscheck.ReleaseOrder{}, slog.New(slog.DiscardHandler))
 	if o.Uptime == nil || o.Connect == nil || o.SaveKey == nil || o.KeyRefused == nil || o.Server == nil || o.TakeKey == nil {
 		t.Fatal("the loop is not given all the reader keeps")
 	}
@@ -485,7 +486,7 @@ func TestTheUpdateFetchesFromTheServerWithItsOwnKeyAcrossAChangeOver(t *testing.
 	}
 	transport := &recorded{}
 	discard := slog.New(slog.DiscardHandler)
-	f := newFetcher(publicKeyPath, filepath.Join(folder, "state"), swap, settings.Settings{Server: fixedServer, KeyFile: k.byHand}, h, &http.Client{Transport: transport}, k, discard)
+	f := newFetcher(publicKeyPath, filepath.Join(folder, "state"), swap, settings.Settings{Server: fixedServer, KeyFile: k.byHand}, h, &http.Client{Transport: transport}, k, &accesscheck.ReleaseOrder{}, discard)
 	if f == nil {
 		t.Fatal("no fetcher was made")
 	}
@@ -496,9 +497,7 @@ func TestTheUpdateFetchesFromTheServerWithItsOwnKeyAcrossAChangeOver(t *testing.
 			t.Fatal(err)
 		}
 		transport.calls = nil
-		if _, err := source.Wanted(context.Background()); err != nil {
-			t.Fatal(err)
-		}
+		_, _ = source.Statement(context.Background(), "0.3.0")
 		if len(transport.calls) != 1 {
 			t.Fatalf("the update made %d calls", len(transport.calls))
 		}

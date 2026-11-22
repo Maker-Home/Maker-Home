@@ -74,7 +74,8 @@ type Options struct {
 	Now func() time.Time
 
 	// Releases is a folder of releases, one folder for each version holding its program and its
-	// statement, and Offers is the version the stand-in names for every reader. Empty names none.
+	// statement, and Offers is the version the stand-in orders every reader to run, in the hardware's
+	// release in the state read, as the server does. Empty orders none.
 	Releases string
 	Offers   string
 	// Address is the address a reader reaches the stand-in's API at, such as https://localhost:8443,
@@ -180,6 +181,8 @@ type Server struct {
 	revoked    map[[32]byte]bool
 	keyRevoked bool
 	newest     string
+	// orderedAt is when the release the stand-in offers was ordered.
+	orderedAt time.Time
 
 	// badges are the badges sent before, each refused if it is sent again.
 	badges map[string]bool
@@ -220,6 +223,7 @@ func New(o Options) *Server {
 	s := &Server{o: o, started: started, play: started, script: demonstration.NewPlay(started.Demonstration, "standIn"),
 		readers: map[string]*heard{},
 		created: o.Now(), known: map[[32]byte]bool{}, revoked: map[[32]byte]bool{}}
+	s.orderedAt = s.created
 	if o.Demonstration != "" {
 		s.demonstration, s.ends = o.Demonstration, o.Now().Add(DemonstrationFor)
 	}
@@ -356,8 +360,8 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("PUT "+paths.ToolSessions+"{id}"+paths.ToolSessionEndSuffix, s.keyed(s.end))
 	mux.HandleFunc("GET "+paths.State, s.keyed(s.state))
 	mux.HandleFunc("PUT "+paths.Health, s.keyed(s.health))
-	mux.HandleFunc("GET "+paths.Release, s.keyed(s.release))
-	mux.HandleFunc("GET "+paths.ReleaseFiles+"{version}/{file}", s.keyed(s.releaseFile))
+	mux.HandleFunc("GET "+paths.ReleaseFiles+"{version}"+paths.StatementSuffix, s.keyed(s.releaseFile))
+	mux.HandleFunc("GET "+paths.ReleaseFiles+"{version}"+paths.ProgramSuffix, s.keyed(s.releaseFile))
 	s.pages(mux)
 	return stamped(mux)
 }

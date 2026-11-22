@@ -450,19 +450,169 @@ func TestTheHealthReportCarriesTheVersionAndEachFaultAndAnEmptyListWhenWell(t *t
 	}
 }
 
-func TestAServerThatNamesNoVersionNamesNoneAndOneThatDoesNotOfferTheCallSaysSo(t *testing.T) {
-	for status, body := range map[int]string{http.StatusNoContent: "", http.StatusOK: `{"version":"0.3.0"}`} {
+func TestWantedIsTheVersionTheStateReadOrdersExactlyAsGiven(t *testing.T) {
+	for body, want := range map[string]string{
+		`{"hardware":{"release":{"version":"0.4.0","orderedAt":"2030-01-02T15:04:05Z"}}}`: "0.4.0",
+		`{"hardware":{"release":{"version":"0.4","orderedAt":"2030-01-02T15:04:05Z"}}}`:   "0.4",
+		`{"hardware":{"release":null}}`:                       "",
+		`{"hardware":{"state":"online"}}`:                     "",
+		`{"hardware":{"release":{"version":4}}}`:              "",
+		`{"permissionsHeld":["access.check.start"]}`:          "",
+		`{"hardware":null,"release":{"version":"0.4.0"}}`:     "",
+		`{"hardware":{"release":{"orderedAt":"2030-01-02"}}}`: "",
+	} {
+		var asked []string
 		client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
-			if r.URL.Path != "/api/v1/hardware/current/release" {
-				t.Errorf("asked %s", r.URL.Path)
-			}
-			w.WriteHeader(status)
+			asked = append(asked, r.Method+" "+r.URL.Path)
 			_, _ = w.Write([]byte(body))
 		})
 		wanted, err := client.Wanted(context.Background())
-		if err != nil || (status == http.StatusOK) != (wanted == "0.3.0") {
-			t.Fatalf("%d: %q %v", status, wanted, err)
+		if err != nil || wanted != want || strings.Join(asked, ", ") != "GET /api/v1/integrationKeys/current" {
+			t.Fatalf("%s: %q %v, asked %q", body, wanted, err, asked)
 		}
+	}
+}
+
+func TestWantedTakesTheLoopsStateReadAndMakesNoCallOfItsOwn(t *testing.T) {
+	var calls int
+	release := `{"version":"0.4.0","orderedAt":"2030-01-02T15:04:05Z"}`
+	stand := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		_, _ = w.Write([]byte(`{"hardware":{"release":` + release + `}}`))
+	}))
+	defer stand.Close()
+	order := &ReleaseOrder{}
+	keyed := func(key string) *Client {
+		client, err := New(stand.URL, key, "", "1.4.2", stand.Client())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return client.Keeping(order)
+	}
+	loop, update := keyed("mhk_test"), keyed("mhk_test")
+	if _, err := loop.State(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if wanted, err := update.Wanted(context.Background()); err != nil || wanted != "0.4.0" || calls != 1 {
+		t.Fatalf("after the loop's read: %q %v, %d calls", wanted, err, calls)
+	}
+	release = "null"
+	if _, err := loop.State(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if wanted, err := update.Wanted(context.Background()); err != nil || wanted != "" || calls != 2 {
+		t.Fatalf("after the order ended: %q %v, %d calls", wanted, err, calls)
+	}
+	release = `{"version":"0.5.0","orderedAt":"2030-01-02T15:04:05Z"}`
+	if wanted, err := keyed("mhk_other").Wanted(context.Background()); err != nil || wanted != "0.5.0" || calls != 3 {
+		t.Fatalf("another key took the last read's order: %q %v, %d calls", wanted, err, calls)
+	}
+}
+
+func TestTheReleaseFilesAreAskedAtTheServersAddressesWithTheKey(t *testing.T) {
+	type call struct{ method, path, key, bearer, rangeAsked string }
+	var asked []call
+	status := http.StatusOK
+	client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, call{r.Method, r.URL.Path, r.Header.Get("MH-Integration-Key"), r.Header.Get("Authorization"), r.Header.Get("Range")})
+		w.WriteHeader(status)
+		_, _ = w.Write([]byte("text"))
+	})
+	client.WaitingBeforePrograms(func() time.Duration { return 0 })
+	if text, err := client.Statement(context.Background(), "0.4.0"); err != nil || string(text) != "text" {
+		t.Fatalf("the statement: %q %v", text, err)
+	}
+	body, fromStart, err := client.Program(context.Background(), "0.4.0", 0)
+	if err != nil || !fromStart {
+		t.Fatalf("the program whole: %v %v", fromStart, err)
+	}
+	body.Close()
+	status = http.StatusPartialContent
+	body, fromStart, err = client.Program(context.Background(), "0.4.0", 10)
+	if err != nil || fromStart {
+		t.Fatalf("the program from a byte: %v %v", fromStart, err)
+	}
+	body.Close()
+	want := []call{
+		{"GET", "/api/v1/hardware/current/releases/0.4.0/statement", "mhk_test", "", ""},
+		{"GET", "/api/v1/hardware/current/releases/0.4.0/program", "mhk_test", "", ""},
+		{"GET", "/api/v1/hardware/current/releases/0.4.0/program", "mhk_test", "", "bytes=10-"},
+	}
+	if len(asked) != len(want) {
+		t.Fatalf("asked %+v", asked)
+	}
+	for i := range want {
+		if asked[i] != want[i] {
+			t.Fatalf("call %d was %+v, not %+v", i, asked[i], want[i])
+		}
+	}
+}
+
+func TestAReleaseNotOrderedIsNotFoundAndAKeyRefusedIsSaidSo(t *testing.T) {
+	for status, want := range map[int]error{http.StatusNotFound: core.ErrNotOffered, http.StatusUnauthorized: core.ErrKeyRefused} {
+		client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
+			code := map[int]string{http.StatusNotFound: "notFound", http.StatusUnauthorized: "noCredential"}[status]
+			w.Header().Set("Content-Type", "application/json")
+			w.WriteHeader(status)
+			_, _ = w.Write([]byte(`{"error":{"code":"` + code + `","message":"x","devMessage":"y","fields":{}}}`))
+		})
+		client.WaitingBeforePrograms(func() time.Duration { return 0 })
+		if _, err := client.Statement(context.Background(), "0.4.0"); !errors.Is(err, want) {
+			t.Fatalf("%d to the statement: %v", status, err)
+		}
+		if _, _, err := client.Program(context.Background(), "0.4.0", 0); !errors.Is(err, want) {
+			t.Fatalf("%d to the program: %v", status, err)
+		}
+	}
+}
+
+func TestTheWaitBeforeAProgramIsDrawnForEachFetchAndHeldToItsBounds(t *testing.T) {
+	var fetched time.Time
+	client, _ := server(t, func(w http.ResponseWriter, r *http.Request) { fetched = time.Now() })
+	draws := 0
+	client.WaitingBeforePrograms(func() time.Duration { draws++; return 150 * time.Millisecond })
+	asked := time.Now()
+	body, _, err := client.Program(context.Background(), "0.4.0", 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	body.Close()
+	if waited := fetched.Sub(asked); waited < 150*time.Millisecond {
+		t.Fatalf("the program was fetched %v after it was asked for, before its wait", waited)
+	}
+	if _, err := client.Statement(context.Background(), "0.4.0"); err != nil || draws != 1 {
+		t.Fatalf("the statement: %v, %d draws", err, draws)
+	}
+	if body, _, err := client.Program(context.Background(), "0.4.0", 0); err != nil || draws != 2 {
+		t.Fatalf("a second fetch: %v, %d draws", err, draws)
+	} else {
+		body.Close()
+	}
+	for drawn, held := range map[time.Duration]string{2 * time.Hour: "1m0s", -time.Hour: ""} {
+		fetched = time.Time{}
+		client.WaitingBeforePrograms(func() time.Duration { return drawn })
+		ctx, cancel := context.WithTimeout(context.Background(), 100*time.Millisecond)
+		body, _, err := client.Program(ctx, "0.4.0", 0)
+		cancel()
+		switch {
+		case held == "" && (err != nil || fetched.IsZero()):
+			t.Fatalf("a wait drawn below none: %v", err)
+		case held == "":
+			body.Close()
+		case err == nil || !strings.Contains(err.Error(), "waiting "+held) || !errors.Is(err, context.DeadlineExceeded) || !fetched.IsZero():
+			t.Fatalf("a wait drawn past its bound: %v", err)
+		}
+	}
+	seen := map[time.Duration]bool{}
+	for range 1000 {
+		wait := randomWait()
+		if wait < 0 || wait > ProgramWaitAtMost {
+			t.Fatalf("a wait of %v was drawn", wait)
+		}
+		seen[wait] = true
+	}
+	if len(seen) < 900 {
+		t.Fatalf("1000 draws gave %d waits", len(seen))
 	}
 }
 
@@ -474,7 +624,7 @@ func TestEachCallTheServerDoesNotOfferAnswersNotOffered(t *testing.T) {
 	}
 	client, _ := server(t, notFound)
 	if _, err := client.Wanted(context.Background()); !errors.Is(err, core.ErrNotOffered) {
-		t.Fatalf("the release question: %v", err)
+		t.Fatalf("the state read the release is taken from: %v", err)
 	}
 	if err := client.Report(context.Background(), nil); !errors.Is(err, core.ErrNotOffered) {
 		t.Fatalf("the health report: %v", err)
@@ -637,20 +787,6 @@ func TestARedirectIsNeverFollowedSoTheKeyGoesNowhereElse(t *testing.T) {
 	err := Keys{Version: "1.4.2", HTTP: stand.Client()}.CheckKey(context.Background(), stand.URL, "mhk_AbCdEfGh1234_0123456789abcdefghijABCDEFGHIJ01")
 	if !errors.Is(err, core.ErrRedirected) || elsewhere != 0 {
 		t.Fatalf("a redirect: %v, followed %d times", err, elsewhere)
-	}
-}
-
-func TestTheReleaseFilesAreAskedAtTheirMovedAddresses(t *testing.T) {
-	var asked []string
-	client, _ := server(t, func(w http.ResponseWriter, r *http.Request) {
-		asked = append(asked, r.Method+" "+r.URL.Path)
-		w.WriteHeader(http.StatusNotFound)
-	})
-	_, _ = client.Statement(context.Background(), "0.4.0")
-	_, _, _ = client.Program(context.Background(), "0.4.0", 0)
-	want := []string{"GET /api/v1/hardware/current/releases/0.4.0/statement", "GET /api/v1/hardware/current/releases/0.4.0/program"}
-	if strings.Join(asked, ", ") != strings.Join(want, ", ") {
-		t.Fatalf("asked %q", asked)
 	}
 }
 

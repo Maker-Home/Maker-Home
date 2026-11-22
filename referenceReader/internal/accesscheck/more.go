@@ -3,16 +3,17 @@ package accesscheck
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
+	"math/rand/v2"
 	"net/http"
 	"net/url"
 	"strings"
+	"sync"
+	"time"
 
 	"makerhome/referenceReader/internal/core"
 	"makerhome/referenceReader/internal/paths"
-	"makerhome/referenceReader/plugins"
 )
 
 // healthReport is the body of the health report: the version running and every fault it has now, sent
@@ -42,28 +43,62 @@ func (c *Client) Report(ctx context.Context, faults []core.Fault) error {
 	return c.call(ctx, http.MethodPut, paths.Health, body, nil)
 }
 
-// Wanted asks which version the server names for this reader: GET paths.Release, answered
-// {"version": "0.3.0"}, or 204 where it names none. A server that does not offer the call answers
-// core.ErrNotOffered. To confirm with the server.
-func (c *Client) Wanted(ctx context.Context) (string, error) {
-	var wanted struct {
-		Version string `json:"version"`
-	}
-	err := c.call(ctx, http.MethodGet, paths.Release, nil, &wanted)
-	var unread *unreadable
-	switch {
-	case errors.As(err, &unread):
-		return "", nil
-	case err != nil:
-		return "", err
-	}
-	return plugins.Clean(wanted.Version), nil
+// ReleaseOrder keeps the release the server last named for this reader in a state read, with the server
+// and key it was read with. The reader's loop and its update share one, so the update learns its order
+// from the state read the loop already makes, and makes no call of its own for it. It is safe to use
+// from both at once.
+type ReleaseOrder struct {
+	mu      sync.Mutex
+	read    bool
+	from    string
+	version string
 }
 
-// Statement fetches a version's signed statement: GET paths.ReleaseFiles + {version}/statement. To
-// confirm with the server.
+// keep records what a state read at a server with a key said of the release: its version, or empty for
+// none.
+func (o *ReleaseOrder) keep(server, key, version string) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	o.read, o.from, o.version = true, server+" "+key, version
+}
+
+// last is the version the last state read at that server with that key named, and whether there was
+// one.
+func (o *ReleaseOrder) last(server, key string) (string, bool) {
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if !o.read || o.from != server+" "+key {
+		return "", false
+	}
+	return o.version, true
+}
+
+// Keeping has the client keep the release its state reads name in the order given, which other
+// clients share, and answers the client.
+func (c *Client) Keeping(order *ReleaseOrder) *Client {
+	c.order = order
+	return c
+}
+
+// Wanted is the version of the release the server orders this reader to run: hardware.release.version
+// in the state read, GET paths.State, exactly as the server gives it, and empty where release is null
+// or absent. It is the last state read's at this server with this key, which the reader's loop makes;
+// only where none has been made yet does it read the state itself.
+func (c *Client) Wanted(ctx context.Context) (string, error) {
+	if version, ok := c.order.last(c.server, c.key); ok {
+		return version, nil
+	}
+	if _, err := c.State(ctx); err != nil {
+		return "", err
+	}
+	version, _ := c.order.last(c.server, c.key)
+	return version, nil
+}
+
+// Statement fetches a version's signed statement: GET paths.ReleaseFiles + {version}/statement, as
+// text. A version the server does not order this reader to run is not found.
 func (c *Client) Statement(ctx context.Context, version string) ([]byte, error) {
-	body, _, err := c.fetch(ctx, paths.ReleaseFiles+url.PathEscape(version)+"/statement", 0)
+	body, _, err := c.fetch(ctx, paths.ReleaseFiles+url.PathEscape(version)+paths.StatementSuffix, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -75,11 +110,41 @@ func (c *Client) Statement(ctx context.Context, version string) ([]byte, error) 
 	return text, nil
 }
 
+// ProgramWaitAtMost is the longest the reader waits, at random, before it fetches a program. Each read
+// of a program holds one of the server's few workers for its whole transfer, and readers started
+// together, or ordered together, would ask in step and could hold every worker while doors wait. A
+// wait drawn afresh for each fetch spreads them apart. A minute is short beside an update, and the door
+// is never held up by it: the update is fetched beside the loop, which goes on answering scans.
+const ProgramWaitAtMost = time.Minute
+
+// randomWait draws a wait from none to ProgramWaitAtMost. It spreads readers apart and guards nothing,
+// so the plain random source serves.
+func randomWait() time.Duration {
+	return time.Duration(rand.Int64N(int64(ProgramWaitAtMost) + 1))
+}
+
+// WaitingBeforePrograms has the client draw its wait before each program from the function given, as a
+// test does to fix it, and answers the client. A wait drawn outside none to ProgramWaitAtMost is held to
+// it.
+func (c *Client) WaitingBeforePrograms(draw func() time.Duration) *Client {
+	c.wait = draw
+	return c
+}
+
 // Program fetches a version's program from an offset: GET paths.ReleaseFiles + {version}/program, with
-// a Range from the offset. A server that sends the whole file says so with 200, and fromStart is
-// then set. To confirm with the server.
+// Range: bytes={offset}- after a cut download, answered 206 with the rest, or 200 with the whole, and
+// fromStart is then set. It first waits a time drawn afresh, up to ProgramWaitAtMost, and a context
+// that ends meanwhile ends the wait.
 func (c *Client) Program(ctx context.Context, version string, offset int64) (io.ReadCloser, bool, error) {
-	return c.fetch(ctx, paths.ReleaseFiles+url.PathEscape(version)+"/program", offset)
+	wait := min(max(c.wait(), 0), ProgramWaitAtMost)
+	timer := time.NewTimer(wait)
+	defer timer.Stop()
+	select {
+	case <-ctx.Done():
+		return nil, false, fmt.Errorf("waiting %s before fetching the program: %w", wait.Round(time.Second), ctx.Err())
+	case <-timer.C:
+	}
+	return c.fetch(ctx, paths.ReleaseFiles+url.PathEscape(version)+paths.ProgramSuffix, offset)
 }
 
 // fetch makes a keyed GET for a file, with a client that has no time limit of its own: the context

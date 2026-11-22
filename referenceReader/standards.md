@@ -84,7 +84,7 @@ How the reference reader is written, for the people who write it and the people 
 - 400 `malformed` and 413 `requestTooLarge` are the reader's own fault: out of order, and logged.
 - 500, 503, and no answer within `callTimeout`, are out of reach.
 - A refusal is logged with its status, its code and its `MH-Request-Id`, never with a credential or the two lines.
-- A server that answers the health report or the release question with not found (404, or the code `notFound`) does not offer that call. The reader logs it once, does not ask again for an hour, then tries once more, so a server that gains the call is noticed with no restart. A 404 to the access check or the read of who is calling stays a fault.
+- A server that answers the health report with not found (404, or the code `notFound`) does not offer that call. The reader logs it once, does not ask again for an hour, then tries once more, so a server that gains the call is noticed with no restart. A 404 to the access check or the read of who is calling stays a fault.
 - The heartbeat is the read of who is calling, `GET /api/v1/integrationKeys/current`, with no id. Its `hardware` carries `screen`, `demonstration`, `inService` and `outOfServiceReason`. A server from before hardware sends no `hardware` and sends them at the top, so the reader reads them inside `hardware` first, and at the top where `hardware` is absent or null. It ignores every field it does not use.
 - The reader also reads the names of the state read's fields that a server of an earlier form sends, and the server's own name wins where both come: `location` before `place`.
 - The pace is the first that is a whole number above zero of the top-level `heartbeatIntervalSeconds`, the top-level `expectedEverySeconds`, and `hardware.heartbeat.expectedEverySeconds`. The reader asks at least twice in that time, and never more often than every 10 seconds.
@@ -126,7 +126,7 @@ How the reference reader is written, for the people who write it and the people 
 - The not set up screen says "Not set up" and to scan the key the Hardware page shows, with the address to load a key by hand at its foot. It keeps the heading bar and draws in black only.
 
 ## Updating from the server
-- The server names the version a reader should run. The reader asks every `updateCheck` seconds and as it starts.
+- The server names the version a reader should run in its state read, as `hardware.release.version`, and none where `release` is null or absent. The reader looks at the last state read every `updateCheck` seconds and as it starts, and makes no call of its own for it but where it has read none.
 - A release is the program and a statement: its version, size and SHA-256, signed with Ed25519 by the release key. The release key's private half is never on a reader. Its public half is `release.pub`, beside the settings, put there by the install script and never fetched from the server.
 - A version is numbers with dots, such as 0.3.0, at most 32 characters.
 - A version older than the one in place is refused, unless its statement names the version in place in `backFrom`. A statement that allows going back allows it from that one version only.

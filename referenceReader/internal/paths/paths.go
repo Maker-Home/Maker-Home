@@ -2,8 +2,7 @@
 // reader's caller and the stand-in server both take them from here, so a path that changes changes
 // once.
 //
-// The state read, which also checks a key scanned at a reader that is not set up, the access check,
-// ending a session and the health report are the server's own. The rest are the reader's guesses, marked so, until the server names them.
+// Every address here is the server's own but the health report's, which the server builds later.
 package paths
 
 const (
@@ -19,10 +18,10 @@ const (
 	// not found until then.
 	Health = "/api/v1/hardware/current/health"
 
-	// Release is the question of which version to run. The server has named no path for it: to
-	// confirm.
-	Release = "/api/v1/hardware/current/release"
-	// ReleaseFiles is where a version's files are fetched, as ReleaseFiles + version + "/statement" or
-	// "/program". To confirm.
-	ReleaseFiles = "/api/v1/hardware/current/releases/"
+	// ReleaseFiles, StatementSuffix and ProgramSuffix are the two reads of the release the server orders
+	// this reader to run, GET with its version between the parts: ReleaseFiles + version +
+	// StatementSuffix, and ReleaseFiles + version + ProgramSuffix. The state read names the version.
+	ReleaseFiles    = "/api/v1/hardware/current/releases/"
+	StatementSuffix = "/statement"
+	ProgramSuffix   = "/program"
 )

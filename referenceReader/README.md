@@ -32,7 +32,7 @@ It also switches on the Pi's own hardware watchdog, so a Pi that hangs whole res
 
 ## Settings
 
-Start from [`etc/settings.example.json`](etc/settings.example.json). Each input, output and latch is a block with a `type`, and the rest of the block is that plugin's own. A settings file written with `kind` where it now says `type` is still read as it is, so a reader's file doesn't need changing; a block that gives both, with different values, is refused. `server` may be left out. Then the reader belongs to no server until it's set up: it takes the server named by the first key it's shown, and keeps it until it's reset at the reader. Where `server` is set, that's the reader's server, whatever a key says after the first hour from the Pi's start; a key scanned in that hour can name another, which then stands over it (see Setting a reader up). An older settings file that still names `setUpLink` is read as it is, and the word is not used. `timing.updateCheck` is how often, in seconds, the reader asks which version to run; it's 300 if left out. `timing.callTimeout` is how long one call to the server may take, 5 seconds if left out and 20 at most, so that one call always ends well within the watchdog's 30 seconds.
+Start from [`etc/settings.example.json`](etc/settings.example.json). Each input, output and latch is a block with a `type`, and the rest of the block is that plugin's own. A settings file written with `kind` where it now says `type` is still read as it is, so a reader's file doesn't need changing; a block that gives both, with different values, is refused. `server` may be left out. Then the reader belongs to no server until it's set up: it takes the server named by the first key it's shown, and keeps it until it's reset at the reader. Where `server` is set, that's the reader's server, whatever a key says after the first hour from the Pi's start; a key scanned in that hour can name another, which then stands over it (see Setting a reader up). An older settings file that still names `setUpLink` is read as it is, and the word is not used. `timing.updateCheck` is how often, in seconds, the reader looks for an update; it's 300 if left out. `timing.callTimeout` is how long one call to the server may take, 5 seconds if left out and 20 at most, so that one call always ends well within the watchdog's 30 seconds.
 
 | Type | Is a | Does |
 |---|---|---|
@@ -119,11 +119,21 @@ While it isn't set up, the screen says so and says to scan the key the Hardware 
 
 ## Updates from the server
 
-The server names the version each reader should run. The reader asks every few minutes, fetches that version's program and its signed statement into its own folder, and checks the signature against `/etc/makerhome-reader/release.pub`. Then it waits until the latch is off and nothing is open, and stops. Before the service starts it again, `makerhome-update`, a small program of its own that runs as root, checks the signature again itself, keeps the old program and swaps in the new one. The new one is on trial until it gets an answer from the server. If it hasn't within 5 minutes or 3 starts, the old one goes back, with nobody there. The reader can't write its own program, and an update never replaces `makerhome-update`.
+An admin uploads a release on the server's Hardware page, the program and its version, and presses **Update** on a reader's row, or **Update all**. The reader sees the order in its state read, waits a random time of up to a minute, then fetches the program and a statement of it that the server signs, and checks the signature against `/etc/makerhome-reader/release.pub`. Then it waits until the latch is off and nothing is open, and stops. Before the service starts it again, `makerhome-update`, a small program of its own that runs as root, checks the signature again itself, keeps the old program and swaps in the new one. The new one is on trial until it gets an answer from the server. If it hasn't within 5 minutes or 3 starts, the old one goes back, with nobody there. The reader can't write its own program, and an update never replaces `makerhome-update`.
 
-A version lower than the one running is refused, unless its statement was signed with `-backFrom` naming the version running, which lets it replace that one version and no other. A refused, cut-off or put-back update is logged, reported as a fault, and not fetched again while the server names it. The reader carries on with the version it has. On a weak network a cut download is picked up from where it stopped next time.
+A version lower than the one running is refused, unless the statement goes back from the version running, as the server signs it when an admin orders an earlier release. A refused, cut-off or put-back update is logged, reported as a fault, and not fetched again while the server names it. The reader carries on with the version it has. On a weak network a cut download is picked up from where it stopped next time.
 
-Whoever builds releases signs them with `signRelease`, which never goes on a reader:
+The public key is made once on the server, and printed again whenever it's asked for:
+
+```sh
+./mh hardware make-release-key --type=reader
+```
+
+Save the block it prints as `release.pub` beside `install.sh` when a reader is set up; `install.sh` puts it in `/etc/makerhome-reader/release.pub`. A reader never fetches it. A key made again with `--replace` means doing this again at every reader.
+
+A reader built before the server could update it asks for its version where the server has nothing, so update it by hand once: build it, copy it with `release.pub`, and run `sudo sh install.sh`.
+
+For the stand-in, `signRelease` signs releases with a key of your own, and never goes on a reader:
 
 ```sh
 signRelease keys -out ~/releaseKeys                      # once: release.key (keep it secret) and release.pub
@@ -131,7 +141,7 @@ signRelease sign -key ~/releaseKeys/release.key -version 0.4.0 -out statement bi
 signRelease check -key ~/releaseKeys/release.pub -statement statement bin/reader
 ```
 
-Whether the private key stays with whoever builds releases or goes on the server isn't decided. The reader's half is the same either way.
+[`docs/design.md`](../docs/design.md) HW-15 says what the server does.
 
 ## Its health
 
@@ -139,14 +149,14 @@ The server notices a reader that goes quiet, but not one that's running with a f
 
 ## On the bench
 
-`standInServer` answers in the member system's place. It answers the access check, the read of who is calling and ending a session field for field as the real server does, and plays what the server doesn't have yet: classes, demonstrations, updates and health reports. It holds one piece of hardware, the bench reader, and takes any key it hasn't refused as that reader's. On the Pi, `sudo sh install.sh --standin` installs it as a service too. It's for a bench only and never belongs on a reader at a real door. Its flags live in `/etc/default/makerhome-standin`:
+`standInServer` answers in the member system's place. It answers the access check, the read of who is calling and ending a session field for field as the real server does, orders updates and serves their files as it does, and plays what the server doesn't have yet: classes, demonstrations and health reports. It holds one piece of hardware, the bench reader, and takes any key it hasn't refused as that reader's. On the Pi, `sudo sh install.sh --standin` installs it as a service too. It's for a bench only and never belongs on a reader at a real door. Its flags live in `/etc/default/makerhome-standin`:
 
 | Flag | What it does |
 |---|---|
 | `-address https://localhost:8443` | The address a reader reaches the stand-in at, put after the key on `/bench/hardware`. Left out, the page shows the key alone; the stand-in never guesses it |
 | `-pages :8080` | Serves the bench pages on a plain port, including the presenter's page at `/bench` |
 | `-demonstration frontDoor` | Starts by telling the reader to play that demonstration, for two hours |
-| `-releases folder -offers 0.4.0` | Serves releases from a folder, one folder for each version with its `program` and `statement`, and tells every reader to run that version |
+| `-releases folder -offers 0.4.0` | Serves releases from a folder, one folder for each version with its `program` and `statement`, and orders every reader to run that version |
 
 The stand-in plays scenes and names demonstrations, which are different things. A scene is the stand-in acting as a real server for one place, such as the front door or the laser cutter. The reader asks it about every scan and switches its relay on the answer, so scenes are how you check the reader's real behaviour at a bench. It starts in `frontDoor`. A demonstration is the server telling the reader to act: the reader plays it by itself, asks nothing, and never switches its relay. The real server will do that too, and the stand-in plays its part.
 
@@ -224,8 +234,6 @@ Each of these is a proposal or a guess of the reader's, and the real server has 
 - An optional `layout` in the access check's answer, naming how the answer is shown. The server hasn't built it. To confirm.
 - One latch per reader, until ACC-20 says how a request names its device. Until then no call names one, and `device` in the settings is kept but not sent. To confirm.
 - The health report's body: `PUT /api/v1/hardware/current/health` with `{"version": "0.3.0", "faults": [{"code": "inputDown", "part": "serialScanner", "text": "It is not answering: check its cable"}]}`, an empty list when well, answered 204. The server names the address and builds it later. The body is to confirm.
-- The version to run: `GET /api/v1/hardware/current/release`, answered `{"version": "0.4.0"}`, or 204 for none. The files: `GET /api/v1/hardware/current/releases/{version}/statement` and `.../program`, the program with a `Range` from where a cut download stopped. The server hasn't named or designed these. To confirm.
-- The statement's format, its Ed25519 signature, `backFrom` for going back, and where the release key's private half lives. To confirm.
 - `link` and `linkNote` in a `device` waiting screen, for signing up for the class it needs. The access check's answer carries no link, so for a refusal with `certificationMissing` the reader reuses the waiting screen's. To confirm.
 
 All the addresses the reader calls are in [`internal/paths`](internal/paths/paths.go).

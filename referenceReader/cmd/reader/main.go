@@ -148,7 +148,10 @@ func run(path, state, swap string, log *slog.Logger) error {
 		CallTimeout: seconds(s.Timing.CallTimeout),
 		OpenFor:     seconds(s.Timing.OpenFor),
 	}
-	wireStore(&options, home, keys, s.Device, client, log)
+	// The loop's state reads and the update share what the server says of the release to run, so the
+	// update makes no call of its own for it.
+	order := &accesscheck.ReleaseOrder{}
+	wireStore(&options, home, keys, s.Device, client, order, log)
 	if watchdog := newNotifier(os.Getenv("NOTIFY_SOCKET")); watchdog != nil {
 		log.Info("the reader tells the service manager's watchdog it is alive on each pass of its loop")
 		failing := false
@@ -165,7 +168,7 @@ func run(path, state, swap string, log *slog.Logger) error {
 	}
 
 	ready := make(chan struct{}, 1)
-	if fetcher := newFetcher(filepath.Join(filepath.Dir(path), "release.pub"), state, swap, s, home, client, keys, log); fetcher != nil {
+	if fetcher := newFetcher(filepath.Join(filepath.Dir(path), "release.pub"), state, swap, s, home, client, keys, order, log); fetcher != nil {
 		log.Info("the reader asks the server which version to run", "every", seconds(s.Timing.UpdateCheck))
 		go fetcher.Run(ctx, seconds(s.Timing.UpdateCheck), faults, ready)
 	}
@@ -181,8 +184,9 @@ func run(path, state, swap string, log *slog.Logger) error {
 }
 
 // newFetcher makes the reader's half of an update, or nil where this Pi has no release key or no step
-// to swap the program, in which case the reader is updated by hand alone.
-func newFetcher(publicKeyPath, state, swap string, s settings.Settings, home home, client *http.Client, keys *keys, log *slog.Logger) *update.Fetcher {
+// to swap the program, in which case the reader is updated by hand alone. It learns which release to
+// run from the order the loop's state reads keep.
+func newFetcher(publicKeyPath, state, swap string, s settings.Settings, home home, client *http.Client, keys *keys, order *accesscheck.ReleaseOrder, log *slog.Logger) *update.Fetcher {
 	text, err := os.ReadFile(publicKeyPath)
 	if err != nil {
 		log.Info("the reader is not updated from the server: there is no release key", "file", publicKeyPath)
@@ -205,7 +209,11 @@ func newFetcher(publicKeyPath, state, swap string, s settings.Settings, home hom
 			if err != nil {
 				return nil, err
 			}
-			return accesscheck.New(server, key, s.Device, version, client)
+			source, err := accesscheck.New(server, key, s.Device, version, client)
+			if err != nil {
+				return nil, err
+			}
+			return source.Keeping(order), nil
 		},
 	}
 }

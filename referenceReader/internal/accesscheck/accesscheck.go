@@ -31,6 +31,11 @@ type Client struct {
 	device string
 	agent  string
 	http   *http.Client
+	// order keeps the release the state read names, and is shared with the clients the reader makes
+	// later where it hands one on (Keeping).
+	order *ReleaseOrder
+	// wait draws the wait before a program is fetched.
+	wait func() time.Duration
 }
 
 // New makes a Client. The server's address must be HTTPS. The device is the id of the device the
@@ -45,7 +50,7 @@ func New(server, key, device, version string, client *http.Client) (*Client, err
 	if key == "" {
 		return nil, core.ErrNoKey
 	}
-	return &Client{server: strings.TrimRight(server, "/"), key: key, device: device, agent: "makerhome-reader/" + AgentVersion(version), http: noRedirects(client)}, nil
+	return &Client{server: strings.TrimRight(server, "/"), key: key, device: device, agent: "makerhome-reader/" + AgentVersion(version), http: noRedirects(client), order: &ReleaseOrder{}, wait: randomWait}, nil
 }
 
 // noRedirects is a copy of the client that follows no redirect: a 3xx is answered as it came, and is
@@ -193,6 +198,10 @@ type hardware struct {
 	// AtTool is set where the location names a tool: its type, or kind under the earlier name of place,
 	// is tool.
 	AtTool bool
+	// Release is the version of the release the server orders this reader to run (release, null or
+	// {"version", "orderedAt"}; only the version is read), exactly as the server gives it, and empty
+	// for none. A version that is not text is none.
+	Release string
 }
 
 // hardwareOf reads the hardware in the state read, and is nil where there is none, it is null, or it
@@ -216,6 +225,11 @@ func hardwareOf(raw json.RawMessage) *hardware {
 	}
 	read("session", &session)
 	found.Session = session.ID
+	var ordered struct {
+		Version string `json:"version"`
+	}
+	read("release", &ordered)
+	found.Release = ordered.Version
 	var heartbeat struct {
 		ExpectedEverySeconds json.RawMessage `json:"expectedEverySeconds"`
 	}
@@ -342,6 +356,9 @@ func orderedValues(raw json.RawMessage) []plugins.Value {
 // reader shows the words in its own settings. A hardware whose state is one of Gone is answered as a
 // refused key.
 //
+// The release the hardware is ordered to run is kept for Wanted, and a server from before hardware, or
+// one that sends no release, orders none.
+//
 // The door is unlocked only by the hardware's unlockedUntil: a server from before hardware sends none,
 // and one at the top of the answer is never read.
 //
@@ -355,10 +372,12 @@ func (c *Client) State(ctx context.Context) (core.Guarded, error) {
 	}
 	read, every := state.shown, paceOf(state.HeartbeatIntervalSeconds, state.ExpectedEverySeconds)
 	guarded := core.Guarded{MayCheck: slices.Contains(state.PermissionsHeld, CheckPermission)}
+	ordered := ""
 	if found := hardwareOf(state.Hardware); found != nil {
 		if slices.Contains(Gone, found.State) {
 			return core.Guarded{}, fmt.Errorf("the server says this reader's hardware is %s: %w", found.State, core.ErrKeyRefused)
 		}
+		ordered = found.Release
 		read = found.shown
 		if every == nil {
 			every = paceOf(found.Every)
@@ -376,6 +395,7 @@ func (c *Client) State(ctx context.Context) (core.Guarded, error) {
 		guarded.Screen = plugins.NewScreen(read.Screen.Layout, read.Screen.Values)
 	}
 	guarded.Demonstration, guarded.DemonstrationEnds = demonstrationNamed(read.Demonstration)
+	c.order.keep(c.server, c.key, ordered)
 	return guarded, nil
 }
 

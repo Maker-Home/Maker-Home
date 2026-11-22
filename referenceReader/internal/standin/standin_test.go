@@ -4,7 +4,10 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
+	"os"
+	"path/filepath"
 	"testing"
+	"time"
 
 	"makerhome/referenceReader/internal/paths"
 )
@@ -65,5 +68,72 @@ func TestTheOutOfServiceAnswerIsWordedAsTheServerWordsIt(t *testing.T) {
 		if got := OutOfServiceLine(why); got != want {
 			t.Errorf("%q gave %q, not %q", why, got, want)
 		}
+	}
+}
+
+// releaseRead is the stand-in's answer to a read of a release's file for the bench key.
+func releaseRead(s *Server, path, rangeAsked string) *httptest.ResponseRecorder {
+	request := httptest.NewRequest(http.MethodGet, path, nil)
+	request.Header.Set("MH-Integration-Key", "benchKey")
+	if rangeAsked != "" {
+		request.Header.Set("Range", rangeAsked)
+	}
+	answered := httptest.NewRecorder()
+	s.Handler().ServeHTTP(answered, request)
+	return answered
+}
+
+func TestTheStandInOrdersAReleaseInTheStateReadAndServesOnlyThatOne(t *testing.T) {
+	folder := t.TempDir()
+	for _, version := range []string{"0.3.0", "0.4.0"} {
+		if err := os.MkdirAll(filepath.Join(folder, version), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		for name, text := range map[string]string{"statement": "statement " + version, "program": "program " + version} {
+			if err := os.WriteFile(filepath.Join(folder, version, name), []byte(text), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+	}
+	ordered := time.Date(2030, 1, 2, 15, 4, 5, 0, time.UTC)
+	now := ordered
+	s := New(Options{Releases: folder, Now: func() time.Time { return now }})
+	if hardware, _ := stateRead(t, s)["hardware"].(map[string]any); hardware["release"] != nil {
+		t.Fatalf("with no order the hardware's release is %v", hardware["release"])
+	}
+	statement, program := paths.ReleaseFiles+"0.4.0"+paths.StatementSuffix, paths.ReleaseFiles+"0.4.0"+paths.ProgramSuffix
+	if answered := releaseRead(s, statement, ""); answered.Code != http.StatusNotFound || !json.Valid(answered.Body.Bytes()) {
+		t.Fatalf("a statement with no order: %d %s", answered.Code, answered.Body)
+	}
+	s.Offer("0.4.0")
+	now = now.Add(time.Minute)
+	hardware, _ := stateRead(t, s)["hardware"].(map[string]any)
+	if release, _ := hardware["release"].(map[string]any); release["version"] != "0.4.0" || release["orderedAt"] != "2030-01-02T15:04:05Z" {
+		t.Fatalf("the hardware's release is %v", hardware["release"])
+	}
+	for _, c := range []struct {
+		path, rangeAsked string
+		status           int
+		body, kind, part string
+	}{
+		{statement, "", http.StatusOK, "statement 0.4.0", "text/plain; charset=utf-8", ""},
+		{program, "", http.StatusOK, "program 0.4.0", "application/octet-stream", ""},
+		{program, "bytes=8-", http.StatusPartialContent, "0.4.0", "application/octet-stream", "bytes 8-12/13"},
+		{program, "bytes=13-", http.StatusOK, "program 0.4.0", "application/octet-stream", ""},
+		{program, "bytes=0-3", http.StatusOK, "program 0.4.0", "application/octet-stream", ""},
+		{paths.ReleaseFiles + "0.3.0" + paths.StatementSuffix, "", http.StatusNotFound, "", "application/json", ""},
+		{paths.ReleaseFiles + "0.3.0" + paths.ProgramSuffix, "", http.StatusNotFound, "", "application/json", ""},
+	} {
+		answered := releaseRead(s, c.path, c.rangeAsked)
+		if answered.Code != c.status || answered.Header().Get("Content-Type") != c.kind || answered.Header().Get("Content-Range") != c.part || (c.body != "" && answered.Body.String() != c.body) {
+			t.Fatalf("%s %q: %d %v %q", c.path, c.rangeAsked, answered.Code, answered.Header(), answered.Body)
+		}
+	}
+	s.Offer("")
+	if hardware, _ := stateRead(t, s)["hardware"].(map[string]any); hardware["release"] != nil {
+		t.Fatalf("with the order ended the hardware's release is %v", hardware["release"])
+	}
+	if answered := releaseRead(s, program, ""); answered.Code != http.StatusNotFound {
+		t.Fatalf("a program with the order ended: %d", answered.Code)
 	}
 }

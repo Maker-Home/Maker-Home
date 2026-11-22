@@ -316,10 +316,10 @@ func TestTheHardwaresPlaceIsShownWhereItsScreenNamesNone(t *testing.T) {
 	}
 }
 
-// counting answers not found for the health report and the release question, and counts each.
+// counting answers not found for the health report, and counts each.
 type counting struct {
-	next             http.Handler
-	health, releases atomic.Int32
+	next   http.Handler
+	health atomic.Int32
 }
 
 func (c *counting) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -328,15 +328,11 @@ func (c *counting) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		c.health.Add(1)
 		http.NotFound(w, r)
 		return
-	case paths.Release:
-		c.releases.Add(1)
-		http.NotFound(w, r)
-		return
 	}
 	c.next.ServeHTTP(w, r)
 }
 
-func TestTheMovedCallsAreAskedAtTheirAddressesAndNotAgainForAnHourOnNotFound(t *testing.T) {
+func TestTheHealthReportIsAskedAtItsAddressAndNotAgainForAnHourOnNotFound(t *testing.T) {
 	stand := standin.New(standin.Options{Seconds: 1})
 	count := &counting{next: stand.Handler()}
 	web := httptest.NewTLSServer(count)
@@ -348,11 +344,7 @@ func TestTheMovedCallsAreAskedAtTheirAddressesAndNotAgainForAnHourOnNotFound(t *
 	if err := checker.Report(context.Background(), nil); err == nil {
 		t.Fatal("a health report answered not found was taken as sent")
 	}
-	if _, err := checker.Wanted(context.Background()); err == nil {
-		t.Fatal("a release question answered not found was taken as answered")
-	}
 	count.health.Store(0)
-	count.releases.Store(0)
 	output := &recording{}
 	machine := core.NewMachine(core.Options{
 		Latch: &watchedLatch{}, Show: func(st plugins.Status) { _ = output.Show(st) }, Log: slog.New(slog.DiscardHandler),

@@ -10,11 +10,14 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
 	"makerhome/referenceReader/internal/demonstration"
+	"makerhome/referenceReader/internal/paths"
 	"makerhome/referenceReader/internal/release"
 )
 
@@ -95,49 +98,58 @@ func describe(faults []Fault) string {
 	return strings.Join(parts, "; ")
 }
 
-// Offer names the version every reader is told to run, or none.
+// Offer orders every reader to run the version given from now, or none.
 func (s *Server) Offer(version string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.o.Offers = version
+	s.o.Offers, s.orderedAt = version, s.o.Now()
 }
 
-// release names the version the stand-in offers, or none.
-func (s *Server) release(w http.ResponseWriter, _ *http.Request, _ string) {
+// programRange is the one form of range the server takes for a program: from a byte to the end.
+var programRange = regexp.MustCompile(`\Abytes=([0-9]{1,18})-\z`)
+
+// releaseFile serves the statement or the program of the release the stand-in orders, as the server
+// does: anything else is not found. The statement is text. The program is answered from a byte, 206
+// with its Content-Range, where Range is bytes=N- and byte N is inside it, and whole with 200 for any
+// other range or none, so a reader on a weak network goes on from where a download was cut.
+func (s *Server) releaseFile(w http.ResponseWriter, r *http.Request, version string) {
+	asked, program := r.PathValue("version"), strings.HasSuffix(r.URL.Path, paths.ProgramSuffix)
 	s.mu.Lock()
 	offers := s.o.Offers
 	s.mu.Unlock()
-	if offers == "" {
-		w.WriteHeader(http.StatusNoContent)
+	if s.o.Releases == "" || offers == "" || asked != offers || !release.Numbered(asked) {
+		refuseCaller(w, "notFound", nil)
 		return
 	}
-	reply(w, map[string]string{"version": offers})
-}
-
-// releaseFile serves a release's program or statement from the folder, with ranges, so that a reader
-// on a weak network can go on from where a download was cut.
-func (s *Server) releaseFile(w http.ResponseWriter, r *http.Request, version string) {
-	asked, file := r.PathValue("version"), r.PathValue("file")
-	if s.o.Releases == "" || !release.Numbered(asked) || (file != "program" && file != "statement") {
-		http.NotFound(w, r)
-		return
+	file := "statement"
+	if program {
+		file = "program"
 	}
 	path := filepath.Join(s.o.Releases, asked, file)
-	opened, err := os.Open(path)
+	text, err := os.ReadFile(path)
 	if err != nil {
 		s.o.Log.Error("a release's file is not there", "file", path)
-		http.NotFound(w, r)
-		return
-	}
-	defer opened.Close()
-	info, err := opened.Stat()
-	if err != nil || !info.Mode().IsRegular() {
-		http.NotFound(w, r)
+		refuseCaller(w, "notFound", nil)
 		return
 	}
 	s.o.Log.Info("a reader is fetching a release", "version", asked, "file", file, "range", r.Header.Get("Range"), "readerVersion", version)
+	if !program {
+		w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+		_, _ = w.Write(text)
+		return
+	}
 	w.Header().Set("Content-Type", "application/octet-stream")
-	http.ServeContent(w, r, file, info.ModTime(), opened)
+	if match := programRange.FindStringSubmatch(r.Header.Get("Range")); match != nil {
+		if from, err := strconv.ParseInt(match[1], 10, 64); err == nil && from < int64(len(text)) {
+			w.Header().Set("Content-Range", fmt.Sprintf("bytes %d-%d/%d", from, len(text)-1, len(text)))
+			w.Header().Set("Content-Length", strconv.Itoa(len(text)-int(from)))
+			w.WriteHeader(http.StatusPartialContent)
+			_, _ = w.Write(text[from:])
+			return
+		}
+	}
+	w.Header().Set("Content-Length", strconv.Itoa(len(text)))
+	_, _ = w.Write(text)
 }
 
 // Readers is the readers the stand-in has heard from, as its page shows them.

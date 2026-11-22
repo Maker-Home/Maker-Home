@@ -184,6 +184,12 @@ func (s *Server) hardwareRecord(version string, shown map[string]any) map[string
 		session = map[string]string{"id": id, "startedAt": started.UTC().Format(time.RFC3339), "endsAt": ends.UTC().Format(time.RFC3339)}
 	}
 	record["session"] = session
+	// The release the reader is ordered to run, as the server names it, or null.
+	var ordered any
+	if s.o.Offers != "" {
+		ordered = map[string]string{"version": s.o.Offers, "orderedAt": s.orderedAt.UTC().Format(time.RFC3339)}
+	}
+	record["release"] = ordered
 	if s.o.Names == NamesHeartbeatInterval {
 		var why any
 		if s.play.OutOfService != "" {

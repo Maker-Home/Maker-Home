@@ -41,7 +41,7 @@ var (
 	// reader's own program is at fault.
 	ErrOwnFault = errors.New("the server could not take the reader's request")
 	// ErrNotOffered is a call the server answered not found (404, or the code notFound): something
-	// this server does not offer, such as the health report or the release question. It is not
+	// this server does not offer, such as the health report. It is not
 	// asked again for NotOfferedFor. A 404 to the access check or the state read stays a fault.
 	ErrNotOffered = errors.New("the server does not offer this call")
 	// ErrInDemonstration is an access check refused as an error with the code demonstration.RefusalCode.
