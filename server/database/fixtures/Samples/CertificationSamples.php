@@ -184,7 +184,7 @@ final readonly class CertificationSamples implements SampleChapter
     /**
      * @param  AccessBenchFixture  $bench  Makes the sample areas where they are not there yet.
      * @param  Areas  $areas  Takes a sample area for update.
-     * @param  SampleAreas  $sampleAreas  Finds each sample area by its name, under the sample site.
+     * @param  SampleAreas  $sampleAreas  Finds each sample area by its name, wherever it now stands.
      * @param  Courses  $courses  Finds each sample course.
      * @param  Certifications  $certifications  Finds and makes the certifications.
      * @param  CertificationHoldings  $holdings  Grants and revokes them.

@@ -46,7 +46,8 @@ use App\Support\System\SystemSettings;
  * repeated row, the events that have come inside the weeks ahead, published at the real now: a run by
  * repeating its last event, any other row by starting each from the one before it. The ones whose day has
  * passed since the last load are passed over; a run whose weeks have passed starts again at its first
- * event to come, from its last.
+ * event to come, from its last. Where the last is held in an area that is no longer the row's, the next is
+ * made from the row instead, in the row's area.
  *
  * Two events open to everyone are given a picture as they are made, before they are published: a flat
  * colour drawn here, never a photograph ({@see PICTURES}). A class's picture is its course's, so the class
@@ -200,11 +201,14 @@ final readonly class EventSamples implements SampleChapter
             }
             $previous = $last['event'];
             $previousStart = $start;
+            // An event held in an area that is no longer the row's, retired or replaced since, is no event to
+            // start from: the next is made from the row, in the row's area as this load found it.
+            $anew = isset($facts['area']) && $previous->area_id !== $context->areas[(string) $facts['area']]->key;
             if (($facts['run'] ?? false) === true) {
-                if ($passed) {
-                    // The weeks since the last load have passed: the run starts again at the first event to come.
+                if ($passed || $anew) {
+                    // The weeks since the last load have passed, or its area is gone: the run starts again at the first event to come.
                     $previousStart = array_shift($starts);
-                    $previous = $this->make($context, $facts, $previous, self::spans($previousStart, $facts), true);
+                    $previous = $this->make($context, $facts, $anew ? null : $previous, self::spans($previousStart, $facts), true);
                     $made++;
                     if ($starts === []) {
                         continue;
@@ -216,7 +220,8 @@ final readonly class EventSamples implements SampleChapter
                 continue;
             }
             foreach ($starts as $next) {
-                $previous = $this->make($context, $facts, $previous, self::spans($next, $facts), true);
+                $previous = $this->make($context, $facts, $anew ? null : $previous, self::spans($next, $facts), true);
+                $anew = false;
                 $made++;
             }
         }

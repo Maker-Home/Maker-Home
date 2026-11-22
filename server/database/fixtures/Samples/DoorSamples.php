@@ -46,7 +46,7 @@ final readonly class DoorSamples implements SampleChapter
     private const string NOTE = 'Walked through the machine shop with its steward.';
 
     /**
-     * @param  SampleAreas  $sampleAreas  Finds each sample area by its name, under the sample site.
+     * @param  SampleAreas  $sampleAreas  Finds each sample area by its name, wherever it now stands.
      * @param  Areas  $areas  Takes a sample area for update.
      * @param  HardwareService  $hardware  Adds the door readers.
      * @param  Certifications  $certifications  Finds and makes the machine shop's certification, and the orientation.

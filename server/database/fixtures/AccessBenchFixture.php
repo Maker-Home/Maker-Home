@@ -258,7 +258,7 @@ final readonly class AccessBenchFixture
      * @param  SettingsReader  $settings  Whether the building's network lists anything yet.
      * @param  SettingFixture  $setting  Sets the building's network.
      * @param  Areas  $areas  Makes the sample areas.
-     * @param  SampleAreas  $sampleAreas  Finds the sample areas, under the sample site alone.
+     * @param  SampleAreas  $sampleAreas  Finds the sample's own areas, wherever they now stand.
      * @param  Tools  $tools  Makes the sample tools.
      * @param  AccessCards  $cards  Assigns the sample cards.
      * @param  RuntimeEnvironment  $environment  Where this runs, since production assigns no sample card.
@@ -429,10 +429,10 @@ final readonly class AccessBenchFixture
 
     /**
      * Make the sample site with its address, the building inside it, the areas inside that and their
-     * tools where the wood shop is not there under the sample site yet; a site or a building of the set
+     * tools where the sample wood shop is not there yet; a site or a building of the set
      * already there is built on, not made again. The sample set's certifications are managed from these
-     * areas, so it makes them too where it loads first. An area of the same name outside the site is left
-     * as it is.
+     * areas, so it makes them too where it loads first. An area of the same name that is not the
+     * sample's is left as it is.
      */
     public function places(): void
     {

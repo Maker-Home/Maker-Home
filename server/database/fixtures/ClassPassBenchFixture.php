@@ -64,7 +64,7 @@ final readonly class ClassPassBenchFixture
     /**
      * @param  ConnectionInterface  $database  The one transaction.
      * @param  AccessBenchFixture  $bench  Makes the sample areas where they are not there yet, and signs the waiver.
-     * @param  SampleAreas  $areas  The sample area the bench reader is placed at, under the sample site.
+     * @param  SampleAreas  $areas  The sample area the bench reader is placed at, wherever it now stands.
      * @param  SampleAdminFixture  $sampleAdmin  The admin who registers her.
      * @param  PersonFixture  $people  Makes her.
      * @param  EventCategoryFixture  $categories  The class's category.

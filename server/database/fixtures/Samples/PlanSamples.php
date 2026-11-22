@@ -29,7 +29,7 @@ final readonly class PlanSamples implements SampleChapter
      * @param  PlanService  $plans  The plans.
      * @param  SettingsReader  $settings  The organization's currency.
      * @param  PlanAccessLimits  $limits  The areas a plan grants and its hours.
-     * @param  SampleAreas  $areas  Finds the sample areas a plan grants by name, under the sample site.
+     * @param  SampleAreas  $areas  Finds the sample areas a plan grants by name, wherever they now stand.
      */
     public function __construct(
         private PlanService $plans,

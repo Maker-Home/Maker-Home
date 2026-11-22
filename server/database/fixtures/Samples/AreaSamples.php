@@ -17,9 +17,9 @@ use Database\Fixtures\AccessBenchFixture;
 /**
  * The second chapter of the sample set: the areas events are held in and the categories of event. The
  * sample site and building, with the areas inside it, are the access bench's, made here where they are
- * not there yet; each area events are held in is found by its name under the sample site
- * ({@see SampleAreas}), and one that is not there is made inside the building. An area of the same name
- * outside the site is never read or built on. The retired area is made inside the site and retired once,
+ * not there yet; each area events are held in is found by its name among the sample's own areas,
+ * wherever they now stand ({@see SampleAreas}), and one that is not there in use is made inside the
+ * building. An area of the same name that is not the sample's is never read or built on. The retired area is made inside the site and retired once,
  * where no area of its name is there yet. Each category is found by its name among those in use,
  * and made where it is not there. An area the set gives hours is given them where it has none, and left
  * alone where it has some.
@@ -29,7 +29,7 @@ final readonly class AreaSamples implements SampleChapter
     /**
      * @param  AccessBenchFixture  $bench  Makes the sample site, building and areas where they are not there yet.
      * @param  Areas  $areas  Makes the areas.
-     * @param  SampleAreas  $sampleAreas  Finds the sample areas under the sample site.
+     * @param  SampleAreas  $sampleAreas  Finds the sample's own areas, wherever they now stand.
      * @param  EventAreas  $eventAreas  Each area as the events part reads it.
      * @param  EventCategories  $categories  The categories.
      * @param  AreaHours  $hours  The areas' hours.
@@ -80,7 +80,8 @@ final readonly class AreaSamples implements SampleChapter
         foreach (SampleSetWords::EVENT_AREAS as $key => $name) {
             $area = $this->inUse($name);
             if ($area === null) {
-                $area = self::accepted($this->areas->create($name, $this->parent(SampleSetWords::BUILDING), null));
+                // The building is made inside the site, and every other area inside the building.
+                $area = $name === SampleSetWords::BUILDING ? $this->parent($name) : self::accepted($this->areas->create($name, $this->parent(SampleSetWords::BUILDING), null));
                 $made++;
             }
             $context->areas[$key] = $this->eventAreas->find($area->public_id) ?? throw new \LogicException('A sample area is not on record.');
@@ -156,7 +157,7 @@ final readonly class AreaSamples implements SampleChapter
     }
 
     /**
-     * The first sample area of a name, under the sample site, where it is not retired; null for none.
+     * The sample area of a name, wherever it now stands, where it is not retired; null for none.
      *
      * @param  string  $name  The name.
      */
