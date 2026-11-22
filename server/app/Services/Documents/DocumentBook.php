@@ -463,16 +463,18 @@ final readonly class DocumentBook
     /**
      * Make a document one that need not be signed, clearing its terms, under the document's lock, through its own
      * audit path. Once anyone has signed it, a voided signature among them, it stays one that must be signed,
-     * so no signature comes to stand under a text written after it; and while it stands at a version given as a
-     * PDF, which only an agreement takes, it stays one too. A document that need not be signed, as every document is while the migration that keeps
+     * so no signature comes to stand under a text written after it; while it stands at a version given as a
+     * PDF, which only an agreement takes, it stays one too; and while it holds memberships or is the waiver
+     * events and doors ask, it stays one too. A document that need not be signed, as every document is while the migration that keeps
      * signing is pending, is left as it stands.
      *
      * @param  Document  $document  The document; it is given the stored values after the change.
      * @param  ?Caller  $caller  Who is calling, asked again under the lock; null for the system's own act.
      * @return Document|Refusal The document; the permission function's refusal where the caller may not clear it
      *                          now; a refusal with code `documentRetired` for a retired document,
-     *                          `documentHasSignatures` for one that anyone has signed, or `documentIsPdf` for one
-     *                          that stands at a version given as a PDF.
+     *                          `documentHasSignatures` for one that anyone has signed, `documentIsPdf` for one
+     *                          that stands at a version given as a PDF, or `documentInUse` for one that holds
+     *                          memberships or is the waiver.
      */
     public function clearSigning(Document $document, ?Caller $caller): Document|Refusal
     {
@@ -491,6 +493,10 @@ final readonly class DocumentBook
             // left current would silently become an empty text.
             if ($locked->mustBeSigned() && $this->versions->current($locked)->body_format === DocumentBodyFormat::Pdf) {
                 return new Refusal(RefusalCode::DocumentIsPdf, 'Publish the agreement as text first, then stop requiring signing.', 'The document stands at a version given as a PDF, which only an agreement takes.');
+            }
+            $inUse = $locked->mustBeSigned() ? $this->agreements->refusalToClearSigning($locked) : null;
+            if ($inUse !== null) {
+                return $inUse;
             }
             if ($locked->mustBeSigned()) {
                 $locked->fill(['signing' => false, 'signing_holds_memberships_from' => null, 'signing_lifetime_days' => null]);

@@ -15,6 +15,7 @@ use App\Services\Events\EventInstructors;
 use App\Services\Registrations\CertificationNotEarnedQueue;
 use App\Support\ActedBy;
 use App\Support\PublicId;
+use App\Support\Purchases\PurchasesSettings;
 use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
@@ -35,7 +36,8 @@ use Tests\Support\TableText;
  * holds a code once its maker no longer teaches the class or is suspended. A person let in past
  * a required certification is no item of the queue of certifications not earned. Who let a person in is
  * read on the roster by who sees every registration, and the code's read tells a signed-in person what it
- * is to them. The secret is in no table, log line, audit entry or hook.
+ * is to them. The secret is in no table, log line, audit entry or hook. A purchase that holds a code is
+ * counted in the bound on open purchases of one address, so five walk-ins behind one address pass.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -61,6 +63,30 @@ final class EventWalkInPaymentTest extends EventWalkInsTestCase
         $second = $this->member();
         $this->registerWith($second, $event, $code)->assertStatus(201);
         $this->travelBack();
+    }
+
+    /**
+     * Several people paying at the door on the building's network call from one address. A purchase that holds
+     * a code is counted in the bound on open purchases of one address as any purchase is, and is not lifted
+     * from it as the bounds of seats are: five at once pass under the default of ten, and the bound refuses the
+     * next past it, which at the default is the eleventh.
+     */
+    public function test_five_walk_ins_from_one_address_each_open_a_purchase_and_each_is_counted_in_the_bound_of_one_address(): void
+    {
+        $this->assertSame(PurchasesSettings::DEFAULT_OPEN_PER_ADDRESS, $this->settings->integer(PurchasesSettings::OPEN_PER_ADDRESS));
+        $event = $this->openClass(seats: 10);
+        $teacher = $this->people->withSignIn();
+        $this->teach($event, [$teacher]);
+        // An address of the test's own, so no purchase another test left open counts against it.
+        $this->withServerVariables(['REMOTE_ADDR' => sprintf('2001:db8:%x:%x::1', random_int(1, 0xFFFF), random_int(1, 0xFFFF))]);
+
+        // The instructor presses Add a walk-in for each person in turn, and each pays at the door.
+        foreach (range(1, 5) as $walkIn) {
+            $this->answered($this->buyWith($event, $this->code($event, $teacher)), 201, "walk-in {$walkIn} behind one address");
+        }
+
+        $this->settings->set(PurchasesSettings::OPEN_PER_ADDRESS, 5);
+        $this->buyWith($event, $this->code($event, $teacher))->assertStatus(429)->assertJsonPath('error.code', 'overLimit');
     }
 
     public function test_a_charge_that_fails_cancels_the_registration_leaves_nothing_owed_and_the_code_open_again(): void

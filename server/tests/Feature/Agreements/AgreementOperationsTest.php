@@ -24,7 +24,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * an agreement takes the next number, leaves the earlier as it was and its signers current, and is
  * announced; an agreement that memberships or events still ask is not retired, and one retired asks nobody
  * while what was signed stays on the record; and once anyone has signed it, a voided signature among
- * them, signing is not cleared from it.
+ * them, or while memberships or events still ask it, signing is not cleared from it.
  */
 final class AgreementOperationsTest extends AgreementsTestCase
 {
@@ -148,6 +148,26 @@ final class AgreementOperationsTest extends AgreementsTestCase
             $refused = $this->callOperation('DELETE', "/api/v1/documents/{$agreement->public_id}/signing", headers: $this->withTagOf("/api/v1/documents/{$agreement->public_id}", $as))->assertStatus(409)->assertJsonPath('error.code', 'documentHasSignatures');
             $this->assertSame('People have signed it, so it stays an agreement. Delete it instead to stop offering it.', $refused->json('error.message'));
             $this->assertTrue($this->stored(Document::class)->whereKey($agreement->id)->value('signing'));
+        }
+    }
+
+    public function test_signing_is_not_cleared_from_an_agreement_that_holds_memberships_or_is_the_waiver_and_is_from_one_that_is_neither(): void
+    {
+        [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
+        $holding = $this->agreement(holdsMemberships: true);
+        $waiver = $this->agreement(holdsMemberships: false);
+        $plain = $this->agreement(holdsMemberships: false);
+        $before = $this->settings->text(RegistrationSettings::WAIVER_AGREEMENT);
+        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $waiver->public_id);
+        try {
+            $refused = $this->callOperation('DELETE', "/api/v1/documents/{$holding->public_id}/signing", headers: $this->withTagOf("/api/v1/documents/{$holding->public_id}", $as))->assertStatus(409)->assertJsonPath('error.code', 'documentInUse');
+            $this->assertSame('You can\'t turn off signing while it holds memberships. Stop holding memberships first.', $refused->json('error.message'));
+            $refused = $this->callOperation('DELETE', "/api/v1/documents/{$waiver->public_id}/signing", headers: $this->withTagOf("/api/v1/documents/{$waiver->public_id}", $as))->assertStatus(409)->assertJsonPath('error.code', 'documentInUse');
+            $this->assertSame('You can\'t turn off signing for the waiver. Choose another waiver in the registration settings first.', $refused->json('error.message'));
+            $this->assertSame(2, $this->stored(Document::class)->whereKey([$holding->id, $waiver->id])->where('signing', true)->count());
+            $this->callOperation('DELETE', "/api/v1/documents/{$plain->public_id}/signing", headers: $this->withTagOf("/api/v1/documents/{$plain->public_id}", $as))->assertStatus(200)->assertJsonPath('signing', null);
+        } finally {
+            $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $before);
         }
     }
 

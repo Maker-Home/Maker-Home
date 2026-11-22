@@ -184,11 +184,36 @@ final readonly class AgreementDocuments
      */
     public function refusalToRetire(Document $agreement): ?Refusal
     {
+        return $this->refusalWhileAsked($agreement, 'You can\'t delete it while it holds memberships. Stop holding memberships first.', 'You can\'t delete it while events ask it as the waiver.');
+    }
+
+    /**
+     * Why signing may not be cleared from an agreement now, or null where it may: it holds memberships, or the
+     * setting that names the waiver events ask names it (MEM-6, AGR-4). Cleared, it would be signed by nobody, so
+     * a membership would wait on it unseen, and the doors, which ask the waiver, would refuse everyone.
+     *
+     * @param  Document  $agreement  The agreement, locked to be written.
+     */
+    public function refusalToClearSigning(Document $agreement): ?Refusal
+    {
+        return $this->refusalWhileAsked($agreement, 'You can\'t turn off signing while it holds memberships. Stop holding memberships first.', 'You can\'t turn off signing for the waiver. Choose another waiver in the registration settings first.');
+    }
+
+    /**
+     * The refusal `documentInUse` while memberships or events still ask an agreement, in the words of the act
+     * refused, or null where nothing asks it.
+     *
+     * @param  Document  $agreement  The agreement, locked to be written.
+     * @param  string  $whileHoldingMemberships  The words a person reads while the agreement holds memberships.
+     * @param  string  $whileTheWaiver  The words a person reads while the agreement is the waiver events ask.
+     */
+    private function refusalWhileAsked(Document $agreement, string $whileHoldingMemberships, string $whileTheWaiver): ?Refusal
+    {
         if ($agreement->signing_holds_memberships_from !== null) {
-            return new Refusal(RefusalCode::DocumentInUse, 'You can\'t delete it while it holds memberships. Stop holding memberships first.', 'The agreement holds memberships at pending until it is signed.');
+            return new Refusal(RefusalCode::DocumentInUse, $whileHoldingMemberships, 'The agreement holds memberships at pending until it is signed.');
         }
         if ($this->settings->text(RegistrationSettings::WAIVER_AGREEMENT) === $agreement->public_id) {
-            return new Refusal(RefusalCode::DocumentInUse, 'You can\'t delete it while events ask it as the waiver.', 'The setting '.RegistrationSettings::WAIVER_AGREEMENT.' names the agreement.');
+            return new Refusal(RefusalCode::DocumentInUse, $whileTheWaiver, 'The setting '.RegistrationSettings::WAIVER_AGREEMENT.' names the agreement.');
         }
 
         return null;

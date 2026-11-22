@@ -127,7 +127,7 @@ Route::delete('/documents/{documentId}/signing', [ClearDocumentSigning::class, '
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::DocumentRetired, RefusalCode::DocumentHasSignatures, RefusalCode::DocumentIsPdf),
+    DeclareRefusals::using(RefusalCode::DocumentRetired, RefusalCode::DocumentHasSignatures, RefusalCode::DocumentIsPdf, RefusalCode::DocumentInUse),
     RequireIfMatch::of('documentId'),
 ]);
 // Every version of an agreement is read by anyone, as what people sign; any other document's by a caller who
