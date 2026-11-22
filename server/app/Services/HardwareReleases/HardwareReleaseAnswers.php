@@ -85,17 +85,16 @@ final readonly class HardwareReleaseAnswers
      */
     public function one(HardwareRelease $release, Caller $caller): HardwareReleaseAnswer
     {
-        return $this->of([$release], $caller)[0];
+        return $this->of([$release], $caller)[0] ?? throw new \LogicException('A release keeps its program, held to its fingerprint.');
     }
 
     /**
-     * The answers for some releases, in their order.
+     * The answers for some releases, in their order. A release whose program is gone, as one deleted
+     * after the releases were read and before their programs were, is left out.
      *
-     * @param  list<HardwareRelease>  $releases  The releases, saved, each with its program kept.
+     * @param  list<HardwareRelease>  $releases  The releases, saved.
      * @param  Caller  $caller  Who is asking.
      * @return list<HardwareReleaseAnswer>
-     *
-     * @throws \LogicException When a program is gone or has no fingerprint, which nothing leaves so.
      */
     public function of(array $releases, Caller $caller): array
     {
@@ -115,7 +114,7 @@ final readonly class HardwareReleaseAnswers
         foreach ($releases as $release) {
             $program = $programs[$release->id][0] ?? null;
             if (! $program instanceof StoredFile || $program->sha256 === null) {
-                throw new \LogicException('A release keeps its program, held to its fingerprint.');
+                continue;
             }
             $person = $release->uploaded_by_person_id === null ? null : $people[$release->uploaded_by_person_id] ?? null;
             $answers[] = new HardwareReleaseAnswer(

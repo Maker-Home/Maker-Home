@@ -27,7 +27,7 @@ use Psr\Clock\ClockInterface;
  *
  * An order is kept on the piece: the release, when, who made it, a person or an integration key alike, and
  * the version it goes back from, worked out once as it is made from the version the piece last stated
- * ({@see ReleaseVersion::backFrom()}), so nothing a piece sends later chooses what is signed. It is written
+ * ({@see backFrom()}), so nothing a piece sends later chooses what is signed. It is written
  * through the audit path, its `backFrom` with it. Whether it stands is {@see ReleaseOrder}'s one rule.
  *
  * Locks are taken in the one order every change of a release and its orders takes: the piece first, as the
@@ -83,7 +83,7 @@ final readonly class HardwareReleaseOrders
                 'release_id' => $release->id,
                 'release_ordered_at' => CarbonImmutable::instance($this->clock->now()),
                 ...$this->keyColumns->columns($by, 'hardware', 'release_ordered'),
-                'release_back_from' => ReleaseVersion::backFrom($stated, $release->version),
+                'release_back_from' => $this->backFrom($stated, $release),
                 'release_fault' => null,
             ]);
             $piece->save();
@@ -95,14 +95,15 @@ final readonly class HardwareReleaseOrders
     /**
      * The piece a call's own key stands for, and the release it is ordered to run, where the order stands
      * now and the version is that release's, exactly as it was uploaded. Every other case is answered alike,
-     * as not found: a key tied to no piece, another piece's release, another version, an order that ended,
-     * a release deleted and a piece retired.
+     * as not found: a key tied to no piece, another piece's release, another version, an order that ended
+     * and a release deleted. A retired piece's key is revoked as it is retired, so a call with it, as with
+     * any revoked key, is refused as one that brought no key, at the step that identifies the caller.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  ReleaseVersionInPath  $version  The version the path names.
      * @return array{0: Hardware, 1: HardwareRelease}|Refusal A refusal with code `noCredential` for a call that
-     *                                                        brought no key, and `notFound` for any other case
-     *                                                        above.
+     *                                                        brought no working key, and `notFound` for any
+     *                                                        other case above.
      */
     public function standingFor(Caller $caller, ReleaseVersionInPath $version): array|Refusal
     {
@@ -135,6 +136,27 @@ final readonly class HardwareReleaseOrders
         }
 
         return $releases;
+    }
+
+    /**
+     * The version an order goes back from, the one place it is decided: the version the piece last stated,
+     * where it is numbered and higher than the release's ({@see ReleaseVersion::backFrom()}), and a release
+     * of the same type is on file at it, by the hardware's ordering; otherwise none. So a piece that states a
+     * version no release on file has is never sent back from it: its order stands with nothing to go back
+     * from, the piece refuses the lower version, and the order ends not taken.
+     *
+     * @param  ?string  $stated  The version the piece last stated; null where it stated none.
+     * @param  HardwareRelease  $release  The release ordered.
+     */
+    private function backFrom(?string $stated, HardwareRelease $release): ?string
+    {
+        $higher = ReleaseVersion::backFrom($stated, $release->version);
+        if ($higher === null) {
+            return null;
+        }
+        $onFile = HardwareRelease::query()->where('hardware_type', $release->hardware_type)->where('comparable_version', ReleaseVersion::comparable($higher))->exists();
+
+        return $onFile ? $higher : null;
     }
 
     /**

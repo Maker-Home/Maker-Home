@@ -10,8 +10,10 @@ use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Level;
 use App\Enums\WorkingTable;
+use App\Models\Files\StoredFile;
 use App\Models\Hardware\Hardware;
 use App\Models\HardwareReleases\HardwareRelease;
+use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\Permissions\RoleGrant;
 use App\Services\Audit\WorkingStore;
 use App\Services\Files\StoredFiles;
@@ -19,9 +21,13 @@ use App\Services\Hardware\HardwareAnswers;
 use App\Services\Hardware\HardwareService;
 use App\Services\HardwareReleases\HardwareReleaseKeys;
 use App\Services\HardwareReleases\HardwareReleases;
+use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Services\Integrations\PluginSettingValues;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
+use App\Support\Files\StoredFileDamaged;
+use App\Support\Integrations\InstalledPlugin;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\RoleDefinition;
@@ -29,6 +35,7 @@ use App\Support\SettingDeclarations;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
+use Plugins\LocalDisk\LocalDiskStorage;
 use Psr\Log\LoggerInterface;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Files\LocalStorageInTest;
@@ -66,6 +73,12 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
     /** @var list<string> The versions this test made releases at. */
     private array $versions = [];
 
+    /** @var list<string> The keys of the pieces that stated a version in this test. */
+    private array $statingKeys = [];
+
+    /** The storage plugin the test keeps its programs with. */
+    private InstalledPlugin $storage;
+
     #[\Override]
     protected function setUp(): void
     {
@@ -83,7 +96,7 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
             $this->app->forgetInstance($reads);
         }
         $this->useLocalStorageRoot();
-        $this->placeLocalStorage();
+        $this->storage = $this->placeLocalStorage();
         $this->forgetKey();
         $this->app->make(HardwareReleaseKeys::class)->make(HardwareType::Reader);
     }
@@ -91,6 +104,11 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
     #[\Override]
     protected function tearDown(): void
     {
+        // A piece that states a release's version keeps it on file: each states one no release of a test has.
+        foreach ($this->statingKeys as $key) {
+            $this->travel(11)->seconds();
+            $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: [...$this->withKey($key), 'User-Agent' => 'makerhome-reader/0']);
+        }
         foreach ($this->stored(HardwareRelease::class)->where('hardware_type', 'reader')->whereIn('version', $this->versions === [] ? [''] : $this->versions)->get() as $release) {
             $this->app->make(HardwareReleases::class)->remove($release);
         }
@@ -113,7 +131,7 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
         $this->assertContains($id, array_column((array) $listed->json('items'), 'id'));
         $marker = bin2hex(substr($program, -16));
         $this->assertFalse(TableText::anyHolds(['audit_entries', 'audit_sensitive_values'], $marker), 'No program is in the audit trail.');
-        $this->assertStringNotContainsString($marker, json_encode($this->log->entries(), JSON_THROW_ON_ERROR));
+        $this->assertNotLogged($program, 'the program');
     }
 
     public function test_the_same_upload_again_is_answered_with_the_release_on_file_and_another_program_at_that_version_is_refused(): void
@@ -181,7 +199,8 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
         $release = $this->released($admin['headers']);
         $steward = $this->steward($own);
 
-        $this->callOperation('GET', '/api/v1/hardwareReleases?limit=200', headers: $steward)->assertStatus(200);
+        $listed = $this->callOperation('GET', '/api/v1/hardwareReleases?limit=200', headers: $steward)->assertStatus(200);
+        $this->assertContains($release['id'], array_column((array) $listed->json('items'), 'id'), 'A steward lists every release.');
         $this->order($steward, $inside, $release['id'], null)->assertStatus(200)->assertJsonPath('release.version', $release['version']);
         $this->order($steward, $outside, $release['id'], null)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->upload($steward, $this->version(), $this->program())->assertStatus(403)->assertJsonPath('error.permission', 'access.hardware.manage');
@@ -218,6 +237,7 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
         $version = '07.'.random_int(1, 999_999).'.0';
         $release = $this->released($admin['headers'], $version);
         $higher = '8.'.random_int(1, 999_999);
+        $this->released($admin['headers'], $higher.'.0');
         $this->states($reader['key'], $higher);
         $before = $this->hardwareEntries($reader['id'], 'updated');
 
@@ -304,6 +324,7 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
         $program = $this->program();
         $release = $this->released($admin['headers'], null, $program);
         $higher = '9.'.random_int(1, 999_999);
+        $this->released($admin['headers'], $higher);
         $this->states($reader['key'], $higher);
         $this->order($admin['headers'], $reader['id'], $release['id'], $higher)->assertStatus(200);
 
@@ -319,7 +340,7 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
             $this->fail('The signature is standard base64.');
         }
         $this->assertTrue(sodium_crypto_sign_verify_detached($signature, $expected, $this->publicKey()), 'The type\'s key signed every byte before the signature.');
-        $this->assertStringNotContainsString(base64_encode($signature), json_encode($this->log->entries(), JSON_THROW_ON_ERROR));
+        $this->assertNotLogged($signature, 'the signature');
         $this->assertFalse(TableText::anyHolds(['audit_entries', 'audit_sensitive_values', 'jobs'], base64_encode($signature)));
     }
 
@@ -346,6 +367,7 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
         $this->assertSame('no-store', $rest->headers->get('Cache-Control'));
         $this->assertSame($program, $past->streamedContent());
         $this->assertSame($program, $other->streamedContent());
+        $this->assertNotLogged($program, 'the program');
     }
 
     public function test_a_key_reads_only_its_own_pieces_standing_order_and_everything_else_is_not_found_alike(): void
@@ -386,6 +408,133 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
 
         $this->statement($reader['key'], $release['version'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->programRead($reader['key'], $release['version'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+    }
+
+    public function test_a_release_a_reader_states_it_runs_is_not_deleted_until_that_reader_is_retired_and_one_no_reader_states_is(): void
+    {
+        $admin = $this->manager();
+        $reader = $this->reader($admin['headers']);
+        $running = $this->released($admin['headers']);
+        $unused = $this->released($admin['headers']);
+        $this->states($reader['key'], $running['version'].'.0');
+
+        $refused = $this->callOperation('DELETE', '/api/v1/hardwareReleases/'.$running['id'], headers: $admin['headers'])->assertStatus(422);
+
+        $this->assertSame('stillInUse', $refused->json('error.code'));
+        $this->assertSame("You can't delete a release a reader is running. Update that reader to another release first.", $refused->json('error.message'));
+        $this->assertTrue($this->stored(HardwareRelease::class)->where('public_id', $running['id'])->exists(), 'A version a reader states keeps its one program.');
+        $this->callOperation('DELETE', '/api/v1/hardwareReleases/'.$unused['id'], headers: $admin['headers'])->assertStatus(204);
+        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$reader['id'], headers: $admin['headers'])->assertStatus(200);
+        $this->callOperation('DELETE', '/api/v1/hardwareReleases/'.$running['id'], headers: $admin['headers'])->assertStatus(204);
+    }
+
+    public function test_the_list_passes_over_a_release_whose_program_is_gone(): void
+    {
+        $admin = $this->manager();
+        $gone = $this->released($admin['headers']);
+        $kept = $this->released($admin['headers']);
+        $release = $this->stored(HardwareRelease::class)->where('public_id', $gone['id'])->sole();
+        DB::transaction(fn (): int => $this->app->make(StoredFiles::class)->removeAllOf(HardwareReleases::PURPOSE, $release));
+
+        $listed = $this->callOperation('GET', '/api/v1/hardwareReleases?type=reader&limit=200', headers: $admin['headers'])->assertStatus(200);
+
+        $ids = array_column((array) $listed->json('items'), 'id');
+        $this->assertContains($kept['id'], $ids);
+        $this->assertNotContains($gone['id'], $ids);
+    }
+
+    public function test_an_order_from_a_version_no_release_on_file_has_goes_back_from_none(): void
+    {
+        $admin = $this->manager();
+        $reader = $this->reader($admin['headers']);
+        $release = $this->released($admin['headers']);
+        $higher = '8.'.random_int(1, 999_999).'.1';
+        $this->states($reader['key'], $higher);
+
+        $this->order($admin['headers'], $reader['id'], $release['id'], $higher)->assertStatus(200)->assertJsonPath('release.version', $release['version']);
+
+        $this->assertNull($this->stored(Hardware::class)->where('public_id', $reader['id'])->value('release_back_from'));
+        $this->assertStringNotContainsString('backFrom', (string) $this->statement($reader['key'], $release['version'])->assertStatus(200)->getContent());
+    }
+
+    public function test_a_retired_or_a_revoked_pieces_key_is_refused_as_no_key_on_either_read(): void
+    {
+        $admin = $this->manager();
+        $retired = $this->reader($admin['headers']);
+        $revoked = $this->reader($admin['headers']);
+        $release = $this->released($admin['headers']);
+        foreach ([$retired, $revoked] as $piece) {
+            $this->order($admin['headers'], $piece['id'], $release['id'], null)->assertStatus(200);
+            $this->statement($piece['key'], $release['version'])->assertStatus(200);
+        }
+
+        $this->callOperationFromRead('DELETE', '/api/v1/hardware/'.$retired['id'], headers: $admin['headers'])->assertStatus(200);
+        $hardwareId = $this->stored(Hardware::class)->where('public_id', $revoked['id'])->value('id');
+        $this->app->make(IntegrationKeyService::class)->revoke((new IntegrationKey)->newQuery()->where('hardware_id', $hardwareId)->whereNull('revoked_at')->sole());
+
+        foreach (['retired' => $retired['key'], 'revoked' => $revoked['key']] as $case => $key) {
+            $this->assertSame('noCredential', $this->statement($key, $release['version'])->assertStatus(401)->json('error.code'), $case);
+            $this->assertSame('noCredential', $this->programRead($key, $release['version'])->assertStatus(401)->json('error.code'), $case);
+        }
+    }
+
+    public function test_once_the_piece_states_the_ordered_version_neither_read_finds_it(): void
+    {
+        $admin = $this->manager();
+        $reader = $this->reader($admin['headers']);
+        $release = $this->released($admin['headers']);
+        $this->order($admin['headers'], $reader['id'], $release['id'], null)->assertStatus(200);
+        $this->statement($reader['key'], $release['version'])->assertStatus(200);
+
+        $this->states($reader['key'], $release['version']);
+
+        $this->statement($reader['key'], $release['version'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->programRead($reader['key'], $release['version'])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+    }
+
+    public function test_the_statement_is_unavailable_where_the_type_has_no_release_key(): void
+    {
+        $admin = $this->manager();
+        $reader = $this->reader($admin['headers']);
+        $release = $this->released($admin['headers']);
+        $this->order($admin['headers'], $reader['id'], $release['id'], null)->assertStatus(200);
+        $this->forgetKey();
+
+        $this->statement($reader['key'], $release['version'])->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
+    }
+
+    public function test_a_damaged_program_is_never_given_whole(): void
+    {
+        $admin = $this->manager();
+        $reader = $this->reader($admin['headers']);
+        $program = $this->program();
+        $release = $this->released($admin['headers'], null, $program);
+        $this->order($admin['headers'], $reader['id'], $release['id'], null)->assertStatus(200);
+        $owner = (int) $this->stored(HardwareRelease::class)->where('public_id', $release['id'])->value('id');
+        $location = (string) $this->stored(StoredFile::class)->where('purpose', HardwareReleases::PURPOSE)->where('owner_id', $owner)->value('location');
+        $folder = (string) $this->app->make(PluginSettingValues::class)->settingsOf($this->storage)->text(LocalDiskStorage::FOLDER_SETTING);
+        // Damage no code makes: one byte of the kept program changed, as a failing disk would leave it.
+        file_put_contents($folder.'/'.$location, substr($program, 0, -1).chr(ord($program[-1]) ^ 0xFF));
+
+        // Read past the test case's own check of an answer, which would read the body whole first.
+        $read = $this->call('GET', '/api/v1/hardware/current/releases/'.$release['version'].'/program', server: $this->transformHeadersToServerVars($this->withKey($reader['key'])));
+        $this->assertSame(200, $read->getStatusCode());
+        $damaged = false;
+        $level = ob_get_level();
+        ob_start();
+        try {
+            $read->baseResponse->sendContent();
+        } catch (StoredFileDamaged) {
+            $damaged = true;
+        } finally {
+            $given = '';
+            while (ob_get_level() > $level) {
+                $given = (string) ob_get_clean().$given;
+            }
+        }
+
+        $this->assertTrue($damaged, 'The read stops where the program is found damaged.');
+        $this->assertLessThan(strlen($program), strlen($given), 'Its last part is never given.');
     }
 
     /**
@@ -442,6 +591,7 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
      */
     private function states(string $key, string $version): void
     {
+        $this->statingKeys[] = $key;
         $this->travel(11)->seconds();
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: [...$this->withKey($key), 'User-Agent' => 'makerhome-reader/'.$version])->assertStatus(200);
     }
@@ -469,6 +619,22 @@ final class HardwareReleaseOperationsTest extends HardwareTestCase
     private function programRead(string $key, string $version, array $headers = []): TestResponse
     {
         return $this->callOperation('GET', '/api/v1/hardware/current/releases/'.$version.'/program', headers: [...$this->withKey($key), ...$headers]);
+    }
+
+    /**
+     * That no line of the log holds some bytes, in any form a log line would hold them: as they are, as
+     * standard base64 and as hex, each of the whole.
+     *
+     * @param  string  $bytes  The bytes, such as a program or a signature.
+     * @param  string  $what  What they are, for the failure.
+     */
+    private function assertNotLogged(string $bytes, string $what): void
+    {
+        $logged = print_r($this->log->entries(), true);
+        $tail = substr($bytes, -24);
+        $this->assertStringNotContainsString($tail, $logged, "No line of the log holds {$what} as it is.");
+        $this->assertStringNotContainsString(substr(base64_encode($bytes), -36, 32), $logged, "No line of the log holds {$what} in base64.");
+        $this->assertStringNotContainsString(bin2hex($tail), $logged, "No line of the log holds {$what} in hex.");
     }
 
     /**

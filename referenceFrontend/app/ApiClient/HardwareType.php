@@ -16,6 +16,17 @@ enum HardwareType: string
     case CheckInTablet = 'checkInTablet';
 
     /**
+     * Whether its row of x-catalogues.hardwareTypes carries the mark takesReleases.
+     */
+    public function takesReleases(): bool
+    {
+        return match ($this) {
+            self::Reader => true,
+            default => false,
+        };
+    }
+
+    /**
      * Its row's layouts in x-catalogues.hardwareTypes, as cases of HardwareLayout; null where its row has none.
      *
      * @return ?list<HardwareLayout>

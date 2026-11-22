@@ -869,8 +869,9 @@ enum RefusalCode: string
     case SearchRunInProgress = 'searchRunInProgress';
 
     /**
-     * The tool or area is still in use, so it is not retired: an area or a tool not retired is inside the
-     * area, or hardware not retired is located at the tool or the area. Retire or move those first.
+     * The record is still in use, so it is not retired or deleted: an area or a tool not retired is inside
+     * the area, or hardware not retired is located at the tool or the area, or states it runs the hardware
+     * release (HW-15). Retire, move or update those first.
      */
     case StillInUse = 'stillInUse';
 

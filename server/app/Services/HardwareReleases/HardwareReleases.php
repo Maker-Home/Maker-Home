@@ -5,11 +5,13 @@ declare(strict_types=1);
 namespace App\Services\HardwareReleases;
 
 use App\Enums\Catalogue\HardwareType;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Files\StoredFileType;
 use App\Models\Files\StoredFile;
 use App\Models\Hardware\Hardware;
 use App\Models\HardwareReleases\HardwareRelease;
 use App\Services\Files\StoredFiles;
+use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
@@ -31,7 +33,8 @@ use Illuminate\Database\QueryException;
  * checks it against its signed statement.
  *
  * A type has one release at each version as the hardware orders versions, which the database holds. A
- * release is never changed; it can be removed, and an order that names it goes with it.
+ * release is never changed; it can be removed, and an order that names it goes with it, unless a piece
+ * states it runs it.
  */
 final readonly class HardwareReleases
 {
@@ -50,11 +53,13 @@ final readonly class HardwareReleases
      *                                          makes the store early.
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  KeyColumns  $keyColumns  The columns that say who uploaded a release.
+     * @param  HardwareService  $hardware  The version each piece last stated, which keeps a release it runs.
      */
     public function __construct(
         private \Closure $files,
         private ConnectionResolverInterface $connections,
         private KeyColumns $keyColumns,
+        private HardwareService $hardware,
     ) {}
 
     /**
@@ -172,15 +177,28 @@ final readonly class HardwareReleases
      * is either written before the removal reads which pieces name the release, and is ended with them, or
      * waits for it and finds the release gone. A release gone already is left as it is.
      *
+     * A release a piece of its type that is not retired states it runs, by the hardware's ordering of
+     * versions, is kept: so one version never stands for two programs under a piece that runs it, and an
+     * order that goes back from it keeps the release it goes back from on file.
+     *
      * @param  HardwareRelease  $release  The release.
+     * @return ?Refusal Null where it is removed or was gone; a refusal with code `stillInUse` where a piece
+     *                  states it runs it, and nothing changed.
      */
-    public function remove(HardwareRelease $release): void
+    public function remove(HardwareRelease $release): ?Refusal
     {
-        $this->connections->connection()->transaction(function () use ($release): void {
-            Hardware::query()->where('type', $release->hardware_type)->orderBy('id')->lockForUpdate()->pluck('id');
+        return $this->connections->connection()->transaction(function () use ($release): ?Refusal {
+            $pieces = array_values(Hardware::query()->where('type', $release->hardware_type)->orderBy('id')->lockForUpdate()->get()->all());
             $release = HardwareRelease::query()->whereKey($release->id)->lockForUpdate()->first();
             if ($release === null) {
-                return;
+                return null;
+            }
+            if ($this->runBy($release, $pieces)) {
+                return new Refusal(
+                    RefusalCode::StillInUse,
+                    "You can't delete a release a reader is running. Update that reader to another release first.",
+                    'A piece of the release\'s type that is not retired states it runs the release\'s version.',
+                );
             }
             foreach (Hardware::query()->where('release_id', $release->id)->orderBy('id')->get() as $piece) {
                 $piece->fill([
@@ -195,7 +213,29 @@ final readonly class HardwareReleases
             }
             $this->files()->removeAllOf(self::PURPOSE, $release);
             $release->delete();
+
+            return null;
         });
+    }
+
+    /**
+     * Whether any of some pieces that is not retired states it runs a release's version, by the hardware's
+     * ordering.
+     *
+     * @param  HardwareRelease  $release  The release.
+     * @param  list<Hardware>  $pieces  The pieces of its type.
+     */
+    private function runBy(HardwareRelease $release, array $pieces): bool
+    {
+        $working = array_values(array_filter($pieces, static fn (Hardware $piece): bool => $piece->retired_at === null));
+        foreach ($this->hardware->factsOf($working) as $facts) {
+            $stated = $facts->seen?->clientVersion;
+            if ($stated !== null && ReleaseVersion::numbered($stated) && ReleaseVersion::compare($stated, $release->version) === 0) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     /**

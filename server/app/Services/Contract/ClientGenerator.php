@@ -59,10 +59,12 @@ final class ClientGenerator
     /**
      * The marks of a catalogue's rows that a client reads, each a method of the catalogue's enum that
      * answers whether a value's row carries it (R190, R283): a screen then tells a permission held by
-     * standing alone from one a role gives.
+     * standing alone from one a role gives, and offers releases only for a type of hardware that takes them
+     * (HW-15).
      */
     private const array MARKS = [
         'permissions' => ['heldInGoodStanding'],
+        'hardwareTypes' => ['takesReleases'],
     ];
 
     /**

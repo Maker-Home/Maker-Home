@@ -22,8 +22,9 @@ use Illuminate\Http\Request;
  * It takes no permission, and only a key tied to a piece of hardware reads anything by it, so it is public
  * and its own code refuses a call that brought no key. The key reads only the release its piece is ordered
  * to run, while that order stands, at the version exactly as the state read gave it: another piece's
- * release, another version, an order that ended, a deleted release and a retired piece are answered as not
- * found, alike. The statement is made when asked, from the release and the order alone, reads nothing of
+ * release, another version, an order that ended and a deleted release are answered as not found, alike. A
+ * retired piece's key is revoked as it is retired, so its call, as a revoked key's, is refused as one that
+ * brought no key. The statement is made when asked, from the release and the order alone, reads nothing of
  * the request, and is never stored along the way.
  */
 final readonly class ReadHardwareReleaseStatement

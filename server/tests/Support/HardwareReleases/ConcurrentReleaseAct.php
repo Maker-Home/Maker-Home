@@ -93,8 +93,8 @@ final class ConcurrentReleaseAct
         }
         $locks->releaseSession($gate);
         if ($act === self::REMOVE) {
-            $releases->remove($releases->find($on['releaseId']) ?? throw new \RuntimeException('The release is not on file.'));
-            fwrite(STDOUT, 'done');
+            $removed = $releases->remove($releases->find($on['releaseId']) ?? throw new \RuntimeException('The release is not on file.'));
+            fwrite(STDOUT, $removed instanceof Refusal ? $removed->code->value : 'done');
 
             return;
         }

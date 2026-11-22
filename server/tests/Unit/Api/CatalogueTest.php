@@ -136,6 +136,7 @@ final class CatalogueTest extends TestCase
             'locationTypes' => $entry['locationTypes'],
             'layouts' => $entry['layouts'],
             'preset' => $entry['preset'],
+            'takesReleases' => $entry['takesReleases'],
         ]);
         $this->assertFacts(HardwareLayouts::ROWS, $this->catalogue('hardwareLayouts'), static fn (array $entry): mixed => $entry['permissions']);
         foreach ($this->catalogue('hardwareLayouts') as $layout => $entry) {

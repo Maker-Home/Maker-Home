@@ -66,6 +66,7 @@ final class HardwareServiceProvider extends ServiceProvider
             static fn (): StoredFiles => $app->make(StoredFiles::class),
             $app->make(ConnectionResolverInterface::class),
             $app->make(KeyColumns::class),
+            $app->make(HardwareService::class),
         ));
     }
 

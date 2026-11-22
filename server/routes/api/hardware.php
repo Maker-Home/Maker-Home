@@ -146,11 +146,13 @@ Route::put('/hardwareTypes/{hardwareType}/releases/{releaseVersion}', [UploadHar
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // A release is never changed, so it has no version to compare: it is taken from the type's set by its id.
+// One a piece states it runs is kept.
 Route::delete('/hardwareReleases/{hardwareReleaseId}', [RemoveHardwareRelease::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::AccessHardwareManage),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::StillInUse),
     RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 Route::put('/hardware/{hardwareId}/release', [SetHardwareRelease::class, '__invoke'])->middleware([
