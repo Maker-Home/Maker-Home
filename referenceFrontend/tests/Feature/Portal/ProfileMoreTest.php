@@ -14,7 +14,8 @@ use Tests\Support\InPlace;
  * The profile's photo and the organization's own fields (docs/design.md MEM-13, DIR-1), with the client
  * faked: the profile draws the photo into the page, or offers to add one, and the values on record; the
  * photo is sent as the bytes chosen and removed, and its form offers the device's camera, which fills the
- * one field; and the fields' form starts from the values on record,
+ * one field; a picture from Gravatar says so, with nothing to remove, and the box Use my Gravatar, drawn
+ * where the organization looks pictures up, saves the person's choice; and the fields' form starts from the values on record,
  * leaves out the fields admins keep, and sends every value, an empty one cleared; each press, and each
  * modal's save, redrawing its card in place.
  */
@@ -200,6 +201,75 @@ final class ProfileMoreTest extends PortalTestCase
 
         $this->assertStringContainsString('data-testid="noPhoto"', InPlace::part($html, ShowProfile::PHOTO));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Your photo was removed.</div>', $html);
+    }
+
+    public function test_a_picture_from_gravatar_says_so_and_offers_to_add_a_photo_with_nothing_to_remove(): void
+    {
+        $this->signInAsMember(['hasPhoto' => true, 'photoSource' => 'gravatar']);
+        $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
+
+        $card = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), ShowProfile::PHOTO);
+
+        $this->assertStringContainsString('src="data:image/png;base64,'.base64_encode(self::PICTURE).'"', $card);
+        $this->assertStringContainsString('data-testid="photoFromGravatar">From Gravatar</p>', $card);
+        $this->assertStringContainsString('data-testid="addPhoto">Add a photo</a>', $card);
+        $this->assertStringNotContainsString('Change the photo', $card);
+        $this->assertStringNotContainsString('Remove the photo', $card);
+    }
+
+    public function test_where_the_organization_looks_up_gravatars_the_box_is_ticked_as_the_record_has_it(): void
+    {
+        $this->signInAsMember(['useGravatar' => true]);
+        $ticked = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), ShowProfile::PHOTO);
+        $this->drawAfresh();
+        $this->signInAsMember(['useGravatar' => false]);
+        $clear = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), ShowProfile::PHOTO);
+
+        $this->assertStringContainsString('Use my Gravatar', $ticked);
+        $this->assertStringContainsString('When you have no photo here, your picture is looked up from Gravatar by your email address.', $ticked);
+        $this->assertMatchesRegularExpression('#<input [^>]*name="useGravatar" value="1"[^>]* checked#', $ticked);
+        $this->assertStringContainsString('name="useGravatar"', $clear);
+        $this->assertDoesNotMatchRegularExpression('#<input [^>]*name="useGravatar" value="1"[^>]* checked#', $clear);
+    }
+
+    public function test_where_the_organization_looks_up_no_gravatars_the_box_is_not_drawn(): void
+    {
+        $this->api->answer('GET', '/api/v1/organization', 200, ['gravatarEnabled' => false] + A::organization('UTC'));
+        $this->signInAsMember(['useGravatar' => true]);
+
+        $this->get('/portal/profile')->assertOk()->assertDontSee('Use my Gravatar')->assertDontSee('data-testid="gravatarForm"', false);
+    }
+
+    public function test_the_box_saves_in_place_by_changing_the_person_and_redraws_the_photos_card(): void
+    {
+        $this->signInAsMember(['useGravatar' => true]);
+        $this->api->answer('PATCH', $this->person(), 200, self::personAnswer($this->personId, ['useGravatar' => false]));
+
+        $this->call('PUT', '/portal/profile/gravatar', ['etag' => self::MEMBER_TAG], [], [], InPlace::pressed(ShowProfile::PHOTO, url('/portal/profile')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/profile'));
+        $sent = $this->api->callsTo('PATCH', $this->person())[0] ?? [];
+        $this->drawAfresh();
+        $this->signInAsMember(['useGravatar' => false]);
+        $html = (string) $this->get('/portal/profile', InPlace::read(ShowProfile::PHOTO))->assertOk()->getContent();
+
+        $this->assertSame(['useGravatar' => false], $sent['body'] ?? null);
+        $this->assertSame(self::MEMBER_TAG, $sent['headers']['If-Match'] ?? null);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Your Gravatar is no longer used.</div>', $html);
+    }
+
+    public function test_a_refused_choice_of_the_box_is_said_in_the_card_and_the_box_is_drawn_as_the_record_has_it(): void
+    {
+        $this->signInAsMember(['useGravatar' => false]);
+        $this->api->answer('PATCH', $this->person(), 412, A::refusal('changedSinceRead', 'Your details changed since this page was opened. Open it again, then save.'));
+
+        $this->put('/portal/profile/gravatar', ['useGravatar' => '1', 'etag' => self::MEMBER_TAG])->assertRedirect('/portal/profile');
+        $this->assertSame(['useGravatar' => true], $this->api->callsTo('PATCH', $this->person())[0]['body'] ?? null);
+        $this->drawAfresh();
+        $this->signInAsMember(['useGravatar' => false]);
+        $card = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), ShowProfile::PHOTO);
+
+        $this->assertStringContainsString('Your details changed since this page was opened.', $card);
+        $this->assertDoesNotMatchRegularExpression('#<input [^>]*name="useGravatar" value="1"[^>]* checked#', $card);
     }
 
     public function test_the_fields_form_starts_from_the_values_on_record_and_leaves_out_the_admins_fields(): void

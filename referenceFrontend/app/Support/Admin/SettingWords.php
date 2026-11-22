@@ -20,6 +20,7 @@ final class SettingWords
         'eventEarlyCheckInRefused' => 'Refuse check-ins before then',
         'eventInstructorDaysAfterEnd' => 'Days after a class that its instructors can take attendance',
         'eventRecurrenceDaysAhead' => 'Days ahead to make the events of a repeat with no end',
+        'gravatarEnabled' => 'Look up pictures from Gravatar',
         'organizationAboutTeaching' => 'About teaching',
         'organizationReasonsToJoin' => 'Reasons to join',
     ];
@@ -31,6 +32,7 @@ final class SettingWords
         'eventEarlyCheckInRefused' => 'Turn this on to refuse an early check-in or Start class instead of asking to confirm.',
         'eventInstructorDaysAfterEnd' => 'After this, an admin submits the attendance.',
         'eventRecurrenceDaysAhead' => '30 to 366.',
+        'gravatarEnabled' => 'For people who gave no photo. Only a hash of the email address is sent.',
         'organizationAboutTeaching' => 'Shown on the Classes page to a member who teaches nothing.',
         'organizationReasonsToJoin' => 'Shown to a person who is not signed in and opens something for members.',
     ];

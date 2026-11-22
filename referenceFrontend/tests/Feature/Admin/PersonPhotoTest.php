@@ -12,7 +12,8 @@ use Tests\Support\InPlace;
 
 /**
  * A person's photo, first in the Details card of their page (docs/design.md MEM-13): drawn into the page
- * with Change the photo and Remove the photo, or "No photo." with Add a photo, each disabled for an admin
+ * with Change the photo and Remove the photo, or, for a picture from Gravatar, that it is one with Add a
+ * photo, or "No photo." with Add a photo, each disabled for an admin
  * who may not change the person's details; a refused read drawn in the card; the form, the kit's photo
  * field, sends the bytes and its save and a removal redraw the card in place.
  */
@@ -43,6 +44,21 @@ final class PersonPhotoTest extends AdminTestCase
         $this->assertStringNotContainsString('Add a photo', $card);
         $this->assertLessThan(strpos($card, '<dt>Email</dt>'), strpos($card, 'data-testid="personPhoto"'), 'The photo comes first in the card.');
         $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/photo'), 'The photo is read once, by the page.');
+    }
+
+    public function test_a_picture_from_gravatar_says_so_and_offers_to_add_a_photo_and_no_remove(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true, 'photoSource' => 'gravatar']));
+        $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
+
+        $card = self::card((string) $this->get(self::PAGE)->assertOk()->getContent());
+
+        $this->assertStringContainsString('src="data:image/png;base64,'.base64_encode(self::PICTURE).'"', $card);
+        $this->assertStringContainsString('data-testid="personPhotoFromGravatar">From Gravatar</p>', $card);
+        $this->assertStringContainsString('data-testid="addPersonPhoto">Add a photo</a>', $card);
+        $this->assertStringNotContainsString('Remove the photo', $card);
+        $this->assertStringNotContainsString('Change the photo', $card);
     }
 
     public function test_with_none_the_card_says_so_and_offers_to_add_one(): void

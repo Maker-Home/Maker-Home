@@ -11,13 +11,16 @@
     each acts in place (ShowPerson::DETAILS, ShowPerson::EMAIL), its refusal drawn in the card.
 
     First in the card, where the page read it ($personPhoto, not null), the person's photo (MEM-13): the
-    picture as a data: address the page's policy allows, or "No photo.", or the read's refusal. Under it
-    Add a photo, or Change the photo and Remove the photo, each drawn disabled without $mayUpdate. Add and
+    picture as a data: address the page's policy allows, or "No photo.", or the read's refusal; a picture
+    looked up from Gravatar (photoSource) says so under it. Under it Change the photo and Remove the photo
+    for a photo the person gave, or Add a photo, for one from Gravatar or none, each drawn disabled without
+    $mayUpdate. Add and
     Change open the photo's form in a modal; Remove is an "are you sure". Each redraws the card
     (ShowPerson::DETAILS), a removal refused drawn in it. After the emergency contact, the person's values
     of the fields the organization defines for itself, those seen wherever the name is, then those seen
     as contact details are, then those admins keep, each list drawn where the read gave it.
 --}}
+@use('App\ApiClient\PhotoSource')
 @use('App\Http\Controllers\Admin\People\SetPersonPhoto')
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Api\ShownRefusal')
@@ -38,17 +41,21 @@
         @include('admin.shared.formRefusal', ['form' => 'emailLink'])
         @include('admin.shared.formRefusal', ['form' => SetPersonPhoto::FORM])
         @if ($personPhoto !== null)
+            @php($fromGravatar = $person->photoSource === PhotoSource::Gravatar)
             <div class="mb-3" data-testid="personPhoto">
                 @if ($personPhoto instanceof ShownRefusal)
                     <x-refusal :refusal="$personPhoto" />
                 @else
                     @if (is_string($personPhoto))
                         <img class="img-fluid rounded mb-2" src="{{ $personPhoto }}" alt="{{ $person->displayName }}'s photo" data-testid="personPicture">
+                        @if ($fromGravatar)
+                            <p class="form-hint mb-2" data-testid="personPhotoFromGravatar">From Gravatar</p>
+                        @endif
                     @else
                         <p class="text-secondary mb-2" data-testid="noPersonPhoto">No photo.</p>
                     @endif
                     <div class="d-flex flex-wrap gap-2">
-                        @if (is_string($personPhoto))
+                        @if (is_string($personPhoto) && ! $fromGravatar)
                             <x-permitted-action :when="$mayUpdate" label="Change the photo" testid="changePersonPhoto" small><a class="btn btn-outline-primary btn-sm" href="{{ route('admin.people.photo.edit', ['personId' => $person->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::DETAILS }}" data-testid="changePersonPhoto">Change the photo</a></x-permitted-action>
                             <x-permitted-action :when="$mayUpdate" label="Remove the photo" testid="removePersonPhoto" small>
                                 <x-confirm-action id="removePersonPhoto" testid="removePersonPhoto" label="Remove the photo" small confirm="Remove the photo"
