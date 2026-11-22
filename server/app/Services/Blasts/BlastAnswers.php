@@ -14,18 +14,21 @@ use App\Http\Resources\Blasts\BlastSharedPlace;
 use App\Http\Resources\Blasts\BlastShortVersion;
 use App\Http\Resources\MailingLists\MailingListSummary;
 use App\Http\Resources\Roles\PersonSummary;
+use App\Models\Announcements\Announcement;
 use App\Models\Blasts\Blast;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Queues\NamesShown;
 use App\Support\Api\Caller;
+use App\Support\PublicId;
 
 /**
  * The answer for a blast (docs/design.md MSG-4, MSG-8): its record, its results counted now, who ordered
  * its send where the caller may see their name, and, before its send starts, how many each channel would
- * reach now, counted as its preview counts them, and where its post to each shared place stands. A row of the list is answered without its lists, its
- * shared places and those counts, and a page's results and orderers are read in a fixed number of
- * statements.
+ * reach now, counted as its preview counts them, and where its post to each shared place stands, and the
+ * announcement that holds it, where one does. A row of the list is answered without its lists, its
+ * shared places and those counts, and a page's results, orderers and announcements are read in a fixed
+ * number of statements.
  */
 final readonly class BlastAnswers
 {
@@ -82,6 +85,7 @@ final readonly class BlastAnswers
         $people = $orderers === [] ? [] : Person::query()->whereIn('id', $orderers)->get()->keyBy('id')->all();
         $orderingKeys = $this->keys->publicIdsOf(array_map(static fn (Blast $blast): ?int => $blast->ordered_by_integration_key_id, $blasts));
         $shown = $this->names->for($caller);
+        $announcements = $this->announcementsOf($blasts);
         $answers = [];
         foreach ($blasts as $blast) {
             $orderer = $blast->ordered_by_person_id === null ? null : ($people[$blast->ordered_by_person_id] ?? null);
@@ -103,10 +107,30 @@ final readonly class BlastAnswers
                 $results[$blast->id] ?? [],
                 $blast->created_at,
                 $asRows ? null : $this->recipientCounts($blast),
+                $announcements[$blast->id] ?? null,
             );
         }
 
         return $answers;
+    }
+
+    /**
+     * The announcement that holds each blast that one holds, in one statement.
+     *
+     * @param  list<Blast>  $blasts  The blasts.
+     * @return array<int, PublicId> The announcement's id, by the blast's row key.
+     */
+    private function announcementsOf(array $blasts): array
+    {
+        if ($blasts === []) {
+            return [];
+        }
+        $ids = [];
+        foreach (Announcement::query()->whereIn('blast_id', array_map(static fn (Blast $blast): int => $blast->id, $blasts))->get(['blast_id', 'public_id']) as $announcement) {
+            $ids[(int) $announcement->blast_id] = $announcement->publicId();
+        }
+
+        return $ids;
     }
 
     /**

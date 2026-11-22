@@ -15,7 +15,9 @@ use App\Enums\MailingLists\MailingListCharge;
 use App\Enums\MailingLists\MailingListType;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Announcements\Announcement;
+use App\Models\Announcements\AnnouncementPersistentPlace;
 use App\Models\Blasts\Blast;
+use App\Models\Integrations\PluginRecord;
 use App\Models\MailingLists\MailingList;
 use App\Services\Blasts\BlastBook;
 use App\Services\Blasts\BlastSendOrders;
@@ -35,7 +37,9 @@ use App\Support\Blasts\BlastChange;
 use App\Support\Blasts\BlastLongVersion;
 use App\Support\Blasts\BlastWriting;
 use App\Support\MailingLists\MailingListWriting;
+use App\Support\Notifications\SharedPlace;
 use App\Support\PeopleSets\PeopleSetChoice;
+use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -55,7 +59,10 @@ use Psr\Clock\ClockInterface;
  * channels ticked and to the places ticked. Who it reaches, the unsubscribes, the do-not-send list, consent
  * to texts and the pace are the blast's; nothing here holds a recipient, sends or calls a transport. A step
  * the blasts part refuses rolls the announcement back with the blast, so a refusal leaves nothing. A repeat
- * of the call is the idempotency key's, which answers the first result.
+ * of the call is the idempotency key's, which answers the first result. Each persistent place it is kept in
+ * is ticked in the same transaction, with the name its transport listed for it; the ticks are fixed once
+ * posted, and the job that keeps the places ({@see PersistentPlaceKeeping}) puts it up there at its start
+ * and takes it down at its end, so a change and a retire only change what that job works out.
  *
  * Changing it changes its title, body, website choice and end on the homes; what was sent stays sent. While
  * it is scheduled and its blast's send has not started, its start may change too. While its blast's send
@@ -110,7 +117,8 @@ final readonly class AnnouncementBook
      * @param  ActedBy  $poster  Who posts it: a person, or an integration key.
      * @param  \Closure(Blast): ?Refusal  $allowed  Why the poster may not send the blast, given locked; null where they may.
      * @return Announcement|Refusal A refusal with code `unknownReference` naming the field for a shared place
-     *                              its transport does not list, or at no transport on that posts to one;
+     *                              its transport does not list, or at no transport on that posts to one,
+     *                              and for a persistent place not listed now with the most it holds;
      *                              `unavailable` when a transport cannot list its places now; and those the
      *                              blasts part gives for a send it does not order: `settingsNeeded`,
      *                              `noWorkingChannel`, `malformed` and `permissionMissing`. A start is taken
@@ -125,12 +133,17 @@ final readonly class AnnouncementBook
         if ($writing->endsAt->lessThanOrEqualTo($startsAt)) {
             return StandardRefusals::malformed(['endsAt' => self::END_BEFORE_START], 'The end comes after the start.');
         }
-        $listed = $this->unlistedPlace($writing);
+        $listings = [];
+        $listed = $this->unlistedPlace($writing, $listings);
         if ($listed !== null) {
             return $listed;
         }
+        $kept = $this->persistentRows($writing, $listings);
+        if ($kept instanceof Refusal) {
+            return $kept;
+        }
         try {
-            return $this->connections->connection()->transaction(function () use ($writing, $startsAt, $now, $poster, $allowed): Announcement {
+            return $this->connections->connection()->transaction(function () use ($writing, $startsAt, $now, $poster, $allowed, $kept): Announcement {
                 $blast = $writing->sends() ? $this->sentBlast($writing, $startsAt, $now, $poster, $allowed) : null;
                 $announcement = new Announcement([
                     'title' => $writing->title,
@@ -143,6 +156,9 @@ final readonly class AnnouncementBook
                     'retired_at' => null,
                 ]);
                 $announcement->save();
+                foreach ($kept as $row) {
+                    (new AnnouncementPersistentPlace(['announcement_id' => $announcement->id, ...$row, 'holding_id' => null]))->save();
+                }
 
                 return $announcement;
             });
@@ -338,25 +354,75 @@ final readonly class AnnouncementBook
      * Asked before anything is made, since a transport is asked over the network.
      *
      * @param  AnnouncementWriting  $writing  The announcement.
+     * @param  array<string, list<MessagePlace>|Refusal>  $listings  What each transport listed, by its public id, asked once and kept for the next check.
      */
-    private function unlistedPlace(AnnouncementWriting $writing): ?Refusal
+    private function unlistedPlace(AnnouncementWriting $writing, array &$listings): ?Refusal
     {
-        $listed = [];
         foreach ($writing->places as $index => $place) {
-            $key = $place->pluginId->value;
-            if (! array_key_exists($key, $listed)) {
-                $places = $this->places->of($place->pluginId);
-                if ($places instanceof Refusal) {
-                    return $places->code === RefusalCode::Unavailable ? $places : new Refusal(RefusalCode::UnknownReference, 'One of the places is at no messaging plugin that is on and posts to it.', 'Each shared place names a message transport that is on and posts to a shared place.', ["sharedPlaces.{$index}.pluginId" => 'No such transport posts to a shared place.']);
-                }
-                $listed[$key] = array_map(static fn (MessagePlace $one): string => $one->place, $places);
+            $places = $this->listing($place->pluginId, $listings);
+            if ($places instanceof Refusal) {
+                return $places->code === RefusalCode::Unavailable ? $places : new Refusal(RefusalCode::UnknownReference, 'One of the places is at no messaging plugin that is on and posts to it.', 'Each shared place names a message transport that is on and posts to a shared place.', ["sharedPlaces.{$index}.pluginId" => 'No such transport posts to a shared place.']);
             }
-            if (! in_array($place->place, $listed[$key], true)) {
+            if (! in_array($place->place, array_map(static fn (MessagePlace $one): string => $one->place, $places), true)) {
                 return new Refusal(RefusalCode::UnknownReference, 'One of the places is not one its messaging plugin lists. Choose it again from the list.', 'The transport does not list this place now.', ["sharedPlaces.{$index}.place" => 'The transport does not list this place.']);
             }
         }
 
         return null;
+    }
+
+    /**
+     * The ticks of the persistent places, each listed now with the most characters it holds, with the name
+     * listed and its transport's row key; or the refusal of the first that is not. Asked before anything is
+     * made, since a transport is asked over the network.
+     *
+     * @param  AnnouncementWriting  $writing  The announcement.
+     * @param  array<string, list<MessagePlace>|Refusal>  $listings  What each transport listed, by its public id, asked once.
+     * @return list<array{plugin_id: int, place: string, name: string}>|Refusal A refusal with code
+     *                                                                          `unknownReference` naming the
+     *                                                                          place, and `unavailable` when a
+     *                                                                          transport cannot list now.
+     */
+    private function persistentRows(AnnouncementWriting $writing, array &$listings): array|Refusal
+    {
+        if ($writing->persistentPlaces === []) {
+            return [];
+        }
+        $records = PluginRecord::query()->whereIn('public_id', array_map(static fn (SharedPlace $place): string => $place->pluginId->value, $writing->persistentPlaces))->pluck('id', 'public_id')->all();
+        $rows = [];
+        foreach ($writing->persistentPlaces as $index => $place) {
+            $places = $this->listing($place->pluginId, $listings);
+            if ($places instanceof Refusal && $places->code === RefusalCode::Unavailable) {
+                return $places;
+            }
+            $found = null;
+            foreach ($places instanceof Refusal ? [] : $places as $one) {
+                $found = $one->place === $place->place && $one->persistentMost !== null ? $one : $found;
+            }
+            $record = $records[$place->pluginId->value] ?? null;
+            if ($found === null || $record === null) {
+                return new Refusal(RefusalCode::UnknownReference, 'One of the places is not one its messaging plugin can keep an announcement in. Choose it again from the list.', 'The transport does not list this place now with a persistentMost.', ["persistentPlaces.{$index}.place" => 'The plugin does not list this place as one it keeps an announcement in.']);
+            }
+            $rows[] = ['plugin_id' => (int) $record, 'place' => $found->place, 'name' => $found->name];
+        }
+
+        return $rows;
+    }
+
+    /**
+     * The places a transport lists now, asked once for a post.
+     *
+     * @param  PublicId  $pluginId  The transport.
+     * @param  array<string, list<MessagePlace>|Refusal>  $listings  What each transport listed, by its public id.
+     * @return list<MessagePlace>|Refusal As {@see PostPlaces::of()}.
+     */
+    private function listing(PublicId $pluginId, array &$listings): array|Refusal
+    {
+        if (! array_key_exists($pluginId->value, $listings)) {
+            $listings[$pluginId->value] = $this->places->of($pluginId);
+        }
+
+        return $listings[$pluginId->value];
     }
 
     /**

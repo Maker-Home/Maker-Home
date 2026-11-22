@@ -11,7 +11,10 @@ use App\Http\Requests\Announcements\PostAnnouncementRequest;
 use App\Models\Announcements\Announcement;
 use App\Models\Blasts\Blast;
 use App\Services\Announcements\AnnouncementBook;
+use App\Services\Announcements\PersistentPlaceKeeping;
 use App\Services\Blasts\BlastBook;
+use App\Support\Announcements\PersistentPlaceRun;
+use App\Support\Integrations\InstalledPlugin;
 use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -35,11 +38,18 @@ abstract class AnnouncementsTestCase extends BlastsTestCase
     /** @var list<string> The public ids of the announcements this test posted. */
     private array $posted = [];
 
+    /** Whether this test placed a transport that keeps persistent places. */
+    private bool $keepsPlaces = false;
+
     #[\Override]
     protected function tearDown(): void
     {
         $ids = array_values(array_unique($this->posted));
         if ($ids !== []) {
+            // Back to the moment the test began, so an announcement the test's travel ended is retired too and
+            // is not current again at the next test's moment.
+            $this->travelBack();
+            $this->travelTo(CarbonImmutable::now('UTC')->setTime(12, 0));
             $book = $this->app->make(AnnouncementBook::class);
             $blasts = $this->app->make(BlastBook::class);
             $this->actors->actingAs(FakeActorContext::job('test:retireAnnouncements'), static function () use ($book, $blasts, $ids): bool {
@@ -56,6 +66,13 @@ abstract class AnnouncementsTestCase extends BlastsTestCase
 
                 return true;
             });
+        }
+        if ($this->keepsPlaces) {
+            // Each place this test held is given back and its holding closed while its transport is placed, so
+            // no other test's run finds it open.
+            $this->outbox->persistentRefusal = null;
+            $this->outbox->persistentWriteLost = null;
+            $this->keepPlaces();
         }
         parent::tearDown();
     }
@@ -152,6 +169,54 @@ abstract class AnnouncementsTestCase extends BlastsTestCase
     protected function placeAt(string $place): array
     {
         return ['pluginId' => $this->transport->id->value, 'place' => $place];
+    }
+
+    /**
+     * Place a message transport of the test's own that keeps persistent places, and put it in use.
+     */
+    protected function keeper(): InstalledPlugin
+    {
+        $this->keepsPlaces = true;
+
+        return $this->placeTransport(['carriesChat', 'toSharedPlace', 'keepsPersistentPlaces']);
+    }
+
+    /**
+     * A new persistent place of the test's own, at every transport of the test that keeps persistent
+     * places, holding a text.
+     *
+     * @param  string  $text  What it holds.
+     * @return string Its id.
+     */
+    protected function board(string $text = ''): string
+    {
+        $place = 'P'.strtoupper(bin2hex(random_bytes(6)));
+        $this->outbox->persistent[$place] = $text;
+
+        return $place;
+    }
+
+    /**
+     * A persistent place at a transport, as the post takes it.
+     *
+     * @param  InstalledPlugin  $plugin  The transport.
+     * @param  string  $place  Its id.
+     * @return array{pluginId: string, place: string}
+     */
+    protected function persistentAt(InstalledPlugin $plugin, string $place): array
+    {
+        return ['pluginId' => $plugin->id->value, 'place' => $place];
+    }
+
+    /**
+     * Run the job that keeps the persistent places once, as the scheduler's tick does, as the system.
+     */
+    protected function keepPlaces(): PersistentPlaceRun
+    {
+        $run = $this->actors->actingAs(FakeActorContext::job('scheduledJob:announcements.keepPersistentPlaces'), fn (): mixed => $this->app->make(PersistentPlaceKeeping::class)->run());
+        $this->assertInstanceOf(PersistentPlaceRun::class, $run);
+
+        return $run;
     }
 
     /**

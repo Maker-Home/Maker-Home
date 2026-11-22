@@ -11,9 +11,9 @@ use Carbon\CarbonImmutable;
 
 /**
  * An announcement as an admin posts it (docs/design.md MSG-12): its title and body, its start and end, who
- * sees it on the website, and the ticks of where else it is sent at its start: email and text to the members
- * in good standing, and each shared place a post goes to. The homes of everyone signed in show it while it is
- * current.
+ * sees it on the website, and the ticks of where else it goes: email and text to the members in good
+ * standing and each shared place a post goes to, sent at its start, and each persistent place it is kept in
+ * from its start to its end. The homes of everyone signed in show it while it is current.
  */
 final readonly class AnnouncementWriting
 {
@@ -25,6 +25,7 @@ final readonly class AnnouncementWriting
      * @param  AnnouncementWebsiteVisibility  $websiteVisibility  Who sees it on the website.
      * @param  list<BlastChannel>  $channels  Email or text or both, each once, in their fixed order; never a post, which its places say.
      * @param  list<SharedPlace>  $places  The shared places a post goes to.
+     * @param  list<SharedPlace>  $persistentPlaces  The persistent places it is kept in from its start to its end, each once.
      */
     public function __construct(
         public string $title,
@@ -34,10 +35,12 @@ final readonly class AnnouncementWriting
         public AnnouncementWebsiteVisibility $websiteVisibility,
         public array $channels,
         public array $places,
+        public array $persistentPlaces = [],
     ) {}
 
     /**
-     * Whether it is sent anywhere beyond the homes and the website, so a blast carries it.
+     * Whether it is sent anywhere beyond the homes and the website, so a blast carries it. A persistent place
+     * is kept by a job of its own, and no blast carries it.
      */
     public function sends(): bool
     {

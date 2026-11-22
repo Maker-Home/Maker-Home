@@ -31,7 +31,7 @@ final class AnnouncementOperationsTest extends AnnouncementsTestCase
 
         $posted = $this->announce($as, ['body' => "# Notice\n\n- *one* [link](https://example.org)", 'websiteVisibility' => 'everyone'])->assertStatus(201);
 
-        $this->assertSame(['id', 'etag', 'title', 'body', 'status', 'startsAt', 'endsAt', 'websiteVisibility', 'postedAt', 'postedBy', 'blastId', 'retiredAt'], array_keys((array) $posted->json()));
+        $this->assertSame(['id', 'etag', 'title', 'body', 'status', 'startsAt', 'endsAt', 'websiteVisibility', 'postedAt', 'postedBy', 'blastId', 'retiredAt', 'persistentPlaces'], array_keys((array) $posted->json()));
         $posted->assertJsonPath('body', "# Notice\n\n- *one* [link](https://example.org)")->assertJsonPath('status', 'current')->assertJsonPath('websiteVisibility', 'everyone')
             ->assertJsonPath('postedBy.id', $admin->public_id)->assertJsonPath('blastId', null)->assertJsonPath('retiredAt', null);
         $this->assertSame('no-store', $posted->headers->get('Cache-Control'));

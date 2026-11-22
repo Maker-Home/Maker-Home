@@ -7,6 +7,7 @@ namespace Tests\Support\Integrations\DevelopmentPlugins\DevelopmentMail;
 use App\Contracts\Capabilities\MessagePlace;
 use App\Contracts\Capabilities\MessageTransportInterface;
 use App\Contracts\Capabilities\OutgoingMessage;
+use App\Contracts\Capabilities\PersistentPlaceKeeper;
 use App\Contracts\Capabilities\PluginContext;
 use App\Contracts\Capabilities\SelfTestOutcome;
 use App\Contracts\Capabilities\SentMessage;
@@ -26,12 +27,28 @@ use Psr\Clock\ClockInterface;
  * lines of a one-click unsubscribe where the message names its address, as an email transport writes
  * them as headers, and the text as the core handed them; an HTML form is not kept. A message carries secrets (a sign-in link), so
  * the folder is the developer's own and nothing here writes to the log. It writes a post to whatever
- * shared place it is handed, and has no settings of places, so it lists none a post may go to.
+ * shared place it is handed.
+ *
+ * It lists one place, a notice board, whose persistent part holds an announcement from its start to its
+ * end (MSG-12): the text of the file {@see self::BOARD_FILE} in the folder, the empty string where there is
+ * none, which a developer reads and may change by hand, as a person changes a channel's description.
  */
-final readonly class DevelopmentMailTransport implements MessageTransportInterface, SharedPlacePoster
+final readonly class DevelopmentMailTransport implements MessageTransportInterface, PersistentPlaceKeeper, SharedPlacePoster
 {
     /** The setting that names the folder. */
     public const string FOLDER_SETTING = 'folder';
+
+    /** The id of its one place. */
+    public const string BOARD = 'development-notice-board';
+
+    /** The name of its one place. */
+    public const string BOARD_NAME = 'notice-board';
+
+    /** The most characters the place's persistent part holds. */
+    public const int BOARD_MOST = 250;
+
+    /** The file in the folder that holds the place's persistent part. */
+    public const string BOARD_FILE = 'persistent-development-notice-board.txt';
 
     /** What every id it gives begins with. */
     private const string ID_PREFIX = 'development-';
@@ -96,14 +113,74 @@ final readonly class DevelopmentMailTransport implements MessageTransportInterfa
     }
 
     /**
-     * It lists no place a post may go to: it has no settings of places.
+     * Its one place, the notice board, which keeps an announcement in its persistent part.
      *
      * @return list<MessagePlace>
      */
     #[\Override]
     public function listPostPlaces(): array
     {
-        return [];
+        return [new MessagePlace(self::BOARD, self::BOARD_NAME, false, self::BOARD_MOST)];
+    }
+
+    /**
+     * The text the notice board's file holds; the empty string where there is none.
+     *
+     * @param  string  $place  The place's id.
+     * @return string|Refusal A refusal with code `noWorkingChannel` for any other place, and `unavailable` when the folder is not set.
+     */
+    #[\Override]
+    public function readPersistentPlace(string $place): string|Refusal
+    {
+        $file = $this->boardFile($place);
+        if ($file instanceof Refusal) {
+            return $file;
+        }
+
+        return is_file($file) ? (string) file_get_contents($file) : '';
+    }
+
+    /**
+     * Write a text in the notice board's file, and answer what it then holds.
+     *
+     * @param  string  $place  The place's id.
+     * @param  string  $text  The whole text.
+     * @return string|Refusal A refusal with code `noWorkingChannel` for any other place or a text over the
+     *                        most, and `unavailable` when the folder is not set or cannot be written.
+     */
+    #[\Override]
+    public function writePersistentPlace(string $place, string $text): string|Refusal
+    {
+        $file = $this->boardFile($place);
+        if ($file instanceof Refusal) {
+            return $file;
+        }
+        if (mb_strlen($text) > self::BOARD_MOST) {
+            return new Refusal(RefusalCode::NoWorkingChannel, 'The notice board holds at most '.self::BOARD_MOST.' characters.', 'The text is longer than the place holds.');
+        }
+        if (file_put_contents($file, $text) === false) {
+            return new Refusal(RefusalCode::Unavailable, 'The development transport could not write the notice board.', 'The folder of the DevelopmentMail plugin could not be written.');
+        }
+
+        return (string) file_get_contents($file);
+    }
+
+    /**
+     * The notice board's file, for the notice board alone.
+     *
+     * @param  string  $place  The place's id.
+     */
+    private function boardFile(string $place): string|Refusal
+    {
+        if ($place !== self::BOARD) {
+            return new Refusal(RefusalCode::NoWorkingChannel, 'The development transport keeps no such place.', 'It keeps the notice board alone.');
+        }
+        $folder = $this->folder();
+        if ($folder === null) {
+            return new Refusal(RefusalCode::Unavailable, 'The development transport has no folder to write to.', 'Set the folder setting of the DevelopmentMail plugin to a folder the server can write.');
+        }
+
+        return $folder.'/'.self::BOARD_FILE;
     }
 
     /**

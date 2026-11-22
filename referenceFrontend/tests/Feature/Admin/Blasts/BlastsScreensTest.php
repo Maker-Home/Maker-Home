@@ -537,7 +537,7 @@ final class BlastsScreensTest extends AdminScreenTestCase
             'longVersion' => ['subject' => 'Come see the shop', 'body' => 'Doors open at six <sharp>.'], 'shortVersion' => ['body' => 'Open house tonight at six.'],
             'lists' => [['id' => A::id('members'), 'etag' => '"r470e8e2fa7f2d88e2b7dfebafcb2011d"', 'name' => 'Members']], 'sharedPlaces' => [],
             'sendAt' => null, 'sendOrderedBy' => null, 'startedAt' => null, 'finishedAt' => null, 'canceledAt' => null,
-            'results' => [], 'createdAt' => A::MOMENT, 'recipientCounts' => [['channel' => 'email', 'recipients' => 412]],
+            'results' => [], 'createdAt' => A::MOMENT, 'recipientCounts' => [['channel' => 'email', 'recipients' => 412]], 'announcementId' => null,
             ...$fields,
         ];
     }

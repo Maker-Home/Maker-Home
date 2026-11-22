@@ -20,6 +20,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * An announcement (docs/design.md MSG-12): a title and a body shown on the homes from its start to its end,
@@ -88,6 +89,16 @@ final class Announcement extends Model implements AuditedRecord
             $now->lessThan($this->starts_at) => AnnouncementStatus::Scheduled,
             default => AnnouncementStatus::Current,
         };
+    }
+
+    /**
+     * The persistent places it was posted to, each kept from its start to its end (MSG-12).
+     *
+     * @return HasMany<AnnouncementPersistentPlace, $this>
+     */
+    public function persistentPlaces(): HasMany
+    {
+        return $this->hasMany(AnnouncementPersistentPlace::class);
     }
 
     /**

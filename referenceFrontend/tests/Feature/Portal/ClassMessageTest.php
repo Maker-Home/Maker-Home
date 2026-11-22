@@ -96,7 +96,7 @@ final class ClassMessageTest extends PortalTestCase
             'id' => A::id('blast'), 'etag' => '"r943c7bdb5fd4a29432336e66989c2918"', 'name' => 'Woodshop basics', 'status' => 'scheduled', 'channels' => ['email'],
             'longVersion' => ['subject' => 'Bring safety glasses', 'body' => 'See you tomorrow.'], 'shortVersion' => null,
             'sendAt' => A::MOMENT, 'sendOrderedBy' => A::personSummary('signedIn', 'Sample Member'), 'startedAt' => null, 'finishedAt' => null, 'canceledAt' => null,
-            'results' => [], 'createdAt' => A::MOMENT,
+            'results' => [], 'createdAt' => A::MOMENT, 'announcementId' => null,
         ];
     }
 

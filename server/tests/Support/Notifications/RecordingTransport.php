@@ -50,16 +50,19 @@ readonly class RecordingTransport implements MessageTransportInterface, SharedPl
     /**
      * The class that a placement with these abilities is made of, and the core services its manifest
      * names: the transport that carries text where the abilities say it does, since only such a
-     * transport is given the core's taker of replies.
+     * transport is given the core's taker of replies; else the transport that keeps persistent places
+     * where they say it does.
      *
      * @param  list<string>  $abilities  What the placement declares it carries.
      * @return array{class: class-string<self>, services: list<class-string>}
      */
     public static function placedWith(array $abilities): array
     {
-        return in_array('carriesText', $abilities, true)
-            ? ['class' => RecordingTextTransport::class, 'services' => RecordingTextTransport::SERVICES]
-            : ['class' => self::class, 'services' => self::SERVICES];
+        return match (true) {
+            in_array('carriesText', $abilities, true) => ['class' => RecordingTextTransport::class, 'services' => RecordingTextTransport::SERVICES],
+            in_array('keepsPersistentPlaces', $abilities, true) => ['class' => RecordingPersistentTransport::class, 'services' => self::SERVICES],
+            default => ['class' => self::class, 'services' => self::SERVICES],
+        };
     }
 
     /**

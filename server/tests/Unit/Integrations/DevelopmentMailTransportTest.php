@@ -21,7 +21,8 @@ use Tests\Support\Integrations\StoppedClock;
 
 /**
  * The development machine's message transport (docs/design.md INT-5, OPS-6) passes its contract's
- * conformance suite, and keeps each message as a file a developer can read, once for each key.
+ * conformance suite, keeps each message as a file a developer can read, once for each key, and keeps its
+ * notice board's persistent part in a file of the folder (MSG-12).
  */
 final class DevelopmentMailTransportTest extends MessageTransportInterfaceConformance
 {
@@ -64,6 +65,27 @@ final class DevelopmentMailTransportTest extends MessageTransportInterfaceConfor
         $this->assertSame(RefusalCode::Unavailable, $sent->code);
     }
 
+    public function test_the_notice_board_is_a_file_of_the_folder_and_without_a_folder_it_cannot_be_asked(): void
+    {
+        $board = DevelopmentMailTransport::BOARD;
+        $transport = $this->transport();
+        $this->assertInstanceOf(DevelopmentMailTransport::class, $transport);
+        $unset = new DevelopmentMailTransport(
+            new PluginContext('DevelopmentMail', new PluginSettings([]), new MemoryPluginStore),
+            new StoppedClock(new \DateTimeImmutable('@1800000000')),
+        );
+
+        $before = $transport->readPersistentPlace($board);
+        $written = $transport->writePersistentPlace($board, 'Shop closed Saturday');
+        $unsetRead = $unset->readPersistentPlace($board);
+
+        $this->assertSame('', $before);
+        $this->assertSame('Shop closed Saturday', $written);
+        $this->assertSame('Shop closed Saturday', file_get_contents($this->folder.'/'.DevelopmentMailTransport::BOARD_FILE));
+        $this->assertInstanceOf(Refusal::class, $unsetRead);
+        $this->assertSame(RefusalCode::Unavailable, $unsetRead->code);
+    }
+
     /**
      * The plugin, writing to the test's own folder.
      */
@@ -84,7 +106,7 @@ final class DevelopmentMailTransportTest extends MessageTransportInterfaceConfor
     #[\Override]
     protected function abilities(): array
     {
-        return [MessageTransportAbility::CarriesEmail, MessageTransportAbility::CarriesText, MessageTransportAbility::CarriesChat, MessageTransportAbility::ToSharedPlace];
+        return [MessageTransportAbility::CarriesEmail, MessageTransportAbility::CarriesText, MessageTransportAbility::CarriesChat, MessageTransportAbility::ToSharedPlace, MessageTransportAbility::KeepsPersistentPlaces];
     }
 
     /**

@@ -23,7 +23,8 @@ use Tests\Support\FakeActorContext;
  * The announcements part's record passes the audit census (docs/design.md AUD-9, R51), a merge moves who
  * posted one, the read of the newest three that every home makes takes the same statements however many
  * are on record, and the part is no second blast system and no notification type (MSG-12): nothing in it
- * names a transport, a plugin, a recipient or a message, and no hook names it.
+ * names a recipient or a message, nothing but the job that keeps the persistent places names a transport
+ * or the plugins, and no hook names it.
  */
 final class AnnouncementsCensusTest extends AnnouncementsTestCase
 {
@@ -79,7 +80,9 @@ final class AnnouncementsCensusTest extends AnnouncementsTestCase
         }
         $this->assertNotSame([], $files);
         foreach ($files as $file => $code) {
-            foreach (['Transport', 'PluginRegistry', 'Models\\Notifications', 'BlastRecipients', 'BlastSending', 'BlastHandOver', 'OutgoingMessage'] as $named) {
+            // The persistent places are read and written through a transport, and nothing there sends a message.
+            $keeps = basename($file) === 'PersistentPlaceKeeping.php';
+            foreach ([...($keeps ? [] : ['Transport', 'PluginRegistry']), 'Models\\Notifications', 'BlastRecipients', 'BlastSending', 'BlastHandOver', 'OutgoingMessage'] as $named) {
                 $this->assertStringNotContainsString($named, $code, basename($file).' names '.$named.': the blasts part sends, and nothing here.');
             }
         }

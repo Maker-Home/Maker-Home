@@ -39,6 +39,7 @@ final readonly class Blast
      * @param  list<BlastChannelResults>  $results  What came of the send, a row for each channel it goes by. Derived.
      * @param  ?list<BlastRecipientCount>  $recipientCounts  How many each channel it goes by would reach now, worked out when asked, as its preview counts them. Given by the read alone, while the blast is a draft or scheduled; null once its send started, when results carries the figures. Derived.
      * @param  \DateTimeInterface  $createdAt  When it was made.
+     * @param  ?PublicId  $announcementId  The announcement that holds it, which alone writes, sends and cancels it; null for a blast of its own.
      */
     public function __construct(
         public PublicId $id,
@@ -61,5 +62,6 @@ final readonly class Blast
         public \DateTimeInterface $createdAt,
         /** @var list<BlastRecipientCount>|null How many each channel it goes by would reach now, worked out when asked, as its preview counts them. Given by the read alone, while the blast is a draft or scheduled; null once its send started, when results carries the figures. */
         #[ReadAlone] #[Derived] public ?array $recipientCounts,
+        public ?PublicId $announcementId = null,
     ) {}
 }

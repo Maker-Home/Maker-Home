@@ -436,7 +436,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
             'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'C0001', 'name' => '#general', 'state' => 'sent'], ['pluginId' => A::id('chat'), 'place' => 'C0002', 'name' => null, 'state' => 'waiting']],
             'sendAt' => A::MOMENT, 'sendOrderedBy' => A::personSummary('poster', 'Sample Poster'), 'startedAt' => A::MOMENT, 'finishedAt' => null, 'canceledAt' => null,
             'results' => [['channel' => 'email', 'recipients' => 412, 'waiting' => 109, 'sent' => 300, 'delivered' => 290, 'bounced' => 4, 'complained' => 1, 'failed' => 3, 'unsubscribed' => 2]],
-            'createdAt' => A::MOMENT, 'recipientCounts' => null,
+            'createdAt' => A::MOMENT, 'recipientCounts' => null, 'announcementId' => null,
         ];
     }
 }

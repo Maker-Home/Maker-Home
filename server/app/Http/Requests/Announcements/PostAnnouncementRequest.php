@@ -16,6 +16,9 @@ use App\Support\Contract\Example;
 use App\Support\Contract\NamedInput;
 use App\Support\Documents\DocumentText;
 use App\Support\Documents\PlainDocumentText;
+use App\Support\Notifications\SharedPlace;
+use App\Support\PublicId;
+use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
@@ -23,11 +26,13 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The input of posting an announcement (docs/design.md MSG-12): its title, its body, its start and end, who
- * sees it on the website, and the ticks of where else it goes at its start: email and text to the members in
- * good standing, and each shared place a post goes to. A text and a post carry the title and the body
- * together, so where either is ticked the two must fit in one blast's short version.
+ * sees it on the website, and the ticks of where else it goes: email and text to the members in good
+ * standing and each shared place a post goes to, at its start, and each persistent place it is kept in from
+ * its start to its end. A text and a post carry the title and the body together, so where either is ticked
+ * the two must fit in one blast's short version. A persistent place is named once.
  */
 #[NamedInput('sharedPlaces.*', 'sharedPlaceInput')]
+#[NamedInput('persistentPlaces.*', 'persistentPlaceInput')]
 #[Describes('What the announcement says in one line: the subject of its email, and the first line of a text or a post.', field: 'title')]
 #[Describes(AnnouncementText::MARKS, field: 'body', checkedBeyondRules: true)]
 #[Describes('When it is first shown, and sent where it is ticked: a moment not yet passed. Left out, the moment it is posted. A start that has passed is refused with malformed.', field: 'startsAt', checkedBeyondRules: true)]
@@ -37,6 +42,9 @@ use Psr\Clock\ClockInterface;
 #[Describes('The shared places it is posted to, each one its messaging plugin lists now (listSharedPlaces); none where it is left out. A place its plugin does not list, or at no plugin that is on and posts to one, is refused with unknownReference.', field: 'sharedPlaces')]
 #[Describes('The message transport that reaches the place.', field: 'sharedPlaces.*.pluginId')]
 #[Describes('The transport\'s own name or id for the place.', field: 'sharedPlaces.*.place')]
+#[Describes('The persistent places it is kept in from its start to its end, each one its messaging plugin lists now with a persistentMost (listSharedPlaces). Its title and body are added after what the place holds and after any other current announcement there, oldest start first, within the place\'s persistentMost characters in all; one that does not fit waits for room.', field: 'persistentPlaces', checkedBeyondRules: true)]
+#[Describes('The messaging plugin that keeps the place.', field: 'persistentPlaces.*.pluginId')]
+#[Describes('The plugin\'s own id for the place, as listSharedPlaces gives it. The same place twice is refused with malformed; a place the plugin does not list now with a persistentMost is refused with unknownReference.', field: 'persistentPlaces.*.place')]
 #[Example(['title' => 'Wood shop closed Saturday', 'body' => 'The floor is being sealed. It opens again on Sunday.', 'endsAt' => '2030-01-15T12:00:00Z', 'websiteVisibility' => 'everyone', 'channels' => ['email']])]
 final class PostAnnouncementRequest extends ApiRequest
 {
@@ -66,13 +74,17 @@ final class PostAnnouncementRequest extends ApiRequest
             'sharedPlaces.*' => ['array'],
             'sharedPlaces.*.pluginId' => ['required', 'string', MailingListFields::ID_PATTERN],
             'sharedPlaces.*.place' => ['required', 'string', 'min:1', 'max:200'],
+            'persistentPlaces' => ['sometimes', 'list', 'max:'.self::MOST_PLACES],
+            'persistentPlaces.*' => ['array'],
+            'persistentPlaces.*.pluginId' => ['required', 'string', MailingListFields::ID_PATTERN],
+            'persistentPlaces.*.place' => ['required', 'string', 'min:1', 'max:200'],
         ];
     }
 
     /**
-     * The checks the rules cannot state: a start not yet passed, an end after the start and after now, and,
+     * The checks the rules cannot state: a start not yet passed, an end after the start and after now,
      * where a text or a post is ticked, the title and the body together fitting in the short version a text
-     * and a post carry.
+     * and a post carry, and each persistent place named once.
      *
      * @param  ClockInterface  $clock  The time now.
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
@@ -85,6 +97,7 @@ final class PostAnnouncementRequest extends ApiRequest
         $body = $input['body'] ?? null;
         $channels = is_array($input['channels'] ?? null) ? $input['channels'] : [];
         $short = in_array(BlastChannel::Text->value, $channels, true) || (is_array($input['sharedPlaces'] ?? null) && $input['sharedPlaces'] !== []);
+        $persistent = is_array($input['persistentPlaces'] ?? null) ? $input['persistentPlaces'] : [];
 
         return [
             'startsAt' => function (Validator $validator) use ($now): void {
@@ -105,6 +118,19 @@ final class PostAnnouncementRequest extends ApiRequest
                     $validator->errors()->add('body', AnnouncementText::SHORT_TOO_LONG);
                 }
             },
+            'persistentPlaces' => static function (Validator $validator) use ($persistent): void {
+                $seen = [];
+                foreach ($persistent as $index => $place) {
+                    if (! is_array($place) || ! is_string($place['pluginId'] ?? null) || ! is_string($place['place'] ?? null)) {
+                        continue;
+                    }
+                    $key = $place['pluginId'].' '.$place['place'];
+                    if (isset($seen[$key])) {
+                        $validator->errors()->add("persistentPlaces.{$index}.place", 'This place is chosen twice. Choose each place once.');
+                    }
+                    $seen[$key] = true;
+                }
+            },
         ];
     }
 
@@ -123,6 +149,30 @@ final class PostAnnouncementRequest extends ApiRequest
             $this->websiteVisibility() ?? throw new \LogicException('The website choice is read once the input has been checked.'),
             $this->channelsSent() ?? [],
             $this->placesSent() ?? [],
+            $this->persistentPlacesSent(),
         );
+    }
+
+    /**
+     * The persistent places sent; none where they were left out.
+     *
+     * @return list<SharedPlace>
+     *
+     * @throws \LogicException When a plugin id passed the rules and is not an id, which the rules prevent.
+     */
+    private function persistentPlacesSent(): array
+    {
+        $places = $this->validated('persistentPlaces');
+        $read = [];
+        foreach (is_array($places) ? $places : [] as $place) {
+            $place = (array) $place;
+            $pluginId = PublicId::fromText((string) $place['pluginId']);
+            if ($pluginId instanceof Refusal) {
+                throw new \LogicException('A persistent place\'s plugin id is checked by the rules.');
+            }
+            $read[] = new SharedPlace($pluginId, (string) $place['place']);
+        }
+
+        return $read;
     }
 }

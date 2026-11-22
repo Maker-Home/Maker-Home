@@ -9,6 +9,7 @@ use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Http\Controllers\Api\Announcements\ReadAnnouncement;
 use App\Http\Resources\Announcements\Announcement as AnnouncementAnswer;
+use App\Jobs\Announcements\KeepPersistentPlaces;
 use App\Models\Announcements\Announcement;
 use App\Services\Announcements\AnnouncementAnswers;
 use App\Services\Announcements\AnnouncementPathResolver;
@@ -18,6 +19,8 @@ use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
 use App\Support\People\PersonReferenceHolders;
+use App\Support\Scheduling\SchedulableJobs;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\ServiceProvider;
 
 /**
@@ -26,13 +29,13 @@ use Illuminate\Support\ServiceProvider;
  *
  * It resolves the path parameter `announcementId`, and answers an announcement as its read gives it for the
  * check of a write's `If-Match`, by the read's one rule of who reads which, to a caller signed in, which
- * every writer is; and registers its references
- * to people for a merge. Its operations are in `routes/api/announcements.php`.
+ * every writer is; registers its references to people for a merge; and schedules each minute the job that
+ * keeps the announcements in their persistent places. Its operations are in `routes/api/announcements.php`.
  */
 final class AnnouncementsServiceProvider extends ServiceProvider
 {
     /**
-     * Declare the path parameter, its record's answer and the references.
+     * Declare the path parameter, its record's answer, the references and the job.
      */
     public function boot(): void
     {
@@ -51,5 +54,10 @@ final class AnnouncementsServiceProvider extends ServiceProvider
             },
         ));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(AnnouncementReferenceHolder::class));
+
+        $this->app->make(SchedulableJobs::class)->register(KeepPersistentPlaces::class);
+        $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
+            $schedule->job(KeepPersistentPlaces::class)->name(KeepPersistentPlaces::key())->everyMinute();
+        });
     }
 }

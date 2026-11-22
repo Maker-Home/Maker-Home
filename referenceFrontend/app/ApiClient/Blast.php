@@ -32,6 +32,7 @@ final readonly class Blast
      * @param  list<BlastChannelResults>  $results  What came of the send, a row for each channel it goes by. Derived.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  list<BlastRecipientCount>|null  $recipientCounts  How many each channel it goes by would reach now, worked out when asked, as its preview counts them. Given by the read alone, while the blast is a draft or scheduled; null once its send started, when results carries the figures.
+     * @param  string|null  $announcementId  The announcement that holds it, which alone writes, sends and cancels it; null for a blast of its own.
      */
     public function __construct(
         public string $id,
@@ -52,6 +53,7 @@ final readonly class Blast
         public array $results,
         public \DateTimeImmutable $createdAt,
         public ?array $recipientCounts,
+        public ?string $announcementId,
     ) {}
 
     /**
@@ -82,6 +84,7 @@ final readonly class Blast
             results: array_map(static fn (mixed $item): BlastChannelResults => BlastChannelResults::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'results'))),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             recipientCounts: ($data['recipientCounts'] ?? null) === null ? null : array_map(static fn (mixed $item): BlastRecipientCount => BlastRecipientCount::fromArray(Decode::asObject($item)), Decode::asList($data['recipientCounts'] ?? null)),
+            announcementId: (Decode::field($data, 'announcementId')) === null ? null : Decode::asString(Decode::field($data, 'announcementId')),
         );
     }
 
@@ -111,6 +114,7 @@ final readonly class Blast
         $fields['results'] = array_map(static fn (BlastChannelResults $item): array => $item->toArray(), $this->results);
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['recipientCounts'] = $this->recipientCounts === null ? null : array_map(static fn (BlastRecipientCount $item): array => $item->toArray(), $this->recipientCounts);
+        $fields['announcementId'] = $this->announcementId;
 
         return $fields;
     }

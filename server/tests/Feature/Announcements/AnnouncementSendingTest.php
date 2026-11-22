@@ -127,4 +127,15 @@ final class AnnouncementSendingTest extends AnnouncementsTestCase
 
         $this->assertSame($before, $counted(), 'No announcement, blast, list or audit entry is left.');
     }
+
+    public function test_a_blast_answers_the_announcement_that_holds_it_and_one_of_its_own_answers_none(): void
+    {
+        [, $as] = $this->signedIn(self::ADMIN);
+        $id = (string) $this->announce($as, ['channels' => ['email']])->assertStatus(201)->json('id');
+        $blast = $this->blastOf($id);
+        $own = $this->callOperation('POST', '/api/v1/blasts', ['name' => 'A blast of its own'], [...$as, 'Idempotency-Key' => 'blast-'.$this->unknownId()->value])->assertStatus(201);
+
+        $this->callOperation('GET', '/api/v1/blasts/'.$blast->public_id, headers: $as)->assertStatus(200)->assertJsonPath('announcementId', $id);
+        $this->callOperation('GET', '/api/v1/blasts/'.$own->json('id'), headers: $as)->assertStatus(200)->assertJsonPath('announcementId', null);
+    }
 }

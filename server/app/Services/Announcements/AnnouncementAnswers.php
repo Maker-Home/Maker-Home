@@ -23,8 +23,9 @@ use Psr\Clock\ClockInterface;
  * The answer for an announcement (docs/design.md MSG-12), and who may read which. A visitor reads a current
  * announcement shown to everyone on the website; anyone signed in, a person or an integration key, reads
  * every current one; a caller who reads every blast reads every one, scheduled and ended among them, and is
- * given who posted it, its blast and when it was retired. A page is answered in a fixed number of statements however many it holds,
- * and for a caller who is given none of those three, in none.
+ * given who posted it, its blast, when it was retired and its persistent places, each with where it stands
+ * there. A page is answered in a fixed number of statements however many it holds, and for a caller who is
+ * given none of those, in none.
  */
 final readonly class AnnouncementAnswers
 {
@@ -33,12 +34,14 @@ final readonly class AnnouncementAnswers
      * @param  NamesShown  $names  Whose names the caller may see.
      * @param  IntegrationKeyService  $keys  The id of the integration key that posted one.
      * @param  ClockInterface  $clock  The time now, at which each stands.
+     * @param  PersistentPlaceStates  $persistentPlaces  Where each stands at its persistent places.
      */
     public function __construct(
         private PermissionAnswer $permissions,
         private NamesShown $names,
         private IntegrationKeyService $keys,
         private ClockInterface $clock,
+        private PersistentPlaceStates $persistentPlaces,
     ) {}
 
     /**
@@ -82,7 +85,7 @@ final readonly class AnnouncementAnswers
      *
      * @param  list<Announcement>  $announcements  The announcements.
      * @param  Caller  $caller  Who is asking.
-     * @param  bool  $readsAll  Whether the caller reads every blast, and so is given who posted each.
+     * @param  bool  $readsAll  Whether the caller reads every blast, and so is given who posted each and its persistent places.
      * @return list<AnnouncementAnswer>
      */
     public function of(array $announcements, Caller $caller, bool $readsAll): array
@@ -91,6 +94,8 @@ final readonly class AnnouncementAnswers
         $postingKeys = [];
         $blasts = [];
         $shown = static fn (Person $person): bool => false;
+        $now = $this->now();
+        $persistent = [];
         if ($readsAll) {
             $keys = array_values(array_unique(array_filter(array_map(static fn (Announcement $one): ?int => $one->posted_by_person_id, $announcements))));
             $posters = $keys === [] ? [] : Person::query()->whereIn('id', $keys)->get()->keyBy('id')->all();
@@ -98,8 +103,8 @@ final readonly class AnnouncementAnswers
             $blastKeys = array_values(array_filter(array_map(static fn (Announcement $one): ?int => $one->blast_id, $announcements)));
             $blasts = $blastKeys === [] ? [] : Blast::query()->whereIn('id', $blastKeys)->get(['id', 'public_id'])->keyBy('id')->all();
             $shown = $this->names->for($caller);
+            $persistent = $this->persistentPlaces->of($announcements, $now);
         }
-        $now = $this->now();
         $answers = [];
         foreach ($announcements as $announcement) {
             $poster = $announcement->posted_by_person_id === null ? null : ($posters[$announcement->posted_by_person_id] ?? null);
@@ -117,6 +122,7 @@ final readonly class AnnouncementAnswers
                 $postingKeys[$announcement->posted_by_integration_key_id ?? 0] ?? null,
                 $blast instanceof Blast ? $blast->publicId() : null,
                 $announcement->retired_at,
+                $persistent[$announcement->id] ?? [],
             );
         }
 

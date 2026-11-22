@@ -27,6 +27,7 @@ final readonly class Announcement
      * @param  string|null  $postedByIntegrationKeyId  The integration key that posted it, where a key did; null where a person did. Given only to a caller who may see integration keys.
      * @param  string|null  $blastId  The blast that sent it by email, by text or to shared places, which tells where it went and how each place stands; null where it went to the homes alone.
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired, which ended it at once; null where it was not.
+     * @param  list<AnnouncementPersistentPlace>|null  $persistentPlaces  The persistent places it is kept in from its start to its end, each with where it stands there.
      */
     public function __construct(
         public string $id,
@@ -42,6 +43,7 @@ final readonly class Announcement
         public ?string $postedByIntegrationKeyId,
         public ?string $blastId,
         public ?\DateTimeImmutable $retiredAt,
+        public ?array $persistentPlaces,
     ) {}
 
     /**
@@ -67,6 +69,7 @@ final readonly class Announcement
             postedByIntegrationKeyId: ($data['postedByIntegrationKeyId'] ?? null) === null ? null : Decode::asString($data['postedByIntegrationKeyId'] ?? null),
             blastId: ($data['blastId'] ?? null) === null ? null : Decode::asString($data['blastId'] ?? null),
             retiredAt: ($data['retiredAt'] ?? null) === null ? null : Decode::asMoment($data['retiredAt'] ?? null),
+            persistentPlaces: ($data['persistentPlaces'] ?? null) === null ? null : array_map(static fn (mixed $item): AnnouncementPersistentPlace => AnnouncementPersistentPlace::fromArray(Decode::asObject($item)), Decode::asList($data['persistentPlaces'] ?? null)),
         );
     }
 
@@ -91,6 +94,7 @@ final readonly class Announcement
         $fields['postedByIntegrationKeyId'] = $this->postedByIntegrationKeyId;
         $fields['blastId'] = $this->blastId;
         $fields['retiredAt'] = $this->retiredAt === null ? null : Decode::moment($this->retiredAt);
+        $fields['persistentPlaces'] = $this->persistentPlaces === null ? null : array_map(static fn (AnnouncementPersistentPlace $item): array => $item->toArray(), $this->persistentPlaces);
 
         return $fields;
     }
