@@ -122,7 +122,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->answer('GET', '/api/v1/settings/organizationAboutTeaching', 200, self::setting('organizationAboutTeaching', "Members teach the classes.\nPick a course below."));
 
         $this->get('/admin/settings/organizationAboutTeaching')->assertOk()
-            ->assertSeeTextInOrder(['About teaching', 'Shown at the top of the Teaching page.', 'New value'])
+            ->assertSeeTextInOrder(['About teaching', 'Shown on the Classes page to a member who teaches nothing.', 'New value'])
             ->assertSee(">Members teach the classes.\nPick a course below.</textarea>", false);
     }
 

@@ -30,7 +30,7 @@ final readonly class PracticePresses
     /**
      * Scan a code: the next answer.
      *
-     * @throws NotFoundHttpException For a person the Teaching entry is not offered to.
+     * @throws NotFoundHttpException For a person to whom teaching is not offered.
      */
     public function scan(): RedirectResponse
     {
@@ -43,7 +43,7 @@ final readonly class PracticePresses
     /**
      * Start class.
      *
-     * @throws NotFoundHttpException For a person the Teaching entry is not offered to.
+     * @throws NotFoundHttpException For a person to whom teaching is not offered.
      */
     public function start(): RedirectResponse
     {
@@ -56,7 +56,7 @@ final readonly class PracticePresses
     /**
      * Add a walk-in, or New code.
      *
-     * @throws NotFoundHttpException For a person the Teaching entry is not offered to.
+     * @throws NotFoundHttpException For a person to whom teaching is not offered.
      */
     public function makeWalkIn(): RedirectResponse
     {
@@ -69,7 +69,7 @@ final readonly class PracticePresses
     /**
      * Close of the code panel.
      *
-     * @throws NotFoundHttpException For a person the Teaching entry is not offered to.
+     * @throws NotFoundHttpException For a person to whom teaching is not offered.
      */
     public function closeWalkIn(): RedirectResponse
     {
@@ -82,7 +82,7 @@ final readonly class PracticePresses
     /**
      * Close of the code to sign.
      *
-     * @throws NotFoundHttpException For a person the Teaching entry is not offered to.
+     * @throws NotFoundHttpException For a person to whom teaching is not offered.
      */
     public function closeSigningCode(): RedirectResponse
     {
@@ -95,7 +95,7 @@ final readonly class PracticePresses
     /**
      * Submit attendance and end class: back to the card, drawn as submitted.
      *
-     * @throws NotFoundHttpException For a person the Teaching entry is not offered to.
+     * @throws NotFoundHttpException For a person to whom teaching is not offered.
      */
     public function submit(): RedirectResponse
     {
@@ -109,7 +109,7 @@ final readonly class PracticePresses
     /**
      * Start over.
      *
-     * @throws NotFoundHttpException For a person the Teaching entry is not offered to.
+     * @throws NotFoundHttpException For a person to whom teaching is not offered.
      */
     public function startOver(): RedirectResponse
     {
@@ -124,7 +124,7 @@ final readonly class PracticePresses
      * starts the tour. It is a GET, since a real class's card leads here by a link (the offer and Take
      * the tour in its head); like opening the card, it changes only the made-up class in the session.
      *
-     * @throws NotFoundHttpException For a person the Teaching entry is not offered to.
+     * @throws NotFoundHttpException For a person to whom teaching is not offered.
      */
     public function tour(): RedirectResponse
     {

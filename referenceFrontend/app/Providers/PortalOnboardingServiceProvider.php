@@ -17,7 +17,7 @@ use Illuminate\View\View as BladeView;
 
 /**
  * Onboarding (docs/design.md MEM-22, POR-12), at `/portal/onboarding` (routes/web/portalOnboarding.php), as
- * an entry of the member's menu along the bar, right after Teaching. The entry is for everyone signed in,
+ * an entry of the member's menu along the bar, right after My registrations. The entry is for everyone signed in,
  * so the offline page draws it too, greyed as every entry is there; a person who holds none of the
  * permissions the steps act with ({@see OnboardingPermissions}), however limited, finds it drawn disabled
  * with the kit's sentence. Each of its
@@ -26,8 +26,8 @@ use Illuminate\View\View as BladeView;
  */
 final class PortalOnboardingServiceProvider extends ServiceProvider
 {
-    /** Where the page stands in the member's menu: right after Teaching. */
-    public const int PORTAL_POSITION = PortalTeachingServiceProvider::PORTAL_POSITION + 1;
+    /** Where the page stands in the member's menu: right after My registrations. */
+    public const int PORTAL_POSITION = RegistrationsServiceProvider::PORTAL_POSITION + 1;
 
     /** The key of the roster type whose classes the tool's rows draw. */
     public const string ROSTER_TYPE = 'onboarding';

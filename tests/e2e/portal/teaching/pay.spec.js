@@ -1,5 +1,5 @@
 // Your pay and the treasurer's Questions tab (docs/design.md INS-7): on a phone at 360 pixels, a sample
-// instructor opens Your pay from Teaching, sees the line of the class they taught waiting, and asks about
+// instructor opens Your pay from Classes, sees the line of the class they taught waiting, and asks about
 // it in the modal; the row then says the treasurer will answer, with no page load. On a desktop, the
 // treasurer finds the line on the Questions tab, with the badge Question on Waiting, and answers it in the
 // modal; the row leaves the tab in place. The instructor's page, read again, shows the answer and offers
@@ -26,7 +26,7 @@ test('an instructor asks about a line on a phone, the treasurer answers it on a 
     const answer = `Yes, the whole meeting is in it. ${Date.now().toString(36)}`;
 
     await page.setViewportSize({ width: NARROWEST, height: 800 });
-    await signIn(page, made.instructor, '/portal/teaching');
+    await signIn(page, made.instructor, '/portal/classes');
     await page.getByTestId('yourPay').click();
     await expect(page).toHaveURL(/\/portal\/teaching\/pay$/);
     await expect(page.getByTestId('payFigures')).toBeVisible();

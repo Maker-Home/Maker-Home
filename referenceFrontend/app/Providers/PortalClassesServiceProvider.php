@@ -11,7 +11,8 @@ use Illuminate\Support\ServiceProvider;
 /**
  * The member's pages of classes (docs/design.md EVT-17, POR-8): the page at `/portal/classes`
  * (routes/web/portalClasses.php), as an entry of the member's menu for every person signed in, just
- * before their registrations.
+ * before their registrations. The page holds what a person teaches (POR-12), so the entry is marked on
+ * every page of teaching too, those under `/portal/teaching` (routes/web/portalTeaching.php).
  */
 final class PortalClassesServiceProvider extends ServiceProvider
 {
@@ -25,7 +26,7 @@ final class PortalClassesServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(PortalMenu::class, static function (PortalMenu $menu): void {
-            $menu->add(new PortalMenuEntry('Classes', 'portal.classes', self::PORTAL_POSITION));
+            $menu->add(new PortalMenuEntry('Classes', 'portal.classes', self::PORTAL_POSITION, alsoMarks: ['portal.teaching']));
         });
     }
 }

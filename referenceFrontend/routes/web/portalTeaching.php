@@ -1,8 +1,9 @@
 <?php
 
 /*
- * Teaching, on the member's side (docs/design.md POR-12, EVT-9, EVT-10, EVT-11): the list of the classes a
- * person teaches, a class's roster at one meeting, the photo of a person on it, a person's sheet that More
+ * Teaching, on the member's side (docs/design.md POR-12, EVT-9, EVT-10, EVT-11), which the page of classes
+ * holds (routes/web/portalClasses.php, POR-8): `GET /portal/teaching`
+ * answers 301 to it. Under it stand a class's roster at one meeting, the photo of a person on it, a person's sheet that More
  * on their row opens, each mark of the roster with its Undo, the form that names the certifications a person
  * earned, a code scanned, Add a walk-in and Close of its code (EVT-40), a signature request for a person
  * waiting on the waiver and Close of its code (AGR-6), Start class, End class, and Submit attendance. Each mark and each press comes back to the roster at the meeting it was made at,
@@ -16,11 +17,12 @@
  * Take the tour, which sets the class for its guided tour, a link; each changes the session alone, calls no operation, and comes back to the practice card.
  * Offer to teach is its form, for a course or a class that needs a teacher, and the press that sends it;
  * Withdraw takes back an offer still open, and Mark active or Mark not active marks the person for a
- * course they teach; each lands on Teaching.
+ * course they teach; each lands on Classes.
  * I can teach that! (EVT-41) is its form, for a course that needs more instructors, and the press that
- * sends it; Withdraw takes back an application still open; each lands on Teaching.
- * Every route passes the sign-in door. App\Providers\PortalTeachingServiceProvider adds the list to the
- * member's menu and the card to their home.
+ * sends it; Withdraw takes back an application still open; each lands on Classes.
+ * Every route but the redirect passes the sign-in door, and each marks Classes in the member's menu
+ * (App\Providers\PortalClassesServiceProvider). App\Providers\PortalTeachingServiceProvider adds the card
+ * to the member's home.
  */
 
 declare(strict_types=1);
@@ -59,7 +61,6 @@ use App\Http\Controllers\Portal\Teaching\ShowOfferToTeach;
 use App\Http\Controllers\Portal\Teaching\ShowRosterPerson;
 use App\Http\Controllers\Portal\Teaching\ShowRosterPhoto;
 use App\Http\Controllers\Portal\Teaching\ShowScheduleClass;
-use App\Http\Controllers\Portal\Teaching\ShowTeaching;
 use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Http\Controllers\Portal\Teaching\StartClass;
 use App\Http\Controllers\Portal\Teaching\SubmitAttendance;
@@ -79,8 +80,9 @@ $registration = [...$meeting, 'eventRegistrationId' => $id];
 $checkIn = [...$registration, 'eventCheckInId' => $id];
 $person = '/{eventId}/meetings/{meetingId}/registrations/{eventRegistrationId}';
 
+Route::permanentRedirect('portal/teaching', '/portal/classes');
+
 Route::prefix('portal/teaching')->middleware([RequireSignIn::ALIAS, BackToRoster::class.':portal.teaching.class'])->name('portal.teaching')->group(function () use ($event, $meeting, $registration, $checkIn, $person, $id): void {
-    Route::get('/', ShowTeaching::class);
     Route::get('/schedule', ShowScheduleClass::class)->name('.schedule');
     Route::post('/schedule', ScheduleClass::class)->name('.schedule.send');
     Route::prefix('practice')->name('.practice')->group(function (): void {

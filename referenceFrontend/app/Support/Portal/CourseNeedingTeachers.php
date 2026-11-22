@@ -7,7 +7,7 @@ namespace App\Support\Portal;
 use App\ApiClient\Course;
 
 /**
- * One card of "Courses that need teachers" on the Teaching page (docs/design.md EVT-41, POR-12), from a
+ * One card of "Courses that need teachers" on the page of classes (docs/design.md EVT-41, POR-12), from a
  * course as listCourses answers it to the person: its first category as the mark, or "Class"; its name;
  * the start of its description; and what the server's `yours` makes it to the person. A person applies
  * for any course from the page's one button, Interested in teaching a course, never from a card.

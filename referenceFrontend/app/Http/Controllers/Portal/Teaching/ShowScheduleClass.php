@@ -88,7 +88,7 @@ final readonly class ShowScheduleClass
             'faults' => $faults,
             'form' => ScheduleClass::FORM,
             'action' => $this->urls->route('portal.teaching.schedule.send'),
-            'back' => $this->urls->route('portal.teaching'),
+            'back' => $this->urls->route('portal.classes'),
             'idempotencyKey' => $this->keys->forForm($request, ScheduleClass::FORM),
         ])->render());
     }

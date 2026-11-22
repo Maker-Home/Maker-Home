@@ -40,6 +40,7 @@ final class TeachingTest extends PortalTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->giveClassesReads();
         $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkInTablets', 200, ['items' => []]);
         $this->api->fallback('GET', '/api/v1/courses/'.A::id('course'), 404, A::refusal('notFound', 'This was not found.'));
         $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
@@ -175,22 +176,34 @@ final class TeachingTest extends PortalTestCase
         return self::card().'/registrations/'.A::id($registrationWord);
     }
 
-    public function test_the_menu_offers_teaching_to_a_person_who_teaches_nothing_and_the_offline_page_draws_it(): void
+    public function test_the_menu_has_no_teaching_entry_and_the_old_address_answers_301_to_classes(): void
     {
         $this->signInTeaching(false);
 
-        $this->assertMatchesRegularExpression('#<a class="nav-link" href="http://localhost/portal/teaching"\s*><span class="nav-link-title">Teaching</span></a>#', self::barOf($this->get('/portal')));
-        $this->get('/portal/offline')->assertSee('<span class="nav-link disabled" aria-disabled="true"><span class="nav-link-title">Teaching</span></span>', false);
+        $bar = self::barOf($this->get('/portal'));
+        $this->assertStringNotContainsString('<span class="nav-link-title">Teaching</span>', $bar);
+        $this->assertStringContainsString('<span class="nav-link-title">Classes</span>', $bar);
+        $this->get('/portal/offline')->assertDontSee('<span class="nav-link-title">Teaching</span>', false);
+        $this->get('/portal/teaching')->assertStatus(301)->assertRedirect('http://localhost/portal/classes');
     }
 
-    public function test_the_menu_offers_teaching_to_a_person_who_teaches(): void
+    public function test_classes_is_marked_in_the_menu_on_its_own_page(): void
     {
         $this->signInTeaching();
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
-        $page = $this->get('/portal/teaching');
+        $page = $this->get('/portal/classes');
 
         self::assertPortalPage($page);
-        $this->assertStringContainsString('<span class="nav-link-title">Teaching</span>', self::barOf($page));
+        $this->assertMatchesRegularExpression('#href="http://localhost/portal/classes"\s+aria-current="page"\s*><span class="nav-link-title">Classes</span>#', self::barOf($page));
+    }
+
+    public function test_a_classs_roster_marks_classes_in_the_menu_and_its_back_link_names_classes(): void
+    {
+        $this->signInTeaching();
+        $this->scriptRoster($this->tonight(), [self::registrant('amy', 'Amy Arrived')]);
+        $card = $this->get(self::card())->assertOk();
+        $this->assertMatchesRegularExpression('#href="http://localhost/portal/classes"\s+aria-current="page"\s*><span class="nav-link-title">Classes</span>#', self::barOf($card));
+        $this->assertMatchesRegularExpression('#<a class="mh-page-header__back" href="http://localhost/portal/classes">.*?</svg>\s*Classes</a>#s', (string) $card->getContent());
     }
 
     public function test_the_list_shows_todays_class_first_then_by_the_next_meeting_and_keeps_a_class_over_until_its_attendance_is_submitted(): void
@@ -206,7 +219,7 @@ final class TeachingTest extends PortalTestCase
             self::taught('elsewhere', 'Taught elsewhere', $this->now->modify('+2 days'), 1, false, ['registration' => 'elsewhere']),
         ]));
 
-        $page = $this->get('/portal/teaching');
+        $page = $this->get('/portal/classes');
 
         self::assertPortalPage($page);
         $page->assertSeeTextInOrder(['Woodshop basics', $this->now->format('D j F').', 6:00 pm · Area one', '8 registered, 5 checked in', 'Laser cutting', 'Past class to submit']);
@@ -235,7 +248,7 @@ final class TeachingTest extends PortalTestCase
         ]]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/teachingOffers', 200, A::list([]));
 
-        $this->get('/portal/teaching')->assertOk()->assertSee('data-testid="nothingToTeach"', false)->assertSeeText('No classes to teach');
+        $this->get('/portal/classes')->assertOk()->assertSee('data-testid="nothingToTeach"', false)->assertSeeText('No classes to teach');
     }
 
     public function test_each_mark_calls_its_one_operation_and_comes_back_to_the_roster_at_the_meeting(): void
@@ -694,7 +707,7 @@ final class TeachingTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/events', 200, A::list([$this->tonightWithGuests()]));
         $this->api->answer('GET', '/api/v1/events', 200, A::list([$this->tonightWithGuests()]));
 
-        $this->get('/portal/teaching')->assertOk()->assertSeeText('8 registered and 4 guests, 5 checked in and 2 guests');
+        $this->get('/portal/classes')->assertOk()->assertSeeText('8 registered and 4 guests, 5 checked in and 2 guests');
         $this->get('/portal')->assertOk()->assertSeeText('8 registered and 4 guests, 5 checked in and 2 guests');
     }
 
@@ -797,7 +810,7 @@ final class TeachingTest extends PortalTestCase
         $this->call('POST', self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('a', 32)], [], [], InPlace::pressed(ShowTeachingCard::ROSTER, $class))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $class);
         $this->from($class)->post(self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('b', 32)])->assertRedirect($class);
-        $this->from('http://localhost/portal/teaching')->post(self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('c', 32)])->assertRedirect(self::card());
+        $this->from('http://localhost/portal/classes')->post(self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('c', 32)])->assertRedirect(self::card());
         $this->from('http://elsewhere.example/portal/teaching/'.A::id(self::CLASS_WORD))->post(self::person('amy').'/checkIn', ['idempotencyKey' => str_repeat('d', 32)])->assertRedirect(self::card());
     }
 

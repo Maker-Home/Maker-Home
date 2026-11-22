@@ -20,10 +20,10 @@ use Illuminate\Http\Response;
  * `GET /portal/teaching/courses/{courseId}/text`: Edit the course, on the member's side, the page where a
  * person on a course's list of instructors changes its description and its picture, which every class of
  * it shows as its own (`changeCourseText`, `setCoursePicture`, `removeCoursePicture`). It is a page of its
- * own that opens in the modal, from a class's card or from Courses you teach on Teaching: the description,
+ * own that opens in the modal, from a class's card or from Courses you teach on Classes: the description,
  * with the words that what to bring and wear and the materials go there, the kit's picture field, Remove
  * the picture, and Save ({@see ChangeCourseText}). The query's `eventId` names the class whose card opened
- * it, so the save lands back there; without it the save lands on Teaching. Where the course answers that
+ * it, so the save lands back there; without it the save lands on Classes. Where the course answers that
  * the person is not on its list of instructors (`yours.instructor` null), the fields are drawn disabled
  * with the sentence that only its instructors can edit it. A refusal comes back in the server's words,
  * with what was typed kept, a refusal of the picture beside its field.
@@ -90,7 +90,7 @@ final readonly class ShowCourseText
             'faults' => FormFaults::fromSession($this->session),
             'form' => ChangeCourseText::FORM,
             'action' => $this->urls->route('portal.teaching.courses.text.change', ['courseId' => $course->id]),
-            'back' => $eventId === null ? $this->urls->route('portal.teaching') : $this->urls->route('portal.teaching.class', ['eventId' => $eventId]),
+            'back' => $eventId === null ? $this->urls->route('portal.classes') : $this->urls->route('portal.teaching.class', ['eventId' => $eventId]),
             'eventId' => $eventId,
             'othersSaved' => EventPictureInput::othersSaved($this->feedback),
             'pictureAddress' => $course->picture === null ? null : $this->urls->route('portal.teaching.courses.picture', ['courseId' => $course->id, 'coursePictureId' => $course->picture->id]),

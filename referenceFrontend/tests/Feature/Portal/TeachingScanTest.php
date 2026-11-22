@@ -50,6 +50,7 @@ final class TeachingScanTest extends PortalTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->giveClassesReads();
         $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkInTablets', 200, ['items' => []]);
         $this->api->fallback('GET', '/api/v1/courses/'.A::id('course'), 404, A::refusal('notFound', 'This was not found.'));
         $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
@@ -97,7 +98,7 @@ final class TeachingScanTest extends PortalTestCase
         $this->signInTeaching();
         $this->api->answer('GET', '/api/v1/events', 200, A::list([$this->tonight(true)]));
 
-        foreach (['/portal', '/portal/teaching'] as $address) {
+        foreach (['/portal', '/portal/classes'] as $address) {
             $html = (string) $this->get($address)->assertOk()->getContent();
             $this->assertStringContainsString('<script src="/assets/', $html, $address.' draws its scripts.');
             $this->assertStringNotContainsString('scan.js', $html, $address);

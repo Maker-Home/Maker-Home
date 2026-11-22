@@ -18,7 +18,7 @@ use Tests\Support\InPlace;
 use Tests\Support\RoutedApiTransport;
 
 /**
- * The practice class on the Teaching page (docs/design.md POR-21, POR-12, EVT-9, EVT-40, INS-2, AGR-6),
+ * The practice class on the page of classes (docs/design.md POR-21, POR-12, EVT-9, EVT-40, INS-2, AGR-6),
  * with the client faked: its row on the list, first, for a person Teaching is offered to and for nobody
  * else; the card drawn by the real view in the order an instructor works, with nothing of an ID check;
  * Start class, Mark completed and Submit tried in order, and the card once submitted; each case of the
@@ -38,6 +38,7 @@ final class PracticeClassTest extends PortalTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->giveClassesReads();
         $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
         $this->travelTo($this->now);
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
@@ -49,7 +50,7 @@ final class PracticeClassTest extends PortalTestCase
         $this->signInTeaching();
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
 
-        $page = $this->get('/portal/teaching');
+        $page = $this->get('/portal/classes');
 
         self::assertPortalPage($page);
         $html = (string) $page->getContent();
@@ -70,7 +71,7 @@ final class PracticeClassTest extends PortalTestCase
             'instructors' => [['id' => $this->personId, 'etag' => '"r2e938b241c1250ac8f734c79106e64bf"', 'name' => 'Sample Member', 'hasPhoto' => false]],
         ])]));
 
-        $html = (string) $this->get('/portal/teaching')->assertOk()->getContent();
+        $html = (string) $this->get('/portal/classes')->assertOk()->getContent();
 
         $this->assertLessThan(strpos($html, 'data-testid="teachingClass"'), strpos($html, 'data-testid="practiceClass"'));
     }
@@ -78,7 +79,7 @@ final class PracticeClassTest extends PortalTestCase
     public function test_the_list_draws_no_practice_class_for_a_person_who_neither_teaches_nor_may_schedule(): void
     {
         $this->signInTeaching(false);
-        $html = (string) $this->get('/portal/teaching')->assertOk()->getContent();
+        $html = (string) $this->get('/portal/classes')->assertOk()->getContent();
         $this->assertStringNotContainsString('data-mh-practice', $html);
         $this->assertStringNotContainsString('practice.js', $html);
         $this->get(self::CARD)->assertNotFound();
@@ -88,7 +89,7 @@ final class PracticeClassTest extends PortalTestCase
     {
         $this->signInTeaching();
         $this->api->answer('GET', '/api/v1/events', 503, A::refusal('unavailable', 'The list could not be read just now.'));
-        $html = (string) $this->get('/portal/teaching')->assertOk()->getContent();
+        $html = (string) $this->get('/portal/classes')->assertOk()->getContent();
         $this->assertStringContainsString('data-testid="refusal"', $html);
         $this->assertStringNotContainsString('data-mh-practice', $html);
     }
@@ -148,9 +149,9 @@ final class PracticeClassTest extends PortalTestCase
         }
 
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
-        $list = (string) $this->get('/portal/teaching')->assertOk()->getContent();
+        $list = (string) $this->get('/portal/classes')->assertOk()->getContent();
         $this->assertStringContainsString('<div class="alert alert-success" role="status" data-testid="practiceDone" data-mh-practice-done>Practice attendance submitted. Nothing was saved.</div>', $list);
-        $this->assertStringNotContainsString('data-mh-practice-done', (string) $this->get('/portal/teaching')->getContent(), 'Said once.');
+        $this->assertStringNotContainsString('data-mh-practice-done', (string) $this->get('/portal/classes')->getContent(), 'Said once.');
         $this->get(self::CARD)->assertSeeText('Not here yet (3)');
     }
 

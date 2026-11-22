@@ -29,7 +29,7 @@ final class SettingWords
         'eventEarlyCheckInMinutes' => 'A check-in or Start class earlier than this asks the instructor to confirm.',
         'eventEarlyCheckInRefused' => 'Turn this on to refuse an early check-in or Start class instead of asking to confirm.',
         'eventInstructorDaysAfterEnd' => 'After this, an admin submits the attendance.',
-        'organizationAboutTeaching' => 'Shown at the top of the Teaching page.',
+        'organizationAboutTeaching' => 'Shown on the Classes page to a member who teaches nothing.',
         'organizationReasonsToJoin' => 'Shown to a person who is not signed in and opens something for members.',
     ];
 

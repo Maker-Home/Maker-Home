@@ -137,8 +137,22 @@ final class ClassesTest extends PortalTestCase
      */
     private function scriptList(array $courses, array $requests = []): void
     {
+        $this->scriptNoTeaching();
         $this->api->answer('GET', self::COURSES, 200, A::list($courses));
         $this->api->answer('GET', $this->requestsPath(), 200, A::list($requests));
+    }
+
+    /**
+     * Script what the page reads of teaching, before the courses, for a person who teaches nothing: no
+     * class taught, no course whose list of instructors they are on, no course that needs teachers, and no
+     * application.
+     */
+    private function scriptNoTeaching(): void
+    {
+        $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/instructorApplications', 200, A::list([]));
+        $this->api->answer('GET', self::COURSES, 200, A::list([]));
+        $this->api->answer('GET', self::COURSES, 200, A::list([]));
     }
 
     /**
@@ -186,7 +200,7 @@ final class ClassesTest extends PortalTestCase
         $page->assertSee('<span class="mh-seats" data-testid="courseLine">', false)
             ->assertSee('<span class="mh-seats mh-seats--few" data-testid="courseLine">You&#039;re interested</span>', false)
             ->assertSee('<span class="mh-seats mh-seats--none" data-testid="courseLine">Nothing scheduled</span>', false);
-        $this->assertSame([], $this->api->callsTo('GET', self::COURSES)[0]['query']);
+        $this->assertSame([], $this->api->callsTo('GET', self::COURSES)[2]['query']);
         $this->assertSame(['status' => 'open'], $this->api->callsTo('GET', $this->requestsPath())[0]['query']);
     }
 
@@ -209,13 +223,14 @@ final class ClassesTest extends PortalTestCase
     public function test_the_list_reads_every_page_of_courses(): void
     {
         $this->signInAsMember();
+        $this->scriptNoTeaching();
         $this->api->answer('GET', self::COURSES, 200, A::list([self::course('first', 'Laser basics')], 'nextPage'));
         $this->api->answer('GET', self::COURSES, 200, A::list([self::course('second', 'Lathe basics')]));
         $this->api->answer('GET', $this->requestsPath(), 200, A::list([]));
 
         $this->get('/portal/classes')->assertOk()->assertSeeTextInOrder(['Laser basics', 'Lathe basics']);
 
-        $this->assertSame(['cursor' => 'nextPage'], $this->api->callsTo('GET', self::COURSES)[1]['query']);
+        $this->assertSame(['cursor' => 'nextPage'], $this->api->callsTo('GET', self::COURSES)[3]['query']);
     }
 
     public function test_with_no_course_and_no_request_the_page_says_so(): void

@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
  * `PATCH /portal/teaching/courses/{courseId}/instructor`: Mark active or Mark not active, on a row of
  * "Courses you teach" (`changeCourseInstructor` for the signed-in person, docs/design.md CERT-11). One
  * press: it asks no reason and tells nobody. The form's `active` is `1` or `0`, and anything else is
- * refused with no call, as the admin's course page does. Teaching comes back and says "Marked active" or
+ * refused with no call, as the admin's course page does. Classes comes back and says "Marked active" or
  * "Marked not active" once; a refusal, the second factor not live among them, is shown at its top in the
  * server's words, once the dialog that confirms it is you has been offered where it applies. It sends the
  * version tag the form carries ({@see RecordTags}), empty, since the person is given no row of the course's
@@ -41,7 +41,7 @@ final readonly class ChangeActive
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Who is signed in, the instructor marked.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  UrlGenerator  $urls  The Teaching page.
+     * @param  UrlGenerator  $urls  The page of classes.
      */
     public function __construct(
         private ApiClient $api,
@@ -58,7 +58,7 @@ final readonly class ChangeActive
      */
     public function __invoke(Request $request, string $courseId): RedirectResponse
     {
-        $teaching = $this->urls->route('portal.teaching');
+        $teaching = $this->urls->route('portal.classes');
         $active = match (FormInput::sent($request, self::ACTIVE)) {
             '1' => true,
             '0' => false,

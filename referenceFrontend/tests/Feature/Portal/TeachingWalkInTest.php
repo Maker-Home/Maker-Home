@@ -51,6 +51,7 @@ final class TeachingWalkInTest extends PortalTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->giveClassesReads();
         $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkInTablets', 200, ['items' => []]);
         $this->api->fallback('GET', '/api/v1/courses/'.A::id('course'), 404, A::refusal('notFound', 'This was not found.'));
         $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
@@ -253,7 +254,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->signInTeaching();
         $this->api->answer('GET', '/api/v1/events', 200, A::list([$this->classAnswer()]));
 
-        foreach (['/portal', '/portal/teaching'] as $address) {
+        foreach (['/portal', '/portal/classes'] as $address) {
             $html = (string) $this->get($address)->assertOk()->getContent();
             $this->assertStringContainsString('<script src="/assets/', $html, $address.' draws its scripts.');
             $this->assertStringNotContainsString('walkIn.js', $html, $address);
@@ -328,11 +329,11 @@ final class TeachingWalkInTest extends PortalTestCase
         $this->scriptClass(['attendanceSubmittedAt' => $this->now->format(C::MOMENT)]);
         $this->makeCode('first', self::SECRET);
         $this->travelTo($this->now->addMinutes(10)->subSecond());
-        $this->get('/portal/teaching')->assertOk();
+        $this->get('/portal/classes')->assertOk();
         $this->assertSame(self::SECRET, session(TeachingWalkIns::SESSION)[A::id(self::CLASS_WORD)]['secret'] ?? null, 'Kept until its code runs out.');
 
         $this->travelTo($this->now->addMinutes(10));
-        $this->get('/portal/teaching')->assertOk();
+        $this->get('/portal/classes')->assertOk();
 
         $this->assertStringNotContainsString(self::SECRET, serialize(session(TeachingWalkIns::SESSION)), 'Dropped on the list of classes.');
         $this->makeCode('second', self::OTHER_SECRET);

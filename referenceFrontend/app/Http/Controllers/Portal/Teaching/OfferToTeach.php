@@ -30,14 +30,14 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * form that names both or neither is not found. For a course it sends the dates filled in, each read in
  * the organization's time zone as the admin's Accept reads a start, the first required; for a class,
  * none. The note goes where one was typed. A refusal goes back to the form in the server's words, at its
- * field, what was typed kept; done, Teaching says "Offer sent" once.
+ * field, what was typed kept; done, Classes says "Offer sent" once.
  */
 final readonly class OfferToTeach
 {
     /** The form's name on its page. */
     public const string FORM = 'offerToTeach';
 
-    /** What Teaching says once the offer is sent. */
+    /** What Classes says once the offer is sent. */
     public const string SENT = 'Offer sent';
 
     /**
@@ -78,7 +78,7 @@ final readonly class OfferToTeach
             return $this->outcome->refused($request, $offered, 'offerToTeach', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('portal.teaching'), self::SENT);
+        return $this->outcome->done($request, $this->urls->route('portal.classes'), self::SENT);
     }
 
     /**

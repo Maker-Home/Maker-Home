@@ -1,5 +1,5 @@
-// The instructor's cards on the Teaching page (docs/design.md POR-12, EVT-18, CERT-11), at 390 pixels: an
-// admin who manages events adds themselves to a course's list of instructors and opens Teaching, where
+// The instructor's cards on the page of classes (docs/design.md POR-12, EVT-18, CERT-11), at 390 pixels: an
+// admin who manages events adds themselves to a course's list of instructors and opens Classes, where
 // "Classes that need a teacher" and "Courses you teach" stand under Classes. The course is Active; Mark not
 // active and then Mark active each take one press and say so. Offer to teach for the course asks its
 // dates, the first required, and an offer the server refuses, since the new course has no demand behind
@@ -40,7 +40,7 @@ test.describe('at 390 pixels', () => {
         await page.getByTestId('addThisInstructor').first().click();
         await expect(page.getByTestId('done')).toBeVisible();
 
-        await openPage(page, '/portal/teaching');
+        await openPage(page, '/portal/classes');
         await expect(page.getByTestId('needTeacher')).toBeVisible();
         const taught = page.getByTestId('taughtCourse').filter({ hasText: name });
         await expect(taught.getByTestId('courseActive')).toHaveText('Active');

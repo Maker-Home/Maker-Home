@@ -104,7 +104,7 @@ final readonly class ShowPracticeCard
             ],
             'faults' => new FormFaults(null, null, $once['done']),
             'early' => null,
-            'back' => $this->urls->route('portal.teaching'),
+            'back' => $this->urls->route('portal.classes'),
             'pending' => $pending === null ? null : [
                 'words' => ChangeRequestWords::yours($pending['type']) ?? '',
                 'reason' => $pending['reason'],

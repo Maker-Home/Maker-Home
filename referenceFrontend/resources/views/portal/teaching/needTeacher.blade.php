@@ -1,5 +1,5 @@
 {{--
-    "Classes that need a teacher" on the Teaching page (App\Services\Portal\TeachingBoard, EVT-18, POR-12),
+    "Classes that need a teacher" on the page of classes (App\Services\Portal\TeachingBoard, EVT-18, POR-12),
     drawn where the person is on a course's list of instructors. $needs is the refusal of its read, drawn
     in its place, or its rows (App\Support\Portal\TeachingNeed): first each course that needs a teacher,
     marked "Requested", with how many people want it; then each coming class with no instructor, marked
@@ -8,7 +8,7 @@
     opens in the modal. With none, "No classes need a teacher".
 --}}
 @use('App\Support\Api\ShownRefusal')
-<x-card title="Classes that need a teacher" id="needTeacherTitle" testid="needTeacher" flush>
+<x-card title="Classes that need a teacher" id="needTeacherTitle" testid="needTeacher" level="3" flush>
     @if ($needs instanceof ShownRefusal)
         <div class="card-body" data-testid="needTeacherRefused"><x-refusal :refusal="$needs" /></div>
     @elseif ($needs === [])
@@ -31,12 +31,12 @@
                     </div>
                     @if ($need->withdraw !== null)
                         <x-confirm-action :id="'withdrawOffer'.$index" testid="withdrawOffer" label="Withdraw" title="Withdraw your offer?" confirm="Withdraw" method="delete"
-                                          :action="$need->withdraw" small :target="\App\Http\Controllers\Portal\Teaching\ShowTeaching::BOARD"
+                                          :action="$need->withdraw" small :target="\App\Http\Controllers\Portal\Classes\ShowClasses::BOARD"
                                           :etag="old(\App\Http\Controllers\Portal\Teaching\WithdrawTeachingOffer::OFFER) === $need->offerId ? \App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Portal\Teaching\WithdrawTeachingOffer::FORM, $need->etag) : $need->etag">
                             <x-slot:fields><input type="hidden" name="{{ \App\Http\Controllers\Portal\Teaching\WithdrawTeachingOffer::OFFER }}" value="{{ $need->offerId }}"></x-slot:fields>
                         </x-confirm-action>
                     @elseif ($need->offer !== null)
-                        <a class="btn btn-sm btn-outline-primary" href="{{ $need->offer }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeaching::BOARD }}" data-testid="offerToTeach">Offer to teach</a>
+                        <a class="btn btn-sm btn-outline-primary" href="{{ $need->offer }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Classes\ShowClasses::BOARD }}" data-testid="offerToTeach">Offer to teach</a>
                     @endif
                 </div>
             @endforeach

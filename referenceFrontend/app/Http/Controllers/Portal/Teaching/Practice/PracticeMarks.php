@@ -230,7 +230,7 @@ final readonly class PracticeMarks
      *
      * @param  string  $person  The person.
      *
-     * @throws NotFoundHttpException For a person not on the roster, or a person the Teaching entry is not offered to.
+     * @throws NotFoundHttpException For a person not on the roster, or a person to whom teaching is not offered.
      */
     private function onRoster(string $person): string
     {

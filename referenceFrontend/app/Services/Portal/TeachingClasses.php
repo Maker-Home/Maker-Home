@@ -77,7 +77,7 @@ final readonly class TeachingClasses
 
     /**
      * Whether the person may schedule a class of a course they are an instructor of, as the read of who is
-     * calling says: the Teaching list then offers Schedule a class (EVT-11).
+     * calling says: the page of classes then offers Schedule a class (EVT-11).
      *
      * @param  PortalPerson  $person  Who is signed in.
      */

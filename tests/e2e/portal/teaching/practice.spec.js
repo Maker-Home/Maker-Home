@@ -1,5 +1,5 @@
-// The practice class on the Teaching page (docs/design.md POR-21, POR-12), for a person who teaches: an
-// admin named instructor of an open night opens Teaching, where the practice class is the first row. At
+// The practice class on the page of classes (docs/design.md POR-21, POR-12), for a person who teaches: an
+// admin named instructor of an open night opens Classes, where the practice class is the first row. At
 // 360 pixels its card passes the checks every page owes, with no camera: the phone's first screen shows the
 // summary, Scan a code and the first names; Start class, a check-in, More with Late, Mark completed and
 // Submit are tried in order; the person without a waiver waits at the top, Show code to sign draws its code
@@ -45,7 +45,7 @@ test.describe('at 360 pixels', () => {
 
     test('the practice card is laid out in the order an instructor works, and each step is tried in order', async ({ page, request }) => {
         await signInTeaching(page, request);
-        await openPage(page, '/portal/teaching');
+        await openPage(page, '/portal/classes');
         await expect(page.getByTestId('practiceClass').first()).toBeVisible();
 
         await page.getByTestId('practiceClass').click();
@@ -109,7 +109,7 @@ test.describe('at 360 pixels', () => {
 
 test('after practice attendance is submitted the row moves to the foot of the list, dimmed, and stays there', async ({ page, request }) => {
     const night = await signInTeaching(page, request);
-    await openPage(page, '/portal/teaching');
+    await openPage(page, '/portal/classes');
     const list = page.locator('[data-mh-practice-list]');
     await expect(list.locator('> *').first()).toHaveAttribute('data-testid', 'practiceClass');
     await expect(page.getByTestId('practiceClass')).not.toHaveClass(/opacity-50/);
@@ -120,7 +120,7 @@ test('after practice attendance is submitted the row moves to the foot of the li
     await page.getByTestId('modalDialog').getByRole('button', { name: 'Submit attendance and end class' }).click();
     await expect(page.getByTestId('attendanceSubmitted')).toBeVisible();
 
-    await openPage(page, '/portal/teaching');
+    await openPage(page, '/portal/classes');
     await expect(page.getByTestId('practiceDone')).toHaveText('Practice attendance submitted. Nothing was saved.');
     expect(await page.evaluate((key) => window.localStorage.getItem(key), KEPT)).not.toBeNull();
     await expect(list.locator('> *').last()).toHaveAttribute('data-testid', 'practiceClass');

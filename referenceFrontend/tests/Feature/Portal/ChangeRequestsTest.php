@@ -18,7 +18,7 @@ use Tests\Support\InPlace;
  * POR-12), with the client faked: Ask to move and Ask to cancel on the roster's card while no request
  * waits, and the notice with Withdraw while one does; Move and Cancel class where the change would be
  * made at once, even while a request waits; each form and what it sends; a double booking and Move anyway;
- * where each answer lands and what it says once; a refusal at its field; and the Teaching list's mark.
+ * where each answer lands and what it says once; a refusal at its field; and the mark on Classes you teach.
  */
 final class ChangeRequestsTest extends PortalTestCase
 {
@@ -35,6 +35,7 @@ final class ChangeRequestsTest extends PortalTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->giveClassesReads();
         $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkInTablets', 200, ['items' => []]);
         $this->api->fallback('GET', '/api/v1/courses/'.A::id('course'), 404, A::refusal('notFound', 'This was not found.'));
         $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
@@ -397,7 +398,7 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->get(self::card())->assertOk()->assertDontSeeText('Class moved');
     }
 
-    public function test_a_cancel_made_at_once_lands_on_teaching_which_says_class_canceled_once(): void
+    public function test_a_cancel_made_at_once_lands_on_classes_which_says_class_canceled_once(): void
     {
         $this->signInTeaching();
         $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/changeRequests', 201, $this->request('cancel', ['automatic' => true, 'state' => 'approved']));
@@ -405,12 +406,12 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
 
         $this->from(self::card('/changeRequests/cancel'))->post(self::card('/changeRequests'), ['idempotencyKey' => str_repeat('e', 32), 'type' => 'cancel', 'reason' => 'Too few registered.', 'mayMoveOrCancel' => '1', 'mayMessage' => false])
-            ->assertRedirect('http://localhost/portal/teaching');
+            ->assertRedirect('http://localhost/portal/classes');
 
-        $this->get('/portal/teaching')->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Class canceled');
+        $this->get('/portal/classes')->assertOk()->assertSee('data-testid="done"', false)->assertSeeText('Class canceled');
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
-        $this->get('/portal/teaching')->assertOk()->assertDontSeeText('Class canceled');
+        $this->get('/portal/classes')->assertOk()->assertDontSeeText('Class canceled');
     }
 
     public function test_where_someone_signed_up_meanwhile_the_card_says_the_request_went_to_an_admin_once(): void
@@ -454,7 +455,7 @@ final class ChangeRequestsTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/events', 200, A::list([$this->taught('move')]));
 
-        $page = $this->get('/portal/teaching');
+        $page = $this->get('/portal/classes');
 
         self::assertPortalPage($page);
         $page->assertSeeInOrder(['Woodshop basics', 'data-testid="changeRequested">Move requested</span>'], false);

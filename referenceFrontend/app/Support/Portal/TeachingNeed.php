@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Portal;
 
 /**
- * One row of "Classes that need a teacher" on the Teaching page (docs/design.md EVT-18, POR-12): a course
+ * One row of "Classes that need a teacher" on the page of classes (docs/design.md EVT-18, POR-12): a course
  * the person is an instructor of that needs a teacher, with how many people want it, or a coming class of
  * one with no instructor, with when and where. The row offers either Offer to teach, a link to its form,
  * or, where the person's offer for it is open, the mark "You offered" and Withdraw, which sends back the

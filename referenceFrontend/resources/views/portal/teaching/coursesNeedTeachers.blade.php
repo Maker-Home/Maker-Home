@@ -1,5 +1,5 @@
 {{--
-    "Courses that need teachers" on the Teaching page (App\Services\Portal\TeachingBoard, EVT-41, POR-12),
+    "Courses that need teachers" on the page of classes (App\Services\Portal\TeachingBoard, EVT-41, POR-12),
     drawn for every person signed in: under About teaching for a person who teaches nothing, at the foot
     for one who teaches. $needed is the refusal of its read, drawn in its place, or its cards
     (App\Support\Portal\CourseNeedingTeachers), each drawn with the parts of a course on the page of
@@ -12,7 +12,7 @@
 @use('App\Http\Controllers\Portal\Teaching\ChangeActive')
 @use('App\Support\Api\ShownRefusal')
 @use('App\Support\Portal\CourseNeedingTeachers')
-<x-card title="Courses that need teachers" id="coursesNeedTeachersTitle" testid="coursesNeedTeachers" flush>
+<x-card title="Courses that need teachers" id="coursesNeedTeachersTitle" testid="coursesNeedTeachers" level="3" flush>
     @if ($needed instanceof ShownRefusal)
         <div class="card-body" data-testid="coursesNeedTeachersRefused"><x-refusal :refusal="$needed" /></div>
     @elseif ($needed === [])
@@ -32,7 +32,7 @@
                         @if ($course->waiting)
                             <span class="badge bg-warning-lt" data-testid="applicationWaiting">{{ CourseNeedingTeachers::WAITING }}</span>
                         @elseif ($course->markActive !== null)
-                            <form method="post" action="{{ $course->markActive }}" data-mh-target="{{ \App\Http\Controllers\Portal\Teaching\ShowTeaching::BOARD }}">
+                            <form method="post" action="{{ $course->markActive }}" data-mh-target="{{ \App\Http\Controllers\Portal\Classes\ShowClasses::BOARD }}">
                                 @csrf
                                 <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), ChangeActive::FORM, null)" />
                                 @method('PATCH')

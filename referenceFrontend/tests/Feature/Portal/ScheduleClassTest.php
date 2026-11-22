@@ -29,6 +29,7 @@ final class ScheduleClassTest extends PortalTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->giveClassesReads();
         $this->api->fallback('GET', '/api/v1/events/'.A::id('made').'/checkInTablets', 200, ['items' => []]);
         $this->api->fallback('GET', '/api/v1/courses/'.A::id('course'), 404, A::refusal('notFound', 'This was not found.'));
         $this->travelTo(CarbonImmutable::now('UTC')->setTime(12, 0));
@@ -72,15 +73,14 @@ final class ScheduleClassTest extends PortalTestCase
         return ['idempotencyKey' => str_repeat('c', 32), 'courseId' => A::id('laser'), 'date' => CarbonImmutable::now('UTC')->addDay()->format('Y-m-d'), 'startTime' => '18:00', 'areaId' => A::id('lab'), ...$fields];
     }
 
-    public function test_the_menu_offers_teaching_and_the_list_schedule_a_class_to_a_person_who_may_schedule_one(): void
+    public function test_classes_offers_schedule_a_class_to_a_person_who_may_schedule_one(): void
     {
         $this->signInScheduling();
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
 
-        $page = $this->get('/portal/teaching');
+        $page = $this->get('/portal/classes');
 
         self::assertPortalPage($page);
-        $this->assertStringContainsString('<span class="nav-link-title">Teaching</span>', self::barOf($page));
         $page->assertSee('href="'.self::FORM.'" data-mh-modal data-mh-page data-testid="scheduleClass"', false)->assertSeeText('Schedule a class');
     }
 
@@ -89,7 +89,7 @@ final class ScheduleClassTest extends PortalTestCase
         $this->signInScheduling(false, true);
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
 
-        $this->get('/portal/teaching')->assertOk()->assertDontSee('data-testid="scheduleClass"', false);
+        $this->get('/portal/classes')->assertOk()->assertDontSee('data-testid="scheduleClass"', false);
     }
 
     public function test_the_form_draws_the_courses_and_areas_and_the_end_worked_out_or_typed_by_the_course(): void
@@ -128,7 +128,7 @@ final class ScheduleClassTest extends PortalTestCase
         $this->signInScheduling();
         $this->api->answer('POST', '/api/v1/courses/'.A::id('laser').'/classes', 201, C::event('made', 'Laser cutting', CarbonImmutable::now('UTC')->addDay()->setTime(18, 0), ['priceFor' => 'member']));
 
-        $this->call('POST', '/portal/teaching/schedule', self::sent(), [], [], InPlace::fromModal('http://localhost/portal/teaching'))
+        $this->call('POST', '/portal/teaching/schedule', self::sent(), [], [], InPlace::fromModal('http://localhost/portal/classes'))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/teaching/'.A::id('made'));
     }
 

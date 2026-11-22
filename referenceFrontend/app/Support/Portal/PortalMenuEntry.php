@@ -34,6 +34,9 @@ final readonly class PortalMenuEntry
      * @param  PermissionKey|list<PermissionKey>|null  $permission  The permission its page asks, without which it is drawn
      *                                                              disabled, or several, any one of which opens it, however
      *                                                              limited; null for none.
+     * @param  list<string>  $alsoMarks  The names of other routes, each with every route named under it, whose
+     *                                   pages stand under this entry's page and mark it too (`portal.teaching`
+     *                                   under Classes).
      */
     public function __construct(
         public string $label,
@@ -42,6 +45,7 @@ final readonly class PortalMenuEntry
         public ?\Closure $offeredWhen = null,
         public PortalMenuPlace $place = PortalMenuPlace::Bar,
         public PermissionKey|array|null $permission = null,
+        public array $alsoMarks = [],
     ) {}
 
     /**
@@ -51,7 +55,7 @@ final readonly class PortalMenuEntry
      */
     public function in(PortalMenuPlace $place): self
     {
-        return new self($this->label, $this->routeName, $this->position, $this->offeredWhen, $place, $this->permission);
+        return new self($this->label, $this->routeName, $this->position, $this->offeredWhen, $place, $this->permission, $this->alsoMarks);
     }
 
     /**
@@ -100,6 +104,12 @@ final readonly class PortalMenuEntry
      */
     public function marksRoutes(): array
     {
-        return [$this->routeName, $this->routeName.'.*'];
+        $marks = [];
+        foreach ([$this->routeName, ...$this->alsoMarks] as $routeName) {
+            $marks[] = $routeName;
+            $marks[] = $routeName.'.*';
+        }
+
+        return $marks;
     }
 }

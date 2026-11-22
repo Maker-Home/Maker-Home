@@ -21,7 +21,7 @@ use App\Support\System\SystemSettings;
  * Who is told that their instructor application was accepted or declined (docs/design.md EVT-41, NTF-1):
  * the person of the application the hook `instructorApplication.accepted` or
  * `instructorApplication.declined` names, by the channels they chose, with the course's name and, for an
- * acceptance, the link to their Teaching page, or, for a refusal, the admin's reason. Nobody is told where
+ * acceptance, the link to the page of classes, where they teach, or, for a refusal, the admin's reason. Nobody is told where
  * the application no longer ended as the hook says.
  */
 final readonly class PersonOfInstructorApplication implements NotificationReceivers
@@ -29,14 +29,14 @@ final readonly class PersonOfInstructorApplication implements NotificationReceiv
     /** The parameter that names the course. */
     public const string COURSE = 'course';
 
-    /** The parameter that gives the link to the person's Teaching page. */
+    /** The parameter that gives the link to the page of classes, where the person teaches. */
     public const string LINK = 'link';
 
     /** The parameter that gives the admin's reason. */
     public const string REASON = 'reason';
 
-    /** The path of the Teaching page on the frontend. */
-    public const string TEACHING_PATH = '/portal/teaching';
+    /** The path of the page of classes on the frontend, which holds what a person teaches. */
+    public const string TEACHING_PATH = '/portal/classes';
 
     /**
      * @param  InstructorApplicationReader  $reader  The application.

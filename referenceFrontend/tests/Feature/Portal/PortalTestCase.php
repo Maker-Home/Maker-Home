@@ -43,6 +43,17 @@ abstract class PortalTestCase extends AdminScreenTestCase
     }
 
     /**
+     * Give what the page of classes reads after what a person teaches, for a test of its teaching: no
+     * course to come to and no request for a class, each until a test scripts its own. A course read the
+     * test scripts is given first, to the reads of teaching.
+     */
+    protected function giveClassesReads(): void
+    {
+        $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/classRequests', 200, A::list([]));
+    }
+
+    /**
      * Give what the Billing page reads beside the person's record, for a test of the membership's card on it:
      * nothing owed, no next charge, no invoice, no payment and no saved card, each until a test scripts its own.
      */

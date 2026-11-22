@@ -85,7 +85,7 @@ final readonly class ShowOfferToTeach
             'faults' => FormFaults::fromSession($this->session),
             'form' => OfferToTeach::FORM,
             'action' => $this->urls->route('portal.teaching.offers.send'),
-            'back' => $this->urls->route('portal.teaching'),
+            'back' => $this->urls->route('portal.classes'),
             'idempotencyKey' => $this->keys->forForm($request, OfferToTeach::FORM),
         ])->render());
     }

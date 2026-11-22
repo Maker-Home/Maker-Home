@@ -81,7 +81,7 @@ final readonly class ShowApplyToTeach
             'faults' => FormFaults::fromSession($this->session),
             'form' => ApplyToTeach::FORM,
             'action' => $this->urls->route('portal.teaching.applications.send'),
-            'back' => $this->urls->route('portal.teaching'),
+            'back' => $this->urls->route('portal.classes'),
             'idempotencyKey' => $this->keys->forForm($request, ApplyToTeach::FORM),
         ])->render());
     }

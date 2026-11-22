@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
-use App\Http\Controllers\Portal\Teaching\ShowTeaching;
+use App\Http\Controllers\Portal\Classes\ShowClasses;
 use App\Http\Controllers\Portal\Teaching\WithdrawInstructorApplication;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
@@ -39,6 +39,7 @@ final class TeachingForMembersTest extends PortalTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->giveClassesReads();
         $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
         $this->travelTo($this->now);
     }
@@ -142,9 +143,9 @@ final class TeachingForMembersTest extends PortalTestCase
         $this->signIn(aboutTeaching: "Share what you know.\nInstructors are paid for each class.\n");
         $this->scriptPage([self::course('wood', 'Woodshop basics', [], ['categories' => [['id' => A::id('cat'), 'etag' => '"r0af776dbd07d42d9bb33861319515699"', 'name' => 'Woodworking']]])], [$this->application('mine', 'laser', 'Laser cutting')]);
 
-        $page = $this->get('/portal/teaching')->assertOk();
+        $page = $this->get('/portal/classes')->assertOk();
 
-        $page->assertSeeInOrder(['data-testid="aboutTeaching"', 'data-testid="coursesNeedTeachers"', 'data-testid="instructorApplications"'], false);
+        $page->assertSeeInOrder(['data-testid="classRequests"', 'data-testid="instructorApplications"', 'id="classCourses"', 'data-testid="teachingHeading">Teaching</h2>', 'data-testid="aboutTeaching"', 'data-testid="coursesNeedTeachers"'], false);
         $page->assertDontSee('data-testid="teachingClasses"', false)->assertDontSee('data-testid="practiceClass"', false)->assertDontSee('data-testid="needTeacher"', false);
         $this->assertStringContainsString('Share what you know.<br> Instructors are paid for each class.', self::cardOf($page, 'aboutTeaching'));
         $card = self::cardOf($page, 'coursesNeedTeachers');
@@ -161,7 +162,7 @@ final class TeachingForMembersTest extends PortalTestCase
         $this->signIn();
         $this->scriptPage([self::course('wood', 'Woodshop basics')]);
 
-        $page = $this->get('/portal/teaching')->assertOk();
+        $page = $this->get('/portal/classes')->assertOk();
 
         $page->assertDontSee('data-testid="aboutTeaching"', false)->assertSee('data-testid="coursesNeedTeachers"', false)->assertDontSee('data-testid="instructorApplications"', false);
     }
@@ -177,7 +178,7 @@ final class TeachingForMembersTest extends PortalTestCase
             self::course('closed', 'Closed course', ['mayApply' => false]),
         ]);
 
-        $page = $this->get('/portal/teaching')->assertOk();
+        $page = $this->get('/portal/classes')->assertOk();
         $card = self::cardOf($page, 'coursesNeedTeachers');
 
         $this->assertStringNotContainsString('Active course', $card);
@@ -185,10 +186,10 @@ final class TeachingForMembersTest extends PortalTestCase
         $rows = explode('data-testid="courseNeedsTeachers"', $card);
         $this->assertStringContainsString('data-testid="applicationWaiting">Waiting for an answer</span>', $rows[1]);
         $this->assertStringNotContainsString('<button', $rows[1]);
-        $this->assertMatchesRegularExpression('#action="http://localhost/portal/teaching/courses/'.A::id('resting').'/instructor" data-mh-target="'.ShowTeaching::BOARD.'">.*?name="_method" value="PATCH">\s*<input type="hidden" name="active" value="1">\s*<button type="submit"[^>]*>Mark active</button>#s', $rows[2]);
+        $this->assertMatchesRegularExpression('#action="http://localhost/portal/teaching/courses/'.A::id('resting').'/instructor" data-mh-target="'.ShowClasses::BOARD.'">.*?name="_method" value="PATCH">\s*<input type="hidden" name="active" value="1">\s*<button type="submit"[^>]*>Mark active</button>#s', $rows[2]);
         $this->assertStringNotContainsString('<button', $rows[3].$rows[4]);
         $this->assertStringNotContainsString('/portal/teaching/applications/new', $card);
-        $page->assertSee('<a class="btn btn-primary" href="http://localhost/portal/teaching/applications/new" data-mh-modal data-mh-target="'.ShowTeaching::BOARD.'" data-testid="interestedInTeaching">Interested in teaching a course</a>', false);
+        $page->assertSee('<a class="btn btn-primary" href="http://localhost/portal/teaching/applications/new" data-mh-modal data-mh-target="'.ShowClasses::BOARD.'" data-testid="interestedInTeaching">Interested in teaching a course</a>', false);
     }
 
     public function test_with_no_course_needing_teachers_the_card_says_so(): void
@@ -196,7 +197,7 @@ final class TeachingForMembersTest extends PortalTestCase
         $this->signIn();
         $this->scriptPage([]);
 
-        $this->assertStringContainsString('No courses need teachers now', self::cardOf($this->get('/portal/teaching')->assertOk(), 'coursesNeedTeachers'));
+        $this->assertStringContainsString('No courses need teachers now', self::cardOf($this->get('/portal/classes')->assertOk(), 'coursesNeedTeachers'));
     }
 
     public function test_your_applications_lists_each_open_one_and_withdraw_withdraws_it(): void
@@ -204,19 +205,19 @@ final class TeachingForMembersTest extends PortalTestCase
         $this->signIn();
         $this->scriptPage([], [$this->application('mine', 'laser', 'Laser cutting')]);
 
-        $card = self::cardOf($this->get('/portal/teaching')->assertOk(), 'instructorApplications');
+        $card = self::cardOf($this->get('/portal/classes')->assertOk(), 'instructorApplications');
 
         $this->assertMatchesRegularExpression('#Laser cutting</td>\s*<td[^>]*>I build furniture at home.</td>\s*<td[^>]*>'.preg_quote($this->now->modify('-2 days')->format('D j F'), '#').'</td>#', $card);
         $this->assertStringContainsString('Withdraw your application?', $card);
-        $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="withdrawApplication0".*?action="http://localhost/portal/teaching/applications/'.A::id('mine').'" data-mh-target="'.ShowTeaching::BOARD.'"\s*>.*?name="_method" value="DELETE"#s', $card);
+        $this->assertMatchesRegularExpression('#<details class="mh-confirm-action" id="withdrawApplication0".*?action="http://localhost/portal/teaching/applications/'.A::id('mine').'" data-mh-target="'.ShowClasses::BOARD.'"\s*>.*?name="_method" value="DELETE"#s', $card);
 
         $this->api->answer('DELETE', '/api/v1/instructorApplications/'.A::id('mine'), 200, ['etag' => '"r5ea500f109929702cfff4322a9b998c0"', ...$this->application('mine', 'laser', 'Laser cutting'), 'status' => 'withdrawn', 'endedAt' => $this->now->format(C::MOMENT)]);
-        $this->delete('/portal/teaching/applications/'.A::id('mine'), ['etag' => self::TAG])->assertStatus(303)->assertRedirect(url('/portal/teaching'));
+        $this->delete('/portal/teaching/applications/'.A::id('mine'), ['etag' => self::TAG])->assertStatus(303)->assertRedirect(url('/portal/classes'));
         $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/instructorApplications/'.A::id('mine')));
         $this->api->forgetAnswers();
         $this->signIn();
         $this->scriptPage([]);
-        $this->get('/portal/teaching')->assertOk()->assertSee('data-testid="done">Application withdrawn</div>', false)->assertDontSee('data-testid="instructorApplications"', false);
+        $this->get('/portal/classes')->assertOk()->assertSee('data-testid="done">Application withdrawn</div>', false)->assertDontSee('data-testid="instructorApplications"', false);
     }
 
     public function test_withdraw_goes_with_the_applications_tag_and_a_change_since_is_drawn_with_the_row_keeping_the_tag_it_sent(): void
@@ -225,14 +226,14 @@ final class TeachingForMembersTest extends PortalTestCase
         $tagOf = static fn (string $card): string => preg_match('#action="http://localhost/portal/teaching/applications/'.A::id('mine').'".*?name="etag" value="([^"]*)"#s', $card, $found) === 1 ? html_entity_decode($found[1]) : '';
         $this->signIn();
         $this->scriptPage([], [[...$this->application('mine', 'laser', 'Laser cutting'), 'etag' => $drawn]]);
-        $first = self::cardOf($this->get('/portal/teaching')->assertOk(), 'instructorApplications');
+        $first = self::cardOf($this->get('/portal/classes')->assertOk(), 'instructorApplications');
         $this->api->answer('DELETE', '/api/v1/instructorApplications/'.A::id('mine'), 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
-        $this->delete('/portal/teaching/applications/'.A::id('mine'), ['etag' => $drawn, WithdrawInstructorApplication::APPLICATION => A::id('mine')])->assertRedirect(url('/portal/teaching'));
+        $this->delete('/portal/teaching/applications/'.A::id('mine'), ['etag' => $drawn, WithdrawInstructorApplication::APPLICATION => A::id('mine')])->assertRedirect(url('/portal/classes'));
         $sent = $this->api->callsTo('DELETE', '/api/v1/instructorApplications/'.A::id('mine'))[0]['headers']['If-Match'] ?? null;
         $this->api->forgetAnswers();
         $this->signIn();
         $this->scriptPage([], [[...$this->application('mine', 'laser', 'Laser cutting'), 'etag' => '"r0000000000000000000000000000beef"']]);
-        $page = $this->get('/portal/teaching')->assertOk();
+        $page = $this->get('/portal/classes')->assertOk();
 
         $this->assertSame($drawn, $tagOf($first));
         $this->assertSame($drawn, $sent);
@@ -291,7 +292,7 @@ final class TeachingForMembersTest extends PortalTestCase
 
         $this->api->answer('POST', $this->applicationsPath(), 201, $this->application('made', 'wood', 'Woodshop basics'));
         $this->post('/portal/teaching/applications', ['idempotencyKey' => str_repeat('a', 32), 'courseId' => A::id('wood'), 'note' => ' I build furniture at home. '])
-            ->assertStatus(303)->assertRedirect(url('/portal/teaching'));
+            ->assertStatus(303)->assertRedirect(url('/portal/classes'));
 
         $call = $this->api->callsTo('POST', $this->applicationsPath())[0];
         $this->assertSame(['courseId' => A::id('wood'), 'note' => 'I build furniture at home.'], $call['body']);
@@ -299,7 +300,7 @@ final class TeachingForMembersTest extends PortalTestCase
         $this->api->forgetAnswers();
         $this->signIn();
         $this->scriptPage([]);
-        $this->get('/portal/teaching')->assertOk()->assertSee('data-testid="done">Application sent</div>', false);
+        $this->get('/portal/classes')->assertOk()->assertSee('data-testid="done">Application sent</div>', false);
     }
 
     public function test_an_empty_field_is_refused_with_no_call_and_a_refusal_is_kept_with_the_course_chosen(): void
@@ -322,7 +323,7 @@ final class TeachingForMembersTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#value="'.A::id('wood').'"[^>]*\bselected[^>]*>Woodshop basics#', (string) $form->getContent());
     }
 
-    public function test_a_teacher_sees_their_cards_then_the_courses_that_need_teachers_at_the_foot_and_no_about_teaching(): void
+    public function test_a_teacher_sees_teaching_first_then_the_courses_with_the_courses_that_need_teachers_at_the_foot_and_no_about_teaching(): void
     {
         $this->signIn(true, "Share what you know.\n");
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
@@ -333,9 +334,11 @@ final class TeachingForMembersTest extends PortalTestCase
         $this->api->answer('GET', self::COURSES, 200, A::list([self::course('wood', 'Woodshop basics', ['instructor' => ['active' => true], 'mayApply' => false]), self::course('laser', 'Laser cutting')]));
         $this->api->answer('GET', $this->applicationsPath(), 200, A::list([]));
 
-        $page = $this->get('/portal/teaching')->assertOk();
+        $page = $this->get('/portal/classes')->assertOk();
 
-        $page->assertSeeInOrder(['data-testid="teachingClasses"', 'data-testid="practiceClass"', 'data-testid="needTeacher"', 'data-testid="coursesYouTeach"', 'data-testid="coursesNeedTeachers"'], false);
+        $page->assertSeeInOrder(['data-testid="yourPay">Your pay</a>', 'data-testid="interestedInTeaching">Interested in teaching a course</a>', 'data-testid="teachingHeading">Teaching</h2>',
+            'data-testid="teachingClasses"', 'Classes you teach', 'data-testid="practiceClass"', 'data-testid="needTeacher"', 'data-testid="coursesYouTeach"',
+            'data-testid="coursesHeading">Courses</h2>', 'data-testid="classRequests"', 'data-testid="suggestClass"', 'id="classCourses"', 'data-testid="coursesNeedTeachers"'], false);
         $page->assertDontSee('data-testid="aboutTeaching"', false)->assertDontSeeText('Share what you know.');
         $card = self::cardOf($page, 'coursesNeedTeachers');
         $this->assertStringNotContainsString('Woodshop basics', $card);
@@ -351,7 +354,7 @@ final class TeachingForMembersTest extends PortalTestCase
         $this->api->answer('GET', self::COURSES, 503, A::refusal('unavailable', 'The courses could not be read. Try again in a minute.'));
         $this->api->answer('GET', $this->applicationsPath(), 503, A::refusal('unavailable', 'Your applications could not be read. Try again in a minute.'));
 
-        $page = $this->get('/portal/teaching')->assertOk();
+        $page = $this->get('/portal/classes')->assertOk();
 
         $this->assertStringContainsString('The courses could not be read.', self::cardOf($page, 'coursesNeedTeachers'));
         $this->assertStringContainsString('Your applications could not be read.', self::cardOf($page, 'instructorApplications'));

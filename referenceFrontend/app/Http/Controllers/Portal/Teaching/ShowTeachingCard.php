@@ -252,7 +252,7 @@ final readonly class ShowTeachingCard
             'faults' => $faults,
             'early' => $early,
             'refused' => self::refusals($faults, $early !== null),
-            'back' => $this->urls->route('portal.teaching'),
+            'back' => $this->urls->route('portal.classes'),
             'pending' => $this->pending($event),
             'ask' => $this->ask($event),
             'tour' => $screen->offersTour(),

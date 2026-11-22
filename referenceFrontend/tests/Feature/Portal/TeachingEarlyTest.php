@@ -19,7 +19,7 @@ use Tests\Support\InPlace;
  * works with script off; once confirmed, the meeting is remembered for the person and the next check-ins,
  * scans and Start class at it are sent with `allowEarly` and not asked again, never at the next meeting,
  * another class or for another person; a scan sent as its script sends it is answered in the panel's
- * line with Check in, which sends no code and asks for it again; the plain refusal is drawn as any is. And the Teaching list, which keeps a
+ * line with Check in, which sends no code and asks for it again; the plain refusal is drawn as any is. And Classes you teach, which keeps a
  * class closed to its instructors with the line that says so and its roster drawn disabled, but for a
  * person who may still take its attendance by a role (EVT-11).
  */
@@ -38,6 +38,7 @@ final class TeachingEarlyTest extends PortalTestCase
     protected function setUp(): void
     {
         parent::setUp();
+        $this->giveClassesReads();
         $this->api->fallback('GET', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkInTablets', 200, ['items' => []]);
         $this->api->fallback('GET', '/api/v1/courses/'.A::id('course'), 404, A::refusal('notFound', 'This was not found.'));
         $this->now = CarbonImmutable::now('UTC')->setTime(12, 0);
@@ -190,7 +191,7 @@ final class TeachingEarlyTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/events', 200, A::list([$closed]));
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
 
-        $page = $this->get('/portal/teaching')->assertOk();
+        $page = $this->get('/portal/classes')->assertOk();
 
         $page->assertSeeTextInOrder(['Closed class', 'This class closed 3 days after it ended. Ask an admin to submit its attendance.', 'Roster']);
         $page->assertSee('data-testid="teachingRosterDisabled"', false)->assertSee('aria-disabled="true"', false);
@@ -204,7 +205,7 @@ final class TeachingEarlyTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/events', 200, A::list([$closed]));
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
 
-        $page = $this->get('/portal/teaching')->assertOk();
+        $page = $this->get('/portal/classes')->assertOk();
 
         $page->assertSeeText('Closed class')->assertDontSeeText('This class closed')->assertDontSee('data-testid="teachingRosterDisabled"', false);
         $page->assertSee('href="http://localhost/portal/teaching/'.A::id('closedClass').'"', false);

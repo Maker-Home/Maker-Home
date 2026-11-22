@@ -8,9 +8,20 @@ use App\ApiClient\ClassRequest;
 use App\ApiClient\Course;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Portal\Teaching\ChangeActive;
+use App\Http\Controllers\Portal\Teaching\Pay\ShowPay;
+use App\Http\Controllers\Portal\Teaching\ShowApplyToTeach;
+use App\Http\Controllers\Portal\Teaching\ShowOfferToTeach;
+use App\Http\Controllers\Portal\Teaching\ShowScheduleClass;
+use App\Http\Controllers\Portal\Teaching\WithdrawInstructorApplication;
+use App\Http\Controllers\Portal\Teaching\WithdrawTeachingOffer;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
+use App\Services\Portal\PracticeClass;
+use App\Services\Portal\TeachingBoard;
+use App\Services\Portal\TeachingClasses;
+use App\Services\Portal\TeachingWalkIns;
 use App\Support\Admin\FormFaults;
 use App\Support\Portal\ClassRequestWords;
 use App\Support\Portal\CourseCard;
@@ -21,17 +32,41 @@ use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
- * `GET /portal/classes`: the courses the person can come to, and their requests for classes
- * (docs/design.md EVT-17, POR-8), in two columns. The main one holds a card for each course the server
- * lists, those with a class scheduled first and the soonest first, then the rest by name, each one link
- * to the course's page in the modal ({@see CourseCard}); with none, "No classes to show". The side holds "You're interested in", each open request of the person by its
- * course's name or the name typed for a suggestion, with the days and times in one line and Not
- * interested behind the kit's "are you sure" ({@see WithdrawClassRequest}), or "Nothing yet"; and "Suggest a class", which opens its
- * form ({@see ShowSuggestClass}). Both lists are read whole ({@see ClassesReader}). A refusal of either is
- * drawn in its place, in the server's words.
+ * `GET /portal/classes`: the courses the person can come to, their requests for classes, and what they
+ * teach (docs/design.md EVT-17, POR-8, POR-12), for every person signed in.
+ *
+ * The courses and the side. The main column holds a card for each course the server lists, those with a
+ * class scheduled first and the soonest first, then the rest by name, each one link to the course's page
+ * in the modal ({@see CourseCard}); with none, "No classes to show". The side holds "You're interested
+ * in", each open request of the person by its course's name or the name typed for a suggestion, with the
+ * days and times in one line and Not interested behind the kit's "are you sure" ({@see WithdrawClassRequest}),
+ * or "Nothing yet"; "Suggest a class", which opens its form ({@see ShowSuggestClass}); and, where the
+ * person has an open application to teach, "Your applications", each with Withdraw
+ * ({@see WithdrawInstructorApplication}). Both lists of classes are read whole ({@see ClassesReader}). A
+ * refusal of a list is drawn in its place, in the server's words.
+ *
+ * Teaching. An instructor is a person to whom the read of who is calling offers teaching
+ * ({@see TeachingClasses::offered()}), or one whose list of courses holds any. For an instructor the
+ * teaching stands first, under the heading Teaching: "Classes you teach", the classes they teach, today's
+ * first, then by the next meeting ({@see TeachingClasses::classes()}), each one link to its roster, the
+ * practice class ({@see PracticeClass}, POR-21) drawn first where teaching is offered; then the two cards
+ * of {@see TeachingBoard} (EVT-18, CERT-11), "Classes that need a teacher", each row with Offer to teach
+ * ({@see ShowOfferToTeach}) or, where the person's offer is open, Withdraw ({@see WithdrawTeachingOffer}),
+ * and "Courses you teach", each with Mark active or Mark not active ({@see ChangeActive}) and Edit the
+ * course. The courses and the side follow under the heading Courses, then "Courses that need teachers"
+ * (EVT-41). A person who is not an instructor reads the courses and the side first, then, under the
+ * heading Teaching, the organization's words about teaching where it wrote them and "Courses that need
+ * teachers". The head offers every person Interested in teaching a course ({@see ShowApplyToTeach}); to
+ * an instructor it offers Your pay first ({@see ShowPay}, INS-7), and to a person who may schedule a
+ * class of a course they teach, Schedule a class ({@see ShowScheduleClass}, EVT-11).
+ *
+ * Once practice attendance is submitted the page says so once, with the mark
+ * public/assets/portal/practice.js reads to keep that it was done. Reading the page drops
+ * the secret of an event walk-in code kept past the moment it runs out ({@see TeachingWalkIns::dropRunOut()}).
  *
  * Every press acts in place (public/assets/parts.js): Not interested, the course's page and Suggest a
- * class, each opened in the modal, redraw the two lists ({@see self::LISTS}).
+ * class, each opened in the modal, redraw the two lists ({@see self::LISTS}); each press and form of
+ * teaching redraws the parts of teaching ({@see self::BOARD}), with its refusal drawn in them.
  */
 final readonly class ShowClasses
 {
@@ -41,14 +76,21 @@ final readonly class ShowClasses
     /** The parts a request made or withdrawn redraws: "You're interested in", with its refusal, and the courses, whose cards say whether the person is interested. */
     public const string LISTS = 'classRequests classCourses';
 
+    /** The parts each press and form of teaching redraws: the instructor's cards, "Courses that need teachers", and "Your applications", each with its refusal. */
+    public const string BOARD = 'teachingBoard teachingNeeded teachingApplications';
+
     /**
      * @param  ClassesReader  $reader  The courses and the requests.
-     * @param  PortalPerson  $person  Who is signed in.
+     * @param  PortalPerson  $person  Who is signed in, and whether they teach or may schedule a class.
      * @param  OrganizationTime  $organization  The time zone a day is shown in.
      * @param  RefusalsForPeople  $refusals  A refusal as the page shows it.
      * @param  UrlGenerator  $urls  Each course's page, and the forms.
      * @param  Session  $session  What the last form left.
      * @param  Factory  $views  Blade.
+     * @param  TeachingClasses  $classes  The classes the person teaches.
+     * @param  TeachingWalkIns  $walkIns  The event walk-in codes this person keeps.
+     * @param  PracticeClass  $practice  The practice class, and whether its attendance was just submitted.
+     * @param  TeachingBoard  $board  What needs a teacher, the courses they teach, and their applications.
      */
     public function __construct(
         private ClassesReader $reader,
@@ -58,6 +100,10 @@ final readonly class ShowClasses
         private UrlGenerator $urls,
         private Session $session,
         private Factory $views,
+        private TeachingClasses $classes,
+        private TeachingWalkIns $walkIns,
+        private PracticeClass $practice,
+        private TeachingBoard $board,
     ) {}
 
     /**
@@ -65,6 +111,14 @@ final readonly class ShowClasses
      */
     public function __invoke(): Response
     {
+        $this->walkIns->dropRunOut();
+        $taught = $this->classes->classes();
+        $cards = $this->board->cards();
+        $teacher = TeachingClasses::offered($this->person) || is_array($cards['courses']);
+        $needed = $this->board->coursesNeedingTeachers();
+        $applications = $this->board->applications();
+        $faults = FormFaults::fromSession($this->session);
+
         $zone = $this->organization->zone();
         $courses = $this->reader->courses();
         $token = $this->person->token();
@@ -82,7 +136,21 @@ final readonly class ShowClasses
             ], $requests) : [],
             'requestsRefused' => $requests instanceof Refusal ? $this->refusals->forPerson($requests, $token instanceof CurrentToken ? 'listPersonClassRequests' : 'readCurrentToken') : null,
             'suggest' => $this->urls->route('portal.classes.suggest'),
-            'faults' => FormFaults::fromSession($this->session),
+            'faults' => $faults,
+            'teacher' => $teacher,
+            'classes' => is_array($taught) ? $taught : [],
+            'classesRefused' => is_array($taught) ? null : $taught,
+            'schedule' => TeachingClasses::schedules($this->person) ? $this->urls->route('portal.teaching.schedule') : null,
+            'pay' => $teacher ? $this->urls->route('portal.teaching.pay') : null,
+            'pressRefused' => $faults->refusalFor(WithdrawTeachingOffer::FORM) ?? $faults->refusalFor(ChangeActive::FORM),
+            'applicationRefused' => $faults->refusalFor(WithdrawInstructorApplication::FORM),
+            'about' => $teacher ? [] : $this->board->aboutTeaching(),
+            'needs' => $teacher ? $cards['needs'] : null,
+            'taught' => $teacher ? $cards['courses'] : null,
+            'needed' => $needed,
+            'applications' => $applications === [] ? null : $applications,
+            'practice' => is_array($taught) && TeachingClasses::offered($this->person) ? $this->urls->route('portal.teaching.practice.card') : null,
+            'practiceDone' => $this->practice->takeDone() ? PracticeClass::DONE : null,
         ])->render());
     }
 

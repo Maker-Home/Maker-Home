@@ -46,14 +46,14 @@ final class OnboardingTest extends PortalTestCase
         return ['id' => A::id($word), 'etag' => '"rc8525bdf574a61a34fb2554cc8ca473d"', 'displayName' => $displayName, 'legalName' => $legalName ?? $displayName, 'createdAt' => '2030-01-15T15:00:00Z', 'standing' => 'good'];
     }
 
-    public function test_the_menu_draws_onboarding_after_teaching_and_greys_it_on_the_offline_page(): void
+    public function test_the_menu_draws_onboarding_after_my_registrations_and_greys_it_on_the_offline_page(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
         $this->api->answer('GET', self::PEOPLE, 200, A::list([]));
 
         $bar = self::barOf($this->get(self::PAGE)->assertOk());
 
-        $this->assertMatchesRegularExpression('#<span class="nav-link-title">Teaching</span></a>\s*<a class="nav-link" href="http://localhost/portal/onboarding"\s+aria-current="page"\s*><span class="nav-link-title">Onboarding</span></a>#', $bar);
+        $this->assertMatchesRegularExpression('#<span class="nav-link-title">My registrations</span></a>\s*<a class="nav-link" href="http://localhost/portal/onboarding"\s+aria-current="page"\s*><span class="nav-link-title">Onboarding</span></a>#', $bar);
         $this->get('/portal/offline')->assertSee('<span class="nav-link disabled" aria-disabled="true"><span class="nav-link-title">Onboarding</span></span>', false);
     }
 

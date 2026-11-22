@@ -68,7 +68,7 @@ final readonly class ChangeCourseText
     {
         $eventId = ShowCourseText::fromEvent(FormInput::filled($request, ShowCourseText::FROM_EVENT));
         $page = $this->urls->route('portal.teaching.courses.text', ['courseId' => $courseId, ...($eventId === null ? [] : [ShowCourseText::FROM_EVENT => $eventId])]);
-        $landing = $eventId === null ? $this->urls->route('portal.teaching') : $this->urls->route('portal.teaching.class', ['eventId' => $eventId]);
+        $landing = $eventId === null ? $this->urls->route('portal.classes') : $this->urls->route('portal.teaching.class', ['eventId' => $eventId]);
         $picture = CoursePictureInput::of($request, true, $this->uploads);
         $early = $picture->refusedBeforeSending();
         if ($early !== null) {

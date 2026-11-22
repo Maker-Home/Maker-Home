@@ -1,7 +1,7 @@
-// Teaching for a member who teaches nothing (docs/design.md EVT-41, POR-12), at 390 pixels: a member in
-// good standing opens Teaching, where a new course with no instructors stands under "Courses that need
+// Classes, for a member who teaches nothing (docs/design.md EVT-41, POR-12), at 390 pixels: a member in
+// good standing opens Classes, where a new course with no instructors stands under "Courses that need
 // teachers" with I can teach that!. Its form asks What you know about it, required; Submit sends it, and
-// Teaching says "Application sent", marks the course "Waiting for an answer" and lists it under "Your
+// Classes says "Application sent", marks the course "Waiting for an answer" and lists it under "Your
 // applications". Withdraw, behind its "are you sure", takes it back and says so.
 
 import { runFixture } from '../../helpers/fixtures.js';
@@ -17,8 +17,8 @@ test.describe('at 390 pixels', () => {
 
     test('a member applies to teach a course that needs teachers and withdraws the application', async ({ page, request }) => {
         const course = await runFixture(request, 'adminCoursesScreens', 'forMembers');
-        await signInAsPortalMember(page, request, '/portal/teaching');
-        await openPage(page, '/portal/teaching');
+        await signInAsPortalMember(page, request, '/portal/classes');
+        await openPage(page, '/portal/classes');
 
         await expect(page.getByTestId('teachingClasses')).toHaveCount(0);
         const card = page.getByTestId('courseNeedsTeachers').filter({ hasText: course.name });

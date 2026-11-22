@@ -24,14 +24,14 @@ use Illuminate\Http\Request;
  * ({@see ShowApplyToTeach}), which calls `applyToTeach` for the signed-in person (docs/design.md EVT-41)
  * with the key the form drew, so a second press applies once. A form with no course chosen, or What you
  * know about it left empty, is refused at its field with no call. A refusal goes back to the form in the server's words, at its
- * field, what was typed kept; done, Teaching says "Application sent" once.
+ * field, what was typed kept; done, Classes says "Application sent" once.
  */
 final readonly class ApplyToTeach
 {
     /** The form's name on its page. */
     public const string FORM = 'applyToTeach';
 
-    /** What Teaching says once the application is sent. */
+    /** What Classes says once the application is sent. */
     public const string SENT = 'Application sent';
 
     /** What the form says where no course is chosen. */
@@ -76,7 +76,7 @@ final readonly class ApplyToTeach
             return $this->outcome->refused($request, $applied, 'applyToTeach', self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route('portal.teaching'), self::SENT);
+        return $this->outcome->done($request, $this->urls->route('portal.classes'), self::SENT);
     }
 
     /**

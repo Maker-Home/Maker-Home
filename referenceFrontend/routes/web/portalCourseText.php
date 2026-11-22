@@ -3,7 +3,7 @@
 /*
  * Edit the course, on the member's side: the page where a person on a course's list of instructors
  * changes its description and its picture (App\Http\Controllers\Portal\Teaching\ShowCourseText), opened
- * from a class's card and from Courses you teach on Teaching, and the press that saves it
+ * from a class's card and from Courses you teach on Classes, and the press that saves it
  * (App\Http\Controllers\Portal\Teaching\ChangeCourseText), which lands where the page was opened from.
  * Both pass the sign-in door.
  */

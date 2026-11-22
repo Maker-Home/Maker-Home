@@ -74,13 +74,13 @@ final class CourseTextTest extends PortalTestCase
         $this->assertSame($saved, $this->api->callsTo('PUT', self::AT_THE_API.'/picture')[0]['headers']['If-Match'] ?? null, 'The picture goes with the tag the description\'s save answered.');
     }
 
-    public function test_the_tick_alone_removes_the_picture_and_lands_on_teaching(): void
+    public function test_the_tick_alone_removes_the_picture_and_lands_on_classes(): void
     {
         $this->signInAsMember();
         $this->api->answer('DELETE', self::AT_THE_API.'/picture', 200, C::course('course', ['yours' => C::yoursAsInstructor()]));
 
         $this->patch(self::PAGE, ['etag' => C::ETAG, 'drawn' => ['description' => 'Bring closed shoes.'], 'description' => 'Bring closed shoes.', 'removePicture' => '1'])
-            ->assertRedirect('http://localhost/portal/teaching')->assertSessionHas(AdminFeedback::DONE, 'The picture was removed.');
+            ->assertRedirect('http://localhost/portal/classes')->assertSessionHas(AdminFeedback::DONE, 'The picture was removed.');
 
         $this->assertSame(['DELETE '.self::AT_THE_API.'/picture'], $this->changes());
     }

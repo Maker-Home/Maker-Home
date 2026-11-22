@@ -135,7 +135,7 @@
     @elseif ($tour)
         <x-tour.offer :tour="TeachingCardTour::tour()" :href="route('portal.teaching.practice.tour')" class="mb-3">{{ TeachingCardTour::OFFER }}</x-tour.offer>
     @endif
-    <x-page-header :title="$event->title" :back="$back" back-label="Teaching" part="cardHead">@if ($whenWhere !== '')<span data-testid="classWhen">{{ $whenWhere }}</span>@endif
+    <x-page-header :title="$event->title" :back="$back" back-label="Classes" part="cardHead">@if ($whenWhere !== '')<span data-testid="classWhen">{{ $whenWhere }}</span>@endif
         @if (($event->documents ?? []) !== [])
             <span class="d-block">@include('portal.documents.carried', ['documents' => $event->documents, 'layout' => 'inline', 'testid' => 'classDocuments'])</span>
         @endif

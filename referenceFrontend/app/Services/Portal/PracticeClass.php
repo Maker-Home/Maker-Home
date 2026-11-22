@@ -21,7 +21,7 @@ use Psr\Clock\ClockInterface;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
- * The practice class on the Teaching page (docs/design.md POR-21, POR-12): a class of made-up people that
+ * The practice class on the page of classes (docs/design.md POR-21, POR-12): a class of made-up people that
  * the real card's view draws, where every control can be pressed and nothing is saved, charged or sent.
  * It calls no operation of the API. What was pressed is one key of the frontend's session,
  * {@see self::SESSION}, until Start over or sign-out; submitting attendance draws the card as submitted,
@@ -126,7 +126,7 @@ final readonly class PracticeClass
     ) {}
 
     /**
-     * Refuse the practice class to a person the Teaching entry is not offered to, as a page that is not there.
+     * Refuse the practice class to a person to whom teaching is not offered, as a page that is not there.
      *
      * @throws NotFoundHttpException For a person who neither teaches nor may schedule a class.
      */

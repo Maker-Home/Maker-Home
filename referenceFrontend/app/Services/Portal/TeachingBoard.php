@@ -27,7 +27,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Psr\Clock\ClockInterface;
 
 /**
- * What the instructor's two cards on the Teaching page read (docs/design.md POR-12, EVT-18, CERT-11):
+ * What the instructor's two cards on the page of classes read (docs/design.md POR-12, EVT-18, CERT-11):
  * the courses whose list of instructors the person is on (`listCourses` with their own id as
  * `instructorId`), and, where there is any, their open offers to teach (`listPersonTeachingOffers`) and
  * the coming classes with no instructor (`listEvents` with `needsTeacher`), today through

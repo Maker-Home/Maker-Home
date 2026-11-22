@@ -45,7 +45,7 @@ final readonly class PracticeChangeRequests
     /**
      * Ask to move.
      *
-     * @throws NotFoundHttpException For a person the Teaching entry is not offered to.
+     * @throws NotFoundHttpException For a person to whom teaching is not offered.
      */
     public function move(): Response
     {
@@ -71,7 +71,7 @@ final readonly class PracticeChangeRequests
     /**
      * Ask to cancel.
      *
-     * @throws NotFoundHttpException For a person the Teaching entry is not offered to.
+     * @throws NotFoundHttpException For a person to whom teaching is not offered.
      */
     public function cancel(): Response
     {
@@ -88,7 +88,7 @@ final readonly class PracticeChangeRequests
      *
      * @param  Request  $request  The form.
      *
-     * @throws NotFoundHttpException For a person the Teaching entry is not offered to.
+     * @throws NotFoundHttpException For a person to whom teaching is not offered.
      */
     public function send(Request $request): RedirectResponse
     {
@@ -102,7 +102,7 @@ final readonly class PracticeChangeRequests
     /**
      * Withdraw.
      *
-     * @throws NotFoundHttpException For a person the Teaching entry is not offered to.
+     * @throws NotFoundHttpException For a person to whom teaching is not offered.
      */
     public function withdraw(): RedirectResponse
     {
