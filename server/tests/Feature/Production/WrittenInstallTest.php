@@ -189,10 +189,10 @@ final class WrittenInstallTest extends TestCase
     }
 
     /**
-     * The written install.
+     * The written install, production/README.md, and the files beside it that it links to.
      */
     private static function readme(): string
     {
-        return (string) file_get_contents(dirname(base_path()).'/production/README.md');
+        return implode("\n", array_map(static fn (string $file): string => (string) file_get_contents($file), glob(dirname(base_path()).'/production/*.md') ?: []));
     }
 }

@@ -1,0 +1,18 @@
+# First install checks
+
+Nothing in this folder has been run on a real host yet. Tests read the files, and a test checks `mh update`'s steps without running them. On the first real install, walk [README.md](README.md) on a scratch host and see each of these.
+
+| Check | What must be seen |
+|---|---|
+| The services stay up | After install step 7, `docker compose -f compose.yml -f production/compose.yml ps` shows every service running and none restarting, a minute later as well |
+| A line reaches the journal | `journalctl -t makerhome/makerhome-production-mh-server-1` shows the server's lines, PHP-FPM's among them, and the scheduler's and a worker's tags show theirs. A line logged at `info` reads `info` in the line |
+| The request log keeps no query | A sign-in link opened through the web server leaves a line in `mh-web`'s log with the path and no query string |
+| The connector logs nothing of a request | With `mh-web` stopped, a page opened through the tunnel leaves no line in `journalctl -t makerhome/makerhome-production-mh-tunnel-1`, and the connector still starts at level `fatal` |
+| The Composer tool | `mh update` installs both apps' packages with the checkout read only to the tool, and `docker compose ... run --rm mh-composer php -r 'var_dump(@fsockopen("mh-db", 5432));'` prints `bool(false)` |
+| PHP-FPM listens on no port | `docker compose -f compose.yml -f production/compose.yml exec mh-server php -r 'var_dump(@fsockopen("127.0.0.1", 9000));'` prints `bool(false)`, and so does `exec mh-scheduler php -r 'var_dump(@fsockopen("mh-server", 9000));'`; the server's pages still answer through mh-web |
+| A restore | Install step 11's `mh backup restore-test` passes; the steps of [lostServer.md](lostServer.md) restore a backup into a new database the server then runs on; `mh backup restore-files` puts the stored files back into an emptied files volume, and a file kept before the backup opens |
+| Going back | An update made to fail at its migrations is gone back from by [goingBack.md](goingBack.md), and the next `mh update` closes its line as abandoned and takes a backup of its own |
+| One update at a time | A second `mh update` started while one runs says an update is running, and stops and starts nothing |
+| Plain HTTP is turned away | `http://<the server's host name>/signIn` and `http://<the frontend's host name>/`, opened from outside, get a redirect to https from the front itself (install step 10); with the front's redirect off for a moment, from the server and the frontend, with the status 308. No page is answered 200 over plain HTTP |
+| An update resumed with no container | An update made to fail where mh-server is made again, then mended, is finished by `mh update` run again, with mh-server down when it starts |
+| The scheduler's stream | With `/proc/1/fd/2` made unwritable to the service account, mh-scheduler stops at start, saying why, and is shown restarting |

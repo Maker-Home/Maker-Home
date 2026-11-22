@@ -437,15 +437,9 @@ final class ProductionFilesTest extends TestCase
     public function test_the_lost_server_and_going_back_put_the_stored_files_back_once_the_server_alone_runs_on_the_restored_database_and_code(): void
     {
         $readme = (string) file_get_contents(self::root().'/production/README.md');
-        $section = static function (string $heading) use ($readme): string {
-            if (preg_match('/^## '.preg_quote($heading, '/').'\n(.*?)(?=^## )/ms', $readme, $found) !== 1) {
-                self::fail("production/README.md has no section {$heading}.");
-            }
-
-            return $found[1];
-        };
-        $lost = $section('A lost server');
-        $back = $section('Going back to the version left');
+        $section = static fn (string $file): string => (string) file_get_contents(self::root().'/production/'.$file);
+        $lost = $section('lostServer.md');
+        $back = $section('goingBack.md');
 
         foreach (['A lost server' => $lost, 'Going back' => $back] as $name => $steps) {
             $restore = (int) strpos($steps, './mh backup restore <');
@@ -475,7 +469,7 @@ final class ProductionFilesTest extends TestCase
 
     public function test_the_lost_servers_step_three_names_the_newest_backup_by_the_time_in_its_name(): void
     {
-        $readme = (string) file_get_contents(self::root().'/production/README.md');
+        $readme = (string) file_get_contents(self::root().'/production/lostServer.md');
         if (preg_match('#`(ls /var/lib/makerhome/backups \| [^`]+)`#', $readme, $command) !== 1) {
             $this->fail('The lost server\'s step 3 names no command that lists the drive.');
         }
@@ -556,10 +550,10 @@ final class ProductionFilesTest extends TestCase
     public function test_the_command_that_makes_every_server_service_again_names_each_service_that_takes_the_servers_environment(): void
     {
         $taking = array_keys(array_filter(self::services(self::production()), static fn (string $service): bool => str_contains($service, 'env_file: /etc/makerhome/server.env')));
-        $readme = (string) file_get_contents(self::root().'/production/README.md');
-        if (preg_match('/^## Replacing the master key\n(.*?)(?=^## |\z)/ms', $readme, $section) !== 1
+        $readme = (string) file_get_contents(self::root().'/production/replacingTheMasterKey.md');
+        if (preg_match('/^# Replacing the master key\n(.*?)(?=^## |\z)/ms', $readme, $section) !== 1
             || preg_match('/^2\. .*?`(docker compose [^`]*--force-recreate[^`]*)`/m', $section[1], $command) !== 1) {
-            $this->fail('production/README.md has no step 2 under Replacing the master key that makes services again.');
+            $this->fail('production/replacingTheMasterKey.md has no step 2 that makes services again.');
         }
         preg_match_all('/(?<=\s)(mh-[a-z-]+)/', $command[1], $named);
 

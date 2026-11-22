@@ -1,0 +1,33 @@
+# A lost server
+
+When the host itself is gone, a new one is made from the backups and the sealed keys alone (OPS-3, OPS-30, OPS-35). The new host is given the sealed copies of the lost host's backup key and master key, never new ones. Every command runs as the service account in `/srv/makerhome`, and the install steps named are those of [README.md](README.md).
+
+1. Make the new host by the install, steps 1 to 9, with four differences.
+   - In step 3 `MH_ENCRYPTION_KEY` and `MH_BACKUP_KEY` are the sealed copies of the lost host's (and `MH_ENCRYPTION_KEY_PREVIOUS` and `MH_BACKUP_KEY_PREVIOUS` too, when it had any). Where the backup restored was made before the last replacement of the master key had passed its step 4, `MH_ENCRYPTION_KEY_PREVIOUS` also holds the sealed copy of the key that replacement retired, and once the server runs on the restored database, step 3 of [replacingTheMasterKey.md](replacingTheMasterKey.md) is run again before that key leaves.
+   - In step 2 the drive mounted is the backup drive, or a copy of it, with its marker.
+   - In step 6 the database is a scratch one, with `MH_DB=makerhome_install` in `server.env` until step 6 below, and its probe goes into that database:
+
+     ```
+     ./mh db create makerhome_install
+     ./mh db disk-probe | docker compose -f compose.yml -f production/compose.yml exec -T mh-db psql -U postgres -d makerhome_install -v ON_ERROR_STOP=1 --single-transaction
+     ```
+
+   - In step 7 the scheduler and the workers are left stopped until step 6 below, so the scratch database makes no backup of its own onto the drive: `docker compose -f compose.yml -f production/compose.yml up -d mh-db mh-server mh-frontend mh-web`.
+
+   The admin made in step 8 and the settings of step 9 are the scratch database's, there only so that the backups can be read.
+2. Make the empty database to restore into, owned by the server's account: `docker compose -f compose.yml -f production/compose.yml exec mh-db psql -U postgres -c 'CREATE DATABASE makerhome OWNER makerhome'`.
+3. Find the backup on the drive: the newest `database-<time>-<batch>.mhbk` the lost host made, by the time in its name, since a copy of the drive need not keep the files' own times: `ls /var/lib/makerhome/backups | grep '^database-.*\.mhbk$' | sort | tail -n 1`, which prints its name. (`./mh backup status` reads this server's own records, which know none of them.) Its stored files are `storedFiles-<time>-<batch>.mhbk` of the same batch, the last part of the name: `ls /var/lib/makerhome/backups | grep '^storedFiles-.*-<its batch>\.mhbk$'`. Where none has the same batch, because a run was cut off while its stored files were sent, the database backup is still the one to restore, and in step 6 restore-files is given the newest storedFiles backup's own name in its place. The restore prints, from the backup's sealed header, when it was made and the commit of the code that made it: read both before going on. Restore it by that name: `./mh backup restore <its name> --into=makerhome --for=<the scratch admin's person id>`.
+4. Put the code at the version the backup was made with, before the stored files are put back and before any other service starts: `git checkout <the commit the restore printed>`, then install its packages and make the server and the frontend again on it, with the commands of step 6 of [goingBack.md](goingBack.md). Where the restore printed no commit, keep the newest code instead: `./mh db status` lists the migrations the restored database lacks, and they are applied with `./mh db upgrade` once step 6 below has moved the server to the restored database, before restore-files; `./mh plugins waiting` must then list nothing (INT-12).
+5. Install the disk probe in it: `./mh db disk-probe | docker compose -f compose.yml -f production/compose.yml exec -T mh-db psql -U postgres -d makerhome -v ON_ERROR_STOP=1 --single-transaction`.
+6. Set `MH_DB=makerhome` in `server.env`, and start the server alone on it: `docker compose -f compose.yml -f production/compose.yml up -d --force-recreate mh-server`. Put back the stored files, which were on the lost host's own disk: `./mh backup restore-files <the same backup's name> --for=<a system admin's person id in the restored records>` (step 8 says how to read one on the terminal). It ends by checking every record's file against its size and SHA-256, and fails printing each one that is not held whole. It needs the backup's size free on the host's own disk plus the disk margin (`databaseDiskMarginBytes`), and refuses otherwise. It is refused on a database that was not restored from the backup, which is the scratch one while `MH_DB` still names it. Only then start every service, the scheduler and the workers now too: `docker compose -f compose.yml -f production/compose.yml up -d --force-recreate`, with `--scale mh-worker=<number>` where the lost host ran another number than four.
+7. The pair that signs people's tokens was kept only on the lost host, and install step 6 made a new one: `./mh signIn make-signing-key` says it is in place. Every token the lost host issued has stopped; sign-in sessions go on and clients renew.
+8. Register the frontend again, and revoke the lost host's key, which was in its `frontend.env`. No screen works yet, so read a system admin's person id of the restored records on the terminal: `./mh admin add <the address they sign in with>` names the person who signs in with it, with their id in brackets, and asks `Go on?`: answer no, and nothing is done. Then:
+
+   ```
+   ./mh client add --for=<their person id> --name="Reference frontend" --return-address=https://<the frontend's host name>/signIn/return --frontend-key --own-sign-in-pages
+   ```
+
+   It lists every working frontend's key and names the old client and key: answer yes to make another. It then asks whether to revoke the frontend's keys of that name in the same step: answer yes, and the lost host's key is revoked as the new client and key are made, or nothing is. Off a terminal it refuses and makes nothing. Put the new values in `frontend.env` as in install step 8, then `docker compose -f compose.yml -f production/compose.yml up -d --force-recreate mh-frontend`. Remove the lost host's client on the admin screens, and revoke there any other frontend's key the command listed that no frontend uses now.
+9. Open the tunnel (install step 10), and test a restore of the new host's first backup (install step 11). Drop the scratch database on purpose once all is well: `docker compose -f compose.yml -f production/compose.yml exec mh-db psql -U postgres -c 'DROP DATABASE makerhome_install'`.
+
+Whatever was written after the backup restored is not in it.
