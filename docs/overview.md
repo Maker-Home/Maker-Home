@@ -307,7 +307,7 @@ Built: 18 of 25.
 | Events, registrations, class requests. The Classes page lists the courses with a class scheduled first, the soonest first, and then those with nothing scheduled | Launch | WA | POR-8, EVT-17 | ✓ |
 | What an instructor teaches is part of the Classes page, and the Teaching page and its menu entry go: the classes and courses they teach, what needs a teacher, their applications and their pay | Launch | Asked | POR-8, POR-12 | |
 | Profile, agreements, notification choices. A profile photo is chosen from a file or taken with the device's camera, a phone's or a webcam. A person opens and reads each agreement they signed, from their profile: the text of the version they signed, and when. The profile shows the certifications the member holds and when each ends | Launch | Asked | POR-9, MEM-13 | ✓ |
-| A person who gave no photo is shown by their Gravatar, which the server looks up by a hash of their email address and serves itself. On by default: a person switches it off for themselves, and the organization for everyone | Launch | Asked | MEM-13 | |
+| A person who gave no photo is shown by their Gravatar, which the server looks up by a hash of their email address and serves itself. On by default: a person switches it off for themselves, and the organization for everyone | Launch | Asked | MEM-13 |✓ |
 | Two photos of a person: the private photo, which the organization takes in person, which the person cannot delete and which only the person, admins and the instructors who see the person through a course see, and one the person gives and may remove, which members see | Launch | Asked | MEM-13 | ✓ |
 | The roster shows each person's photo to the instructor, and a class's page shows its instructors' photos to a person signing up | Launch | Asked | POR-12, EVT-11 | ✓ |
 | An instructor schedules a class of a course they teach, from the member's side of the site | Launch | Asked | EVT-11, POR-12 | ✓ |
@@ -317,7 +317,7 @@ Built: 18 of 25.
 | Documents: a page, an agreement, a procedure and a handout are one thing, kept in versions, each saying who may read it, where it is shown and whether it must be accepted. A course and a certification carry documents: some a person keeps and finds again with their certifications, and some they must agree to before taking the course. A document can be just a link, which a course's instructors add so their students can get back to related things | Launch | Asked | CNT-7 | Part |
 | Accessible, to the WCAG 2.1 AA standard | Launch | Safe | POR-11 | Part: an automated check in the browser tests; no review by a person |
 | A person chooses the website's theme: Light, Dark, or Auto, which follows their device. Dark by default. The choice follows them wherever they sign in. The server's own pages, reached from a link in an email, stay dark | Launch | Asked | `design.md` section 5.4 | ✓ |
-| The organization's logo, uploaded on the Settings page and shown in every page's header and on the sign-in pages | Launch | Asked | OPS-9 | |
+| The organization's logo, uploaded on the Settings page and shown in every page's header and on the sign-in pages | Launch | Asked | OPS-9 |✓ |
 | A link to the source code on every page of the website, the public pages and the admin screens included. The address it leads to is a setting | Launch | Asked | POR-17, D181 | ✓ |
 | Tool board: free, in use, out of service | Next | Useful | POR-10 | |
 | Notification list and push notifications | Next | Useful | POR-13 | |
