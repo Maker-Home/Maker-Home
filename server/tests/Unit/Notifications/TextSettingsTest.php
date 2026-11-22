@@ -41,7 +41,7 @@ final class TextSettingsTest extends TestCase
 
     public function test_only_the_notices_d94_names_and_the_code_that_confirms_a_number_may_go_by_text(): void
     {
-        $this->assertSame(['recovery.paymentProblem', 'recovery.finalNotice', 'events.waitlistPlace', 'events.closure', 'events.closureLifted', 'notifications.phoneConfirmationCode'], array_column(TextNotice::cases(), 'value'));
+        $this->assertSame(['recovery.paymentProblem', 'recovery.finalNotice', 'events.waitlistPlace', 'notifications.phoneConfirmationCode'], array_column(TextNotice::cases(), 'value'));
         $this->assertTrue(TextNotice::allows('recovery.paymentProblem'));
         $this->assertFalse(TextNotice::allows('invoice.raised'));
     }

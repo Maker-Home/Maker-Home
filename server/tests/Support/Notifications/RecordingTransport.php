@@ -14,6 +14,7 @@ use App\Contracts\Capabilities\SharedPlacePoster;
 use App\Enums\Catalogue\RefusalCode;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -129,7 +130,8 @@ readonly class RecordingTransport implements MessageTransportInterface, SharedPl
 
     /**
      * The places a post may go to that the test names for this transport, or what the test gives every
-     * transport to answer in their place, counting each time it is asked.
+     * transport to answer in their place, counting each time it is asked and noting how many transactions
+     * were open on the database then.
      *
      * @return list<MessagePlace>|Refusal
      *
@@ -139,6 +141,7 @@ readonly class RecordingTransport implements MessageTransportInterface, SharedPl
     public function listPostPlaces(): array|Refusal
     {
         $this->outbox->postPlacesAsked++;
+        $this->outbox->postPlacesLevels[] = DB::transactionLevel();
         if ($this->outbox->postPlacesThrow) {
             throw new \RuntimeException('The recording transport failed to list its places.');
         }

@@ -8,9 +8,11 @@ use App\Contracts\ActorContext;
 use App\Contracts\NamedLock;
 use App\Contracts\People\PersonRecords;
 use App\Contracts\SettingsReader;
+use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\Closures\ClosureEventAction;
 use App\Services\Closures\ClosureBook;
 use App\Support\ActedBy;
+use App\Support\Announcements\AnnouncementWriting;
 use App\Support\Closures\ClosureEventChoice;
 use App\Support\Closures\NewClosure;
 use App\Support\Refusal;
@@ -23,13 +25,24 @@ use Tests\Support\StaticSettings;
 
 /**
  * A process of its own in which an admin declares a closure at the same moment as another, for the tests
- * of things sent together: a closure over the next weeks that cancels some events. Started as `php -r` with
+ * of things sent together: a closure over the next weeks that cancels some events, with an announcement
+ * sent nowhere, titled after the events it names ({@see title()}). Started as `php -r` with
  * the run's environment; once booted it says `ready` on a line of its own and waits at the gate, a session
  * lock the test holds, then declares and prints `declared`, or the refusal's code. An exception is left to
  * end the process with its message, which the test reads as a failure.
  */
 final class ConcurrentClosureDeclaration
 {
+    /**
+     * The title of the announcement of a closure that names these events, by which a test finds it.
+     *
+     * @param  list<string>  $eventIds  The public ids of the events it cancels.
+     */
+    public static function title(array $eventIds): string
+    {
+        return 'Closed '.implode(' ', $eventIds);
+    }
+
     /**
      * The `php -r` code that starts one.
      *
@@ -67,14 +80,15 @@ final class ConcurrentClosureDeclaration
         $closures = $app->make(ClosureBook::class);
         $locks = $app->make(NamedLock::class);
         $now = CarbonImmutable::now()->utc();
-        $closure = new NewClosure($now->toDateTimeImmutable(), $now->addDays(20)->toDateTimeImmutable(), 'A storm is coming.', 'The space is closed.', array_map(static fn (string $eventId): ClosureEventChoice => new ClosureEventChoice($eventId, ClosureEventAction::Cancel), $eventIds));
+        $announcement = new AnnouncementWriting(self::title($eventIds), "The space is closed.\n", null, $now->addDays(20), AnnouncementWebsiteVisibility::SignedIn, [], []);
+        $closure = new NewClosure($now->toDateTimeImmutable(), $now->addDays(20)->toDateTimeImmutable(), 'A storm is coming.', $announcement, array_map(static fn (string $eventId): ClosureEventChoice => new ClosureEventChoice($eventId, ClosureEventAction::Cancel), $eventIds));
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);
         if (! $locks->takeForSession($gate, 60.0)) {
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
-        $answer = $closures->declare($closure, ActedBy::person($admin));
+        $answer = $closures->declare($closure, ActedBy::person($admin), static fn (): null => null);
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'declared');
     }
 }

@@ -6,13 +6,15 @@ namespace App\Services\Closures;
 
 use App\Http\Resources\Closures\Closure as ClosureAnswer;
 use App\Http\Resources\Roles\PersonSummary;
+use App\Models\Announcements\Announcement;
 use App\Models\Closures\Closure;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\IntegrationKeyService;
+use App\Support\PublicId;
 
 /**
- * The answers of closures (docs/design.md EVT-27): each with where it stands now and who declared and
- * lifted it, for a page in a fixed number of statements.
+ * The answers of closures (docs/design.md EVT-27): each with where it stands now, who declared and lifted
+ * it, and the ids of its announcements, for a page in a fixed number of statements.
  */
 final readonly class ClosureAnswers
 {
@@ -46,9 +48,17 @@ final readonly class ClosureAnswers
             }
         }
         $people = Person::query()->whereKey(array_values(array_unique($keys)))->get()->keyBy('id');
+        $announcementKeys = [];
+        foreach ($closures as $closure) {
+            $announcementKeys[] = $closure->announcement_id;
+            if ($closure->reopening_announcement_id !== null) {
+                $announcementKeys[] = $closure->reopening_announcement_id;
+            }
+        }
+        $announcements = Announcement::query()->whereKey($announcementKeys)->get()->keyBy('id');
         $keyIds = $this->keys->publicIdsOf(array_merge(...array_map(static fn (Closure $closure): array => [$closure->declared_by_integration_key_id, $closure->lifted_by_integration_key_id], $closures)));
 
-        return array_map(function (Closure $closure) use ($people, $keyIds): ClosureAnswer {
+        return array_map(function (Closure $closure) use ($people, $keyIds, $announcements): ClosureAnswer {
             $declarer = $closure->declared_by_person_id === null ? null : $people->get($closure->declared_by_person_id);
             $lifter = $closure->lifted_by_person_id === null ? null : $people->get($closure->lifted_by_person_id);
 
@@ -57,7 +67,7 @@ final readonly class ClosureAnswers
                 $closure->starts_at,
                 $closure->ends_at,
                 $closure->reason,
-                $closure->announcement,
+                self::announcementId($announcements->get($closure->announcement_id)),
                 $this->closures->stateOf($closure),
                 $declarer instanceof Person ? PersonSummary::of($declarer) : null,
                 $closure->declared_by_integration_key_id === null ? null : ($keyIds[$closure->declared_by_integration_key_id] ?? null),
@@ -65,8 +75,20 @@ final readonly class ClosureAnswers
                 $closure->lifted_at,
                 $lifter instanceof Person ? PersonSummary::of($lifter) : null,
                 $closure->lifted_by_integration_key_id === null ? null : ($keyIds[$closure->lifted_by_integration_key_id] ?? null),
-                $closure->reopening_announcement,
+                $closure->reopening_announcement_id === null ? null : self::announcementId($announcements->get($closure->reopening_announcement_id)),
             );
         }, $closures);
+    }
+
+    /**
+     * The public id of an announcement a closure names.
+     *
+     * @param  ?Announcement  $announcement  The announcement, read for the page.
+     *
+     * @throws \LogicException When it was not read, which its foreign key prevents.
+     */
+    private static function announcementId(?Announcement $announcement): PublicId
+    {
+        return $announcement?->publicId() ?? throw new \LogicException('A closure names an announcement on record.');
     }
 }

@@ -5,19 +5,26 @@ declare(strict_types=1);
 namespace App\Services\Closures;
 
 use App\Contracts\HookAnnouncer;
+use App\Enums\Announcements\AnnouncementStatus;
 use App\Enums\Catalogue\HookName;
+use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Closures\ClosureEventAction;
 use App\Enums\Closures\ClosureState;
 use App\Enums\Events\EventState;
 use App\Jobs\Closures\SendClosureInstructorNotice;
+use App\Models\Announcements\Announcement;
+use App\Models\Blasts\Blast;
 use App\Models\Closures\Closure;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
+use App\Services\Announcements\AnnouncementBook;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\ActedBy;
+use App\Support\Announcements\AnnouncementWriting;
+use App\Support\Announcements\CheckedAnnouncement;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -34,18 +41,28 @@ use Illuminate\Database\Eloquent\Model;
 use Psr\Log\LoggerInterface;
 
 /**
- * Closures (docs/design.md EVT-27, EVT-8, D107): the one place a closure is declared and lifted, and read.
+ * Closures (docs/design.md EVT-27, EVT-8, MSG-12, D107): the one place a closure is declared and lifted, and
+ * read.
  *
- * Declaring writes the closure, cancels each event the board marked to cancel by the same cancel an admin's
- * own runs ({@see EventBook::cancel()}), so everyone registered is told and refunded as for any cancel,
- * pushes the notice to the instructors of each event the board asked, and announces `closure.declared`,
- * which tells every member and the shared places, all in one transaction. The events named are locked
- * first, in the order of their row keys, so two declarations at once over one event cancel it once: the
- * second finds it canceled and is refused. An event that cannot be canceled undoes the whole declaration.
- * An event of the period that is not named is not touched. A closure changes no access.
+ * Declaring checks the closure's announcement first, outside any transaction, since the transports are
+ * asked over the network ({@see AnnouncementBook::check()}). Then, in one transaction, it locks the events
+ * named, cancels each event the board marked to cancel by the same cancel an admin's own runs
+ * ({@see EventBook::cancel()}), so everyone registered is told and refunded as for any cancel, writes the
+ * announcement ({@see AnnouncementBook::write()}) from now until the closure's end, with its blast ordered
+ * where it is sent anywhere, writes the closure with it, pushes the notice to the instructors of each event
+ * the board asked, and announces `closure.declared`. The events named are locked first, a run's first event
+ * first and then the events in the order of their row keys, so two declarations at once over one event
+ * cancel it once: the second finds it canceled and is refused; then what the announcement's write takes, in
+ * the announcements' own order. An event that cannot be canceled, or an announcement that cannot be
+ * written, undoes the whole declaration. Nothing is sent before the commit: the announcement's blast and its
+ * persistent places are acted on afterwards by their own jobs. An event of the period that is not named is
+ * not touched. A closure changes no access, and tells no member by a message of its own: its announcement
+ * does.
  *
- * Lifting records who lifted it, when and the reopening announcement, and announces `closure.lifted`; one
- * lifted already is answered as it stands, and nobody is told again. No event is restored.
+ * Lifting checks the reopening announcement in the same way; then, in one transaction, it ends the
+ * closure's announcement where it has not ended, writes the reopening announcement, records who lifted it
+ * and when, and announces `closure.lifted`. One lifted already is answered as it stands, with nothing
+ * retired or posted. No event is restored.
  */
 final readonly class ClosureBook
 {
@@ -62,6 +79,7 @@ final readonly class ClosureBook
      * @param  CursorPager  $pager  Pages the list.
      * @param  LoggerInterface  $log  The log.
      * @param  KeyColumns  $keyColumns  Writes who declared and lifted it, the integration key's columns once they are there.
+     * @param  AnnouncementBook  $announcements  Checks, writes and retires its announcements.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -73,23 +91,32 @@ final readonly class ClosureBook
         private CursorPager $pager,
         private LoggerInterface $log,
         private KeyColumns $keyColumns,
+        private AnnouncementBook $announcements,
     ) {}
 
     /**
-     * Declare a closure.
+     * Declare a closure, with its announcement.
      *
      * @param  NewClosure  $new  The closure as sent, its period checked.
      * @param  ActedBy  $by  Who declares it: a person, or an integration key; never the system.
+     * @param  \Closure(Blast): ?Refusal  $allowed  Why the declarer may not send the announcement's blast, given locked; null where they may.
      * @return Closure|Refusal A refusal: `unknownReference` naming `events.N.eventId` for an event that is
      *                         not published, is canceled already or has no meeting in the period;
      *                         `malformed` naming `events.N.action` where an event with no instructor on
      *                         record is to be asked; the refusal of a cancel, `eventEnded`, naming
-     *                         `events.N.eventId`, with nothing changed.
+     *                         `events.N.eventId`; and the announcement's refusals
+     *                         ({@see AnnouncementBook::check()}, {@see AnnouncementBook::write()}), each
+     *                         field of the announcement it names under `announcement.`; with nothing
+     *                         changed.
      */
-    public function declare(NewClosure $new, ActedBy $by): Closure|Refusal
+    public function declare(NewClosure $new, ActedBy $by, \Closure $allowed): Closure|Refusal
     {
+        $checked = $this->announcements->check($new->announcement);
+        if ($checked instanceof Refusal) {
+            return self::underAnnouncement($checked);
+        }
         try {
-            return $this->connections->connection()->transaction(function () use ($new, $by): Closure|Refusal {
+            return $this->connections->connection()->transaction(function () use ($new, $by, $allowed, $checked): Closure|Refusal {
                 $named = array_map(static fn (ClosureEventChoice $choice): string => $choice->eventId, $new->events);
                 // The events named are locked in the order of a run, the order every write that takes two
                 // events of one run keeps, so that a closure never waits on such a write reversed: the first
@@ -123,15 +150,16 @@ final readonly class ClosureBook
                         return StandardRefusals::malformed(["events.{$index}.action" => 'That event has no instructor on record to ask.'], 'An event with no instructor on record cannot have its instructor asked.');
                     }
                 }
+                $announcement = $this->writeAnnouncement($checked, $by, $allowed);
                 $closure = new Closure([
                     'starts_at' => CarbonImmutable::instance($new->startsAt),
                     'ends_at' => CarbonImmutable::instance($new->endsAt),
                     'reason' => $new->reason,
-                    'announcement' => $new->announcement,
+                    'announcement_id' => $announcement->id,
                     ...$this->keyColumns->columns($by, 'closures', 'declared'),
                     'lifted_at' => null,
                     ...$this->keyColumns->columns(ActedBy::system(), 'closures', 'lifted'),
-                    'reopening_announcement' => null,
+                    'reopening_announcement_id' => null,
                 ]);
                 $closure->save();
                 foreach ($new->events as $index => $choice) {
@@ -156,29 +184,49 @@ final readonly class ClosureBook
     }
 
     /**
-     * Lift a closure, whatever its period: one lifted already is answered as it stands, with nothing
-     * written and nobody told again.
+     * Lift a closure, whatever its period: its announcement ended where it has not, and the reopening
+     * announcement posted. One lifted already is answered as it stands, with nothing retired or posted.
      *
      * @param  Closure  $closure  The closure; it is given the stored values after the change.
      * @param  ActedBy  $by  Who lifts it: a person, or an integration key.
-     * @param  string  $announcement  The reopening announcement.
+     * @param  AnnouncementWriting  $reopening  The reopening announcement.
+     * @param  \Closure(Blast): ?Refusal  $allowed  Why the lifter may not send the reopening announcement's blast, given locked; null where they may.
+     * @return Closure|Refusal A refusal: the reopening announcement's
+     *                         ({@see AnnouncementBook::check()}, {@see AnnouncementBook::write()}), each
+     *                         field of the announcement it names under `announcement.`, with nothing
+     *                         changed.
      */
-    public function lift(Closure $closure, ActedBy $by, string $announcement): Closure
+    public function lift(Closure $closure, ActedBy $by, AnnouncementWriting $reopening, \Closure $allowed): Closure|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($closure, $by, $announcement): Closure {
-            $locked = Closure::query()->whereKey($closure->id)->lockForUpdate()->firstOrFail();
-            if ($locked->lifted_at === null) {
-                $locked->lifted_at = CarbonImmutable::instance($this->days->now());
-                $locked->fill($this->keyColumns->columns($by, 'closures', 'lifted'));
-                $locked->reopening_announcement = $announcement;
-                $locked->save();
-                $this->hooks->announce(HookName::ClosureLifted, $this->about($locked));
-                $this->log->info('A closure was lifted', ['closureId' => $locked->public_id]);
-            }
-            $closure->setRawAttributes($locked->getAttributes(), true);
+        $checked = $this->announcements->check($reopening);
+        if ($checked instanceof Refusal) {
+            return self::underAnnouncement($checked);
+        }
+        try {
+            return $this->connections->connection()->transaction(function () use ($closure, $by, $checked, $allowed): Closure {
+                // The closure first, then its announcement and that announcement's blast, which the retire locks in that order.
+                $locked = Closure::query()->whereKey($closure->id)->lockForUpdate()->firstOrFail();
+                if ($locked->lifted_at === null) {
+                    $now = CarbonImmutable::instance($this->days->now());
+                    $announcement = Announcement::query()->whereKey($locked->announcement_id)->firstOrFail();
+                    if ($announcement->status($now) !== AnnouncementStatus::Ended) {
+                        $this->announcements->retire($announcement);
+                    }
+                    $posted = $this->writeAnnouncement($checked, $by, $allowed);
+                    $locked->lifted_at = $now;
+                    $locked->fill($this->keyColumns->columns($by, 'closures', 'lifted'));
+                    $locked->reopening_announcement_id = $posted->id;
+                    $locked->save();
+                    $this->hooks->announce(HookName::ClosureLifted, $this->about($locked));
+                    $this->log->info('A closure was lifted', ['closureId' => $locked->public_id]);
+                }
+                $closure->setRawAttributes($locked->getAttributes(), true);
 
-            return $closure;
-        });
+                return $closure;
+            });
+        } catch (RefusedClosure $refused) {
+            return $refused->refusal;
+        }
     }
 
     /**
@@ -219,6 +267,45 @@ final readonly class ClosureBook
             $closure->ends_at->lessThanOrEqualTo(CarbonImmutable::instance($this->days->now())) => ClosureState::Ended,
             default => ClosureState::Declared,
         };
+    }
+
+    /**
+     * Write a closure's announcement, checked, inside the closure's transaction.
+     *
+     * @param  CheckedAnnouncement  $checked  The announcement, checked.
+     * @param  ActedBy  $by  Who posts it.
+     * @param  \Closure(Blast): ?Refusal  $allowed  Why they may not send its blast, given locked; null where they may.
+     *
+     * @throws RefusedClosure When the announcement is refused, its fields named under `announcement.`, so the whole closure's change is undone.
+     */
+    private function writeAnnouncement(CheckedAnnouncement $checked, ActedBy $by, \Closure $allowed): Announcement
+    {
+        $written = $this->announcements->write($checked, $by, $allowed);
+        if ($written instanceof Refusal) {
+            throw new RefusedClosure(self::underAnnouncement($written));
+        }
+
+        return $written;
+    }
+
+    /**
+     * A refusal of the announcements part as the closure's caller is answered it: where it names fields of
+     * the input (`malformed`, `unknownReference`, `unavailable`), each is named under `announcement.`, the
+     * object the caller sent them in; any other is answered as it is.
+     *
+     * @param  Refusal  $refusal  The announcements part's refusal.
+     */
+    private static function underAnnouncement(Refusal $refusal): Refusal
+    {
+        if (! in_array($refusal->code, [RefusalCode::Malformed, RefusalCode::UnknownReference, RefusalCode::Unavailable], true) || $refusal->fields === []) {
+            return $refusal;
+        }
+        $fields = [];
+        foreach ($refusal->fields as $field => $words) {
+            $fields['announcement.'.$field] = $words;
+        }
+
+        return new Refusal($refusal->code, $refusal->message, $refusal->devMessage, $fields);
     }
 
     /**

@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Announcements;
 
 use App\ApiClient\AnnouncementWebsiteVisibility;
+use App\ApiClient\ClosureAnnouncementInputChannels;
 use App\ApiClient\Omitted;
 use App\ApiClient\PersistentPlaceInput;
 use App\ApiClient\PostAnnouncementRequest;
-use App\ApiClient\PostAnnouncementRequestChannels;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\SharedPlaceInput;
 use App\Services\Admin\OrganizationTime;
@@ -57,7 +57,7 @@ final readonly class AnnouncementInput
      * @param  string  $startsAtShown  The value Starts was drawn with.
      * @param  string  $endsAt  Ends as typed.
      * @param  AnnouncementWebsiteVisibility  $websiteVisibility  The website's radio chosen.
-     * @param  list<PostAnnouncementRequestChannels>  $channels  The channels ticked, in their fixed order.
+     * @param  list<ClosureAnnouncementInputChannels>  $channels  The channels ticked, in their fixed order.
      * @param  list<AnnouncementPlace>  $places  The shared places ticked, each once, in the order sent.
      * @param  list<AnnouncementPlace>  $persistentPlaces  The persistent places ticked, each once, in the order sent.
      * @param  string  $idempotencyKey  The form's idempotency key; empty where none was sent.
@@ -92,7 +92,7 @@ final readonly class AnnouncementInput
             $text(self::STARTS_SHOWN),
             $text(self::ENDS),
             $text(self::WEBSITE) === AnnouncementWebsiteVisibility::Everyone->value ? AnnouncementWebsiteVisibility::Everyone : AnnouncementWebsiteVisibility::SignedIn,
-            array_values(array_filter(PostAnnouncementRequestChannels::cases(), static fn (PostAnnouncementRequestChannels $channel): bool => ($ticked[$channel->value] ?? null) === '1')),
+            array_values(array_filter(ClosureAnnouncementInputChannels::cases(), static fn (ClosureAnnouncementInputChannels $channel): bool => ($ticked[$channel->value] ?? null) === '1')),
             self::placesOf(is_array($fields[self::PLACES] ?? null) ? $fields[self::PLACES] : []),
             self::placesOf(is_array($fields[self::PERSISTENT] ?? null) ? $fields[self::PERSISTENT] : []),
             $text(IdempotencyKeys::FIELD),
@@ -137,9 +137,9 @@ final readonly class AnnouncementInput
     /**
      * Whether a channel is ticked.
      *
-     * @param  PostAnnouncementRequestChannels  $channel  The channel.
+     * @param  ClosureAnnouncementInputChannels  $channel  The channel.
      */
-    public function ticks(PostAnnouncementRequestChannels $channel): bool
+    public function ticks(ClosureAnnouncementInputChannels $channel): bool
     {
         return in_array($channel, $this->channels, true);
     }

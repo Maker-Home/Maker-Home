@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Admin\Announcements;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\BlastChannel;
+use App\ApiClient\ClosureAnnouncementInputChannels;
 use App\ApiClient\MessageTransport;
-use App\ApiClient\PostAnnouncementRequestChannels;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\OrganizationTime;
@@ -107,7 +107,7 @@ final readonly class ShowAnnouncementForm
         $offered = [];
         foreach ($listed as $transport) {
             $channels = [];
-            foreach (PostAnnouncementRequestChannels::cases() as $channel) {
+            foreach (ClosureAnnouncementInputChannels::cases() as $channel) {
                 if (in_array(BlastChannel::from($channel->value), $transport->channels, true) && ! in_array($channel, $offered, true)) {
                     $channels[] = $channel;
                     $offered[] = $channel;

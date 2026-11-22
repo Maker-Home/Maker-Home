@@ -54,7 +54,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
             'startsAt' => self::at('+1 day'),
             'endsAt' => self::at('+5 days'),
             'reason' => 'A storm is coming.',
-            'announcement' => "The space is closed while the storm passes.\nStay safe.",
+            'announcementId' => A::id('announcement'),
             'state' => $state,
             'declaredBy' => A::personSummary('board', 'Sample Board Member'),
             'createdAt' => self::at('-1 hour'),
@@ -321,7 +321,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
             'startsAt' => self::sentMoment('+1 day'),
             'endsAt' => self::sentMoment('+5 days'),
             'reason' => 'A storm is coming.',
-            'announcement' => "The space is closed.\nStay safe.",
+            'announcement' => ['title' => 'Closed', 'body' => "The space is closed.\nStay safe.", 'websiteVisibility' => 'everyone'],
             'events' => [['eventId' => self::FIRST, 'action' => 'cancel'], ['eventId' => self::THIRD, 'action' => 'cancel']],
         ], $sent[0]['body']);
         $this->assertSame(self::KEY, $sent[0]['headers']['Idempotency-Key']);
@@ -403,7 +403,6 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['>From<', self::shown(self::at('+1 day')), '>Until<', self::shown(self::at('+5 days')), '>Status<', 'Declared', '>Reason<', 'A storm is coming.', '>Declared by<', 'Sample Board Member'], false);
-        $page->assertSeeInOrder(['The space is closed while the storm passes.', 'Stay safe.']);
         $page->assertSeeInOrder(['href="http://localhost/admin/events/'.self::FIRST.'">Sample event one</a>', 'Canceled', 'href="http://localhost/admin/events/'.self::SECOND.'">Sample event two</a>', 'Published'], false);
         $page->assertSee('action="http://localhost/admin/closures/'.A::id('closure').'/reopening"', false)->assertSee('>Lift the closure</button>', false);
         $page->assertSee('Sent to every member, on the channel each chose.');
@@ -467,35 +466,36 @@ final class ClosureScreensTest extends EventsScreenTestCase
         $this->assertMatchesRegularExpression('/<textarea [^>]*name="announcement"[^>]*disabled/', (string) $page->getContent());
     }
 
-    public function test_a_lifted_closure_shows_when_by_whom_and_the_reopening_announcement_and_no_form(): void
+    public function test_a_lifted_closure_shows_when_and_by_whom_and_no_form(): void
     {
         $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::EventsEventViewAll);
         $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure('lifted', [
             'liftedAt' => self::at('-10 minutes'),
             'liftedBy' => A::personSummary('chair', 'Sample Chair'),
-            'reopeningAnnouncement' => 'The space is open again.',
+            'reopeningAnnouncementId' => A::id('reopening'),
         ]));
         $this->api->answer('GET', self::EVENTS, 200, A::list([]));
 
         $page = $this->get('/admin/closures/'.A::id('closure'));
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Lifted', '>Lifted<', self::shown(self::at('-10 minutes')), '>Lifted by<', 'Sample Chair', 'The space is open again.', 'No events in this period'], false);
+        $page->assertSeeInOrder(['Lifted', '>Lifted<', self::shown(self::at('-10 minutes')), '>Lifted by<', 'Sample Chair', 'No events in this period'], false);
         $page->assertDontSee('>Lift the closure</button>', false)->assertDontSee('/reopening"', false);
     }
 
     public function test_lifting_sends_the_announcement_with_the_key_and_the_page_says_so(): void
     {
+        $this->freezeTime();
         $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare);
         $path = self::CLOSURES.'/'.A::id('closure').'/reopening';
-        $this->api->answer('POST', $path, 200, self::closure('lifted', ['liftedAt' => self::at('+0 minutes'), 'reopeningAnnouncement' => 'Open again.']));
+        $this->api->answer('POST', $path, 200, self::closure('lifted', ['liftedAt' => self::at('+0 minutes'), 'reopeningAnnouncementId' => A::id('reopening')]));
 
         $this->post('/admin/closures/'.A::id('closure').'/reopening', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'announcement' => 'Open again.', IdempotencyKeys::FIELD => self::KEY])
             ->assertStatus(303)->assertRedirect('http://localhost/admin/closures/'.A::id('closure'))->assertSessionHas(AdminFeedback::DONE, 'Closure lifted');
 
         $sent = $this->api->callsTo('POST', $path);
         $this->assertCount(1, $sent);
-        $this->assertSame(['announcement' => 'Open again.'], $sent[0]['body']);
+        $this->assertSame(['announcement' => ['title' => 'Open again', 'body' => 'Open again.', 'endsAt' => self::at('+7 days'), 'websiteVisibility' => 'everyone']], $sent[0]['body']);
         $this->assertSame(self::KEY, $sent[0]['headers']['Idempotency-Key']);
     }
 
@@ -503,8 +503,8 @@ final class ClosureScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare);
         $page = 'http://localhost/admin/closures/'.A::id('closure');
-        $this->api->answer('POST', self::CLOSURES.'/'.A::id('closure').'/reopening', 200, self::closure('lifted', ['liftedAt' => self::at('+0 minutes'), 'reopeningAnnouncement' => 'Open again.']));
-        $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure('lifted', ['liftedAt' => self::at('+0 minutes'), 'liftedBy' => A::personSummary('chair', 'Sample Chair'), 'reopeningAnnouncement' => 'Open again.']));
+        $this->api->answer('POST', self::CLOSURES.'/'.A::id('closure').'/reopening', 200, self::closure('lifted', ['liftedAt' => self::at('+0 minutes'), 'reopeningAnnouncementId' => A::id('reopening')]));
+        $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure('lifted', ['liftedAt' => self::at('+0 minutes'), 'liftedBy' => A::personSummary('chair', 'Sample Chair'), 'reopeningAnnouncementId' => A::id('reopening')]));
         $this->api->answer('GET', self::EVENTS, 200, A::list([]));
 
         $this->call('POST', $page.'/reopening', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'announcement' => 'Open again.', IdempotencyKeys::FIELD => self::KEY], [], [], InPlace::pressed('closureBody', $page))

@@ -15,7 +15,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Who may declare a closure, lift one and read them (docs/design.md EVT-27, PRM-12, SEC-2): the critical
  * test set, since declaring cancels every class of a week and gives its money back. A role at the highest
- * level of events declares and lifts, with a fresh reauthentication and not without one; a role at the
+ * level of events that may also post an announcement declares and lifts, with a fresh reauthentication and
+ * not without one (the second permission is {@see ClosureAnnouncementsTest}'s); a role at the
  * view or the edit level reads them and declares nothing; a person with no role reads nothing; a personal
  * token is shut out; and a key may hold the reading and never the declaring.
  */
@@ -24,7 +25,7 @@ final class ClosurePermissionsTest extends ClosuresTestCase
     public function test_a_role_at_the_highest_level_of_events_declares_and_lifts_with_a_fresh_reauthentication(): void
     {
         $event = $this->aClass(3);
-        [$admin, $as] = $this->signedIn([Permission::EventsClosureDeclare]);
+        [$admin, $as] = $this->signedIn([Permission::EventsClosureDeclare, Permission::MessagesBlastSend]);
         $this->assertSame('manage', Permission::EventsClosureDeclare->level()?->value);
 
         $declared = $this->answered($this->declareClosure($this->closureBody([[$event, 'cancel']]), $as), 201, 'declaring')
@@ -33,7 +34,7 @@ final class ClosurePermissionsTest extends ClosuresTestCase
         $this->assertNotNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at);
         $id = (string) $declared->json('id');
 
-        $this->answered($this->lift($id, $as), 200, 'lifting')->assertJsonPath('state', 'lifted')->assertJsonPath('liftedBy.id', $admin->public_id)->assertJsonPath('reopeningAnnouncement', 'The space is open again.');
+        $this->answered($this->lift($id, $as), 200, 'lifting')->assertJsonPath('state', 'lifted')->assertJsonPath('liftedBy.id', $admin->public_id);
         $this->assertSame($admin->id, $this->stored(Closure::class)->where('public_id', $id)->sole()->lifted_by_person_id);
     }
 

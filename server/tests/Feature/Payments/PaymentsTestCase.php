@@ -324,7 +324,7 @@ abstract class PaymentsTestCase extends LedgerTestCase
     /**
      * Read the plugin folders again: the test's own and the test support folder's.
      */
-    private function readFolders(): void
+    protected function readFolders(): void
     {
         $this->app->instance(PluginFolders::class, new PluginFolders([$this->folders->root, base_path('tests/Support/Integrations/Plugins')], $this->app->make(LoggerInterface::class)));
         $this->app->forgetInstance(PluginRegistry::class);

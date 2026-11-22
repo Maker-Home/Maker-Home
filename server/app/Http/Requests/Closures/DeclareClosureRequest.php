@@ -5,37 +5,60 @@ declare(strict_types=1);
 namespace App\Http\Requests\Closures;
 
 use App\Enums\Closures\ClosureEventAction;
+use App\Http\Requests\Announcements\AnnouncementFields;
+use App\Http\Requests\Announcements\PostAnnouncementRequest;
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Blasts\BlastFields;
 use App\Http\Requests\Events\EventFields;
 use App\Http\Requests\MailingLists\MailingListFields;
+use App\Support\Announcements\AnnouncementText;
 use App\Support\Closures\ClosureEventChoice;
 use App\Support\Closures\NewClosure;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Contract\NamedInput;
 use Carbon\CarbonImmutable;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 use Psr\Clock\ClockInterface;
 
 /**
- * The input of declaring a closure (docs/design.md EVT-27): its period, why, the board's announcement, and
- * for each event of the period the board names, whether it is canceled or its instructors are asked.
+ * The input of declaring a closure (docs/design.md EVT-27): its period, why, its announcement, and for each
+ * event of the period the board names, whether it is canceled or its instructors are asked. The
+ * announcement is posted with the closure as an announcement is posted, from the declaration until the
+ * closure ends: it takes postAnnouncement's fields, but its start and its end, under `announcement`.
  */
+#[NamedInput('announcement', 'closureAnnouncementInput')]
+#[NamedInput('announcement.sharedPlaces.*', 'sharedPlaceInput')]
+#[NamedInput('announcement.persistentPlaces.*', 'persistentPlaceInput')]
 #[Describes('When the closure starts.', field: 'startsAt')]
 #[Describes('When it ends: after its start, in the future, and at most 366 days after its start. A period that began before now and ends later is taken.', field: 'endsAt', checkedBeyondRules: true)]
 #[Describes('Why, as everyone registered for an event it cancels reads it.', field: 'reason')]
-#[Describes('The board\'s announcement, in plain text, which every member in good standing or in grace is sent.', field: 'announcement')]
+#[Describes(self::ANNOUNCEMENT, field: 'announcement')]
+#[Describes(PostAnnouncementRequest::TITLE, field: 'announcement.title')]
+#[Describes(AnnouncementText::MARKS, field: 'announcement.body', checkedBeyondRules: true)]
+#[Describes(PostAnnouncementRequest::WEBSITE_VISIBILITY, field: 'announcement.websiteVisibility')]
+#[Describes(PostAnnouncementRequest::CHANNELS, field: 'announcement.channels')]
+#[Describes(PostAnnouncementRequest::SHARED_PLACES, field: 'announcement.sharedPlaces')]
+#[Describes(PostAnnouncementRequest::SHARED_PLUGIN, field: 'announcement.sharedPlaces.*.pluginId')]
+#[Describes(PostAnnouncementRequest::SHARED_PLACE, field: 'announcement.sharedPlaces.*.place')]
+#[Describes(PostAnnouncementRequest::PERSISTENT_PLACES, field: 'announcement.persistentPlaces', checkedBeyondRules: true)]
+#[Describes(PostAnnouncementRequest::PERSISTENT_PLUGIN, field: 'announcement.persistentPlaces.*.pluginId')]
+#[Describes(PostAnnouncementRequest::PERSISTENT_PLACE, field: 'announcement.persistentPlaces.*.place')]
 #[Describes('The events of the period the board names, each once. An event of the period that is not named is kept as it is.', field: 'events', checkedBeyondRules: true)]
 #[Describes('A published event, not canceled, with a meeting in the period; any other is refused with unknownReference.', field: 'events.*.eventId')]
 #[Describes('Cancel it, as an admin\'s cancel does, or ask its instructors to decide, which needs an instructor on record.', field: 'events.*.action')]
-#[Example(['startsAt' => '2030-09-10T00:00:00Z', 'endsAt' => '2030-09-12T00:00:00Z', 'reason' => 'A storm is coming.', 'announcement' => 'The space is closed while the storm passes. Stay safe.', 'events' => [['eventId' => 'Ev4tLb9WpY8sHdKq7mZx2N', 'action' => 'cancel']]])]
+#[Example(['startsAt' => '2030-09-10T00:00:00Z', 'endsAt' => '2030-09-12T00:00:00Z', 'reason' => 'A storm is coming.', 'announcement' => ['title' => 'Closed for the storm', 'body' => 'The space is closed while the storm passes. Stay safe.', 'websiteVisibility' => 'everyone'], 'events' => [['eventId' => 'Ev4tLb9WpY8sHdKq7mZx2N', 'action' => 'cancel']]])]
 final class DeclareClosureRequest extends ApiRequest
 {
+    use AnnouncementFields;
+    use BlastFields;
+
     /** The most characters of a reason. */
     public const int REASON_MAX = 500;
 
-    /** The most characters of an announcement: the longest body of a notice an admin words. */
-    public const int ANNOUNCEMENT_MAX = 20000;
+    /** What the announcement is. */
+    private const string ANNOUNCEMENT = 'The closure\'s announcement, posted with it as postAnnouncement posts one: shown from the declaration until the closure ends, and sent where it is ticked.';
 
     /** The most events one closure names. */
     public const int MOST_EVENTS = 200;
@@ -55,7 +78,8 @@ final class DeclareClosureRequest extends ApiRequest
             'startsAt' => ['required', 'string', EventFields::MOMENT_FORMATS],
             'endsAt' => ['required', 'string', EventFields::MOMENT_FORMATS],
             'reason' => ['required', 'string', 'min:1', 'max:'.self::REASON_MAX, MailingListFields::LINE_PATTERN],
-            'announcement' => ['required', 'string', 'min:1', 'max:'.self::ANNOUNCEMENT_MAX, MailingListFields::TEXT_PATTERN],
+            'announcement' => ['required', 'array'],
+            ...self::announcementRules('announcement.', []),
             'events' => ['present', 'list', 'max:'.self::MOST_EVENTS],
             'events.*' => ['array'],
             'events.*.eventId' => ['required', 'string', EventFields::ID_PATTERN],
@@ -65,14 +89,15 @@ final class DeclareClosureRequest extends ApiRequest
 
     /**
      * The checks the rules cannot state: the period ends after it starts, ends in the future and lasts at
-     * most 366 days, and each event is named once.
+     * most 366 days, each event is named once, and the announcement's own checks: where a text or a post is
+     * ticked, its title and body fit in the short version, and each persistent place is named once.
      *
      * @param  ClockInterface  $clock  The time now.
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(ClockInterface $clock): array
     {
-        return ['events' => function (Validator $validator): void {
+        return [...$this->announcementChecks('announcement.'), 'events' => function (Validator $validator): void {
             $events = $this->input('events');
             $seen = [];
             foreach (is_array($events) ? $events : [] as $index => $event) {
@@ -104,7 +129,7 @@ final class DeclareClosureRequest extends ApiRequest
     }
 
     /**
-     * The closure, as sent.
+     * The closure, as sent: its announcement shown from the moment it is posted until the closure ends.
      */
     public function closure(): NewClosure
     {
@@ -116,11 +141,13 @@ final class DeclareClosureRequest extends ApiRequest
             }
         }
 
+        $endsAt = CarbonImmutable::parse((string) $this->validated('endsAt'))->utc();
+
         return new NewClosure(
             CarbonImmutable::parse((string) $this->validated('startsAt'))->utc()->toDateTimeImmutable(),
-            CarbonImmutable::parse((string) $this->validated('endsAt'))->utc()->toDateTimeImmutable(),
+            $endsAt->toDateTimeImmutable(),
             (string) $this->validated('reason'),
-            (string) $this->validated('announcement'),
+            $this->announcementWriting('announcement.', null, $endsAt),
             $events,
         );
     }

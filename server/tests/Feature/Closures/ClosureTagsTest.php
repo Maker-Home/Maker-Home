@@ -26,7 +26,7 @@ final class ClosureTagsTest extends ClosuresTestCase
     public function test_lifting_a_closure_is_refused_from_a_stale_tag_and_taken_from_the_current_one(): void
     {
         $this->freezeTime();
-        [, $as] = $this->signedIn([Permission::EventsClosureDeclare, Permission::EventsClosureView, Permission::EventsEventManage]);
+        [, $as] = $this->signedIn([Permission::EventsClosureDeclare, Permission::EventsClosureView, Permission::EventsEventManage, Permission::MessagesBlastSend]);
 
         $this->assertStaleRefusedAndCurrentTakenAsSent(['liftClosure' => function () use ($as): array {
             $closure = $this->closureOf($this->declareClosure($this->closureBody(), [...$as, 'Idempotency-Key' => 'close-'.$this->unknownId()->value])->assertStatus(201));
@@ -34,7 +34,7 @@ final class ClosureTagsTest extends ClosuresTestCase
             return [
                 'method' => 'POST',
                 'uri' => '/api/v1/closures/'.$closure->public_id.'/reopening',
-                'body' => ['announcement' => 'The space is open again.'],
+                'body' => $this->liftBody(),
                 'meanwhile' => function () use ($closure): void {
                     DB::transaction(function () use ($closure): void {
                         $stored = $this->stored(Closure::class)->whereKey($closure->id)->firstOrFail();

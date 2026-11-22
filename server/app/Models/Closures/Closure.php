@@ -6,6 +6,7 @@ namespace App\Models\Closures;
 
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
+use App\Models\Announcements\Announcement;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\IntegrationKeys\IntegrationKey;
@@ -20,27 +21,27 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A closure (docs/design.md EVT-27): a period the board declares the organization closed, as for a storm,
- * with its reason, the board's announcement and who declared it, and, once lifted, when, by whom and the
- * reopening announcement. Where it stands is worked out ({@see ClosureBook::stateOf()}). Written only
- * through {@see ClosureBook}.
+ * with its reason, the announcement posted with it (MSG-12) and who declared it, and, once lifted, when, by
+ * whom and the reopening announcement posted then. Where it stands is worked out
+ * ({@see ClosureBook::stateOf()}). Written only through {@see ClosureBook}.
  *
  * @property int $id
  * @property string $public_id
  * @property CarbonImmutable $starts_at
  * @property CarbonImmutable $ends_at
  * @property string $reason
- * @property string $announcement
+ * @property int $announcement_id The announcement posted with it.
  * @property ?int $declared_by_person_id Who declared it; null where a key did.
  * @property ?int $declared_by_integration_key_id The integration key that declared it, where a key called alone; null where a person did.
  * @property ?CarbonImmutable $lifted_at When it was lifted; null while it is not.
  * @property ?int $lifted_by_person_id Who lifted it; null while it is not lifted.
  * @property ?int $lifted_by_integration_key_id The integration key that lifted it, where a key called alone; null otherwise.
- * @property ?string $reopening_announcement The reopening announcement; null while it is not lifted.
+ * @property ?int $reopening_announcement_id The reopening announcement posted when it was lifted; null while it is not lifted.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('closures')]
-#[Fillable(['starts_at', 'ends_at', 'reason', 'announcement', 'declared_by_person_id', 'declared_by_integration_key_id', 'lifted_at', 'lifted_by_person_id', 'lifted_by_integration_key_id', 'reopening_announcement'])]
+#[Fillable(['starts_at', 'ends_at', 'reason', 'announcement_id', 'declared_by_person_id', 'declared_by_integration_key_id', 'lifted_at', 'lifted_by_person_id', 'lifted_by_integration_key_id', 'reopening_announcement_id'])]
 final class Closure extends Model implements AuditedRecord
 {
     use Audited;
@@ -59,7 +60,7 @@ final class Closure extends Model implements AuditedRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'starts_at', 'ends_at', 'reason', 'announcement', 'declared_by_person_id', 'declared_by_integration_key_id', 'lifted_at', 'lifted_by_person_id', 'lifted_by_integration_key_id', 'reopening_announcement', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'starts_at', 'ends_at', 'reason', 'announcement_id', 'declared_by_person_id', 'declared_by_integration_key_id', 'lifted_at', 'lifted_by_person_id', 'lifted_by_integration_key_id', 'reopening_announcement_id', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -79,6 +80,8 @@ final class Closure extends Model implements AuditedRecord
             'declared_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
             'lifted_by_person_id' => AuditReference::toRecord(Person::class),
             'lifted_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
+            'announcement_id' => AuditReference::toRecord(Announcement::class),
+            'reopening_announcement_id' => AuditReference::toRecord(Announcement::class),
         ];
     }
 
@@ -112,6 +115,8 @@ final class Closure extends Model implements AuditedRecord
         return [
             'starts_at' => 'immutable_datetime',
             'ends_at' => 'immutable_datetime',
+            'announcement_id' => 'integer',
+            'reopening_announcement_id' => 'integer',
             'declared_by_person_id' => 'integer',
             'declared_by_integration_key_id' => 'integer',
             'lifted_at' => 'immutable_datetime',

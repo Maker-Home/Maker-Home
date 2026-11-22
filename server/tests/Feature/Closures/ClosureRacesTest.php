@@ -13,8 +13,9 @@ use Tests\Support\Closures\ConcurrentClosureDeclaration;
 
 /**
  * Two closures declared at once over the same event (docs/design.md EVT-27, EVT-8): each in a process of
- * its own, released together from a gate. One declares and cancels the event; the other finds it canceled
- * and is refused, so the event is canceled once and its people refunded once.
+ * its own, released together from a gate. One declares and cancels the event, and posts its announcement;
+ * the other finds it canceled and is refused, so the event is canceled once, its people refunded once, and
+ * one announcement posted.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -27,6 +28,7 @@ final class ClosureRacesTest extends ClosuresTestCase
         [$first] = $this->signedIn([Permission::EventsClosureDeclare]);
         [$second] = $this->signedIn([Permission::EventsClosureDeclare]);
         $gate = 'test.gate:closure-'.bin2hex(random_bytes(4));
+        $this->declaredElsewhere([$event->public_id]);
 
         $answers = $this->runTogether($gate, [
             ConcurrentClosureDeclaration::command([$event->public_id], $first->public_id, $gate),
@@ -37,6 +39,7 @@ final class ClosureRacesTest extends ClosuresTestCase
         $this->assertSame(['declared', 'unknownReference'], $answers);
         $this->assertNotNull($this->stored(Event::class)->whereKey($event->id)->sole()->canceled_at);
         $this->assertSame(1, DB::table('hook_outbox')->where('name', HookName::EventCanceled->value)->whereRaw("ids->>'eventId' = ?", [$event->public_id])->count(), 'The event is canceled once.');
+        $this->assertSame(1, DB::table('announcements')->where('title', ConcurrentClosureDeclaration::title([$event->public_id]))->count(), 'One announcement is posted.');
     }
 
     /**

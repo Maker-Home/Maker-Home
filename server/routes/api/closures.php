@@ -2,9 +2,11 @@
 
 /*
  * The operations of the closures tag (docs/design.md EVT-27): the board declaring the organization closed
- * for a period, with the events of it canceled or their instructors asked, lifting a closure, and reading
- * them. Declaring and lifting are for a caller at the highest level of events, a person or a key, with a fresh
- * reauthentication. Loaded under /api/v1 in the api group.
+ * for a period, with the events of it canceled or their instructors asked and its announcement posted,
+ * lifting a closure, with its announcement ended and a reopening one posted, and reading them. No member is
+ * told by a closure itself: its announcements tell them. Declaring and lifting are for a caller at the
+ * highest level of events who may also post an announcement, which the operation asks, a person or a key,
+ * with a fresh reauthentication, as posting asks. Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -46,9 +48,9 @@ $declare = [
 Route::get('/closures', [ListClosures::class, '__invoke'])->middleware($view);
 Route::post('/closures', [DeclareClosure::class, '__invoke'])->middleware([
     ...$declare,
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventEnded, RefusalCode::NotFound, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventEnded, RefusalCode::NotFound, RefusalCode::Unavailable, RefusalCode::PermissionMissing, RefusalCode::NoWorkingChannel, RefusalCode::SettingsNeeded),
     KeepIdempotency::class,
-    // A closure sent twice declares once and cancels each class once.
+    // A closure sent twice declares once, cancels each class once and posts one announcement.
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
@@ -56,9 +58,9 @@ Route::post('/closures', [DeclareClosure::class, '__invoke'])->middleware([
 Route::get('/closures/{closureId}', [ReadClosure::class, '__invoke'])->middleware($view);
 Route::post('/closures/{closureId}/reopening', [LiftClosure::class, '__invoke'])->middleware([
     ...$declare,
-    DeclareRefusals::using(RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::Unavailable, RefusalCode::PermissionMissing, RefusalCode::NoWorkingChannel, RefusalCode::SettingsNeeded, RefusalCode::UnknownReference),
     KeepIdempotency::class,
-    // A lifting sent twice tells nobody twice.
+    // A lifting sent twice posts one reopening announcement.
     RequireIdempotencyKey::class,
     RequireIfMatch::of('closureId'),
 ]);

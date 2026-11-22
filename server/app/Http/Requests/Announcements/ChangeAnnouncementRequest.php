@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Announcements;
 
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Blasts\BlastFields;
 use App\Support\Announcements\AnnouncementChange;
 use App\Support\Announcements\AnnouncementText;
 use App\Support\Contract\Describes;
@@ -31,6 +32,7 @@ use Psr\Clock\ClockInterface;
 final class ChangeAnnouncementRequest extends ApiRequest
 {
     use AnnouncementFields;
+    use BlastFields;
 
     /**
      * The fields, each optional.
@@ -61,10 +63,7 @@ final class ChangeAnnouncementRequest extends ApiRequest
     {
         return [
             'startsAt' => function (Validator $validator) use ($clock): void {
-                $startsAt = $this->momentSent($validator, 'startsAt');
-                if ($startsAt !== null && $startsAt->lessThan(CarbonImmutable::instance($clock->now()))) {
-                    $validator->errors()->add('startsAt', self::START_PASSED);
-                }
+                $this->refuseStartPassed($validator, CarbonImmutable::instance($clock->now()));
             },
         ];
     }

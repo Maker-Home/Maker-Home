@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Closures;
 
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Closures\LiftClosureRequest;
 use App\Http\Resources\Closures\Closure;
+use App\Models\Blasts\Blast;
 use App\Models\Closures\Closure as ClosureRecord;
 use App\Services\Closures\ClosureAnswers;
 use App\Services\Closures\ClosureBook;
@@ -16,10 +19,13 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Lift a closure, with the reopening announcement, which every member is sent (docs/design.md EVT-27). One
- * whose period has passed is lifted as any other; one lifted already is answered as it stands, and nobody
- * is told again. No event is restored. An integration key given the permission lifts one, and the closure
- * names the key as who lifted it (API-22); until the migration that keeps it has run, a key is refused as
+ * Lift a closure (docs/design.md EVT-27, MSG-12): its announcement is ended where it has not ended, and the
+ * reopening announcement is posted, as postAnnouncement posts one, shown from now until its end and sent
+ * where it is ticked. No member is told by the closure itself: the announcement tells them. One whose
+ * period has passed is lifted as any other; one lifted already is answered as it stands, with nothing
+ * ended or posted. No event is restored. The caller holds the same two permissions declaring asks, both of
+ * them. An integration key given both lifts one, and the closure and its reopening announcement name the
+ * key as who lifted and posted it (API-22); until the migration that keeps it has run, a key is refused as
  * unavailable.
  */
 final readonly class LiftClosure
@@ -29,12 +35,14 @@ final readonly class LiftClosure
      * @param  ClosureAnswers  $answers  The answer.
      * @param  ActedByCaller  $actors  Who lifts it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the records it writes keep the key yet.
+     * @param  PermissionAnswer  $permissions  Whether the caller may post the announcement, and may still send its blast, asked of it locked.
      */
     public function __construct(
         private ClosureBook $closures,
         private ClosureAnswers $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
+        private PermissionAnswer $permissions,
     ) {}
 
     /**
@@ -42,11 +50,21 @@ final readonly class LiftClosure
      *
      * @param  LiftClosureRequest  $request  The reopening announcement.
      * @param  ClosureRecord  $closureId  The closure the path names.
-     * @return Closure|Refusal A refusal: `unavailable` for a key while the update that keeps it has not run.
+     * @return Closure|Refusal A refusal: `permissionMissing` for a caller without the permission an
+     *                         announcement asks; the reopening announcement's refusals, each of its fields
+     *                         under `announcement.`: `unknownReference` for a place not listed,
+     *                         `unavailable` when a plugin cannot list its places, `settingsNeeded`,
+     *                         `noWorkingChannel`; each with nothing changed; `unavailable` for a key while
+     *                         the update that keeps it has not run.
      */
     public function __invoke(LiftClosureRequest $request, ClosureRecord $closureId): Closure|Refusal
     {
-        $by = $this->actors->signedIn(Caller::of($request));
+        $caller = Caller::of($request);
+        $mayPost = $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBlastSend);
+        if ($mayPost instanceof Refusal) {
+            return $mayPost;
+        }
+        $by = $this->actors->signedIn($caller);
         if ($by === null) {
             return StandardRefusals::notFound();
         }
@@ -55,6 +73,12 @@ final readonly class LiftClosure
             return $pending;
         }
 
-        return $this->answers->of([$this->closures->lift($closureId, $by, $request->announcement())])[0];
+        $lifted = $this->closures->lift($closureId, $by, $request->reopening(), function (Blast $blast) use ($caller): ?Refusal {
+            $allowed = $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBlastSend);
+
+            return $allowed instanceof Refusal ? $allowed : null;
+        });
+
+        return $lifted instanceof Refusal ? $lifted : $this->answers->of([$lifted])[0];
     }
 }

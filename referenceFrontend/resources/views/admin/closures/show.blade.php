@@ -1,10 +1,10 @@
 {{--
     One closure (App\Http\Controllers\Admin\Closures\ShowClosure, EVT-27): $closure's facts, From, Until,
-    Status, Reason, Announcement, Declared by where the answer gives a name, and, once lifted, Lifted,
-    Lifted by and the reopening announcement; $events, the events of its period as they now stand, each a
-    link to its page with its state, or $eventsRefusal where they could not be listed; and, while it is
-    $liftable, the form that lifts it, with Announcement and $idempotencyKey, which may ask to confirm it is
-    you, drawn disabled where the person may not lift it ($mayLift). Lift acts in place: it redraws
+    Status, Reason, Declared by where the answer gives a name, and, once lifted, Lifted and Lifted by;
+    $events, the events of its period as they now stand, each a link to its page with its state, or
+    $eventsRefusal where they could not be listed; and, while it is $liftable, the form that lifts it, with
+    Announcement and $idempotencyKey, which may ask to confirm it is you, drawn disabled where the person
+    may not lift it ($mayLift). Lift acts in place: it redraws
     everything under the head (#closureBody), its refusal drawn in its card.
 --}}
 @use('App\Http\Controllers\Admin\Closures\LiftClosure')
@@ -43,14 +43,6 @@
                     </dl>
                 </x-card>
             </x-slot:side>
-            <x-card title="Announcement" id="closureAnnouncement" testid="closureAnnouncement">
-                @include('admin.closures.text', ['text' => $closure->announcement, 'testid' => 'announcement'])
-            </x-card>
-            @if ($closure->reopeningAnnouncement !== null)
-                <x-card title="Reopening announcement" id="closureReopening" testid="closureReopening">
-                    @include('admin.closures.text', ['text' => $closure->reopeningAnnouncement, 'testid' => 'reopeningAnnouncement'])
-                </x-card>
-            @endif
             <x-card title="Events" id="closureEvents" testid="closureEvents" :flush="$events !== []">
                 @if ($eventsRefusal !== null)
                     <x-refusal :refusal="$eventsRefusal" />

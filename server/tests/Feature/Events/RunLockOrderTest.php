@@ -6,13 +6,16 @@ namespace Tests\Feature\Events;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Events\EventRegistration;
+use App\Models\Announcements\Announcement;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
+use App\Services\Announcements\AnnouncementBook;
 use App\Services\Events\EventDays;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Closures\ConcurrentClosureDeclaration;
 use Tests\Support\Events\ConcurrentMeetings;
+use Tests\Support\FakeActorContext;
 use Tests\Support\TestClock;
 
 /**
@@ -25,8 +28,8 @@ use Tests\Support\TestClock;
  * times as moved; two cancels of all events named from two events of the run both end, one after the
  * other, the second refused as changed since its read, and each event is canceled once; a repeat of the
  * run's last event that waited on a cancel of all events is refused, and leaves the rule as the cancel ended it;
- * a closure that cancels two events of a run and an edit of all events named from the later of them both end,
- * one after the other, each event canceled once.
+ * a closure that cancels two events of a run, with its announcement, and an edit of all events named from
+ * the later of them both end, one after the other, each event canceled once.
  *
  * A race, so out of the default run: `mh test phpunit integration --group races`.
  */
@@ -127,6 +130,7 @@ final class RunLockOrderTest extends EventsTestCase
         // The test holds the earlier event, and the closure waits first, so that each has taken what it takes
         // before that event when they meet.
         [$answers, $written] = $this->together([$closure, $edit], $run[1], true);
+        $this->retireAnnouncementOf($closure['closure'][0]);
 
         $this->assertStringNotContainsString('A write was run again after the database stopped it', $written, 'Neither write is run again.');
         $this->assertSame('declared', trim($answers[0]), 'The closure is declared.');
@@ -135,6 +139,24 @@ final class RunLockOrderTest extends EventsTestCase
             $this->assertSame(1, DB::table('hook_outbox')->where('name', HookName::EventCanceled->value)->whereRaw("ids->>'eventId' = ?", [$event->public_id])->count(), 'Each event is canceled once.');
         }
         $this->assertNull($this->stored(Event::class)->whereKey($run[0]->id)->sole()->note, 'The edit changes nothing.');
+    }
+
+    /**
+     * Retire the announcement of a closure declared in a process of its own, found by the events it names, so
+     * no other test of the run finds it current on a home.
+     *
+     * @param  list<string>  $eventIds  The public ids of the events the closure names.
+     */
+    private function retireAnnouncementOf(array $eventIds): void
+    {
+        $book = $this->app->make(AnnouncementBook::class);
+        $this->actors->actingAs(FakeActorContext::job('test:retireAnnouncements'), static function () use ($book, $eventIds): bool {
+            foreach ((new Announcement)->newQuery()->where('title', ConcurrentClosureDeclaration::title($eventIds))->whereNull('retired_at')->get() as $announcement) {
+                $book->retire($announcement);
+            }
+
+            return true;
+        });
     }
 
     /**

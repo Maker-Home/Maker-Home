@@ -343,14 +343,13 @@ enum HookName: string
     // The closures part.
 
     /**
-     * The board declared the organization closed for a period, and the events of it it chose were canceled.
-     * Every member is told, with the board's announcement. It carries the closure's id and its period
-     * (EVT-27).
+     * The board declared the organization closed for a period, the events of it it chose were canceled, and
+     * the closure's announcement was posted with it. It carries the closure's id and its period (EVT-27).
      */
     case ClosureDeclared = 'closure.declared';
 
     /**
-     * A closure was lifted, and every member is told, with the reopening announcement. It carries the
+     * A closure was lifted: its announcement was ended, and a reopening announcement posted. It carries the
      * closure's id and its period (EVT-27).
      */
     case ClosureLifted = 'closure.lifted';

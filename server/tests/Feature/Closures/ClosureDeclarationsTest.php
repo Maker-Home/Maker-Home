@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Closures;
 
+use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Closures\ClosureEventAction;
 use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
+use App\Models\Announcements\Announcement;
 use App\Models\Closures\Closure;
 use App\Models\Events\Event;
 use App\Models\PaymentReports\RefundOrder;
@@ -16,6 +18,7 @@ use App\Services\Closures\ClosureBook;
 use App\Services\Events\EventBook;
 use App\Services\Hooks\HookOutbox;
 use App\Support\ActedBy;
+use App\Support\Announcements\AnnouncementWriting;
 use App\Support\Closures\ClosureEventChoice;
 use App\Support\Closures\NewClosure;
 use App\Support\Hooks\HookAnnouncement;
@@ -46,12 +49,12 @@ final class ClosureDeclarationsTest extends ClosuresTestCase
         [$asked, $teacher] = [$this->aClass(4), $this->people->withSignIn()];
         $this->teach($asked, [$teacher]);
         $kept = $this->aClass(6);
-        [$admin, $as] = $this->signedIn([Permission::EventsClosureDeclare]);
+        [$admin, $as] = $this->signedIn([Permission::EventsClosureDeclare, Permission::MessagesBlastSend]);
 
         $response = $this->declareClosure($this->closureBody([[$canceled, 'cancel'], [$asked, 'askInstructor']]), $as)->assertStatus(201);
 
         $closure = $this->closureOf($response);
-        $this->assertSame([$admin->id, 'A storm is coming.', 'The space is closed while the storm passes.', null], [$closure->declared_by_person_id, $closure->reason, $closure->announcement, $closure->lifted_at]);
+        $this->assertSame([$admin->id, 'A storm is coming.', null], [$closure->declared_by_person_id, $closure->reason, $closure->lifted_at]);
         $stored = $this->stored(Event::class)->whereKey($canceled->id)->sole();
         $this->assertNotNull($stored->canceled_at);
         $this->assertSame('A storm is coming.', $stored->cancel_reason);
@@ -63,7 +66,7 @@ final class ClosureDeclarationsTest extends ClosuresTestCase
         $facts = json_decode((string) $hook->facts, true, 512, JSON_THROW_ON_ERROR);
         $this->assertSame([self::iso($closure->starts_at), self::iso($closure->ends_at)], [$facts['startsAt'] ?? null, $facts['endsAt'] ?? null]);
         $this->assertSame(1, DB::table('audit_entries')->where('record_type', 'closure')->where('record_public_id', $closure->public_id)->where('action', 'created')->count());
-        $response->assertJsonPath('state', 'declared')->assertJsonPath('announcement', 'The space is closed while the storm passes.');
+        $response->assertJsonPath('state', 'declared')->assertJsonPath('announcementId', $this->stored(Announcement::class)->whereKey($closure->announcement_id)->sole()->public_id);
         $this->assertArrayNotHasKey('events', (array) $response->json());
 
         $book = $this->app->make(EventBook::class);
@@ -150,15 +153,17 @@ final class ClosureDeclarationsTest extends ClosuresTestCase
         $this->teach($asked, [$teacher]);
         $over = $this->aClass(1);
         $this->travelTo($this->meetings($over)[0]->ends_at->addHour());
-        [$admin] = $this->signedIn([Permission::EventsClosureDeclare]);
+        [$admin] = $this->signedIn([Permission::EventsClosureDeclare, Permission::MessagesBlastSend]);
         $now = CarbonImmutable::now()->utc();
-        $new = new NewClosure($now->subDays(2)->toDateTimeImmutable(), $now->addDays(20)->toDateTimeImmutable(), 'A storm is coming.', 'The space is closed.', [
+        $announcement = new AnnouncementWriting('Closed for the storm', "The space is closed.\n", null, $now->addDays(20), AnnouncementWebsiteVisibility::SignedIn, [], []);
+        $new = new NewClosure($now->subDays(2)->toDateTimeImmutable(), $now->addDays(20)->toDateTimeImmutable(), 'A storm is coming.', $announcement, [
             new ClosureEventChoice($later->public_id, ClosureEventAction::Cancel),
             new ClosureEventChoice($asked->public_id, ClosureEventAction::AskInstructor),
             new ClosureEventChoice($over->public_id, ClosureEventAction::Cancel),
         ]);
         $counts = static fn (): array => [
             'closures' => DB::table('closures')->count(),
+            'announcements' => DB::table('announcements')->count(),
             'jobs' => DB::table('jobs')->count(),
             'hooks' => DB::table('hook_outbox')->count(),
             'audit entries' => DB::table('audit_entries')->count(),
@@ -166,11 +171,11 @@ final class ClosureDeclarationsTest extends ClosuresTestCase
         $before = $counts();
 
         // Called as the operation calls it, but outside the API's own transaction, which would hide a book that does not undo.
-        $answer = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(ClosureBook::class)->declare($new, ActedBy::person($admin)));
+        $answer = $this->actors->actingAs(FakeActorContext::person(), fn (): mixed => $this->app->make(ClosureBook::class)->declare($new, ActedBy::person($admin), static fn (): null => null));
 
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame('eventEnded', $answer->code->value);
-        $this->assertSame($before, $counts(), 'No closure, job, hook or audit entry is left.');
+        $this->assertSame($before, $counts(), 'No closure, announcement, job, hook or audit entry is left.');
         $this->assertNull($this->stored(Event::class)->whereKey($later->id)->sole()->canceled_at, 'The event canceled before it is put back.');
         $this->travelBack();
     }
@@ -182,7 +187,7 @@ final class ClosureDeclarationsTest extends ClosuresTestCase
         $registration = $this->registrations->registered($event, $member)->registrations[0];
         $this->work();
         $this->assertSame('confirmed', $this->stored(Registration::class)->whereKey($registration->id)->sole()->state()->value);
-        [$admin, $as] = $this->signedIn([Permission::EventsClosureDeclare]);
+        [$admin, $as] = $this->signedIn([Permission::EventsClosureDeclare, Permission::MessagesBlastSend]);
 
         $this->declareClosure($this->closureBody([[$event, 'cancel']]), $as)->assertStatus(201);
 

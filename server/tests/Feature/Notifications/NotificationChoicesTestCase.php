@@ -110,15 +110,15 @@ abstract class NotificationChoicesTestCase extends NotificationsTestCase
 
     /**
      * Declare a notice D94 lets go by text, as the part that sends it would: by email, a direct chat
-     * message or a text, never switched off. It takes the key of the closure's notice, which the closures
-     * part declares: for this test the entry declared here stands in the catalogue in its place, so what is
-     * sent is this one.
+     * message or a text, never switched off. It takes the key of the notice of a waitlist place, which the
+     * registrations part declares: for this test the entry declared here stands in the catalogue in its
+     * place, so what is sent is this one.
      *
      * @param  list<Channel>  $channels  Its channels, in their order.
      * @param  ?class-string<NotificationReason>  $reason  Its reason check.
      * @param  string  $key  Its key; a D94 notice's unless a test names another.
      */
-    protected function declareTextNotice(array $channels = [Channel::Email, Channel::ChatDirectMessage, Channel::Text], ?string $reason = null, string $key = TextNotice::Closure->value): NotificationEntry
+    protected function declareTextNotice(array $channels = [Channel::Email, Channel::ChatDirectMessage, Channel::Text], ?string $reason = null, string $key = TextNotice::WaitlistPlace->value): NotificationEntry
     {
         $entry = new NotificationEntry(
             key: $key,

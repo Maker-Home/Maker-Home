@@ -53,6 +53,9 @@ final class TransportOutbox
     /** How many times a transport was asked the places a post may go to. */
     public int $postPlacesAsked = 0;
 
+    /** @var list<int> How many transactions were open on the database each time a transport was asked the places a post may go to, in order. */
+    public array $postPlacesLevels = [];
+
     /** @var mixed What every transport answers when it is asked the places a post may go to, in place of the places named for it, whatever its contract allows; null for those. */
     public mixed $postPlacesAnswer = null;
 

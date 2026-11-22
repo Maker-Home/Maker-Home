@@ -12,10 +12,10 @@ final readonly class LiftClosureRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  string  $announcement  The reopening announcement, in plain text, which every member in good standing or in grace is sent.
+     * @param  ReopeningAnnouncementInput  $announcement  The reopening announcement, posted as postAnnouncement posts one: shown from now until its endsAt, and sent where it is ticked.
      */
     public function __construct(
-        public string $announcement,
+        public ReopeningAnnouncementInput $announcement,
     ) {}
 
     /**
@@ -28,7 +28,7 @@ final readonly class LiftClosureRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            announcement: Decode::asString(Decode::field($data, 'announcement')),
+            announcement: ReopeningAnnouncementInput::fromArray(Decode::asObject(Decode::field($data, 'announcement'))),
         );
     }
 
@@ -40,7 +40,7 @@ final readonly class LiftClosureRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['announcement'] = $this->announcement;
+        $fields['announcement'] = $this->announcement->toArray();
 
         return $fields;
     }

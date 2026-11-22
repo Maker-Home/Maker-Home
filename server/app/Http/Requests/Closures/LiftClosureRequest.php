@@ -4,35 +4,92 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Closures;
 
+use App\Http\Requests\Announcements\AnnouncementFields;
+use App\Http\Requests\Announcements\PostAnnouncementRequest;
 use App\Http\Requests\ApiRequest;
-use App\Http\Requests\MailingLists\MailingListFields;
+use App\Http\Requests\Blasts\BlastFields;
+use App\Support\Announcements\AnnouncementText;
+use App\Support\Announcements\AnnouncementWriting;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Contract\NamedInput;
+use Carbon\CarbonImmutable;
+use Illuminate\Validation\Validator;
+use Psr\Clock\ClockInterface;
 
 /**
- * The input of lifting a closure (docs/design.md EVT-27): the reopening announcement, which every member in
- * good standing or in grace is sent.
+ * The input of lifting a closure (docs/design.md EVT-27): the reopening announcement, posted as an
+ * announcement is posted, from now until its end: postAnnouncement's fields, but its start, under
+ * `announcement`.
  */
-#[Describes('The reopening announcement, in plain text, which every member in good standing or in grace is sent.', field: 'announcement')]
-#[Example(['announcement' => 'The storm has passed and the space is open again.'])]
+#[NamedInput('announcement', 'reopeningAnnouncementInput')]
+#[NamedInput('announcement.sharedPlaces.*', 'sharedPlaceInput')]
+#[NamedInput('announcement.persistentPlaces.*', 'persistentPlaceInput')]
+#[Describes('The reopening announcement, posted as postAnnouncement posts one: shown from now until its endsAt, and sent where it is ticked.', field: 'announcement')]
+#[Describes(PostAnnouncementRequest::TITLE, field: 'announcement.title')]
+#[Describes(AnnouncementText::MARKS, field: 'announcement.body', checkedBeyondRules: true)]
+#[Describes('When it is no longer shown: a moment after now, or it is refused with malformed.', field: 'announcement.endsAt', checkedBeyondRules: true)]
+#[Describes(PostAnnouncementRequest::WEBSITE_VISIBILITY, field: 'announcement.websiteVisibility')]
+#[Describes(PostAnnouncementRequest::CHANNELS, field: 'announcement.channels')]
+#[Describes(PostAnnouncementRequest::SHARED_PLACES, field: 'announcement.sharedPlaces')]
+#[Describes(PostAnnouncementRequest::SHARED_PLUGIN, field: 'announcement.sharedPlaces.*.pluginId')]
+#[Describes(PostAnnouncementRequest::SHARED_PLACE, field: 'announcement.sharedPlaces.*.place')]
+#[Describes(PostAnnouncementRequest::PERSISTENT_PLACES, field: 'announcement.persistentPlaces', checkedBeyondRules: true)]
+#[Describes(PostAnnouncementRequest::PERSISTENT_PLUGIN, field: 'announcement.persistentPlaces.*.pluginId')]
+#[Describes(PostAnnouncementRequest::PERSISTENT_PLACE, field: 'announcement.persistentPlaces.*.place')]
+#[Example(['announcement' => ['title' => 'Open again', 'body' => 'The storm has passed and the space is open again.', 'endsAt' => '2030-09-19T00:00:00Z', 'websiteVisibility' => 'everyone', 'channels' => ['email']]])]
 final class LiftClosureRequest extends ApiRequest
 {
+    use AnnouncementFields;
+    use BlastFields;
+
+    /** What a person is told of an end that is not after now. */
+    private const string END_PASSED = 'The end must be in the future.';
+
     /**
-     * The field.
+     * The fields.
      *
      * @return array<string, list<mixed>>
      */
     #[\Override]
     public function rules(): array
     {
-        return ['announcement' => ['required', 'string', 'min:1', 'max:'.DeclareClosureRequest::ANNOUNCEMENT_MAX, MailingListFields::TEXT_PATTERN]];
+        return [
+            'announcement' => ['required', 'array'],
+            ...self::announcementRules('announcement.', ['announcement.endsAt' => self::momentRules('required')]),
+        ];
     }
 
     /**
-     * The reopening announcement.
+     * The checks the rules cannot state: an end after now, and the announcement's own checks: where a text
+     * or a post is ticked, its title and body fit in the short version, and each persistent place is named
+     * once.
+     *
+     * @param  ClockInterface  $clock  The time now.
+     * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
-    public function announcement(): string
+    public function after(ClockInterface $clock): array
     {
-        return (string) $this->validated('announcement');
+        $now = CarbonImmutable::instance($clock->now())->utc();
+
+        return [
+            'announcement.endsAt' => function (Validator $validator) use ($now): void {
+                $endsAt = $this->momentSent($validator, 'announcement.endsAt');
+                if ($endsAt !== null && $endsAt->lessThanOrEqualTo($now)) {
+                    $validator->errors()->add('announcement.endsAt', self::END_PASSED);
+                }
+            },
+            ...$this->announcementChecks('announcement.'),
+        ];
+    }
+
+    /**
+     * The reopening announcement, shown from the moment it is posted until its end.
+     *
+     * @throws \LogicException When it is asked for before the input was checked.
+     */
+    public function reopening(): AnnouncementWriting
+    {
+        return $this->announcementWriting('announcement.', null, $this->moment('announcement.endsAt') ?? throw new \LogicException('The end is read once the input has been checked.'));
     }
 }

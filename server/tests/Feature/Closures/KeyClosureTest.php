@@ -33,7 +33,7 @@ final class KeyClosureTest extends ClosuresTestCase
     public function test_a_key_declares_and_lifts_a_closure_once_each_in_its_own_name(): void
     {
         $this->freezeTime();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsClosureDeclare, Permission::EventsClosureView]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsClosureDeclare, Permission::EventsClosureView, Permission::MessagesBlastSend]);
         $headers = KeysAlone::headers($made);
         $body = $this->closureBody();
 
@@ -60,7 +60,7 @@ final class KeyClosureTest extends ClosuresTestCase
     public function test_the_key_is_given_only_to_a_reader_who_may_see_integration_keys(): void
     {
         $this->freezeTime();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsClosureDeclare]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsClosureDeclare, Permission::MessagesBlastSend]);
         $closure = $this->closureOf($this->declareClosure($this->closureBody(), KeysAlone::headers($made))->assertStatus(201));
         $this->lift($closure->public_id, KeysAlone::headers($made))->assertStatus(200);
         [, $seeing] = $this->signedIn([Permission::EventsClosureView, Permission::SystemIntegrationKeyView]);
@@ -76,7 +76,7 @@ final class KeyClosureTest extends ClosuresTestCase
     {
         $this->freezeTime();
         $unable = KeysAlone::make($this->app, $this->people, [Permission::EventsClosureView]);
-        [$admin, $as] = $this->signedIn([Permission::EventsClosureDeclare]);
+        [$admin, $as] = $this->signedIn([Permission::EventsClosureDeclare, Permission::MessagesBlastSend]);
         $before = $this->stored(Closure::class)->count();
 
         $this->declareClosure($this->closureBody(), KeysAlone::headers($unable))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
@@ -91,8 +91,8 @@ final class KeyClosureTest extends ClosuresTestCase
     public function test_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_record_the_person(): void
     {
         $this->freezeTime();
-        [$holder, $token] = $this->signedInWithPersonalToken([Permission::EventsClosureDeclare], $this->personWithFactor());
-        [$beside, $as] = $this->signedIn([Permission::EventsClosureDeclare]);
+        [$holder, $token] = $this->signedInWithPersonalToken([Permission::EventsClosureDeclare, Permission::MessagesBlastSend], $this->personWithFactor());
+        [$beside, $as] = $this->signedIn([Permission::EventsClosureDeclare, Permission::MessagesBlastSend]);
 
         $byToken = $this->closureOf($this->declareClosure($this->closureBody(), [...$token, 'Idempotency-Key' => 'token-'.bin2hex(random_bytes(6))])->assertStatus(201));
         $byFrontend = $this->closureOf($this->declareClosure($this->closureBody(), [...$this->besideFrontendKey($as), 'Idempotency-Key' => 'frontend-'.bin2hex(random_bytes(6))])->assertStatus(201));
@@ -109,7 +109,7 @@ final class KeyClosureTest extends ClosuresTestCase
         $second = $this->member();
         $registrations = [$this->registrations->registered($event, $first)->registrations[0], $this->registrations->registered($event, $second)->registrations[0]];
         $this->work();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsClosureDeclare]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsClosureDeclare, Permission::MessagesBlastSend]);
 
         $this->declareClosure($this->closureBody([[$event, 'cancel']]), KeysAlone::headers($made))->assertStatus(201);
         $this->cancelRegistrationsOf($event->public_id, $made->key->public_id);
@@ -126,8 +126,8 @@ final class KeyClosureTest extends ClosuresTestCase
     public function test_while_the_column_is_pending_a_key_is_refused_and_a_persons_closure_is_taken(): void
     {
         $this->freezeTime();
-        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsClosureDeclare]);
-        [$admin, $as] = $this->signedIn([Permission::EventsClosureDeclare]);
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsClosureDeclare, Permission::MessagesBlastSend]);
+        [$admin, $as] = $this->signedIn([Permission::EventsClosureDeclare, Permission::MessagesBlastSend]);
 
         $byKeys = DB::table('closures')->whereNull('declared_by_person_id')->count();
         $this->whileColumnPending('closures', 'declared_by_integration_key_id', function () use ($made, $as, $admin, $byKeys): void {

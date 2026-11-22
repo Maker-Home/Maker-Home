@@ -14437,7 +14437,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Lift a closure, with the reopening announcement, which every member is sent.
+     * Lift a closure.
      *
      * `POST /api/v1/closures/{closureId}/reopening`, permission events.closure.declare.
      *

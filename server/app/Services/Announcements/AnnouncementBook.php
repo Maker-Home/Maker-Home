@@ -29,6 +29,7 @@ use App\Support\Announcements\AnnouncementChange;
 use App\Support\Announcements\AnnouncementRefused;
 use App\Support\Announcements\AnnouncementText;
 use App\Support\Announcements\AnnouncementWriting;
+use App\Support\Announcements\CheckedAnnouncement;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -128,8 +129,28 @@ final readonly class AnnouncementBook
      */
     public function post(AnnouncementWriting $writing, ActedBy $poster, \Closure $allowed): Announcement|Refusal
     {
-        $now = $this->now();
-        $startsAt = ($writing->startsAt ?? $now)->utc();
+        $checked = $this->check($writing);
+
+        return $checked instanceof Refusal ? $checked : $this->write($checked, $poster, $allowed);
+    }
+
+    /**
+     * Check an announcement before it is written: its start fixed, the moment now where none is given, its
+     * end after that start, and each shared place and persistent place listed by its transport now. It asks
+     * the transports over the network, so it opens no transaction and locks nothing, and is asked before a
+     * caller's own transaction begins.
+     *
+     * @param  AnnouncementWriting  $writing  The announcement and its ticks.
+     * @return CheckedAnnouncement|Refusal A refusal with code `malformed` naming `endsAt` for an end not
+     *                                     after the start, asked before any transport is;
+     *                                     `unknownReference` naming the field for a shared place its
+     *                                     transport does not list, or at no transport on that posts to one,
+     *                                     and for a persistent place not listed now with the most it holds;
+     *                                     `unavailable` when a transport cannot list its places now.
+     */
+    public function check(AnnouncementWriting $writing): CheckedAnnouncement|Refusal
+    {
+        $startsAt = ($writing->startsAt ?? $this->now())->utc();
         if ($writing->endsAt->lessThanOrEqualTo($startsAt)) {
             return StandardRefusals::malformed(['endsAt' => self::END_BEFORE_START], 'The end comes after the start.');
         }
@@ -139,9 +160,30 @@ final readonly class AnnouncementBook
             return $listed;
         }
         $kept = $this->persistentRows($writing, $listings);
-        if ($kept instanceof Refusal) {
-            return $kept;
-        }
+
+        return $kept instanceof Refusal ? $kept : new CheckedAnnouncement($writing, $startsAt, $kept);
+    }
+
+    /**
+     * Write an announcement checked, with its blast ordered for its start where it is sent anywhere, and the
+     * ticks of its persistent places, in one transaction. Called inside a caller's transaction, it runs as a
+     * savepoint of it, so a refusal undoes what it wrote and leaves the caller to undo the rest. Nothing is
+     * sent here: the blast's send and the persistent places are acted on after the commit.
+     *
+     * @param  CheckedAnnouncement  $checked  The announcement, checked.
+     * @param  ActedBy  $poster  Who posts it: a person, or an integration key.
+     * @param  \Closure(Blast): ?Refusal  $allowed  Why the poster may not send the blast, given locked; null where they may.
+     * @return Announcement|Refusal A refusal with code `settingsNeeded`, `noWorkingChannel`, `malformed` or
+     *                              `permissionMissing`, the blasts part's for a send it does not order, and
+     *                              `unavailable` when the list of the members in good standing is not
+     *                              found in time.
+     */
+    public function write(CheckedAnnouncement $checked, ActedBy $poster, \Closure $allowed): Announcement|Refusal
+    {
+        $writing = $checked->writing;
+        $startsAt = $checked->startsAt;
+        $kept = $checked->persistentRows;
+        $now = $this->now();
         try {
             return $this->connections->connection()->transaction(function () use ($writing, $startsAt, $now, $poster, $allowed, $kept): Announcement {
                 $blast = $writing->sends() ? $this->sentBlast($writing, $startsAt, $now, $poster, $allowed) : null;

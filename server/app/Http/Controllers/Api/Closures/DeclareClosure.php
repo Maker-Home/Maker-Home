@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Closures;
 
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Closures\DeclareClosureRequest;
 use App\Http\Resources\Closures\Closure;
+use App\Models\Blasts\Blast;
 use App\Services\Closures\ClosureAnswers;
 use App\Services\Closures\ClosureBook;
 use App\Services\IntegrationKeys\ActedByCaller;
@@ -15,13 +18,17 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Declare the organization closed for a period (docs/design.md EVT-27, EVT-8, D107): in one act, each event
- * of the period the board marks is canceled as an admin's cancel does it, with everyone registered told and
- * refunded, or its instructors are asked to decide; and every member is told, with the board's
- * announcement. An event of the period left out is kept as it is. An integration key given the permission
- * declares one, and the closure, and each class it cancels with its registrations, refunds and voids, name
- * the key as who did it (API-22); until the migrations that keep it have run, a key is refused as
- * unavailable.
+ * Declare the organization closed for a period (docs/design.md EVT-27, EVT-8, MSG-12, D107): in one act,
+ * each event of the period the board marks is canceled as an admin's cancel does it, with everyone
+ * registered told and refunded, or its instructors are asked to decide; and the closure's announcement is
+ * posted with it, as postAnnouncement posts one, shown from the declaration until the closure ends and sent
+ * where it is ticked. No member is told by the closure itself: the announcement tells them. An event of the
+ * period left out is kept as it is. The caller holds two permissions, both of them: the permission to
+ * declare a closure, which the route asks, and the permission an announcement asks, to send a blast with no
+ * limit to a mailing list, asked here before anything else and again of the announcement's blast locked.
+ * An integration key given both declares one, and the closure, its announcement, and each class it cancels
+ * with its registrations, refunds and voids, name the key as who did it (API-22); until the migrations that
+ * keep it have run, a key is refused as unavailable.
  */
 final readonly class DeclareClosure
 {
@@ -30,28 +37,40 @@ final readonly class DeclareClosure
      * @param  ClosureAnswers  $answers  The answer.
      * @param  ActedByCaller  $actors  Who declares it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the records it writes keep the key yet.
+     * @param  PermissionAnswer  $permissions  Whether the caller may post the announcement, and may still send its blast, asked of it locked.
      */
     public function __construct(
         private ClosureBook $closures,
         private ClosureAnswers $answers,
         private ActedByCaller $actors,
         private KeyColumns $keyColumns,
+        private PermissionAnswer $permissions,
     ) {}
 
     /**
      * Declare it.
      *
      * @param  DeclareClosureRequest  $request  The period, the reason, the announcement and the events.
-     * @return Closure|Refusal A refusal: `malformed` for a period that does not end after it starts or
-     *                         is longer than 366 days, an event named twice, or an event with no
+     * @return Closure|Refusal A refusal: `permissionMissing` for a caller without the permission an
+     *                         announcement asks; `malformed` for a period that does not end after it
+     *                         starts or is longer than 366 days, an event named twice, or an event with no
      *                         instructor on record to ask; `unknownReference` naming `events.N.eventId`
      *                         for an event that is not published, is canceled already or has no meeting
-     *                         in the period; `eventEnded` for one that cannot be canceled, with nothing
-     *                         changed; `unavailable` for a key while the update that keeps it has not run.
+     *                         in the period; `eventEnded` for one that cannot be canceled; the
+     *                         announcement's refusals, each of its fields under `announcement.`:
+     *                         `unknownReference` for a place not listed, `unavailable` when a plugin
+     *                         cannot list its places, `settingsNeeded`, `noWorkingChannel`; each with
+     *                         nothing changed; `unavailable` for a key while the update that keeps it has
+     *                         not run.
      */
     public function __invoke(DeclareClosureRequest $request): Closure|Refusal
     {
-        $by = $this->actors->signedIn(Caller::of($request));
+        $caller = Caller::of($request);
+        $mayPost = $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBlastSend);
+        if ($mayPost instanceof Refusal) {
+            return $mayPost;
+        }
+        $by = $this->actors->signedIn($caller);
         if ($by === null) {
             return StandardRefusals::notFound();
         }
@@ -59,7 +78,11 @@ final readonly class DeclareClosure
         if ($pending !== null) {
             return $pending;
         }
-        $declared = $this->closures->declare($request->closure(), $by);
+        $declared = $this->closures->declare($request->closure(), $by, function (Blast $blast) use ($caller): ?Refusal {
+            $allowed = $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBlastSend);
+
+            return $allowed instanceof Refusal ? $allowed : null;
+        });
 
         return $declared instanceof Refusal ? $declared : $this->answers->of([$declared])[0];
     }

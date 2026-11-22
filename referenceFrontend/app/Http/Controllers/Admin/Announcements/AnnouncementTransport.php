@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Announcements;
 
-use App\ApiClient\PostAnnouncementRequestChannels;
+use App\ApiClient\ClosureAnnouncementInputChannels;
 use App\Support\Api\ShownRefusal;
 
 /**
@@ -18,7 +18,7 @@ final readonly class AnnouncementTransport
 {
     /**
      * @param  string  $name  The transport's name.
-     * @param  list<PostAnnouncementRequestChannels>  $channels  The channels it offers a tick for.
+     * @param  list<ClosureAnnouncementInputChannels>  $channels  The channels it offers a tick for.
      * @param  ?list<AnnouncementPlace>  $places  The places it lists now; null where it posts to none.
      * @param  ?ShownRefusal  $placesRefused  Why its places could not be read; null where they were.
      * @param  list<array{place: AnnouncementPlace, most: int}>  $persistentPlaces  The places it lists as
