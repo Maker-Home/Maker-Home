@@ -317,8 +317,8 @@ final readonly class EventLists
 
     /**
      * The query of every event a filter of the admins' list keeps, private ones included, joined to its
-     * meetings; null where the filter names a category, a course or an area that is not on file, so that
-     * nothing is kept.
+     * meetings; null where the filter names a category, a course, an area or a run's first event that is not
+     * on file, so that nothing is kept.
      *
      * @param  ManagedFilter  $filter  The filters.
      */
@@ -373,6 +373,18 @@ final readonly class EventLists
         }
         if ($filter->needsTeacher !== null) {
             $this->needs->narrowEvents($inner, $filter->needsTeacher);
+        }
+        if ($filter->firstOfRunId !== null) {
+            $first = $this->book->find($filter->firstOfRunId);
+            if ($first === null) {
+                return null;
+            }
+            $firstKey = $first->id;
+            $inner->where(static function (QueryBuilder $run) use ($firstKey): void {
+                $run->where('events.first_of_run_event_id', $firstKey)->orWhere(static function (QueryBuilder $own) use ($firstKey): void {
+                    $own->where('events.id', $firstKey)->whereNull('events.first_of_run_event_id');
+                });
+            });
         }
 
         return $inner;

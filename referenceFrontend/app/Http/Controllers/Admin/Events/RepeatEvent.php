@@ -16,7 +16,8 @@ use Illuminate\Http\Request;
 
 /**
  * `POST /admin/events/{eventId}/repeats`: repeat an event as one act (repeatEvent, docs/design.md
- * EVT-15), from the step that said how many events it makes. Each repeat is an event of its own, in the
+ * EVT-15), from the step that said how many events it makes, its choice sent as a recurrence
+ * ({@see EventInput::toRepeat()}). Each repeat is an event of its own, in the
  * state of the one repeated, at the same time of day where the organization is; one area another event
  * holds then makes none of them, and the server's words name that event. The event's page then shows the
  * day its run ends. The idempotency key the step drew makes a second press make one set.
@@ -47,7 +48,16 @@ final readonly class RepeatEvent
      */
     public function __invoke(Request $request, string $eventId): RedirectResponse
     {
-        $repeat = (new EventInput($request, $this->time))->toRepeat();
+        // The event is read only for a monthly choice, whose weekday is its first meeting's.
+        $event = null;
+        $repeat = (new EventInput($request, $this->time))->toRepeat(function () use ($eventId, &$event): ?\DateTimeInterface {
+            $event = $this->api->readEvent($eventId);
+
+            return $event instanceof Refusal ? null : ($event->meetings[0]->startsAt ?? null);
+        });
+        if ($event instanceof Refusal) {
+            $repeat = $event;
+        }
         $made = $repeat instanceof Refusal ? $repeat : $this->api->repeatEvent($eventId, $repeat, FormInput::text($request, IdempotencyKeys::FIELD));
         if ($made instanceof Refusal) {
             return $this->outcome->refused($request, $made, 'repeatEvent', self::FORM, $this->urls->route('admin.events.repeat', ['eventId' => $eventId]));

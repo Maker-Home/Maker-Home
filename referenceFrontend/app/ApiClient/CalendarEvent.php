@@ -64,6 +64,7 @@ final readonly class CalendarEvent
      * @param  \DateTimeImmutable|null  $publishedAt  When it was published; null for none. Given only to a caller who reads every event.
      * @param  string|null  $firstOfRunId  The first event of its run, for a repeat; null for any other. Given only to a caller who reads every event.
      * @param  string|null  $runEndsOn  For an event of a run, the day its last event that is not canceled starts, `Y-m-d` where the organization is; null for an event of no run. Given only to a caller who reads every event.
+     * @param  EventRecurrence|null  $recurrence  How its run recurs, in the calendar standard's terms, as the run's first event keeps it; null for an event of no run, or of a run made before its rule was kept. Given only to a caller who reads every event.
      * @param  EventAccess|null  $access  What its registrations let their holders into, as an admin set it; given only to a caller who reads every event.
      * @param  bool|null  $waitlistModeOwn  Whether it states how its waiting list works itself; false where it follows the organization's default. Given only to a caller who reads every event.
      * @param  list<string>|null  $instructorsNotCertified  Its instructors whose holding of its course's instructor certification does not count now, expired, lapsed, revoked or ended, by name: the class keeps them (CERT-11). Empty for an event of no course, and for one all of whose instructors hold it. Given only to a caller who reads every event.
@@ -123,6 +124,7 @@ final readonly class CalendarEvent
         public ?\DateTimeImmutable $publishedAt,
         public ?string $firstOfRunId,
         public ?string $runEndsOn,
+        public ?EventRecurrence $recurrence,
         public ?EventAccess $access,
         public ?bool $waitlistModeOwn,
         public ?array $instructorsNotCertified,
@@ -192,6 +194,7 @@ final readonly class CalendarEvent
             publishedAt: ($data['publishedAt'] ?? null) === null ? null : Decode::asMoment($data['publishedAt'] ?? null),
             firstOfRunId: ($data['firstOfRunId'] ?? null) === null ? null : Decode::asString($data['firstOfRunId'] ?? null),
             runEndsOn: ($data['runEndsOn'] ?? null) === null ? null : Decode::asString($data['runEndsOn'] ?? null),
+            recurrence: ($data['recurrence'] ?? null) === null ? null : EventRecurrence::fromArray(Decode::asObject($data['recurrence'] ?? null)),
             access: ($data['access'] ?? null) === null ? null : EventAccess::fromArray(Decode::asObject($data['access'] ?? null)),
             waitlistModeOwn: ($data['waitlistModeOwn'] ?? null) === null ? null : Decode::asBool($data['waitlistModeOwn'] ?? null),
             instructorsNotCertified: ($data['instructorsNotCertified'] ?? null) === null ? null : array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList($data['instructorsNotCertified'] ?? null)),
@@ -260,6 +263,7 @@ final readonly class CalendarEvent
         $fields['publishedAt'] = $this->publishedAt === null ? null : Decode::moment($this->publishedAt);
         $fields['firstOfRunId'] = $this->firstOfRunId;
         $fields['runEndsOn'] = $this->runEndsOn;
+        $fields['recurrence'] = $this->recurrence === null ? null : $this->recurrence->toArray();
         $fields['access'] = $this->access === null ? null : $this->access->toArray();
         $fields['waitlistModeOwn'] = $this->waitlistModeOwn;
         $fields['instructorsNotCertified'] = $this->instructorsNotCertified;

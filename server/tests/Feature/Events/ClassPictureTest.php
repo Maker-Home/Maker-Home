@@ -170,7 +170,7 @@ final class ClassPictureTest extends EventsTestCase
         $this->callOperationWithBody('PUT', '/api/v1/events/'.$general->public_id.'/picture', self::png(2, 2), 'image/png', $this->withTagOfWritten('PUT', '/api/v1/events/'.$general->public_id.'/picture', null, $this->admin))->assertStatus(200);
         $before = $this->stored(EventPicture::class)->count();
 
-        $repeats = (array) $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/repeats', ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 2], [...$this->admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
+        $repeats = (array) $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/repeats', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$this->admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
         $fromClass = $this->startedFrom($class, null);
         $fromGeneral = $this->startedFrom($general, $course);
 

@@ -14,15 +14,16 @@ use Illuminate\Http\Request;
  * A process of its own that gives one event its meetings at the same moment as another process does for
  * another event, for the tests of things sent together (docs/design.md EVT-25, R228): it boots the
  * application afresh against the run's database, says `ready` on a line of its own and waits at the gate,
- * a session lock the test holds, then sends setEventMeetings through the HTTP kernel with the caller's real
- * token, and prints the status it was answered with, a space, and the answer's body.
+ * a session lock the test holds, then sends setEventMeetings, or the call's own method to its own path such
+ * as repeatEvent's POST, through the HTTP kernel with the caller's real token, and prints the status it was
+ * answered with, a space, and the answer's body.
  */
 final class ConcurrentMeetings
 {
     /**
      * The `php -r` code that starts one.
      *
-     * @param  array{path: string, body: array<string, mixed>, headers: array<string, string>, address: string, gate: string}  $call  The call and the gate.
+     * @param  array{path: string, body: array<string, mixed>, headers: array<string, string>, address: string, gate: string, method?: string}  $call  The call and the gate; its method PUT where none is given.
      */
     public static function command(array $call): string
     {
@@ -49,7 +50,7 @@ final class ConcurrentMeetings
         foreach ($given['headers'] as $name => $value) {
             $server['HTTP_'.strtoupper(str_replace('-', '_', (string) $name))] = (string) $value;
         }
-        $request = Request::create(rtrim((string) $app->make('config')->get('app.url'), '/').$given['path'], 'PUT', [], [], [], $server, json_encode($given['body'], JSON_THROW_ON_ERROR));
+        $request = Request::create(rtrim((string) $app->make('config')->get('app.url'), '/').$given['path'], is_string($given['method'] ?? null) ? $given['method'] : 'PUT', [], [], [], $server, json_encode($given['body'], JSON_THROW_ON_ERROR));
         $locks = $app->make(NamedLock::class);
         fwrite(STDOUT, "ready\n");
         fflush(STDOUT);

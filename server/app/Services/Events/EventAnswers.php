@@ -38,6 +38,7 @@ use App\Http\Resources\Courses\WhoCanCome;
 use App\Http\Resources\Courses\WhoCanComeLine;
 use App\Http\Resources\EventChangeRequests\PendingChangeRequest;
 use App\Http\Resources\Events\EventPicture;
+use App\Http\Resources\Events\EventRecurrence;
 use App\Http\Resources\Events\ManagedEvent;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\People\PostalAddress;
@@ -387,6 +388,7 @@ final readonly class EventAnswers
                 publishedAt: $facts?->publishedAt,
                 firstOfRunId: $facts?->firstOfRunId,
                 runEndsOn: $facts?->runEndsOn,
+                recurrence: $facts?->recurrence,
                 access: $facts?->access,
                 waitlistModeOwn: $facts?->waitlistModeOwn,
                 instructorsNotCertified: $facts?->instructorsNotCertified,
@@ -450,6 +452,7 @@ final readonly class EventAnswers
             $facts[$event->id]->publishedAt,
             $facts[$event->id]->firstOfRunId,
             $facts[$event->id]->runEndsOn,
+            $facts[$event->id]->recurrence,
             $facts[$event->id]->access,
             $facts[$event->id]->waitlistModeOwn,
             $facts[$event->id]->instructorsNotCertified,
@@ -479,9 +482,12 @@ final readonly class EventAnswers
         [$takers, $readers] = $rights;
         $runEnds = $this->runEnds($events);
         $firsts = [];
+        // A run's rule is kept on its first event, read in the same statement as the first event's id.
+        $runRules = [];
         $firstKeys = array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->first_of_run_event_id, $events), static fn (?int $key): bool => $key !== null)));
         foreach ($this->book->byKeys($firstKeys) as $first) {
             $firsts[$first->id] = $first->publicId();
+            $runRules[$first->id] = $first->recurrence;
         }
         $stored = $this->book->accessOf($events);
         $access = $this->places->answers(array_map(static fn (Event $event): EventAccess => $stored[$event->id], $events));
@@ -508,6 +514,7 @@ final readonly class EventAnswers
                 $event->published_at,
                 $event->first_of_run_event_id === null ? null : ($firsts[$event->first_of_run_event_id] ?? null),
                 $runEnds[$event->first_of_run_event_id ?? $event->id] ?? null,
+                EventRecurrence::ofText($event->first_of_run_event_id === null ? $event->recurrence : ($runRules[$event->first_of_run_event_id] ?? null)),
                 $access[$index],
                 $event->waitlist_mode !== null,
                 $notCertified[$event->id] ?? [],

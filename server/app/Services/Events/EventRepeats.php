@@ -8,24 +8,33 @@ use App\Contracts\EventGround\AreaBook;
 use App\Contracts\EventGround\CourseBook;
 use App\Contracts\EventGround\EventCategoryBook;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Events\EventRepeatPattern;
 use App\Enums\Events\EventState;
+use App\Enums\Events\RecurrenceFrequency;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Support\Api\StandardRefusals;
 use App\Support\Events\EventPictureRefused;
 use App\Support\Events\MeetingSpan;
+use App\Support\Events\Recurrence;
+use App\Support\Events\RecurrenceRule;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * Repeating an event as one act (docs/design.md EVT-15; decision 10 of the plan): up to 52 events, each an
+ * Repeating an event by a recurrence, the calendar standard's rule, as one act (docs/design.md EVT-15): one
+ * event for each date the rule gives after the event's first meeting, through its end, at most 366, each an
  * event of its own in the state of the one repeated, each naming the first event of its run, with every
  * meeting moved by whole days on the organization's calendar and kept at its time of day there, across a
- * change of the clocks. No seconds are added and no job makes events.
+ * change of the clocks. No seconds are added. The rule's dates are {@see RecurrenceRule}'s to give.
  *
- * Three patterns: every one to eight weeks; each month on the same numbered weekday as the first meeting,
- * such as the second Saturday, which a fifth weekday cannot be; and each month on the last such weekday.
+ * The rule is kept on the run's first event, as the standard's text from the first meeting of the event
+ * repeated. An event in no run becomes the first of its run. The last event of a run that is not canceled
+ * may be repeated: its repeats join that run, and the run's rule is replaced by the new one, while the
+ * events already made keep their dates. An event of a run with a later event that is not canceled is not
+ * repeated: a run is changed from its end, as the usual calendars change a series. The event repeated is
+ * locked first, then the run's first event where the rule is written there, then the area.
+ *
  * Every repeat's meetings hold the event's area, and one clash, with another event or among the repeats,
  * makes none of them, unless the caller says to save the double booking anyway. Each repeat is taught by
  * those who teach the event, of a class those still on its course's list of instructors, so a published
@@ -37,11 +46,11 @@ use Illuminate\Database\ConnectionResolverInterface;
  */
 final readonly class EventRepeats
 {
-    /** The most repeats one act makes. */
-    public const int MOST_TIMES = 52;
+    /** The most events one repeat makes, a year of days. */
+    public const int MOST_EVENTS = RecurrenceRule::MOST_EVENTS;
 
-    /** The most weeks between two repeats. */
-    public const int MOST_WEEKS = 8;
+    /** How a moment is written into a query, with its microseconds and its offset. */
+    private const string MOMENT = 'Y-m-d H:i:s.uP';
 
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction the repeats are made in. Its default connection is asked at each call.
@@ -67,22 +76,28 @@ final readonly class EventRepeats
     ) {}
 
     /**
-     * Repeat an event.
+     * Repeat an event by a recurrence, in the parts the request gives.
      *
      * @param  Event  $event  The event repeated.
-     * @param  EventRepeatPattern  $pattern  How.
-     * @param  int  $weeks  The weeks between repeats, for every so many weeks; from 1 to 8.
-     * @param  int  $times  How many repeats, from 1 to 52.
+     * @param  RecurrenceFrequency  $frequency  How often.
+     * @param  int  $interval  Every so many of them, from 1 to 99.
+     * @param  list<string>  $byDay  The weekdays of a weekly repeat, which left empty is the first meeting's; or the one numbered weekday of a monthly one; empty for none.
+     * @param  list<int>  $byMonthDay  The one day of the month of a monthly repeat; empty for none.
+     * @param  ?int  $count  How many events it holds, the event repeated among them; null where it ends on a day.
+     * @param  ?string  $until  The day it ends, `Y-m-d` where the organization is; null where it ends by a count.
      * @param  bool  $allowDoubleBooking  Whether repeats at a time the area is held are made all the same.
      * @return list<Event>|Refusal The events made, in order; a refusal: `eventCanceled`; `eventIncomplete`
      *                             naming `meetings` for an event with no meeting to repeat, or
      *                             `instructors` for a published class whose repeats nobody would teach;
      *                             `unknownReference` for an area, a category or a course retired since;
-     *                             `malformed` naming `pattern` for a fifth weekday repeated as the same
-     *                             one; `areaClash` naming `pattern`, unless a double booking is allowed;
-     *                             `unavailable` where the event's picture cannot be read or kept again now.
+     *                             `malformed` naming the field of `recurrence` a rule the organization does
+     *                             not offer from the first meeting fails, more than 366 events among them,
+     *                             or `recurrence` for an event of a run with a later event that is not
+     *                             canceled; `areaClash` naming `recurrence`, unless a double booking is
+     *                             allowed; `unavailable` where the event's picture cannot be read or kept
+     *                             again now.
      */
-    public function repeat(Event $event, EventRepeatPattern $pattern, int $weeks, int $times, bool $allowDoubleBooking = false): array|Refusal
+    public function repeat(Event $event, RecurrenceFrequency $frequency, int $interval, array $byDay, array $byMonthDay, ?int $count, ?string $until, bool $allowDoubleBooking = false): array|Refusal
     {
         if ($event->canceled_at !== null) {
             return EventBook::canceled();
@@ -104,16 +119,22 @@ final readonly class EventRepeats
         if ($place?->areaKey !== null && ($this->areas->byKeys([$place->areaKey])[$place->areaKey] ?? null)?->retired !== false) {
             return EventBook::unknown('place.areaId', 'The event\'s area is retired: give it another place first.');
         }
-        $shifts = $this->shifts($this->days->local($meetings[0]->starts_at), $pattern, $weeks, $times);
-        if ($shifts instanceof Refusal) {
-            return $shifts;
+        $start = $this->days->local($meetings[0]->starts_at);
+        if ($frequency === RecurrenceFrequency::Weekly && $byDay === []) {
+            $byDay = [RecurrenceRule::WEEKDAYS[(int) $start->format('N') - 1]];
+        }
+        $recurrence = new Recurrence($frequency, $interval, $byDay, $byMonthDay, $count, $until, $start);
+        $days = RecurrenceRule::days($recurrence);
+        if ($days instanceof Refusal) {
+            return $days;
         }
         $repeats = [];
         $closings = [];
-        foreach ($shifts as $index => $days) {
-            $repeats[] = array_map(fn (EventMeeting $meeting): MeetingSpan => new MeetingSpan($this->days->movedByDays($meeting->starts_at, $days), $this->days->movedByDays($meeting->ends_at, $days), $index + 1), $meetings);
-            $closings[] = $facts->registrationClosesAt === null ? null : $this->days->movedByDays($facts->registrationClosesAt, $days);
+        foreach (self::shifts($start, $days) as $index => $shift) {
+            $repeats[] = array_map(fn (EventMeeting $meeting): MeetingSpan => new MeetingSpan($this->days->movedByDays($meeting->starts_at, $shift), $this->days->movedByDays($meeting->ends_at, $shift), $index + 1), $meetings);
+            $closings[] = $facts->registrationClosesAt === null ? null : $this->days->movedByDays($facts->registrationClosesAt, $shift);
         }
+        $rule = RecurrenceRule::text($recurrence);
         $firstOfRun = $event->first_of_run_event_id ?? $event->id;
         $published = $event->state() === EventState::Published;
         $access = $this->book->accessOf([$event])[$event->id];
@@ -123,19 +144,27 @@ final readonly class EventRepeats
         }
 
         try {
-            return $this->connections->connection()->transaction(function () use ($event, $repeats, $closings, $place, $facts, $firstOfRun, $published, $access, $allowDoubleBooking, $picture): array|Refusal {
-                // Read under the event's lock, so a change to who teaches it lands before or after the repeats.
+            return $this->connections->connection()->transaction(function () use ($event, $meetings, $repeats, $closings, $place, $facts, $firstOfRun, $published, $access, $allowDoubleBooking, $picture, $rule): array|Refusal {
+                // Read under the event's lock, so a change to who teaches it lands before or after the repeats,
+                // and a second repeat of it waits and then finds this one's events after it.
                 $locked = Event::query()->whereKey($event->id)->lockForUpdate()->firstOrFail();
+                $first = $firstOfRun === $locked->id ? $locked : Event::query()->whereKey($firstOfRun)->lockForUpdate()->firstOrFail();
+                if ($this->hasLaterInRun($firstOfRun, $locked->id, $meetings[0]->starts_at)) {
+                    return StandardRefusals::malformed(['recurrence' => 'This event has later events in its run. Repeat the last of them.']);
+                }
                 $teachers = $this->instructors->carriedToRepeats($locked);
                 if ($published && $locked->course_id !== null && $teachers === []) {
                     return new Refusal(RefusalCode::EventIncomplete, 'You can\'t repeat this class until it has an instructor.', 'The class is published and nobody would teach its repeats.', [EventBook::INSTRUCTORS => EventBook::NEEDS_INSTRUCTOR]);
                 }
                 if ($place?->areaKey !== null) {
-                    $clash = $this->book->areaClash($place->areaKey, array_merge(...$repeats), null, 'pattern');
+                    $clash = $this->book->areaClash($place->areaKey, array_merge(...$repeats), null, 'recurrence');
                     if ($clash !== null && ! $allowDoubleBooking) {
                         return $clash;
                     }
                 }
+                // The run's rule, from the first meeting of the event repeated, in place of any it had.
+                $first->recurrence = $rule;
+                $first->save();
                 $made = [];
                 foreach ($repeats as $index => $spans) {
                     // Registration closes as long before each repeat as it closes before the event repeated, and
@@ -157,65 +186,37 @@ final readonly class EventRepeats
     }
 
     /**
-     * How many days each repeat lies after the event, on the organization's calendar.
+     * Whether a run has an event that is not canceled after one of its events: one with a meeting that starts
+     * after the first meeting of that event.
      *
-     * @param  \DateTimeImmutable  $first  The event's first meeting, as the organization's clock shows it.
-     * @param  EventRepeatPattern  $pattern  How.
-     * @param  int  $weeks  The weeks between repeats, for every so many weeks.
-     * @param  int  $times  How many repeats.
-     * @return list<int>|Refusal A refusal with code `malformed` naming `pattern` for a fifth weekday
-     *                           repeated as the same numbered one.
+     * @param  int  $firstOfRun  The row key of the run's first event.
+     * @param  int  $eventKey  The row key of the event.
+     * @param  \DateTimeInterface  $firstStart  When the event's first meeting starts.
      */
-    private function shifts(\DateTimeImmutable $first, EventRepeatPattern $pattern, int $weeks, int $times): array|Refusal
+    private function hasLaterInRun(int $firstOfRun, int $eventKey, \DateTimeInterface $firstStart): bool
     {
-        $day = (int) $first->format('j');
-        $ordinal = intdiv($day - 1, 7) + 1;
-        if ($pattern === EventRepeatPattern::MonthlySameWeekday && $ordinal === 5) {
-            return StandardRefusals::malformed(['pattern' => 'A fifth weekday repeats only as the last such weekday of each month.']);
-        }
-        $start = new \DateTimeImmutable($first->format('Y-m-d').' 12:00', new \DateTimeZone('UTC'));
-        $weekday = (int) $first->format('N');
-        $shifts = [];
-        for ($repeat = 1; $repeat <= $times; $repeat++) {
-            if ($pattern === EventRepeatPattern::EveryWeeks) {
-                $shifts[] = 7 * $weeks * $repeat;
-
-                continue;
-            }
-            $month = $start->modify('first day of this month')->modify("+{$repeat} months");
-            $target = $pattern === EventRepeatPattern::MonthlyLastWeekday
-                ? self::lastWeekday($month, $weekday)
-                : self::firstWeekday($month, $weekday)->modify('+'.(7 * ($ordinal - 1)).' days');
-            $shifts[] = (int) round(($target->getTimestamp() - $start->getTimestamp()) / 86400);
-        }
-
-        return $shifts;
+        return $this->connections->connection()->table('event_meetings')
+            ->join('events', 'events.id', '=', 'event_meetings.event_id')
+            ->where(static function (QueryBuilder $run) use ($firstOfRun): void {
+                $run->where('events.id', $firstOfRun)->orWhere('events.first_of_run_event_id', $firstOfRun);
+            })
+            ->where('events.id', '<>', $eventKey)
+            ->whereNull('events.canceled_at')
+            ->where('event_meetings.starts_at', '>', \DateTimeImmutable::createFromInterface($firstStart)->format(self::MOMENT))
+            ->exists();
     }
 
     /**
-     * The first day of a month that falls on a weekday.
+     * How many days each date lies after the first meeting, on the organization's calendar.
      *
-     * @param  \DateTimeImmutable  $month  The month's first day, at noon in UTC.
-     * @param  int  $weekday  The weekday, 1 for Monday to 7 for Sunday.
+     * @param  \DateTimeImmutable  $start  The first meeting, as the organization's clock shows it.
+     * @param  list<string>  $days  The dates, `Y-m-d` there.
+     * @return list<int>
      */
-    private static function firstWeekday(\DateTimeImmutable $month, int $weekday): \DateTimeImmutable
+    private static function shifts(\DateTimeImmutable $start, array $days): array
     {
-        $offset = ($weekday - (int) $month->format('N') + 7) % 7;
+        $from = new \DateTimeImmutable($start->format('Y-m-d'), new \DateTimeZone('UTC'));
 
-        return $month->modify("+{$offset} days");
-    }
-
-    /**
-     * The last day of a month that falls on a weekday.
-     *
-     * @param  \DateTimeImmutable  $month  The month's first day, at noon in UTC.
-     * @param  int  $weekday  The weekday, 1 for Monday to 7 for Sunday.
-     */
-    private static function lastWeekday(\DateTimeImmutable $month, int $weekday): \DateTimeImmutable
-    {
-        $last = $month->modify('last day of this month');
-        $offset = ((int) $last->format('N') - $weekday + 7) % 7;
-
-        return $last->modify("-{$offset} days");
+        return array_map(static fn (string $day): int => (int) $from->diff(new \DateTimeImmutable($day, new \DateTimeZone('UTC')))->days, $days);
     }
 }

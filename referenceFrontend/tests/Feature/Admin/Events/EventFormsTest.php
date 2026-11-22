@@ -6,6 +6,7 @@ namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Middleware\AnswerModal;
+use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
@@ -423,7 +424,10 @@ final class EventFormsTest extends EventsScreenTestCase
     public function test_repeat_says_how_many_events_it_makes_before_the_press_and_then_makes_them(): void
     {
         $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published']));
+        // The last day of a month is the last such weekday of it.
+        $starts = CarbonImmutable::now(self::ZONE)->modify('last day of next month')->setTime(18, 0)->setTimezone('UTC')->format('Y-m-d\TH:i:s\Z');
+        $weekday = strtoupper(substr(CarbonImmutable::parse($starts)->setTimezone(self::ZONE)->format('D'), 0, 2));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published'], ['meetings' => [['id' => self::MEETING, 'etag' => '"rfdb290a91ce05945ebb714c029ed42ae"', 'startsAt' => $starts, 'endsAt' => $starts, 'day' => substr($starts, 0, 10)]]]));
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeats', 201, ['items' => [self::managed(), self::managed()]]);
 
         $form = $this->get('/admin/events/'.self::EVENT.'/repeats/new');
@@ -434,12 +438,28 @@ final class EventFormsTest extends EventsScreenTestCase
         $form->assertSee('Every so many weeks')->assertSee('Each month on the same weekday')->assertSee('Each month on the last such weekday')->assertSee('data-mh-modal-body', false);
         self::assertAdminPage($review);
         $review->assertSee('data-mh-modal-body', false)->assertSee('This creates 51 more events, every week, after this one.')->assertSee('Create 51 events')->assertSee('Each starts as this one stands now: published.');
-        $review->assertSee('name="times" value="51"', false)->assertSee('name="weeks" value="1"', false);
+        $review->assertSee('name="times" value="51"', false)->assertSee('name="weeks" value="1"', false)->assertSee('name="pattern" value="everyWeeks"', false);
         $this->assertMatchesRegularExpression('/name="idempotencyKey" value="[0-9a-f]{32}"/', (string) $review->getContent());
         $made->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', '2 more events were created.');
         $call = $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/repeats')[0];
-        $this->assertSame(['pattern' => 'monthlyLastWeekday', 'times' => 2], $call['body'], 'Weeks are sent for every so many weeks alone.');
+        $this->assertSame(['recurrence' => ['frequency' => 'monthly', 'byDay' => ['-1'.$weekday], 'count' => 3]], $call['body'], 'Weeks are sent for every so many weeks alone, and the count holds the event repeated.');
         $this->assertSame(self::KEY, $call['headers']['Idempotency-Key']);
+    }
+
+    public function test_each_month_on_the_same_weekday_is_sent_as_the_first_meetings_numbered_weekday(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        // The first such weekday of a month, a day from one to seven.
+        $local = CarbonImmutable::now(self::ZONE)->modify('first day of next month')->setTime(18, 0);
+        $starts = $local->setTimezone('UTC')->format('Y-m-d\TH:i:s\Z');
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([], ['meetings' => [['id' => self::MEETING, 'etag' => '"rfdb290a91ce05945ebb714c029ed42ae"', 'startsAt' => $starts, 'endsAt' => $starts, 'day' => substr($starts, 0, 10)]]]));
+        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeats', 201, ['items' => [self::managed()]]);
+
+        $review = $this->post('/admin/events/'.self::EVENT.'/repeats/review', ['pattern' => 'monthlySameWeekday', 'times' => '1']);
+        $this->post('/admin/events/'.self::EVENT.'/repeats', ['idempotencyKey' => self::KEY, 'pattern' => 'monthlySameWeekday', 'times' => '1'])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
+
+        $review->assertSee('This creates one more event, each month on the same weekday of the month, after this one.')->assertSee('name="pattern" value="monthlySameWeekday"', false);
+        $this->assertSame(['recurrence' => ['frequency' => 'monthly', 'byDay' => ['1'.strtoupper(substr($local->format('D'), 0, 2))], 'count' => 2]], $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/repeats')[0]['body']);
     }
 
     public function test_a_repeat_the_server_refuses_comes_back_to_the_repeat_form_in_its_words(): void
@@ -453,7 +473,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->post('/admin/events/'.self::EVENT.'/repeats/review', ['pattern' => 'everyWeeks', 'times' => 'many'])->assertRedirect('http://localhost/admin/events/'.self::EVENT.'/repeats/new');
 
         $this->assertSame(['times' => 'Give a whole number, or leave it empty.', 'weeks' => 'Give how many weeks apart.'], session('admin.refusal')['fields']);
-        $this->assertSame(['pattern' => 'everyWeeks', 'times' => 3, 'weeks' => 2], $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/repeats')[0]['body']);
+        $this->assertSame(['recurrence' => ['frequency' => 'weekly', 'interval' => 2, 'count' => 4]], $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/repeats')[0]['body']);
     }
 
     /**

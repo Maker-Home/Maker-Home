@@ -19,7 +19,7 @@ use App\Support\PublicId;
 /**
  * An event as the admins who run events read it (docs/design.md EVT-1, EVT-15, EVT-26, EVT-29, ADM-1): what
  * the calendar answers for it, and where it stands, its online link, when it was made, the first event of
- * its run and the day that run ends, when a class recorded what it ran at, and what its registrations open. A private event and a draft are
+ * its run, how it recurs and the day that run ends, when a class recorded what it ran at, and what its registrations open. A private event and a draft are
  * read here alone. To a caller who may read its roster, its attendance is told as the calendar tells it,
  * and whether they may take it. To a caller who sees money, how its instructors are paid and each one's
  * share (INS-3). Where it is posted, given by its read and its writes, and not by a row of a list
@@ -39,6 +39,7 @@ final readonly class ManagedEvent
      * @param  ?\DateTimeInterface  $publishedAt  When it was published; null for none.
      * @param  ?PublicId  $firstOfRunId  The first event of its run, for a repeat; null for any other.
      * @param  ?string  $runEndsOn  For an event of a run, the day its last event that is not canceled starts, `Y-m-d` where the organization is; null for an event of no run.
+     * @param  ?EventRecurrence  $recurrence  How its run recurs, in the calendar standard's terms, as the run's first event keeps it; null for an event of no run, or of a run made before its rule was kept.
      * @param  EventAccess  $access  What its registrations let their holders into, as an admin set it.
      * @param  bool  $waitlistModeOwn  Whether it states how its waiting list works itself; false where it follows the organization's default.
      * @param  list<PublicId>  $instructorsNotCertified  Its instructors whose holding of its course's instructor certification does not count now, expired, lapsed, revoked or ended, by name: the class keeps them (CERT-11). Empty for an event of no course, and for one all of whose instructors hold it.
@@ -58,6 +59,7 @@ final readonly class ManagedEvent
         public ?\DateTimeInterface $publishedAt,
         public ?PublicId $firstOfRunId,
         #[Derived] public ?string $runEndsOn,
+        public ?EventRecurrence $recurrence,
         public EventAccess $access,
         public bool $waitlistModeOwn,
         #[Derived] public array $instructorsNotCertified,

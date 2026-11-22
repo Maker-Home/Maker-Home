@@ -82,10 +82,10 @@ final class EventReadersTest extends EventsTestCase
     private const int HOLDER_OVER_MEMBER = 0;
 
     /** Every fact that manages an event, given to a caller who reads every event alone. */
-    private const array MANAGED = ['state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance', 'payArrangement', 'listings', 'taxClasses'];
+    private const array MANAGED = ['state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'recurrence', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance', 'payArrangement', 'listings', 'taxClasses'];
 
     /** The facts a caller who reads every event is always given, each null where the event has none. */
-    private const array ALWAYS = ['state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance'];
+    private const array ALWAYS = ['state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'recurrence', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance'];
 
     /** The callers who read every event. */
     private const array HOLDERS = ['holder', 'holderToken', 'narrowedWithEvents', 'keyViewAll', 'payHolder', 'moneyHolder', 'moneyNarrowed'];

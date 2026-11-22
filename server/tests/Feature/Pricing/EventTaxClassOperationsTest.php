@@ -9,7 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Events\EventAudience;
-use App\Enums\Events\EventRepeatPattern;
+use App\Enums\Events\RecurrenceFrequency;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\Ledger\InvoiceLine;
@@ -309,7 +309,7 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         [$seatClass, $feeClass] = $this->setApart($event);
         $stored = $this->stored(Event::class)->whereKey($event->id)->sole();
 
-        $repeats = $this->app->make(EventRepeats::class)->repeat($stored, EventRepeatPattern::EveryWeeks, 1, 2);
+        $repeats = $this->app->make(EventRepeats::class)->repeat($stored, RecurrenceFrequency::Weekly, 1, [], [], 3, null);
 
         $this->assertIsArray($repeats);
         foreach ($repeats as $repeat) {

@@ -54,7 +54,7 @@ final class ClassNeedsInstructorTest extends EventsTestCase
         $class = $this->events->event('A class', [$this->ground->category()], self::elsewhere(), $this->at(5), ['courseId' => $course->id], instructors: [$teacher]);
         $path = '/api/v1/events/'.$class->public_id.'/repeats';
 
-        $repeats = (array) $this->callOperationFromRead('POST', $path, ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 2], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
+        $repeats = (array) $this->callOperationFromRead('POST', $path, ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
             ->assertStatus(201)->json('items');
         $this->assertCount(2, $repeats);
         foreach ($repeats as $repeat) {
@@ -63,9 +63,11 @@ final class ClassNeedsInstructorTest extends EventsTestCase
             $this->assertSame([$teacher->id], $this->stored(EventInstructor::class)->where('event_id', $made->id)->pluck('person_id')->all());
         }
 
-        $this->events->withoutInstructors($class);
+        // The run is extended from its last event, whose instructor is taken off.
+        $last = $this->stored(Event::class)->where('public_id', $repeats[1]['id'])->firstOrFail();
+        $this->events->withoutInstructors($last);
         $before = DB::table('events')->count();
-        $this->callOperationFromRead('POST', $path, ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 2], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$last->public_id.'/repeats', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])
             ->assertStatus(422)->assertJsonPath('error.code', 'eventIncomplete')
             ->assertJsonPath('error.message', 'You can\'t repeat this class until it has an instructor.')
             ->assertJsonPath('error.fields', ['instructors' => 'It needs an instructor.']);

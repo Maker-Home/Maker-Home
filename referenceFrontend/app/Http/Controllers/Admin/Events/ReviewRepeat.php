@@ -54,7 +54,16 @@ final readonly class ReviewRepeat
      */
     public function __invoke(Request $request, string $eventId): Response|RedirectResponse
     {
-        $repeat = (new EventInput($request, $this->time))->toRepeat();
+        // The event is read here for a monthly choice, whose weekday is its first meeting's, and below for the step.
+        $read = null;
+        $repeat = (new EventInput($request, $this->time))->toRepeat(function () use ($eventId, &$read): ?\DateTimeInterface {
+            $read = $this->api->readEvent($eventId);
+
+            return $read instanceof Refusal ? null : ($read->meetings[0]->startsAt ?? null);
+        });
+        if ($read instanceof Refusal) {
+            return $this->answers->refusedPage($read, 'readEvent', 'Repeat the event');
+        }
         if ($repeat instanceof Refusal) {
             return $this->outcome->refused($request, $repeat, 'repeatEvent', RepeatEvent::FORM, $this->urls->route('admin.events.repeat', ['eventId' => $eventId]));
         }
@@ -62,7 +71,7 @@ final readonly class ReviewRepeat
         if ($unopened !== null) {
             return $unopened;
         }
-        $event = $this->api->readEvent($eventId);
+        $event = $read ?? $this->api->readEvent($eventId);
         if ($event instanceof Refusal) {
             return $this->answers->refusedPage($event, 'readEvent', 'Repeat the event');
         }

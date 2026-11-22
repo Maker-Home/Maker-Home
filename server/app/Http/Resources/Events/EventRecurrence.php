@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Resources\Events;
+
+use App\Enums\Events\RecurrenceFrequency;
+use App\Support\Events\Recurrence;
+use App\Support\Events\RecurrenceRule;
+
+/**
+ * How an event's run recurs (docs/design.md EVT-15), in the calendar standard's terms, as kept on the run's
+ * first event: how often, every so many of them, on which days, and when it ends. It is read from the rule
+ * the run's first event keeps, from the first meeting of the event last repeated.
+ */
+final readonly class EventRecurrence
+{
+    /**
+     * @param  RecurrenceFrequency  $frequency  How often.
+     * @param  int  $interval  Every so many of them, 1 for each.
+     * @param  list<string>  $byDay  The weekdays of a weekly one, `MO` to `SU`, Monday first; the one numbered weekday of a monthly one, such as `2SA` or `-1FR`; empty where none is named.
+     * @param  list<int>  $byMonthDay  The one day of the month of a monthly one; empty where none is named.
+     * @param  ?int  $count  How many events it holds, counting the event it started from; null where it ends on a day.
+     * @param  ?string  $until  The day it ends, `Y-m-d` where the organization is; null where it ends by a count.
+     */
+    public function __construct(
+        public RecurrenceFrequency $frequency,
+        public int $interval,
+        public array $byDay,
+        public array $byMonthDay,
+        public ?int $count,
+        public ?string $until,
+    ) {}
+
+    /**
+     * The answer for a kept rule.
+     *
+     * @param  ?string  $text  The rule, as the run's first event keeps it; null for none.
+     * @return ?self Null for an event of no run, or of a run made before its rule was kept.
+     */
+    public static function ofText(?string $text): ?self
+    {
+        if ($text === null) {
+            return null;
+        }
+        $recurrence = RecurrenceRule::fromText($text);
+
+        return self::of($recurrence);
+    }
+
+    /**
+     * The answer for a recurrence.
+     *
+     * @param  Recurrence  $recurrence  The recurrence.
+     */
+    public static function of(Recurrence $recurrence): self
+    {
+        return new self($recurrence->frequency, $recurrence->interval, $recurrence->byDay, $recurrence->byMonthDay, $recurrence->count, $recurrence->until);
+    }
+}

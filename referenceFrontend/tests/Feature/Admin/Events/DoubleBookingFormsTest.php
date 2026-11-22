@@ -62,7 +62,7 @@ final class DoubleBookingFormsTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeats', 409, self::refused('areaClash', self::WORDS, ['pattern' => self::WORDS]));
+        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeats', 409, self::refused('areaClash', self::WORDS, ['recurrence' => self::WORDS]));
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeats', 201, ['items' => [self::managed()]]);
 
         $this->post('/admin/events/'.self::EVENT.'/repeats', ['idempotencyKey' => self::KEY, 'pattern' => 'everyWeeks', 'weeks' => '1', 'times' => '1'])
@@ -77,6 +77,6 @@ final class DoubleBookingFormsTest extends EventsScreenTestCase
         $this->assertMatchesRegularExpression('/name="times"\s+value="1"/', (string) $page->getContent(), 'What was typed is kept.');
         $this->assertNotSame(self::KEY, $key[1] ?? self::KEY, 'Save anyway sends a key of its own.');
         $call = $this->api->callsTo('POST', '/api/v1/events/'.self::EVENT.'/repeats')[1];
-        $this->assertSame(['pattern' => 'everyWeeks', 'times' => 1, 'weeks' => 1, 'allowDoubleBooking' => true], $call['body']);
+        $this->assertSame(['recurrence' => ['frequency' => 'weekly', 'interval' => 1, 'count' => 2], 'allowDoubleBooking' => true], $call['body']);
     }
 }

@@ -135,6 +135,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
             'publishedAt' => null,
             'firstOfRunId' => null,
             'runEndsOn' => null,
+            'recurrence' => null,
             'waitlistModeOwn' => false,
             'instructorsNotCertified' => [],
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []],

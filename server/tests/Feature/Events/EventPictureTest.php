@@ -323,7 +323,7 @@ final class EventPictureTest extends EventsTestCase
         $bytes = self::png(12, 9).random_bytes(500);
         $id = $this->idOf($this->set($event, $bytes)->assertStatus(200));
 
-        $repeats = (array) $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/repeats', ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 2], [...$this->admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
+        $repeats = (array) $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/repeats', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$this->admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
         $started = $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $event->public_id, 'meetings' => [['startsAt' => self::iso($this->at(30)), 'endsAt' => self::iso($this->at(30, 20))]]], [...$this->admin, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201);
 
         $copies = [...array_map(static fn (array $repeat): array => [$repeat['id'], $repeat['picture']['id']], $repeats), [$started->json('id'), $started->json('picture.id')]];
@@ -352,7 +352,7 @@ final class EventPictureTest extends EventsTestCase
 
             $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonMissingPath('picture');
             $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $this->admin)->assertStatus(200)->assertJsonMissingPath('picture');
-            $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/repeats', ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 1], [...$this->admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+            $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/repeats', ['recurrence' => ['frequency' => 'weekly', 'count' => 2]], [...$this->admin, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
             $this->assertFalse(Schema::hasTable('event_pictures'), 'Nothing asked of a table that is not there.');
         } finally {
             DB::rollBack();

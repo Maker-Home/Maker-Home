@@ -124,7 +124,7 @@ final class EventsJoinedTest extends EventsTestCase
             'place' => ['type' => 'elsewhere', 'words' => 'The front hall'],
             'meetings' => [['startsAt' => self::iso($this->at(4)), 'endsAt' => self::iso($this->at(4, 21))]],
         ]);
-        $repeats = (array) $this->callOperationFromRead('POST', "/api/v1/events/{$night}/repeats", ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 3], $this->making($as))->assertStatus(201)->json('items');
+        $repeats = (array) $this->callOperationFromRead('POST', "/api/v1/events/{$night}/repeats", ['recurrence' => ['frequency' => 'weekly', 'count' => 4]], $this->making($as))->assertStatus(201)->json('items');
         $nights = [$night, ...array_map(static fn (array $repeat): string => (string) $repeat['id'], $repeats)];
 
         $visitor = $this->listed($this->span($categoryId));

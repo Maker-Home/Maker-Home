@@ -7,6 +7,7 @@ namespace App\Support\Events;
 use App\Enums\Events\EventState;
 use App\Http\Resources\EventListings\EventListing;
 use App\Http\Resources\Events\EventAccess;
+use App\Http\Resources\Events\EventRecurrence;
 use App\Http\Resources\InstructorPay\EventPayArrangement;
 use App\Http\Resources\Pricing\LineTypeTaxClass;
 use App\Support\PublicId;
@@ -29,6 +30,7 @@ final readonly class ManagedEventFacts
      * @param  ?\DateTimeInterface  $publishedAt  When it was published; null for none.
      * @param  ?PublicId  $firstOfRunId  The first event of its run, for a repeat; null for any other.
      * @param  ?string  $runEndsOn  The day its run's last event that is not canceled starts, `Y-m-d`; null for an event of no run.
+     * @param  ?EventRecurrence  $recurrence  How its run recurs, as its first event keeps it; null for an event of no run, or of a run made before its rule was kept.
      * @param  EventAccess  $access  What its registrations let their holders into.
      * @param  bool  $waitlistModeOwn  Whether it states how its waiting list works itself.
      * @param  list<PublicId>  $instructorsNotCertified  Its instructors not certified to teach it now.
@@ -47,6 +49,7 @@ final readonly class ManagedEventFacts
         public ?\DateTimeInterface $publishedAt,
         public ?PublicId $firstOfRunId,
         public ?string $runEndsOn,
+        public ?EventRecurrence $recurrence,
         public EventAccess $access,
         public bool $waitlistModeOwn,
         public array $instructorsNotCertified,

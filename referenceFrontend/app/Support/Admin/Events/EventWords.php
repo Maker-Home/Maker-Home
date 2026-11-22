@@ -10,7 +10,6 @@ use App\ApiClient\CalendarPlace;
 use App\ApiClient\EventAudience;
 use App\ApiClient\EventPlaceType;
 use App\ApiClient\EventRegistration;
-use App\ApiClient\EventRepeatPattern;
 use App\ApiClient\EventSeatsStanding;
 use App\ApiClient\EventState;
 use App\ApiClient\EventType;
@@ -168,31 +167,31 @@ final class EventWords
     }
 
     /**
-     * A pattern of repeats.
+     * A choice of how an event repeats.
      *
-     * @param  EventRepeatPattern  $pattern  The pattern.
+     * @param  RepeatChoice  $pattern  The choice.
      */
-    public static function pattern(EventRepeatPattern $pattern): string
+    public static function pattern(RepeatChoice $pattern): string
     {
         return match ($pattern) {
-            EventRepeatPattern::EveryWeeks => 'Every so many weeks',
-            EventRepeatPattern::MonthlySameWeekday => 'Each month on the same weekday',
-            EventRepeatPattern::MonthlyLastWeekday => 'Each month on the last such weekday',
+            RepeatChoice::EveryWeeks => 'Every so many weeks',
+            RepeatChoice::MonthlySameWeekday => 'Each month on the same weekday',
+            RepeatChoice::MonthlyLastWeekday => 'Each month on the last such weekday',
         };
     }
 
     /**
-     * What a pattern of repeats does, in one sentence, with the weeks where it has them.
+     * What a choice of how an event repeats does, in one sentence, with the weeks where it has them.
      *
-     * @param  EventRepeatPattern  $pattern  The pattern.
+     * @param  RepeatChoice  $pattern  The choice.
      * @param  ?int  $weeks  The weeks between two repeats, for every so many weeks.
      */
-    public static function patternDoes(EventRepeatPattern $pattern, ?int $weeks): string
+    public static function patternDoes(RepeatChoice $pattern, ?int $weeks): string
     {
         return match ($pattern) {
-            EventRepeatPattern::EveryWeeks => $weeks === 1 ? 'every week' : 'every '.(int) $weeks.' weeks',
-            EventRepeatPattern::MonthlySameWeekday => 'each month on the same weekday of the month',
-            EventRepeatPattern::MonthlyLastWeekday => 'each month on the last such weekday of the month',
+            RepeatChoice::EveryWeeks => $weeks === 1 ? 'every week' : 'every '.(int) $weeks.' weeks',
+            RepeatChoice::MonthlySameWeekday => 'each month on the same weekday of the month',
+            RepeatChoice::MonthlyLastWeekday => 'each month on the last such weekday of the month',
         };
     }
 

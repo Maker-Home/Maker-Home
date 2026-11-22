@@ -162,6 +162,8 @@ Route::post('/events/{eventId}/repeats', [RepeatEvent::class, '__invoke'])->midd
     // A repeat sent twice by a person's hand makes one set (API-4).
     RequireIdempotencyKey::class,
     AnswerStatus::using(201),
+    // The act makes records, and the event repeated is acted on as it stands under its lock: a repeat of a
+    // run's event that is no longer its last is refused there.
     RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 Route::get('/eventAreas', [ListEventAreas::class, '__invoke'])->middleware([

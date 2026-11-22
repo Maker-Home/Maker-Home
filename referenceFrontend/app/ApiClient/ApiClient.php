@@ -11922,7 +11922,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Repeat an event as one act.
+     * Repeat an event as one act by a recurrence in the calendar standard's terms, daily, weekly on chosen weekdays, monthly by date or by weekday, or yearly, every so many of them, ending after a count or on a day, at most 366 events, on the organization's calendar at the same time of day.
      *
      * `POST /api/v1/events/{eventId}/repeats`, permission events.event.manage.
      *
@@ -11981,12 +11981,13 @@ final readonly class ApiClient
      * @param  string|null  $courseId  Only classes of this course.
      * @param  string|null  $areaId  Only events held in this area.
      * @param  bool|null  $needsTeacher  `true` for only the classes that need a teacher: coming, of a course, and with no instructor; `false` for only the events that do not. Left out for both.
+     * @param  string|null  $firstOfRunId  Only the events of the run whose first event this is, that event included.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listManagedEvents(?EventState $state = null, ?EventAudience $audience = null, ?string $from = null, ?string $until = null, ?DatePreset $datePreset = null, ?string $categoryId = null, ?string $courseId = null, ?string $areaId = null, ?bool $needsTeacher = null, ?string $cursor = null, ?int $limit = null): ManagedEventList|Refusal
+    public function listManagedEvents(?EventState $state = null, ?EventAudience $audience = null, ?string $from = null, ?string $until = null, ?DatePreset $datePreset = null, ?string $categoryId = null, ?string $courseId = null, ?string $areaId = null, ?bool $needsTeacher = null, ?string $firstOfRunId = null, ?string $cursor = null, ?int $limit = null): ManagedEventList|Refusal
     {
         $query = [];
         if ($state !== null) {
@@ -12015,6 +12016,9 @@ final readonly class ApiClient
         }
         if ($needsTeacher !== null) {
             $query['needsTeacher'] = $needsTeacher ? 'true' : 'false';
+        }
+        if ($firstOfRunId !== null) {
+            $query['firstOfRunId'] = $firstOfRunId;
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;

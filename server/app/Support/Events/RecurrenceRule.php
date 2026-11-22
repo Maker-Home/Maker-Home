@@ -1,0 +1,308 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Events;
+
+use App\Enums\Events\RecurrenceFrequency;
+use App\Services\Events\EventDays;
+use App\Support\Api\StandardRefusals;
+use App\Support\Refusal;
+use RRule\RRule;
+
+/**
+ * The calendar standard's rule of a recurrence (docs/design.md EVT-15; RFC 5545 section 3.3.10), the one
+ * class that names the library which reads it and gives its dates.
+ *
+ * A recurrence is kept as the standard's own text: a `DTSTART` line with the organization's zone and the
+ * local start, and an `RRULE` line with `FREQ`, `INTERVAL` above 1, `BYDAY`, `BYMONTHDAY`, and `COUNT` or
+ * `UNTIL`, in that order, joined by CRLF. `UNTIL` is the last second of the end day where the organization
+ * is, in UTC, as the standard asks beside a start with a zone. The week starts on Monday, the standard's
+ * default, so `WKST` is never written.
+ *
+ * The organization offers these patterns and no others, and this class holds a recurrence to them before
+ * the library reads it: daily and yearly with no day named; weekly on one to seven weekdays that include
+ * the start's; monthly on the start's day of the month, or on its numbered weekday, first to fourth, or
+ * the last where it is the last such weekday of its month; every 1 to 99 of them; ending after 2 to 367
+ * events counting the first, or on a day after the start's. One repeat makes at most 366 events.
+ *
+ * The library is handed the start in the organization's zone, by the `TZID` of the text, and works out
+ * each occurrence there, so an occurrence keeps the start's time of day where the organization is across
+ * a change of the clocks. Only the local day of each occurrence is taken from it: the caller moves each
+ * meeting by whole days on the organization's calendar ({@see EventDays::movedByDays()}).
+ */
+final class RecurrenceRule
+{
+    /** The most events one repeat makes, a year of days, the event repeated not counted. */
+    public const int MOST_EVENTS = 366;
+
+    /** The most of them between two events. */
+    public const int MOST_INTERVAL = 99;
+
+    /** The fewest events a count holds, the event repeated among them. */
+    public const int FEWEST_COUNT = 2;
+
+    /** The weekdays' codes, Monday first, as the standard writes them. */
+    public const array WEEKDAYS = ['MO', 'TU', 'WE', 'TH', 'FR', 'SA', 'SU'];
+
+    /** What a person reads where neither end is given. */
+    public const string SAY_THE_END = 'Say when it ends: after a number of events or on a day.';
+
+    /** The line end of the standard's text. */
+    private const string LINE_END = "\r\n";
+
+    /** How the start is written. */
+    private const string LOCAL_MOMENT = 'Ymd\THis';
+
+    /** The parts of the rule the organization offers. */
+    private const array PARTS = ['DTSTART', 'FREQ', 'INTERVAL', 'BYDAY', 'BYMONTHDAY', 'COUNT', 'UNTIL'];
+
+    /** A numbered weekday of a monthly repeat: first to fourth, or the last. */
+    private const string NUMBERED_WEEKDAY = '/^(-1|[1-4])(MO|TU|WE|TH|FR|SA|SU)$/';
+
+    /** The numbered weekdays' words, first to fourth. */
+    private const array ORDINALS = [1 => 'first', 2 => 'second', 3 => 'third', 4 => 'fourth'];
+
+    /**
+     * The faults of a recurrence's shape that need no event: which days each frequency names, in what
+     * form, and that exactly one end is given. The request and {@see days()} both hold a recurrence to it.
+     *
+     * @param  RecurrenceFrequency  $frequency  How often.
+     * @param  list<string>  $byDay  The weekdays named, as sent.
+     * @param  list<int>  $byMonthDay  The days of the month named, as sent.
+     * @param  bool  $hasCount  Whether a count is given.
+     * @param  bool  $hasUntil  Whether an end day is given.
+     * @return array<string, string> The words for each field at fault, by its key as the request writes it (`recurrence`, `recurrence.byDay`); empty for none.
+     */
+    public static function shapeFaults(RecurrenceFrequency $frequency, array $byDay, array $byMonthDay, bool $hasCount, bool $hasUntil): array
+    {
+        $faults = [];
+        if ($hasCount === $hasUntil) {
+            $faults[$hasCount ? 'recurrence.until' : 'recurrence'] = $hasCount ? 'Give a number of events or an end day, not both.' : self::SAY_THE_END;
+        }
+        $plain = array_values(array_filter($byDay, static fn (string $code): bool => in_array($code, self::WEEKDAYS, true)));
+        switch ($frequency) {
+            case RecurrenceFrequency::Daily:
+            case RecurrenceFrequency::Yearly:
+                if ($byDay !== []) {
+                    $faults['recurrence.byDay'] = 'A daily or yearly repeat names no weekday.';
+                }
+                if ($byMonthDay !== []) {
+                    $faults['recurrence.byMonthDay'] = 'A daily or yearly repeat names no day of the month.';
+                }
+                break;
+            case RecurrenceFrequency::Weekly:
+                if (count($plain) !== count($byDay) || count(array_unique($byDay)) !== count($byDay)) {
+                    $faults['recurrence.byDay'] = 'Name each weekday once, with no number.';
+                }
+                if ($byMonthDay !== []) {
+                    $faults['recurrence.byMonthDay'] = 'A weekly repeat names no day of the month.';
+                }
+                break;
+            case RecurrenceFrequency::Monthly:
+                if (($byDay === []) === ($byMonthDay === [])) {
+                    $faults[$byDay === [] ? 'recurrence.byMonthDay' : 'recurrence.byDay'] = 'A monthly repeat names a day of the month or a numbered weekday, one of the two.';
+                } elseif ($byDay !== [] && (count($byDay) !== 1 || preg_match(self::NUMBERED_WEEKDAY, $byDay[0]) !== 1)) {
+                    $faults['recurrence.byDay'] = 'Name one numbered weekday.';
+                } elseif ($byMonthDay !== [] && count($byMonthDay) !== 1) {
+                    $faults['recurrence.byMonthDay'] = 'Name one day of the month.';
+                }
+                break;
+        }
+
+        return $faults;
+    }
+
+    /**
+     * The local day of each event a recurrence makes after its start, in order, through its end.
+     *
+     * @param  Recurrence  $recurrence  The recurrence, from the first meeting of the event repeated.
+     * @return list<string>|Refusal Each day, `Y-m-d` where the organization is; a refusal with code
+     *                              `malformed` naming the field of `recurrence` at fault: a shape the
+     *                              organization does not offer, a day that is not the start's, an end day
+     *                              not after the start's or before the next event, or more events than a
+     *                              repeat makes.
+     */
+    public static function days(Recurrence $recurrence): array|Refusal
+    {
+        $fault = self::fault($recurrence);
+        if ($fault !== null) {
+            return $fault;
+        }
+        try {
+            $occurrences = new RRule(self::text($recurrence))->getOccurrences(self::MOST_EVENTS + 2);
+        } catch (\InvalidArgumentException) {
+            // The library's words are never answered: they may quote what was sent.
+            return StandardRefusals::malformed(['recurrence' => 'This repeat can\'t be made: change how it repeats.']);
+        }
+        $days = [];
+        foreach ($occurrences as $occurrence) {
+            if (! $occurrence instanceof \DateTimeInterface) {
+                throw new \LogicException('The rule gave an occurrence that is not a moment.');
+            }
+            $days[] = $occurrence->format('Y-m-d');
+        }
+        if (($days[0] ?? null) !== $recurrence->start->format('Y-m-d')) {
+            throw new \LogicException('A recurrence held to the start does not begin on it.');
+        }
+        array_shift($days);
+        $end = $recurrence->count === null ? 'until' : 'count';
+        if (count($days) > self::MOST_EVENTS) {
+            return StandardRefusals::malformed(["recurrence.{$end}" => 'A repeat makes at most '.self::MOST_EVENTS.' events: end it sooner.']);
+        }
+        if ($days === []) {
+            return StandardRefusals::malformed(['recurrence.until' => 'The repeat ends before its next event: end it later.']);
+        }
+
+        return $days;
+    }
+
+    /**
+     * The standard's text of a recurrence, as it is kept.
+     *
+     * @param  Recurrence  $recurrence  The recurrence.
+     */
+    public static function text(Recurrence $recurrence): string
+    {
+        $parts = ['FREQ='.strtoupper($recurrence->frequency->value)];
+        if ($recurrence->interval > 1) {
+            $parts[] = 'INTERVAL='.$recurrence->interval;
+        }
+        if ($recurrence->byDay !== []) {
+            $parts[] = 'BYDAY='.implode(',', self::inWeekOrder($recurrence->byDay));
+        }
+        if ($recurrence->byMonthDay !== []) {
+            $parts[] = 'BYMONTHDAY='.implode(',', $recurrence->byMonthDay);
+        }
+        if ($recurrence->count !== null) {
+            $parts[] = 'COUNT='.$recurrence->count;
+        } elseif ($recurrence->until !== null) {
+            $zone = $recurrence->start->getTimezone();
+            $lastSecond = new \DateTimeImmutable($recurrence->until.' 23:59:59', $zone);
+            $parts[] = 'UNTIL='.$lastSecond->setTimezone(new \DateTimeZone('UTC'))->format(self::LOCAL_MOMENT).'Z';
+        }
+
+        return 'DTSTART;TZID='.$recurrence->start->getTimezone()->getName().':'.$recurrence->start->format(self::LOCAL_MOMENT)
+            .self::LINE_END.'RRULE:'.implode(';', $parts);
+    }
+
+    /**
+     * A kept recurrence, read back from its text by the library.
+     *
+     * @param  string  $text  The text, as {@see text()} wrote it.
+     *
+     * @throws \LogicException For any text this class did not write: another part, another order, another
+     *                         form, or a pattern the organization does not offer.
+     */
+    public static function fromText(string $text): Recurrence
+    {
+        try {
+            $parts = new RRule($text)->getRule();
+        } catch (\InvalidArgumentException $exception) {
+            throw new \LogicException('A kept recurrence is not a rule the library reads.', 0, $exception);
+        }
+        foreach ($parts as $part => $value) {
+            if ($value !== null && ! in_array($part, self::PARTS, true) && ! ($part === 'WKST' && $value === 'MO')) {
+                throw new \LogicException('A kept recurrence holds a part the organization does not offer.');
+            }
+        }
+        $start = $parts['DTSTART'] ?? null;
+        $frequency = is_string($parts['FREQ'] ?? null) ? RecurrenceFrequency::tryFrom(strtolower($parts['FREQ'])) : null;
+        if (! $start instanceof \DateTimeInterface || $frequency === null) {
+            throw new \LogicException('A kept recurrence has no start or no frequency the organization offers.');
+        }
+        $start = \DateTimeImmutable::createFromInterface($start);
+        $until = $parts['UNTIL'] ?? null;
+        $recurrence = new Recurrence(
+            $frequency,
+            (int) ($parts['INTERVAL'] ?? 1),
+            self::listOf($parts['BYDAY'] ?? null),
+            array_map('intval', self::listOf($parts['BYMONTHDAY'] ?? null)),
+            isset($parts['COUNT']) ? (int) $parts['COUNT'] : null,
+            $until instanceof \DateTimeInterface ? \DateTimeImmutable::createFromInterface($until)->setTimezone($start->getTimezone())->format('Y-m-d') : null,
+            $start,
+        );
+        if (self::text($recurrence) !== $text || self::fault($recurrence) !== null) {
+            throw new \LogicException('A kept recurrence is not one this class wrote.');
+        }
+
+        return $recurrence;
+    }
+
+    /**
+     * Whether a recurrence is one the organization offers from its start; the refusal where it is not.
+     *
+     * @param  Recurrence  $recurrence  The recurrence.
+     * @return ?Refusal A refusal with code `malformed` naming the field of `recurrence` at fault; null where it is offered.
+     */
+    private static function fault(Recurrence $recurrence): ?Refusal
+    {
+        $faults = self::shapeFaults($recurrence->frequency, $recurrence->byDay, $recurrence->byMonthDay, $recurrence->count !== null, $recurrence->until !== null);
+        if ($faults !== []) {
+            return StandardRefusals::malformed($faults);
+        }
+        if ($recurrence->interval < 1 || $recurrence->interval > self::MOST_INTERVAL) {
+            return StandardRefusals::malformed(['recurrence.interval' => 'Repeat every 1 to '.self::MOST_INTERVAL.'.']);
+        }
+        if ($recurrence->count !== null && ($recurrence->count < self::FEWEST_COUNT || $recurrence->count > self::MOST_EVENTS + 1)) {
+            return StandardRefusals::malformed(['recurrence.count' => 'A repeat makes at most '.self::MOST_EVENTS.' events: end it sooner.']);
+        }
+        $start = $recurrence->start;
+        if ($recurrence->until !== null && $recurrence->until <= $start->format('Y-m-d')) {
+            return StandardRefusals::malformed(['recurrence.until' => 'The repeat ends after the event\'s own day.']);
+        }
+        $weekday = self::WEEKDAYS[(int) $start->format('N') - 1];
+        $dayName = $start->format('l');
+        $day = (int) $start->format('j');
+        if ($recurrence->frequency === RecurrenceFrequency::Weekly && ! in_array($weekday, $recurrence->byDay, true)) {
+            return StandardRefusals::malformed(['recurrence.byDay' => "The days include the event's own day, {$dayName}."]);
+        }
+        if ($recurrence->frequency === RecurrenceFrequency::Monthly && $recurrence->byMonthDay !== [] && $recurrence->byMonthDay !== [$day]) {
+            return StandardRefusals::malformed(['recurrence.byMonthDay' => 'The day of the month is the event\'s own, the '.$start->format('jS').'.']);
+        }
+        if ($recurrence->frequency === RecurrenceFrequency::Monthly && $recurrence->byDay !== []) {
+            $ordinal = intdiv($day - 1, 7) + 1;
+            $last = $day + 7 > (int) $start->format('t');
+            $allowed = array_merge($ordinal <= 4 ? [$ordinal.$weekday] : [], $last ? ['-1'.$weekday] : []);
+            if (! in_array($recurrence->byDay[0], $allowed, true)) {
+                $words = $ordinal <= 4 ? 'the '.self::ORDINALS[$ordinal]." {$dayName}" : '';
+                $words .= ($ordinal <= 4 && $last ? ' or ' : '').($last ? "the last {$dayName}" : '');
+
+                return StandardRefusals::malformed(['recurrence.byDay' => "The day is the event's own: {$words} of the month."]);
+            }
+        }
+
+        return null;
+    }
+
+    /**
+     * Weekdays in the week's order, Monday first; a numbered weekday stays as it is.
+     *
+     * @param  list<string>  $codes  The codes.
+     * @return list<string>
+     */
+    private static function inWeekOrder(array $codes): array
+    {
+        usort($codes, static fn (string $one, string $other): int => (array_search(substr($one, -2), self::WEEKDAYS, true) ?: 0) <=> (array_search(substr($other, -2), self::WEEKDAYS, true) ?: 0));
+
+        return $codes;
+    }
+
+    /**
+     * A part of the rule as the library gives it back, as a list of its values.
+     *
+     * @param  string|array<array-key, mixed>|null  $value  The part as the library holds it: a comma-separated string or a list of its values, or null where it is not set.
+     * @return list<string>
+     */
+    private static function listOf(string|array|null $value): array
+    {
+        if ($value === null || $value === '') {
+            return [];
+        }
+        if (is_array($value)) {
+            return array_values(array_map(static fn (mixed $one): string => is_scalar($one) ? (string) $one : '', $value));
+        }
+
+        return explode(',', $value);
+    }
+}

@@ -13,9 +13,11 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Repeat an event as one act (docs/design.md EVT-15): every one to eight weeks, or each month on the same
- * numbered weekday or on the last such weekday, one to 52 times, on the organization's calendar at the same
- * time of day. Each repeat is an event of its own, in the state of the one repeated, naming the first event
+ * Repeat an event as one act (docs/design.md EVT-15) by a recurrence in the calendar standard's terms, daily,
+ * weekly on chosen weekdays, monthly by date or by weekday, or yearly, every so many of them, ending after a
+ * count or on a day, at most 366 events, on the organization's calendar at the same time of day. The rule is
+ * kept on the run's first event. An event in no run starts one, and the last event of a run that is not
+ * canceled extends it and replaces its rule; any other event of a run is not repeated. Each repeat is an event of its own, in the state of the one repeated, naming the first event
  * of its run, taught by those who teach it. Every repeat holds the area, and one clash makes none of them
  * unless the caller says to save the double booking anyway. A published class repeats only while somebody
  * teaches it (EVT-18). The idempotency key is required, so a repeat sent twice makes one set.
@@ -36,18 +38,19 @@ final readonly class RepeatEvent
     /**
      * Repeat it.
      *
-     * @param  RepeatEventRequest  $request  The pattern and how many times.
+     * @param  RepeatEventRequest  $request  The recurrence.
      * @param  Event  $eventId  The event the path names.
      * @return RepeatedEvents|Refusal A refusal: `eventCanceled`; `eventIncomplete` for an event with no
      *                                meeting, or a published class nobody teaches; `unknownReference` for an area, a category or a course
-     *                                retired since; `malformed` naming `pattern` for a fifth weekday
-     *                                repeated as the same one; `areaClash` naming `pattern`; `unavailable`
+     *                                retired since; `malformed` naming the part of `recurrence` that does not
+     *                                fit the event or would make more than 366 events, or `recurrence` for an
+     *                                event with a later event in its run; `areaClash` naming `recurrence`; `unavailable`
      *                                where the event's picture, which each repeat begins with a copy of,
      *                                cannot be read or kept now.
      */
     public function __invoke(RepeatEventRequest $request, Event $eventId): RepeatedEvents|Refusal
     {
-        $made = $this->repeats->repeat($eventId, $request->pattern(), $request->weeks(), $request->times(), $request->allowDoubleBooking());
+        $made = $this->repeats->repeat($eventId, $request->frequency(), $request->repeatInterval(), $request->byDay(), $request->byMonthDay(), $request->eventCount(), $request->endDay(), $request->allowDoubleBooking());
 
         return $made instanceof Refusal ? $made : new RepeatedEvents($this->answers->of($made, Caller::of($request)));
     }

@@ -4,25 +4,34 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Events;
 
-use App\Enums\Events\EventRepeatPattern;
+use App\Enums\Events\RecurrenceFrequency;
 use App\Http\Requests\ApiRequest;
-use App\Services\Events\EventRepeats;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
+use App\Support\Events\RecurrenceRule;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
- * The input of repeating an event (docs/design.md EVT-15): the pattern, the weeks between repeats where it
- * is every so many weeks, and how many repeats.
+ * The input of repeating an event (docs/design.md EVT-15): its recurrence, in the parts of the calendar
+ * standard's rule that the organization offers, and whether a double booking is saved.
  */
-#[Describes('How it repeats, on the organization\'s calendar, at the same time of day. A fifth weekday repeats only as the last.', field: 'pattern')]
-#[Describes('The weeks between two repeats, sent exactly for the pattern everyWeeks.', field: 'weeks', checkedBeyondRules: true)]
-#[Describes('How many repeats to make, each an event of its own.', field: 'times')]
+#[Describes('How it recurs, in the calendar standard\'s terms (RFC 5545), from the event\'s first meeting, each event at the same time of day where the organization is. It is kept on the run\'s first event, in place of any rule the run had.', field: 'recurrence', checkedBeyondRules: true)]
+#[Describes('How often: daily, weekly, monthly or yearly. A yearly one repeats on the month and day of the first meeting.', field: 'recurrence.frequency')]
+#[Describes('Every so many of them, 1 to 99. Left out, it is 1.', field: 'recurrence.interval')]
+#[Describes('For weekly, one to seven weekdays, MO to SU, each once, that include the first meeting\'s; left out, it is that weekday. For monthly, one numbered weekday instead of byMonthDay: the first meeting\'s weekday with its place in the month, 1 to 4, or -1 where it is the last such weekday of its month, such as 2SA or -1FR; a fifth weekday is sent only as -1. Never for daily or yearly.', field: 'recurrence.byDay', checkedBeyondRules: true)]
+#[Describes('A weekday code.', field: 'recurrence.byDay.*')]
+#[Describes('For monthly, one day of the month instead of byDay: the first meeting\'s. A month that lacks it is skipped. Never for any other frequency.', field: 'recurrence.byMonthDay', checkedBeyondRules: true)]
+#[Describes('A day of the month.', field: 'recurrence.byMonthDay.*')]
+#[Describes('How many events it holds, 2 to 367, counting the event repeated. Sent instead of until.', field: 'recurrence.count')]
+#[Describes('The day it ends, where the organization is, after the day of the first meeting; the events on that day are made. Sent instead of count.', field: 'recurrence.until', checkedBeyondRules: true)]
 #[Describes(EventFields::DOUBLE_BOOKING_WORDS, field: 'allowDoubleBooking')]
-#[Example(['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 52])]
+#[Example(['recurrence' => ['frequency' => 'weekly', 'interval' => 2, 'byDay' => ['TU', 'TH'], 'count' => 10]])]
 final class RepeatEventRequest extends ApiRequest
 {
+    /** @var ?array<string, string> The faults of the recurrence's shape, by field, once worked out. */
+    private ?array $shapeFaults = null;
+
     /**
      * The fields.
      *
@@ -32,52 +41,99 @@ final class RepeatEventRequest extends ApiRequest
     public function rules(): array
     {
         return [
-            'pattern' => ['required', Rule::enum(EventRepeatPattern::class)],
-            'weeks' => ['sometimes', 'integer:strict', 'min:1', 'max:'.EventRepeats::MOST_WEEKS],
-            'times' => ['required', 'integer:strict', 'min:1', 'max:'.EventRepeats::MOST_TIMES],
+            'recurrence' => ['required', 'array'],
+            'recurrence.frequency' => ['required', Rule::enum(RecurrenceFrequency::class)],
+            'recurrence.interval' => ['sometimes', 'integer:strict', 'min:1', 'max:'.RecurrenceRule::MOST_INTERVAL],
+            'recurrence.byDay' => ['sometimes', 'list', 'min:1', 'max:7'],
+            'recurrence.byDay.*' => ['string', 'distinct', 'regex:/^(-1|[1-4])?(MO|TU|WE|TH|FR|SA|SU)$/'],
+            'recurrence.byMonthDay' => ['sometimes', 'list', 'min:1', 'max:1'],
+            'recurrence.byMonthDay.*' => ['integer:strict', 'min:1', 'max:31'],
+            'recurrence.count' => ['sometimes', 'integer:strict', 'min:'.RecurrenceRule::FEWEST_COUNT, 'max:'.(RecurrenceRule::MOST_EVENTS + 1)],
+            'recurrence.until' => ['sometimes', 'string', EventFields::DAY_FORMAT],
             ...EventFields::doubleBookingRules(),
         ];
     }
 
     /**
-     * The checks the rules cannot state: the weeks are sent exactly for every so many weeks.
+     * The checks the rules cannot state: which days each frequency names and in what form, and that exactly
+     * one end is given, as {@see RecurrenceRule::shapeFaults()} holds every recurrence to them.
      *
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
     public function after(): array
     {
-        return [
-            'weeks' => function (Validator $validator): void {
-                $everyWeeks = $this->input('pattern') === EventRepeatPattern::EveryWeeks->value;
-                if ($everyWeeks !== $this->has('weeks')) {
-                    $validator->errors()->add('weeks', $everyWeeks ? 'Say how many weeks lie between two repeats.' : 'Weeks are sent only for the pattern everyWeeks.');
+        $checks = [];
+        foreach (['recurrence', 'recurrence.byDay', 'recurrence.byMonthDay', 'recurrence.until'] as $field) {
+            $checks[$field] = function (Validator $validator) use ($field): void {
+                // Worked out once, where the rules hold, before any check adds its fault.
+                $this->shapeFaults ??= $validator->errors()->isEmpty() ? RecurrenceRule::shapeFaults($this->frequency(), $this->byDay(), $this->byMonthDay(), $this->eventCount() !== null, $this->endDay() !== null) : [];
+                if (isset($this->shapeFaults[$field])) {
+                    $validator->errors()->add($field, $this->shapeFaults[$field]);
                 }
-            },
-        ];
+            };
+        }
+
+        return $checks;
     }
 
     /**
-     * The pattern.
+     * How often.
      */
-    public function pattern(): EventRepeatPattern
+    public function frequency(): RecurrenceFrequency
     {
-        return EventRepeatPattern::from((string) $this->validated('pattern'));
+        return RecurrenceFrequency::from((string) $this->input('recurrence.frequency'));
     }
 
     /**
-     * The weeks between two repeats; one where the pattern is monthly.
+     * Every so many of them; 1 where it is left out.
      */
-    public function weeks(): int
+    public function repeatInterval(): int
     {
-        return (int) $this->validated('weeks', 1);
+        return (int) $this->input('recurrence.interval', 1);
     }
 
     /**
-     * How many repeats.
+     * The weekdays named; empty for none.
+     *
+     * @return list<string>
      */
-    public function times(): int
+    public function byDay(): array
     {
-        return (int) $this->validated('times');
+        $days = $this->input('recurrence.byDay', []);
+
+        return is_array($days) ? array_values(array_map(static fn (mixed $day): string => is_string($day) ? $day : '', $days)) : [];
+    }
+
+    /**
+     * The days of the month named; empty for none.
+     *
+     * @return list<int>
+     */
+    public function byMonthDay(): array
+    {
+        $days = $this->input('recurrence.byMonthDay', []);
+
+        return is_array($days) ? array_values(array_map(static fn (mixed $day): int => is_int($day) ? $day : 0, $days)) : [];
+    }
+
+    /**
+     * How many events it holds; null where it is not given.
+     */
+    public function eventCount(): ?int
+    {
+        $count = $this->input('recurrence.count');
+
+        return is_int($count) ? $count : null;
+    }
+
+    /**
+     * The day it ends, `Y-m-d`; null where it is not given.
+     */
+    public function endDay(): ?string
+    {
+        $until = $this->input('recurrence.until');
+
+        return is_string($until) ? $until : null;
     }
 
     /**

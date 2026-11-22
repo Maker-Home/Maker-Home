@@ -38,6 +38,7 @@ trait ManagedEventListFields
             'courseId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             'areaId' => ['sometimes', 'string', EventFields::ID_PATTERN],
             'needsTeacher' => ['sometimes', new QueryBoolean],
+            'firstOfRunId' => ['sometimes', 'string', EventFields::ID_PATTERN],
         ];
     }
 
@@ -87,6 +88,7 @@ trait ManagedEventListFields
                 $needsTeacher === false || $needsTeacher === 'false' => false,
                 default => null,
             },
+            firstOfRunId: $text('firstOfRunId'),
         );
     }
 }

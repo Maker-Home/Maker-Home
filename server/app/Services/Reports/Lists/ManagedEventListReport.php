@@ -117,6 +117,7 @@ final readonly class ManagedEventListReport implements ListReport, WholeReport
             new ReportParameter('courseId', 'Only classes of this course, by its id.'),
             new ReportParameter('areaId', 'Only events held in this area, by its id.'),
             new ReportParameter('needsTeacher', 'Only the classes that need a teacher, with true; only the events that do not, with false.', ['true', 'false']),
+            new ReportParameter('firstOfRunId', 'Only the events of the run whose first event this is, that event included, by its id.'),
         ];
     }
 
@@ -288,6 +289,7 @@ final readonly class ManagedEventListReport implements ListReport, WholeReport
             courseId: $query->parameter('courseId'),
             areaId: $query->parameter('areaId'),
             needsTeacher: $needsTeacher === null ? null : $needsTeacher === 'true',
+            firstOfRunId: $query->parameter('firstOfRunId'),
         );
     }
 

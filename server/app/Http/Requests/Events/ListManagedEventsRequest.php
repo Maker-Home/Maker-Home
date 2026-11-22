@@ -23,6 +23,7 @@ use App\Support\Contract\Filter;
 #[Describes('Only classes of this course.', field: 'courseId')]
 #[Describes('Only events held in this area.', field: 'areaId')]
 #[Describes('`true` for only the classes that need a teacher: coming, of a course, and with no instructor; `false` for only the events that do not. Left out for both.', field: 'needsTeacher')]
+#[Describes('Only the events of the run whose first event this is, that event included.', field: 'firstOfRunId')]
 #[Filter('state')]
 #[Filter('audience', reads: 'event')]
 #[Filter('from', reads: 'event')]
@@ -32,6 +33,7 @@ use App\Support\Contract\Filter;
 #[Filter('courseId', reads: 'event')]
 #[Filter('areaId', reads: 'event')]
 #[Filter('needsTeacher', reads: 'event')]
+#[Filter('firstOfRunId')]
 #[DayRange(from: 'from', to: 'until', preset: 'datePreset', moments: false)]
 final class ListManagedEventsRequest extends ApiRequest
 {

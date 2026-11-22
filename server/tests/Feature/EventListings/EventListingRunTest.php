@@ -13,7 +13,7 @@ use App\Enums\EventListings\EventListingDue;
 use App\Enums\EventListings\EventListingStatus;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventRegistration;
-use App\Enums\Events\EventRepeatPattern;
+use App\Enums\Events\RecurrenceFrequency;
 use App\Enums\Integrations\PluginState;
 use App\Jobs\EventListings\PostEventListing;
 use App\Models\EventListings\EventListing;
@@ -112,7 +112,7 @@ final class EventListingRunTest extends EventListingsTestCase
         $this->announce(HookName::EventPublished, $event);
         $this->work([$event]);
 
-        $repeats = $this->app->make(EventRepeats::class)->repeat($event, EventRepeatPattern::EveryWeeks, 1, EventRepeats::MOST_TIMES, allowDoubleBooking: true);
+        $repeats = $this->app->make(EventRepeats::class)->repeat($event, RecurrenceFrequency::Weekly, 1, [], [], 53, null, allowDoubleBooking: true);
         $this->assertIsArray($repeats);
         $this->assertCount(52, $repeats);
         foreach ($repeats as $repeat) {

@@ -9,7 +9,7 @@ use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
-use App\Enums\Events\EventRepeatPattern;
+use App\Enums\Events\RecurrenceFrequency;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Services\Courses\CourseInstructors;
@@ -23,6 +23,7 @@ use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\EventSchedule;
 use App\Support\Events\MeetingInput;
+use App\Support\Events\RecurrenceRule;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
@@ -198,16 +199,18 @@ final readonly class EventSamples implements SampleChapter
                 continue;
             }
             $previous = $last['event'];
+            $previousStart = $start;
             if (($facts['run'] ?? false) === true) {
                 if ($passed) {
                     // The weeks since the last load have passed: the run starts again at the first event to come.
-                    $previous = $this->make($context, $facts, $previous, self::spans(array_shift($starts), $facts), true);
+                    $previousStart = array_shift($starts);
+                    $previous = $this->make($context, $facts, $previous, self::spans($previousStart, $facts), true);
                     $made++;
                     if ($starts === []) {
                         continue;
                     }
                 }
-                $repeated = $this->repeats->repeat($previous, $every === 'lastOfMonth' ? EventRepeatPattern::MonthlyLastWeekday : EventRepeatPattern::EveryWeeks, $every === 'lastOfMonth' ? 1 : (int) $every, count($starts));
+                $repeated = $this->repeatEvery($previous, $previousStart, $every === 'lastOfMonth' ? $every : (int) $every, count($starts));
                 $made += count(self::made($repeated, $facts['title']));
 
                 continue;
@@ -237,17 +240,32 @@ final readonly class EventSamples implements SampleChapter
             return 1;
         }
         $every = $facts['every'] ?? 1;
-        $repeated = self::made($this->repeats->repeat(
-            $first,
-            $every === 'lastOfMonth' ? EventRepeatPattern::MonthlyLastWeekday : EventRepeatPattern::EveryWeeks,
-            $every === 'lastOfMonth' ? 1 : (int) $every,
-            count($events) - 1,
-        ), (string) $facts['title']);
+        $repeated = self::made($this->repeatEvery($first, $events[0]->meetings[0][0]->setTimezone($context->zone), $every === 'lastOfMonth' ? $every : (int) $every, count($events) - 1), (string) $facts['title']);
         foreach ($repeated as $place => $event) {
             $context->events[$row.':'.$events[$place + 1]->step] = $event;
         }
 
         return 1 + count($repeated);
+    }
+
+    /**
+     * Repeat an event as a row says: every so many weeks on its weekday, or each month on the last such weekday.
+     *
+     * @param  Event  $event  The event, its run's last.
+     * @param  \DateTimeImmutable  $start  Its first meeting, where the organization is.
+     * @param  int|string  $every  The weeks between, or `lastOfMonth`.
+     * @param  int  $times  How many repeats, the event not counted.
+     * @return list<Event>|Refusal
+     */
+    private function repeatEvery(Event $event, \DateTimeImmutable $start, int|string $every, int $times): array|Refusal
+    {
+        if ($every === 'lastOfMonth') {
+            $weekday = RecurrenceRule::WEEKDAYS[(int) $start->format('N') - 1];
+
+            return $this->repeats->repeat($event, RecurrenceFrequency::Monthly, 1, ['-1'.$weekday], [], $times + 1, null);
+        }
+
+        return $this->repeats->repeat($event, RecurrenceFrequency::Weekly, (int) $every, [], [], $times + 1, null);
     }
 
     /**

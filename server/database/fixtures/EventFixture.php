@@ -9,7 +9,7 @@ use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
-use App\Enums\Events\EventRepeatPattern;
+use App\Enums\Events\RecurrenceFrequency;
 use App\Models\Events\Event;
 use App\Models\People\Person;
 use App\Services\Courses\CourseInstructors;
@@ -26,6 +26,7 @@ use App\Support\EventGround\EventCategoryFacts;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\MeetingInput;
+use App\Support\Events\RecurrenceRule;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
@@ -216,7 +217,7 @@ final readonly class EventFixture
     {
         $first = $this->event('Open night', [$category], self::area($area), $start, ['registration' => EventRegistration::None, 'description' => 'Come and see the space. Tours are given through the evening.'], 180);
 
-        return [$first, ...$this->repeated($first, EventRepeatPattern::EveryWeeks, 1, $weeks - 1)];
+        return [$first, ...$this->repeated($first, RecurrenceFrequency::Weekly, 1, [], $weeks - 1)];
     }
 
     /**
@@ -259,7 +260,7 @@ final readonly class EventFixture
     {
         $first = $this->event('Meetup one', [$category], self::area($area), $start, ['registration' => EventRegistration::None]);
 
-        return [$first, ...$this->repeated($first, EventRepeatPattern::EveryWeeks, 2, $times - 1)];
+        return [$first, ...$this->repeated($first, RecurrenceFrequency::Weekly, 2, [], $times - 1)];
     }
 
     /**
@@ -275,7 +276,8 @@ final readonly class EventFixture
     }
 
     /**
-     * The monthly work day (survey 1.6): for members, nobody registers, each month on the same weekday.
+     * The monthly work day (survey 1.6): for members, nobody registers, each month on the same numbered
+     * weekday, or on the last such weekday where its first is the last of its month.
      *
      * @param  AreaFacts  $area  Its area.
      * @param  EventCategoryFacts  $category  Its category.
@@ -287,7 +289,11 @@ final readonly class EventFixture
     {
         $first = $this->event('Work day', [$category], self::area($area), $start, ['audience' => EventAudience::Members, 'registration' => EventRegistration::None], 240);
 
-        return [$first, ...$this->repeated($first, EventRepeatPattern::MonthlyLastWeekday, 1, $months - 1)];
+        $local = $start->setTimezone(new \DateTimeZone($this->settings->text(SystemSettings::ORGANIZATION_TIME_ZONE)));
+        $day = (int) $local->format('j');
+        $place = $day + 7 > (int) $local->format('t') ? -1 : intdiv($day - 1, 7) + 1;
+
+        return [$first, ...$this->repeated($first, RecurrenceFrequency::Monthly, 1, [$place.RecurrenceRule::WEEKDAYS[(int) $local->format('N') - 1]], $months - 1)];
     }
 
     /**
@@ -419,19 +425,20 @@ final readonly class EventFixture
      * Repeats of an event, none where none are asked.
      *
      * @param  Event  $event  The event.
-     * @param  EventRepeatPattern  $pattern  How.
-     * @param  int  $weeks  The weeks between, for every so many weeks.
-     * @param  int  $times  How many.
+     * @param  RecurrenceFrequency  $frequency  How often: weekly on the event's weekday, or monthly on a numbered weekday.
+     * @param  int  $interval  Every so many of them.
+     * @param  list<string>  $byDay  The numbered weekday of a monthly one; empty for a weekly one.
+     * @param  int  $times  How many repeats, the event not counted.
      * @return list<Event>
      *
      * @throws \LogicException When the part refuses them.
      */
-    private function repeated(Event $event, EventRepeatPattern $pattern, int $weeks, int $times): array
+    private function repeated(Event $event, RecurrenceFrequency $frequency, int $interval, array $byDay, int $times): array
     {
         if ($times < 1) {
             return [];
         }
-        $made = $this->repeats->repeat($event, $pattern, $weeks, $times);
+        $made = $this->repeats->repeat($event, $frequency, $interval, $byDay, [], $times + 1, null);
         if ($made instanceof Refusal) {
             throw new \LogicException("The sample repeats were refused: {$made->devMessage}");
         }

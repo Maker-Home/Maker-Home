@@ -50,7 +50,7 @@ final class EventWritesAnswerTheReadTest extends InstructorClassActsTestCase
         $this->assertArrayNotHasKey('payArrangement', (array) $this->callOperationFromRead('PUT', '/api/v1/events/'.$class->public_id.'/access', self::ACCESS, $admin)->assertStatus(200)->json());
         $this->assertArrayHasKey('payArrangement', (array) $this->callOperationFromRead('PUT', '/api/v1/events/'.$class->public_id.'/access', self::ACCESS, $paid)->assertStatus(200)->json());
 
-        $repeats = (array) $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/repeats', ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 2], [...$paid, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
+        $repeats = (array) $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/repeats', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$paid, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201)->json('items');
         $this->assertCount(2, $repeats);
         foreach ($repeats as $made) {
             $this->assertSame($this->callOperation('GET', '/api/v1/events/'.$made['id'], headers: $paid)->assertStatus(200)->json(), $made);
@@ -85,7 +85,7 @@ final class EventWritesAnswerTheReadTest extends InstructorClassActsTestCase
         [$event] = $this->taughtEvent();
         $without = ['MH-Integration-Key' => KeysAlone::make($this->app, $this->people, [Permission::EventsEventManage, Permission::MoneyInstructorPayView, Permission::MoneyTaxTableView])->text->text()];
         $with = ['MH-Integration-Key' => KeysAlone::make($this->app, $this->people, [Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::MoneyInstructorPayView, Permission::MoneyTaxTableView])->text->text()];
-        $facts = ['state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance', 'payArrangement', 'listings', 'taxClasses'];
+        $facts = ['state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'recurrence', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance', 'payArrangement', 'listings', 'taxClasses'];
 
         $given = (array) $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/access', self::ACCESS, $with)->assertStatus(200)->json();
         $answer = (array) $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/access', self::ACCESS, $without)->assertStatus(200)->json();

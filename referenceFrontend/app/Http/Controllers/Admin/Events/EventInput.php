@@ -19,18 +19,20 @@ use App\ApiClient\CreateEventRequestPricesNonmember;
 use App\ApiClient\EventAudience;
 use App\ApiClient\EventPlaceType;
 use App\ApiClient\EventRegistration;
-use App\ApiClient\EventRepeatPattern;
 use App\ApiClient\Omitted;
+use App\ApiClient\RecurrenceFrequency;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\ApiClient\RepeatEventRequest;
+use App\ApiClient\RepeatEventRequestRecurrence;
 use App\ApiClient\SetEventMeetingsRequest;
 use App\ApiClient\SetEventMeetingsRequestMeetings;
 use App\ApiClient\SetEventMeetingsRequestPlace;
 use App\ApiClient\WaitlistMode;
 use App\Http\Controllers\Admin\Events\Listings\ListingChoices;
 use App\Services\Admin\OrganizationTime;
+use App\Support\Admin\Events\RepeatChoice;
 use App\Support\Admin\Events\WhoCanComeForm;
 use App\Support\Admin\MoneyAmount;
 use App\Support\Api\ShownRefusal;
@@ -271,15 +273,20 @@ final readonly class EventInput
     }
 
     /**
-     * The repeats to make: the pattern, the weeks between two for every so many weeks, and how many.
+     * The repeats to make, as a recurrence in the calendar standard's terms built from the form's three
+     * choices: every so many weeks is weekly with that interval; each month on the same weekday is monthly
+     * on the first meeting's numbered weekday, such as the second Saturday; each month on the last such
+     * weekday is monthly on that weekday's last. The count holds the event repeated with the repeats.
      *
+     * @param  \Closure(): ?\DateTimeInterface  $firstStart  The event's first meeting, read only for a monthly choice; null for none.
      * @return RepeatEventRequest|Refusal Malformed, on the field, for a pattern not chosen or a number
-     *                                    that is not a whole number.
+     *                                    that is not a whole number, and on the pattern for a monthly
+     *                                    choice the first meeting's day cannot take.
      */
-    public function toRepeat(): RepeatEventRequest|Refusal
+    public function toRepeat(\Closure $firstStart): RepeatEventRequest|Refusal
     {
         $faults = [];
-        $pattern = $this->choice('pattern', EventRepeatPattern::class, $faults);
+        $pattern = $this->choice('pattern', RepeatChoice::class, $faults);
         if ($pattern === null && ! isset($faults['pattern'])) {
             $faults['pattern'] = 'Choose how it repeats.';
         }
@@ -287,15 +294,34 @@ final readonly class EventInput
         if ($times === null && ! isset($faults['times'])) {
             $faults['times'] = 'Give how many events to create.';
         }
-        $weeks = $pattern === EventRepeatPattern::EveryWeeks ? $this->whole('weeks', $faults) : null;
-        if ($pattern === EventRepeatPattern::EveryWeeks && $weeks === null && ! isset($faults['weeks'])) {
+        $weeks = $pattern === RepeatChoice::EveryWeeks ? $this->whole('weeks', $faults) : null;
+        if ($pattern === RepeatChoice::EveryWeeks && $weeks === null && ! isset($faults['weeks'])) {
             $faults['weeks'] = 'Give how many weeks apart.';
         }
-        if ($faults !== [] || $pattern === null || $times === null) {
+        if ($faults !== [] || ! $pattern instanceof RepeatChoice || $times === null) {
             return self::malformed($faults);
         }
+        if ($pattern === RepeatChoice::EveryWeeks) {
+            return new RepeatEventRequest(new RepeatEventRequestRecurrence(RecurrenceFrequency::Weekly, interval: (int) $weeks, count: $times + 1), $this->doubleBooking());
+        }
+        $start = $firstStart();
+        if ($start === null) {
+            return self::malformed(['pattern' => 'This event has no meeting to repeat.']);
+        }
+        $local = \DateTimeImmutable::createFromInterface($start)->setTimezone($this->time->zone());
+        $weekday = strtoupper(substr($local->format('D'), 0, 2));
+        $day = (int) $local->format('j');
+        $place = intdiv($day - 1, 7) + 1;
+        $last = $day + 7 > (int) $local->format('t');
+        if ($pattern === RepeatChoice::MonthlyLastWeekday && ! $last) {
+            return self::malformed(['pattern' => 'This event is not on the last such weekday of its month: choose the same weekday instead.']);
+        }
+        if ($pattern === RepeatChoice::MonthlySameWeekday && $place > 4) {
+            return self::malformed(['pattern' => 'A fifth weekday repeats only as the last such weekday of each month.']);
+        }
+        $byDay = ($pattern === RepeatChoice::MonthlyLastWeekday ? '-1' : (string) $place).$weekday;
 
-        return new RepeatEventRequest($pattern, $times, $weeks ?? Omitted::Field, $this->doubleBooking());
+        return new RepeatEventRequest(new RepeatEventRequestRecurrence(RecurrenceFrequency::Monthly, byDay: [$byDay], count: $times + 1), $this->doubleBooking());
     }
 
     /**

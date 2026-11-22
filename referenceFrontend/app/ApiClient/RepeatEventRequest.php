@@ -12,15 +12,11 @@ final readonly class RepeatEventRequest
     /**
      * The fields, as the contract names them.
      *
-     * @param  EventRepeatPattern  $pattern  How it repeats, on the organization's calendar, at the same time of day. A fifth weekday repeats only as the last.
-     * @param  int  $times  How many repeats to make, each an event of its own.
-     * @param  int|Omitted  $weeks  The weeks between two repeats, sent exactly for the pattern everyWeeks.
+     * @param  RepeatEventRequestRecurrence  $recurrence  How it recurs, in the calendar standard's terms (RFC 5545), from the event's first meeting, each event at the same time of day where the organization is. It is kept on the run's first event, in place of any rule the run had.
      * @param  bool|Omitted  $allowDoubleBooking  True to save it although a meeting is at a time another event holds the area: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.
      */
     public function __construct(
-        public EventRepeatPattern $pattern,
-        public int $times,
-        public int|Omitted $weeks = Omitted::Field,
+        public RepeatEventRequestRecurrence $recurrence,
         public bool|Omitted $allowDoubleBooking = Omitted::Field,
     ) {}
 
@@ -34,9 +30,7 @@ final readonly class RepeatEventRequest
     public static function fromArray(array $data): self
     {
         return new self(
-            pattern: Decode::case(EventRepeatPattern::class, Decode::asString(Decode::field($data, 'pattern'))),
-            times: Decode::asInt(Decode::field($data, 'times')),
-            weeks: array_key_exists('weeks', $data) ? (Decode::asInt($data['weeks'])) : Omitted::Field,
+            recurrence: RepeatEventRequestRecurrence::fromArray(Decode::asObject(Decode::field($data, 'recurrence'))),
             allowDoubleBooking: array_key_exists('allowDoubleBooking', $data) ? (Decode::asBool($data['allowDoubleBooking'])) : Omitted::Field,
         );
     }
@@ -49,11 +43,7 @@ final readonly class RepeatEventRequest
     public function toArray(): array
     {
         $fields = [];
-        $fields['pattern'] = $this->pattern->value;
-        $fields['times'] = $this->times;
-        if ($this->weeks !== Omitted::Field) {
-            $fields['weeks'] = $this->weeks;
-        }
+        $fields['recurrence'] = $this->recurrence->toArray();
         if ($this->allowDoubleBooking !== Omitted::Field) {
             $fields['allowDoubleBooking'] = $this->allowDoubleBooking;
         }

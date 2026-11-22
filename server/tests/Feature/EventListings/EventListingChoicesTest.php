@@ -6,8 +6,8 @@ namespace Tests\Feature\EventListings;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Enums\Events\EventRepeatPattern;
 use App\Enums\Events\EventType;
+use App\Enums\Events\RecurrenceFrequency;
 use App\Jobs\EventListings\PostEventListing;
 use App\Models\EventListings\EventListing;
 use App\Models\Events\Event;
@@ -97,7 +97,7 @@ final class EventListingChoicesTest extends EventListingsTestCase
     {
         $publisher = $this->publisher();
         $event = $this->event();
-        $repeats = $this->app->make(EventRepeats::class)->repeat($event, EventRepeatPattern::EveryWeeks, 1, 1, allowDoubleBooking: true);
+        $repeats = $this->app->make(EventRepeats::class)->repeat($event, RecurrenceFrequency::Weekly, 1, [], [], 2, null, allowDoubleBooking: true);
         $this->assertIsArray($repeats);
         [, $admin] = $this->admin();
 
@@ -208,7 +208,7 @@ final class EventListingChoicesTest extends EventListingsTestCase
         $event = $this->event();
         $this->announce(HookName::EventPublished, $event);
         $this->work([$event]);
-        $repeats = $this->app->make(EventRepeats::class)->repeat($event, EventRepeatPattern::EveryWeeks, 1, 1, allowDoubleBooking: true);
+        $repeats = $this->app->make(EventRepeats::class)->repeat($event, RecurrenceFrequency::Weekly, 1, [], [], 2, null, allowDoubleBooking: true);
         $this->assertIsArray($repeats);
         [, $admin] = $this->admin();
 

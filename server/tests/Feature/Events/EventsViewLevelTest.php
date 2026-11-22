@@ -51,7 +51,7 @@ final class EventsViewLevelTest extends EventsTestCase
             ['PUT', "/api/v1/events/{$event->public_id}/meetings", ['meetings' => [['startsAt' => self::iso($this->at(3))]], 'place' => ['type' => 'area', 'areaId' => $area->id], 'reason' => 'Moved.']],
             ['POST', "/api/v1/events/{$event->public_id}/publication", null],
             ['POST', "/api/v1/events/{$event->public_id}/cancellation", ['reason' => 'Gone.']],
-            ['POST', "/api/v1/events/{$event->public_id}/repeats", ['pattern' => 'everyWeeks', 'weeks' => 1, 'times' => 2]],
+            ['POST', "/api/v1/events/{$event->public_id}/repeats", ['recurrence' => ['frequency' => 'weekly', 'count' => 3]]],
         ] as [$method, $path, $body]) {
             $this->callOperation($method, $path, $body, $key())->assertStatus(403);
         }
