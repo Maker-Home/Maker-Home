@@ -8,8 +8,8 @@
  * Edit of each field a course lists, Assign card and the confirm of Grant. Use this photo and each
  * field's Confirm are presses of the person's page. 18 or older and Under 18 save the person's age where none is on record. Show code to sign and New code make a code at once, and Close forgets it. Each
  * save comes back to the person's page, and a scan that finds a person goes to theirs.
- * Every route passes the sign-in door. App\Providers\PortalOnboardingServiceProvider adds the first page
- * to the member's menu.
+ * Every route passes the sign-in door. Orientation in the Utilities card of the home opens the first page
+ * (POR-22), which leads back to Home.
  */
 
 declare(strict_types=1);

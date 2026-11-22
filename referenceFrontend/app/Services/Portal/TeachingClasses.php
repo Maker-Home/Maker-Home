@@ -36,6 +36,7 @@ use Psr\Clock\ClockInterface;
  *   server says by `teachingClosedAt`: its line says so, and that an admin submits it (EVT-11), but
  *   where the person may still take its attendance by a role, whose roster it leads to as any admin's.
  * - **The card on the home** reads only what is to come: one call, made only for a person who teaches.
+ * - **Roster in the Utilities card** reads only today: one call, made only for a person who teaches.
  */
 final readonly class TeachingClasses
 {
@@ -149,6 +150,30 @@ final readonly class TeachingClasses
         }
 
         return $this->ordered(array_values(array_filter($ahead->items, self::counts(...))), $now)[0] ?? null;
+    }
+
+    /**
+     * The classes on today, for Roster in the Utilities card of the person's home (POR-22): one call, made
+     * only for a person who teaches. Exactly one opens its roster at once; any other number asks which.
+     *
+     * @return list<TaughtClass>|ShownRefusal An empty list where the person teaches nothing today.
+     */
+    public function today(): array|ShownRefusal
+    {
+        $token = $this->person->token();
+        if (! $token instanceof CurrentToken) {
+            return [];
+        }
+        $now = $this->now();
+        $zone = $this->organization->zone();
+        $day = $now->setTimezone($zone)->format('Y-m-d');
+        $listed = $this->api->listEvents($day, $day, instructorId: $token->personId, limit: self::MOST);
+        if ($listed instanceof Refusal) {
+            return $this->refusals->forPerson($listed, 'listEvents');
+        }
+        $events = array_filter($listed->items, static fn (CalendarEvent $event): bool => self::counts($event) && MeetingChoice::today($event->meetings, $now, $zone) !== null);
+
+        return $this->ordered(array_values($events), $now);
     }
 
     /**

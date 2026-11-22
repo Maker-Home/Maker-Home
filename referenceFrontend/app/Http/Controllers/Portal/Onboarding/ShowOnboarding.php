@@ -41,7 +41,7 @@ use Illuminate\Http\Response;
  * requires, the newest joined first, a page at a time, and More, a link that adds the next page under them.
  *
  * The tool is for a person who holds any of the permissions its steps act with ({@see OnboardingPermissions}),
- * however limited, which the menu's entry asks too. One who holds none finds the page's title and the kit's
+ * however limited, which Orientation in the Utilities card of the home asks too (POR-22). One who holds none finds the page's title and the kit's
  * sentence, with the field and Scan a code drawn disabled, and the page calls nothing.
  *
  * For a caller who does not list every person, an instructor, the page is drawn by course: it reads the

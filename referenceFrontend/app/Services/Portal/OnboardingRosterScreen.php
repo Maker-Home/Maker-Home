@@ -18,7 +18,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * the onboarding tool's rows, under the card's own top. A person not here yet has the line "Onboarded"
  * where they are; a person here has Onboard, the link to their page of steps opened from this class
  * (`class` and `meeting` in its address, so it leads back), or the quiet Open in its place once they are
- * onboarded. Onboard and Open ask what the tool's menu entry asks, any of the permissions the steps act
+ * onboarded. Onboard and Open ask what Orientation in the home's Utilities card asks, any of the permissions the steps act
  * with ({@see OnboardingPermissions}), read from who is calling, and are drawn disabled for anyone else.
  * The page draws no Mark completed: the steps' last grants what the course grants. Whether a person is onboarded is the roster's own answer
  * (`courseCompleted`); where the server does not show it, no row says it and no

@@ -346,7 +346,7 @@ final class HomeTest extends PortalTestCase
             ]));
             // The card of what is waiting, for the drawing of a person with a role.
             $this->api->fallback('GET', '/api/v1/queues', 200, A::list([]));
-        });
+        }, ['utilitiesOrientation', 'utilitiesRoster']); // The Utilities card is not drawn where both its buttons are disabled (POR-22).
     }
 
     public function test_a_person_with_a_role_is_shown_the_switch_in_the_header_and_first_in_the_menu(): void

@@ -10,8 +10,8 @@ use App\Services\Admin\CurrentPerson;
 /**
  * The permissions the steps of onboarding act with (docs/design.md MEM-22): recording an ID check,
  * setting the private photo, setting a student's fields their course lists, assigning an access card
- * and granting a certification. The tool's menu entry, its first page and the Onboard of a class of an
- * Onboarding course are open to a person who holds any of them, however limited, as the read of who is
+ * and granting a certification. Orientation in the home's Utilities card (POR-22), the tool's first page
+ * and the Onboard of a class of an Onboarding course are open to a person who holds any of them, however limited, as the read of who is
  * calling lists them; each step still asks its own.
  */
 final readonly class OnboardingPermissions

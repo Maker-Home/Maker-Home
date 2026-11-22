@@ -1,6 +1,7 @@
 {{--
     The first page of onboarding (App\Http\Controllers\Portal\Onboarding\ShowOnboarding, MEM-22, POR-12),
-    made for a phone. At the top, Type a name ($name), a search sent to this page ($search), and under it
+    made for a phone, opened by Orientation in the home's Utilities card (POR-22), with a way back to Home.
+    At the top, Type a name ($name), a search sent to this page ($search), and under it
     Scan a code, the kit's scan panel (<x-scan-panel>) with the camera's view, the one form a code read is
     sent by ($scan['action']) and the answer to the last scan ($scan['answer'], $scan['tone']). The panel
     is drawn hidden: public/assets/portal/scan.js shows it where the browser can open a camera, so with
@@ -32,7 +33,7 @@
     <x-slot:scripts>
         <script src="/assets/portal/scan.js?v={{ (int) filemtime(public_path('assets/portal/scan.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-page-header :title="$title" />
+    <x-page-header :title="$title" :back="route('portal.home')" back-label="Home" />
     @include('admin.shared.done')
     @if ($noPermission !== null)
         <p class="text-secondary" data-testid="onboardingNoPermission">{{ $noPermission }}</p>

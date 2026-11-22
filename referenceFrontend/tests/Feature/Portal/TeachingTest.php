@@ -9,6 +9,7 @@ use App\Http\Controllers\Portal\Teaching\ShowTeachingCard;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\Reauthentications;
+use App\Services\Portal\PracticeClass;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
@@ -25,8 +26,8 @@ use Tests\Support\InPlace;
  * first, and with none; the card in the order an instructor works: its top, its groups and each row's one
  * button, the person's sheet that More opens, the waiting row, Mark completed once the last meeting has
  * started, and the card once submitted; each mark's call and where it comes back to; the choice of
- * meeting; a refusal shown; the lead to the second factor; the photo's address; the card on the home; the
- * three words of My registrations; and that the card shows nothing of an ID check.
+ * meeting; a refusal shown; the lead to the second factor; the photo's address; the card on the home;
+ * Roster in the home's Utilities card (POR-22), with the classes it asks among; the three words of My registrations; and that the card shows nothing of an ID check.
  */
 final class TeachingTest extends PortalTestCase
 {
@@ -344,23 +345,59 @@ final class TeachingTest extends PortalTestCase
         $page = $this->get('/portal')->assertOk();
 
         $page->assertSee('data-testid="teachingCard"', false)
-            ->assertSeeTextInOrder(['Teaching', 'Woodshop basics', $this->now->format('D j F').', 6:00 pm · Area one', '8 registered, 5 checked in', 'Open the roster'])
-            ->assertSee('href="http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'" data-testid="teachingOpen"', false);
+            ->assertSeeTextInOrder(['Utilities', 'Roster', 'Teaching', 'Woodshop basics', $this->now->format('D j F').', 6:00 pm · Area one', '8 registered, 5 checked in', 'Open the roster'])
+            ->assertSee('href="http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'" data-testid="teachingOpen"', false)
+            ->assertSee('<a class="btn btn-sm mh-btn--soft" href="http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'" data-testid="utilitiesRoster">Roster</a>', false);
+        self::assertControlDisabled($page, 'utilitiesOrientation');
         $taught = [];
         foreach ($this->api->callsTo('GET', '/api/v1/events') as $call) {
             if (isset($call['query']['instructorId'])) {
                 $taught[] = $call['query'];
             }
         }
-        $this->assertCount(1, $taught, 'The card costs the home one call.');
-        $this->assertSame('true', $taught[0]['coming'] ?? null);
+        $this->assertCount(2, $taught, 'Each card costs the home one call.');
+        $this->assertSame([$this->now->format('Y-m-d'), $this->now->format('Y-m-d')], [$taught[0]['from'], $taught[0]['until']], 'Roster reads today alone.');
+        $this->assertSame('true', $taught[1]['coming'] ?? null);
+    }
+
+    public function test_roster_asks_which_class_where_the_person_teaches_more_than_one_today_in_the_order_of_the_page_of_classes(): void
+    {
+        $this->signInTeaching();
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([
+            self::taught('overOpen', 'Past class to submit', $this->now->modify('-3 days')->setTime(18, 0)),
+        ]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([
+            self::taught('nextWeek', 'Laser cutting', $this->now->modify('+6 days')->setTime(18, 0)),
+            $this->tonight(),
+            self::taught('morning', 'Morning welding', $this->now->setTime(9, 0)),
+        ]));
+
+        $chooser = $this->get('/portal/teaching/roster');
+
+        self::assertPortalPage($chooser);
+        $chooser->assertSee('data-mh-modal-body data-mh-modal-title="Roster"', false)
+            ->assertSeeTextInOrder(['Roster', 'Morning welding', 'Woodshop basics', $this->now->format('D j F').', 6:00 pm · Area one', '8 registered, 5 checked in', 'Laser cutting', 'Past class to submit'])
+            ->assertSee('href="http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'" data-testid="rosterChoice"', false)
+            ->assertDontSeeText(PracticeClass::TITLE);
+        // The list ahead is kept as the last answer, and holds two classes today.
+        $this->get('/portal')->assertOk()
+            ->assertSee('<a class="btn btn-sm mh-btn--soft" href="http://localhost/portal/teaching/roster" data-mh-modal data-mh-page data-testid="utilitiesRoster">Roster</a>', false);
+    }
+
+    public function test_roster_with_no_class_today_asks_and_says_when_there_is_no_class_to_teach(): void
+    {
+        $this->signInTeaching();
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
+
+        $this->get('/portal')->assertOk()->assertSee('href="http://localhost/portal/teaching/roster" data-mh-modal data-mh-page data-testid="utilitiesRoster"', false);
+        $this->get('/portal/teaching/roster')->assertOk()->assertSeeText('No classes to teach');
     }
 
     public function test_the_home_of_a_person_who_does_not_teach_asks_nothing_for_the_card(): void
     {
         $this->signInTeaching(false);
 
-        $this->get('/portal')->assertOk()->assertDontSee('data-testid="teachingCard"', false);
+        $this->get('/portal')->assertOk()->assertDontSee('data-testid="teachingCard"', false)->assertDontSee('data-testid="utilitiesCard"', false);
 
         $this->assertSame([], array_filter($this->api->callsTo('GET', '/api/v1/events'), static fn (array $call): bool => isset($call['query']['instructorId'])));
     }

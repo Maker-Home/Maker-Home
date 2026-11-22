@@ -12,9 +12,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The first page of onboarding (docs/design.md MEM-22, POR-12), with the client faked: the menu's entry,
- * working for a person who may record an ID check, disabled for one who may not and greyed on the offline
- * page; the page for one who may not, which calls nothing; a name's results in the two reads by the
+ * The first page of onboarding (docs/design.md MEM-22, POR-12), with the client faked: Orientation in the
+ * home's Utilities card (POR-22), working for a person who may record an ID check, with Roster disabled for
+ * one who teaches nothing, no entry of the menu, and the page's way back to Home; no card for a person who
+ * may use neither; the page for one who may not, which calls nothing; a name's results in the two reads by the
  * filter, and the one read for a caller who may not view holdings; Waiting with More, which adds the next
  * page; and a scan, which goes to the person found or answers the server's words in the panel, keeping no
  * code. Each press is sent in place too, and the page read again holds its part with the new state.
@@ -46,25 +47,41 @@ final class OnboardingTest extends PortalTestCase
         return ['id' => A::id($word), 'etag' => '"rc8525bdf574a61a34fb2554cc8ca473d"', 'displayName' => $displayName, 'legalName' => $legalName ?? $displayName, 'createdAt' => '2030-01-15T15:00:00Z', 'standing' => 'good'];
     }
 
-    public function test_the_menu_draws_onboarding_after_my_registrations_and_greys_it_on_the_offline_page(): void
+    public function test_orientation_in_the_homes_utilities_card_opens_the_page_which_is_no_entry_of_the_menu_and_leads_back_home(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
         $this->api->answer('GET', self::PEOPLE, 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/queues', 200, A::list([]));
 
-        $bar = self::barOf($this->get(self::PAGE)->assertOk());
+        $home = $this->get('/portal')->assertOk();
 
-        $this->assertMatchesRegularExpression('#<span class="nav-link-title">My registrations</span></a>\s*<a class="nav-link" href="http://localhost/portal/onboarding"\s+aria-current="page"\s*><span class="nav-link-title">Onboarding</span></a>#', $bar);
-        $this->get('/portal/offline')->assertSee('<span class="nav-link disabled" aria-disabled="true"><span class="nav-link-title">Onboarding</span></span>', false);
+        $home->assertSee('data-testid="utilitiesCard"', false)->assertSeeTextInOrder(['Utilities', 'Orientation', 'Roster']);
+        $home->assertSee('<a class="btn btn-sm mh-btn--soft" href="http://localhost/portal/onboarding" data-testid="utilitiesOrientation">Orientation</a>', false);
+        $home->assertSee('<button type="button" class="btn btn-outline-secondary btn-sm" disabled title="For instructors" data-testid="utilitiesRoster">Roster<span class="visually-hidden">, For instructors</span></button>', false);
+        $this->assertSame([], array_filter($this->api->callsTo('GET', '/api/v1/events'), static fn (array $call): bool => isset($call['query']['instructorId'])), 'Roster asks nothing for one who teaches nothing.');
+        $this->assertStringNotContainsString('Onboarding', self::barOf($home));
+        $this->get('/portal/offline')->assertDontSee('<span class="nav-link-title">Onboarding</span>', false);
+
+        $page = $this->get(self::PAGE)->assertOk();
+        $this->assertStringNotContainsString('aria-current="page"', self::barOf($page));
+        $this->assertMatchesRegularExpression('#<a class="mh-page-header__back" href="http://localhost/portal">.*?</svg>\s*Home</a>#s', (string) $page->getContent());
     }
 
-    public function test_without_the_permission_to_record_an_id_check_the_entry_and_the_controls_are_disabled_and_nothing_is_called(): void
+    public function test_the_home_draws_no_utilities_card_for_a_person_who_may_use_neither_button(): void
+    {
+        $this->signInAsMember(permissions: ['members.person.list', 'members.person.view', 'certifications.holding.view']);
+        $this->api->fallback('GET', '/api/v1/queues', 200, A::list([]));
+
+        $this->get('/portal')->assertOk()->assertDontSee('data-testid="utilitiesCard"', false)->assertDontSeeText('Utilities');
+    }
+
+    public function test_without_the_permission_to_record_an_id_check_the_controls_are_disabled_and_nothing_is_called(): void
     {
         $this->signInAsMember(permissions: ['members.person.list', 'members.person.view', 'certifications.holding.view']);
 
         $page = $this->get(self::PAGE.'?q=Sample');
         self::assertPortalPage($page);
 
-        $this->assertStringContainsString('<span class="nav-link disabled" aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Onboarding</span>', self::barOf($page));
         $page->assertSee('data-testid="onboardingNoPermission">'.NoPermission::WORDS.'</p>', false);
         $page->assertSee('data-testid="onboardingName" disabled>', false);
         self::assertControlDisabled($page, 'onboardingSearch');

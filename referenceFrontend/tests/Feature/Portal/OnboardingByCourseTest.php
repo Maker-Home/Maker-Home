@@ -18,8 +18,8 @@ use Tests\Support\InPlace;
  * The first page of onboarding for an instructor, who does not list every person (docs/design.md MEM-22,
  * EVT-1, POR-12): drawn by the courses they teach whose roster type is Onboarding and whose roster scope
  * shows members who have not completed them, each with its Waiting and its search; a scan, which opens
- * the person by the one such course or links each; and the menu's entry, open to a person who holds any
- * of the permissions the steps act with.
+ * the person by the one such course or links each; and Orientation in the home's Utilities card (POR-22),
+ * open to a person who holds any of the permissions the steps act with.
  */
 final class OnboardingByCourseTest extends PortalTestCase
 {
@@ -159,20 +159,19 @@ final class OnboardingByCourseTest extends PortalTestCase
     }
 
     #[DataProvider('stepPermissions')]
-    public function test_the_menus_entry_is_open_to_a_holder_of_any_one_of_the_steps_permissions(string $permission): void
+    public function test_orientation_is_open_to_a_holder_of_any_one_of_the_steps_permissions(string $permission): void
     {
         $this->signInAsMember(permissions: [$permission]);
-        $this->api->answer('GET', '/api/v1/courses', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/queues', 200, A::list([]));
 
-        $this->assertStringContainsString('<a class="nav-link" href="http://localhost/portal/onboarding"', self::barOf($this->get(self::PAGE)->assertOk()));
+        $this->get('/portal')->assertOk()->assertSee('href="http://localhost/portal/onboarding" data-testid="utilitiesOrientation"', false);
     }
 
-    public function test_the_menus_entry_and_the_page_are_disabled_for_a_person_who_holds_none_of_them(): void
+    public function test_the_page_is_disabled_for_a_person_who_holds_none_of_them(): void
     {
         $this->signInAsMember(permissions: ['members.person.view']);
         $page = $this->get(self::PAGE);
 
-        $this->assertStringContainsString('<span class="nav-link disabled" aria-disabled="true" title="'.NoPermission::WORDS.'"><span class="nav-link-title">Onboarding</span>', self::barOf($page));
         $page->assertSee('data-testid="onboardingNoPermission">'.NoPermission::WORDS.'</p>', false);
     }
 }

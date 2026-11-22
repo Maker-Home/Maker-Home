@@ -3,7 +3,8 @@
 /*
  * Teaching, on the member's side (docs/design.md POR-12, EVT-9, EVT-10, EVT-11), which the page of classes
  * holds (routes/web/portalClasses.php, POR-8): `GET /portal/teaching`
- * answers 301 to it. Under it stand a class's roster at one meeting, the photo of a person on it, a person's sheet that More
+ * answers 301 to it. Under it stand which roster to open, which Roster in the home's Utilities card asks
+ * (POR-22), a class's roster at one meeting, the photo of a person on it, a person's sheet that More
  * on their row opens, each mark of the roster with its Undo, the form that names the certifications a person
  * earned, a code scanned, Add a walk-in and Close of its code (EVT-40), a signature request for a person
  * waiting on the waiver and Close of its code (AGR-6), Start class, End class, and Submit attendance. Each mark and each press comes back to the roster at the meeting it was made at,
@@ -58,6 +59,7 @@ use App\Http\Controllers\Portal\Teaching\ShowAskToMove;
 use App\Http\Controllers\Portal\Teaching\ShowClassMessage;
 use App\Http\Controllers\Portal\Teaching\ShowMarkCompleted;
 use App\Http\Controllers\Portal\Teaching\ShowOfferToTeach;
+use App\Http\Controllers\Portal\Teaching\ShowRosterChooser;
 use App\Http\Controllers\Portal\Teaching\ShowRosterPerson;
 use App\Http\Controllers\Portal\Teaching\ShowRosterPhoto;
 use App\Http\Controllers\Portal\Teaching\ShowScheduleClass;
@@ -118,6 +120,7 @@ Route::prefix('portal/teaching')->middleware([RequireSignIn::ALIAS, BackToRoster
     Route::get('/applications/new', ShowApplyToTeach::class)->name('.applications.new');
     Route::post('/applications', ApplyToTeach::class)->name('.applications.send');
     Route::delete('/applications/{instructorApplicationId}', WithdrawInstructorApplication::class)->where('instructorApplicationId', $id)->name('.applications.withdraw');
+    Route::get('/roster', ShowRosterChooser::class)->name('.roster');
     Route::get('/{eventId}', ShowTeachingCard::class)->where($event)->name('.class');
     Route::get('/{eventId}/meetings/{meetingId}', ShowTeachingCard::class)->where($meeting)->name('.meeting');
     Route::get('/{eventId}/registrations/{eventRegistrationId}/photo', ShowRosterPhoto::class)->where([...$event, 'eventRegistrationId' => $id])->name('.photo');

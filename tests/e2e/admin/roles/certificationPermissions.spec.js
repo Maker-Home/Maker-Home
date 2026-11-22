@@ -3,8 +3,9 @@
 // ticks the onboarding steps' permissions within its course in the modal, reads what its holders would gain
 // in the step before saving, saves through a reauthentication and sees the card What this certification
 // gives redrawn in place; an admin who holds those permissions by a role adds a guide as an instructor of
-// the course; the guide onboards a person waiting, on the spot, with no class; and once the guide's holding
-// is revoked, Onboarding is drawn disabled for them with the kit's words. Each page passes the
+// the course; the guide opens onboarding by Orientation on their home and onboards a person waiting, on the
+// spot, with no class; and once the guide's holding is revoked, onboarding's Search is drawn disabled for
+// them with the kit's words. Each page passes the
 // accessibility check.
 //
 // It stands on the fixture `certificationPermissions`, whose methods make the orientation course with its
@@ -28,7 +29,7 @@ async function chooseLevel(within, area, level) {
     await within.getByRole('group', { name: area, exact: true }).getByLabel(level, { exact: true }).check();
 }
 
-test('a system admin sets what the instructor certification carries, a role holder adds a guide, the guide onboards on the spot, and a revoke disables Onboarding', async ({ page, request, browser }) => {
+test('a system admin sets what the instructor certification carries, a role holder adds a guide, the guide onboards on the spot, and a revoke disables onboarding', async ({ page, request, browser }) => {
     const made = await runFixture(request, 'certificationPermissions', 'orientationCourse', { stem: ownWord('Orientation') });
     const certificationId = made.instructorCertification.publicId;
     const admin = await signInAsAdmin(page, request, { path: `/admin/certifications/${certificationId}` });
@@ -64,7 +65,9 @@ test('a system admin sets what the instructor certification carries, a role hold
     const waiting = await runFixture(request, 'certificationPermissions', 'waiting', { name: ownWord('Waiting') });
     const guideContext = await browser.newContext();
     const guidePage = await guideContext.newPage();
-    await signIn(guidePage, guide, '/portal/onboarding');
+    await signIn(guidePage, guide, '/portal');
+    await guidePage.getByTestId('utilitiesOrientation').click();
+    await expect(guidePage).toHaveURL(/\/portal\/onboarding$/);
     await guidePage.getByLabel('Type a name').fill(waiting.name);
     await guidePage.getByTestId('onboardingSearch').click();
     await guidePage.getByTestId('onboardingPerson').first().getByTestId('personOpen').click();
@@ -75,8 +78,8 @@ test('a system admin sets what the instructor certification carries, a role hold
     await page.getByTestId('revokeCertification').first().click();
     await modal.getByLabel('Reason').fill('No longer teaching the orientation.');
     await modal.getByRole('button', { name: 'Revoke it' }).click();
-    await guidePage.goto('/portal');
-    const onboarding = guidePage.getByTestId('portalOnboarding');
+    await guidePage.goto('/portal/onboarding');
+    const onboarding = guidePage.getByTestId('onboardingSearch');
     await expect(onboarding).toBeDisabled();
     await expect(onboarding).toHaveAttribute('title', /permission/);
 
