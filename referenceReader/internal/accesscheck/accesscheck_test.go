@@ -19,6 +19,7 @@ import (
 	"strings"
 	"testing"
 	"time"
+	"unicode/utf8"
 
 	"makerhome/referenceReader/internal/core"
 	"makerhome/referenceReader/plugins"
@@ -981,5 +982,50 @@ func TestTheStateReadSaysWhereTheReaderIsLocatedAtATool(t *testing.T) {
 		if guarded.AtTool != want {
 			t.Errorf("%s read as at a tool %v", body, guarded.AtTool)
 		}
+	}
+}
+
+func TestAFaultsTextIsFoldedToOneLineAndCutOnACharactersBoundary(t *testing.T) {
+	text := " \tThe scanner\r\n\tsaid:\x00  no " + strings.Repeat("a", 480) + "éé" + strings.Repeat("é", 40) + "\n"
+	got := fitted([]core.Fault{{Code: "inputDown", Part: "serialScanner", Text: text}})[0].Text
+	want := "The scanner said: no " + strings.Repeat("a", 478) + "…"
+	if got != want {
+		t.Fatalf("got %q", got)
+	}
+	cut := fitText(strings.Repeat("a", 497) + "ééé" + "é")
+	if utf8.RuneCountInString(cut) != 500 || !utf8.ValidString(cut) || !strings.HasSuffix(cut, "éé…") {
+		t.Fatalf("got %q", cut)
+	}
+	if exact := strings.Repeat("é", 500); fitText(exact) != exact {
+		t.Fatal("a text of exactly 500 characters was cut")
+	}
+}
+
+func TestAFaultsPartKeepsOnlyLettersDigitsAndDotDashUnderscore(t *testing.T) {
+	got := fitted([]core.Fault{{Code: "outputDown", Part: "front light/1 v2_a.b", Text: "x"}})[0].Part
+	if got != "front-light-1-v2_a.b" {
+		t.Fatalf("got %q", got)
+	}
+	if long := fitPart(strings.Repeat("p", 70)); long != strings.Repeat("p", 64) {
+		t.Fatalf("got %q", long)
+	}
+}
+
+func TestOfMoreThanSixteenFaultsTheFirstAreSentWithTheUpdatesAmongThem(t *testing.T) {
+	var faults []core.Fault
+	for i := range 20 {
+		faults = append(faults, core.Fault{Code: "outputDown", Part: "light" + string(rune('a'+i)), Text: "x"})
+	}
+	faults[18] = core.Fault{Code: "updateFailed", Part: "update", Text: "x"}
+	got := fitted(faults)
+	if len(got) != 16 || got[15].Part != "update" || got[14].Part != "lighto" {
+		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestAFaultWhoseCodeDoesNotFitIsLeftOut(t *testing.T) {
+	got := fitted([]core.Fault{{Code: "1bad", Part: "a", Text: "x"}, {Code: "bad code", Part: "a", Text: "x"}, {Code: "inputDown", Part: "a", Text: "x"}})
+	if len(got) != 1 || got[0].Code != "inputDown" {
+		t.Fatalf("got %+v", got)
 	}
 }

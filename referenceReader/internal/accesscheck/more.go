@@ -5,20 +5,23 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"log/slog"
 	"math/rand/v2"
 	"net/http"
 	"net/url"
 	"strings"
 	"sync"
 	"time"
+	"unicode"
+	"unicode/utf8"
 
 	"makerhome/referenceReader/internal/core"
 	"makerhome/referenceReader/internal/paths"
 )
 
 // healthReport is the body of the health report: the version running and every fault it has now, sent
-// as PUT /api/v1/hardware/current/health, the key saying which hardware it is. The server names the
-// call and builds it later. The body is the reader's, to confirm.
+// as PUT /api/v1/hardware/current/health, the key saying which hardware it is. The server refuses the
+// whole report as malformed where one fault breaks its limits, so each fault is made to fit (fitted).
 type healthReport struct {
 	Version string        `json:"version"`
 	Faults  []healthFault `json:"faults"`
@@ -32,15 +35,114 @@ type healthFault struct {
 
 // Report tells the server the reader's health. An empty list says it is well.
 func (c *Client) Report(ctx context.Context, faults []core.Fault) error {
-	report := healthReport{Version: strings.TrimPrefix(c.agent, "makerhome-reader/"), Faults: []healthFault{}}
-	for _, fault := range faults {
-		report.Faults = append(report.Faults, healthFault{Code: fault.Code, Part: fault.Part, Text: fault.Text})
-	}
+	report := healthReport{Version: strings.TrimPrefix(c.agent, "makerhome-reader/"), Faults: fitted(faults)}
 	body, err := json.Marshal(report)
 	if err != nil {
 		return fmt.Errorf("writing the health report: %w", err)
 	}
 	return c.call(ctx, http.MethodPut, paths.Health, body, nil)
+}
+
+// The server's limits on a fault in the health report. A report with one fault outside them is refused
+// whole, so these follow the server's and change only with it.
+const (
+	reportFaultsAtMost = 16
+	faultCodeAtMost    = 64
+	faultPartAtMost    = 64
+	faultTextAtMost    = 500
+)
+
+// loggedCodes holds the codes already logged as not fitting, so each is logged once.
+var loggedCodes sync.Map
+
+// fitted makes each fault fit the server's limits. The text has each run of white space and control
+// characters folded to one space, is trimmed, and is cut to faultTextAtMost characters, the last an
+// ellipsis where it was cut. The part has each character outside letters, digits and ._- made a dash,
+// and is cut to faultPartAtMost. A fault whose code does not fit, which the reader's own codes do not,
+// is left out and logged once, without its text. Of more than reportFaultsAtMost faults the first are
+// sent, an update's fault always among them.
+func fitted(faults []core.Fault) []healthFault {
+	out := []healthFault{}
+	update := -1
+	for _, fault := range faults {
+		if !codeFits(fault.Code) {
+			if _, logged := loggedCodes.LoadOrStore(fault.Code, true); !logged {
+				slog.Warn("a fault is left out of the health report, since its code does not fit the server's limits", "code", fault.Code, "part", fault.Part)
+			}
+			continue
+		}
+		if fault.Part == "update" && update < 0 {
+			update = len(out)
+		}
+		out = append(out, healthFault{Code: fault.Code, Part: fitPart(fault.Part), Text: fitText(fault.Text)})
+	}
+	if len(out) > reportFaultsAtMost {
+		if update >= reportFaultsAtMost {
+			out[reportFaultsAtMost-1] = out[update]
+		}
+		out = out[:reportFaultsAtMost]
+	}
+	return out
+}
+
+// codeFits says whether a code is a letter, then letters and digits, faultCodeAtMost characters at most.
+func codeFits(code string) bool {
+	if code == "" || len(code) > faultCodeAtMost {
+		return false
+	}
+	for i, r := range code {
+		if !isASCIILetter(r) && (i == 0 || r < '0' || r > '9') {
+			return false
+		}
+	}
+	return true
+}
+
+func isASCIILetter(r rune) bool {
+	return r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z'
+}
+
+// fitPart makes each character outside letters, digits and ._- a dash, and cuts the part to
+// faultPartAtMost.
+func fitPart(part string) string {
+	var b strings.Builder
+	n := 0
+	for _, r := range part {
+		if n == faultPartAtMost {
+			break
+		}
+		if !isASCIILetter(r) && (r < '0' || r > '9') && r != '.' && r != '_' && r != '-' {
+			r = '-'
+		}
+		b.WriteRune(r)
+		n++
+	}
+	return b.String()
+}
+
+// fitText folds each run of white space and control characters to one space, trims the ends, and cuts
+// the text to faultTextAtMost characters on a character's boundary, the last an ellipsis where it was
+// cut. A byte that is not UTF-8 becomes the replacement character, as it would in the JSON.
+func fitText(text string) string {
+	var b strings.Builder
+	space := false
+	for _, r := range text {
+		if unicode.IsSpace(r) || unicode.IsControl(r) {
+			space = true
+			continue
+		}
+		if space && b.Len() > 0 {
+			b.WriteByte(' ')
+		}
+		space = false
+		b.WriteRune(r)
+	}
+	folded := b.String()
+	if utf8.RuneCountInString(folded) <= faultTextAtMost {
+		return folded
+	}
+	runes := []rune(folded)[:faultTextAtMost-1]
+	return strings.TrimRight(string(runes), " ") + "…"
 }
 
 // ReleaseOrder keeps the release the server last named for this reader in a state read, with the server
