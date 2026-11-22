@@ -18,7 +18,7 @@ How the reference reader is written, for the people who write it and the people 
 
 | Path | What it holds |
 |---|---|
-| `cmd/reader/` | The reader's program: it reads the settings, makes the plugins they name and starts the loop. With `-reset` it clears what a scanned key brought, and nothing else |
+| `cmd/reader/` | The reader's program: it reads the settings, makes the plugins they name and starts the loop. With `-reset` it clears what a scanned key brought, and nothing else. With `-latchOff` it makes the latch, which switches it off, and stops |
 | `cmd/standInServer/` | The stand-in server, a program of its own that answers the access check as `docs/design.md` ACC-8 has it. It reads its flags and listens, and nothing more |
 | `cmd/panelBench/` | The e-paper panel's test for real hardware, run by hand: it draws fixed pictures each way and prints how long each took |
 | `cmd/update/` | The step that swaps the reader's program, run as root before each start and every minute: installed as `makerhome-update` |
@@ -164,6 +164,8 @@ In order:
 
 On a stop the latch goes off, an open session is ended at the server as `stopped` with one try of `callTimeout` at most, the outputs are told the reader has stopped, and they have 75 seconds to show it. The service gives the reader 90 seconds before it is killed.
 
+An interrupt, a stop, a hang up and a quit are each caught, and stop the reader as above. The loop tells the service manager's watchdog it is alive on each pass and before each call to the server, over the socket `NOTIFY_SOCKET` names, and waits at most 10 seconds between passes. `callTimeout` is at most 20 seconds, and settings that say more are refused, so one call always ends well within the watchdog's 30 seconds. While the outputs show that the reader has stopped, it goes on telling the watchdog every 10 seconds, so a reader that stops by itself is never killed in the middle of a draw. The service's watchdog kills a reader that says nothing for 30 seconds, and starts it again. Where nothing names a socket, as at a bench or in a test, nothing is sent. After every stop of the service, a kill included, the service runs `makerhome-reader -latchOff`, which makes the latch, so switches it off, and does nothing else. The install switches on the Pi's hardware watchdog through the service manager, which restarts a Pi that hangs whole.
+
 ## Deciding nothing
 - The server's answer is the only thing that switches the latch on. No setting, flag, build, input or plugin makes the reader allow. A latch plugin switches only when the loop tells it to.
 - During a session the server decides what a scan means. An allowed answer that names the open session keeps it on for its seconds from then, or the reader's own time where it gives none. A scan off is answered not allowed, with the reason `sessionEnded`, the session's id and the two lines: where that is the session the reader holds, it switches off and forgets it; otherwise the latch is left as it is. Either way the two lines are shown as a session ended, which is neither a yes nor a refusal, and nothing is sent. A refusal leaves the session as it was. An answer that is not allowed never switches the latch on, whatever else it carries.
@@ -174,12 +176,22 @@ On a stop the latch goes off, an open session is ended at the server as `stopped
 - A scene is the stand-in acting as a real server for one place. A scene card is a credential like any other: the reader sends it, and the stand-in answers it with a refusal.
 - A scanned credential is sent as it was scanned, less the line ending. It is never changed, kept, logged or shown. What a person sees is the two lines the server sends back.
 - The latch is off when the reader starts, when it stops, and when anything fails. A server that cannot be reached is a refusal.
+- The server's state read is the only thing that unlocks a door, as its answer to a check is the only thing that opens one. The hardware in it carries `unlockedUntil`, a moment in UTC or null. The reader reads it inside `hardware` alone, so a server from before hardware never unlocks. Absent, null or a value that is not a moment is locked, and the last is logged once.
+- An answered state read whose `unlockedUntil` is ahead of the reader's own clock holds the latch on, in the state `unlocked`, which shows "Unlocked" and "No scan needed". It holds until the first of: that moment by the reader's own clock; a state read that gives no moment ahead, says out of service or names a demonstration; and one heartbeat and `callTimeout` after the last answered state read. A clock that goes back past that read ends it too.
+- A state read or a check that fails locks at once: no answer, a refused key, a refused call, a 429 or a clock not set. It does not wait for the misses that show the server out of reach. A failed health report or end of a session does not lock by itself, and the deadline still locks within one heartbeat and `callTimeout` of the last answered state read.
+- While unlocked the heartbeat comes at least every 15 seconds. With a `callTimeout` of 5, a change reaches the door within 15 seconds and a lost server locks it within 20.
+- Being unlocked is held apart from what a check opens, and the latch is on while either holds. A check's time running out, Done, a scan off or a session ending never locks a door kept unlocked, and the end of an unlock never cuts a check's or a session's own time. A scan while unlocked is sent and answered as always, and its answer is shown briefly. A refusal does not lock.
+- Every path that puts the latch off for the reader's own cause ends an unlock: a start, a stop, the latch failing to switch, a refused key. Nothing of it is kept on disk, so a restart is locked until its first read.
+- The log says when an unlock begins, with its end, and when and why it ends: `until`, `notSaid`, `outOfService`, `demonstration`, `noAnswer` or `stopped`.
+- A reader located at a tool is never unlocked: the feature is a door's. Where `hardware.location`, or else `hardware.place`, is of the type `tool` (or the kind `tool`), `unlockedUntil` is ignored, logged once without its value.
+- The offline setting never unlocks (`docs/design.md` ACC-11, P9).
 
 ## Demonstrations
 - A demonstration is the server telling the reader to act. Its state read names one, with when it ends. The reader then plays the named demonstration from `internal/demonstration`.
 - Only the server's state read starts a demonstration. No setting, flag, build or scanned code starts one.
 - Only the server chooses which demonstration plays. A scene card in a demonstration changes nothing, and says the demonstration is chosen at the server.
 - The latch is never switched on in a demonstration, whatever happens. A demonstration can only keep a door shut.
+- A demonstration is never unlocked. Entering one locks a door kept unlocked first, and a state read that names one never unlocks, whatever its `unlockedUntil` says.
 - Entering a demonstration ends any session open at the server as `stopped`, and switches the latch off.
 - A scan in a demonstration is not sent to the server. The demonstration's script answers it. It is still never kept, logged or shown.
 - A session in a demonstration plays as a real one does, on the screen alone: its time, Done, and scanning again.

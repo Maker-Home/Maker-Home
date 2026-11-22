@@ -20,6 +20,7 @@ That rewrites this file too.
 | <img src="scene-laserOutOfService.png" width="200" alt="scene-laserOutOfService"> | The scene `laserOutOfService`, Laser out of service: The machine out of service: the reader shows why, on its own screen, and refuses every scan. |
 | <img src="scene-laserShort.png" width="200" alt="scene-laserShort"> | The scene `laserShort`, Laser, one minute: The laser cutter with a session of one minute, to see a session end by itself when its time runs out. |
 | <img src="scene-serverSilent.png" width="200" alt="scene-serverSilent"> | The scene `serverSilent`, Server not answering: A server that does not answer: the reader says it cannot reach the server, and lets nobody in. A scene card still works. |
+| <img src="scene-doorUnlocked.png" width="200" alt="scene-doorUnlocked"> | The scene `doorUnlocked`, Door unlocked: A door the server keeps unlocked for a class: the reader holds its latch on and says no scan is needed, until the server says otherwise or stops answering. A scan is still checked. |
 | <img src="scene-ownWords.png" width="200" alt="scene-ownWords"> | The scene `ownWords`, Reader's own words: A server that sends no waiting screen: the reader shows the words in its own settings. |
 | <img src="card-scene-frontDoor.png" width="200" alt="card-scene-frontDoor"> | `scene:frontDoor`, front door, scanned in the scene `frontDoor` |
 | <img src="card-scene-laserFree.png" width="200" alt="card-scene-laserFree"> | `scene:laserFree`, laser cutter, scanned in the scene `frontDoor` |
@@ -29,6 +30,7 @@ That rewrites this file too.
 | <img src="card-scene-laserOutOfService.png" width="200" alt="card-scene-laserOutOfService"> | `scene:laserOutOfService`, laser out of service, scanned in the scene `frontDoor` |
 | <img src="card-scene-laserShort.png" width="200" alt="card-scene-laserShort"> | `scene:laserShort`, laser, one minute, scanned in the scene `frontDoor` |
 | <img src="card-scene-serverSilent.png" width="200" alt="card-scene-serverSilent"> | `scene:serverSilent`, server not answering, scanned in the scene `frontDoor` |
+| <img src="card-scene-doorUnlocked.png" width="200" alt="card-scene-doorUnlocked"> | `scene:doorUnlocked`, door unlocked, scanned in the scene `frontDoor` |
 | <img src="card-scene-ownWords.png" width="200" alt="card-scene-ownWords"> | `scene:ownWords`, reader's own words, scanned in the scene `frontDoor` |
 | <img src="card-member.png" width="200" alt="card-member"> | `member`, a member, scanned in the scene `frontDoor`. Let in at a door. At a machine it opens a session, and is refused where the class is needed. |
 | <img src="card-member2.png" width="200" alt="card-member2"> | `member2`, another member, scanned in the scene `laserFree` just after `member`. At a machine in use by the first member, refused as in use. The session goes on. |

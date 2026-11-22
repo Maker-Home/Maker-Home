@@ -8,7 +8,7 @@
   "latch": {"type": "pin", "pin": "GPIO16", "activeLow": false},
   "outputs": [
     {"type": "log"},
-    {"type": "pin", "name": "light", "pin": "GPIO6", "on": ["allowed"]},
+    {"type": "pin", "name": "light", "pin": "GPIO6", "on": ["allowed", "unlocked"]},
     {"type": "pin", "name": "buzzer", "pin": "GPIO13", "pulse": {"allowed": 150, "refused": 600}},
     {
       "type": "screen",

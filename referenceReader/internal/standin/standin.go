@@ -601,8 +601,10 @@ func (s *Server) end(w http.ResponseWriter, r *http.Request, version string) {
 
 // state answers the read of who is calling as the server does: the key's name and permissions, and the
 // hardware the key stands for, whole, with its screen, its demonstration, its service and its place
-// inside it, and how often it expects to hear from the reader at the top. With BeforeHardware it
-// answers as the server did before hardware, with those at the top and no hardware.
+// inside it, and how often it expects to hear from the reader at the top. The hardware also says until
+// when the door is kept unlocked, unlockedUntil, null but in a scene that keeps it unlocked. With
+// BeforeHardware it answers as the server did before hardware, with those at the top and no hardware,
+// and never says the door is unlocked.
 func (s *Server) state(w http.ResponseWriter, r *http.Request, version string) {
 	if r.URL.RawQuery != "" {
 		refuseCaller(w, "malformed", map[string]string{"": "this call takes no query"})
@@ -646,6 +648,10 @@ func (s *Server) state(w http.ResponseWriter, r *http.Request, version string) {
 	}
 	if every > 0 {
 		shown["expectedEverySeconds"] = every
+	}
+	shown["unlockedUntil"] = nil
+	if play.UnlockedFor > 0 {
+		shown["unlockedUntil"] = s.o.Now().Add(play.UnlockedFor).UTC().Format(time.RFC3339)
 	}
 	state["hardware"] = s.hardwareRecord(version, shown)
 	state["expectedEverySeconds"] = nil

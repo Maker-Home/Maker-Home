@@ -1,0 +1,334 @@
+package core
+
+import (
+	"bytes"
+	"errors"
+	"log/slog"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"makerhome/referenceReader/plugins"
+)
+
+// unlockedBench is a bench whose state read says the door is kept unlocked for the time given from
+// its clock, started, with what it logs.
+func unlockedBench(t *testing.T, lasts time.Duration) (*bench, *bytes.Buffer) {
+	t.Helper()
+	b := newBench(t)
+	logged := &bytes.Buffer{}
+	b.machine.o.Log = slog.New(slog.NewTextHandler(logged, nil))
+	b.checker.unlockedUntil = b.now.Add(lasts)
+	b.start()
+	if !b.latch.on || b.state() != plugins.Unlocked {
+		t.Fatalf("latch on %v, shown %+v", b.latch.on, b.last())
+	}
+	return b, logged
+}
+
+// locked fails unless the latch is off and the reader no longer shows the door unlocked.
+func (b *bench) locked(t *testing.T, what string) {
+	t.Helper()
+	if b.latch.on || b.state() == plugins.Unlocked {
+		t.Fatalf("%s: latch on %v, shown %+v", what, b.latch.on, b.last())
+	}
+}
+
+func TestAReadWithAMomentAheadUnlocksUntilThatMomentByTheReadersOwnClock(t *testing.T) {
+	b, logged := unlockedBench(t, 40*time.Second)
+	if shown := b.last(); shown.Line1 != "Unlocked" || shown.Line2 != "No scan needed" || shown.Reason != "unlocked" {
+		t.Fatalf("shown %+v", shown)
+	}
+	b.after(15 * time.Second)
+	b.after(15 * time.Second)
+	if !b.latch.on {
+		t.Fatal("the latch went off before the moment")
+	}
+	if next := b.machine.Next(); !next.Equal(time.Unix(1040, 0)) {
+		t.Fatalf("the loop next wakes at %v, not at the unlock's end", next)
+	}
+	b.after(10 * time.Second)
+	b.locked(t, "at the moment")
+	if b.state() != plugins.Ready {
+		t.Fatalf("shown %+v after the unlock", b.last())
+	}
+	if !strings.Contains(logged.String(), "the door is unlocked") || !strings.Contains(logged.String(), "until=1970-01-01T00:17:20Z") || !strings.Contains(logged.String(), "why=until") {
+		t.Fatalf("logged %s", logged)
+	}
+}
+
+func TestNoReadUnlocksWithAMomentPassedOrNoneOrOneUnreadable(t *testing.T) {
+	for name, given := range map[string]func(*fakeChecker, time.Time){
+		"passed":     func(c *fakeChecker, now time.Time) { c.unlockedUntil = now.Add(-time.Second) },
+		"now":        func(c *fakeChecker, now time.Time) { c.unlockedUntil = now },
+		"none":       func(*fakeChecker, time.Time) {},
+		"unreadable": func(c *fakeChecker, _ time.Time) { c.unreadable = true },
+	} {
+		t.Run(name, func(t *testing.T) {
+			b := newBench(t)
+			given(b.checker, b.now)
+			b.start()
+			b.after(time.Minute)
+			if slices.Contains(b.latch.changes, true) || b.state() != plugins.Ready {
+				t.Fatalf("latch changes %v, shown %+v", b.latch.changes, b.last())
+			}
+		})
+	}
+}
+
+func TestAnUnreadableMomentIsLoggedOnce(t *testing.T) {
+	b := newBench(t)
+	logged := &bytes.Buffer{}
+	b.machine.o.Log = slog.New(slog.NewTextHandler(logged, nil))
+	b.checker.unreadable = true
+	b.start()
+	b.after(time.Minute)
+	b.after(time.Minute)
+	if count := strings.Count(logged.String(), "not a moment"); count != 1 {
+		t.Fatalf("logged %d times: %s", count, logged)
+	}
+}
+
+func TestAReadThatSaysNoneLocks(t *testing.T) {
+	b, logged := unlockedBench(t, time.Hour)
+	b.checker.unlockedUntil = time.Time{}
+	b.after(15 * time.Second)
+	b.locked(t, "a read that says none")
+	if !strings.Contains(logged.String(), "why=notSaid") {
+		t.Fatalf("logged %s", logged)
+	}
+}
+
+func TestAReadThatSaysOutOfServiceLocks(t *testing.T) {
+	b, logged := unlockedBench(t, time.Hour)
+	b.checker.inService, b.checker.why = false, "Closed for a private event"
+	b.after(15 * time.Second)
+	b.locked(t, "out of service")
+	if b.state() != plugins.OutOfService || !strings.Contains(logged.String(), "why=outOfService") {
+		t.Fatalf("shown %+v, logged %s", b.last(), logged)
+	}
+}
+
+func TestAReadThatNamesADemonstrationLocksAndNoneUnlocksInOne(t *testing.T) {
+	b, logged := unlockedBench(t, time.Hour)
+	b.checker.demo = "frontDoor"
+	b.after(15 * time.Second)
+	b.locked(t, "a demonstration")
+	if b.last().Demonstration != "frontDoor" || !strings.Contains(logged.String(), "why=demonstration") {
+		t.Fatalf("shown %+v, logged %s", b.last(), logged)
+	}
+	ons := len(slices.DeleteFunc(slices.Clone(b.latch.changes), func(on bool) bool { return !on }))
+	b.after(10 * time.Second)
+	b.after(10 * time.Second)
+	if now := len(slices.DeleteFunc(slices.Clone(b.latch.changes), func(on bool) bool { return !on })); now != ons || b.latch.on {
+		t.Fatal("the latch was switched on in a demonstration")
+	}
+	if err := b.machine.switchOn(); err == nil {
+		t.Fatal("switchOn did not refuse in a demonstration")
+	}
+}
+
+func TestEveryFailedHeartbeatLocksAtOnce(t *testing.T) {
+	for name, err := range map[string]error{
+		"noAnswer":     errors.New("no route to the server"),
+		"keyRefused":   ErrKeyRefused,
+		"mayNotAsk":    ErrMayNotAsk,
+		"blocked":      ErrAddressBlocked,
+		"notAllowed":   ErrAddressNotAllowed,
+		"overLimit":    ErrOverLimit,
+		"ownFault":     ErrOwnFault,
+		"clockNotSet":  ErrClockNotSet,
+		"notTrusted":   ErrNotTrusted,
+		"redirected":   ErrRedirected,
+		"stateMissing": ErrNotOffered,
+	} {
+		t.Run(name, func(t *testing.T) {
+			b, logged := unlockedBench(t, time.Hour)
+			b.checker.stateErr = err
+			b.after(15 * time.Second)
+			b.locked(t, name)
+			if !strings.Contains(logged.String(), "why=noAnswer") {
+				t.Fatalf("logged %s", logged)
+			}
+		})
+	}
+}
+
+func TestACheckThatFailsLocks(t *testing.T) {
+	b, _ := unlockedBench(t, time.Hour)
+	b.checker.startErr = ErrKeyRefused
+	b.scan("mb.v1.one")
+	b.locked(t, "a refused key at a check")
+}
+
+func TestTheDeadlineLocksWhenNoReadWasMade(t *testing.T) {
+	b, logged := unlockedBench(t, time.Hour)
+	b.machine.nextHeartbeat = b.now.Add(time.Hour)
+	if next := b.machine.Next(); !next.Equal(b.now.Add(16 * time.Second)) {
+		t.Fatalf("the loop next wakes at %v, not at the deadline", next)
+	}
+	b.after(16*time.Second - time.Millisecond)
+	if !b.latch.on {
+		t.Fatal("the latch went off before the deadline")
+	}
+	b.after(time.Millisecond)
+	b.locked(t, "the deadline")
+	if !strings.Contains(logged.String(), "why=noAnswer") {
+		t.Fatalf("logged %s", logged)
+	}
+}
+
+func TestTheHeartbeatComesEveryFifteenSecondsWhileUnlocked(t *testing.T) {
+	b, _ := unlockedBench(t, time.Hour)
+	calls := b.checker.stateCalls
+	if next := b.machine.Next(); !next.Equal(b.now.Add(unlockedPace)) {
+		t.Fatalf("the next heartbeat is at %v", next)
+	}
+	b.after(unlockedPace)
+	if b.checker.stateCalls != calls+1 {
+		t.Fatalf("%d state reads in 15 seconds", b.checker.stateCalls-calls)
+	}
+	b.checker.unlockedUntil = time.Time{}
+	b.after(unlockedPace)
+	if next := b.machine.Next(); !next.Equal(b.now.Add(60 * time.Second)) {
+		t.Fatalf("after the unlock the next heartbeat is at %v, not the settings' pace", next)
+	}
+}
+
+func TestARestartIsLockedUntilARead(t *testing.T) {
+	b := newBench(t)
+	b.checker.unlockedUntil = b.now.Add(time.Hour)
+	b.checker.stateErr = errors.New("no route to the server")
+	b.start()
+	if slices.Contains(b.latch.changes, true) || len(b.latch.changes) == 0 {
+		t.Fatalf("latch changes %v at a start with no read", b.latch.changes)
+	}
+	b.checker.stateErr = nil
+	b.after(10 * time.Second)
+	if !b.latch.on || b.state() != plugins.Unlocked {
+		t.Fatalf("latch on %v, shown %+v after the first read", b.latch.on, b.last())
+	}
+}
+
+func TestTheLatchStaysOnThroughACheckAndASessionWhileUnlocked(t *testing.T) {
+	b, _ := unlockedBench(t, time.Hour)
+	b.checker.answer = Answer{Allowed: true, Line1: "Sam R.", Line2: "Welcome in", Seconds: 4}
+	b.scan("mb.v1.one")
+	if b.state() != plugins.Allowed || !b.latch.on {
+		t.Fatalf("shown %+v", b.last())
+	}
+	b.after(4 * time.Second)
+	if !b.latch.on || b.state() != plugins.Unlocked {
+		t.Fatalf("after the check's time: latch on %v, shown %+v", b.latch.on, b.last())
+	}
+	b.checker.answer = Answer{Allowed: true, Line1: "Sam R.", Line2: "Laser ready", SessionID: "session1", Seconds: 600}
+	b.scan("mb.v1.two")
+	b.done()
+	if !b.latch.on || b.state() != plugins.Unlocked || len(b.checker.ends) != 1 || b.checker.ends[0].reason != EndDone {
+		t.Fatalf("after Done: latch on %v, shown %+v, ends %v", b.latch.on, b.last(), b.checker.ends)
+	}
+	b.checker.answer = Answer{Reason: "sessionEnded", Line1: "Session ended", SessionID: "session2"}
+	b.scan("mb.v1.three")
+	if !b.latch.on {
+		t.Fatal("a scan off locked the door")
+	}
+	if slices.Contains(b.latch.changes[1:], false) {
+		t.Fatalf("the latch went off while unlocked: %v", b.latch.changes)
+	}
+	b.checker.unlockedUntil = time.Time{}
+	b.after(15 * time.Second)
+	b.locked(t, "once the unlock ended with nothing else holding the latch")
+}
+
+func TestTheUnlocksEndDoesNotCutACheck(t *testing.T) {
+	b, _ := unlockedBench(t, 10*time.Second)
+	b.after(8 * time.Second)
+	b.checker.answer = Answer{Allowed: true, Line1: "Sam R.", Line2: "Welcome in", Seconds: 5}
+	b.scan("mb.v1.one")
+	b.after(2 * time.Second)
+	if !b.latch.on || b.state() != plugins.Allowed {
+		t.Fatalf("at the unlock's end: latch on %v, shown %+v", b.latch.on, b.last())
+	}
+	b.after(3 * time.Second)
+	b.locked(t, "at the check's end")
+}
+
+func TestARefusedScanLeavesTheDoorUnlocked(t *testing.T) {
+	b, _ := unlockedBench(t, time.Hour)
+	b.checker.answer = Answer{Reason: "suspended", Line1: "Suspended", Line2: "Ask an admin"}
+	b.scan("mb.v1.one")
+	if len(b.checker.started) != 1 || b.state() != plugins.Refused || !b.latch.on {
+		t.Fatalf("sent %d, shown %+v, latch on %v", len(b.checker.started), b.last(), b.latch.on)
+	}
+	b.after(5 * time.Second)
+	if !b.latch.on || b.state() != plugins.Unlocked {
+		t.Fatalf("after the refusal: latch on %v, shown %+v", b.latch.on, b.last())
+	}
+}
+
+func TestAClockThatJumpsNeverHoldsTheLatchPastWhatTheServerSaid(t *testing.T) {
+	t.Run("back", func(t *testing.T) {
+		b, logged := unlockedBench(t, time.Minute)
+		b.machine.Tick(b.now.Add(-time.Hour))
+		b.locked(t, "a clock set back")
+		if !strings.Contains(logged.String(), "why=until") {
+			t.Fatalf("logged %s", logged)
+		}
+	})
+	t.Run("forward", func(t *testing.T) {
+		b, _ := unlockedBench(t, time.Minute)
+		b.machine.Tick(b.now.Add(time.Hour))
+		b.locked(t, "a clock set forward")
+	})
+}
+
+func TestAStopLocks(t *testing.T) {
+	b, logged := unlockedBench(t, time.Hour)
+	b.machine.UpdateReady()
+	if b.machine.StopForUpdate() {
+		t.Fatal("the reader would stop for an update while the door is unlocked")
+	}
+	b.machine.Stop(b.now)
+	if b.latch.on || !strings.Contains(logged.String(), "why=stopped") {
+		t.Fatalf("latch on %v, logged %s", b.latch.on, logged)
+	}
+}
+
+func TestALatchThatDoesNotSwitchOnLeavesTheDoorLockedAndIsAFault(t *testing.T) {
+	b := newBench(t)
+	b.latch.failOn = true
+	b.checker.unlockedUntil = b.now.Add(time.Hour)
+	b.start()
+	if b.state() == plugins.Unlocked || b.machine.unlocked() || len(b.machine.Faults()) != 1 {
+		t.Fatalf("shown %+v, faults %v", b.last(), b.machine.Faults())
+	}
+}
+
+func TestTheUnlocksLogLinesHoldNoCredential(t *testing.T) {
+	b, logged := unlockedBench(t, time.Hour)
+	b.checker.answer = Answer{Allowed: true, Line1: "Sam R.", Line2: "Welcome in"}
+	b.scan("mb.v1.secretBadgeText")
+	b.checker.unlockedUntil = time.Time{}
+	b.after(15 * time.Second)
+	if strings.Contains(logged.String(), "secretBadgeText") || strings.Contains(logged.String(), "Sam R.") {
+		t.Fatal("the log holds a credential or a person")
+	}
+}
+
+func TestAReaderAtAToolIsNeverUnlockedAndSaysSoOnce(t *testing.T) {
+	b := newBench(t)
+	logged := &bytes.Buffer{}
+	b.machine.o.Log = slog.New(slog.NewTextHandler(logged, nil))
+	b.checker.atTool = true
+	b.checker.unlockedUntil = b.now.Add(time.Hour)
+	b.start()
+	b.after(time.Minute)
+	b.after(time.Minute)
+	if slices.Contains(b.latch.changes, true) || b.state() == plugins.Unlocked {
+		t.Fatalf("latch changes %v, shown %+v", b.latch.changes, b.last())
+	}
+	if count := strings.Count(logged.String(), "located at a tool"); count != 1 || strings.Contains(logged.String(), "until=") {
+		t.Fatalf("logged %d times: %s", count, logged)
+	}
+}

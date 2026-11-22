@@ -52,6 +52,10 @@ type file struct {
 	Timing    Timing            `json:"timing"`
 }
 
+// LongestCallTimeout is the longest callTimeout, in seconds. The loop tells the service manager's
+// watchdog it is alive before each call, so one call must end well within the watchdog's 30 seconds.
+const LongestCallTimeout = 20
+
 // Timing is how long things take, in seconds. A value left out takes the default.
 type Timing struct {
 	Heartbeat   int `json:"heartbeat"`
@@ -96,6 +100,9 @@ func (f file) read() (Settings, plugins.Problems) {
 	}
 	if len(f.Inputs) == 0 {
 		problems.Add("there is no input")
+	}
+	if s.Timing.CallTimeout > LongestCallTimeout {
+		problems.Add("timing.callTimeout is %d seconds, and must be at most %d, so that one call always ends well within the 30 seconds the service manager's watchdog gives the reader", s.Timing.CallTimeout, LongestCallTimeout)
 	}
 	for _, raw := range f.Inputs {
 		if part, ok := read("input", raw, plugins.FindInput, &problems); ok {

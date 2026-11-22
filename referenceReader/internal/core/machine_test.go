@@ -56,6 +56,12 @@ type fakeChecker struct {
 	endTries []string
 	endErrs  []error
 	endErr   error
+	// unlockedUntil is the moment the state read says the door is kept unlocked until, and unreadable
+	// says it sent one that could not be read.
+	unlockedUntil time.Time
+	unreadable    bool
+	// atTool says the state read places the reader at a tool.
+	atTool bool
 }
 
 // endSent is one end of a session the server took.
@@ -92,7 +98,8 @@ func (c *fakeChecker) End(_ context.Context, sessionID, reason string, endedAt t
 
 func (c *fakeChecker) State(context.Context) (Guarded, error) {
 	c.stateCalls++
-	return Guarded{InService: c.inService, Why: c.why, Screen: c.screen, MayCheck: !c.mayNot, Every: c.every, Demonstration: c.demo, DemonstrationEnds: c.demoEnds, Place: c.place, Session: c.session}, c.stateErr
+	return Guarded{InService: c.inService, Why: c.why, Screen: c.screen, MayCheck: !c.mayNot, Every: c.every, Demonstration: c.demo, DemonstrationEnds: c.demoEnds, Place: c.place, Session: c.session,
+		UnlockedUntil: c.unlockedUntil, UnlockedUnreadable: c.unreadable, AtTool: c.atTool}, c.stateErr
 }
 
 type bench struct {

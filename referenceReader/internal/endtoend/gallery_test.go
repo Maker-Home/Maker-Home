@@ -149,7 +149,7 @@ func (s shot) take(t *testing.T) (plugins.Status, plugins.Status) {
 		before := last
 		r.scan(scan)
 		last = r.waitFor(scan+"'s answer", func(status plugins.Status) bool { return status != before && status.State != plugins.Ready })
-		if card := s.card; card != nil && scan == card.Scan && card.Group != standin.GroupPeople && r.latchOnWithin(100*time.Millisecond) {
+		if card := s.card; card != nil && scan == card.Scan && card.Group != standin.GroupPeople && card.Scan != standin.SceneCard+unlockedScene && r.latchOnWithin(100*time.Millisecond) {
 			t.Fatalf("%s switched the latch on", scan)
 		}
 	}

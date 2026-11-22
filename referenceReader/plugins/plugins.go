@@ -34,10 +34,12 @@ const (
 	// SessionEnded: the server ended a session at a scan, which is neither a yes nor a refusal. The
 	// latch is off, or left as it was where the session was not the reader's.
 	SessionEnded
+	// Unlocked: the server says the door is kept unlocked by itself, and the latch is on.
+	Unlocked
 )
 
 // States is every state, in order.
-var States = []State{NotSetUp, Ready, Allowed, Refused, SessionEnded, Unreachable, OutOfService, Fault}
+var States = []State{NotSetUp, Ready, Allowed, Unlocked, Refused, SessionEnded, Unreachable, OutOfService, Fault}
 
 // String is the state's name, as the settings and the log use it.
 func (s State) String() string {
@@ -58,6 +60,8 @@ func (s State) String() string {
 		return "fault"
 	case SessionEnded:
 		return "sessionEnded"
+	case Unlocked:
+		return "unlocked"
 	}
 	return "unknown"
 }

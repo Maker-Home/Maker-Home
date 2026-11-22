@@ -31,6 +31,10 @@ import (
 	_ "makerhome/referenceReader/plugins/builtin"
 )
 
+// stopSignals are the signals that end the reader, each caught so that the latch goes off first: an
+// interrupt, the service manager's stop, a hang up and a quit.
+var stopSignals = []os.Signal{os.Interrupt, syscall.SIGTERM, syscall.SIGHUP, syscall.SIGQUIT}
+
 // version is the reader's version, set when it is built with -ldflags "-X main.version=...". The
 // reader sends it to the server on every call.
 var version = "dev"
@@ -40,10 +44,18 @@ func main() {
 	state := flag.String("state", "/var/lib/makerhome-reader", "the reader's own folder, for the key it takes from a scan and what an update fetches")
 	swap := flag.String("swap", "/var/lib/makerhome-update", "the folder of the step that swaps the program, which the reader only reads")
 	showVersion := flag.Bool("version", false, "print the version and stop")
+	latchOff := flag.Bool("latchOff", false, "make the latch, which switches it off, and stop; the service manager runs it after every stop of the reader, a kill included")
 	reset := flag.Bool("reset", false, "clear the key the reader took from a scan and the server it learned, say what was cleared, and stop; run it as root with the reader stopped")
 	flag.Parse()
 	if *showVersion {
 		fmt.Println(version)
+		return
+	}
+	if *latchOff {
+		if err := switchLatchOff(*path); err != nil {
+			fmt.Fprintln(os.Stderr, "latchOff:", err)
+			os.Exit(1)
+		}
 		return
 	}
 	if *reset {
@@ -60,13 +72,29 @@ func main() {
 	}
 }
 
+// switchLatchOff makes the latch the settings name, which switches it off, and nothing else. The
+// service manager runs it after the reader has stopped for any reason, so a reader that was killed,
+// by its watchdog or anything else, leaves the latch off within moments and not only once it starts
+// again.
+func switchLatchOff(path string) error {
+	s, err := settings.Read(path)
+	if err != nil {
+		return err
+	}
+	if _, err := s.Latch.Make(plugins.Env{Log: slog.New(slog.DiscardHandler), Terminal: os.Stdin}); err != nil {
+		return fmt.Errorf("making the latch %s, which switches it off: %w", s.Latch.Type, err)
+	}
+	return nil
+}
+
 func run(path, state, swap string, log *slog.Logger) error {
 	s, err := settings.Read(path)
 	if err != nil {
 		return err
 	}
 	env := plugins.Env{Log: log, Terminal: os.Stdin}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	// Each signal that would end the program is caught, so the loop puts the latch off first.
+	ctx, stop := signal.NotifyContext(context.Background(), stopSignals...)
 	defer stop()
 	faults := make(chan core.FaultChange, 32)
 	// The latch is made first, so that it is off as soon as it can be.
@@ -142,6 +170,20 @@ func run(path, state, swap string, log *slog.Logger) error {
 			return keys.save(key)
 		},
 		KeyRefused: keys.refused,
+	}
+	if watchdog := newNotifier(os.Getenv("NOTIFY_SOCKET")); watchdog != nil {
+		log.Info("the reader tells the service manager's watchdog it is alive on each pass of its loop")
+		failing := false
+		options.Alive = func() {
+			// A failure is logged once, until it works again: the watchdog then restarts the reader.
+			err := watchdog.alive()
+			if (err != nil) != failing {
+				failing = err != nil
+				if failing {
+					log.Error("the service manager's watchdog could not be told the reader is alive", "error", err)
+				}
+			}
+		}
 	}
 
 	ready := make(chan struct{}, 1)

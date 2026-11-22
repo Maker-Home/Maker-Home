@@ -111,6 +111,24 @@ else
 	say "this Pi has no raspi-config: turn SPI and I2C on by hand if a panel is fitted"
 fi
 
+# The Pi's own hardware watchdog, kept fed by the service manager: a Pi that hangs whole, so that
+# neither the reader nor the service manager runs, is restarted by the chip within 15 seconds, the
+# longest the Pi's watchdog allows, and the reader's start puts the latch off.
+watchdog=/etc/systemd/system.conf.d/makerhome-reader.conf
+watchdogSettings='# Written by the MakerHome reader'"'"'s install.sh: the service manager feeds the Pi'"'"'s hardware watchdog.
+[Manager]
+RuntimeWatchdogSec=15'
+if [ -f "$watchdog" ] && [ "$(cat "$watchdog")" = "$watchdogSettings" ]; then
+	say "the Pi's hardware watchdog is already on"
+else
+	install -d -m 0755 /etc/systemd/system.conf.d
+	printf '%s\n' "$watchdogSettings" > "$watchdog.new"
+	chmod 0644 "$watchdog.new"
+	mv "$watchdog.new" "$watchdog"
+	systemctl daemon-reexec
+	say "turned the Pi's hardware watchdog on, in $watchdog: see it with: systemctl show --property RuntimeWatchdogUSec"
+fi
+
 # The bench's stand-in server, only when asked for.
 if [ "$standin" = yes ]; then
 	for file in standInServer makerhome-standin.service standin.env; do

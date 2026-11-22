@@ -20,6 +20,15 @@ ExecStartPre=-+/usr/local/bin/makerhome-update apply
 ExecStart=/usr/local/bin/makerhome-reader -settings /etc/makerhome-reader/settings.json -state /var/lib/makerhome-reader
 Restart=always
 RestartSec=5
+# The watchdog: the reader tells the service manager it is alive on each pass of its loop, at least
+# every 10 seconds. One that says nothing for 30 seconds, stalled or stuck, is killed, at once where it
+# does not die within 10 seconds of being told, and started again.
+WatchdogSec=30
+NotifyAccess=main
+TimeoutAbortSec=10
+# After every stop, a kill included, the latch is made once more, which switches it off, so a door is
+# not left unlocked until the reader starts again (the - says its failure changes nothing).
+ExecStopPost=-/usr/local/bin/makerhome-reader -settings /etc/makerhome-reader/settings.json -latchOff
 # The reader gives its outputs 75 seconds to draw the stopped screen, and a full draw with red takes
 # about 28. It must not be killed first.
 TimeoutStopSec=90

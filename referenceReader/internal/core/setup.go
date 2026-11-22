@@ -1,7 +1,6 @@
 package core
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"net"
@@ -246,7 +245,7 @@ func (m *Machine) takeKey(now time.Time, key, named string) {
 	} else {
 		m.o.Log.Info("a key was scanned, and the reader checks it at its server")
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), m.o.CallTimeout)
+	ctx, cancel := m.callContext()
 	err := m.o.TakeKey.CheckKey(ctx, server, key)
 	cancel()
 	if err != nil {

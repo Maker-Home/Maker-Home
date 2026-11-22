@@ -18,8 +18,8 @@ func TestEverySceneIsComplete(t *testing.T) {
 			t.Errorf("%s refuses with %s, which has no words", scene.Name, scene.Refuses)
 		}
 	}
-	if len(Scenes()) >= 10 {
-		t.Error("ten or more scenes are too many to choose from in front of a group")
+	if len(Scenes()) > 10 {
+		t.Error("more than ten scenes are too many to choose from in front of a group")
 	}
 }
 

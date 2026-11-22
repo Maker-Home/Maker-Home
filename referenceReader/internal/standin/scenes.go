@@ -3,6 +3,7 @@ package standin
 import (
 	"fmt"
 	"strings"
+	"time"
 
 	"makerhome/referenceReader/internal/demonstration"
 )
@@ -25,6 +26,11 @@ type Scene struct {
 	// then cut off with no answer, as a server that does not answer. A scene card is still answered,
 	// so a scene card leaves it.
 	Silent bool
+	// UnlockedFor is how far ahead of the stand-in's clock the state read's hardware says the door is
+	// kept unlocked until (unlockedUntil), and zero to say null. It is said whatever else the stand-in
+	// plays, out of service and a demonstration included, so a bench sees the reader's own rules keep
+	// the door locked then.
+	UnlockedFor time.Duration
 }
 
 // SceneCard is how a scene card begins: scene:frontDoor plays the scene frontDoor.
@@ -39,6 +45,9 @@ const SceneHeading = demonstration.Heading
 // demoPace is how often, in seconds, every scene, and the stand-in while it names a demonstration,
 // says the server expects to hear from the reader.
 const demoPace = 20
+
+// DoorUnlockedFor is how far ahead the scene doorUnlocked says the door is kept unlocked until.
+const DoorUnlockedFor = 10 * time.Minute
 
 // standInOnly are the scenes that only a stand-in server plays, after the demonstrations' own.
 var standInOnly = []Scene{
@@ -61,6 +70,16 @@ var standInOnly = []Scene{
 		Shows:  "A server that does not answer: the reader says it cannot reach the server, and lets nobody in. A scene card still works.",
 		Member: "Sam R.", Opened: "Welcome in",
 	}, Silent: true},
+	{Demonstration: demonstration.Demonstration{
+		Name: "doorUnlocked", Title: "Door unlocked",
+		Shows:  "A door the server keeps unlocked for a class: the reader holds its latch on and says no scan is needed, until the server says otherwise or stops answering. A scan is still checked.",
+		Member: "Sam R.", Opened: "Welcome in",
+		Screen: &demonstration.Screen{Layout: "welcome", Values: []demonstration.Value{
+			{Name: "heading", Text: SceneHeading},
+			{Name: "place", Text: "Classroom door"},
+			{Name: "note", Text: "Open for a class"},
+		}},
+	}, UnlockedFor: DoorUnlockedFor},
 	{Demonstration: demonstration.Demonstration{
 		Name: "ownWords", Title: "Reader's own words",
 		Shows:  "A server that sends no waiting screen: the reader shows the words in its own settings.",

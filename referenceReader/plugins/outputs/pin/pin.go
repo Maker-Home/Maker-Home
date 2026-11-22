@@ -3,6 +3,10 @@
 // state begins. The name is what the log calls it, and is "pin" and the pin's name when left out:
 //
 //	{"type": "pin", "name": "buzzer", "pin": "GPIO13", "on": ["allowed"], "pulse": {"refused": 600}}
+//
+// A state the block does not name leaves the pin off, unlocked among them: a light lit for allowed
+// is not lit while the door is kept unlocked unless its block names unlocked too, and a buzzer never
+// sounds for an unlock its block does not name.
 package pin
 
 import (
@@ -66,10 +70,13 @@ func read(block plugins.Block) (plugins.MakeOutput, error) {
 // Output is one pin.
 type Output struct {
 	name  string
-	pin   gpio.PinIO
+	pin   level
 	on    map[string]bool
 	pulse map[string]time.Duration
 }
+
+// level is what the output needs of a pin: setting its level.
+type level interface{ Out(gpio.Level) error }
 
 // New opens the pin and switches it off.
 func New(name, pinName string, on []string, pulse map[string]int) (*Output, error) {

@@ -801,3 +801,48 @@ func TestTheServersServiceIsReadInsideTheHardware(t *testing.T) {
 		}
 	}
 }
+
+func TestTheStateReadTakesUnlockedUntilFromTheHardwareAlone(t *testing.T) {
+	moment := time.Date(2030, 1, 2, 3, 4, 5, 0, time.UTC)
+	for body, want := range map[string]time.Time{
+		`{"hardware":{"unlockedUntil":"2030-01-02T03:04:05Z"}}`:        moment,
+		`{"hardware":{"unlockedUntil":"2030-01-02T03:04:05.000Z"}}`:    moment,
+		`{"hardware":{"unlockedUntil":null}}`:                          {},
+		`{"hardware":{}}`:                                              {},
+		`{"hardware":null,"unlockedUntil":"2030-01-02T03:04:05Z"}`:     {},
+		`{"unlockedUntil":"2030-01-02T03:04:05Z"}`:                     {},
+		`{"hardware":{},"unlockedUntil":"2030-01-02T03:04:05Z"}`:       {},
+		`{"hardware":{"unlockedUntil":"soon"}}`:                        {},
+		`{"hardware":{"unlockedUntil":1893553445}}`:                    {},
+		`{"hardware":{"unlockedUntil":{"at":"2030-01-02T03:04:05Z"}}}`: {},
+	} {
+		guarded, err := stateWith(t, body)
+		if err != nil {
+			t.Fatalf("%s: %v", body, err)
+		}
+		if !guarded.UnlockedUntil.Equal(want) {
+			t.Errorf("%s read as %v, not %v", body, guarded.UnlockedUntil, want)
+		}
+		unreadable := strings.Contains(body, "soon") || strings.Contains(body, "1893553445") || strings.Contains(body, `"at"`)
+		if guarded.UnlockedUnreadable != unreadable {
+			t.Errorf("%s read as unreadable %v", body, guarded.UnlockedUnreadable)
+		}
+	}
+}
+
+func TestTheStateReadSaysWhereTheReaderIsLocatedAtATool(t *testing.T) {
+	for body, want := range map[string]bool{
+		`{"hardware":{"location":{"type":"tool","id":"tl_1","name":"Laser cutter"}}}`: true,
+		`{"hardware":{"place":{"kind":"tool","id":"tl_1","name":"Laser cutter"}}}`:    true,
+		`{"hardware":{"location":{"type":"area","id":"ar_1","name":"Front door"}}}`:   false,
+		`{"hardware":{"location":null}}`:                                              false,
+	} {
+		guarded, err := stateWith(t, body)
+		if err != nil {
+			t.Fatalf("%s: %v", body, err)
+		}
+		if guarded.AtTool != want {
+			t.Errorf("%s read as at a tool %v", body, guarded.AtTool)
+		}
+	}
+}

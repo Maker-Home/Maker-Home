@@ -47,6 +47,15 @@ type Guarded struct {
 
 	// Session is the id of the open session the server says this key opened, and empty for none.
 	Session string
+
+	// UnlockedUntil is the moment until which the server says the door the reader guards is kept
+	// unlocked by itself, and zero for locked. UnlockedUnreadable is set where the server sent a value
+	// for it that is not a moment, which is locked too.
+	UnlockedUntil      time.Time
+	UnlockedUnreadable bool
+	// AtTool is set where the server says the hardware is located at a tool. A tool's reader is never
+	// unlocked, whatever UnlockedUntil says.
+	AtTool bool
 }
 
 // NameUnreadable is the name of a demonstration the server named in a form the reader cannot read. A

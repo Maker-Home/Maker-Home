@@ -31,11 +31,12 @@ func (m *Machine) demonstrate(now time.Time, name string, ends time.Time) {
 	}
 }
 
-// enterDemonstration switches the latch off, ends any session open with the server as a session
-// ending, and plays the named demonstration. A name the reader does not have plays none: the reader
+// enterDemonstration locks a door kept unlocked, switches the latch off, ends any session open with
+// the server as a session ending, and plays the named demonstration. A name the reader does not have plays none: the reader
 // shows that it has no such demonstration and refuses every scan, and never checks with the server,
 // since an admin believes the reader is not checking.
 func (m *Machine) enterDemonstration(now time.Time, name string) {
+	m.endUnlock(UnlockDemonstration)
 	if m.latchOn {
 		m.endSession(now, "demonstration", EndStopped)
 	}

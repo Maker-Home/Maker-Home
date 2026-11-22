@@ -178,12 +178,21 @@ type shown struct {
 // location before place. The pace is read in State.
 //
 // A state of online, offline or working is a key that works: the reader is being answered.
+//
+// UnlockedUntil is the moment until which the server keeps the door unlocked by itself
+// (unlockedUntil, a moment in UTC or null), read here and nowhere else in the answer. Absent, null or
+// a value that is not a moment is zero, which is locked, and Unreadable is set for the last.
 type hardware struct {
 	shown
-	State   string
-	Every   json.RawMessage
-	Place   string
-	Session string
+	State         string
+	Every         json.RawMessage
+	Place         string
+	Session       string
+	UnlockedUntil time.Time
+	Unreadable    bool
+	// AtTool is set where the location names a tool: its type, or kind under the earlier name of place,
+	// is tool.
+	AtTool bool
 }
 
 // hardwareOf reads the hardware in the state read, and is nil where there is none, it is null, or it
@@ -201,6 +210,7 @@ func hardwareOf(raw json.RawMessage) *hardware {
 	read("outOfServiceReason", &found.OutOfServiceReason)
 	read("screen", &found.Screen)
 	found.Demonstration = fields["demonstration"]
+	found.UnlockedUntil, found.Unreadable = momentOf(fields["unlockedUntil"])
 	var session struct {
 		ID string `json:"id"`
 	}
@@ -214,13 +224,34 @@ func hardwareOf(raw json.RawMessage) *hardware {
 	for _, name := range []string{"location", "place"} {
 		var where struct {
 			Name string `json:"name"`
+			Type string `json:"type"`
+			Kind string `json:"kind"`
 		}
 		read(name, &where)
+		found.AtTool = found.AtTool || where.Type == "tool" || where.Kind == "tool"
 		if found.Place = where.Name; found.Place != "" {
 			break
 		}
 	}
 	return found
+}
+
+// momentOf reads a moment the server sent: zero where it is absent or null, and zero and unreadable
+// where it is anything but text that reads as an RFC 3339 moment.
+func momentOf(raw json.RawMessage) (time.Time, bool) {
+	trimmed := bytes.TrimSpace(raw)
+	if len(trimmed) == 0 || bytes.Equal(trimmed, []byte("null")) {
+		return time.Time{}, false
+	}
+	var text string
+	if json.Unmarshal(trimmed, &text) != nil {
+		return time.Time{}, true
+	}
+	moment, err := time.Parse(time.RFC3339, text)
+	if err != nil {
+		return time.Time{}, true
+	}
+	return moment, false
 }
 
 // Gone are the states of hardware that no longer works: its key revoked (revoked, and cutOff, the
@@ -311,6 +342,9 @@ func orderedValues(raw json.RawMessage) []plugins.Value {
 // reader shows the words in its own settings. A hardware whose state is one of Gone is answered as a
 // refused key.
 //
+// The door is unlocked only by the hardware's unlockedUntil: a server from before hardware sends none,
+// and one at the top of the answer is never read.
+//
 // The pace is the first of these that is a whole number above zero: the top-level
 // heartbeatIntervalSeconds, the server's name for it; the top-level expectedEverySeconds, an earlier
 // name; and, from a server that sends neither, the hardware's heartbeat.expectedEverySeconds.
@@ -331,6 +365,7 @@ func (c *Client) State(ctx context.Context) (core.Guarded, error) {
 		}
 		guarded.Place = plugins.Clean(found.Place)
 		guarded.Session = plugins.Clean(found.Session)
+		guarded.UnlockedUntil, guarded.UnlockedUnreadable, guarded.AtTool = found.UnlockedUntil, found.Unreadable, found.AtTool
 	}
 	guarded.InService = read.InService == nil || *read.InService
 	guarded.Why = plugins.Clean(read.OutOfServiceReason)

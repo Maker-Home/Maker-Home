@@ -31,9 +31,18 @@ func (n *newest) show(status plugins.Status) {
 	}
 }
 
+// LongestWait is the longest the loop waits between two passes, so that a reader with nothing to do
+// still tells the service manager's watchdog it is alive well within the watchdog's 30 seconds.
+const LongestWait = 10 * time.Second
+
+// stoppingAlive is how often the watchdog is told the reader is alive while its outputs show that it
+// has stopped: LongestWait, shortened by a test.
+var stoppingAlive = LongestWait
+
 // Run drives the machine until the context ends: it starts every input, hands every status to every
 // output, and wakes the machine when something is due. On the way out it puts the latch off, tells the
-// outputs the reader has stopped, and gives them until the deadline to show it.
+// outputs the reader has stopped, and gives them until the deadline to show it. Each pass of the loop
+// tells o.Alive, and no pass waits longer than LongestWait.
 //
 // Faults carries each fault that begins or clears, from the inputs, the outputs and anything else that
 // has one to report, such as an update, and is made here where it is nil. Once something is sent on
@@ -78,7 +87,10 @@ func Run(ctx context.Context, o Options, faults chan FaultChange, updateReady <-
 	machine := NewMachine(o)
 	machine.Start(time.Now())
 	for ctx.Err() == nil && !machine.StopForUpdate() {
-		wait := time.NewTimer(time.Until(machine.Next()))
+		if o.Alive != nil {
+			o.Alive()
+		}
+		wait := time.NewTimer(min(time.Until(machine.Next()), LongestWait))
 		select {
 		case <-ctx.Done():
 		case event := <-events:
@@ -100,10 +112,24 @@ func Run(ctx context.Context, o Options, faults chan FaultChange, updateReady <-
 	}
 	done := make(chan struct{})
 	go func() { showing.Wait(); close(done) }()
-	select {
-	case <-done:
-	case <-time.After(stopWithin):
-		o.Log.Error("an output was still busy when the reader stopped")
+	// The watchdog is still told the reader is alive while the outputs show that it has stopped, so a
+	// reader that stops by itself, for an update or a signal, is never killed in the middle of a draw.
+	// The latch is already off.
+	alive := time.NewTicker(stoppingAlive)
+	defer alive.Stop()
+	until := time.After(stopWithin)
+	for {
+		select {
+		case <-done:
+			return
+		case <-alive.C:
+			if o.Alive != nil {
+				o.Alive()
+			}
+		case <-until:
+			o.Log.Error("an output was still busy when the reader stopped")
+			return
+		}
 	}
 }
 

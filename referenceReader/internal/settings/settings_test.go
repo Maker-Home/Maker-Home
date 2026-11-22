@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -227,5 +228,15 @@ func TestASettingsFileThatStillNamesSetUpLinkIsRead(t *testing.T) {
 		"inputs": [{"type": "typedLines"}], "latch": {"type": "standIn"}}`)
 	if _, err := Read(path); err != nil {
 		t.Fatalf("a settings file naming setUpLink was refused: %v", err)
+	}
+}
+
+func TestACallTimeoutAboveTwentySecondsIsRefused(t *testing.T) {
+	const block = `{"keyFile":"k","inputs":[{"type":"typedLines"}],"latch":{"type":"standIn"},"timing":{"callTimeout":%d}}`
+	if _, err := Read(write(t, fmt.Sprintf(block, 20))); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := Read(write(t, fmt.Sprintf(block, 21))); err == nil || !strings.Contains(err.Error(), "timing.callTimeout is 21 seconds") {
+		t.Fatalf("a callTimeout of 21 answered %v", err)
 	}
 }

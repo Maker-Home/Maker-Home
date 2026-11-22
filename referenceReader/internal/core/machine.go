@@ -158,6 +158,11 @@ type Options struct {
 
 	// LeaveDemonstrationAfter is LeaveDemonstrationAfter, shortened by a test. Zero is the constant.
 	LeaveDemonstrationAfter time.Duration
+
+	// Alive is told once each pass of the loop, so the service manager's watchdog hears that the loop
+	// still runs, and is nil where nothing listens. A loop that stalls tells it nothing, and the
+	// service manager kills the reader and starts it again, which puts the latch off.
+	Alive func()
 }
 
 // Machine holds the loop's state. It is driven from one goroutine: Handle for each event and Tick
@@ -238,6 +243,29 @@ type Machine struct {
 	unsent []sessionEnd
 	heard  bool
 	told   []string
+
+	// unlockEnds is when the door the server keeps unlocked by itself locks again by the reader's own
+	// clock, and zero while it is not unlocked. unlockSaid is the server's moment it was worked out
+	// from, and unlockHeard the answered state read that last said it. unreadableSaid is set once an
+	// unlockedUntil that could not be read has been logged, until one is read again. Nothing of it is
+	// kept on disk, so a restart is locked until its first read.
+	unlockEnds     time.Time
+	unlockSaid     time.Time
+	unlockHeard    time.Time
+	unreadableSaid bool
+	// atToolSaid is set once a state read that places the reader at a tool and says the door is
+	// unlocked has been logged, until a read no longer says both.
+	atToolSaid bool
+}
+
+// callContext is the context of one call to the server, which ends after CallTimeout. It tells Alive
+// first, so that a pass of the loop that makes several calls is never silent for longer than the
+// loop's wait or one call.
+func (m *Machine) callContext() (context.Context, context.CancelFunc) {
+	if m.o.Alive != nil {
+		m.o.Alive()
+	}
+	return context.WithTimeout(context.Background(), m.o.CallTimeout)
 }
 
 // sessionEnd is one end of a session to tell the server: the session's id, the reason and the moment.
@@ -298,9 +326,9 @@ func (m *Machine) UpdateReady() {
 }
 
 // StopForUpdate says the reader should stop now for an update: one is ready, the latch is off, no
-// session is open, and no answer is on show.
+// session is open, the door is not kept unlocked, and no answer is on show.
 func (m *Machine) StopForUpdate() bool {
-	return m.restart && !m.latchOn && m.sessionID == "" && m.briefUntil.IsZero() && m.demo == ""
+	return m.restart && !m.latchOn && !m.unlocked() && m.sessionID == "" && m.briefUntil.IsZero() && m.demo == ""
 }
 
 // Next is when Tick is next wanted.
@@ -321,12 +349,26 @@ func (m *Machine) Next() time.Time {
 	if m.demo != "" && !m.demoEnds.IsZero() && m.demoEnds.Before(next) {
 		next = m.demoEnds
 	}
+	if m.unlocked() {
+		next = earliest(next, m.unlockEnds, m.unlockDeadline())
+	}
 	return next
+}
+
+// earliest is the first of the times given.
+func earliest(first time.Time, more ...time.Time) time.Time {
+	for _, t := range more {
+		if t.Before(first) {
+			first = t
+		}
+	}
+	return first
 }
 
 // Tick does what has come due: the latch going off, a look for the key, a heartbeat.
 func (m *Machine) Tick(now time.Time) {
 	m.forgetBadge(now)
+	m.expireUnlock(now)
 	if m.latchOn && !now.Before(m.latchOffAt) {
 		m.endSession(now, "timeRanOut", EndTimeUp)
 	}
@@ -390,6 +432,7 @@ func (m *Machine) inputDown() bool {
 
 // Handle acts on one event from an input.
 func (m *Machine) Handle(now time.Time, event plugins.Event) {
+	m.expireUnlock(now)
 	if event.Done {
 		if m.latchOn && m.sessionID != "" {
 			m.endSession(now, "done", EndDone)
@@ -469,7 +512,7 @@ func (m *Machine) scan(now time.Time, credential string) {
 		m.showBriefly(now, m.lasting)
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), m.o.CallTimeout)
+	ctx, cancel := m.callContext()
 	answer, err := m.checker.Start(ctx, credential)
 	cancel()
 	// The server answers a check made in a demonstration with the reason demonstration.RefusalCode. It
@@ -546,7 +589,7 @@ func (m *Machine) sameSession(now time.Time, answer Answer) {
 func (m *Machine) sessionEnded(now time.Time, answer Answer) {
 	m.remember(answer.SessionID)
 	if m.sessionID != "" && m.sessionID == answer.SessionID {
-		m.latchOff()
+		m.closeOpen()
 		m.nextHeartbeat = now
 		m.o.Log.Info("the latch is off", "why", "scannedOff")
 	} else {
@@ -637,10 +680,11 @@ func (m *Machine) heartbeat(now time.Time) {
 		m.nextHeartbeat = m.waitUntil
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), m.o.CallTimeout)
+	ctx, cancel := m.callContext()
 	guarded, err := m.checker.State(ctx)
 	cancel()
 	if err != nil {
+		m.endUnlock(UnlockNoAnswer)
 		m.nextHeartbeat = now.Add(min(m.o.KeyCheck, m.pace()))
 		if m.demo != "" && m.stillPlaying(now, err) {
 			return
@@ -666,6 +710,7 @@ func (m *Machine) heartbeat(now time.Time) {
 		m.endAtServer(now, sessionEnd{id: guarded.Session, reason: EndStopped, at: m.startedAt})
 	}
 	m.demonstrate(now, guarded.Demonstration, guarded.DemonstrationEnds)
+	m.heardUnlock(now, guarded)
 	m.nextHeartbeat = now.Add(m.pace())
 	if !m.mayCheck {
 		m.nextHeartbeat = now.Add(min(m.o.KeyCheck, m.pace()))
@@ -675,7 +720,8 @@ func (m *Machine) heartbeat(now time.Time) {
 
 // pace is the time between heartbeats: the settings', or where the server expects to hear from the
 // reader more often, half its time, so that it hears twice, and never less than fewestSeconds. While a
-// demonstration plays it is at most demonstrationPace, so a change made on the server shows soon.
+// demonstration plays it is at most demonstrationPace, so a change made on the server shows soon, and
+// while the door is unlocked at most unlockedPace.
 func (m *Machine) pace() time.Duration {
 	pace := m.o.Heartbeat
 	if m.every > 0 {
@@ -683,6 +729,9 @@ func (m *Machine) pace() time.Duration {
 	}
 	if m.demo != "" {
 		pace = min(pace, demonstrationPace)
+	}
+	if m.unlocked() {
+		pace = min(pace, max(unlockedPace, fewestSeconds))
 	}
 	return pace
 }
@@ -722,7 +771,7 @@ func (m *Machine) report(now time.Time) {
 	if now.Before(m.reportAfter) {
 		return
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), m.o.CallTimeout)
+	ctx, cancel := m.callContext()
 	defer cancel()
 	err := m.checker.Report(ctx, m.Faults())
 	if err == nil {
@@ -741,7 +790,9 @@ func (m *Machine) report(now time.Time) {
 }
 
 // failed records that a call did not get an answer. A refused key puts the reader back to notSetUp.
+// Whatever the failure, a door kept unlocked locks at once.
 func (m *Machine) failed(now time.Time, err error) {
+	m.endUnlock(UnlockNoAnswer)
 	if callerRefused(err) {
 		m.heard = true
 	}
@@ -860,7 +911,7 @@ func (m *Machine) showBriefly(now time.Time, status plugins.Status) {
 // waiting for the next heartbeat. why is the log's word for it.
 func (m *Machine) endSession(now time.Time, why, reason string) {
 	sessionID := m.sessionID
-	m.latchOff()
+	m.closeOpen()
 	if sessionID != "" {
 		m.nextHeartbeat = now
 	}
@@ -924,7 +975,7 @@ func (m *Machine) sendEnds(now time.Time) {
 
 // sendEnd makes one call to end a session, of CallTimeout at most.
 func (m *Machine) sendEnd(end sessionEnd) error {
-	ctx, cancel := context.WithTimeout(context.Background(), m.o.CallTimeout)
+	ctx, cancel := m.callContext()
 	defer cancel()
 	return m.checker.End(ctx, end.id, end.reason, end.at)
 }
@@ -945,8 +996,25 @@ func (m *Machine) wasTold(id string) bool {
 	return slices.Contains(m.told, id)
 }
 
+// latchOff switches the latch off for the reader's own cause: a start, a stop, a demonstration or a
+// fault. It ends what a check opened and, with it, any unlock, so nothing holds the latch on after it.
 func (m *Machine) latchOff() {
 	m.latchOn, m.sessionID = false, ""
+	m.clearUnlock(UnlockStopped)
+	m.setLatchOff()
+}
+
+// closeOpen ends what a check opened: a door's time or a session. The latch goes off unless the door
+// is kept unlocked, which a check's end never cuts.
+func (m *Machine) closeOpen() {
+	m.latchOn, m.sessionID = false, ""
+	if !m.unlocked() {
+		m.setLatchOff()
+	}
+}
+
+// setLatchOff switches the latch itself off. A latch that does not switch is a fault.
+func (m *Machine) setLatchOff() {
 	if err := m.o.Latch.Set(false); err != nil {
 		m.o.Log.Error("the latch did not switch off", "error", err)
 		m.faults[[2]string{FaultLatch, "latch"}] = Fault{Code: FaultLatch, Part: "latch", Text: "The latch did not switch off"}
@@ -962,6 +1030,9 @@ func (m *Machine) publish(now time.Time) {
 	}
 	if status.State == plugins.Ready && m.inputDown() {
 		status = plugins.Status{State: plugins.Fault, Reason: "inputDown", Line1: "Out of order", Line2: "The scanner or a button is not answering"}
+	}
+	if m.unlocked() {
+		status = unlockedStatus
 	}
 	if m.latchOn || m.demoOn {
 		status = m.allowed
