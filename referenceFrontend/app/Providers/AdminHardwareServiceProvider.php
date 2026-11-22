@@ -15,14 +15,14 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\View\View as BladeView;
 
 /**
- * The admin screen of the hardware: its menu entry in the Access group, offered to a person the API says
+ * The admin screen of the hardware: its menu entry in the Ops Settings group, after the documents, offered to a person the API says
  * may view the hardware (docs/design.md D38). The routes are routes/web/adminHardware.php, which the
  * application loads with every route file.
  */
 final class AdminHardwareServiceProvider extends ServiceProvider
 {
-    /** Where the hardware stands in the menu. */
-    public const int POSITION = 10;
+    /** Where the hardware stands in its group: after the documents and before the roles. */
+    public const int POSITION = 80;
 
     /**
      * Add the menu entry.
@@ -31,7 +31,7 @@ final class AdminHardwareServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Hardware', 'admin.hardware.index', 40, PermissionKey::AccessHardwareView))->in(AdminMenuGroup::Access));
+            $menu->add((new AdminMenuEntry('Hardware', 'admin.hardware.index', self::POSITION, PermissionKey::AccessHardwareView))->in(AdminMenuGroup::SetUp));
         });
     }
 

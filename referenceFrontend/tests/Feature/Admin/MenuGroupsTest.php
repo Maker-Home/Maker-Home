@@ -34,10 +34,10 @@ final class MenuGroupsTest extends TestCase
             return $entries;
         })(array_values(array_filter($this->app->make(AdminMenu::class)->entries(), static fn (AdminMenuEntry $entry): bool => $entry->shownIn() === $group))));
 
-        $this->assertSame(['Plans', 'Store', 'Discount codes', 'Tax rates', 'Event categories', 'Documents', 'Roles', 'Needs Attention lists', 'Settings'], $in(AdminMenuGroup::SetUp), 'What the organization offers, then how it runs.');
+        $this->assertSame(['Plans', 'Store', 'Discount codes', 'Tax rates', 'Event categories', 'Documents', 'Hardware', 'Roles', 'Needs Attention lists', 'Settings'], $in(AdminMenuGroup::SetUp), 'What the organization offers, then how it runs.');
         $this->assertSame(['Plugins', 'API keys', 'Apps', 'API documentation', 'Webhooks', 'Jobs', 'System status', 'Log', 'Backups', 'Limits and blocks', 'Search'], $in(AdminMenuGroup::System));
         $this->assertSame(['Invoices', 'Payments', 'Disputes', 'Instructor pay', 'Referrals', 'Billing', 'Billing switch', 'Shadow billing', 'Payment settings'], $in(AdminMenuGroup::Money));
-        $this->assertSame(['Access record', "Who's here", 'Tools', 'Areas', 'Hardware', 'Certifications'], $in(AdminMenuGroup::Access));
+        $this->assertSame(['Access record', "Who's here", 'Tools', 'Areas', 'Certifications'], $in(AdminMenuGroup::Access));
         $this->assertSame(['Notifications', 'Mailing lists', 'Blasts', 'Announcements', 'Channels'], $in(AdminMenuGroup::Communications));
         $this->assertSame(['Reports', 'Audit trail'], $in(AdminMenuGroup::ReportsAndRecords));
     }
@@ -52,10 +52,10 @@ final class MenuGroupsTest extends TestCase
             array_fill_keys(['Home', 'People'], AdminMenuGroup::Alone),
             array_fill_keys(['Events', 'Closures', 'Courses', 'Class demand', 'No-shows'], AdminMenuGroup::Events),
             array_fill_keys(['Invoices', 'Payments', 'Disputes', 'Instructor pay', 'Referrals', 'Billing', 'Billing switch', 'Shadow billing', 'Payment settings'], AdminMenuGroup::Money),
-            array_fill_keys(['Access record', "Who's here", 'Tools', 'Areas', 'Hardware', 'Certifications'], AdminMenuGroup::Access),
+            array_fill_keys(['Access record', "Who's here", 'Tools', 'Areas', 'Certifications'], AdminMenuGroup::Access),
             array_fill_keys(['Notifications', 'Mailing lists', 'Blasts', 'Announcements', 'Channels'], AdminMenuGroup::Communications),
             array_fill_keys(['Reports', 'Audit trail'], AdminMenuGroup::ReportsAndRecords),
-            array_fill_keys(['Plans', 'Store', 'Discount codes', 'Tax rates', 'Event categories', 'Documents', 'Roles', 'Needs Attention lists', 'Settings'], AdminMenuGroup::SetUp),
+            array_fill_keys(['Plans', 'Store', 'Discount codes', 'Tax rates', 'Event categories', 'Documents', 'Hardware', 'Roles', 'Needs Attention lists', 'Settings'], AdminMenuGroup::SetUp),
             array_fill_keys(['Plugins', 'API keys', 'Apps', 'API documentation', 'Webhooks', 'Jobs', 'System status', 'Log', 'Backups', 'Limits and blocks', 'Search'], AdminMenuGroup::System),
         );
         ksort($map);
