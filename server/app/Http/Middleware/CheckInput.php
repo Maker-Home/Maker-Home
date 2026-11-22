@@ -54,6 +54,9 @@ final readonly class CheckInput
     /** A multipart body, which no operation takes. */
     private const string MULTIPART = 'multipart/form-data';
 
+    /** The characters around a body that are not taken as part of it: those PHP's `trim()` removes. */
+    private const string AROUND = " \t\n\r\0\x0B";
+
     /**
      * @param  Container  $container  Laravel's container, which makes and validates a form request.
      */
@@ -72,25 +75,26 @@ final readonly class CheckInput
         $route = $request->route();
         $formRequest = $this->formRequestOf($route instanceof Route ? $route : null);
         $file = $formRequest !== null && is_subclass_of($formRequest, FileBodyRequest::class);
-        $body = $file ? '' : trim($request->getContent());
+        // The body is read where Laravel keeps it, and never copied whole: trimming a body copies it.
+        $sent = ! $file && self::carriesBody($request);
         $opaque = $formRequest !== null && is_subclass_of($formRequest, OpaqueBodyRequest::class);
         $form = $formRequest !== null && is_subclass_of($formRequest, FormBodyRequest::class);
         if (self::mediaType($request) === self::MULTIPART || $request->files->count() > 0) {
             return new RefusalResponse(StandardRefusals::malformed([], 'A body is never multipart: a file is sent as its bytes, and a form as '.FormBodyRequest::CONTENT_TYPE.'.'));
         }
-        if ($formRequest !== null && in_array($request->getMethod(), self::QUERY_METHODS, true) && trim($request->getContent()) !== '') {
+        if ($formRequest !== null && in_array($request->getMethod(), self::QUERY_METHODS, true) && self::carriesBody($request)) {
             return new RefusalResponse(StandardRefusals::malformed($this->sentInBody($request), 'A '.$request->getMethod().' takes its fields in its query and carries no body.'));
         }
         if (! $opaque && ! $form && ! $file && in_array($request->getMethod(), self::BODY_METHODS, true) && ! $request->isJson() && $request->request->count() > 0) {
             return new RefusalResponse(StandardRefusals::malformed([], 'A body is a JSON object, sent as application/json.'));
         }
-        if ($form && self::isForm($request) && count(array_filter(explode('&', $body), static fn (string $pair): bool => $pair !== '')) !== self::leaves($request->request->all())) {
+        if ($form && self::isForm($request) && count(array_filter(explode('&', trim($request->getContent())), static fn (string $pair): bool => $pair !== '')) !== self::leaves($request->request->all())) {
             return new RefusalResponse(StandardRefusals::malformed([], 'The form could not be read whole: each field is sent once, and the form is no larger than the server reads.'));
         }
-        if ($body !== '' && $form && ! self::isForm($request)) {
+        if ($sent && $form && ! self::isForm($request)) {
             return new RefusalResponse(StandardRefusals::malformed([], 'A body is a form, sent as '.FormBodyRequest::CONTENT_TYPE.'.'));
         }
-        if ($body !== '' && ! $opaque && ! $form && (! $request->isJson() || ! is_array(json_decode($body, true)))) {
+        if ($sent && ! $opaque && ! $form && (! $request->isJson() || self::jsonFields($request) === null)) {
             return new RefusalResponse(StandardRefusals::malformed([], 'A body is a JSON object, sent as application/json.'));
         }
         if ($formRequest !== null && ! $opaque && ! $file && in_array($request->getMethod(), self::BODY_METHODS, true)) {
@@ -100,13 +104,13 @@ final readonly class CheckInput
             }
         }
         if ($formRequest === null) {
-            $sent = array_keys($request->query->all());
-            if ($body !== '') {
-                $sent = [...$sent, ...array_keys((array) json_decode($body, true))];
+            $named = array_keys($request->query->all());
+            if ($sent) {
+                $named = [...$named, ...array_keys(self::jsonFields($request) ?? [])];
             }
-            if ($sent !== []) {
+            if ($named !== []) {
                 $fields = [];
-                foreach ($sent as $field) {
+                foreach ($named as $field) {
                     $fields[(string) $field] = 'The operation takes no such field.';
                 }
 
@@ -143,13 +147,55 @@ final readonly class CheckInput
             }
         }
         if ($inQuery !== null) {
-            $sent = $form ? $request->request->all() : (array) json_decode(trim($request->getContent()) ?: '{}', true);
+            $sent = $form ? $request->request->all() : (self::jsonFields($request) ?? []);
             if (array_key_exists($inQuery, $sent)) {
                 $fields[$inQuery] = 'The operation takes this field in its query, not in its body.';
             }
         }
 
         return $fields;
+    }
+
+    /**
+     * Whether a request carries a body: anything but the characters around one that are not taken as
+     * part of it. The body is not copied to tell.
+     *
+     * @param  Request  $request  The request.
+     */
+    private static function carriesBody(Request $request): bool
+    {
+        $content = $request->getContent();
+
+        return strspn($content, self::AROUND) !== strlen($content);
+    }
+
+    /**
+     * The fields of a body that is a JSON object or array, as Laravel decoded it once for the request
+     * ({@see Request::json()}); null for a body that is not one.
+     *
+     * A body that opens as an object or an array and that Laravel decoded to some fields is one, and is
+     * not decoded again: even checking it with `json_validate()` would make a whole copy of each string in
+     * it. Laravel decodes to no fields a body that is `{}` or `[]`, one that is not JSON, and one that is
+     * JSON only once PHP's `trim()` takes the characters around it that JSON does not allow (a NUL or a
+     * vertical tab): such a body alone is decoded again, trimmed, as the input check has always read it.
+     *
+     * @param  Request  $request  The request.
+     * @return ?array<array-key, mixed>
+     */
+    private static function jsonFields(Request $request): ?array
+    {
+        $content = $request->getContent();
+        $first = $content[strspn($content, self::AROUND)] ?? '';
+        if ($first !== '{' && $first !== '[') {
+            return null;
+        }
+        $fields = $request->json()->all();
+        if ($fields !== []) {
+            return $fields;
+        }
+        $decoded = json_decode(trim($content), true);
+
+        return is_array($decoded) ? $decoded : null;
     }
 
     /**
@@ -196,10 +242,9 @@ final readonly class CheckInput
      */
     private function sentInBody(Request $request): array
     {
-        $content = trim($request->getContent());
-        $decoded = json_decode($content, true);
-        if (! is_array($decoded)) {
-            parse_str($content, $decoded);
+        $decoded = self::jsonFields($request);
+        if ($decoded === null) {
+            parse_str(trim($request->getContent()), $decoded);
         }
         $sent = array_keys($decoded);
         $fields = [];

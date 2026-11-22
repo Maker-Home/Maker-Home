@@ -221,12 +221,8 @@ final readonly class CountTarget
      */
     private function fieldValue(Request $request, Route $route, string $field): ?string
     {
-        if ($request->isJson()) {
-            $decoded = json_decode($request->getContent(), true);
-            $body = is_array($decoded) ? $decoded : [];
-        } else {
-            $body = $request->request->all();
-        }
+        // A JSON body's fields as Laravel decoded them once for the request: none where it is not JSON.
+        $body = $request->isJson() ? $request->json()->all() : $request->request->all();
         $query = $request->query->all();
         if (array_key_exists($field, $body)) {
             $value = $body[$field];

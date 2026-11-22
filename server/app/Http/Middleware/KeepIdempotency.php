@@ -92,7 +92,7 @@ final readonly class KeepIdempotency
             Caller::of($request)->logName(),
             (string) $this->operations->operationId($route),
             $key,
-            hash('sha256', implode("\n", [$request->getMethod(), $request->getPathInfo(), (string) $request->getQueryString(), $request->getContent()])),
+            self::fingerprint($request),
         );
         if (! $this->locks->takeForSession($claim->lockName(), self::LOCK_WAIT_SECONDS)) {
             return new RefusalResponse(StandardRefusals::idempotencyKeyInFlight());
@@ -111,6 +111,22 @@ final readonly class KeepIdempotency
         } finally {
             $this->locks->releaseSession($claim->lockName());
         }
+    }
+
+    /**
+     * What makes a repeat the same request: the SHA-256 of its method, path, query and body as sent, one
+     * to a line. The body is hashed where the request keeps it, never joined into a second copy of it.
+     *
+     * @param  Request  $request  The request.
+     * @return string The digest, in hexadecimal.
+     */
+    private static function fingerprint(Request $request): string
+    {
+        $context = hash_init('sha256');
+        hash_update($context, $request->getMethod()."\n".$request->getPathInfo()."\n".$request->getQueryString()."\n");
+        hash_update($context, $request->getContent());
+
+        return hash_final($context);
     }
 
     /**
