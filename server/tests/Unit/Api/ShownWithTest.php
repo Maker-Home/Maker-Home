@@ -67,7 +67,7 @@ final class ShownWithTest extends TestCase
         $schema = $registry->all()['sketchReview'];
 
         $this->assertSame(['title'], $schema['required']);
-        $this->assertSame('money.dispute.view', $schema['properties']['review']['x-shownWith']);
+        $this->assertSame(['money.dispute.view'], $schema['properties']['review']['x-shownWith'], 'One permission is written as a list of one.');
         $this->assertArrayNotHasKey('x-shownWith', $schema['properties']['title']);
     }
 

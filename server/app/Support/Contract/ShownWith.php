@@ -15,7 +15,7 @@ use App\Support\Api\AnswerWriter;
  * names none, the caller must hold the permission for every record. The answer writer
  * ({@see AnswerWriter}) leaves the field out for any other caller, never written null for them, and
  * writes it as any other field for one who holds it, null where it has no value. The contract carries
- * the permission as `x-shownWith`, a list of them where it names several, and never lists the field as
+ * the permission as `x-shownWith`, always a list of those it names, and never lists the field as
  * required. A field that is always
  * there ({@see AlwaysPresent}) is never shown with a permission. On a person's record it is beside the
  * field's visibility class, and both must let the caller see it.

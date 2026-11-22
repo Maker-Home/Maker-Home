@@ -14,11 +14,11 @@ namespace App\Support\Contract;
  * person. A filter on what a row does not carry says the permission that shows it with a
  * {@see ShownWith} of its own, `#[Filter('savedMethod', shownWith: new ShownWith(...))]`.
  *
- * The contract writes that permission on the query field as `x-shownWith`, a list of them where any of
- * several shows it, and writes none where every caller who may call the list holds it. An order is not
+ * The contract writes that permission on the query field as `x-shownWith`, always a list, any one of
+ * which shows it, and writes none where every caller who may call the list holds it. An order is not
  * declared here: each value of `sort` names the field it orders by, a leading minus aside, and the
  * contract writes `sort`'s `x-shownWith` as a map of each value that asks a permission to that
- * permission. The generator stops at a filter that names a field the rules do not declare, one named
+ * list. The generator stops at a filter that names a field the rules do not declare, one named
  * twice, one that both reads a field and says its own permission, a field a row does not carry, and a
  * request that declares filters and answers no list. A neighbors read declares the filters of its list,
  * and its fields are those of its list's row.

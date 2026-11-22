@@ -403,21 +403,21 @@ final readonly class CallerView
      * sorted: under the empty name for a filter, and under each value for `sort`; none where it asks
      * none.
      *
-     * @param  array<mixed>|scalar|null  $written  What the contract writes there: a key, a list of keys, a map of each value of `sort` to either, or nothing.
+     * @param  array<mixed>|scalar|null  $written  What the contract writes there: a list of keys, a map of each value of `sort` to one, or nothing.
      * @return array<string, list<string>>
      */
     private static function shownWith(mixed $written): array
     {
         $keys = static function (mixed $permissions): array {
-            $list = array_values(array_filter(is_array($permissions) ? $permissions : [$permissions], 'is_string'));
+            $list = array_values(array_filter(is_array($permissions) ? $permissions : [], 'is_string'));
             sort($list);
 
             return $list;
         };
-        if (! is_string($written) && ! is_array($written)) {
+        if (! is_array($written)) {
             return [];
         }
-        if (is_string($written) || array_is_list($written)) {
+        if (array_is_list($written)) {
             $list = $keys($written);
 
             return $list === [] ? [] : ['' => $list];

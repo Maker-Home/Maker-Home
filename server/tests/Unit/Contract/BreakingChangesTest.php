@@ -403,11 +403,11 @@ final class BreakingChangesTest extends TestCase
     public function test_a_filter_or_an_order_made_to_ask_a_permission_is_stricter_and_one_asking_less_is_looser(): void
     {
         $released = self::released();
-        $released['paths']['/api/v1/notes']['get']['parameters'][0]['x-shownWith'] = 'members.person.view';
+        $released['paths']['/api/v1/notes']['get']['parameters'][0]['x-shownWith'] = ['members.person.view'];
         $released['paths']['/api/v1/notes']['get']['parameters'][] = ['name' => 'sort', 'in' => 'query', 'required' => false, 'schema' => ['type' => 'string', 'enum' => ['name', '-name']]];
         $more = $released;
-        $more['paths']['/api/v1/notes']['get']['parameters'][0]['x-shownWith'] = 'system.role.view';
-        $more['paths']['/api/v1/notes']['get']['parameters'][2]['x-shownWith'] = ['-name' => 'members.person.view'];
+        $more['paths']['/api/v1/notes']['get']['parameters'][0]['x-shownWith'] = ['system.role.view'];
+        $more['paths']['/api/v1/notes']['get']['parameters'][2]['x-shownWith'] = ['-name' => ['members.person.view']];
         $less = $released;
         unset($less['paths']['/api/v1/notes']['get']['parameters'][0]['x-shownWith']);
         $wider = $released;

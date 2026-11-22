@@ -31,7 +31,7 @@ final class PeopleListDeclarationTest extends TestCase
                 $this->assertNotNull($filter);
                 $declared = $parameters[$filter->field] ?? null;
                 $this->assertIsArray($declared, $operation.' takes '.$filter->field.'.');
-                $this->assertSame(self::shownWith($declared['x-shownWith'] ?? []), array_map(static fn (PermissionKey $key): string => $key->value, $filter->shownWith), $filter->field.' names the permissions that show it.');
+                $this->assertSame($declared['x-shownWith'] ?? [], array_map(static fn (PermissionKey $key): string => $key->value, $filter->shownWith), $filter->field.' names the permissions that show it.');
                 if ($filter->type === ListFilterType::Choice) {
                     $this->assertSame(self::enum($declared), array_keys($filter->choices), $filter->field.' offers every value of its enum.');
                 }
@@ -39,7 +39,7 @@ final class PeopleListDeclarationTest extends TestCase
             $sort = $parameters[ListDeclaration::SORT];
             $this->assertSame(self::enum($sort), array_map(static fn (ListOrder $order): string => $order->value, $list->orders));
             foreach ($list->orders as $order) {
-                $this->assertSame(self::shownWith($sort['x-shownWith'][$order->value] ?? []), array_map(static fn (PermissionKey $key): string => $key->value, $order->shownWith));
+                $this->assertSame($sort['x-shownWith'][$order->value] ?? [], array_map(static fn (PermissionKey $key): string => $key->value, $order->shownWith));
             }
         }
         $this->assertSame(['Good standing', 'In grace', 'Lapsed', 'Suspended', 'No sign-in'], array_map(static fn (BuiltInView $view): string => $view->name, $list->views));
@@ -79,17 +79,6 @@ final class PeopleListDeclarationTest extends TestCase
         self::assertIsArray($contract);
 
         return $contract;
-    }
-
-    /**
-     * The permissions `x-shownWith` names, as a list.
-     *
-     * @param  string|list<string>  $shownWith  What the contract holds: a key, a list of keys, or an empty list for none.
-     * @return list<string>
-     */
-    private static function shownWith(string|array $shownWith): array
-    {
-        return is_string($shownWith) ? [$shownWith] : $shownWith;
     }
 
     /**

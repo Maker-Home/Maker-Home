@@ -1033,35 +1033,6 @@ enum Permission: string
      */
     case MoneyDiscountCodeManage = 'money.discountCode.manage';
 
-    // The donations part.
-
-    /**
-     * List and search the donations.
-     *
-     * @summary List and search donations
-     *
-     * @see docs/design.md PAY-18
-     */
-    case MoneyDonationList = 'money.donation.list';
-
-    /**
-     * Read a donation, a recurring one included.
-     *
-     * @summary View a donation
-     *
-     * @see docs/design.md PAY-18
-     */
-    case MoneyDonationView = 'money.donation.view';
-
-    /**
-     * Stop one's own recurring donation.
-     *
-     * @summary Stop your own recurring donation
-     *
-     * @see docs/design.md PAY-18
-     */
-    case MoneyDonationStop = 'money.donation.stop';
-
     // The legacy subscriptions part.
 
     /**
@@ -2383,10 +2354,6 @@ enum Permission: string
             self::MoneyTaxTableManage,
             self::MoneyDiscountCodeView,
             self::MoneyDiscountCodeManage => Area::Money,
-            // The donations part.
-            self::MoneyDonationList,
-            self::MoneyDonationView,
-            self::MoneyDonationStop => Area::Money,
             // The legacy subscriptions part.
             self::MoneyLegacySubscriptionView,
             self::MoneyLegacySubscriptionManage,
@@ -2667,10 +2634,6 @@ enum Permission: string
             self::MoneyDiscountCodeView => Level::View,
             self::MoneyTaxTableManage,
             self::MoneyDiscountCodeManage => Level::Manage,
-            // The donations part.
-            self::MoneyDonationList,
-            self::MoneyDonationView => Level::View,
-            self::MoneyDonationStop => Level::None,
             // The legacy subscriptions part.
             self::MoneyLegacySubscriptionView,
             self::MoneyHeldPaymentView => Level::View,
@@ -2885,9 +2848,6 @@ enum Permission: string
             self::MoneyAccountView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult],
             // The recovery part.
             self::MoneyRecoveryView => [Relationship::Own, Relationship::Payer, Relationship::HouseholdAdult, Relationship::ScopeSubject],
-            // The donations part.
-            self::MoneyDonationView,
-            self::MoneyDonationStop => [Relationship::Own, Relationship::ScopeSubject],
             // The legacy subscriptions part.
             self::MoneyLegacySubscriptionView => [Relationship::Own, Relationship::Payer],
             // The notifications part.
@@ -3051,9 +3011,6 @@ enum Permission: string
             self::MoneyRecoveryView => true,
             // The payment reports part.
             self::MoneyDisputeView => true,
-            // The donations part.
-            self::MoneyDonationList,
-            self::MoneyDonationView => true,
             // The legacy subscriptions part.
             self::MoneyLegacySubscriptionView,
             self::MoneyHeldPaymentView => true,

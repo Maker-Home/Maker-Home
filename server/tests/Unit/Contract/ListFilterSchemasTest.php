@@ -36,12 +36,12 @@ final class ListFilterSchemasTest extends TestCase
         $this->assertSame([], $problems);
         $expected = [
             'search' => null,
-            'priceFrom' => 'money.account.view',
+            'priceFrom' => ['money.account.view'],
             'noted' => ['members.person.view', 'system.role.view'],
             'listNoted' => null,
-            'paid' => 'money.paymentMethod.view',
+            'paid' => ['money.paymentMethod.view'],
             'shared' => null,
-            'sort' => ['price' => 'money.account.view', '-price' => 'money.account.view'],
+            'sort' => ['price' => ['money.account.view'], '-price' => ['money.account.view']],
         ];
         $this->assertSame($expected, self::shownWith($described[0]['operation']));
         $this->assertSame($expected, self::shownWith($described[1]['operation']), 'A neighbors read names what its list names.');
@@ -54,7 +54,7 @@ final class ListFilterSchemasTest extends TestCase
         [$described, $problems] = $this->written([$owners], ['listSketchOwners' => SketchOwnersRequest::class]);
 
         $this->assertSame([], $problems);
-        $this->assertSame(['email' => VisibilityClass::Profile->seenWith()->value], self::shownWith($described[0]['operation']));
+        $this->assertSame(['email' => [VisibilityClass::Profile->seenWith()->value]], self::shownWith($described[0]['operation']));
     }
 
     public function test_the_generator_stops_at_a_filter_declared_wrong_and_at_filters_where_no_list_is(): void
@@ -152,21 +152,21 @@ final class ListFilterSchemasTest extends TestCase
         }
         $asked = [];
         foreach ((new \ReflectionClassConstant(ListPeopleRequest::class, 'FILTER_CLASSES'))->getValue() as $field => $class) {
-            $asked[$field] = $class->seenWith()->value;
+            $asked[$field] = [$class->seenWith()->value];
         }
         foreach ((new \ReflectionClassConstant(ListPeopleRequest::class, 'FILTER_PERMISSIONS'))->getValue() as $field => $permission) {
-            $asked[$field] = $permission->value;
+            $asked[$field] = [$permission->value];
         }
         // Asked of each certification the course grants, a holding limited to the course counting.
-        $asked['completedCourseId'] = 'certifications.holding.view';
-        $asked['notCompletedCourseId'] = 'certifications.holding.view';
+        $asked['completedCourseId'] = ['certifications.holding.view'];
+        $asked['notCompletedCourseId'] = ['certifications.holding.view'];
         $sort = $named['sort'];
         unset($named['sort']);
         ksort($named);
         ksort($asked);
 
         $this->assertSame($asked, $named);
-        $this->assertSame(['displayName' => 'members.person.view', '-displayName' => 'members.person.view', 'legalName' => 'members.person.view', '-legalName' => 'members.person.view', 'createdAt' => 'members.person.view', '-createdAt' => 'members.person.view'], $sort);
+        $this->assertSame(['displayName' => ['members.person.view'], '-displayName' => ['members.person.view'], 'legalName' => ['members.person.view'], '-legalName' => ['members.person.view'], 'createdAt' => ['members.person.view'], '-createdAt' => ['members.person.view']], $sort);
     }
 
     /**

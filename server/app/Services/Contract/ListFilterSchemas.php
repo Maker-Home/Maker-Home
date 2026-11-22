@@ -17,9 +17,9 @@ use App\Support\Contract\ShownWith;
 /**
  * What a list's filters and orders ask of a caller, written into the contract (docs/design.md API-5,
  * SEC-10): on each query field of a list, and of a neighbors read, that filters on a field shown with a
- * permission, `x-shownWith`, the key of the permission that shows that field for every record, or a list
- * of the keys where any of several shows it; and on `sort`, `x-shownWith` as a map of each of its values
- * that orders by such a field to the same.
+ * permission, `x-shownWith`, the list of the keys of the permissions that show that field for every
+ * record, any one of them enough; and on `sort`, `x-shownWith` as a map of each of its values that
+ * orders by such a field to the same list.
  *
  * A list is an operation whose answer holds `items`, a list of one resource class, as a page does with
  * its `nextCursor`, and a list of what is due over some days does without one. A neighbors read is one that answers {@see ListNeighbors}, at `<list>/{id}/neighbors`
@@ -304,7 +304,7 @@ final readonly class ListFilterSchemas
      * @param  class-string  $row  The resource class of one row.
      * @param  ?string  $listPermission  The list's own permission.
      * @param  SchemaRegistry  $registry  The named schemas.
-     * @return ?array<string, string|list<string>>
+     * @return ?array<string, list<string>>
      *
      * @throws ContractError For a value that orders by what a row does not carry.
      */
@@ -374,20 +374,20 @@ final readonly class ListFilterSchemas
     }
 
     /**
-     * The `x-shownWith` of some permissions: a key, a list of keys where several show the field, and
-     * null where there is none, or where the list's own permission is one of them.
+     * The `x-shownWith` of some permissions: the list of their keys, and null where there is none, or
+     * where the list's own permission is one of them.
      *
      * @param  list<Permission>  $permissions  The permissions, any one of them enough.
      * @param  ?string  $listPermission  The list's own permission.
-     * @return string|list<string>|null
+     * @return ?list<string>
      */
-    private static function shownWith(array $permissions, ?string $listPermission): string|array|null
+    private static function shownWith(array $permissions, ?string $listPermission): ?array
     {
         $keys = array_map(static fn (Permission $permission): string => $permission->value, $permissions);
         if ($keys === [] || in_array($listPermission, $keys, true)) {
             return null;
         }
 
-        return count($keys) === 1 ? $keys[0] : $keys;
+        return $keys;
     }
 }

@@ -52,7 +52,7 @@ use Symfony\Component\HttpFoundation\Response;
  * caller of every operation that answers it sees it. A field that a row of a list leaves out says
  * {@see ReadAlone}, and the contract marks it `x-readAlone`. A field that only a caller who holds a
  * permission is given says {@see ShownWith}, is never required, and the contract names the permission as
- * `x-shownWith`, or a list of those that show it where any of several does. A field that only a read that sent `include`
+ * `x-shownWith`, always a list, any one of which shows it. A field that only a read that sent `include`
  * carries says {@see IncludeDependent}, is never required, and a map of what was given is the record's
  * schema of its includes, `<name>Included`. Each class is one named schema, named for the
  * class, described by its doc comment's first sentence and shown by its {@see Example}; an enum is
@@ -452,8 +452,7 @@ final readonly class TypeSchemas
                 $schema['x-readAlone'] = true;
             }
             if ($shownWith !== []) {
-                $shownBy = array_map(static fn (Permission $permission): string => $permission->value, $shownWith[0]->newInstance()->permissions);
-                $schema['x-shownWith'] = count($shownBy) === 1 ? $shownBy[0] : $shownBy;
+                $schema['x-shownWith'] = array_map(static fn (Permission $permission): string => $permission->value, $shownWith[0]->newInstance()->permissions);
             }
             if (FieldPresence::alwaysThere($property, $isPerson)) {
                 $required[] = $property->getName();

@@ -93,11 +93,11 @@ final class ListReportDeclarationsTest extends ReportsTestCase
     /**
      * The keys an `x-shownWith` holds.
      *
-     * @param  string|array<mixed>|null  $shownWith  As the contract writes it: a key, a list of keys, or nothing.
+     * @param  array<mixed>|null  $shownWith  As the contract writes it: a list of keys, or nothing.
      * @return list<string>
      */
-    private static function keys(string|array|null $shownWith): array
+    private static function keys(?array $shownWith): array
     {
-        return is_string($shownWith) ? [$shownWith] : (is_array($shownWith) ? array_values(array_map(strval(...), array_filter($shownWith, is_string(...)))) : []);
+        return $shownWith === null ? [] : array_values(array_map(strval(...), array_filter($shownWith, is_string(...))));
     }
 }

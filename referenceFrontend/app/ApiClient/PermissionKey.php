@@ -121,9 +121,6 @@ enum PermissionKey: string
     case MoneyTaxTableManage = 'money.taxTable.manage';
     case MoneyDiscountCodeView = 'money.discountCode.view';
     case MoneyDiscountCodeManage = 'money.discountCode.manage';
-    case MoneyDonationList = 'money.donation.list';
-    case MoneyDonationView = 'money.donation.view';
-    case MoneyDonationStop = 'money.donation.stop';
     case MoneyLegacySubscriptionView = 'money.legacySubscription.view';
     case MoneyLegacySubscriptionManage = 'money.legacySubscription.manage';
     case MoneyHeldPaymentView = 'money.heldPayment.view';

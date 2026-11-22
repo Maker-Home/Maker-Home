@@ -100,7 +100,7 @@ final class MoneyListDeclarationsTest extends TestCase
             foreach ($filter->fields() as $field) {
                 $declared = $parameters[$field] ?? null;
                 self::assertIsArray($declared, $operation.' takes '.$field.'.');
-                self::assertSame(self::shownWith($declared['x-shownWith'] ?? []), array_map(static fn (PermissionKey $key): string => $key->value, $filter->shownWith), $field.' names the permissions that show it.');
+                self::assertSame($declared['x-shownWith'] ?? [], array_map(static fn (PermissionKey $key): string => $key->value, $filter->shownWith), $field.' names the permissions that show it.');
                 if ($filter->type === ListFilterType::Days && $field === $filter->preset) {
                     self::assertSame('#/components/schemas/datePreset', $declared['schema']['$ref'] ?? null, $field.' is the preset the contract names.');
                 } elseif ($filter->type === ListFilterType::Days) {
@@ -151,17 +151,6 @@ final class MoneyListDeclarationsTest extends TestCase
         self::assertIsArray($contract);
 
         return $contract;
-    }
-
-    /**
-     * The permissions `x-shownWith` names, as a list.
-     *
-     * @param  string|list<string>  $shownWith  What the contract holds: a key, a list of keys, or an empty list for none.
-     * @return list<string>
-     */
-    private static function shownWith(string|array $shownWith): array
-    {
-        return is_string($shownWith) ? [$shownWith] : $shownWith;
     }
 
     /**
