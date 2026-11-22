@@ -36,7 +36,9 @@ use Illuminate\Http\Response;
  * private use of an area that holds it and that only admins see (decision 25). The areas, categories and
  * courses offered are those the API answers now. Last, where it is posted when it is published
  * ({@see ListingChoices}), but for Book an area, a private use that is posted nowhere. The form carries
- * an idempotency key, so a second press makes no second event.
+ * an idempotency key, so a second press makes no second event, and a second key for the repeat its
+ * Repeat may ask ({@see CreateEvent::REPEAT_KEY}), new at each drawing since no repeat was sent before
+ * the event was made.
  *
  * A general event's form also asks the tax class of its seat and of its materials fee as the form that
  * changes one does ({@see EventTaxClasses::choices()}): each at the class of its type, or, on Duplicate, as
@@ -103,6 +105,7 @@ final readonly class ShowNewEvent
             'categories' => $this->choices->categories(),
             'courses' => $this->choices->courses(),
             'idempotencyKey' => $this->keys->forForm($request, CreateEvent::FORM),
+            'repeatKey' => $this->keys->forForm($request, CreateEvent::REPEAT_KEY),
         ])->render());
     }
 

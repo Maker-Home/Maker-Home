@@ -272,6 +272,25 @@ final class EventWords
     }
 
     /**
+     * When a recurrence ends, as the event forms say it under its rule: "Ends after 13 occurrences",
+     * "Ends on December 31" (with its year where that is not the year of `$day`), or "Never ends".
+     *
+     * @param  EventRecurrence  $rule  The recurrence.
+     * @param  ?\DateTimeInterface  $day  The day of an event of the run, where the organization is; null where none is known.
+     */
+    public static function ends(EventRecurrence $rule, ?\DateTimeInterface $day): string
+    {
+        $until = is_string($rule->until) ? \DateTimeImmutable::createFromFormat('!Y-m-d', $rule->until) : false;
+
+        return match (true) {
+            is_int($rule->count) => 'Ends after '.$rule->count.' '.($rule->count === 1 ? 'occurrence' : 'occurrences'),
+            $until instanceof \DateTimeImmutable => 'Ends on '.$until->format($day !== null && $day->format('Y') === $until->format('Y') ? 'F j' : 'F j, Y'),
+            is_string($rule->until) => 'Ends on '.$rule->until,
+            default => 'Never ends',
+        };
+    }
+
+    /**
      * One of the three choices of which events of a run a cancel or a move reaches, as a calendar names
      * it.
      *

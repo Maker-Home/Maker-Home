@@ -341,7 +341,7 @@ final class EventFormsTest extends EventsScreenTestCase
         ])->assertRedirect('http://localhost/admin/events/'.self::EVENT)->assertSessionHas('admin.done', 'The times and the location were saved.');
 
         self::assertAdminPage($page);
-        $page->assertSee('Move the event')->assertSee('Move it')->assertSee('>Reason</label>', false);
+        $page->assertSee('id="eventMeetingsTitle">Times and location</h', false)->assertSee('>Save</button>', false)->assertSee('>Reason</label>', false)->assertDontSee('Move it');
         $page->assertSee('name="meetings[0][startsAt]" value="'.self::typed($meeting['startsAt']).'"', false)->assertSee('name="meetings[0][id]" value="'.self::MEETING.'"', false);
         $page->assertSee('name="meetings[3][startsAt]" value=""', false)->assertDontSee('name="meetings[4][startsAt]"', false);
         $this->assertSame([

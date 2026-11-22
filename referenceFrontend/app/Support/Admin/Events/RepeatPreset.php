@@ -9,10 +9,11 @@ use App\ApiClient\RecurrenceFrequency;
 use App\ApiClient\RepeatEventRequestRecurrence;
 
 /**
- * The choices of the repeat form's "Repeat" (docs/design.md EVT-15), the usual calendars' list: weekly on
- * the event's weekday, daily, every weekday, monthly on its numbered weekday, on the last such weekday or
- * on its day of the month, annually, or a custom rule the form's other fields give. Each but custom is a
- * rule of its own, worked out from the event's first meeting ({@see RepeatStart}).
+ * The choices of the event forms' "Repeat" (docs/design.md EVT-15), the usual calendars' list after "Does
+ * not repeat": weekly on the event's weekday, daily, every weekday, monthly on its numbered weekday, on the
+ * last such weekday or on its day of the month, annually, or a custom rule the form's other fields give.
+ * Each but custom is a rule of its own, worked out from the event's first meeting ({@see RepeatStart}).
+ * Every choice is drawn in this order, and those that do not fit the start are hidden ({@see fit()}).
  */
 enum RepeatPreset: string
 {
@@ -28,11 +29,11 @@ enum RepeatPreset: string
     /** Every month on the event's numbered weekday, such as the second Tuesday. */
     case MonthlyWeekday = 'monthlyWeekday';
 
-    /** Every month on the last such weekday as the event's. */
-    case MonthlyLast = 'monthlyLast';
-
     /** Every month on the event's day of the month. */
     case MonthlyDay = 'monthlyDay';
+
+    /** Every month on the last such weekday as the event's. */
+    case MonthlyLast = 'monthlyLast';
 
     /** Every year on the event's day. */
     case Yearly = 'yearly';
@@ -41,33 +42,63 @@ enum RepeatPreset: string
     case Custom = 'custom';
 
     /**
-     * The choices that fit an event's first meeting, each with its words, in the order the list draws
-     * them: every weekday only for an event on Monday to Friday; for a month, its numbered weekday where
-     * it is the first to the fourth, else its day of the month, and the last such weekday where it is
-     * that. Without a meeting only daily and custom fit.
+     * The choice's words for a start, as the usual calendars say it ("Weekly on Saturday", "Monthly on
+     * the second Tuesday"); with no start known, how often alone ("Weekly", "Monthly", "Annually").
      *
-     * @param  ?RepeatStart  $start  The first meeting's day, or null for none.
-     * @return array<string, string> The words by value.
+     * @param  ?RepeatStart  $start  The first meeting's day; null where none is known.
      */
-    public static function offered(?RepeatStart $start): array
+    public function words(?RepeatStart $start): string
     {
-        $cases = $start === null ? [self::Daily, self::Custom] : array_values(array_filter([
-            self::Weekly,
-            self::Daily,
-            in_array($start->weekday, EventWords::WORKDAYS, true) ? self::Weekdays : null,
-            $start->numberedWeekday() !== null ? self::MonthlyWeekday : self::MonthlyDay,
-            $start->lastWeekday() !== null ? self::MonthlyLast : null,
-            self::Yearly,
-            self::Custom,
-        ]));
-        $offered = [];
-        foreach ($cases as $case) {
-            $offered[$case->value] = $case === self::Custom
-                ? 'Custom…'
-                : EventWords::repeats(new RepeatEventRequestRecurrence($case->frequency(), byDay: $case->byDay($start), byMonthDay: $case->byMonthDay($start)), $start?->local);
-        }
+        return $this === self::Custom
+            ? 'Custom…'
+            : EventWords::repeats(new RepeatEventRequestRecurrence($this->frequency(), byDay: $this->byDay($start), byMonthDay: $this->byMonthDay($start)), $start?->local);
+    }
 
-        return $offered;
+    /**
+     * The choice's words for a day the page reads as a start is typed, with `{weekday}`, `{day}`,
+     * `{place}` and `{month}` standing for the start's weekday, day of the month, weekday's place in the
+     * month and month (public/assets/formFits.js); null for a choice whose words name no day.
+     */
+    public function onDay(): ?string
+    {
+        return match ($this) {
+            self::Weekly => 'Weekly on {weekday}',
+            self::MonthlyWeekday => 'Monthly on the {place} {weekday}',
+            self::MonthlyLast => 'Monthly on the last {weekday}',
+            self::MonthlyDay => 'Monthly on day {day}',
+            self::Yearly => 'Annually on {month} {day}',
+            default => null,
+        };
+    }
+
+    /**
+     * Which days the choice fits ({@see RepeatStart::takes()}): every weekday a day from Monday to Friday,
+     * a numbered weekday the first to the fourth, the day of the month a fifth weekday, where the
+     * numbered weekday stands in its place otherwise, and the last such weekday that; null for every day.
+     */
+    public function fit(): ?string
+    {
+        return match ($this) {
+            self::Weekdays => RepeatStart::WORKDAY,
+            self::MonthlyWeekday => RepeatStart::NUMBERED,
+            self::MonthlyDay => RepeatStart::FIFTH,
+            self::MonthlyLast => RepeatStart::LAST,
+            default => null,
+        };
+    }
+
+    /**
+     * The choice that stands in for this one where a start typed does not fit it; null for one that fits
+     * every day.
+     */
+    public function instead(): ?self
+    {
+        return match ($this) {
+            self::Weekdays => self::Weekly,
+            self::MonthlyWeekday, self::MonthlyLast => self::MonthlyDay,
+            self::MonthlyDay => self::MonthlyWeekday,
+            default => null,
+        };
     }
 
     /** How often the choice repeats; custom's is the form's own, and reads as weekly here. */

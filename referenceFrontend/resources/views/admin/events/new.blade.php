@@ -17,6 +17,8 @@
     event started from has it, and Advised by empty: the new event takes none of the classes of the event
     it starts from, so a person who may not set them is drawn the class of each line's type. $areas, $categories and $courses are what the API gave,
     or a ShownRefusal each; $idempotencyKey is the key the form sends, so a second press makes no second
+    event, and $repeatKey the key its repeat is sent with. Under the times, how it repeats
+    (admin.events.repeatFields), worded from the start as it was typed, so one Save makes a repeating
     event. A double booking is shown as a warning at the place and the times, with Save anyway beside
     Save (admin.events.doubleBooking). Last, its picture (EVT-42): the kit's one picture field
     (<x-photo-field>, with public/assets/camera.js), not required, so the form is sent as a file, for a
@@ -43,6 +45,7 @@
     $refusal = $faults->refusalFor($form);
     $doubleBooked = $refusal?->knownCode() === RefusalCode::AreaClash;
     $pictureOnly = EventPictureInput::isOfThePicture($refusal);
+    $typedStart = $faults->form === $form && is_string(old('meetings.0.startsAt')) ? \App\Support\Admin\Events\RepeatStart::typed(old('meetings.0.startsAt'), $organization->zone()) : null;
     $title = $from !== null ? 'Duplicate the event' : ($hold ? 'Book an area' : 'New event');
     $values = $from !== null ? EventTaxClasses::values($from->course === null && ($taxChoices['mayTax'] ?? false) ? $from->taxClasses : null) : [
         'courseId' => $course ?? EventInput::NO_COURSE,
@@ -87,6 +90,7 @@
             @endif
         </x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+        <input type="hidden" name="{{ CreateEvent::REPEAT_KEY }}" value="{{ $repeatKey }}">
         @if ($from !== null)
             <input type="hidden" name="fromEventId" value="{{ $from->id }}">
         @endif
@@ -108,9 +112,9 @@
         @include('admin.events.doubleBooking', ['refusal' => $refusal])
         <fieldset class="mb-3" data-testid="dateAndTime">
             <legend class="form-label">Date and time</legend>
-            <p class="form-hint mt-0">More dates, and repeats, are added from the event's page once it is created.</p>
             @include('admin.shared.field', ['form' => $form, 'field' => 'meetings.0.startsAt', 'name' => 'meetings[0][startsAt]', 'label' => 'Starts', 'type' => 'datetime-local', 'hint' => 'Left empty, the event has no time yet.'])
             @include('admin.shared.field', ['form' => $form, 'field' => 'meetings.0.endsAt', 'name' => 'meetings[0][endsAt]', 'label' => 'Ends', 'type' => 'datetime-local', 'hint' => 'For a class, leave it empty to use the course\'s duration.'])
+            @include('admin.events.repeatFields', ['form' => $form, 'start' => $typedStart, 'dayFrom' => 'meetings[0][startsAt]', 'onRepeat' => null, 'ofRun' => false])
         </fieldset>
         @if ($listingChoices !== null)
             @include('admin.events.listings.choices', ['form' => $form, 'courses' => $courses, 'leftGeneral' => $from !== null && $from->course === null, 'drawn' => false])

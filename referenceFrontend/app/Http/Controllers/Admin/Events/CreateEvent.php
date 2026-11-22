@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Refusal;
+use App\ApiClient\RepeatEventRequest;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
@@ -40,11 +41,25 @@ use Illuminate\Http\Request;
  * were not saved, in the server's words, beside the picture's own notice where it too was refused. The
  * picture goes with the event's version tag the creation answered, or, where a line's class was set, the tag
  * the last line's write answered.
+ *
+ * Where the form's Repeat chose a rule, the event is repeated last (repeatEvent, EVT-15), once its tax
+ * classes and picture are set, so its repeats take them, with the form's second idempotency key
+ * ({@see REPEAT_KEY}). A rule that cannot be sent is refused with the rest of the form, before anything is
+ * made. Where the repeat alone is refused, the event stands: the browser goes to its times and location
+ * form, which draws the rule as sent and the refusal on Repeat, under the notice that the event was
+ * created and does not repeat yet ({@see SetEventMeetings::SAVED}), and whose Save sends the repeat
+ * alone with the key it was sent with.
  */
 final readonly class CreateEvent
 {
     /** The form's name on its page. */
     public const string FORM = 'event';
+
+    /** The field of the idempotency key the repeat is sent with, apart from the event's own. */
+    public const string REPEAT_KEY = 'repeatIdempotencyKey';
+
+    /** What the times and location form says above it where the new event's repeat was refused. */
+    public const string NOT_REPEATED = 'The event was created. It does not repeat yet.';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -84,8 +99,12 @@ final readonly class CreateEvent
             return $this->outcome->refused($request, $early, 'createEvent', self::FORM, $backTo);
         }
         $event = $input->toCreate();
+        $repeat = $input->repeats() ? $input->toRepeat($input->firstStart()) : null;
         if ($event instanceof Refusal) {
-            return $this->refused($request, $event, $picture, $general, $backTo);
+            return $this->refused($request, EventInput::together($event, $repeat instanceof Refusal ? $repeat : null), $picture, $general, $backTo);
+        }
+        if ($repeat instanceof Refusal) {
+            return $this->refused($request, $repeat, $picture, $general, $backTo);
         }
         $made = $this->api->createEvent($event, FormInput::text($request, IdempotencyKeys::FIELD));
         if ($made instanceof Refusal) {
@@ -108,11 +127,28 @@ final readonly class CreateEvent
         if ($sent instanceof ShownRefusal) {
             $this->feedback->keep(EventPictureInput::NOT_SAVED, ['words' => EventWords::pictureNotSaved($sent->message)]);
         }
+        $repeated = null;
+        if ($repeat instanceof RepeatEventRequest) {
+            $repeatKey = FormInput::text($request, self::REPEAT_KEY);
+            $repeats = $this->api->repeatEvent($made->id, $repeat, $repeatKey);
+            if ($repeats instanceof Refusal) {
+                $this->feedback->keep(SetEventMeetings::SAVED, ['words' => self::NOT_REPEATED]);
+                // The times form sends the repeat again with the key it was sent with, where its outcome is not known.
+                $request->merge([IdempotencyKeys::FIELD => $repeatKey]);
+
+                return $this->outcome->refused($request, $repeats, 'repeatEvent', SetEventMeetings::FORM, $this->urls->route('admin.events.meetings', ['eventId' => $made->id]));
+            }
+            $repeated = SetEventMeetings::repeated($repeat, $repeats);
+        }
         if ($notSaved || $sent instanceof ShownRefusal) {
+            if ($repeated !== null) {
+                $this->feedback->done($repeated);
+            }
+
             return new RedirectResponse($page, 303);
         }
 
-        return $this->outcome->done($request, $page, 'The event was created.');
+        return $this->outcome->done($request, $page, 'The event was created.'.($repeated === null ? '' : ' '.$repeated));
     }
 
     /**

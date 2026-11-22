@@ -2,13 +2,13 @@
 // of events goes, W-54, EVT-15), on a desktop: a class of a course made in the modal over the list, in a
 // area, of a category, on a day and a time typed in the organization's zone, its prices and seats read
 // from its course, its location changed from Edit, published and seen by a visitor on the public
-// calendar; then moved, with its reason, and canceled, with its own. An open night
-// repeated weekly is on the public calendar each week, and its run's end is on its page. An area held for
+// calendar; then moved from Times and location, with its reason, and canceled, with its own. An open night
+// repeated weekly from Times and location is on the public calendar each week, and its run's end is on its page. An area held for
 // a private use is on the admins' list, one press from Views, steps from its page and is on no public
 // page. At 360 pixels, an instructor of an open night is found by their address, named on its page and
 // taken off. The forms each pass the checks every page owes, by their own address, with script on.
 // The presses of an event's page act in place (public/assets/parts.js): a mark set on the window before
-// Publish, Move, Cancel, Repeat and Remove survives each, so the page was not loaded again, and each says
+// Publish, Times and location, Cancel and Remove survives each, so the page was not loaded again, and each says
 // what it did in the notice.
 
 import { runFixture } from '../../helpers/fixtures.js';
@@ -68,15 +68,15 @@ test('an admin schedules a class of a course, publishes it, sees it on the publi
     await visitor.goto('/');
     await expect(visitor.locator(`a[href$="/events/${eventId}"]`).first()).toBeAttached();
 
-    await page.getByRole('link', { name: 'Move' }).click();
+    await page.getByRole('link', { name: 'Times and location' }).click();
     const move = page.getByTestId('modalDialog').getByTestId('eventMeetingsForm');
     await move.getByLabel('Starts').first().fill(typedTime(4, '18:00'));
     await move.getByLabel('Ends').first().fill(typedTime(4, '20:00'));
     await move.getByLabel('Reason').fill('The room was needed that evening.');
-    await move.getByRole('button', { name: 'Move it' }).click();
+    await move.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(page.getByTestId('notice').filter({ hasText: 'The times and the location were saved.' })).toBeVisible();
     await expect(page.getByTestId('moved')).toContainText('The room was needed that evening.');
-    expect(await notLoaded(page), 'the save of Move closes the modal into the page redrawn in place').toBe(true);
+    expect(await notLoaded(page), 'the save of Times and location closes the modal into the page redrawn in place').toBe(true);
 
     await page.getByTestId('cancelBox').locator('summary').click();
     const cancel = page.getByTestId('modalDialog');
@@ -96,9 +96,11 @@ test('an open night repeated weekly is on the public calendar each week and its 
     const nightPath = `/admin/events/${night.event.publicId}`;
     await signInAsAdmin(page, request, { ...AS_ADMIN, path: nightPath });
 
-    await page.getByRole('link', { name: 'Repeat' }).click();
+    await page.getByRole('link', { name: 'Times and location' }).click();
     const dialog = page.getByTestId('modalDialog');
-    await expect(dialog.getByLabel('Repeat', { exact: true })).toHaveValue('weekly');
+    await expect(dialog.getByLabel('Repeat', { exact: true })).toHaveValue('');
+    await expect(dialog.getByTestId('repeatEnds')).toBeHidden();
+    await dialog.getByLabel('Repeat', { exact: true }).selectOption('weekly');
     await dialog.getByLabel('After').check();
     await dialog.getByLabel('Occurrences').fill('3');
     await dialog.getByRole('button', { name: 'Save', exact: true }).click();

@@ -16,9 +16,102 @@
 // data-mh-value-by="name" with data-mh-values, a JSON object by value, takes the number listed for the
 // choice of that name as the choice changes, until the person types in it; a choice not listed leaves it
 // as it is. With script off the words stand as drawn and the number as drawn.
+// One more keeps a select's words with a day typed, as Repeat's "Weekly on Saturday" follows the event's
+// start. A select marked data-mh-day-from="name" reads the day the date-and-time field of that name in its
+// form holds: each option says its data-mh-on-day, where {weekday}, {day}, {place} and {month} stand for
+// that day's weekday, day of the month, the weekday's place in the month (first to fourth) and month, or,
+// with no day, its data-mh-alone. An option marked data-mh-fits is hidden where the day does not fit it:
+// workday, a day from Monday to Friday; numbered, the first to the fourth such weekday of its month;
+// fifth, a fifth one, or no day; last, the last such weekday of its month. Where the option chosen is
+// hidden, the one its data-mh-instead names is chosen.
 'use strict';
 
 (() => {
+    const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const PLACES = ['first', 'second', 'third', 'fourth'];
+
+    /**
+     * The facts of the day a date-and-time field holds, or null for none.
+     *
+     * @param {string} typed What the field holds, `2026-05-14T18:00`.
+     * @returns {{weekday: string, workday: boolean, day: number, place: number, last: boolean, month: string}|null}
+     */
+    const dayOf = (typed) => {
+        const parts = /^(\d{4})-(\d{2})-(\d{2})T/.exec(typed);
+        if (!parts) {
+            return null;
+        }
+        const [year, month, day] = [Number(parts[1]), Number(parts[2]), Number(parts[3])];
+        const date = new Date(Date.UTC(year, month - 1, day));
+        if (Number.isNaN(date.getTime()) || date.getUTCDate() !== day) {
+            return null;
+        }
+        const length = new Date(Date.UTC(year, month, 0)).getUTCDate();
+
+        return {
+            weekday: WEEKDAYS[date.getUTCDay()],
+            workday: date.getUTCDay() >= 1 && date.getUTCDay() <= 5,
+            day,
+            place: Math.floor((day - 1) / 7) + 1,
+            last: day + 7 > length,
+            month: MONTHS[month - 1],
+        };
+    };
+
+    /**
+     * Whether an option marked with a fit fits a day.
+     *
+     * @param {ReturnType<typeof dayOf>} day The day, or null for none.
+     * @param {string|null} fit The option's data-mh-fits, or null for an option that fits every day.
+     * @returns {boolean}
+     */
+    const fits = (day, fit) => {
+        switch (fit) {
+            case null:
+                return true;
+            case 'workday':
+                return day === null || day.workday;
+            case 'numbered':
+                return day !== null && day.place <= 4;
+            case 'fifth':
+                return day === null || day.place > 4;
+            case 'last':
+                return day !== null && day.last;
+            default:
+                return false;
+        }
+    };
+
+    /**
+     * Word each select marked data-mh-day-from by the day its field holds, under a root.
+     *
+     * @param {ParentNode} root Where to look.
+     */
+    const days = (root) => {
+        for (const select of root.querySelectorAll('select[data-mh-day-from]')) {
+            const field = select.form?.elements.namedItem(select.getAttribute('data-mh-day-from') || '');
+            const day = field instanceof HTMLInputElement ? dayOf(field.value) : null;
+            for (const option of select.options) {
+                option.hidden = !fits(day, option.getAttribute('data-mh-fits'));
+                const onDay = option.getAttribute('data-mh-on-day');
+                const words = day === null
+                    ? option.getAttribute('data-mh-alone')
+                    : onDay?.replace('{weekday}', day.weekday).replace('{day}', String(day.day)).replace('{place}', PLACES[day.place - 1] || '').replace('{month}', day.month) ?? null;
+                if (words !== null && option.textContent !== words) {
+                    option.textContent = words;
+                }
+            }
+            let chosen = select.selectedOptions[0];
+            for (let step = 0; chosen?.hidden && step < select.options.length; step++) {
+                const instead = chosen.getAttribute('data-mh-instead');
+                chosen = Array.from(select.options).find((option) => option.value === instead);
+            }
+            if (chosen && !chosen.hidden && !chosen.selected) {
+                chosen.selected = true;
+            }
+        }
+    };
     /**
      * Show or hide every marked element under a root, by the choices of its own form.
      *
@@ -91,16 +184,20 @@
         if (event.target instanceof HTMLInputElement && event.target.hasAttribute('data-mh-value-by')) {
             event.target.dataset.mhTyped = '1';
         }
+        days(document);
         follow(document, null);
     });
     document.addEventListener('change', (event) => {
+        days(document);
         apply(document);
         follow(document, event.target instanceof Element ? event.target : null);
     });
     new MutationObserver(() => {
+        days(document);
         apply(document);
         follow(document, null);
     }).observe(document.body, { childList: true, subtree: true });
+    days(document);
     apply(document);
     follow(document, null);
 })();

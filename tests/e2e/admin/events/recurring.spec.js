@@ -1,6 +1,7 @@
 // An event that recurs, on the admins' screens (docs/design.md EVT-15, EVT-8), on a phone's width and on
-// a desktop's: an open night repeated weekly on two days, After 4 occurrences, from Repeat's Custom…
-// rule and its row of weekday buttons; then the third of its run, opened from All events in this series,
+// a desktop's: an open night repeated weekly on two days, After 4 occurrences, from the Custom… rule of
+// Repeat under its times in Times and location, and its row of weekday buttons; Repeat's choices follow
+// the start as it is typed; then the third of its run, whose Repeat shows the rule disabled, opened from All events in this series,
 // canceled with This and following events, whose button says how many events; and the run's list, kept
 // to the run as "One run", shows the first two as they were and the last two canceled.
 
@@ -20,9 +21,22 @@ for (const [name, width] of [['a phone', NARROWEST], ['a desktop', 1280]]) {
         await page.setViewportSize({ width, height: 800 });
         await openAdminPage(page, nightPath);
 
-        await page.getByRole('link', { name: 'Repeat' }).click();
+        await page.getByRole('link', { name: 'Times and location' }).click();
         const dialog = page.getByTestId('modalDialog');
-        await dialog.getByLabel('Repeat', { exact: true }).selectOption('custom');
+        const repeat = dialog.getByLabel('Repeat', { exact: true });
+        await expect(repeat).toHaveValue('');
+        const starts = dialog.getByLabel('Starts').first();
+        const drawn = await starts.inputValue();
+        // A Saturday the month after: the weekly choice names it, and every weekday is not offered.
+        const saturday = new Date(Date.UTC(Number(drawn.slice(0, 4)), Number(drawn.slice(5, 7)), 1));
+        saturday.setUTCDate(1 + ((6 - saturday.getUTCDay() + 7) % 7));
+        await starts.fill(`${saturday.toISOString().slice(0, 10)}${drawn.slice(10)}`);
+        await expect(repeat.locator('option[value="weekly"]')).toHaveText('Weekly on Saturday');
+        await expect(repeat.locator('option[value="weekdays"]')).toHaveJSProperty('hidden', true);
+        await starts.fill(drawn);
+        const own = new Date(`${drawn.slice(0, 10)}T00:00:00Z`).toLocaleDateString('en-US', { weekday: 'long', timeZone: 'UTC' });
+        await expect(repeat.locator('option[value="weekly"]')).toHaveText(`Weekly on ${own}`);
+        await repeat.selectOption('custom');
         const repeatOn = dialog.getByTestId('repeatOn');
         await expect(repeatOn.locator('input:disabled:checked')).toHaveCount(1);
         // The weekday after the event's own, so two events fall in each week.
@@ -42,6 +56,13 @@ for (const [name, width] of [['a phone', NARROWEST], ['a desktop', 1280]]) {
         const rows = page.getByTestId('eventRow');
         await expect(rows).toHaveCount(4);
         await rows.nth(2).getByTestId('eventLink').click();
+        await page.getByRole('link', { name: 'Times and location' }).click();
+        const run = page.getByTestId('modalDialog');
+        await expect(run.getByLabel('Repeat', { exact: true })).toBeDisabled();
+        await expect(run.getByTestId('repeatEndsShown')).toHaveText('Ends after 4 occurrences');
+        await expect(run.getByText('Can\'t be changed after it repeats')).toBeVisible();
+        await checkNoSidewaysScroll(page);
+        await run.getByRole('link', { name: 'Cancel', exact: true }).click();
 
         await page.getByTestId('cancelBox').locator('summary').click();
         const box = page.getByTestId('modalDialog');

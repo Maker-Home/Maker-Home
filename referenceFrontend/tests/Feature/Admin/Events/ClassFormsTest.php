@@ -210,7 +210,7 @@ final class ClassFormsTest extends EventsScreenTestCase
         $page->assertDontSee('Its times and its location are changed with Times and location.');
     }
 
-    public function test_a_published_events_change_the_location_opens_the_move_and_one_that_is_over_has_no_link(): void
+    public function test_a_published_events_change_the_location_opens_times_and_location_and_one_that_is_over_has_no_link(): void
     {
         $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
         $this->scriptChoices();
@@ -224,11 +224,11 @@ final class ClassFormsTest extends EventsScreenTestCase
         $over = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
 
         $edit->assertSee('data-testid="changeLocation">Change the location</a>', false);
-        $move->assertSee('Move the event');
+        $move->assertSee('id="eventMeetingsTitle">Times and location</h', false)->assertSee('>Reason</label>', false)->assertDontSee('Move the event');
         $over->assertSee('<span data-testid="eventLocationWords">No location yet</span>', false)->assertDontSee('data-testid="changeLocation"', false);
     }
 
-    public function test_new_event_asks_the_date_and_time_with_its_hints(): void
+    public function test_new_event_asks_the_date_and_time_with_its_hints_and_how_it_repeats_under_them(): void
     {
         $this->holding(PermissionKey::EventsEventManage);
         $this->scriptChoices();
@@ -237,10 +237,12 @@ final class ClassFormsTest extends EventsScreenTestCase
 
         $page->assertSeeInOrder([
             '<legend class="form-label">Date and time</legend>',
-            'More dates, and repeats, are added from the event&#039;s page once it is created.',
             '>Starts</label>', '>Ends</label>',
             'For a class, leave it empty to use the course&#039;s duration.',
+            '>Repeat</label>', '<option value="" selected>Does not repeat</option>',
+            '</fieldset>',
         ], false);
+        $page->assertDontSee('More dates, and repeats');
         $page->assertDontSee('The first meeting')->assertDontSee('Typed where');
     }
 

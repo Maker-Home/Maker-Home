@@ -93,18 +93,13 @@
                 </x-permitted-action>
             @endif
             @if ($actions->meetings)
-                <x-permitted-action :when="$mayManage" :label="$actions->isMove ? 'Move' : 'Times and location'" testid="setMeetings">
-                    <a class="btn btn-outline-secondary" href="{{ route('admin.events.meetings', ['eventId' => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::WHOLE }}" data-testid="setMeetings">{{ $actions->isMove ? 'Move' : 'Times and location' }}</a>
+                <x-permitted-action :when="$mayManage" label="Times and location" testid="setMeetings">
+                    <a class="btn btn-outline-secondary" href="{{ route('admin.events.meetings', ['eventId' => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::WHOLE }}" data-testid="setMeetings">Times and location</a>
                 </x-permitted-action>
             @endif
             @if ($actions->edit)
                 <x-permitted-action :when="$mayManage" label="Edit" testid="editEvent">
                     <a class="btn btn-outline-secondary" href="{{ route('admin.events.edit', ['eventId' => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::WHOLE }}" data-testid="editEvent">Edit</a>
-                </x-permitted-action>
-            @endif
-            @if ($actions->repeat)
-                <x-permitted-action :when="$mayManage" label="Repeat" testid="repeatEvent">
-                    <a class="btn btn-outline-secondary" href="{{ route('admin.events.repeat', ['eventId' => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::WHOLE }}" data-testid="repeatEvent">Repeat</a>
                 </x-permitted-action>
             @endif
             @if ($actions->startFrom)

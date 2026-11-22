@@ -13,10 +13,10 @@ use App\ApiClient\EventState;
  * is the server's and is never worked out here from the event's moments. It asks no permission: the
  * page draws each action it offers disabled for a person the API does not say may manage events.
  *
- * A draft is published, given its times and place, canceled or repeated. A published event is moved,
- * with a reason, canceled or repeated, and never made private or taken back. A private event is given
- * its times and place, canceled or repeated, and never published. An event whose last meeting has ended
- * is not moved, published or canceled. A canceled event offers nothing: its page shows why. A state a
+ * A draft is published, given its times, place and how it repeats, or canceled. A published event is
+ * given them too, with a reason where its times or place change, or canceled, and never made private or
+ * taken back. A private event is given them, or canceled, and never published. An event whose last
+ * meeting has ended is not given times, published or canceled. A canceled event offers nothing: its page shows why. A state a
  * newer server sends that this frontend does not know offers nothing either.
  */
 final readonly class EventActions
@@ -27,17 +27,11 @@ final readonly class EventActions
     /** Whether it can be published. */
     public bool $publish;
 
-    /** Whether its times and place can be set, a move with a reason for a published event. */
+    /** Whether its times, place and how it repeats can be set, a move with a reason for a published event. */
     public bool $meetings;
-
-    /** Whether setting its times is a move of a published event, which asks a reason. */
-    public bool $isMove;
 
     /** Whether it can be canceled. */
     public bool $cancel;
-
-    /** Whether it can be repeated. */
-    public bool $repeat;
 
     /** Whether a new event can be started from it. */
     public bool $startFrom;
@@ -53,9 +47,7 @@ final readonly class EventActions
         $this->edit = $open;
         $this->publish = $running && $state === EventState::Draft;
         $this->meetings = $running;
-        $this->isMove = $state === EventState::Published;
         $this->cancel = $running;
-        $this->repeat = $open;
         $this->startFrom = $open;
     }
 
@@ -64,6 +56,6 @@ final readonly class EventActions
      */
     public function any(): bool
     {
-        return $this->edit || $this->publish || $this->meetings || $this->cancel || $this->repeat || $this->startFrom;
+        return $this->edit || $this->publish || $this->meetings || $this->cancel || $this->startFrom;
     }
 }

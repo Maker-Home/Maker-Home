@@ -84,13 +84,13 @@ final readonly class EventInput
     /** The empty rows the times form adds for new meetings. */
     public const int NEW_ROWS = 3;
 
-    /** The repeat form's field of when it ends ({@see RepeatEnd}). */
+    /** The field of when a repeat ends ({@see RepeatEnd}). */
     public const string REPEAT_ENDS = 'ends';
 
-    /** The repeat form's field of how it repeats ({@see RepeatPreset}). */
+    /** The field of how the event repeats ({@see RepeatPreset}): empty for "Does not repeat". */
     public const string REPEAT = 'repeat';
 
-    /** The repeat form's field of how a custom monthly repeat falls ({@see MonthlyRepeat}). */
+    /** The field of how a custom monthly repeat falls ({@see MonthlyRepeat}). */
     public const string MONTHLY = 'monthlyOn';
 
     /** The field of which events of a run a cancel or a move reaches ({@see EventRange}). */
@@ -98,6 +98,9 @@ final readonly class EventInput
 
     /** What a person is told of a field that cannot be sent. */
     private const string NOT_SENT = 'Some of what was entered needs another look.';
+
+    /** What a person is told of a repeat chosen for an event with no start. */
+    private const string NO_START = 'You can\'t repeat an event that has no start time.';
 
     /**
      * @param  Request  $request  The form's request.
@@ -313,21 +316,21 @@ final readonly class EventInput
     }
 
     /**
-     * The repeats to make, as a recurrence in the calendar standard's terms, from the repeat form as the
-     * usual calendars draw it: one of the listed choices ({@see RepeatPreset}), each a rule worked out
-     * from the first meeting, or a custom one: how often and every so many of them, for weeks the
-     * weekdays pressed, the first meeting's own always among them, and for months the first meeting's
-     * day of the month, its numbered weekday or the last such weekday; then when it ends, never, on a day,
-     * or after a number of occurrences, this event counted. The first meeting is read only where the rule
-     * needs its day, and its day is read where the organization is.
+     * The repeats to make, as a recurrence in the calendar standard's terms, from the Repeat of an event
+     * form as the usual calendars draw it: one of the listed choices ({@see RepeatPreset}), each a rule
+     * worked out from the first meeting, or a custom one: how often and every so many of them, for weeks
+     * the weekdays pressed, the first meeting's own always among them, and for months the first
+     * meeting's day of the month, its numbered weekday or the last such weekday; then when it ends,
+     * never, on a day, or after a number of occurrences, this event counted. The first meeting's day is
+     * read where the organization is. Asked only where a rule is chosen ({@see repeats()}).
      *
-     * @param  \Closure(): ?\DateTimeInterface  $firstStart  The event's first meeting; null for none.
+     * @param  ?\DateTimeInterface  $firstStart  The first meeting's start as the form sends it ({@see firstStart()}); null for none.
      * @return RepeatEventRequest|Refusal Malformed, on the field, for a choice not made, a number that is
-     *                                    not a whole number, a day that is not a day, and a monthly
-     *                                    choice the first meeting's day cannot take; everything else is
-     *                                    the server's to judge.
+     *                                    not a whole number, a day that is not a day, a rule for an event
+     *                                    with no start, and a monthly choice the first meeting's day
+     *                                    cannot take; everything else is the server's to judge.
      */
-    public function toRepeat(\Closure $firstStart): RepeatEventRequest|Refusal
+    public function toRepeat(?\DateTimeInterface $firstStart): RepeatEventRequest|Refusal
     {
         $faults = [];
         $preset = $this->choice(self::REPEAT, RepeatPreset::class, $faults);
@@ -363,20 +366,13 @@ final readonly class EventInput
         if (array_diff($ticked, array_keys(EventWords::WEEKDAYS)) !== []) {
             $faults['recurrence.byDay'] = 'Choose one of the choices offered.';
         }
-        if ($faults !== [] || ! $preset instanceof RepeatPreset || ! $frequency instanceof RecurrenceFrequency || $interval === null) {
+        if ($firstStart === null) {
+            $faults[self::REPEAT] ??= self::NO_START;
+        }
+        if ($faults !== [] || ! $preset instanceof RepeatPreset || ! $frequency instanceof RecurrenceFrequency || $interval === null || $firstStart === null) {
             return self::malformed($faults);
         }
-        $start = null;
-        $needsStart = $custom
-            ? $frequency === RecurrenceFrequency::Weekly || $frequency === RecurrenceFrequency::Monthly
-            : in_array($preset, [RepeatPreset::Weekly, RepeatPreset::MonthlyWeekday, RepeatPreset::MonthlyLast, RepeatPreset::MonthlyDay], true);
-        if ($needsStart) {
-            $first = $firstStart();
-            if ($first === null) {
-                return self::malformed([self::REPEAT => 'This event has no meeting to repeat.']);
-            }
-            $start = RepeatStart::of($first, $this->time->zone());
-        }
+        $start = RepeatStart::of($firstStart, $this->time->zone());
         $days = $custom ? $this->customDays($frequency, $monthly, $ticked, $start) : ['byDay' => $preset->byDay($start), 'byMonthDay' => $preset->byMonthDay($start)];
         if ($days instanceof Refusal) {
             return $days;
@@ -390,6 +386,97 @@ final readonly class EventInput
             $count ?? Omitted::Field,
             $until ?? Omitted::Field,
         ), $this->doubleBooking());
+    }
+
+    /**
+     * Whether the form's Repeat chose a rule: false for "Does not repeat", and for a form that draws Repeat
+     * disabled, for an event of a run, and so sends none.
+     */
+    public function repeats(): bool
+    {
+        return $this->text(self::REPEAT) !== '';
+    }
+
+    /**
+     * The first meeting's start as the form sends it: the earliest start typed in a row that is not
+     * removed, read where the organization is; a row whose start cannot be read is passed over, since the
+     * times are judged on their own fields.
+     *
+     * @return ?\DateTimeImmutable Null where no row gives a start.
+     */
+    public function firstStart(): ?\DateTimeImmutable
+    {
+        $first = null;
+        $rows = $this->request->input('meetings');
+        foreach (is_array($rows) ? array_values($rows) : [] as $index => $row) {
+            if (! is_array($row) || self::cell($row, 'remove') === '1') {
+                continue;
+            }
+            $starts = $this->time->fromFieldKeeping(self::cell($row, 'startsAt'), 'meetings.'.$index.'.startsAt', self::cell($row, 'shownStartsAt'));
+            if ($starts instanceof \DateTimeImmutable && ($first === null || $starts < $first)) {
+                $first = $starts;
+            }
+        }
+
+        return $first;
+    }
+
+    /**
+     * Whether the times form changes the event's times or its place: a row added or removed, a time sent
+     * that is not the moment the row was drawn with, or a fact of the place that is not as drawn, under
+     * {@see DRAWN}. Where it changes neither, the form sends no times, so a repeat added moves nothing
+     * and tells nobody (docs/design.md EVT-15). A time that cannot be read counts as changed, so it is
+     * judged on its field.
+     */
+    public function meetingsChanged(): bool
+    {
+        $rows = $this->request->input('meetings');
+        foreach (is_array($rows) ? array_values($rows) : [] as $index => $row) {
+            if (! is_array($row)) {
+                continue;
+            }
+            $id = self::cell($row, 'id');
+            if (self::cell($row, 'remove') === '1' || ($id === '' && (self::cell($row, 'startsAt') !== '' || self::cell($row, 'endsAt') !== ''))) {
+                return true;
+            }
+            if ($id === '') {
+                continue;
+            }
+            foreach (['startsAt' => 'shownStartsAt', 'endsAt' => 'shownEndsAt'] as $cell => $shownCell) {
+                $shown = self::cell($row, $shownCell);
+                $read = $this->time->fromFieldKeeping(self::cell($row, $cell), 'meetings.'.$index.'.'.$cell, $shown);
+                $drawn = $shown === '' ? false : \DateTimeImmutable::createFromFormat(\DateTimeInterface::ATOM, $shown);
+                if (! $read instanceof \DateTimeImmutable || ! $drawn instanceof \DateTimeImmutable || $read->getTimestamp() !== $drawn->getTimestamp()) {
+                    return true;
+                }
+            }
+        }
+        foreach (['place.type', 'place.areaId', 'place.onlineLink', 'place.words'] as $field) {
+            if ($this->changed($field)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Two refusals of the form's own, of the event or its times and of its repeat, as one: fields that
+     * cannot be sent on both parts are shown together, and a refusal that is not of fields stands alone.
+     *
+     * @param  Refusal  $first  The refusal of the event, or of its times and place.
+     * @param  ?Refusal  $second  The refusal of the repeat; null where it was not refused.
+     */
+    public static function together(Refusal $first, ?Refusal $second): Refusal
+    {
+        if ($second === null) {
+            return $first;
+        }
+        if ($first->error->code !== RefusalCode::Malformed->value || $second->error->code !== RefusalCode::Malformed->value) {
+            return $first->error->code !== RefusalCode::Malformed->value ? $first : $second;
+        }
+
+        return self::malformed([...$first->error->fields, ...$second->error->fields]);
     }
 
     /**
