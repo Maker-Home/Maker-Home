@@ -80,6 +80,7 @@ final class MembershipInvitationLinkTest extends PortalTestCase
             'all of it refunded' => [1250, 1250, 0, [$refund], ['can\'t go back', $nothing]],
             'part refunded and the rest kept as credit' => [2000, 1250, 750, [$refund, '$7.50 '.$credit], [$nothing]],
             'all of it kept as credit' => [900, 0, 900, ['$9.00 '.$credit], ['goes back to the payment method', $nothing]],
+            'all of it back to another person who paid for it' => [800, 0, 0, ['$8.00 goes back to the person who paid for it.'], ['goes back to the payment method', 'can\'t go back', $nothing]],
             'nothing left' => [0, 0, 0, [$nothing], ['goes back to the payment method', 'can\'t go back']],
         ];
     }

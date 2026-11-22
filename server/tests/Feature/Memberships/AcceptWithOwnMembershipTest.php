@@ -224,6 +224,48 @@ final class AcceptWithOwnMembershipTest extends BillingTestCase
         $this->assertSame(1250 - $halfUnused, $refunds->stillHolds($this->paymentOf($half)));
     }
 
+    public function test_a_term_paid_with_their_own_credit_gives_that_part_back_as_their_credit_and_the_card_s_part_to_the_card(): void
+    {
+        $own = $this->ownTerm(creditFirst: 1000);
+        $invited = $this->invited($own['person']);
+        $unused = $this->unusedOf($own, 2500, 0);
+        $this->assertGreaterThan(1500, $unused);
+
+        $this->read($invited)->assertJsonPath('ownMembership.unusedPart.amount', $unused)->assertJsonPath('ownMembership.refundAmount.amount', 1500)
+            ->assertJsonPath('ownMembership.creditAmount.amount', $unused - 1500);
+        $this->accept($invited, 1500)->assertStatus(200)->assertJsonPath('ownMembership.creditAmount.amount', $unused - 1500);
+
+        $given = $this->stored(Credit::class)->where('given_back_of_line_id', $own['line']->id)->orderBy('id')->get()->map(static fn (Credit $credit): array => [$credit->payer_person_id, $credit->from_payment_id, $credit->amount])->all();
+        $this->assertSame([[$own['person']->id, $this->paymentOf($own)->id, 1500], [$own['person']->id, null, $unused - 1500]], $given, 'The card paid last and is given back first, whole; the rest goes back to the credit that paid it.');
+        $this->assertSame([1500], $this->stored(RefundOrder::class)->where('payment_id', $this->paymentOf($own)->id)->pluck('amount')->all());
+        $this->assertSame([$unused - 1500], array_map(static fn (array $credit): int => $credit['left'], $this->app->make(LedgerReader::class)->creditsToSpend($own['person'])), 'What their credit paid is their credit again, once.');
+
+        $whole = $this->ownTerm(paidBy: 'none', creditFirst: 2500);
+        $wholeInvited = $this->invited($whole['person']);
+        $wholeUnused = $this->unusedOf($whole, 2500, 0);
+        $this->read($wholeInvited)->assertJsonPath('ownMembership.refundAmount.amount', 0)->assertJsonPath('ownMembership.creditAmount.amount', $wholeUnused);
+        $this->accept($wholeInvited, 0)->assertStatus(200);
+        $this->assertSame([$wholeUnused], array_map(static fn (array $credit): int => $credit['left'], $this->app->make(LedgerReader::class)->creditsToSpend($whole['person'])));
+    }
+
+    public function test_a_term_paid_in_part_by_a_line_that_gives_back_keeps_that_part_as_their_credit(): void
+    {
+        $own = $this->ownTerm(lineOff: 1000);
+        $invited = $this->invited($own['person']);
+        $unused = $this->unusedOf($own, 2500, 0);
+        $this->assertGreaterThan(1500, $unused);
+        $givesBack = $this->stored(InvoiceLine::class)->where('invoice_id', $own['line']->invoice_id)->where('type', InvoiceLineType::PlanChangeCredit->value)->sole();
+
+        $this->read($invited)->assertJsonPath('ownMembership.unusedPart.amount', $unused)->assertJsonPath('ownMembership.refundAmount.amount', 1500)
+            ->assertJsonPath('ownMembership.creditAmount.amount', $unused - 1500);
+        $this->accept($invited, 1500)->assertStatus(200)->assertJsonPath('ownMembership.creditAmount.amount', $unused - 1500);
+
+        $given = $this->stored(Credit::class)->where('given_back_of_line_id', $own['line']->id)->orderBy('id')->get()->map(static fn (Credit $credit): array => [$credit->payer_person_id, $credit->from_payment_id, $credit->from_line_id, $credit->amount])->all();
+        $this->assertSame([[$own['person']->id, $this->paymentOf($own)->id, null, 1500], [$own['person']->id, null, $givesBack->id, $unused - 1500]], $given, 'The card is given back first; the rest goes to the payer of the invoice the line is on.');
+        $this->assertSame([1500], $this->stored(RefundOrder::class)->where('payment_id', $this->paymentOf($own)->id)->pluck('amount')->all());
+        $this->assertSame([$unused - 1500], array_map(static fn (array $credit): int => $credit['left'], $this->app->make(LedgerReader::class)->creditsToSpend($own['person'])));
+    }
+
     public function test_a_term_paid_whole_by_a_code_gives_back_nothing_and_still_ends(): void
     {
         $own = $this->ownTerm(codeOff: 2500, paidBy: 'none');

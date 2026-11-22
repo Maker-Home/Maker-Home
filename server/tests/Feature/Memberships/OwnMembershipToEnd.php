@@ -13,6 +13,7 @@ use App\Enums\Ledger\LedgerOutsideMethod;
 use App\Enums\Memberships\PlanTerm;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\SignIn\SinglePurposeLinkType;
+use App\Models\Ledger\Credit;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\Ledger\Payment;
@@ -60,9 +61,11 @@ trait OwnMembershipToEnd
      * @param  int  $codeOff  What a code took off the term's price.
      * @param  string  $refunds  How a refund of the card's charge ends at the company.
      * @param  int  $days  How many days into the term it is.
+     * @param  int  $creditFirst  What of the term the person's own credit, given them before, paid first.
+     * @param  int  $lineOff  What a line that gives back, on the term's invoice, paid of the term.
      * @return array{person: Person, membership: Membership, plan: Plan, line: InvoiceLine, payment: ?Payment, start: string, last: string, today: string}
      */
-    protected function ownTerm(int $price = 2500, PlanTerm $length = PlanTerm::Monthly, array $taxes = [], string $paidBy = 'card', int $codeOff = 0, string $refunds = 'succeeded', int $days = 10): array
+    protected function ownTerm(int $price = 2500, PlanTerm $length = PlanTerm::Monthly, array $taxes = [], string $paidBy = 'card', int $codeOff = 0, string $refunds = 'succeeded', int $days = 10, int $creditFirst = 0, int $lineOff = 0): array
     {
         $start = $this->billingToday();
         $person = $this->payer(null);
@@ -81,10 +84,18 @@ trait OwnMembershipToEnd
         $membership = $this->app->make(Memberships::class)->open(new NewMembership($person, $plan));
         $this->assertInstanceOf(Membership::class, $membership);
         $code = $codeOff > 0 ? [new PriceAdjustment(new Money(-$codeOff, self::CURRENCY), 'A sample code.', 'sampleRule')] : [];
+        $givesBack = $lineOff > 0 ? [new PricedLine(new DueItem(InvoiceLineType::PlanChangeCredit, $membership->public_id, 'Unused days', new Money(-$lineOff, self::CURRENCY)))] : [];
+        if ($creditFirst > 0) {
+            $this->assertInstanceOf(Credit::class, $this->ledger()->giveCredit($person, new Money($creditFirst, self::CURRENCY), 'Given before.'));
+        }
         $invoice = $this->ledger()->raise(new NewInvoice($person, LedgerInvoiceType::Joining, [
             new PricedLine(new DueItem(InvoiceLineType::MembershipTerm, $membership->public_id, 'First term', new Money($price, self::CURRENCY), new LineTerm($start, $last)), $code, $taxes),
+            ...$givesBack,
         ], $start));
         $this->assertInstanceOf(Invoice::class, $invoice);
+        if ($creditFirst > 0) {
+            $this->assertSame($creditFirst, $this->ledger()->spendCredit($invoice));
+        }
         $payment = null;
         if ($paidBy === 'card') {
             $charge = $this->payments->charge($invoice);
@@ -93,13 +104,13 @@ trait OwnMembershipToEnd
             $this->assertSame(PaymentsChargeState::Succeeded, $this->stored(Charge::class)->whereKey($charge->id)->sole()->state);
             $payment = $this->stored(Payment::class)->where('reference', $charge->public_id)->sole();
         } elseif ($paidBy === 'hand') {
-            $payment = $this->ledger()->recordOutsidePayment($invoice, new Money($price - $codeOff, self::CURRENCY), LedgerOutsideMethod::Cash, $start, null, ActedBy::system());
+            $payment = $this->ledger()->recordOutsidePayment($invoice, new Money($price - $codeOff - $lineOff - $creditFirst, self::CURRENCY), LedgerOutsideMethod::Cash, $start, null, ActedBy::system());
             $this->assertInstanceOf(Payment::class, $payment);
         }
         $today = MembershipTermDays::after($start, $days);
         $this->onDay($today);
 
-        return ['person' => $person, 'membership' => $membership, 'plan' => $plan, 'line' => $this->stored(InvoiceLine::class)->where('invoice_id', $invoice->id)->sole(), 'payment' => $payment, 'start' => $start, 'last' => $last, 'today' => $today];
+        return ['person' => $person, 'membership' => $membership, 'plan' => $plan, 'line' => $this->stored(InvoiceLine::class)->where('invoice_id', $invoice->id)->where('type', InvoiceLineType::MembershipTerm->value)->sole(), 'payment' => $payment, 'start' => $start, 'last' => $last, 'today' => $today];
     }
 
     /**

@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Public\MembershipInvitation;
 
 use App\ApiClient\MembershipInvitation;
 use App\ApiClient\MembershipInvitationState;
+use App\ApiClient\Money;
 use App\ApiClient\OwnMembershipEnding;
 use App\ApiClient\SinglePurposeLinkType;
 use App\Services\Admin\OrganizationTime;
@@ -101,7 +102,8 @@ final readonly class ShowMembershipInvitation
 
     /**
      * What ending the membership of their own gives back, as the read or the accept's answer gives it: what
-     * goes back to the payment method that paid, what is kept as their credit, or that nothing is left.
+     * goes back to the payment method that paid, what is kept as their credit, what goes back to another
+     * person who paid part of the term, or that nothing is left.
      *
      * @param  OwnMembershipEnding  $own  The membership of their own.
      * @return list<string>
@@ -117,6 +119,10 @@ final readonly class ShowMembershipInvitation
         }
         if ($own->creditAmount->amount > 0) {
             $lines[] = MoneyWords::money($own->creditAmount).' can\'t go back to that payment method, so it is kept as your credit here. It shows on your Billing page.';
+        }
+        $toOthers = $own->unusedPart->amount - $own->refundAmount->amount - $own->creditAmount->amount;
+        if ($toOthers > 0) {
+            $lines[] = MoneyWords::money(new Money($toOthers, $own->unusedPart->currency)).' goes back to the person who paid for it.';
         }
 
         return $lines;
