@@ -716,6 +716,7 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     padding: 0.2rem 0.5rem 0.2rem 0.2rem;
     border: 1px solid var(--mh-line);
     border-radius: 999px;
+    background: var(--mh-tint-strong);
     color: var(--tblr-body-color);
     list-style: none;
     cursor: pointer;
@@ -742,7 +743,7 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     width: 2.1rem;
     height: 2.1rem;
     border-radius: 50%;
-    background: var(--mh-tint-strong);
+    background: var(--tblr-bg-surface);
     font-size: 0.8rem;
     font-weight: 700;
 }
@@ -758,7 +759,8 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     height: 100%;
     border-radius: 50%;
     object-fit: cover;
-    background: var(--mh-tint-strong);
+    /* White in both themes: a picture with a clear background is made to be seen on white. */
+    background: #fff;
 }
 
 .mh-account__name {
