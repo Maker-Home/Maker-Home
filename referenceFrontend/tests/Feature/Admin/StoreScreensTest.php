@@ -116,13 +116,13 @@ final class StoreScreensTest extends AdminScreenTestCase
     public function test_with_script_off_add_price_and_remove_send_the_form_back_with_what_was_typed_and_save_nothing(): void
     {
         $this->signInHolding(['money.item.manage']);
-        $fields = ['name' => 'Locker', 'donation' => '0', 'numbered' => '0', 'takenBy' => 'anyone', 'gracePeriodDays' => '3', 'offered' => '1'];
+        $fields = ['name' => 'Cubby', 'donation' => '0', 'numbered' => '0', 'takenBy' => 'anyone', 'gracePeriodDays' => '3', 'offered' => '1'];
 
         $this->post('/admin/store', [...$fields, 'prices' => [['term' => 'monthly', 'amount' => '5']], 'mhRepeater' => 'add prices'])->assertRedirect('/admin/store/new');
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/items'), 'Add saves nothing.');
         $form = $this->get('/admin/store/new')->assertOk()->assertDontSee('data-testid="refusal"', false);
-        $form->assertSee('value="Locker"', false)->assertSee('value="3"', false)->assertSee('value="anyone" required checked', false);
+        $form->assertSee('value="Cubby"', false)->assertSee('value="3"', false)->assertSee('value="anyone" required checked', false);
         $content = self::withoutTemplates((string) $form->getContent());
         $this->assertSame(2, substr_count($content, 'data-testid="priceRow"'), 'The row typed, and one more.');
         $this->assertMatchesRegularExpression('/id="item-prices-0-amount"\s+name="prices\[0\]\[amount\]"\s+value="5"/', $content);
