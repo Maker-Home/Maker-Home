@@ -3,10 +3,8 @@
     its type ($types, each named in words), and where it is, one choice of the $places, each area drawn
     under the one it is inside with its tools beneath it, or none, with $location chosen to start with where
     a tool's or an area's page opened it. The area it belongs to follows from where it is. It is a form's own page (<x-modal-page>): the Hardware page
-    opens it in a modal, and it is a page of its own with script off. Its set-up code is never shown on
-    this form nor in the modal: the form is marked as one whose answer shows a secret once, so the browser
-    sends it as an ordinary form and the code is shown on the whole page that answers, or on the one that
-    answers the dialog where a recent reauthentication is asked. Reads ticks the types of credential it
+    opens it in a modal, whose save redraws the list in place with the new piece and its Set up, and it is
+    a page of its own with script off. Reads ticks the types of credential it
     reads, AddHardware::STARTING_TICKS to start, and they are sent only where the person changed them. $idempotencyKey is the key the form sends,
     so a second press adds nothing more.
 --}}
@@ -27,9 +25,8 @@
     <x-modal-page title="Add hardware" id="addHardware" testid="hardwareForm" save="Add it"
                   :back="route('admin.hardware.index')"
                   :action="route('admin.hardware.add')"
-                  :shown-once="true"
                   :refusal="$refused">
-        <x-slot:line>You may be asked to confirm it is you. Its set-up code is shown once, on the next page.</x-slot:line>
+        <x-slot:line>You may be asked to confirm it is you. Once it is added, Set up gives it its key.</x-slot:line>
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <div class="mb-3">
             <label class="form-label required" for="hardwareName">Name</label>

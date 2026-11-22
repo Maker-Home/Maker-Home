@@ -23,12 +23,12 @@ use Tests\TestCase;
 /**
  * The key of the hardware that a browser is (docs/design.md HW-13, SEC-18, SEC-19, LOG-3), through the
  * frontend's own transport whole, over a faked HTTP client, so each test reads the headers every call
- * really sent. The key the set-up is answered with is kept in the session, encrypted, under a new
- * session id, and the browser holds only the cookie that names the session. Every call for the hardware
- * carries the key in `MH-Hardware-Key` beside the frontend's own key, with the browser's address and
- * the request's id, and never a person's token, also where a person is signed in on the browser. The key
- * is in no page, no cookie, no log line, no error and nothing the development bar keeps. An answer of
- * `noCredential` forgets it.
+ * really sent. A key pasted on the set-up page is checked with the key's own read, carried in
+ * `MH-Caller-Key`, and kept in the session, encrypted, under a new session id, and the browser holds only
+ * the cookie that names the session. Every call for the hardware carries the key in `MH-Caller-Key`
+ * beside the frontend's own key, with the browser's address and the request's id, and never a person's
+ * token, also where a person is signed in on the browser. The key is in no page, no cookie, no log line,
+ * no error and nothing the development bar keeps. An answer of `noCredential` forgets it.
  */
 final class HardwareKeyTest extends TestCase
 {
@@ -56,7 +56,6 @@ final class HardwareKeyTest extends TestCase
         $this->app->instance(LoggerInterface::class, $this->log);
         $this->withServerVariables(['REMOTE_ADDR' => self::BROWSER]);
         $this->answers = [
-            '/hardwareKeys' => [201, HardwarePagesTest::handedOut($this->key)],
             '/integrationKeys/current' => [200, HardwarePagesTest::current()],
             '/organization' => [200, A::organization('UTC')],
             '/tokens/current' => [200, A::currentToken(A::id('signedIn'), A::id('thisBrowser'), [], 'Sample Member')],
@@ -69,7 +68,7 @@ final class HardwareKeyTest extends TestCase
         $this->get('/hardware/setUp')->assertOk();
         $before = $this->app->make('session.store')->getId();
 
-        $answer = $this->post('/hardware/setUp', ['code' => 'ab2c3def4ghj']);
+        $answer = $this->post('/hardware/setUp', ['credential' => $this->key]);
 
         $answer->assertRedirect('/hardware');
         self::assertTheOneCookieNamesASession($answer);
@@ -83,18 +82,18 @@ final class HardwareKeyTest extends TestCase
         $this->assertNotSame('', $stored, 'The session was written.');
         $this->assertStringNotContainsString($this->key, $stored, 'The store holds it encrypted.');
         $this->assertStringContainsString($this->key, (string) $session->getEncrypter()->decrypt($stored));
-        Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/hardwareKeys') && $sent['code'] === 'mhs_AB2C3DEF4GHJ');
+        Http::assertSent(fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/integrationKeys/current') && $sent->header('MH-Caller-Key') === [$this->key]);
     }
 
-    public function test_the_set_up_is_sent_with_the_frontends_key_and_the_code_alone_with_a_person_signed_in_on_the_browser(): void
+    public function test_the_pasted_key_is_checked_with_the_frontends_key_and_no_persons_token_with_a_person_signed_in_on_the_browser(): void
     {
         $this->withSession([SessionSignInStore::GRANT => (new TokenGrant(self::PERSON_TOKEN, 'renewalValue', time() + 600))->toArray()]);
 
-        $this->post('/hardware/setUp', ['code' => 'ab2c3def4ghj'])->assertRedirect('/hardware');
+        $this->post('/hardware/setUp', ['credential' => $this->key])->assertRedirect('/hardware');
 
         $front = $this->app->make(FrontendWiring::class)->frontendKey();
-        Http::assertSent(static fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/hardwareKeys') && $sent->header('MH-Integration-Key') === [$front]
-            && $sent->header('MH-Caller-Address') === [self::BROWSER] && ! $sent->hasHeader('Authorization') && ! $sent->hasHeader('MH-Hardware-Key'));
+        Http::assertSent(fn (SentRequest $sent): bool => str_ends_with($sent->url(), '/integrationKeys/current') && $sent->header('MH-Integration-Key') === [$front]
+            && $sent->header('MH-Caller-Key') === [$this->key] && $sent->header('MH-Caller-Address') === [self::BROWSER] && ! $sent->hasHeader('Authorization'));
         $this->assertSame($this->key, $this->app->make(HardwareKeys::class)->key());
         $this->assertSame(self::PERSON_TOKEN, $this->app->make(SessionSignInStore::class)->grant()?->accessToken, 'The person stays signed in, apart.');
     }
@@ -113,7 +112,7 @@ final class HardwareKeyTest extends TestCase
             $front = $this->app->make(FrontendWiring::class)->frontendKey();
             foreach (['/integrationKeys/current', '/organization'] as $end) {
                 Http::assertSent(fn (SentRequest $sent): bool => str_ends_with((string) parse_url($sent->url(), PHP_URL_PATH), $end)
-                    && $sent->header('MH-Hardware-Key') === [$this->key] && $sent->header('MH-Integration-Key') === [$front]
+                    && $sent->header('MH-Caller-Key') === [$this->key] && $sent->header('MH-Integration-Key') === [$front]
                     && $sent->header('MH-Caller-Address') === [self::BROWSER] && $sent->hasHeader('MH-Request-Id') && ! $sent->hasHeader('Authorization'));
             }
             Http::assertNotSent(static fn (SentRequest $sent): bool => $sent->hasHeader('Authorization'));
@@ -129,6 +128,10 @@ final class HardwareKeyTest extends TestCase
         $pages[] = (string) $this->get('/hardware')->getContent();
         $this->answers['/integrationKeys/current'] = [403, A::refusal('addressNotAllowed', 'This hardware works only from inside the building.')];
         $pages[] = (string) $this->get('/hardware')->getContent();
+        $this->flushSession();
+        $this->post('/hardware/setUp', ['credential' => $this->key.' https://server.example.org'])->assertRedirect('/hardware/setUp');
+        $pages[] = (string) $this->get('/hardware/setUp')->getContent();
+        $this->assertStringNotContainsString($this->key, (string) json_encode($this->app->make('session.store')->all()), 'A refused key is not kept.');
 
         foreach ($pages as $at => $page) {
             $this->assertStringNotContainsString($this->key, $page, "Page {$at} holds no key.");
@@ -150,7 +153,7 @@ final class HardwareKeyTest extends TestCase
         $kept = $this->app->make(ApiCallLog::class)->kept();
         $this->assertNotSame([], $kept, 'The calls are kept to be opened.');
         $text = (string) json_encode(array_map(static fn (ApiCallDetail $detail): array => $detail->toArray(), $kept));
-        $this->assertStringContainsString('MH-Hardware-Key', $text, 'The header is listed as sent.');
+        $this->assertStringContainsString('MH-Caller-Key', $text, 'The header is listed as sent.');
         $this->assertStringNotContainsString($this->key, $text, 'Its value is hidden.');
         $this->assertStringNotContainsString($this->key, $page, 'The bar draws no key.');
     }
@@ -164,7 +167,7 @@ final class HardwareKeyTest extends TestCase
 
         $this->assertNull($this->app->make(HardwareKeys::class)->key(), 'The key is forgotten.');
         $this->assertNull(session(HardwareKeys::SESSION));
-        $this->get('/hardware/setUp')->assertOk()->assertSee('name="code"', false);
+        $this->get('/hardware/setUp')->assertOk()->assertSee('name="credential"', false);
     }
 
     /**

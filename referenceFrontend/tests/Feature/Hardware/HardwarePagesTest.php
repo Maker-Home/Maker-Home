@@ -14,8 +14,10 @@ use Tests\TestCase;
 
 /**
  * The pages of a browser that is hardware (docs/design.md HW-4, HW-10, HW-13, HW-7), with the client
- * faked: the set-up page puts what was typed into the code's one form before it calls, draws a refusal
- * beside the field with the field empty, and says which hardware an already set-up browser is; the
+ * faked: the set-up page checks a pasted key with the key's own read and keeps it where the read names a
+ * piece of hardware, keeps the key part of a key sent with the server's address, refuses a key that names
+ * no hardware, draws a refusal beside the field with the field empty, and says which hardware an already
+ * set-up browser is; the
  * hardware's page goes to the set-up page with no key, and draws a line for a type with no screen here,
  * a reader and a wall display alike, whose program draws its own screen.
  */
@@ -41,33 +43,53 @@ final class HardwarePagesTest extends TestCase
         $this->app->instance(ApiTransport::class, $this->api);
     }
 
-    public function test_the_code_is_put_into_its_one_form_before_it_is_handed_in(): void
+    public function test_a_pasted_key_is_checked_and_kept_with_its_hardwares_name_type_and_pace_and_the_browser_goes_to_its_page(): void
     {
-        foreach (['ab2c 3def-4ghj' => 'mhs_AB2C3DEF4GHJ', ' MHS_ab2c-3def-4ghj ' => 'mhs_AB2C3DEF4GHJ', 'mhs_AB2C3DEF4GHJ' => 'mhs_AB2C3DEF4GHJ'] as $typed => $sent) {
-            $this->api->forgetAnswers();
-            $this->api->answer('POST', '/api/v1/hardwareKeys', 201, self::handedOut(self::KEY));
+        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(['type' => 'checkInTablet', 'name' => 'Door tablet']));
 
-            $this->post('/hardware/setUp', ['code' => $typed])->assertRedirect('/hardware');
+        $this->post('/hardware/setUp', ['credential' => '  '.self::KEY.' '])->assertRedirect('/hardware');
 
-            $last = array_last($this->api->callsTo('POST', '/api/v1/hardwareKeys'));
-            $this->assertNotNull($last);
-            $this->assertSame(['code' => $sent], $last['body'], "{$typed} is handed in as {$sent}.");
-            $this->assertArrayNotHasKey('Idempotency-Key', $last['headers'], 'The operation takes no idempotency key.');
-        }
+        $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/integrationKeys/current'));
+        $kept = session(HardwareKeys::SESSION);
+        $this->assertIsArray($kept);
+        $this->assertSame(['key' => self::KEY, 'name' => 'Door tablet', 'type' => 'checkInTablet', 'pace' => 60, 'readAt' => null], $kept);
     }
 
-    public function test_a_refused_code_is_drawn_beside_the_field_and_the_field_keeps_nothing_typed(): void
+    public function test_the_key_part_of_a_key_sent_with_the_servers_address_is_kept_and_the_address_is_not(): void
     {
-        $this->api->answer('POST', '/api/v1/hardwareKeys', 404, A::refusal('notFound', 'That set-up code is not one we know, or it has ended. Ask for a new one on the Hardware page.'));
+        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current());
 
-        $this->post('/hardware/setUp', ['code' => 'ab2c3def4ghj'])->assertRedirect('/hardware/setUp');
+        $this->post('/hardware/setUp', ['credential' => self::KEY.' https://server.example.org'])->assertRedirect('/hardware');
+
+        $this->assertSame(self::KEY, $this->app->make(HardwareKeys::class)->key());
+        $this->assertStringNotContainsString('server.example.org', (string) json_encode(session(HardwareKeys::SESSION)));
+    }
+
+    public function test_a_key_that_names_no_hardware_is_refused_and_nothing_is_kept(): void
+    {
+        $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, ['hardware' => null] + self::current());
+
+        $this->post('/hardware/setUp', ['credential' => self::KEY])->assertRedirect('/hardware/setUp');
         $page = $this->get('/hardware/setUp')->assertOk();
 
-        $page->assertSeeInOrder([PresenceWords::SET_UP_TITLE, 'That set-up code is not one we know, or it has ended.', PresenceWords::CODE_LABEL, PresenceWords::CODE_HINT, PresenceWords::SET_UP]);
-        $page->assertSee('name="code"', false)->assertSee('value=""', false)->assertDontSee('ab2c3def4ghj')->assertDontSee('AB2C3DEF4GHJ');
+        $page->assertSee(e(PresenceWords::NOT_A_DEVICE), false)->assertSee('id="hardwareSetUpKeyError"', false);
+        $this->assertNull(session(HardwareKeys::SESSION), 'Nothing is kept.');
+        $page->assertDontSee(self::KEY);
+    }
+
+    public function test_a_refused_key_is_drawn_beside_the_field_and_the_field_keeps_nothing_sent(): void
+    {
+        $this->api->answer('GET', '/api/v1/integrationKeys/current', 401, A::refusal('noCredential', 'This key is not one the system takes.'));
+
+        $this->post('/hardware/setUp', ['credential' => self::KEY])->assertRedirect('/hardware/setUp');
+        $page = $this->get('/hardware/setUp')->assertOk();
+
+        $page->assertSeeInOrder([PresenceWords::SET_UP_TITLE, 'This key is not one the system takes.', PresenceWords::KEY_LABEL, PresenceWords::KEY_HINT, PresenceWords::SET_UP]);
+        $page->assertSee('name="credential"', false)->assertSee('value=""', false)->assertDontSee(self::KEY);
+        $page->assertSee('id="scanForm"', false)->assertSee('data-mh-scan-video', false)->assertSee('/assets/portal/scan.js', false);
         $page->assertSee('data-mh-page', false)->assertDontSee('data-mh-menu', false);
         $this->assertNull(session(HardwareKeys::SESSION), 'Nothing is kept.');
-        $this->assertStringNotContainsString('AB2C3DEF4GHJ', (string) json_encode($this->app->make('session.store')->all()), 'The code is not put back.');
+        $this->assertStringNotContainsString(self::KEY, (string) json_encode($this->app->make('session.store')->all()), 'The key is not put back.');
     }
 
     public function test_a_browser_already_set_up_says_as_which_hardware_and_draws_no_form(): void
@@ -148,17 +170,6 @@ final class HardwarePagesTest extends TestCase
     public static function current(array $hardware = []): array
     {
         return ['etag' => '"rf46075452070f55d19a5ef4a4621c9cc"', 'name' => 'Key of Front screen', 'permissionsHeld' => ['access.presence.view'], 'heartbeatIntervalSeconds' => 60, 'expiresAt' => null, 'hardware' => self::hardware($hardware)];
-    }
-
-    /**
-     * The set-up's answer.
-     *
-     * @param  string  $key  The key it hands out.
-     * @return array<string, mixed>
-     */
-    public static function handedOut(string $key): array
-    {
-        return ['key' => $key, 'etag' => '"rbc1c5fbd675bc42ed31cf9b91dcf10e5"', 'hardware' => self::hardware()];
     }
 
     /**

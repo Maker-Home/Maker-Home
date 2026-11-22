@@ -26,6 +26,9 @@ use Illuminate\Http\Response;
  * can sign people in. It is offered only where the catalogue holds it and a client is registered that
  * the caller may see; otherwise the form says why it is not. The clients are read only where the
  * catalogue holds the mark. Whether the mark and the client go together is the API's to say.
+ *
+ * The networks it may be used from, the building network and IP addresses or ranges of its own, are
+ * chosen here too (API-22, SEC-60); left blank, it is used from any network.
  */
 final readonly class ShowNewIntegrationKey
 {
@@ -66,6 +69,7 @@ final readonly class ShowNewIntegrationKey
             'clients' => $clients instanceof Refusal ? [] : $clients,
             'clientsRefused' => $clients instanceof Refusal,
             'given' => $given instanceof Refusal ? null : $given,
+            'mayManage' => $this->access->holds(PermissionKey::SystemIntegrationKeyManage),
         ])->render());
     }
 

@@ -604,10 +604,10 @@ final class HttpApiTransportTest extends TestCase
     {
         $this->http->fake(['*' => Factory::response(['etag' => '"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b"', 'status' => 'ok', 'checks' => []])]);
 
-        $this->transport(new FakeAccessTokens('personToken'), '203.0.113.9')->withHardwareKey(self::HARDWARE_KEY)->send('GET', '/api/v1/health', [], null, []);
+        $this->transport(new FakeAccessTokens('personToken'), '203.0.113.9')->withCallerKey(self::HARDWARE_KEY)->send('GET', '/api/v1/health', [], null, []);
 
         $sent = $this->onlySent();
-        $this->assertSame(self::HARDWARE_KEY, $sent->header('MH-Hardware-Key')[0]);
+        $this->assertSame(self::HARDWARE_KEY, $sent->header('MH-Caller-Key')[0]);
         $this->assertSame('mhk_front_secret', $sent->header('MH-Integration-Key')[0]);
         $this->assertSame('203.0.113.9', $sent->header('MH-Caller-Address')[0]);
         $this->assertSame('requestId123', $sent->header('MH-Request-Id')[0]);
@@ -619,11 +619,11 @@ final class HttpApiTransportTest extends TestCase
         $this->http->fake(['*' => Factory::response(['state' => 'signedIn'], 200, ['MH-Browser-Session' => self::OTHER_HANDLE])]);
         $this->handle->arrived(self::HANDLE);
 
-        $this->transport(new FakeAccessTokens('personToken'), '198.51.100.7', 'https://members.example.org/', 'Browser/1.0')->withHardwareKey(self::HARDWARE_KEY)
+        $this->transport(new FakeAccessTokens('personToken'), '198.51.100.7', 'https://members.example.org/', 'Browser/1.0')->withCallerKey(self::HARDWARE_KEY)
             ->send('POST', '/api/v1/frontendSignIns/passwords', [], [], [HttpApiTransport::FIRST_PARTY_MARKER => '1']);
 
         $sent = $this->onlySent();
-        $this->assertSame(self::HARDWARE_KEY, $sent->header('MH-Hardware-Key')[0]);
+        $this->assertSame(self::HARDWARE_KEY, $sent->header('MH-Caller-Key')[0]);
         foreach (['Authorization', 'MH-Browser-Session', 'MH-Caller-Device', 'MH-Frontend-Origin', 'MH-First-Party'] as $header) {
             $this->assertFalse($sent->hasHeader($header), "A call for the hardware carries no {$header}.");
         }
@@ -634,11 +634,11 @@ final class HttpApiTransportTest extends TestCase
     {
         $this->http->fake(['*' => Factory::response(['etag' => '"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b"', 'status' => 'ok', 'checks' => []])]);
 
-        $this->transport(new FakeAccessTokens(SignInRefusal::Refused), '198.51.100.7')->withHardwareKey(self::HARDWARE_KEY)
-            ->send('GET', '/api/v1/health', [], null, ['MH-Hardware-Key' => 'anotherValue']);
+        $this->transport(new FakeAccessTokens(SignInRefusal::Refused), '198.51.100.7')->withCallerKey(self::HARDWARE_KEY)
+            ->send('GET', '/api/v1/health', [], null, ['MH-Caller-Key' => 'anotherValue']);
 
         $sent = $this->onlySent();
-        $this->assertSame([self::HARDWARE_KEY], $sent->header('MH-Hardware-Key'));
+        $this->assertSame([self::HARDWARE_KEY], $sent->header('MH-Caller-Key'));
         $this->assertFalse($sent->hasHeader('Authorization'));
     }
 
@@ -647,11 +647,11 @@ final class HttpApiTransportTest extends TestCase
         $this->http->fake(['*' => Factory::response(['etag' => '"r3a9c1e5b7d2f4a6c8e0b1d3f5a7c9e2b"', 'status' => 'ok', 'checks' => []])]);
 
         $this->transport(new FakeAccessTokens('personToken'), '198.51.100.7')->send('GET', '/api/v1/health', [], null, []);
-        $this->transport(new FakeAccessTokens, '198.51.100.7')->withHardwareKey(self::HARDWARE_KEY)->withTokens(new FakeAccessTokens('otherToken'))->send('GET', '/api/v1/health', [], null, []);
+        $this->transport(new FakeAccessTokens, '198.51.100.7')->withCallerKey(self::HARDWARE_KEY)->withTokens(new FakeAccessTokens('otherToken'))->send('GET', '/api/v1/health', [], null, []);
 
         $this->http->assertSentCount(2);
-        $this->http->assertSent(static fn (SentRequest $sent): bool => ! $sent->hasHeader('MH-Hardware-Key') && $sent->header('Authorization') === ['Bearer personToken']);
-        $this->http->assertSent(static fn (SentRequest $sent): bool => $sent->header('MH-Hardware-Key') === [self::HARDWARE_KEY] && ! $sent->hasHeader('Authorization'));
+        $this->http->assertSent(static fn (SentRequest $sent): bool => ! $sent->hasHeader('MH-Caller-Key') && $sent->header('Authorization') === ['Bearer personToken']);
+        $this->http->assertSent(static fn (SentRequest $sent): bool => $sent->header('MH-Caller-Key') === [self::HARDWARE_KEY] && ! $sent->hasHeader('Authorization'));
     }
 
     public function test_a_quiet_read_for_the_hardware_carries_its_key_and_its_mark_and_never_the_held_token(): void
@@ -661,11 +661,11 @@ final class HttpApiTransportTest extends TestCase
         $request->headers->set('MH-Read-Again', 'presenceStatus');
         $request->setRouteResolver(static fn (): Route => (new Route('GET', '/', []))->middleware(RequireSignIn::ALIAS));
 
-        $this->transportFor($request, new FakeAccessTokens('heldToken'))->withHardwareKey(self::HARDWARE_KEY)->send('GET', '/api/v1/health', [], null, []);
+        $this->transportFor($request, new FakeAccessTokens('heldToken'))->withCallerKey(self::HARDWARE_KEY)->send('GET', '/api/v1/health', [], null, []);
 
         $sent = $this->onlySent();
         $this->assertSame('1', $sent->header('MH-Read-Again')[0], 'The read is marked as one no person asked for.');
-        $this->assertSame([self::HARDWARE_KEY], $sent->header('MH-Hardware-Key'));
+        $this->assertSame([self::HARDWARE_KEY], $sent->header('MH-Caller-Key'));
         $this->assertFalse($sent->hasHeader('Authorization'), 'The token a quiet read would send is never sent for the hardware.');
     }
 
@@ -673,7 +673,7 @@ final class HttpApiTransportTest extends TestCase
     {
         $this->http->fake(['*' => Factory::response('<html>Bad gateway</html>', 502)]);
 
-        $answer = (new ApiClient($this->transport(new FakeAccessTokens, '198.51.100.7')->withHardwareKey(self::HARDWARE_KEY)))->readHealth();
+        $answer = (new ApiClient($this->transport(new FakeAccessTokens, '198.51.100.7')->withCallerKey(self::HARDWARE_KEY)))->readHealth();
 
         $this->assertInstanceOf(Refusal::class, $answer);
         $this->assertSame('unexpected', $answer->error->code);
@@ -684,7 +684,7 @@ final class HttpApiTransportTest extends TestCase
 
     public function test_what_is_sent_is_left_out_of_a_trace(): void
     {
-        foreach ([['send', 'body'], ['attempt', 'body'], ['attempt', 'token'], ['ownHeaders', 'token'], ['withHardwareKey', 'key'], ['__construct', 'hardwareKey']] as [$method, $parameter]) {
+        foreach ([['send', 'body'], ['attempt', 'body'], ['attempt', 'token'], ['ownHeaders', 'token'], ['withCallerKey', 'key'], ['__construct', 'callerKey']] as [$method, $parameter]) {
             $found = array_values(array_filter((new \ReflectionMethod(HttpApiTransport::class, $method))->getParameters(), static fn (\ReflectionParameter $one): bool => $one->getName() === $parameter));
             $this->assertCount(1, $found);
             $this->assertNotEmpty($found[0]->getAttributes(\SensitiveParameter::class), "{$method}'s {$parameter} is marked sensitive.");

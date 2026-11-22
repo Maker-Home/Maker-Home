@@ -17,7 +17,7 @@ use Illuminate\Contracts\Container\Container;
 /**
  * The API as the hardware that this browser is reaches it (docs/design.md HW-13): the generated client
  * over the same transport as every other call, made to call for the hardware
- * ({@see HttpApiTransport::withHardwareKey()}), so each call carries the hardware's key beside the
+ * ({@see HttpApiTransport::withCallerKey()}), so each call carries the hardware's key beside the
  * frontend's own and never the token of whoever is signed in through the browser. A transport that is not
  * the HTTP one, as a test's fake, is used as it is. On a development site the calls are recorded for the
  * development bar as every call is, and what it keeps of their headers hides the hardware's key.
@@ -46,21 +46,7 @@ final readonly class HardwareApi
     {
         $transport = $this->container->make(ApiTransport::class);
         if ($transport instanceof HttpApiTransport) {
-            $transport = $transport->withHardwareKey($key);
-        }
-
-        return $this->recorded($transport);
-    }
-
-    /**
-     * The client of the call that sets this browser up as hardware: the frontend's key and the code
-     * alone, never the token of a person signed in through the browser ({@see NoPersonToken}).
-     */
-    public function setUpClient(): ApiClient
-    {
-        $transport = $this->container->make(ApiTransport::class);
-        if ($transport instanceof HttpApiTransport) {
-            $transport = $transport->withTokens(new NoPersonToken);
+            $transport = $transport->withCallerKey($key);
         }
 
         return $this->recorded($transport);

@@ -11,6 +11,7 @@ use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Support\Admin\FormFaults;
+use App\Support\Admin\HardwareWords;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
@@ -22,9 +23,14 @@ use Psr\Clock\ClockInterface;
  * it was last seen, its version, its screen and its demonstration. The pieces are read from `listHardware` a page at a
  * time, up to {@see MOST_PAGES} pages; the page says so where more were left unread. While the page is
  * open, public/assets/parts.js reads it again every {@see READ_AGAIN_SECONDS} seconds, through this frontend, and
- * puts the new table in place of the old. For a person who may manage hardware, each piece is set up,
- * given its screen, put in a demonstration, revoked and retired here, and a piece is added. Each of those
- * acts in place: its answer redraws the list ({@see LIST}). The list reads itself again, which would wipe
+ * puts the new table in place of the old. For a person who may manage hardware, each piece is given its
+ * screen, put in a demonstration and retired here, and a piece is added; each of those acts in place: its
+ * answer redraws the list ({@see LIST}). A piece's key is made here too (Set up), replaced and revoked,
+ * which asks the permission to manage API keys besides (HW-4). Set up and Replace key each answer with
+ * the key shown once, on a page of their own; Revoke key's modal redraws the list. Making a device's key
+ * names the building network, which the server refuses while the setting {@see BUILDING_NETWORK} is
+ * empty: where the person may read settings and a piece is offered Set up, the setting is read, and Set up
+ * is drawn disabled while it is empty; where they may not, Set up is drawn and the server's refusal said. The list reads itself again, which would wipe
  * anything drawn in it a moment later, so a refusal of a press on a piece's row is said as the page's
  * notice, which stays until the person closes it, with the piece's name in front ({@see rowRefusal()}).
  */
@@ -42,10 +48,22 @@ final readonly class ListHardware
     /** The pieces on one page of hardware read. */
     private const int PAGE_SIZE = 200;
 
+    /** What Set up says, drawn disabled, to a person who may not make API keys. */
+    public const string MAKE_KEYS_NOT_HELD = "Your roles don't let you make API keys";
+
+    /** What Replace key and Revoke key say, drawn disabled, to a person who may not manage API keys. */
+    public const string MANAGE_KEYS_NOT_HELD = "Your roles don't let you manage API keys";
+
+    /** What Set up says, drawn disabled, while the building network's setting is empty. */
+    public const string NO_BUILDING_NETWORK = 'Set the building network first';
+
+    /** The setting that lists the building network's ranges. */
+    public const string BUILDING_NETWORK = 'buildingNetworkRanges';
+
     /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  The page when the API refuses.
-     * @param  CurrentPerson  $access  Whether the person may manage hardware.
+     * @param  CurrentPerson  $access  Whether the person may manage hardware, manage API keys and read settings.
      * @param  ClockInterface  $clock  Now, for how long ago each piece was last seen.
      * @param  Factory  $views  Blade.
      */
@@ -80,13 +98,32 @@ final readonly class ListHardware
             'more' => $cursor !== null,
             'now' => $this->clock->now(),
             'mayManage' => $this->access->holds(PermissionKey::AccessHardwareManage),
+            'mayManageKeys' => $this->access->holds(PermissionKey::SystemIntegrationKeyManage),
+            'buildingNetworkEmpty' => $this->buildingNetworkEmpty($hardware),
             'readAgain' => self::READ_AGAIN_SECONDS,
         ])->render());
     }
 
     /**
-     * The name a piece's row carries as a form, so that a refusal of Revoke, Delete or End the
-     * demonstration on that row is known for the piece it was about (App\Support\Admin\FormFaults).
+     * Whether the building network's setting reads empty, read only where a piece is offered Set up and
+     * the person may read settings.
+     *
+     * @param  list<Hardware>  $hardware  The pieces the page draws.
+     * @return bool False where it is not read, or its read is refused.
+     */
+    private function buildingNetworkEmpty(array $hardware): bool
+    {
+        if (! $this->access->holds(PermissionKey::SystemSettingView) || array_filter($hardware, HardwareWords::mayBeSetUp(...)) === []) {
+            return false;
+        }
+        $setting = $this->api->readSetting(self::BUILDING_NETWORK);
+
+        return ! $setting instanceof Refusal && ($setting->value === null || $setting->value === []);
+    }
+
+    /**
+     * The name a piece's row carries as a form, so that a refusal of Set up, Replace key, Delete or End
+     * the demonstration on that row is known for the piece it was about (App\Support\Admin\FormFaults).
      *
      * @param  string  $hardwareId  The piece's id.
      */

@@ -1,32 +1,38 @@
 {{--
     The Hardware page (App\Http\Controllers\Admin\Hardware\ListHardware): everything the organization has
     attached or placed, by name, each with its type, the types of credential it reads and its location in words; its status, the state the
-    server worked out, with a dot, "In use until" the end of the tool session its key holds open, and when it was last seen ($now is the moment seen from); its version,
-    the name and version of the software in it, or Unknown; its screen; and the demonstration it is in,
+    server worked out, with a dot, "In use until" the end of the tool session its key holds open, and when it was last seen ($now is the moment seen from); its key,
+    by its name as a link to the key's page, with the networks it may be used from (App\Support\Admin\KeyNetworks), where the piece holds
+    a working key the person may see; its version, the name and version of the software in it, or Unknown; its screen; and the demonstration it is in,
     with its title where the reference reader knows the name and when it ends, and a sentence that it
     lets nobody in until it ends.
 
-    Add hardware leads, and each piece that is not retired offers Edit screen and to start or end a
-    demonstration, each a form that opens in a modal, and Revoke and Delete, each an "are you sure" box.
-    Each box carries the piece's version tag as the row read it (App\Support\Admin\RecordTags).
+    Add hardware leads, a form that opens in a modal, and each piece that is not retired offers Move, Reads,
+    Edit screen and to start or end a demonstration, each a form that opens in a modal, and Delete, an "are
+    you sure" box that carries the piece's version tag as the row read it (App\Support\Admin\RecordTags).
     Each is drawn disabled, with the kit's sentence, where $mayManage says the person lacks the permission
-    to manage hardware. Set up is offered only where the server takes
-    it, for a piece not set up or revoked; a piece that is set up says nothing of setting up, and where Set
-    up is sent for one all the same, the server's refusal says to revoke it first. Move opens the form that
-    locates a piece at a tool or an area. A piece whose location is out of service says so, with the
-    reason. An area's steward is shown their own area's hardware alone. The card is a part of the page
-    marked to be read again every $readAgain seconds (public/assets/parts.js); with script off a person
-    reads the page again. Every press and every modal of the page redraws that part in place, and says what
-    was done as a notice. The part reads itself again, so a refusal of a press on a piece's row is never
-    drawn in it: it is said as the notice, which stays until it is closed, in the server's words with the
-    piece's name in front (ListHardware::rowRefusal()), drawn at the top with script off. Add hardware and Set up stay pages: the answer of each shows a
-    set-up code once, so Set up's form is marked as one whose answer shows a secret once, and it is never
-    drawn into a part. $more says pieces were left unread. On a phone the table's rows stack.
+    to manage hardware. A piece that holds no working key, not set up or revoked, offers Set up, an "are you
+    sure" box that makes its key; a piece that holds one offers Replace key, another such box, and Revoke
+    key, which opens the box that reads the key for its tag. Set up is drawn disabled with the kit's
+    sentence without $mayManage, with its own words without $mayManageKeys, the permission to manage API
+    keys, and with "Set the building network first" while $buildingNetworkEmpty; Replace key and Revoke key
+    with their own words without $mayManageKeys, or where the person may not see the piece's key. Set up's
+    and Replace key's answers show the key once, so each is a page of its own (data-mh-page) and never
+    drawn into a part. Move opens the form that locates a piece at a tool or an area. A piece whose
+    location is out of service says so, with the reason. An area's steward is shown their own area's
+    hardware alone. The card is a part of the page marked to be read again every $readAgain seconds
+    (public/assets/parts.js); with script off a person reads the page again. Every other press and every
+    modal of the page redraws that part in place, and says what was done as a notice. The part reads itself
+    again, so a refusal of a press on a piece's row is never drawn in it: it is said as the notice, which
+    stays until it is closed, in the server's words with the piece's name in front
+    (ListHardware::rowRefusal()), drawn at the top with script off. $more says pieces were left unread. On
+    a phone the table's rows stack.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\ApiClient\HardwareState')
 @use('App\Http\Controllers\Admin\Hardware\ListHardware')
 @use('App\Support\Admin\HardwareWords')
+@use('App\Support\Admin\KeyNetworks')
 @use('App\Support\Admin\ReaderDemonstrations')
 <x-layouts.admin title="Hardware">
     <x-slot:scripts>
@@ -36,7 +42,7 @@
         Everything attached or placed here: readers, tablets, stations and screens.
         <x-slot:actions>
             <x-permitted-action :when="$mayManage" label="Add hardware" testid="addHardware">
-                <a class="btn btn-primary" href="{{ route('admin.hardware.new') }}" data-mh-modal data-mh-page data-testid="addHardware">Add hardware</a>
+                <a class="btn btn-primary" href="{{ route('admin.hardware.new') }}" data-mh-modal data-mh-target="hardwareList" data-testid="addHardware">Add hardware</a>
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
@@ -49,10 +55,10 @@
         <x-card title="Hardware" id="hardwareTitle" flush testid="hardware">
             @if ($hardware === [])
                 <x-empty testid="noHardware">
-                    Nothing is attached or placed yet. Add a reader, then scan its set-up code at the reader.
+                    Nothing is attached or placed yet. Add a reader, then set it up to give it its key.
                 </x-empty>
             @else
-                <x-table label="Hardware" :headings="['Name', 'Type', 'Reads', 'Location', 'Status', 'Version', 'Screen', 'Demonstration']" actions>
+                <x-table label="Hardware" :headings="['Name', 'Type', 'Reads', 'Location', 'Status', 'Key', 'Version', 'Screen', 'Demonstration']" actions>
                     @foreach ($hardware as $piece)
                         @php($setUp = HardwareWords::hasWorkingKey($piece))
                         @php($retired = $piece->state === HardwareState::Retired)
@@ -75,8 +81,15 @@
                                 @if ($lastSeen !== null)
                                     <div class="form-hint" data-testid="hardwareLastSeen">{{ $lastSeen }}</div>
                                 @endif
-                                @if ($piece->setUpExpiresAt !== null)
-                                    <div class="form-hint" data-testid="hardwareCodeWaits">A set-up code works until {{ $moments->show($piece->setUpExpiresAt) }}.</div>
+                            </td>
+                            <td data-testid="hardwareKey">
+                                @if ($piece->key !== null)
+                                    <a href="{{ route('admin.keys.show', ['integrationKeyId' => $piece->key->id]) }}" data-testid="hardwareKeyName">{{ $piece->key->name }}</a>
+                                    <div class="form-hint" data-testid="hardwareKeyNetworks">{{ KeyNetworks::of($piece->key->allowedNetworks)->words() }}</div>
+                                @elseif ($setUp)
+                                    Set up
+                                @else
+                                    None
                                 @endif
                             </td>
                             <td data-testid="hardwareVersion">{{ HardwareWords::version($piece) }}</td>
@@ -94,12 +107,30 @@
                                 @if (! $retired)
                                     @if (HardwareWords::mayBeSetUp($piece))
                                         <x-permitted-action :when="$mayManage" label="Set up" testid="setUpHardware" small>
-                                            <form method="post" action="{{ route('admin.hardware.setUp', ['hardwareId' => $piece->id]) }}" class="d-inline" data-mh-shown-once>
-                                                @csrf
-                                                <button type="submit" class="btn btn-sm btn-primary" data-testid="setUpHardware">Set up</button>
-                                            </form>
-                                            <div class="form-hint">Scan the code at the reader, or type it on its set-up page. It works once, for ten minutes.</div>
+                                            <x-permitted-action :when="$mayManageKeys" label="Set up" testid="setUpHardware" small :words="ListHardware::MAKE_KEYS_NOT_HELD">
+                                                <x-permitted-action :when="! $buildingNetworkEmpty" label="Set up" testid="setUpHardware" small :words="ListHardware::NO_BUILDING_NETWORK">
+                                                    <x-confirm-action :id="'setUp'.$loop->index" testid="setUpHardware" label="Set up" :title="'Set up '.$piece->name.'?'" confirm="Set up" tone="primary" small page
+                                                                      :action="route('admin.hardware.setUp', ['hardwareId' => $piece->id])">
+                                                        <p class="mb-0">Its key is shown once, as text and as a QR code. You may be asked to confirm it is you.</p>
+                                                    </x-confirm-action>
+                                                </x-permitted-action>
+                                            </x-permitted-action>
                                         </x-permitted-action>
+                                    @endif
+                                    @if ($setUp && $piece->key !== null)
+                                        <x-permitted-action :when="$mayManageKeys" label="Replace key" testid="replaceHardwareKey" small :words="ListHardware::MANAGE_KEYS_NOT_HELD">
+                                            <x-confirm-action :id="'replaceKey'.$loop->index" testid="replaceHardwareKey" label="Replace key" :title="'Set up '.$piece->name.' again?'" confirm="Replace key" tone="primary" small page
+                                                              :action="route('admin.hardware.replaceKey', ['hardwareId' => $piece->id, 'integrationKeyId' => $piece->key->id])">
+                                                <p class="mb-0">Its key gets a new value, shown once as text and as a QR code. The old value stops working at once. You may be asked to confirm it is you.</p>
+                                            </x-confirm-action>
+                                        </x-permitted-action>
+                                        <x-permitted-action :when="$mayManageKeys" label="Revoke key" testid="revokeHardwareKey" small :words="ListHardware::MANAGE_KEYS_NOT_HELD">
+                                            <a class="btn btn-sm btn-outline-danger" href="{{ route('admin.hardware.revokeKey', ['hardwareId' => $piece->id, 'integrationKeyId' => $piece->key->id]) }}" data-mh-modal data-mh-target="hardwareList" data-testid="revokeHardwareKey">Revoke key</a>
+                                        </x-permitted-action>
+                                    @elseif ($setUp)
+                                        {{-- The person may not see the piece's key, so its presses name no key and cannot be pressed. --}}
+                                        <x-permitted-action :when="false" label="Replace key" testid="replaceHardwareKey" small :words="ListHardware::MANAGE_KEYS_NOT_HELD" />
+                                        <x-permitted-action :when="false" label="Revoke key" testid="revokeHardwareKey" small :words="ListHardware::MANAGE_KEYS_NOT_HELD" />
                                     @endif
                                     <x-permitted-action :when="$mayManage" label="Move" testid="moveHardware" small>
                                         <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.move', ['hardwareId' => $piece->id]) }}" data-mh-modal data-mh-target="hardwareList" data-testid="moveHardware">Move</a>
@@ -119,14 +150,6 @@
                                             <x-confirm-action :id="'endDemonstration'.$loop->index" testid="endDemonstration" label="End the demonstration" :title="'End the demonstration on '.$piece->name.'?'" confirm="End it" method="delete" tone="primary" small target="hardwareList"
                                                               :action="route('admin.hardware.endDemonstration', ['hardwareId' => $piece->id])" :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Hardware\ListHardware::rowForm($piece->id), $piece->etag)">
                                                 <p class="mb-0">It goes back to checking codes and letting people in as usual.</p>
-                                            </x-confirm-action>
-                                        </x-permitted-action>
-                                    @endif
-                                    @if ($setUp)
-                                        <x-permitted-action :when="$mayManage" label="Revoke" testid="revokeHardware" small>
-                                            <x-confirm-action :id="'revoke'.$loop->index" testid="revokeHardware" label="Revoke" :title="'Revoke '.$piece->name.'?'" confirm="Revoke it" method="delete" small target="hardwareList"
-                                                              :action="route('admin.hardware.revoke', ['hardwareId' => $piece->id])" :etag="\App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Hardware\ListHardware::rowForm($piece->id), $piece->etag)">
-                                                <p class="mb-0">It stops working immediately. Set it up again to bring it back. You may be asked to confirm it is you.</p>
                                             </x-confirm-action>
                                         </x-permitted-action>
                                     @endif

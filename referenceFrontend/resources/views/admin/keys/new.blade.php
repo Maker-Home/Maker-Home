@@ -17,6 +17,10 @@
     under the words that say such a key can sign people in, and is offered only beside the apps it may
     serve ($clients). Where the caller may not list them ($clientsRefused), the box and the app's field are
     drawn disabled, with the kit's sentence, and the form says to ask a system admin.
+
+    Allowed networks (admin.keys.networks) names the building network, the key's own IP addresses and
+    ranges, or both; left blank, the key is used from any network. It is drawn disabled, with the kit's
+    sentence, where $mayManage says the person may not make keys.
 --}}
 @use('App\Support\Admin\Words')
 @php
@@ -106,5 +110,6 @@
             <x-admin.field-error field="expiresAt" id="keyExpiresAtError" />
         </div>
         @include('admin.keys.every', ['every' => old('heartbeatIntervalSeconds', ''), 'refused' => $refused])
+        @include('admin.keys.networks', ['networks' => \App\Support\Admin\KeyNetworks::drawn(request(), new \App\Support\Admin\KeyNetworks(false, [])), 'refused' => $refused, 'field' => 'allowedNetworks.ranges', 'disabled' => ! $mayManage])
     </x-modal-page>
 </x-layouts.admin>

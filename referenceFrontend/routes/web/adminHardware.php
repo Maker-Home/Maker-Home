@@ -1,10 +1,10 @@
 <?php
 
 /*
- * The admin screen of the hardware (docs/design.md D38, R586, R519, R576): the Hardware page; adding a
- * piece and showing its set-up code; making a new code; what a piece shows; putting it in a
- * demonstration and taking it out; moving it; what it reads; revoking it and retiring it. App\Providers\AdminHardwareServiceProvider
- * adds the menu entry.
+ * The admin screen of the hardware (docs/design.md D38, R586, R519, R576, HW-4): the Hardware page; adding
+ * a piece; setting it up, which makes its key and shows it once; replacing its key and revoking it; what a
+ * piece shows; putting it in a demonstration and taking it out; moving it; what it reads; and retiring
+ * it. App\Providers\AdminHardwareServiceProvider adds the menu entry.
  */
 
 declare(strict_types=1);
@@ -14,16 +14,18 @@ use App\Http\Controllers\Admin\Hardware\ChangeScreen;
 use App\Http\Controllers\Admin\Hardware\EndDemonstration;
 use App\Http\Controllers\Admin\Hardware\ListHardware;
 use App\Http\Controllers\Admin\Hardware\MoveHardware;
+use App\Http\Controllers\Admin\Hardware\ReplaceHardwareKey;
 use App\Http\Controllers\Admin\Hardware\RetireHardware;
-use App\Http\Controllers\Admin\Hardware\RevokeHardware;
+use App\Http\Controllers\Admin\Hardware\RevokeHardwareKey;
 use App\Http\Controllers\Admin\Hardware\SetCredentialTypes;
+use App\Http\Controllers\Admin\Hardware\SetUpHardwareKey;
 use App\Http\Controllers\Admin\Hardware\ShowAddHardware;
 use App\Http\Controllers\Admin\Hardware\ShowChangeScreen;
 use App\Http\Controllers\Admin\Hardware\ShowMoveHardware;
+use App\Http\Controllers\Admin\Hardware\ShowRevokeHardwareKey;
 use App\Http\Controllers\Admin\Hardware\ShowSetCredentialTypes;
 use App\Http\Controllers\Admin\Hardware\ShowStartDemonstration;
 use App\Http\Controllers\Admin\Hardware\StartDemonstration;
-use App\Http\Controllers\Admin\Hardware\StartSetUp;
 use App\Http\Middleware\RequireSignIn;
 use Illuminate\Support\Facades\Route;
 
@@ -34,8 +36,10 @@ Route::prefix('admin/hardware')->middleware(RequireSignIn::ALIAS)->name('admin.h
     Route::get('/new', ShowAddHardware::class)->name('new');
     Route::post('/', AddHardware::class)->name('add');
     Route::delete('/{hardwareId}', RetireHardware::class)->where('hardwareId', $id)->name('retire');
-    Route::post('/{hardwareId}/setUps', StartSetUp::class)->where('hardwareId', $id)->name('setUp');
-    Route::delete('/{hardwareId}/key', RevokeHardware::class)->where('hardwareId', $id)->name('revoke');
+    Route::post('/{hardwareId}/key', SetUpHardwareKey::class)->where('hardwareId', $id)->name('setUp');
+    Route::post('/{hardwareId}/keys/{integrationKeyId}/replacements', ReplaceHardwareKey::class)->where(['hardwareId' => $id, 'integrationKeyId' => $id])->name('replaceKey');
+    Route::get('/{hardwareId}/keys/{integrationKeyId}/revoke', ShowRevokeHardwareKey::class)->where(['hardwareId' => $id, 'integrationKeyId' => $id])->name('revokeKey');
+    Route::delete('/{hardwareId}/keys/{integrationKeyId}', RevokeHardwareKey::class)->where(['hardwareId' => $id, 'integrationKeyId' => $id])->name('revokeKeyNow');
     Route::get('/{hardwareId}/location', ShowMoveHardware::class)->where('hardwareId', $id)->name('move');
     Route::put('/{hardwareId}/location', MoveHardware::class)->where('hardwareId', $id)->name('locate');
     Route::get('/{hardwareId}/credentialTypes', ShowSetCredentialTypes::class)->where('hardwareId', $id)->name('credentialTypes');

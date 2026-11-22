@@ -2,8 +2,8 @@
 
 /*
  * The pages of a browser that is hardware (docs/design.md HW-13, HW-4, HW-10): the set-up page, where an
- * admin types a set-up code on the browser, open to anyone since the code is the credential, and the
- * hardware's own page, which draws the screen of the hardware's type. Neither asks for a sign-in, and
+ * admin pastes or scans the device's key on the browser, open to anyone since the key is the credential,
+ * and the hardware's own page, which draws the screen of the hardware's type. Neither asks for a sign-in, and
  * every call they make for the hardware carries its key and never a person's token
  * (App\Support\Hardware\HardwareApi).
  *

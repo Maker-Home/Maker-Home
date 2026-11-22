@@ -14,8 +14,9 @@
     main column holds what it was given and what it can use now, each by its meaning ($meanings, by key;
     the key itself where the catalogue gives no meaning), and its recent unusual activity. Where the key
     is this site's own ($ownKey), the page and both boxes say what stops, and say that a system admin must
-    act on the server. A key of a piece of hardware ($forHardware) is not changed or replaced here: the
-    page says so above all and leads to the Hardware page, and revoking it revokes the hardware.
+    act on the server. A key tied to a piece of hardware says "Key of" the hardware's name, with a link to
+    the Hardware page, and is changed, replaced and revoked here as any key. What it is lists the networks
+    it may be used from (App\Support\Admin\KeyNetworks).
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\Support\Admin\Words')
@@ -23,14 +24,13 @@
     $named = static fn (string $permission): string => $meanings[$permission] ?? $permission;
     $working = $key->state === \App\ApiClient\IntegrationKeyState::Working;
     $live = $key->revokedAt === null;
-    $forHardware = $key->type === \App\ApiClient\IntegrationKeyType::Hardware;
 @endphp
 <x-layouts.admin :title="$key->name">
     <div id="keyHead" data-mh-part>
         <x-page-header :title="$key->name" :back="route('admin.keys.index')" back-label="API keys">
             <x-slot:actions>
                 @if ($live)
-                    @if ($working && ! $forHardware)
+                    @if ($working)
                         <x-permitted-action :when="$mayManage" label="Edit" testid="changeKey">
                             <a class="btn btn-outline-primary" href="{{ route('admin.keys.edit', ['integrationKeyId' => $key->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Keys\ShowIntegrationKey::PARTS }}" data-testid="changeKey">Edit</a>
                         </x-permitted-action>
@@ -62,8 +62,8 @@
         </x-page-header>
     </div>
     <x-admin.flash />
-    @if ($forHardware)
-        <div class="alert alert-info" role="note" data-testid="keyForHardware">This is the key of a piece of hardware, which no person is shown. It is set up, revoked and told what to show on the <a href="{{ route('admin.hardware.index') }}">Hardware</a> page. Revoking it here revokes the hardware.</div>
+    @if ($key->hardware !== null)
+        <p data-testid="keyForHardware">Key of <a href="{{ route('admin.hardware.index') }}">{{ $key->hardware->name }}</a></p>
     @endif
     @if ($ownKey)
         <div class="alert alert-warning" role="note" data-testid="ownKey">This is the key this site itself uses to reach the server. Replacing or revoking it stops every page of this site immediately.</div>
@@ -111,6 +111,8 @@
                         {{ $moments->show($key->expiresAt, 'No expiration') }}
                         <div class="form-hint" data-testid="keyEndFixed">The expiration cannot be changed. To change it, create a new key and revoke this one.</div>
                     </dd>
+                    <dt class="col-5">Allowed networks</dt>
+                    <dd class="col-7" data-testid="keyNetworks">{{ \App\Support\Admin\KeyNetworks::of($key->allowedNetworks)->words() }}</dd>
                     <dt class="col-5">Key ID</dt>
                     <dd class="col-7"><code>{{ $key->publicId }}</code></dd>
                 </dl>

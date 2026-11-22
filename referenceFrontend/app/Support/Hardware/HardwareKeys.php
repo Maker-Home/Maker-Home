@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Hardware;
 
-use App\ApiClient\HardwareKeyHandedOut;
+use App\ApiClient\Hardware;
 use App\ApiClient\HardwareType;
 use Illuminate\Contracts\Session\Session;
 
@@ -13,8 +13,8 @@ use Illuminate\Contracts\Session\Session;
  * SEC-19): in the session store, on the frontend's own server and encrypted, under a key of its own and
  * apart from a signed-in person's token, as that token is kept. The browser holds only the cookie that
  * names the entry, and the key reaches no page, script, address, form, log line or error. Beside the key
- * are kept the hardware's name and type as the set-up answered them, the pace the server last answered
- * for it, and the moment its screen last read what it shows, so that a screen whose read fails is still
+ * are kept the hardware's name and type as the key's own read answered them on the set-up page, the pace
+ * the server last answered for it, and the moment its screen last read what it shows, so that a screen whose read fails is still
  * drawn as its type, keeps its pace, and knows how old what it shows is. Keeping a key gives the browser a new session id and a new forgery secret, so a session named
  * before the set-up is worth nothing after it. A sign-in keeps the entry; signing out ends the whole
  * session, and the entry with it.
@@ -30,20 +30,23 @@ final readonly class HardwareKeys
     public function __construct(private Session $session) {}
 
     /**
-     * Keep the key the set-up was answered with, in place of any kept before, under a new session id.
+     * Keep a key the server took for a piece of hardware, in place of any kept before, under a new
+     * session id.
      *
-     * @param  HardwareKeyHandedOut  $handedOut  The set-up's answer, the one answer that carries the key.
+     * @param  string  $key  The key, as it was pasted or scanned on the set-up page.
+     * @param  Hardware  $hardware  The hardware the key's own read named.
+     * @param  ?int  $pace  The key's pace in seconds, as that read answered it; null where it has none.
      */
-    public function keep(#[\SensitiveParameter] HardwareKeyHandedOut $handedOut): void
+    public function keep(#[\SensitiveParameter] string $key, Hardware $hardware, ?int $pace): void
     {
         $this->session->migrate(true);
         $this->session->regenerateToken();
-        $type = $handedOut->hardware->type;
+        $type = $hardware->type;
         $this->session->put(self::SESSION, [
-            'key' => $handedOut->key,
-            'name' => $handedOut->hardware->name,
+            'key' => $key,
+            'name' => $hardware->name,
             'type' => $type instanceof HardwareType ? $type->value : $type,
-            'pace' => null,
+            'pace' => $pace,
             'readAt' => null,
         ]);
     }

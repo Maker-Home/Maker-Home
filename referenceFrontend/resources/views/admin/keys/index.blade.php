@@ -10,6 +10,8 @@
     a refusal of Export, or of a saved view's form, is shown above the bar. The Key ID is on the key's own
     page only. On a phone the table's rows stack. New key opens the form in a modal, and is drawn
     disabled, with the kit's sentence, where $mayManage says the person lacks the permission to make one.
+    A key tied to a piece of hardware says "Key of" the hardware's name in its row, with a link to the
+    Hardware page.
     It is marked a page (data-mh-page): its save answers with the key's value shown once, on a page of
     its own, never redrawn into this one.
 
@@ -65,7 +67,12 @@
                 <x-table label="API keys" :headings="['Name', 'Status', 'Signs people in', 'Last used', 'Expiration']">
                     @foreach ($keys->items as $key)
                         <tr>
-                            <td><a href="{{ route('admin.keys.show', ['integrationKeyId' => $key->id]) }}">{{ $key->name }}</a></td>
+                            <td>
+                                <a href="{{ route('admin.keys.show', ['integrationKeyId' => $key->id]) }}">{{ $key->name }}</a>
+                                @if ($key->hardware !== null)
+                                    <div class="form-hint" data-testid="keyForHardware">Key of <a href="{{ route('admin.hardware.index') }}">{{ $key->hardware->name }}</a></div>
+                                @endif
+                            </td>
                             <td><x-admin.key-state :key="$key" /></td>
                             <td><x-admin.key-client :key="$key" :name="$key->clientId === null ? null : ($clientNames[$key->clientId] ?? null)" none="No" /></td>
                             <td>{{ $moments->show($key->lastUsedAt) }}</td>

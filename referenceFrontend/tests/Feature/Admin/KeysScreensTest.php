@@ -7,15 +7,18 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Keys\ShowIntegrationKey;
 use App\Services\Admin\AdminFeedback;
+use App\Support\Kit\NoPermission;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\MemoryLogger;
 
 /**
- * The admin screens for integration keys (docs/design.md API-22, PRM-12, INT-14): the list and its
+ * The admin screens for integration keys (docs/design.md API-22, PRM-12, INT-14, SEC-60): the list and its
  * filters, making a key with its value shown once and kept nowhere, changing, revoking and replacing a
- * key, the API's refusals in its words, and the screens not offered to a person who may not view keys.
+ * key, the networks a key may be used from on its forms and its page, a key tied to a piece of hardware
+ * changed as any key, the API's refusals in its words, and the screens not offered to a person who may not
+ * view keys.
  */
 final class KeysScreensTest extends AdminScreenTestCase
 {
@@ -208,7 +211,7 @@ final class KeysScreensTest extends AdminScreenTestCase
         $page->assertDontSee('data-testid="permissionNotGiven"', false);
         $page->assertSee('<div class="form-hint mb-2" id="keyPermissionsHint">'.e('A key can do whatever its permissions allow, payments included, except make tokens or keys. You can give it only permissions you have.').'</div>', false);
         $page->assertSee('<div class="form-hint" id="keyEndsAtHint">Leave empty for no expiration. A key that can see personal data needs an expiration date. The time is local time.</div>', false);
-        $page->assertSee('min="60" max="31536000"', false)->assertSee('maxlength="100"', false)->assertDontSee('min="1"', false);
+        $page->assertSee('min="30" max="31536000"', false)->assertSee('maxlength="100"', false)->assertDontSee('min="1"', false);
     }
 
     public function test_a_permission_the_makers_roles_do_not_give_for_every_record_is_drawn_disabled_with_its_words(): void
@@ -359,7 +362,7 @@ final class KeysScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('data-mh-modal-body', false)->assertSee('name="_method" value="PATCH"', false);
-        $page->assertSee('value="Door reader" required maxlength="100"', false)->assertSee('min="60" max="31536000"', false)->assertSee('value="300"', false);
+        $page->assertSee('value="Door reader" required maxlength="100"', false)->assertSee('min="30" max="31536000"', false)->assertSee('value="300"', false);
         $page->assertDontSee('name="permissions[]"', false)->assertDontSee('name="expiresAt"', false);
     }
 
@@ -435,6 +438,103 @@ final class KeysScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Door reader'));
 
         $this->assertBackWithRefusal($this->from('/admin/keys/'.$keyId)->post('/admin/keys/'.$keyId.'/replacements'), '/admin/keys/'.$keyId, 'You do not hold every permission this key holds.');
+    }
+
+    public function test_a_new_key_sends_the_networks_given_and_none_where_both_are_left_blank(): void
+    {
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $made = ['integrationKey' => A::integrationKey('door', 'Door reader'), 'key' => self::SECRET, 'serverAddress' => 'https://server.example', 'qrCode' => '<svg></svg>', 'etag' => '"rb216b6e93dfc75bf33f2d51ac354836e"'];
+        $this->api->answer('POST', '/api/v1/integrationKeys', 201, $made);
+
+        $form = $this->get('/admin/keys/new')->assertOk();
+        $form->assertSeeInOrder(['Allowed networks', 'Building network', 'IP addresses or ranges, one per line', 'Any network']);
+        $this->post('/admin/keys', ['name' => 'Door reader', 'permissions' => ['system.role.view'], 'buildingNetwork' => '1', 'ranges' => " 203.0.113.7\r\n\r\n2001:db8::/32 "])->assertStatus(201);
+        $this->post('/admin/keys', ['name' => 'Script', 'permissions' => ['system.role.view'], 'ranges' => ''])->assertStatus(201);
+
+        $sent = $this->api->callsTo('POST', '/api/v1/integrationKeys');
+        $this->assertSame(['buildingNetwork' => true, 'ranges' => ['203.0.113.7', '2001:db8::/32']], $sent[0]['body']['allowedNetworks'] ?? null);
+        $this->assertIsArray($sent[1]['body']);
+        $this->assertArrayNotHasKey('allowedNetworks', $sent[1]['body'], 'Both left blank, the key is used from any network.');
+    }
+
+    public function test_a_range_the_api_refuses_by_its_place_is_drawn_beside_the_box_of_ranges(): void
+    {
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $this->api->answer('POST', '/api/v1/integrationKeys', 400, A::refusal('malformed', 'Some of what was sent is not right.', ['allowedNetworks.ranges.1' => 'This is not an IP address or a range.']));
+
+        $this->from('/admin/keys/new')->post('/admin/keys', ['name' => 'Door reader', 'permissions' => ['system.role.view'], 'ranges' => "203.0.113.7\nnowhere"])->assertRedirect('/admin/keys/new');
+        $form = $this->get('/admin/keys/new')->assertOk();
+
+        $form->assertSee('<div>Line 2: This is not an IP address or a range.</div>', false)->assertSee('is-invalid" id="keyRanges"', false);
+        $form->assertSee(">203.0.113.7\nnowhere</textarea>", false);
+    }
+
+    public function test_editing_a_keys_networks_sets_them_clears_them_and_calls_nothing_for_them_left_as_they_were(): void
+    {
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $keyId = A::id('door');
+        $building = ['buildingNetwork' => true, 'ranges' => []];
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.$keyId, 200, ['allowedNetworks' => $building] + A::integrationKey('door', 'Door reader'));
+
+        $form = $this->get('/admin/keys/'.$keyId.'/edit')->assertOk();
+
+        $form->assertSee('name="buildingNetwork" value="1" checked', false)->assertSee('<input type="hidden" name="drawnBuildingNetwork" value="1">', false);
+        $this->api->answer('PUT', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks', 200, ['etag' => '"r11111111111111111111111111111111"', 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => ['198.51.100.0/24']]] + A::integrationKey('door', 'Door reader'));
+        $this->api->answer('PATCH', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Door reader'));
+        $this->patch('/admin/keys/'.$keyId, ['name' => 'Door reader', 'heartbeatIntervalSeconds' => '', 'etag' => self::SAMPLE_TAG, 'drawnBuildingNetwork' => '1', 'drawnRanges' => '', 'buildingNetwork' => '1', 'ranges' => '198.51.100.0/24'])
+            ->assertRedirect('/admin/keys/'.$keyId);
+        $set = $this->api->callsTo('PUT', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks');
+        $this->assertSame(['buildingNetwork' => true, 'ranges' => ['198.51.100.0/24']], $set[0]['body']);
+        $this->assertSame(self::SAMPLE_TAG, $set[0]['headers']['If-Match'] ?? null, 'The networks go with the tag the form was drawn with.');
+        $this->assertSame('"r11111111111111111111111111111111"', $this->api->callsTo('PATCH', '/api/v1/integrationKeys/'.$keyId)[0]['headers']['If-Match'] ?? null, 'The change goes with the tag the networks\' answer gave.');
+
+        $this->api->answer('DELETE', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks', 200, ['etag' => '"r22222222222222222222222222222222"'] + A::integrationKey('door', 'Door reader'));
+        $this->patch('/admin/keys/'.$keyId, ['name' => 'Door reader', 'heartbeatIntervalSeconds' => '', 'etag' => self::SAMPLE_TAG, 'drawnBuildingNetwork' => '1', 'drawnRanges' => '198.51.100.0/24', 'ranges' => ''])
+            ->assertRedirect('/admin/keys/'.$keyId);
+        $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks'), 'Both left blank on a key that had some clears them.');
+        $this->assertSame('"r22222222222222222222222222222222"', $this->api->callsTo('PATCH', '/api/v1/integrationKeys/'.$keyId)[1]['headers']['If-Match'] ?? null);
+
+        $this->patch('/admin/keys/'.$keyId, ['name' => 'Door reader', 'heartbeatIntervalSeconds' => '', 'etag' => self::SAMPLE_TAG, 'drawnBuildingNetwork' => '1', 'drawnRanges' => '198.51.100.0/24', 'buildingNetwork' => '1', 'ranges' => "198.51.100.0/24\n"])
+            ->assertRedirect('/admin/keys/'.$keyId);
+        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks'), 'Networks left as they were call nothing.');
+        $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/integrationKeys/'.$keyId.'/allowedNetworks'));
+        $this->assertSame(self::SAMPLE_TAG, $this->api->callsTo('PATCH', '/api/v1/integrationKeys/'.$keyId)[2]['headers']['If-Match'] ?? null);
+    }
+
+    public function test_the_networks_of_a_key_are_drawn_disabled_for_a_person_who_may_only_view_keys(): void
+    {
+        $this->signInHolding(['system.integrationKey.view']);
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.A::id('door'), 200, A::integrationKey('door', 'Door reader'));
+
+        $form = $this->get('/admin/keys/'.A::id('door').'/edit')->assertOk();
+
+        $this->assertMatchesRegularExpression('#<fieldset class="mb-3" aria-describedby="keyNetworksHint"\s+disabled data-testid="keyNetworks">#', (string) $form->getContent());
+        $form->assertSee('<div class="form-hint" id="keyNetworksHint">', false)->assertSeeInOrder(['id="keyNetworksHint"', NoPermission::WORDS], false);
+    }
+
+    public function test_a_key_lists_its_networks_and_a_key_tied_to_hardware_says_whose_it_is_and_is_changed_and_revoked_here(): void
+    {
+        $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
+        $keyId = A::id('door');
+        $tied = ['hardware' => ['id' => A::id('front'), 'etag' => '"r20fcd0d208b55b94bdcadd531e3c3dc7"', 'name' => 'Front door', 'type' => 'reader'], 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => ['198.51.100.0/24']]] + A::integrationKey('door', 'Door reader', ['access.check.start']);
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.$keyId, 200, $tied);
+        $this->api->answer('GET', '/api/v1/integrationKeys', 200, A::list([$tied, A::integrationKey('script', 'Script', ['system.role.view'])]));
+
+        $page = $this->get('/admin/keys/'.$keyId)->assertOk();
+        $list = $this->get('/admin/keys')->assertOk();
+
+        $page->assertSee('data-testid="keyNetworks">Building network, 198.51.100.0/24</dd>', false);
+        $page->assertSee('<p data-testid="keyForHardware">Key of <a href="http://localhost/admin/hardware">Front door</a></p>', false);
+        $page->assertSee('data-testid="changeKey"', false)->assertSee('data-testid="replaceKey"', false)->assertSee('data-testid="revokeKey"', false)->assertDontSee('is not changed here');
+        $list->assertSee('<div class="form-hint" data-testid="keyForHardware">Key of <a href="http://localhost/admin/hardware">Front door</a></div>', false);
+        $this->assertSame(1, substr_count((string) $list->getContent(), 'data-testid="keyForHardware"'), 'A key tied to nothing says nothing of hardware.');
+        $this->api->answer('PATCH', '/api/v1/integrationKeys/'.$keyId, 200, ['name' => 'Front door key'] + $tied);
+        $this->patch('/admin/keys/'.$keyId, ['name' => 'Front door key', 'heartbeatIntervalSeconds' => '60', 'etag' => self::SAMPLE_TAG, 'drawnBuildingNetwork' => '1', 'drawnRanges' => '198.51.100.0/24', 'buildingNetwork' => '1', 'ranges' => '198.51.100.0/24'])
+            ->assertRedirect('/admin/keys/'.$keyId)->assertSessionHas(AdminFeedback::DONE, 'The key was changed.');
+        $this->api->answer('DELETE', '/api/v1/integrationKeys/'.$keyId, 200, A::integrationKey('door', 'Door reader', ['access.check.start'], revokedAt: A::MOMENT));
+        $this->from('/admin/keys/'.$keyId)->delete('/admin/keys/'.$keyId, ['etag' => self::SAMPLE_TAG])
+            ->assertRedirect('/admin/keys/'.$keyId)->assertSessionHas(AdminFeedback::DONE, 'The key was revoked. It no longer works.');
+        $this->assertSame(['name' => 'Front door key', 'heartbeatIntervalSeconds' => 60], $this->api->callsTo('PATCH', '/api/v1/integrationKeys/'.$keyId)[0]['body']);
     }
 
     /**

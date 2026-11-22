@@ -6,12 +6,14 @@ namespace App\Http\Controllers\Admin\Keys;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\MakeIntegrationKeyRequest;
+use App\ApiClient\MakeIntegrationKeyRequestAllowedNetworks;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\KeyNetworks;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
@@ -34,6 +36,9 @@ use Illuminate\Http\Response;
  * A client is sent where one was chosen, for a key given the mark of a first-party frontend
  * (`system.signIn.pass`, API-13, API-17); an empty choice sends none. Whether the mark and the client go
  * together is the API's to say, and its refusal names the field.
+ *
+ * The networks it may be used from are sent where the building network is ticked or an address or range
+ * is given ({@see KeyNetworks}); both left blank send none, so the key is used from any network.
  */
 final readonly class MakeIntegrationKey
 {
@@ -73,18 +78,20 @@ final readonly class MakeIntegrationKey
         if ($every instanceof ShownRefusal) {
             return $this->backToForm($every, $request, $backTo);
         }
+        $networks = KeyNetworks::sent($request);
         $made = $this->api->makeIntegrationKey(new MakeIntegrationKeyRequest(
             FormInput::text($request, 'name'),
             FormInput::values($request, 'permissions'),
             $expiresAt ?? Omitted::Field,
             $every ?? Omitted::Field,
             FormInput::filled($request, 'clientId') ?? Omitted::Field,
+            allowedNetworks: $networks->any() ? Omitted::Field : new MakeIntegrationKeyRequestAllowedNetworks($networks->buildingNetwork, $networks->ranges),
         ));
         if ($made instanceof Refusal) {
             return $this->outcome->refused($request, $made, 'makeIntegrationKey', self::FORM, $backTo, []);
         }
 
-        return new Response($this->views->make('admin.keys.made', ['made' => $made, 'heading' => 'The key was created'])->render(), 201);
+        return new Response($this->views->make('admin.keys.made', ['made' => $made, 'heading' => 'The key was created', 'fromHardware' => false])->render(), 201);
     }
 
     /**

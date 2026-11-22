@@ -32,7 +32,6 @@ final readonly class LimitWords
             RateLimitClass::Integration => 'API keys',
             RateLimitClass::AccessCheck => 'Door and tool readers',
             RateLimitClass::IncomingNotification => 'Incoming webhooks',
-            RateLimitClass::HardwareSetUp => 'Setting up hardware',
             RateLimitClass::ClassScheduling => 'Instructors scheduling classes',
             RateLimitClass::CheckIn => 'Checking people in at classes',
             RateLimitClass::EventWalkInCode => 'Instructors adding walk-ins',

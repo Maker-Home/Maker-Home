@@ -13,14 +13,20 @@ final class PresenceWords
     /** The title of the set-up page. */
     public const string SET_UP_TITLE = 'Set up this browser';
 
-    /** The set-up code's field. */
-    public const string CODE_LABEL = 'Set-up code';
+    /** The key's field. */
+    public const string KEY_LABEL = 'The key';
 
     /** The line under the field. */
-    public const string CODE_HINT = 'Shown once on the Hardware page when the hardware was added. It works for ten minutes.';
+    public const string KEY_HINT = 'Paste the key the Hardware page showed when this device was set up, or scan its QR code.';
 
-    /** The button that hands the code in. */
+    /** The button that sends the key. */
     public const string SET_UP = 'Set up';
+
+    /** The refusal of a field sent empty. */
+    public const string NO_KEY = 'Paste the key the Hardware page showed for this device.';
+
+    /** The refusal of a key the server takes that is no device's. */
+    public const string NOT_A_DEVICE = 'This key is not set up for a device. Use the key the Hardware page showed for this tablet.';
 
     /** The title of the admin's page. */
     public const string TITLE = "Who's here";

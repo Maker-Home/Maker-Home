@@ -99,7 +99,7 @@ final class TabletCallsTest extends TestCase
         foreach ($sent as [$request]) {
             $this->assertInstanceOf(SentRequest::class, $request);
             $call = $request->method().' '.(string) parse_url($request->url(), PHP_URL_PATH);
-            $this->assertSame([CheckInTabletTest::KEY], $request->header('MH-Hardware-Key'), $call.' carries the tablet\'s key.');
+            $this->assertSame([CheckInTabletTest::KEY], $request->header('MH-Caller-Key'), $call.' carries the tablet\'s key.');
             $this->assertSame([$front], $request->header('MH-Integration-Key'), $call.' carries the frontend\'s key.');
             $this->assertFalse($request->hasHeader('Authorization'), $call.' carries no person\'s token.');
         }

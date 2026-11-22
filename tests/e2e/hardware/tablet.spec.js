@@ -1,6 +1,7 @@
-// A check-in tablet at the door (docs/design.md HW-11, HW-13, EVT-9): the bench's sample tablet is set up
-// in a second browser, with nobody signed in, by the code its Set up shows once on the Hardware page;
-// it says it is not pointed at a class. An admin who teaches an open night, with a person registered,
+// A check-in tablet at the door (docs/design.md HW-11, HW-13, HW-4, EVT-9): the bench's sample tablet is
+// given its key on the Hardware page, by Set up, or by Replace key where an earlier run set it up, and the
+// key is pasted with the server's address, as its QR code holds them, on the set-up page of a second
+// browser with nobody signed in; it says it is not pointed at a class. An admin who teaches an open night, with a person registered,
 // points it from the class's teaching card, and the tablet, by its own reading again, shows the class.
 // Three letters of the person's name typed there draw their name as a button, which checks them in;
 // the tablet says so and clears the field. Released from the card, the tablet goes back to idle by
@@ -37,14 +38,19 @@ test('a tablet set up in a second browser is pointed from the teaching card, che
 
     await openAdminPage(page, '/admin/hardware');
     const row = page.getByTestId('hardwareRow').filter({ hasText: TABLET_NAME });
-    await row.getByRole('button', { name: 'Set up' }).click();
+    const press = (await row.getByTestId('setUpHardware').count()) > 0 ? 'Set up' : 'Replace key';
+    await row.getByTestId(press === 'Set up' ? 'setUpHardware' : 'replaceHardwareKey').getByText(press).first().click();
+    await page.getByRole('dialog').getByRole('button', { name: press }).click();
     await answerReauthentication(page, admin);
-    const code = await page.getByTestId('setUpCode').inputValue();
+    await expect(page.getByTestId('shownOnce')).toBeVisible();
+    const key = await page.getByTestId('shownKey').inputValue();
+    const address = await page.getByTestId('serverAddress').inputValue();
+    expect(key).toMatch(/^mhk_/);
 
     const tabletBrowser = await browser.newContext();
     const tablet = await tabletBrowser.newPage();
     await openPage(tablet, '/hardware/setUp');
-    await tablet.getByLabel('Set-up code').fill(code);
+    await tablet.getByLabel('The key').fill(`${key} ${address}`);
     await tablet.getByRole('button', { name: 'Set up' }).click();
     await expect(tablet).toHaveURL(/\/hardware\/tablet$/);
     await expect(tablet.getByRole('heading', { name: 'This tablet is not pointed at a class.', level: 1 })).toBeVisible();

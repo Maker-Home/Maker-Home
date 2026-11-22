@@ -1,8 +1,12 @@
 {{--
     A key just made or replaced (App\Http\Controllers\Admin\Keys\MakeIntegrationKey and
-    ReplaceIntegrationKey): its value, shown on this page and on no other. Nothing keeps it. This is always
-    a whole page, the answer to the press that sent the form, and never a modal's page: it holds no part a
-    modal could take, so it cannot be opened again.
+    ReplaceIntegrationKey, and on the Hardware page App\Http\Controllers\Admin\Hardware\SetUpHardwareKey and
+    ReplaceHardwareKey), headed $heading: its value as text, the server's address as text, and the QR code
+    the server drew, which holds the key, one space and the server's address, drawn large to be held up to
+    a device's scanner at arm's length. They are shown on this page and on no other, and nothing keeps
+    them. This is always a whole page, the answer to the press that sent the form, never stored along the
+    way (App\Http\Middleware\MarkNoStore), and never a modal's page: it holds no part a modal could take,
+    so it cannot be opened again. $fromHardware leads back to the Hardware page; otherwise to the key.
 --}}
 <x-layouts.admin :title="$heading" width="reading">
     <x-page-header :title="$heading">{{ $made->integrationKey->name }}</x-page-header>
@@ -10,9 +14,21 @@
         <div class="card-header"><h2 class="card-title" id="secretTitle">Copy the key now</h2></div>
         <div class="card-body">
             <div class="alert alert-warning" role="status">It is shown this once and never again.</div>
-            <label class="form-label" for="shownKey">The key</label>
-            <input type="text" class="form-control font-monospace" id="shownKey" value="{{ $made->key }}" readonly autocomplete="off" spellcheck="false">
+            <p class="mb-2">Hold this up to the device's scanner, or type the key and the address on the device.</p>
+            <p><img class="mh-set-up-qr" src="data:image/svg+xml;base64,{{ base64_encode($made->qrCode) }}" alt="The key and the server's address as a QR code, to hold up to the device's scanner" data-testid="keyQr"></p>
+            <div class="mb-3">
+                <label class="form-label" for="shownKey">The key</label>
+                <input type="text" class="form-control font-monospace" id="shownKey" value="{{ $made->key }}" readonly autocomplete="off" spellcheck="false" data-testid="shownKey">
+            </div>
+            <label class="form-label" for="serverAddress">Server address</label>
+            <input type="text" class="form-control font-monospace" id="serverAddress" value="{{ $made->serverAddress }}" readonly autocomplete="off" spellcheck="false" data-testid="serverAddress">
         </div>
-        <div class="card-footer"><a class="btn btn-primary" href="{{ route('admin.keys.show', ['integrationKeyId' => $made->integrationKey->id]) }}">Go to the key</a></div>
+        <div class="card-footer">
+            @if ($fromHardware)
+                <a class="btn btn-primary" href="{{ route('admin.hardware.index') }}">Back to the hardware</a>
+            @else
+                <a class="btn btn-primary" href="{{ route('admin.keys.show', ['integrationKeyId' => $made->integrationKey->id]) }}">Go to the key</a>
+            @endif
+        </div>
     </section>
 </x-layouts.admin>
