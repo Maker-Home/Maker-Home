@@ -1,15 +1,11 @@
 {{--
     The member's home as the approved sketch shows it on a phone (kit/sketch.blade.php), drawn as the
-    member's home view draws it: the greeting, then, under 62rem, the badge tile, what is left to finish,
+    member's home view draws it: under 62rem, the badge tile, what is left to finish,
     the calendar and the other cards. The membership card stands in the markup and is shown from 62rem
     alone, beside the calendar with what is left to finish, as the home is today. The tile leads to the
     badge page of the kit; the other links lead back here.
 --}}
-<div class="mh-page-header">
-    <div class="mh-page-header__text">
-        <h1 class="page-title" data-testid="greeting">Hello, Sample Person</h1>
-    </div>
-</div>
+<h1 class="visually-hidden" data-testid="pageTitle">Home</h1>
 <x-calendar :events="$events" :today="$today" id="sketchHomeCalendar" testid="sketchHomeCalendar" views>
     <x-slot:first>
         <x-badge-tile :href="$badgePage" />
