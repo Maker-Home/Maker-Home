@@ -1,7 +1,10 @@
 package main
 
 import (
+	"context"
+	"crypto/ed25519"
 	"errors"
+	"io"
 	"io/fs"
 	"log/slog"
 	"net/http"
@@ -12,6 +15,9 @@ import (
 	"time"
 
 	"makerhome/referenceReader/internal/core"
+	"makerhome/referenceReader/internal/release"
+	"makerhome/referenceReader/internal/settings"
+	"makerhome/referenceReader/internal/update"
 )
 
 func TestTheKeyLoadedByHandComesFirstAndARefusedKeyIsPassedOver(t *testing.T) {
@@ -65,7 +71,7 @@ func TestALearnedServerIsKeptInTheReadersFolderAndTheSettingsServerWins(t *testi
 	if learned.server() != "" {
 		t.Fatalf("with nothing learned: %q", learned.server())
 	}
-	if _, err := learned.connectTo(); !errors.Is(err, core.ErrNoServer) {
+	if _, err := learned.connectTo(learned.server()); !errors.Is(err, core.ErrNoServer) {
 		t.Fatalf("with no server: %v", err)
 	}
 	if err := learned.learn("https://192.0.2.1:8443"); err != nil {
@@ -90,7 +96,7 @@ func TestALearnedServerIsKeptInTheReadersFolderAndTheSettingsServerWins(t *testi
 	if learned.server() != core.ServerUnreadable {
 		t.Fatalf("a file that is no address: %q", learned.server())
 	}
-	if _, err := learned.connectTo(); err == nil || errors.Is(err, core.ErrNoServer) {
+	if _, err := learned.connectTo(learned.server()); err == nil || errors.Is(err, core.ErrNoServer) {
 		t.Fatalf("a file that is no address: %v", err)
 	}
 }
@@ -415,5 +421,107 @@ func TestAfterTheHourAKeyIsSavedAsBeforeAndTheKeyLoadedByHandComesFirst(t *testi
 	h.fixed = fixedServer
 	if h.server() != fixedServer {
 		t.Fatalf("a learned server stood over the settings': %q", h.server())
+	}
+}
+
+func TestAKeyRefusedAfterTheServerIsReadNeverPairsThatServerWithTheKeyLoadedByHand(t *testing.T) {
+	h, k, _ := firstHourFolders(t)
+	// A server taken in a first hour is pending, its key is saved with its token, and the settle that
+	// would make it taken has not happened: the pending server is the reader's while the key carries its
+	// token.
+	const token = "0123456789abcdef0123456789abcdef"
+	if err := h.pend(takenServer, token); err != nil {
+		t.Fatal(err)
+	}
+	if err := k.save(takenKey, token); err != nil {
+		t.Fatal(err)
+	}
+	if server, key := pairOf(h, k); server != takenServer || key != takenKey {
+		t.Fatalf("before the refusal the pair was %q and the key taken: %v", server, key == takenKey)
+	}
+	// pair reads the server once. The key is refused right after that read, which removes the saved key
+	// and so the pending server's claim: a second read would now find the settings' server.
+	found, from := h.find()
+	k.refused()
+	if again, fromAgain := h.find(); again != fixedServer || fromAgain != fromSettings {
+		t.Fatalf("after the refusal the server read is %q from %q", again, fromAgain)
+	}
+	server, key, err := keyFor(h, k, found, from)
+	if server == takenServer && key == "mhk_byHand" {
+		t.Fatal("the server taken in a first hour was paired with the key loaded by hand")
+	}
+	if !errors.Is(err, core.ErrNoKey) {
+		t.Fatalf("a key was offered for the server read before the refusal: %v", err)
+	}
+	// The next call reads afresh, and pairs the settings' server with its own key.
+	if server, key := pairOf(h, k); server != fixedServer || key != "mhk_byHand" {
+		t.Fatalf("after the refusal the pair was %q and the key loaded by hand: %v", server, key == "mhk_byHand")
+	}
+}
+
+// recorded is a transport that answers every call with 204 and keeps the address and the key of each.
+type recorded struct{ calls []string }
+
+func (r *recorded) RoundTrip(request *http.Request) (*http.Response, error) {
+	r.calls = append(r.calls, request.URL.Scheme+"://"+request.URL.Host+" "+request.Header.Get("MH-Integration-Key"))
+	return &http.Response{StatusCode: http.StatusNoContent, Body: io.NopCloser(strings.NewReader("")), Request: request}, nil
+}
+
+func TestTheUpdateFetchesFromTheServerWithItsOwnKeyAcrossAChangeOver(t *testing.T) {
+	h, k, folder := firstHourFolders(t)
+	public, _, err := ed25519.GenerateKey(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	publicKeyPath, swap := filepath.Join(folder, "release.pub"), filepath.Join(folder, "swap")
+	if err := os.WriteFile(publicKeyPath, release.EncodePublic(public), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.MkdirAll(swap, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(swap, update.InstalledFile), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	transport := &recorded{}
+	discard := slog.New(slog.DiscardHandler)
+	f := newFetcher(publicKeyPath, filepath.Join(folder, "state"), swap, settings.Settings{Server: fixedServer, KeyFile: k.byHand}, h, &http.Client{Transport: transport}, k, discard)
+	if f == nil {
+		t.Fatal("no fetcher was made")
+	}
+	asks := func() string {
+		t.Helper()
+		source, err := f.Source()
+		if err != nil {
+			t.Fatal(err)
+		}
+		transport.calls = nil
+		if _, err := source.Wanted(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+		if len(transport.calls) != 1 {
+			t.Fatalf("the update made %d calls", len(transport.calls))
+		}
+		return transport.calls[0]
+	}
+	if got := asks(); got != fixedServer+" mhk_byHand" {
+		t.Fatalf("before a key was taken the update asked %q", got)
+	}
+	if err := saveKey(h, k, takenKey, takenServer, true, discard); err != nil {
+		t.Fatal(err)
+	}
+	if got := asks(); got != takenServer+" "+takenKey {
+		t.Fatalf("after a key was taken the update asked %q", got)
+	}
+	if err := saveKey(h, k, otherTakenKey, "https://192.0.2.1", true, discard); err != nil {
+		t.Fatal(err)
+	}
+	if got := asks(); got != "https://192.0.2.1 "+otherTakenKey {
+		t.Fatalf("after a second key was taken the update asked %q", got)
+	}
+	// Its key refused, the taken server has no key, and the key loaded by hand is not sent to it.
+	k.refused()
+	if _, err := f.Source(); !errors.Is(err, core.ErrNoKey) {
+		t.Fatalf("with the taken key refused the update was given a key: %v", err)
 	}
 }

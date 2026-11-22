@@ -42,17 +42,23 @@ func wireStore(o *core.Options, h home, k *keys, device string, client *http.Cli
 }
 
 // pair is the server to call and the key to call it with, read together under the lock every write of
-// them takes, so a call never pairs a new key with an old server. A key is offered only for the server
-// it belongs to: where the server is one taken in a first hour, the key loaded by hand, which belongs to
-// the settings' server, is never offered.
+// them takes, so a call never pairs a new key with an old server. The server is read once, and where it
+// comes from is that same read's, so a key refused meanwhile cannot pair one moment's server with
+// another's key. A key is offered only for the server it belongs to: where the server is one taken in a
+// first hour, the key loaded by hand, which belongs to the settings' server, is never offered.
 func pair(h home, k *keys) (string, string, error) {
 	k.pairing.Lock()
 	defer k.pairing.Unlock()
-	server, err := h.connectTo()
+	found, from := h.find()
+	return keyFor(h, k, found, from)
+}
+
+// keyFor is the server found and the key to call it with, given where the server comes from.
+func keyFor(h home, k *keys, found, from string) (string, string, error) {
+	server, err := h.connectTo(found)
 	if err != nil {
 		return "", "", err
 	}
-	_, from := h.find()
 	key, err := k.current(from == fromTaken)
 	if err != nil {
 		return "", "", err
@@ -205,9 +211,9 @@ func (h home) server() string {
 	return server
 }
 
-// connectTo is the server to call, or why there is none.
-func (h home) connectTo() (string, error) {
-	switch server := h.server(); server {
+// connectTo is the server found to call, or why there is none.
+func (h home) connectTo(server string) (string, error) {
+	switch server {
 	case "":
 		return "", core.ErrNoServer
 	case core.ServerUnreadable:
