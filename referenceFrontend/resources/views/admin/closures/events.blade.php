@@ -4,8 +4,12 @@
     title, when it first meets in the period, how many are registered, and a choice of Keep, Cancel and
     Ask the instructor, the last offered only for an event with an instructor on record. Each starts at
     Keep, or as $draft carries it. Keep all, Cancel all and Ask all instructors draw the page again with
-    every row set. $faults holds a refusal that names an event, which names it by its title. Continue
-    goes on to the check. It is a step of a flow, so its form is a page of its own.
+    every row set, keeping what was typed. Under the events, the card Announcement holds the
+    announcement's fields (admin.announcements.fields) with no period of their own, as $draft carries them,
+    and each transport in $transports, or $transportsRefused. $faults holds a refusal that names an event,
+    which names it by its title, or the announcement, marked on its title, body and website choice and any
+    other field of it said above. Continue goes on to the check. It is a step of a flow, so its form is a
+    page of its own.
 --}}
 @use('App\ApiClient\ClosureEventAction')
 @use('App\Services\Admin\Closures\ClosurePages')
@@ -15,11 +19,11 @@
 <x-layouts.admin title="Declare a closure">
     <x-page-header title="Declare a closure" :back="route('admin.closures.index')" back-label="Closures" />
     @if ($refusal !== null)
-        <x-refusal :refusal="$refusal" />
+        <x-refusal :refusal="$refusal->withoutFields(ClosurePages::ANNOUNCEMENT_FIELDS)" />
     @endif
     <form method="post" action="{{ route('admin.closures.review') }}" data-testid="closureEvents" data-mh-page>
         @csrf
-        @include('admin.closures.carried', ['draft' => $draft, 'withChoices' => false])
+        @include('admin.closures.carried', ['draft' => $draft, 'withChoices' => false, 'withAnnouncement' => false])
         @if ($events === [])
             <div class="card">
                 <x-empty icon="calendar-event" testid="noPeriodEvents">No events in this period</x-empty>
@@ -56,6 +60,13 @@
                 </x-table>
             </div>
         @endif
+        <section class="card mt-3" aria-labelledby="closureAnnouncementTitle" data-testid="closureAnnouncement">
+            <div class="card-header"><h2 class="card-title" id="closureAnnouncementTitle">Announcement</h2></div>
+            <div class="card-body">
+                @include('admin.announcements.fields', ['form' => ClosurePages::FORM, 'faultPrefix' => ClosurePages::ANNOUNCEMENT, 'typed' => $draft->announcement, 'period' => 'none',
+                    'website' => $draft->announcement->websiteVisibility, 'transports' => $transports, 'transportsRefused' => $transportsRefused])
+            </div>
+        </section>
         <div class="btn-list mt-3">
             <button type="submit" class="btn btn-primary">Continue</button>
         </div>

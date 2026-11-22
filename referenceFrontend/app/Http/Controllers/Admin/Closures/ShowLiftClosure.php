@@ -1,0 +1,100 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Closures;
+
+use App\ApiClient\AnnouncementWebsiteVisibility;
+use App\ApiClient\ApiClient;
+use App\ApiClient\ClosureState;
+use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Announcements\AnnouncementInput;
+use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\Announcements\AnnouncementTransports;
+use App\Support\Admin\Closures\ClosureWords;
+use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+use Illuminate\Http\Response;
+
+/**
+ * `GET /admin/closures/{closureId}/reopening/new`: the form that lifts a closure (docs/design.md EVT-27),
+ * with the reopening announcement's fields as the New announcement form draws them, Ends alone of its
+ * moments: Title filled "Open again", Body and Ends empty, Website Everyone, and each transport's ticks
+ * ({@see AnnouncementTransports}). It carries the closure's version tag and one idempotency key, which
+ * its confirm carries on to the press that lifts it ({@see ReviewLiftClosure}). The closure's page opens it
+ * in a modal, and it is a page of its own with script off. A closure lifted already goes to its page. The
+ * confirm's Back, a fault the confirm found in Ends, and a refusal draw it again with what was typed and
+ * the key it had.
+ */
+final readonly class ShowLiftClosure
+{
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  AnnouncementTransports  $transports  The transports, with their ticks.
+     * @param  IdempotencyKeys  $keys  The form's idempotency key.
+     * @param  Factory  $views  Blade.
+     * @param  UrlGenerator  $urls  The closure's page.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private AdminAnswers $answers,
+        private AnnouncementTransports $transports,
+        private IdempotencyKeys $keys,
+        private Factory $views,
+        private UrlGenerator $urls,
+    ) {}
+
+    /**
+     * The form.
+     *
+     * @param  Request  $request  The request, with what the last sending of the form left.
+     * @param  string  $closureId  The closure's id, from the path.
+     */
+    public function __invoke(Request $request, string $closureId): Response|RedirectResponse
+    {
+        $old = $request->old();
+
+        return $this->page($request, $closureId, is_array($old) && $old !== [] ? AnnouncementInput::fromFields($old) : null, null);
+    }
+
+    /**
+     * The form, with what was typed and ticked, the key it carries and the tag it sends.
+     *
+     * @param  Request  $request  The request.
+     * @param  string  $closureId  The closure's id.
+     * @param  ?AnnouncementInput  $typed  What was typed and ticked, kept after a refusal or brought back from
+     *                                     the confirm; null for a form opened afresh. Its key is kept where
+     *                                     it was brought back, or where a refusal of this form was drawn,
+     *                                     since a refused lift is not kept by the server.
+     * @param  ?string  $etag  The tag the confirm carried back; null to take it as {@see RecordTags::forForm()} gives it.
+     */
+    public function page(Request $request, string $closureId, ?AnnouncementInput $typed, ?string $etag): Response|RedirectResponse
+    {
+        $closure = $this->api->readClosure($closureId);
+        if ($closure instanceof Refusal) {
+            return $this->answers->refusedPage($closure, 'readClosure', 'Lift the closure');
+        }
+        if ($closure->state === ClosureState::Lifted) {
+            return new RedirectResponse($this->urls->route('admin.closures.show', ['closureId' => $closureId]), 303);
+        }
+        $refused = $request->session()->get(AdminFeedback::REFUSAL);
+        $again = $request->isMethod('POST') || AdminFeedback::formOf(is_array($refused) ? $refused : null) === LiftClosure::FORM;
+        $kept = $typed !== null && preg_match('/^[0-9a-f]{32}$/', $typed->idempotencyKey) === 1 && $again ? $typed->idempotencyKey : null;
+        $transports = $this->transports->read();
+
+        return new Response($this->views->make('admin.closures.lift', [
+            'closureId' => $closureId,
+            'typed' => $typed ?? AnnouncementInput::fresh(ClosureWords::REOPENING_TITLE, '', AnnouncementWebsiteVisibility::Everyone),
+            'transports' => is_array($transports) ? $transports : [],
+            'transportsRefused' => is_array($transports) ? null : $transports,
+            'idempotencyKey' => $kept ?? $this->keys->forForm($request, LiftClosure::FORM),
+            'etag' => $etag ?? RecordTags::forForm($request, LiftClosure::FORM, $closure->etag),
+        ])->render());
+    }
+}

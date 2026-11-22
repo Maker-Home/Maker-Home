@@ -5,10 +5,9 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Closures;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\Closures\ClosurePermission;
 use App\Support\Admin\FormInput;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -17,20 +16,20 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/closures`: the closures, newest first, a page at a time (listClosures, docs/design.md
  * EVT-27), as a table of From, Until, Reason and Status, each row a link to its closure. Declare a
- * closure is offered where the API says the person may declare one.
+ * closure is drawn disabled where the person may not declare one ({@see ClosurePermission}).
  */
 final readonly class ListClosures
 {
     /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  The page when the API refuses.
-     * @param  CurrentPerson  $person  What the person may do.
+     * @param  ClosurePermission  $permission  Whether the person may declare one.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
         private AdminAnswers $answers,
-        private CurrentPerson $person,
+        private ClosurePermission $permission,
         private Factory $views,
     ) {}
 
@@ -48,7 +47,7 @@ final readonly class ListClosures
 
         return new Response($this->views->make('admin.closures.index', [
             'closures' => $closures,
-            'mayDeclare' => $this->person->holds(PermissionKey::EventsClosureDeclare),
+            'declareRefused' => $this->permission->refused(),
         ])->render());
     }
 }

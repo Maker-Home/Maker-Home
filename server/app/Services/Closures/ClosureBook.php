@@ -44,8 +44,9 @@ use Psr\Log\LoggerInterface;
  * Closures (docs/design.md EVT-27, EVT-8, MSG-12, D107): the one place a closure is declared and lifted, and
  * read.
  *
- * Declaring checks the closure's announcement first, outside any transaction, since the transports are
- * asked over the network ({@see AnnouncementBook::check()}). Then, in one transaction, it locks the events
+ * Declaring checks the closure's announcement first, before any event is locked, since the transports are
+ * asked over the network ({@see AnnouncementBook::check()}). Called through the API, the layer's own
+ * transaction is already open then; called directly, none is. Then, in one transaction, it locks the events
  * named, cancels each event the board marked to cancel by the same cancel an admin's own runs
  * ({@see EventBook::cancel()}), so everyone registered is told and refunded as for any cancel, writes the
  * announcement ({@see AnnouncementBook::write()}) from now until the closure's end, with its blast ordered
@@ -59,9 +60,10 @@ use Psr\Log\LoggerInterface;
  * not touched. A closure changes no access, and tells no member by a message of its own: its announcement
  * does.
  *
- * Lifting checks the reopening announcement in the same way; then, in one transaction, it ends the
- * closure's announcement where it has not ended, writes the reopening announcement, records who lifted it
- * and when, and announces `closure.lifted`. One lifted already is answered as it stands, with nothing
+ * Lifting checks the reopening announcement in the same way, before the closure's announcement is locked;
+ * through the API the layer's transaction is open then and holds the closure's row, locked by its version
+ * tag. Then, in one transaction, it ends the closure's announcement where it has not ended, writes the
+ * reopening announcement, records who lifted it and when, and announces `closure.lifted`. One lifted already is answered as it stands, with nothing
  * retired or posted. No event is restored.
  */
 final readonly class ClosureBook

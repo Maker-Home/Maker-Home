@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Announcements;
 
+use App\ApiClient\AnnouncementChannel;
 use App\ApiClient\AnnouncementWebsiteVisibility;
-use App\ApiClient\ClosureAnnouncementInputChannels;
+use App\ApiClient\ClosureAnnouncementInput;
 use App\ApiClient\Omitted;
 use App\ApiClient\PersistentPlaceInput;
 use App\ApiClient\PostAnnouncementRequest;
 use App\ApiClient\RefusalCode;
+use App\ApiClient\ReopeningAnnouncementInput;
 use App\ApiClient\SharedPlaceInput;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\IdempotencyKeys;
@@ -22,7 +24,9 @@ use App\Support\Api\ShownRefusal;
  * ticked (`places[]`, {@see AnnouncementPlace}); and each persistent place ticked (`persistentPlaces[]`,
  * valued as a shared place's tick). A place whose value cannot be read is left out, so nothing is sent that
  * the form did not draw. The confirm carries all of it, with the form's idempotency key, as hidden fields
- * ({@see self::hidden()}), so the press that posts sends exactly what the confirm named.
+ * ({@see self::hidden()}), so the press that posts sends exactly what the confirm named. The closure's forms
+ * take the same fields, for the announcement a closure is declared with ({@see self::toClosureAnnouncement()})
+ * and the one it is lifted with ({@see self::toReopening()}).
  */
 final readonly class AnnouncementInput
 {
@@ -57,7 +61,7 @@ final readonly class AnnouncementInput
      * @param  string  $startsAtShown  The value Starts was drawn with.
      * @param  string  $endsAt  Ends as typed.
      * @param  AnnouncementWebsiteVisibility  $websiteVisibility  The website's radio chosen.
-     * @param  list<ClosureAnnouncementInputChannels>  $channels  The channels ticked, in their fixed order.
+     * @param  list<AnnouncementChannel>  $channels  The channels ticked, in their fixed order.
      * @param  list<AnnouncementPlace>  $places  The shared places ticked, each once, in the order sent.
      * @param  list<AnnouncementPlace>  $persistentPlaces  The persistent places ticked, each once, in the order sent.
      * @param  string  $idempotencyKey  The form's idempotency key; empty where none was sent.
@@ -76,6 +80,18 @@ final readonly class AnnouncementInput
     ) {}
 
     /**
+     * A form opened afresh with a title, a body and a website choice of its own, and nothing else.
+     *
+     * @param  string  $title  The title.
+     * @param  string  $body  The body.
+     * @param  AnnouncementWebsiteVisibility  $websiteVisibility  The website's radio chosen.
+     */
+    public static function fresh(string $title, string $body, AnnouncementWebsiteVisibility $websiteVisibility): self
+    {
+        return new self($title, $body, '', '', '', $websiteVisibility, [], [], [], '');
+    }
+
+    /**
      * The form as it was sent, or as it was kept for the page drawn after a refusal.
      *
      * @param  array<array-key, mixed>  $fields  The form's fields.
@@ -92,7 +108,7 @@ final readonly class AnnouncementInput
             $text(self::STARTS_SHOWN),
             $text(self::ENDS),
             $text(self::WEBSITE) === AnnouncementWebsiteVisibility::Everyone->value ? AnnouncementWebsiteVisibility::Everyone : AnnouncementWebsiteVisibility::SignedIn,
-            array_values(array_filter(ClosureAnnouncementInputChannels::cases(), static fn (ClosureAnnouncementInputChannels $channel): bool => ($ticked[$channel->value] ?? null) === '1')),
+            array_values(array_filter(AnnouncementChannel::cases(), static fn (AnnouncementChannel $channel): bool => ($ticked[$channel->value] ?? null) === '1')),
             self::placesOf(is_array($fields[self::PLACES] ?? null) ? $fields[self::PLACES] : []),
             self::placesOf(is_array($fields[self::PERSISTENT] ?? null) ? $fields[self::PERSISTENT] : []),
             $text(IdempotencyKeys::FIELD),
@@ -128,18 +144,63 @@ final readonly class AnnouncementInput
             $endsAt,
             $this->websiteVisibility,
             startsAt: $startsAt ?? Omitted::Field,
-            channels: $this->channels === [] ? Omitted::Field : $this->channels,
-            sharedPlaces: $this->places === [] ? Omitted::Field : array_map(static fn (AnnouncementPlace $place): SharedPlaceInput => new SharedPlaceInput($place->pluginId, $place->place), $this->places),
-            persistentPlaces: $this->persistentPlaces === [] ? Omitted::Field : array_map(static fn (AnnouncementPlace $place): PersistentPlaceInput => new PersistentPlaceInput($place->pluginId, $place->place), $this->persistentPlaces),
+            channels: $this->channelsSent(),
+            sharedPlaces: $this->sharedPlacesSent(),
+            persistentPlaces: $this->persistentPlacesSent(),
+        );
+    }
+
+    /**
+     * The announcement of declareClosure, which runs from the declaration to the closure's end: the title,
+     * the body and the website's choice, with the channels and the places left out where none is ticked.
+     */
+    public function toClosureAnnouncement(): ClosureAnnouncementInput
+    {
+        return new ClosureAnnouncementInput(
+            $this->title,
+            $this->body,
+            $this->websiteVisibility,
+            channels: $this->channelsSent(),
+            sharedPlaces: $this->sharedPlacesSent(),
+            persistentPlaces: $this->persistentPlacesSent(),
+        );
+    }
+
+    /**
+     * The reopening announcement of liftClosure, which runs from the lifting until Ends, read in the
+     * organization's time as {@see self::toPost()} reads it.
+     *
+     * @param  OrganizationTime  $time  Reads Ends.
+     * @return ReopeningAnnouncementInput|ShownRefusal The announcement; a refusal that marks Ends where it
+     *                                                 cannot be read or is empty.
+     */
+    public function toReopening(OrganizationTime $time): ReopeningAnnouncementInput|ShownRefusal
+    {
+        $endsAt = $time->fromField($this->endsAt, self::ENDS);
+        if ($endsAt instanceof ShownRefusal) {
+            return $endsAt;
+        }
+        if ($endsAt === null) {
+            return new ShownRefusal(RefusalCode::Malformed->value, self::NO_END, [self::ENDS => self::NO_END]);
+        }
+
+        return new ReopeningAnnouncementInput(
+            $this->title,
+            $this->body,
+            $endsAt,
+            $this->websiteVisibility,
+            channels: $this->channelsSent(),
+            sharedPlaces: $this->sharedPlacesSent(),
+            persistentPlaces: $this->persistentPlacesSent(),
         );
     }
 
     /**
      * Whether a channel is ticked.
      *
-     * @param  ClosureAnnouncementInputChannels  $channel  The channel.
+     * @param  AnnouncementChannel  $channel  The channel.
      */
-    public function ticks(ClosureAnnouncementInputChannels $channel): bool
+    public function ticks(AnnouncementChannel $channel): bool
     {
         return in_array($channel, $this->channels, true);
     }
@@ -165,21 +226,28 @@ final readonly class AnnouncementInput
     }
 
     /**
-     * The form as hidden fields, by name, for the confirm to carry: every field as the form sent it.
+     * The form as hidden fields, by name, for the next page to carry: every field as the form sent it.
      *
+     * @param  bool  $withPeriodAndKey  Whether Starts, the value it was drawn with, Ends and the form's key
+     *                                  are carried; false where the form's own fields of those names are
+     *                                  another's, as the closure's period and key are.
      * @return list<array{name: string, value: string}>
      */
-    public function hidden(): array
+    public function hidden(bool $withPeriodAndKey = true): array
     {
         $fields = [
             ['name' => 'title', 'value' => $this->title],
             ['name' => 'body', 'value' => $this->body],
-            ['name' => self::STARTS, 'value' => $this->startsAt],
-            ['name' => self::STARTS_SHOWN, 'value' => $this->startsAtShown],
-            ['name' => self::ENDS, 'value' => $this->endsAt],
-            ['name' => self::WEBSITE, 'value' => $this->websiteVisibility->value],
-            ['name' => IdempotencyKeys::FIELD, 'value' => $this->idempotencyKey],
         ];
+        if ($withPeriodAndKey) {
+            $fields[] = ['name' => self::STARTS, 'value' => $this->startsAt];
+            $fields[] = ['name' => self::STARTS_SHOWN, 'value' => $this->startsAtShown];
+            $fields[] = ['name' => self::ENDS, 'value' => $this->endsAt];
+        }
+        $fields[] = ['name' => self::WEBSITE, 'value' => $this->websiteVisibility->value];
+        if ($withPeriodAndKey) {
+            $fields[] = ['name' => IdempotencyKeys::FIELD, 'value' => $this->idempotencyKey];
+        }
         foreach ($this->channels as $channel) {
             $fields[] = ['name' => self::CHANNELS.'['.$channel->value.']', 'value' => '1'];
         }
@@ -191,6 +259,36 @@ final readonly class AnnouncementInput
         }
 
         return $fields;
+    }
+
+    /**
+     * The channels ticked, as an operation takes them; left out where none is.
+     *
+     * @return list<AnnouncementChannel>|Omitted
+     */
+    private function channelsSent(): array|Omitted
+    {
+        return $this->channels === [] ? Omitted::Field : $this->channels;
+    }
+
+    /**
+     * The shared places ticked, as an operation takes them; left out where none is.
+     *
+     * @return list<SharedPlaceInput>|Omitted
+     */
+    private function sharedPlacesSent(): array|Omitted
+    {
+        return $this->places === [] ? Omitted::Field : array_map(static fn (AnnouncementPlace $place): SharedPlaceInput => new SharedPlaceInput($place->pluginId, $place->place), $this->places);
+    }
+
+    /**
+     * The persistent places ticked, as an operation takes them; left out where none is.
+     *
+     * @return list<PersistentPlaceInput>|Omitted
+     */
+    private function persistentPlacesSent(): array|Omitted
+    {
+        return $this->persistentPlaces === [] ? Omitted::Field : array_map(static fn (AnnouncementPlace $place): PersistentPlaceInput => new PersistentPlaceInput($place->pluginId, $place->place), $this->persistentPlaces);
     }
 
     /**

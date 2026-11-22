@@ -137,8 +137,9 @@ final readonly class AnnouncementBook
     /**
      * Check an announcement before it is written: its start fixed, the moment now where none is given, its
      * end after that start, and each shared place and persistent place listed by its transport now. It asks
-     * the transports over the network, so it opens no transaction and locks nothing, and is asked before a
-     * caller's own transaction begins.
+     * the transports over the network, so it opens no transaction and locks nothing itself, and a caller asks
+     * it before locking any event or announcement. Through the API the layer's own transaction is open when
+     * it is asked.
      *
      * @param  AnnouncementWriting  $writing  The announcement and its ticks.
      * @return CheckedAnnouncement|Refusal A refusal with code `malformed` naming `endsAt` for an end not

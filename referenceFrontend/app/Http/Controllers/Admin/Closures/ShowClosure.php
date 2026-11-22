@@ -10,21 +10,21 @@ use App\ApiClient\EventState;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\Closures\ClosurePermission;
 use App\Services\Admin\Closures\PeriodEvents;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Api\RefusalsForPeople;
-use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\View\Factory;
-use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
  * `GET /admin/closures/{closureId}`: one closure (readClosure, docs/design.md EVT-27): its facts, who
- * declared it where the answer gives a name, and, once lifted, when, by whom and the reopening
- * announcement; the events of its period as they now stand, published or canceled, each a link to its
- * page; and, while it is not lifted, the form that lifts it, which carries an idempotency key and leads
- * to the reauthentication, drawn disabled where the person may not declare closures.
+ * declared it where the answer gives a name, a link to its announcement, and, once lifted, when, by whom
+ * and a link to the reopening announcement, each link drawn disabled where the person may not read
+ * announcements; the events of its period as they now stand, published or canceled, each a link to its
+ * page; and, while it is not lifted, Lift the closure, which opens its form in a modal
+ * ({@see ShowLiftClosure}), drawn disabled where the person may not lift it ({@see ClosurePermission}).
  */
 final readonly class ShowClosure
 {
@@ -34,7 +34,7 @@ final readonly class ShowClosure
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  CurrentPerson  $person  What the person may do.
      * @param  RefusalsForPeople  $refusals  Makes the events' refusal fit to show.
-     * @param  IdempotencyKeys  $keys  The lift form's key.
+     * @param  ClosurePermission  $permission  Whether the person may lift it.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -43,17 +43,16 @@ final readonly class ShowClosure
         private AdminAnswers $answers,
         private CurrentPerson $person,
         private RefusalsForPeople $refusals,
-        private IdempotencyKeys $keys,
+        private ClosurePermission $permission,
         private Factory $views,
     ) {}
 
     /**
      * The page.
      *
-     * @param  Request  $request  The request.
      * @param  string  $closureId  The closure's id, from the path.
      */
-    public function __invoke(Request $request, string $closureId): Response
+    public function __invoke(string $closureId): Response
     {
         $closure = $this->api->readClosure($closureId);
         if ($closure instanceof Refusal) {
@@ -61,7 +60,6 @@ final readonly class ShowClosure
         }
         $unlisted = $this->answers->unlessRoleRefusal(PermissionKey::EventsEventViewAll);
         $events = $unlisted ?? $this->periodEvents->between($closure->startsAt, $closure->endsAt, [EventState::Published, EventState::Canceled]);
-        $liftable = $closure->state !== ClosureState::Lifted;
 
         return new Response($this->views->make('admin.closures.show', [
             'closure' => $closure,
@@ -71,9 +69,9 @@ final readonly class ShowClosure
                 $events instanceof Refusal => $this->refusals->forPerson($events, 'listEvents'),
                 default => null,
             },
-            'liftable' => $liftable,
-            'mayLift' => $this->person->holds(PermissionKey::EventsClosureDeclare),
-            'idempotencyKey' => $liftable && $this->person->holds(PermissionKey::EventsClosureDeclare) ? $this->keys->forForm($request, LiftClosure::FORM) : null,
+            'liftable' => $closure->state !== ClosureState::Lifted,
+            'liftRefused' => $this->permission->refused(),
+            'mayReadAnnouncements' => $this->person->holds(PermissionKey::MessagesBlastView),
         ])->render());
     }
 }

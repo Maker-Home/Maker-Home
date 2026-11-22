@@ -4,14 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Announcements;
 
-use App\ApiClient\ApiClient;
-use App\ApiClient\BlastChannel;
-use App\ApiClient\ClosureAnnouncementInputChannels;
-use App\ApiClient\MessageTransport;
-use App\ApiClient\Refusal;
+use App\ApiClient\AnnouncementWebsiteVisibility;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\Announcements\AnnouncementTransports;
 use App\Services\Admin\OrganizationTime;
-use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\IdempotencyKeys;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
@@ -25,7 +21,7 @@ use Psr\Clock\ClockInterface;
  * chosen; and Send to: each message transport that is on, by its name, as `listMessageTransports` answers,
  * with a tick for email and for text where it carries them, and for one that posts to shared places a tick
  * for each place `listSharedPlaces` lists now and, under Persistent places, a tick for each of those it
- * lists with a `persistentMost` ({@see AnnouncementTransport}). Where the transports, or one transport's
+ * lists with a `persistentMost` ({@see AnnouncementTransports}). Where the transports, or one transport's
  * places, cannot be read, the form says so in the server's words in their place and the rest of it still
  * works. The form carries one idempotency key, which its confirm carries on to the press that posts, so a
  * second press posts nothing. Post opens the confirm ({@see ReviewAnnouncement}). The list opens it in a
@@ -34,20 +30,15 @@ use Psr\Clock\ClockInterface;
  */
 final readonly class ShowAnnouncementForm
 {
-    /** The most message transports read: more than any installation has. */
-    private const int MOST = 200;
-
     /**
-     * @param  ApiClient  $api  The API.
-     * @param  RefusalsForPeople  $refusals  A refusal as the form shows it.
+     * @param  AnnouncementTransports  $transports  The transports, with their ticks.
      * @param  IdempotencyKeys  $keys  The form's idempotency key.
      * @param  Factory  $views  Blade.
      * @param  ClockInterface  $clock  The moment Starts is filled with.
      * @param  OrganizationTime  $time  The organization's time, in which Starts is filled.
      */
     public function __construct(
-        private ApiClient $api,
-        private RefusalsForPeople $refusals,
+        private AnnouncementTransports $transports,
         private IdempotencyKeys $keys,
         private Factory $views,
         private ClockInterface $clock,
@@ -80,7 +71,7 @@ final readonly class ShowAnnouncementForm
         $refused = $request->session()->get(AdminFeedback::REFUSAL);
         $again = $request->isMethod('POST') || AdminFeedback::formOf(is_array($refused) ? $refused : null) === PostAnnouncement::FORM;
         $kept = $typed !== null && preg_match('/^[0-9a-f]{32}$/', $typed->idempotencyKey) === 1 && $again ? $typed->idempotencyKey : null;
-        $transports = $this->api->listMessageTransports(null, self::MOST);
+        $transports = $this->transports->read();
         $now = $this->time->forField($this->clock->now());
 
         return new Response($this->views->make('admin.announcements.form', [
@@ -88,54 +79,10 @@ final readonly class ShowAnnouncementForm
             'startsAt' => $typed === null ? $now : $typed->startsAt,
             'startsAtShown' => $typed === null ? $now : $typed->startsAtShown,
             'endsAt' => $typed === null ? '' : $typed->endsAt,
-            'transports' => $transports instanceof Refusal ? [] : $this->transports($transports->items),
-            'transportsRefused' => $transports instanceof Refusal ? $this->refusals->forPerson($transports, 'listMessageTransports') : null,
+            'website' => AnnouncementWebsiteVisibility::SignedIn,
+            'transports' => is_array($transports) ? $transports : [],
+            'transportsRefused' => is_array($transports) ? null : $transports,
             'idempotencyKey' => $kept ?? $this->keys->forForm($request, PostAnnouncement::FORM),
         ])->render());
-    }
-
-    /**
-     * Each transport as the form draws it: email and text under the first transport that carries each,
-     * and the places of one that posts to them, read now, with those it lists as persistent.
-     *
-     * @param  list<MessageTransport>  $listed  The transports `listMessageTransports` answered.
-     * @return list<AnnouncementTransport>
-     */
-    private function transports(array $listed): array
-    {
-        $drawn = [];
-        $offered = [];
-        foreach ($listed as $transport) {
-            $channels = [];
-            foreach (ClosureAnnouncementInputChannels::cases() as $channel) {
-                if (in_array(BlastChannel::from($channel->value), $transport->channels, true) && ! in_array($channel, $offered, true)) {
-                    $channels[] = $channel;
-                    $offered[] = $channel;
-                }
-            }
-            $places = null;
-            $refused = null;
-            $persistent = [];
-            if (in_array(BlastChannel::ChatChannel, $transport->channels, true)) {
-                $listedPlaces = $this->api->listSharedPlaces($transport->pluginId);
-                if ($listedPlaces instanceof Refusal) {
-                    $refused = $this->refusals->forPerson($listedPlaces, 'listSharedPlaces');
-                } else {
-                    $places = [];
-                    foreach ($listedPlaces->items as $listedPlace) {
-                        $place = new AnnouncementPlace($transport->pluginId, $listedPlace->place, $listedPlace->name, $transport->name);
-                        $places[] = $place;
-                        if ($listedPlace->persistentMost !== null) {
-                            $persistent[] = ['place' => $place, 'most' => $listedPlace->persistentMost];
-                        }
-                    }
-                }
-            }
-            if ($channels !== [] || $places !== null || $refused !== null) {
-                $drawn[] = new AnnouncementTransport($transport->name, $channels, $places, $refused, $persistent);
-            }
-        }
-
-        return $drawn;
     }
 }

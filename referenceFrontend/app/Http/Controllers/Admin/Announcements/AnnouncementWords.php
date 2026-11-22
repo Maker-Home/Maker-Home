@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Announcements;
 
 use App\ApiClient\Announcement;
+use App\ApiClient\AnnouncementChannel;
 use App\ApiClient\AnnouncementPersistentPlace;
 use App\ApiClient\AnnouncementStatus;
 use App\ApiClient\AnnouncementWebsiteVisibility;
-use App\ApiClient\ClosureAnnouncementInputChannels;
 use App\ApiClient\PersistentPlaceState;
 use App\ApiClient\PersistentPlaceWait;
 use App\Support\Admin\Words;
@@ -166,11 +166,11 @@ final class AnnouncementWords
     /**
      * The tick of a channel, as the form names it.
      *
-     * @param  ClosureAnnouncementInputChannels  $channel  The channel.
+     * @param  AnnouncementChannel  $channel  The channel.
      */
-    public static function tick(ClosureAnnouncementInputChannels $channel): string
+    public static function tick(AnnouncementChannel $channel): string
     {
-        return $channel === ClosureAnnouncementInputChannels::Email ? self::EMAIL : self::TEXT;
+        return $channel === AnnouncementChannel::Email ? self::EMAIL : self::TEXT;
     }
 
     /**
@@ -191,7 +191,7 @@ final class AnnouncementWords
                 : 'It is shown on the website to everyone signed in.',
         ];
         foreach ($input->channels as $channel) {
-            $lines[] = $channel === ClosureAnnouncementInputChannels::Email
+            $lines[] = $channel === AnnouncementChannel::Email
                 ? 'It is sent by email to every member in good standing.'
                 : 'It is sent by text to every member who agreed to texts.';
         }

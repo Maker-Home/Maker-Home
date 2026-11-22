@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Announcements;
 
+use App\Enums\Announcements\AnnouncementChannel;
 use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\Blasts\BlastChannel;
 use App\Http\Requests\Blasts\BlastFields;
@@ -127,7 +128,7 @@ trait AnnouncementFields
             ...$moments,
             $prefix.'websiteVisibility' => self::visibilityRules('required'),
             $prefix.'channels' => ['sometimes', 'list', 'max:2'],
-            $prefix.'channels.*' => ['distinct', Rule::enum(BlastChannel::class)->only([BlastChannel::Email, BlastChannel::Text])],
+            $prefix.'channels.*' => ['distinct', Rule::enum(AnnouncementChannel::class)],
             $prefix.'sharedPlaces' => ['sometimes', 'list', 'max:'.self::MOST_PLACES],
             $prefix.'sharedPlaces.*' => ['array'],
             $prefix.'sharedPlaces.*.pluginId' => ['required', 'string', MailingListFields::ID_PATTERN],

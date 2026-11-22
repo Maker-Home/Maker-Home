@@ -10,12 +10,17 @@ use App\Support\Admin\Words;
 
 /**
  * The words the closures' pages draw for a closure's status and for each event's choice
- * (docs/design.md EVT-27), and the counted lines of the check before a closure is declared.
+ * (docs/design.md EVT-27), the counted lines of the check before a closure is declared, the titles its
+ * announcements are filled with, and what a button says for a person who may declare a closure and may
+ * not post announcements.
  */
 final class ClosureWords
 {
-    /** The line under each announcement. */
-    public const string SENT_TO = 'Sent to every member, on the channel each chose.';
+    /** What Declare and Lift say for a person who may declare a closure and may not post announcements. */
+    public const string NEEDS_ANNOUNCEMENTS = 'You need permission to post announcements.';
+
+    /** The title a reopening announcement is filled with. */
+    public const string REOPENING_TITLE = 'Open again';
 
     /** The three choices for an event, by value, in the order drawn. */
     public const array CHOICES = [
@@ -58,6 +63,17 @@ final class ClosureWords
             ClosureState::Lifted => 'bg-success-lt',
             default => 'bg-secondary-lt',
         };
+    }
+
+    /**
+     * The title a closure's announcement is filled with.
+     *
+     * @param  string  $from  When the closure starts, as a page shows it.
+     * @param  string  $until  When it ends, as a page shows it.
+     */
+    public static function closedTitle(string $from, string $until): string
+    {
+        return 'Closed from '.$from.' until '.$until;
     }
 
     /**

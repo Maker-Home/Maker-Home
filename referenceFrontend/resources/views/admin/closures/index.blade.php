@@ -2,14 +2,14 @@
     The closures (App\Http\Controllers\Admin\Closures\ListClosures, EVT-27): $closures is a page of
     listClosures, newest first, a table of From, Until, Reason and Status that stacks on a phone, each row
     a link to its closure. Declare a closure opens its own page, never the modal, and is drawn disabled
-    where $mayDeclare says the person may not declare one. The list is the part #closuresList, which its
+    with $declareRefused where the person may not declare one. The list is the part #closuresList, which its
     next page redraws in place.
 --}}
 @use('App\Support\Admin\Closures\ClosureWords')
 <x-layouts.admin title="Closures">
     <x-page-header title="Closures">
         <x-slot:actions>
-            <x-permitted-action :when="$mayDeclare" label="Declare a closure" testid="declareClosure"><a class="btn btn-primary" href="{{ route('admin.closures.new') }}" data-testid="declareClosure">Declare a closure</a></x-permitted-action>
+            <x-permitted-action :when="$declareRefused === null" label="Declare a closure" testid="declareClosure" :words="$declareRefused ?? ''"><a class="btn btn-primary" href="{{ route('admin.closures.new') }}" data-testid="declareClosure">Declare a closure</a></x-permitted-action>
         </x-slot:actions>
     </x-page-header>
 

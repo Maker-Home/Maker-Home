@@ -43,12 +43,15 @@ final class AdminAnnouncementsServiceProvider extends ServiceProvider
     }
 
     /**
-     * Give the announcement screens what their last form left.
+     * Give the announcement screens what their last form left. The announcement's fields drawn inside
+     * another page's form (admin.announcements.fields) keep that page's, where it gives them.
      */
     public function boot(): void
     {
         View::composer('admin.announcements.*', static function (BladeView $view): void {
-            $view->with('faults', FormFaults::fromSession(app(Session::class)));
+            if (! array_key_exists('faults', $view->getData())) {
+                $view->with('faults', FormFaults::fromSession(app(Session::class)));
+            }
         });
     }
 }

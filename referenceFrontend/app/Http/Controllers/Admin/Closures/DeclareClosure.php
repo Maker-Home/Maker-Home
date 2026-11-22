@@ -4,13 +4,12 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Closures;
 
-use App\ApiClient\AnnouncementWebsiteVisibility;
 use App\ApiClient\ApiClient;
-use App\ApiClient\ClosureAnnouncementInput;
 use App\ApiClient\ClosureEventAction;
 use App\ApiClient\DeclareClosureRequest;
 use App\ApiClient\DeclareClosureRequestEvents;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Announcements\AnnouncementInput;
 use App\Services\Admin\Closures\ClosurePages;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\Reauthentications;
@@ -26,19 +25,15 @@ use Illuminate\Http\Response;
 
 /**
  * `POST /admin/closures`: declare a closure (declareClosure, docs/design.md EVT-27), from the check's
- * form, with its idempotency key: the period, the reason, the announcement, and each event to cancel or
- * whose instructor to ask; an event kept is not sent. Until the form takes the announcement's own fields,
- * the announcement typed is posted as its body under the title "Closed", shown to everyone on the
- * website and sent nowhere else. The server asks a fresh reauthentication, which
- * leads to the dialog as on every admin form ({@see Reauthentications::roundTrip()}), whose answer sends
- * the form again. Once declared, the closure's page says so once. A refusal is drawn on the page whose
+ * form, with its idempotency key: the period, the reason, the announcement with its ticks
+ * ({@see AnnouncementInput::toClosureAnnouncement()}), and each
+ * event to cancel or whose instructor to ask; an event kept is not sent. The server asks a fresh
+ * reauthentication, which leads to the dialog as on every admin form ({@see Reauthentications::roundTrip()}),
+ * whose answer sends the form again. Once declared, the closure's page says so once. A refusal is drawn on the page whose
  * field it names ({@see ClosurePages::refused()}).
  */
 final readonly class DeclareClosure
 {
-    /** The title of the closure's announcement. */
-    private const string TITLE = 'Closed';
-
     /**
      * @param  ApiClient  $api  The API.
      * @param  ClosurePages  $pages  The pages a refusal is drawn on.
@@ -78,8 +73,7 @@ final readonly class DeclareClosure
             }
         }
         $key = FormInput::text($request, IdempotencyKeys::FIELD);
-        $announcement = new ClosureAnnouncementInput(self::TITLE, $draft->announcement, AnnouncementWebsiteVisibility::Everyone);
-        $declared = $this->api->declareClosure(new DeclareClosureRequest($period[0], $period[1], $draft->reason, $announcement, $events), $key);
+        $declared = $this->api->declareClosure(new DeclareClosureRequest($period[0], $period[1], $draft->reason, $draft->announcement->toClosureAnnouncement(), $events), $key);
         if ($declared instanceof Refusal) {
             $shown = $this->reauthentications->roundTrip($this->refusals->forPerson($declared, 'declareClosure'), 'declareClosure', [], $request);
             if ($shown instanceof RedirectResponse) {

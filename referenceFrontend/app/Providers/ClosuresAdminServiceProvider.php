@@ -35,11 +35,11 @@ final class ClosuresAdminServiceProvider extends ServiceProvider
     }
 
     /**
-     * Give the list and a closure's page what their last form left.
+     * Give the list, a closure's page and the form that lifts it what their last form left.
      */
     public function boot(): void
     {
-        View::composer(['admin.closures.index', 'admin.closures.show'], static function (BladeView $view): void {
+        View::composer(['admin.closures.index', 'admin.closures.show', 'admin.closures.lift'], static function (BladeView $view): void {
             $view->with('faults', FormFaults::fromSession(app(Session::class)));
         });
     }

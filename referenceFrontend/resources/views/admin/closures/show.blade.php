@@ -1,16 +1,15 @@
 {{--
     One closure (App\Http\Controllers\Admin\Closures\ShowClosure, EVT-27): $closure's facts, From, Until,
-    Status, Reason, Declared by where the answer gives a name, and, once lifted, Lifted and Lifted by;
-    $events, the events of its period as they now stand, each a link to its page with its state, or
-    $eventsRefusal where they could not be listed; and, while it is $liftable, the form that lifts it, with
-    Announcement and $idempotencyKey, which may ask to confirm it is you, drawn disabled where the person
-    may not lift it ($mayLift). Lift acts in place: it redraws
-    everything under the head (#closureBody), its refusal drawn in its card.
+    Status, Reason, Declared by where the answer gives a name, Announcement, and, once lifted, Lifted,
+    Lifted by and Reopening announcement, each announcement a link to its page drawn disabled where the
+    person may not read announcements ($mayReadAnnouncements); while it is $liftable, Lift the closure,
+    which opens its form in a modal over the page and redraws everything under the head (#closureBody),
+    drawn disabled with $liftRefused where the person may not lift it; and $events, the events of its
+    period as they now stand, each a link to its page with its state, or $eventsRefusal where they could
+    not be listed.
 --}}
-@use('App\Http\Controllers\Admin\Closures\LiftClosure')
 @use('App\Support\Admin\Closures\ClosureWords')
 @use('App\Support\Admin\Events\EventWords')
-@use('App\Support\Admin\IdempotencyKeys')
 <x-layouts.admin title="Closure">
     <x-page-header title="Closure" :back="route('admin.closures.index')" back-label="Closures" />
 
@@ -32,6 +31,10 @@
                             <dt>Declared by</dt>
                             <dd data-testid="declaredBy">{{ $closure->declaredBy->name }}</dd>
                         @endif
+                        <dt>Announcement</dt>
+                        <dd>
+                            <x-permitted-action :when="$mayReadAnnouncements" label="Open the announcement" testid="openAnnouncement" small><a href="{{ route('admin.announcements.show', ['announcementId' => $closure->announcementId]) }}" data-testid="openAnnouncement">Open the announcement</a></x-permitted-action>
+                        </dd>
                         @if ($closure->liftedAt !== null)
                             <dt>Lifted</dt>
                             <dd data-testid="liftedAt"><x-moment :at="$closure->liftedAt" /></dd>
@@ -40,7 +43,18 @@
                                 <dd data-testid="liftedBy">{{ $closure->liftedBy->name }}</dd>
                             @endif
                         @endif
+                        @if ($closure->reopeningAnnouncementId !== null)
+                            <dt>Reopening announcement</dt>
+                            <dd>
+                                <x-permitted-action :when="$mayReadAnnouncements" label="Open the announcement" testid="openReopeningAnnouncement" small><a href="{{ route('admin.announcements.show', ['announcementId' => $closure->reopeningAnnouncementId]) }}" data-testid="openReopeningAnnouncement">Open the announcement</a></x-permitted-action>
+                            </dd>
+                        @endif
                     </dl>
+                    @if ($liftable)
+                        <div class="mt-3">
+                            <x-permitted-action :when="$liftRefused === null" label="Lift the closure" testid="liftClosure" :words="$liftRefused ?? ''"><a class="btn btn-primary" href="{{ route('admin.closures.reopening', ['closureId' => $closure->id]) }}" data-mh-modal data-mh-target="closureBody" data-testid="liftClosure">Lift the closure</a></x-permitted-action>
+                        </div>
+                    @endif
                 </x-card>
             </x-slot:side>
             <x-card title="Events" id="closureEvents" testid="closureEvents" :flush="$events !== []">
@@ -60,18 +74,6 @@
                     </x-table>
                 @endif
             </x-card>
-            @if ($liftable)
-                <x-card title="Lift the closure" id="closureLift" testid="closureLift">
-                    @include('admin.shared.formRefusal', ['form' => LiftClosure::FORM])
-                    <form method="post" action="{{ route('admin.closures.lift', ['closureId' => $closure->id]) }}" data-testid="liftForm" data-mh-target="closureBody">
-                        @csrf
-                        <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
-                        <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), LiftClosure::FORM, $closure->etag)" />
-                        @include('admin.shared.field', ['form' => LiftClosure::FORM, 'field' => 'announcement', 'name' => 'announcement', 'label' => 'Announcement', 'type' => 'textarea', 'rows' => 5, 'required' => true, 'hint' => ClosureWords::SENT_TO, 'noPermission' => ! $mayLift])
-                        <x-permitted-action :when="$mayLift" label="Lift the closure" testid="liftClosure"><button type="submit" class="btn btn-primary" data-testid="liftClosure">Lift the closure</button></x-permitted-action>
-                    </form>
-                </x-card>
-            @endif
         </x-split>
     </div>
 </x-layouts.admin>

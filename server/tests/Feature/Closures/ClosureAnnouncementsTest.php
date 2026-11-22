@@ -36,7 +36,8 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * the closure's transaction opens. The closure and its announcement are written together or not at all.
  * Both operations ask the permission to declare a closure and the permission an announcement asks, and a
  * key with both acts in its own name. Lifting ends the announcement where it has not ended and posts the
- * reopening one, once. The hooks are announced once each, and no notice of a closure's own is left.
+ * reopening one, once; a lift refused at the write, or by the permission lapsing, leaves both as they
+ * were. The hooks are announced once each, and no notice of a closure's own is left.
  */
 final class ClosureAnnouncementsTest extends ClosuresTestCase
 {
@@ -263,6 +264,51 @@ final class ClosureAnnouncementsTest extends ClosuresTestCase
         $this->assertSame(['announcement.endsAt'], array_keys((array) $refused->json('error.fields')));
         $this->assertNull($this->closureOf($declared)->lifted_at);
         $this->assertNull($this->announcement((string) $declared->json('announcementId'))->retired_at);
+    }
+
+    public function test_a_reopening_announcement_refused_at_its_write_leaves_the_closure_not_lifted_and_its_announcement_not_retired(): void
+    {
+        $this->placeTransport(['carriesEmail']);
+        $as = $this->boardAdmin();
+        $declared = $this->declareClosure($this->closureBody(), $as)->assertStatus(201);
+        $title = 'Open '.$this->unknownId()->value;
+        $blasts = DB::table('blasts')->count();
+        $this->settings->set(SystemSettings::ORGANIZATION_POSTAL_ADDRESS, '');
+
+        $this->lift((string) $declared->json('id'), $as, ['title' => $title, 'channels' => ['email']])
+            ->assertStatus(422)->assertJsonPath('error.code', 'settingsNeeded');
+
+        $closure = $this->closureOf($declared);
+        $this->assertSame([null, null], [$closure->lifted_at, $closure->reopening_announcement_id], 'Not lifted.');
+        $this->assertNull($this->announcement((string) $declared->json('announcementId'))->retired_at, 'The closure\'s announcement is not retired.');
+        $this->assertSame(0, $this->stored(Announcement::class)->where('title', $title)->count(), 'No reopening announcement.');
+        $this->assertSame($blasts, DB::table('blasts')->count(), 'No blast.');
+        $this->assertSame(0, $this->closureHooks(HookName::ClosureLifted, (string) $declared->json('id')));
+    }
+
+    public function test_the_permission_lapsing_before_the_blast_is_locked_on_a_lift_changes_nothing(): void
+    {
+        $this->placeTransport(['carriesEmail']);
+        $as = $this->boardAdmin();
+        $counted = $this->declareClosure($this->closureBody(), $as)->assertStatus(201);
+        $declared = $this->declareClosure($this->closureBody(), $as)->assertStatus(201);
+        $permissions = new LapsingPermissionAnswer($this->app->make(PermissionAnswer::class));
+        $this->app->instance(PermissionAnswer::class, $permissions);
+        // A lift that sends nowhere is asked the permission by the operation alone: count how often.
+        $this->lift((string) $counted->json('id'), $as)->assertStatus(200);
+        $byTheOperation = $permissions->asked;
+        $before = [$this->stored(Announcement::class)->count(), DB::table('blasts')->count()];
+
+        // The permission lapses between the operation's asking and the announcement's own asking of the blast locked.
+        $permissions->asked = 0;
+        $permissions->lapsesAfter = $byTheOperation;
+        $this->lift((string) $declared->json('id'), $as, ['channels' => ['email']])
+            ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+
+        $this->assertGreaterThan($byTheOperation, $permissions->asked, 'Asked again of the blast locked.');
+        $this->assertSame($before, [$this->stored(Announcement::class)->count(), DB::table('blasts')->count()], 'Nothing is written.');
+        $this->assertNull($this->closureOf($declared)->lifted_at, 'Not lifted.');
+        $this->assertNull($this->announcement((string) $declared->json('announcementId'))->retired_at, 'The closure\'s announcement is not retired.');
     }
 
     public function test_no_notice_of_a_closures_own_is_left_in_the_catalogue(): void

@@ -1,10 +1,12 @@
 {{--
     The check before a closure is declared (App\Services\Admin\Closures\ClosurePages, EVT-27): what is about
     to happen as counted lines, $canceled events canceled with their $registrations, the instructors of
-    $asked events asked, and every member told, with the announcement as it will be sent; then the period,
-    $startsAt and $endsAt, and the reason. Its form carries what the pages took and $idempotencyKey, and
-    Declare the closure sends it, which may ask to confirm it is you. Back draws the events' page again with
-    the choices made. $faults holds a refusal that names neither the period nor an event. It is the last
+    $asked events asked, then where and until when the announcement is shown and each of its ticks
+    ($announcementLines); under Announcement its title and its body; then the period, $startsAt and
+    $endsAt, and the reason. Its form carries what the pages took and $idempotencyKey, and Declare the
+    closure sends it, which may ask to confirm it is you, drawn disabled with $declareRefused where the
+    person may not declare it. Back draws the events' page again with the choices made and the
+    announcement as typed. $faults holds a refusal that names neither the period nor an event. It is the last
     step of a flow, whose Declare leads to the closure's page, so its form is a page of its own, sent once
     by its press.
 --}}
@@ -27,10 +29,13 @@
                 @if ($asked > 0)
                     <li data-testid="askedLine">{{ ClosureWords::asked($asked) }}</li>
                 @endif
-                <li>Every member is told, on the channel each chose</li>
+                @foreach ($announcementLines as $line)
+                    <li data-testid="announcementLine">{{ $line }}</li>
+                @endforeach
             </ul>
             <h3 class="h4">Announcement</h3>
-            <div class="mb-3">@include('admin.closures.text', ['text' => $draft->announcement, 'testid' => 'announcement'])</div>
+            <p class="fw-bold mb-2" data-testid="announcementTitle">{{ $draft->announcement->title }}</p>
+            <div class="mb-3">@include('admin.closures.text', ['text' => $draft->announcement->body, 'testid' => 'announcement'])</div>
             <dl class="mb-0">
                 <dt>From</dt>
                 <dd><x-moment :at="$startsAt" /></dd>
@@ -46,7 +51,7 @@
         @include('admin.closures.carried', ['draft' => $draft])
         <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         <div class="btn-list">
-            <button type="submit" class="btn btn-danger">Declare the closure</button>
+            <x-permitted-action :when="$declareRefused === null" label="Declare the closure" testid="declareTheClosure" :words="$declareRefused ?? ''"><button type="submit" class="btn btn-danger" data-testid="declareTheClosure">Declare the closure</button></x-permitted-action>
             <button type="submit" class="btn btn-secondary" formaction="{{ route('admin.closures.events') }}">Back</button>
         </div>
     </form>

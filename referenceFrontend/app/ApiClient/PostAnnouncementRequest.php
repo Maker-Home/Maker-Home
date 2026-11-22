@@ -17,7 +17,7 @@ final readonly class PostAnnouncementRequest
      * @param  \DateTimeImmutable  $endsAt  When it is no longer shown: a moment after its start and after now, or it is refused with malformed.
      * @param  AnnouncementWebsiteVisibility  $websiteVisibility  Who sees it on the website while it is current. The homes of everyone signed in show it whatever this says.
      * @param  \DateTimeImmutable|Omitted  $startsAt  When it is first shown, and sent where it is ticked: a moment not yet passed. Left out, the moment it is posted. A start that has passed is refused with malformed.
-     * @param  list<ClosureAnnouncementInputChannels>|Omitted  $channels  The channels it is sent by to the members in good standing, each once: email to every one of them, text to those who agreed to texts. None where it is left out.
+     * @param  list<AnnouncementChannel>|Omitted  $channels  The channels it is sent by to the members in good standing, each once: email to every one of them, text to those who agreed to texts. None where it is left out.
      * @param  list<SharedPlaceInput>|Omitted  $sharedPlaces  The shared places it is posted to, each one its messaging plugin lists now (listSharedPlaces); none where it is left out. A place its plugin does not list, or at no plugin that is on and posts to one, is refused with unknownReference.
      * @param  list<PersistentPlaceInput>|Omitted  $persistentPlaces  The persistent places it is kept in from its start to its end, each one its messaging plugin lists now with a persistentMost (listSharedPlaces). Its title and body are added after what the place holds and after any other current announcement there, oldest start first, within the place's persistentMost characters in all; one that does not fit waits for room.
      */
@@ -47,7 +47,7 @@ final readonly class PostAnnouncementRequest
             endsAt: Decode::asMoment(Decode::field($data, 'endsAt')),
             websiteVisibility: Decode::case(AnnouncementWebsiteVisibility::class, Decode::asString(Decode::field($data, 'websiteVisibility'))),
             startsAt: array_key_exists('startsAt', $data) ? (Decode::asMoment($data['startsAt'])) : Omitted::Field,
-            channels: array_key_exists('channels', $data) ? (array_map(static fn (mixed $item): ClosureAnnouncementInputChannels => Decode::case(ClosureAnnouncementInputChannels::class, Decode::asString($item)), Decode::asList($data['channels']))) : Omitted::Field,
+            channels: array_key_exists('channels', $data) ? (array_map(static fn (mixed $item): AnnouncementChannel => Decode::case(AnnouncementChannel::class, Decode::asString($item)), Decode::asList($data['channels']))) : Omitted::Field,
             sharedPlaces: array_key_exists('sharedPlaces', $data) ? (array_map(static fn (mixed $item): SharedPlaceInput => SharedPlaceInput::fromArray(Decode::asObject($item)), Decode::asList($data['sharedPlaces']))) : Omitted::Field,
             persistentPlaces: array_key_exists('persistentPlaces', $data) ? (array_map(static fn (mixed $item): PersistentPlaceInput => PersistentPlaceInput::fromArray(Decode::asObject($item)), Decode::asList($data['persistentPlaces']))) : Omitted::Field,
         );
@@ -69,7 +69,7 @@ final readonly class PostAnnouncementRequest
             $fields['startsAt'] = Decode::moment($this->startsAt);
         }
         if ($this->channels !== Omitted::Field) {
-            $fields['channels'] = array_map(static fn (ClosureAnnouncementInputChannels $item): string => $item->value, $this->channels);
+            $fields['channels'] = array_map(static fn (AnnouncementChannel $item): string => $item->value, $this->channels);
         }
         if ($this->sharedPlaces !== Omitted::Field) {
             $fields['sharedPlaces'] = array_map(static fn (SharedPlaceInput $item): array => $item->toArray(), $this->sharedPlaces);
