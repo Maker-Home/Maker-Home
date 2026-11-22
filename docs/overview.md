@@ -25,10 +25,10 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 288 of 345. Partly built: 20. Not started: 37.
+In the whole section, built: 282 of 347. Partly built: 26. Not started: 39.
 
 ### Members and plans
-Built: 29 of 33.
+Built: 28 of 33.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -213,7 +213,7 @@ Built: 23 of 34.
 | Billing by use: laser time, printer filament | Future | Asked | `design.md` section 22.3 | |
 
 ### Events and classes
-Built: 25 of 34.
+Built: 24 of 34.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -239,7 +239,7 @@ Built: 25 of 34.
 | A canceled event cancels and refunds every registration in full. Every registration is canceled whatever becomes of its refund: money that cannot go back stays on the registration and waits in the treasurer's queue until it is refunded. A moved event tells everyone registered and keeps their seats, and whoever cannot make the new time cancels for a full refund until it starts | Launch | Asked | EVT-8, EVT-7 | ✓ |
 | Requirements checked at registration, with the way forward | Launch | Asked | EVT-12 | ✓ |
 | Series and repeating events, and an event started from an earlier one, which is how every event is made today | Launch | WA | EVT-15 | ✓ |
-| An event recurs as on a standard calendar: daily, weekly on chosen days, monthly or yearly, ending on a date, after a count or never. An admin cancels, reschedules or changes this event, this and following events, or all events | Launch | Asked | EVT-15 |Part: the server repeats an event by the rule, ending on a date or after a count, keeps the rule on the run and filters by run; not a recurrence that never ends, the forms for the new patterns and ends, or canceling, moving and changing this and following events or all events |
+| An event recurs as on a standard calendar: daily, weekly on chosen days, monthly or yearly, ending on a date, after a count or never. An admin cancels, reschedules or changes this event, this and following events, or all events | Launch | Asked | EVT-15 | Part: an event repeats by the rule, ending on a date, after a count or never, on the server and on the admin's Repeat form, with the daily job that keeps a recurrence that never ends made ahead; an admin cancels or reschedules this event, this and following events, or all events; not the three choices on changing an event's facts or its instructors |
 | Drop-in events with no registration, and events the hackerspace lists and does not run, where a person signs up elsewhere | Launch | WA | EVT-28 | ✓ |
 | Categories, online events, and events held in an area of the hackerspace: the same record that its doors and tools belong to, so a place is entered once | Launch | WA | EVT-29, EVT-25 | ✓ |
 | Two events in one area at the same time are warned of as a double booking, and the person scheduling may go on; an area booked for a private use, which the public calendar shows as a block that says "Private event", with its area and times and nothing else | Launch | Asked | EVT-25, EVT-26 | ✓ |
@@ -254,7 +254,7 @@ Built: 25 of 34.
 | A quiz lesson: a basic quiz written in MakerHome, with questions, choices and a pass mark. The server checks the answers, so the result cannot be made up in the browser | Later | Asked | ONL-7 | |
 
 ### Check-in, completion and no-shows
-Built: 16 of 16.
+Built: 15 of 16.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -277,7 +277,7 @@ Built: 16 of 16.
 | A survey sent after a class to each person who attended, with a line to tip the instructor, and the tip passed on to the instructor | Future | Asked | D274, `design.md` section 22.7 | |
 
 ### Class requests and teachers
-Built: 7 of 8.
+Built: 6 of 8.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -291,7 +291,7 @@ Built: 7 of 8.
 | Propose a brand-new course to teach | Next | Hand | EVT-19 | |
 
 ### Member portal
-Built: 19 of 23.
+Built: 18 of 25.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -322,7 +322,7 @@ Built: 19 of 23.
 | A Store in the portal laid out as a shop, each item with its picture, its name and its price and a page of its own, paid once or recurring, and a list named Recurring with the membership that shows every recurring item a person has: a storage tote, a monthly donation | Launch | Asked | POR-20, D307 | ✓ |
 
 ### Notifications, mailing lists and blasts
-Built: 16 of 16.
+Built: 15 of 16.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -336,7 +336,7 @@ Built: 16 of 16.
 | Mailing lists that follow the roll by themselves | Launch | WA | MSG-3 | ✓ |
 | Subscribed lists with confirmed opt-in | Launch | WA | MSG-3 | ✓ |
 | Blasts: preview, test, schedule, results | Launch | Asked | MSG-4 | ✓ |
-| Announcements: an announcement runs from a required start to a required end and shows on the website to Everyone or to Signed in only; whoever posts it ticks where else it goes, email, text and each messaging plugin's places one by one, posted once at the start or, in a persistent place such as a Slack channel's description, kept shown until the end; no level or type | Launch | Asked | MSG-12 | Part |
+| Announcements: an announcement runs from a required start to a required end and shows on the website to Everyone or to Signed in only; whoever posts it ticks where else it goes, email, text and each messaging plugin's places one by one, posted once at the start or, in a persistent place such as a Slack channel's description, kept shown until the end, where several current announcements are appended after what the place held; no level or type | Launch | Asked | MSG-12 | Part |
 | One-click unsubscribe and consent records | Launch | Safe | MSG-5 | ✓ |
 | Bounce and complaint handling | Launch | Safe | MSG-6 | ✓ |
 | Text messages for the urgent few: a payment problem, a waitlist place to confirm, a closure. A text goes only to a confirmed number of a person who agreed to texts | Launch | Asked | MSG-9 | ✓ |

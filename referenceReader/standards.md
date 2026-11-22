@@ -188,7 +188,7 @@ An interrupt, a stop, a hang up and a quit are each caught, and stop the reader 
 - Every path that puts the latch off for the reader's own cause ends an unlock: a start, a stop, the latch failing to switch, a refused key. Nothing of it is kept on disk, so a restart is locked until its first read.
 - The log says when an unlock begins, with its end, and when and why it ends: `until`, `notSaid`, `outOfService`, `demonstration`, `noAnswer` or `stopped`.
 - A reader located at a tool is never unlocked: the feature is a door's. Where `hardware.location`, or else `hardware.place`, is of the type `tool` (or the kind `tool`), `unlockedUntil` is ignored, logged once without its value.
-- The offline setting never unlocks (`docs/design.md` ACC-11, P9).
+- A reader that cannot reach the server never unlocks, whatever it read last (`docs/design.md` ACC-11, P9).
 
 ## Demonstrations
 - A demonstration is the server telling the reader to act. Its state read names one, with when it ends. The reader then plays the named demonstration from `internal/demonstration`.
