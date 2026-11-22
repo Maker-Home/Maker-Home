@@ -3,8 +3,13 @@
     the site's icon (the portal's own, assets/portal/icon.svg, so no browser asks for a /favicon.ico
     that is not there), a skip link, the header, the page, and the footer with the link to the source
     (POR-17).
-    Every page shows the kit's dark theme (D190), chosen here on the root element; there is no switcher,
-    and no choice is kept in the browser.
+    Every page shows the theme the person chose, Light, Dark or Auto, and dark where they have chosen none
+    (App\Services\Theme\ThemeChoice, read from its cookie, asking the API nothing but on the first page
+    after a sign-in): the kit's theme on the root element (data-bs-theme), and the choice beside it
+    (data-mh-theme). Auto is drawn dark, and the theme's script (assets/theme.js), which loads first and
+    is not deferred, sets the browser's own before the page is painted and follows it as it changes; it
+    also sends the theme's control in place (<x-theme-choice>), which the account menu holds and, for a
+    visitor, the public header.
     Every page loads the scripts every page shares: every POST form is sent once (assets/sendOnce.js), a
     form marked data-mh-sign-out forgets what the portal keeps on the device (assets/signOut.js), an
     open menu list closes on Escape or a press elsewhere (assets/menu.js), and a form's page opened by a
@@ -77,7 +82,8 @@
     }
     $pageArea = \App\Enums\PageArea::from($area);
     $pageWidth = \App\Enums\PageWidth::from($width);
-    $assets = ['assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js', 'assets/sendOnce.js', 'assets/signOut.js', 'assets/menu.js', 'assets/modal.js', 'assets/parts.js', 'assets/portal/icon.svg'];
+    $theme = app(\App\Services\Theme\ThemeChoice::class)->shown();
+    $assets = ['assets/theme.js', 'assets/vendor/tabler/tabler.min.css', 'assets/app.css', 'assets/vendor/tabler/tabler.min.js', 'assets/sendOnce.js', 'assets/signOut.js', 'assets/menu.js', 'assets/modal.js', 'assets/parts.js', 'assets/portal/icon.svg'];
     $versioned = [];
     foreach ($assets as $asset) {
         $versioned[$asset] = '/'.$asset.'?v='.(int) filemtime(public_path($asset));
@@ -102,11 +108,12 @@
     $hasLead = $lead !== null && trim((string) $lead) !== '';
 @endphp
 <!doctype html>
-<html lang="en" data-bs-theme="dark">
+<html lang="en" data-bs-theme="{{ $theme->drawn() }}" data-mh-theme="{{ $theme->value }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ $title }} · {{ $siteName }}</title>
+    <script src="{{ $versioned['assets/theme.js'] }}"></script>
     <link rel="icon" href="{{ $versioned['assets/portal/icon.svg'] }}" type="image/svg+xml">
     <link rel="stylesheet" href="{{ $versioned['assets/vendor/tabler/tabler.min.css'] }}">
     <link rel="stylesheet" href="{{ $versioned['assets/app.css'] }}">

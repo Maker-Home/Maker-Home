@@ -6,8 +6,8 @@ namespace Tests;
 
 use App\ApiClient\ApiClient;
 use App\Services\Admin\CurrentPerson;
+use App\Services\AppData\FrontendAppData;
 use App\Services\SignIn\SignedInSession;
-use App\Services\Tours\ToursTaken;
 use App\Support\FrontendWiring;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Foundation\Application;
@@ -23,14 +23,16 @@ use Tests\Support\FakeApiTransport;
  * tests. Time comes from `ClockInterface`, bound to Carbon, so `travelTo()` moves it. A test of one
  * class with its collaborators faked extends PHPUnit's own TestCase instead.
  *
- * Every page with a guided tour reads the tours the person has taken ({@see ToursTaken}). A test reads
- * them, and who is calling for them, from a member system that is away, through a transport of their
- * own, so neither read is among the calls the test scripts and every tour is drawn as unknown; a test of the tours themselves reads
- * them through the test's own transport ({@see self::readToursTaken()}).
+ * Every page with a guided tour reads the tours the person has taken, and the first page after a sign-in
+ * reads the theme they chose, each from the frontend's app data for them ({@see FrontendAppData}). A test
+ * reads it, and who is calling for it, from a member system that is away, through a transport of their
+ * own, so neither read is among the calls the test scripts, every tour is drawn as unknown and the theme
+ * is the cookie's; a test of the tours or the theme themselves reads it through the test's own transport
+ * ({@see self::readAppData()}).
  */
 abstract class TestCase extends LaravelTestCase
 {
-    /** The answer of a member system that is away, which every test's read of the tours taken is given. */
+    /** The answer of a member system that is away, which every test's read of the app data is given. */
     private const string AWAY = '{"error":{"code":"unavailable","message":"Later.","devMessage":"Away.","fields":{}}}';
 
     /**
@@ -42,10 +44,10 @@ abstract class TestCase extends LaravelTestCase
         /** @var Application $app */
         $app = require dirname(__DIR__).'/bootstrap/app.php';
         $app->make(Kernel::class)->bootstrap();
-        $app->scoped(ToursTaken::class, static function (Application $app): ToursTaken {
+        $app->scoped(FrontendAppData::class, static function (Application $app): FrontendAppData {
             $away = new ApiClient(new FakeApiTransport([[503, self::AWAY]]));
 
-            return new ToursTaken(
+            return new FrontendAppData(
                 $away,
                 new CurrentPerson($away, $app->make(SignedInSession::class), $app->make(LoggerInterface::class)),
                 $app->make(FrontendWiring::class),
@@ -57,11 +59,11 @@ abstract class TestCase extends LaravelTestCase
     }
 
     /**
-     * Read the tours the person has taken through the test's own transport, as the frontend does.
+     * Read the frontend's app data for the person through the test's own transport, as the frontend does.
      */
-    protected function readToursTaken(): void
+    protected function readAppData(): void
     {
-        $this->app->scoped(ToursTaken::class);
+        $this->app->scoped(FrontendAppData::class);
     }
 
     /**

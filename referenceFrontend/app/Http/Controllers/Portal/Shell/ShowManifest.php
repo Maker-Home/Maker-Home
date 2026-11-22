@@ -16,7 +16,7 @@ use Psr\Log\LoggerInterface;
  * screen and opens it full screen with its own icon (docs/design.md POR-2). The name is what the
  * organization calls itself (`readOrganization`), and where the API does not answer it the system's own
  * name. The icons are generic ones of the project's own, which name no organization. It names no colour
- * of its own, so the installed portal shows the kit's dark theme as every page does (D190).
+ * of its own, so the installed portal shows the theme the person chose, as every page does.
  *
  * A browser fetches the manifest with no cookie, so it is answered to anyone and reads nothing of a
  * person; it is a route of the frontend, not a site file, so it carries the policy headers.

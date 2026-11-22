@@ -360,7 +360,8 @@ final class RegistrationLinksTest extends PortalTestCase
 
     public function test_with_no_token_the_address_page_says_to_press_the_button_in_the_email_again_and_the_press_sends_nothing(): void
     {
-        $this->get('/registrations/'.$this->registrationId.'/addressConfirmation')->assertOk()->assertSee('Press that button again.')->assertDontSee('<form', false);
+        $page = (string) $this->get('/registrations/'.$this->registrationId.'/addressConfirmation')->assertOk()->assertSee('Press that button again.')->getContent();
+        $this->assertStringNotContainsString('<form', (string) strstr((string) strstr($page, '<main'), '</main>', true), 'The page draws no form; the header\'s theme menu is the shell\'s.');
         $this->post('/registrations/'.$this->registrationId.'/addressConfirmation')->assertRedirect('/registrations/'.$this->registrationId.'/addressConfirmation');
 
         $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/eventRegistrations/'.$this->registrationId.'/addressConfirmation'));

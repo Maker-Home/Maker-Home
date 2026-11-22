@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Portal;
 
 use App\Services\SignIn\SessionSignInStore;
+use App\Services\Theme\ThemeChoice;
 use App\Support\FrontendWiring;
 use App\Support\Portal\TeachingCardTour;
 use App\Support\SignIn\TokenGrant;
@@ -21,7 +22,8 @@ use Tests\Support\CalendarAnswers as C;
  * which draws the notice that offers the tour and the small link kept after it, and nothing else of the
  * tour; and every part of it drawn hidden, so with script off nothing of it shows. Each part carries the
  * version the person took, from one read of the frontend's app data for them a page, or unknown where
- * the read is refused, the member system is away or its answer cannot be read; a page with no tour
+ * the read is refused, the member system is away or its answer cannot be read; a page with no tour,
+ * after the first page of a sign-in, which reads the person's theme (App\Services\Theme\ThemeChoice),
  * reads none.
  */
 final class TeachingCardTourTest extends PortalTestCase
@@ -147,7 +149,7 @@ final class TeachingCardTourTest extends PortalTestCase
 
     public function test_two_parts_of_a_tour_on_a_page_make_one_read_and_carry_the_version_the_person_took(): void
     {
-        $this->readToursTaken();
+        $this->readAppData();
         $this->signInTeaching();
         $this->scriptClass();
         $this->api->answer('GET', $this->appData(), 200, $this->appDataAnswer(['tours' => (object) ['teachingCard' => 1, 'otherTour' => 4], 'practiceDone' => true]));
@@ -161,7 +163,7 @@ final class TeachingCardTourTest extends PortalTestCase
 
     public function test_a_tour_the_person_has_not_taken_is_drawn_as_none_taken(): void
     {
-        $this->readToursTaken();
+        $this->readAppData();
         $this->signInTeaching();
         $this->api->answer('GET', $this->appData(), 200, $this->appDataAnswer([]));
 
@@ -172,7 +174,7 @@ final class TeachingCardTourTest extends PortalTestCase
 
     public function test_the_tour_is_drawn_as_unknown_where_the_read_is_refused_the_member_system_is_away_or_the_answer_cannot_be_read(): void
     {
-        $this->readToursTaken();
+        $this->readAppData();
         foreach ([
             'refused' => fn (): mixed => $this->api->answer('GET', $this->appData(), 403, A::refusal('permissionMissing', 'You may not read this.', permission: 'members.appData.own')),
             'away' => fn (): mixed => $this->api->answer('GET', $this->appData(), 503, A::refusal('unavailable', 'The member system is not answering. Try again in a minute.')),
@@ -190,8 +192,9 @@ final class TeachingCardTourTest extends PortalTestCase
 
     public function test_a_page_with_no_tour_reads_nothing_of_the_tours_taken(): void
     {
-        $this->readToursTaken();
+        $this->readAppData();
         $this->signInAsMember();
+        $this->withSession([ThemeChoice::CHECKED => true]);
 
         $html = (string) $this->get('/portal/profile')->assertOk()->getContent();
 

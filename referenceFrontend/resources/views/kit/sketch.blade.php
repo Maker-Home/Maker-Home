@@ -1,10 +1,11 @@
 {{--
     One approved sketch drawn whole from the kit's parts, with placeholder words
     (App\Http\Controllers\Kit\ShowSketch): the shell of the sketch's area, its menu with the page shown
-    filled and, on the right, Sign in as the small button or, for a member's page, the account menu, with
-    the badge button before it on the member's home; then the sketch's own page, kit/sketches/{sketch}.
-    The visitor's home passes the headline block to the shell's `lead`. The badge page is drawn by its own
-    layout, kit/sketches/badge. Every link leads to a page of the kit, and no sample button sends anything.
+    filled and, on the right, the theme's menu and Sign in as the small button or, for a member's page, the
+    account menu, with the badge button before it on the member's home; then the sketch's own page,
+    kit/sketches/{sketch}. The visitor's home passes the headline block to the shell's `lead`. The badge
+    page is drawn by its own layout, kit/sketches/badge. Every link leads to a page of the kit, and no
+    sample button sends anything; the theme's control is the real one, so a sketch is seen in each theme.
 
     $sketch is the sketch (App\Enums\KitSketch), $home the address of the visitor's home, $memberHome the
     member's and $badgePage the badge page's, $here this page's, $today now in the organization's time
@@ -39,6 +40,7 @@
                     <x-menu.entry :href="$sketch === \App\Enums\KitSketch::MemberHome ? $memberHome : $home" label="Your home" />
                 </x-account-menu>
             @else
+                <x-theme-menu />
                 <a class="btn btn-primary" href="{{ route('signIn.start') }}" data-testid="signInLink">Sign in</a>
             @endif
         </x-slot:actions>

@@ -6,7 +6,8 @@
     `name` and `email` are the person as readPerson answers them; a page that reads nothing from the API
     gives neither, and the menu then says "Signed in". The slot holds the person's own entries, each an
     <x-menu.entry> (Profile, and the entries the member's menu places here). Sign-in and security is always
-    there, as the one way to those pages, and signing out is the form with the forgery token, marked so
+    there, as the one way to those pages, then the site's theme (<x-theme-choice>), and signing out is the
+    form with the forgery token, marked so
     what the portal keeps on the device is forgotten (assets/signOut.js). The offline page draws no
     account menu. `testid` is the menu's test id, another only for a sample on the component page.
 --}}
@@ -43,6 +44,7 @@
             {{ $slot }}
             <a class="nav-link" href="{{ route('signIn.security') }}" data-testid="signInAndSecurity"><span class="nav-link-title">Sign-in and security</span></a>
         </div>
+        <x-theme-choice />
         <form method="post" action="{{ route('signOut') }}" class="mh-account__out" data-mh-sign-out>
             @csrf
             <button type="submit" class="btn btn-outline-secondary w-100">

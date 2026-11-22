@@ -228,7 +228,7 @@ final class DonateTest extends CheckoutTestCase
         $this->assertStringContainsString('No donations are offered right now.', $html);
         $this->assertStringNotContainsString('Members fund', $html);
         $this->assertStringNotContainsString('Hidden fund', $html);
-        $this->assertStringNotContainsString('<button', $html);
+        $this->assertStringNotContainsString('<button', (string) strstr((string) strstr($html, '<main'), '</main>', true), 'The page draws no button; the header\'s theme menu is the shell\'s.');
     }
 
     public function test_a_person_signed_in_is_asked_no_name_or_address_and_the_press_sends_neither(): void

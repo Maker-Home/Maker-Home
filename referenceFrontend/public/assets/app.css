@@ -4,12 +4,14 @@
  * Every page runs under a content security policy with no style attribute and no <style> element, so
  * whatever a page needs that the kit's classes do not give is a class here.
  *
- * A page shows the kit's dark theme, which the layout chooses on the root element; a page or a part of
- * one may ask for the light theme with data-bs-theme="light". The kit's success, warning, info and danger
- * colors fail the contrast WCAG 2.1 AA asks for in either theme, and in the dark theme its primary does
- * too, as text: so each is set here for the theme it fails in, with the matching -rgb value the kit's
- * utilities read and the -fg color of text on it. The kit derives its hover,
- * tint and border shades from these, so those follow.
+ * A page shows the theme the person chose, light or dark, and dark where they chose none, which the layout
+ * sets on the root element; a page or a part of one may ask for the light theme with
+ * data-bs-theme="light". Every rule here takes its colors from the theme's own variables, or sets one for
+ * each theme, so it is right in both. The kit's success, warning, info and danger colors fail the
+ * contrast WCAG 2.1 AA asks for in either theme, and its primary does too, as text, in the dark theme and,
+ * on the soft tint of itself that marks a chosen thing (--mh-tint), in the light: so each is set here for
+ * the theme it fails in, with the matching -rgb value the kit's utilities read and the -fg color of text
+ * on it. The kit derives its hover, tint and border shades from these, so those follow.
  *
  * Dark: each color is light, with the page's own near-black (#171717) as the text on it, since no color
  * can be read as text on a dark surface and also carry white text. As text on the page (#171717) and on
@@ -18,12 +20,15 @@
  * figure. A link is the kit's mix of white and primary, lighter still.
  *
  * Light: each color is dark, with white text on it. As text on white, and white text on each, they give
- * success 5.9, warning 6.8, info 6.3 and danger 6.5 to 1.
+ * success 5.9, warning 6.8, info 6.3, danger 6.5 and primary 7.5 to 1; primary as text on its tint gives
+ * 6.0, and on its strong tint 5.0.
  *
  * The organization's own colors come from settings, later.
  */
 
 [data-bs-theme="dark"] {
+    --mh-shadow-drop: 0 1rem 2.5rem rgba(0, 0, 0, 0.45);
+    --mh-shadow-dialog: 0 1.5rem 5rem rgba(0, 0, 0, 0.6);
     --tblr-primary: #73adf3;
     --tblr-primary-rgb: 115, 173, 243;
     --tblr-primary-fg: #171717;
@@ -52,6 +57,11 @@
 }
 
 [data-bs-theme="light"] {
+    --mh-shadow-drop: 0 1rem 2.5rem rgba(0, 0, 0, 0.16);
+    --mh-shadow-dialog: 0 1.5rem 5rem rgba(0, 0, 0, 0.24);
+    --tblr-primary: #0054a6;
+    --tblr-primary-rgb: 0, 84, 166;
+    --tblr-blue: #0054a6;
     --tblr-success: #1a7431;
     --tblr-success-rgb: 26, 116, 49;
     --tblr-warning: #8a4b00;
@@ -584,7 +594,7 @@ body:has(.mh-menu:target) .mh-menu-button--close {
         background: var(--tblr-bg-surface);
         border: 1px solid var(--mh-line);
         border-radius: var(--mh-radius);
-        box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.45);
+        box-shadow: var(--mh-shadow-drop);
     }
 
     /* Down the side: 16rem, in place under the header, scrolling by itself so no entry is out of reach. */
@@ -741,7 +751,7 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     background: var(--tblr-bg-surface);
     border: 1px solid var(--mh-line);
     border-radius: var(--mh-radius);
-    box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.45);
+    box-shadow: var(--mh-shadow-drop);
 }
 
 .mh-account__who {
@@ -796,6 +806,106 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     .mh-account__name {
         display: inline;
     }
+}
+
+/*
+ * ---------- The site's theme: the choice (theme-choice.blade.php) and a visitor's menu (theme-menu.blade.php) ----------
+ * "Theme" and its three buttons on one line, the one chosen filled as a chosen entry of a menu is. In the
+ * account menu it stands between the person's entries and Sign out. For a visitor it drops down from the
+ * header's "Theme", drawn as the account menu's mark is, a pill with a line round it.
+ */
+.mh-theme {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem 0.75rem;
+    padding: 0.45rem 0.75rem;
+}
+
+.mh-account .mh-theme {
+    margin-top: 0.35rem;
+    padding-top: 0.75rem;
+    border-top: 1px solid var(--mh-line);
+}
+
+.mh-theme__label {
+    font-size: 0.875rem;
+}
+
+.mh-theme__choices {
+    display: inline-flex;
+    padding: 0.15rem;
+    border: 1px solid var(--mh-line);
+    border-radius: 999px;
+}
+
+.mh-theme__choice {
+    min-height: var(--mh-control-small);
+    padding: 0 0.75rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--tblr-body-color);
+    font: inherit;
+    font-size: 0.875rem;
+    cursor: pointer;
+}
+
+.mh-theme__choice:hover {
+    background: var(--tblr-active-bg);
+}
+
+.mh-theme__choice[aria-pressed="true"] {
+    background: var(--mh-tint);
+    color: var(--tblr-primary);
+    font-weight: 600;
+}
+
+.mh-theme__choice:focus-visible {
+    outline: 2px solid var(--tblr-primary);
+    outline-offset: 1px;
+}
+
+.mh-theme-menu {
+    position: relative;
+}
+
+.mh-theme-menu > summary {
+    display: flex;
+    align-items: center;
+    min-height: var(--mh-control-small);
+    padding: 0 0.85rem;
+    border: 1px solid var(--mh-line);
+    border-radius: 999px;
+    color: var(--tblr-body-color);
+    font-size: 0.875rem;
+    list-style: none;
+    cursor: pointer;
+}
+
+.mh-theme-menu > summary::-webkit-details-marker {
+    display: none;
+}
+
+.mh-theme-menu > summary:hover {
+    background: var(--tblr-active-bg);
+}
+
+.mh-theme-menu__list {
+    position: absolute;
+    top: calc(100% + 0.4rem);
+    right: 0;
+    z-index: 1040;
+    padding: 0.25rem;
+    background: var(--tblr-bg-surface);
+    border: 1px solid var(--mh-line);
+    border-radius: var(--mh-radius);
+    box-shadow: var(--mh-shadow-drop);
+}
+
+.mh-theme-menu__list .mh-theme {
+    flex-wrap: nowrap;
 }
 
 /*
@@ -1403,7 +1513,7 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     background: var(--tblr-bg-surface);
     border: 1px solid var(--mh-line);
     border-radius: var(--mh-radius);
-    box-shadow: 0 1rem 2.5rem rgba(0, 0, 0, 0.45);
+    box-shadow: var(--mh-shadow-drop);
 }
 
 .mh-bar__heading {
@@ -2525,7 +2635,7 @@ dialog.mh-modal::backdrop {
 dialog.mh-modal .mh-modal__frame {
     max-height: calc(100dvh - 2 * var(--mh-gutter));
     overflow: hidden;
-    box-shadow: 0 1.5rem 5rem rgba(0, 0, 0, 0.6);
+    box-shadow: var(--mh-shadow-dialog);
 }
 
 dialog.mh-modal .mh-modal__frame > .mh-confirm-action__body {
@@ -2605,7 +2715,7 @@ dialog.mh-modal .mh-modal__refusal {
 dialog.mh-confirm .modal-content {
     border: 1px solid var(--mh-line);
     border-radius: var(--mh-radius);
-    box-shadow: 0 1.5rem 5rem rgba(0, 0, 0, 0.6);
+    box-shadow: var(--mh-shadow-dialog);
 }
 
 /*
@@ -3193,6 +3303,11 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     text-decoration: none;
 }
 
+/* In the light theme the main colour is dark under white words, so a press darkens it. */
+[data-bs-theme="light"] .mh-badge-tile:hover {
+    background: color-mix(in oklab, var(--tblr-primary) 88%, #000);
+}
+
 .mh-badge-tile__icon {
     display: inline-flex;
     align-items: center;
@@ -3268,6 +3383,11 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     border-radius: var(--mh-radius-panel);
     background: #fff;
     color: #171717;
+}
+
+/* In the light theme the white panel is ringed, so it stands apart from the page around it. */
+[data-bs-theme="light"] .mh-badge__code {
+    border: 1px solid var(--mh-line);
 }
 
 .mh-badge__drawing svg {

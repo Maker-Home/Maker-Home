@@ -19,7 +19,7 @@ final class KeepTourTakenTest extends PortalTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        $this->readToursTaken();
+        $this->readAppData();
         $this->signInHolding([]);
     }
 

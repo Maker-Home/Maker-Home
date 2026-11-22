@@ -1,0 +1,71 @@
+// The site's theme, Light, Dark or Auto (docs/design.md section 5.4; resources/views/components/theme-choice.blade.php,
+// App\Services\Theme\ThemeChoice). The page shell loads this file first in the head and does not defer it,
+// so it runs before the page is painted.
+//
+// The server draws the choice on the root element (data-mh-theme) and the kit's theme beside it
+// (data-bs-theme), Auto being drawn dark. For Auto this sets the kit's theme from the browser's own setting
+// (prefers-color-scheme) at once, and again whenever that setting changes, with no reload.
+//
+// A press on a button of the theme's control (a form marked data-mh-theme-form) shows the page in that
+// theme at once, marks that button pressed on every such control of the page, and sends the same form in
+// the background, with the button's word, as the form would with script off: the frontend keeps the choice
+// in its cookie and, for a person signed in, with them. Nothing of the answer is read, so a send that fails
+// leaves the page as chosen, and the next page is drawn as the frontend last kept it. The press is taken
+// before any other script sees it (this file's listener is the first), so the form is not also sent by the
+// browser, nor switched off as a sent form (public/assets/sendOnce.js). It keeps nothing in the browser.
+'use strict';
+
+(() => {
+    /** The three choices, as the root element and the control's buttons name them. */
+    const CHOICES = ['light', 'dark', 'auto'];
+
+    /** The browser's own setting. */
+    const DARK = window.matchMedia('(prefers-color-scheme: dark)');
+
+    const root = document.documentElement;
+
+    /**
+     * Set the kit's theme from the choice on the root element.
+     *
+     * @returns {void}
+     */
+    const apply = () => {
+        const choice = root.getAttribute('data-mh-theme');
+        if (choice === 'auto') {
+            root.setAttribute('data-bs-theme', DARK.matches ? 'dark' : 'light');
+        } else if (choice === 'light' || choice === 'dark') {
+            root.setAttribute('data-bs-theme', choice);
+        }
+    };
+
+    apply();
+    DARK.addEventListener('change', apply);
+
+    document.addEventListener('submit', (event) => {
+        const form = event.target;
+        if (!(form instanceof HTMLFormElement) || !form.hasAttribute('data-mh-theme-form') || event.defaultPrevented) {
+            return;
+        }
+        const button = event.submitter;
+        if (!(button instanceof HTMLButtonElement) || !CHOICES.includes(button.value)) {
+            return;
+        }
+        event.preventDefault();
+        root.setAttribute('data-mh-theme', button.value);
+        apply();
+        for (const each of document.querySelectorAll('[data-mh-theme-form] [data-mh-theme-choice]')) {
+            each.setAttribute('aria-pressed', each.value === button.value ? 'true' : 'false');
+        }
+        try {
+            window.fetch(form.getAttribute('action') || '', {
+                method: 'POST',
+                credentials: 'same-origin',
+                redirect: 'manual',
+                cache: 'no-store',
+                body: new FormData(form, button),
+            }).catch(() => {});
+        } catch {
+            // The page stays as chosen; the next page is drawn as the frontend last kept it.
+        }
+    });
+})();
