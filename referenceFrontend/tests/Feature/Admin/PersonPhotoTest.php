@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\People\RemovePersonPhoto;
 use App\Http\Controllers\Admin\People\ShowPerson;
 use App\Http\Middleware\AnswerModal;
 use Illuminate\Http\UploadedFile;
@@ -12,10 +13,10 @@ use Tests\Support\InPlace;
 
 /**
  * A person's photo, first in the Details card of their page (docs/design.md MEM-13): drawn into the page
- * with Change the photo and Remove the photo, or, for a picture from Gravatar, that it is one with Add a
- * photo, or "No photo." with Add a photo, each disabled for an admin
- * who may not change the person's details; a refused read drawn in the card; the form, the kit's photo
- * field, sends the bytes and its save and a removal redraw the card in place.
+ * with Change the photo and Remove the photo wherever they have a picture, or "No photo." with Add a photo,
+ * each disabled for an admin who may not change the person's details; a refused read drawn in the card; the
+ * form, the kit's photo field, sends the bytes and its save and a removal redraw the card in place; a removal
+ * the server answers not found, their picture being their Gravatar, says there is no uploaded photo to remove.
  */
 final class PersonPhotoTest extends AdminTestCase
 {
@@ -44,21 +45,6 @@ final class PersonPhotoTest extends AdminTestCase
         $this->assertStringNotContainsString('Add a photo', $card);
         $this->assertLessThan(strpos($card, '<dt>Email</dt>'), strpos($card, 'data-testid="personPhoto"'), 'The photo comes first in the card.');
         $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/photo'), 'The photo is read once, by the page.');
-    }
-
-    public function test_a_picture_from_gravatar_says_so_and_offers_to_add_a_photo_and_no_remove(): void
-    {
-        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate);
-        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true, 'photoSource' => 'gravatar']));
-        $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
-
-        $card = self::card((string) $this->get(self::PAGE)->assertOk()->getContent());
-
-        $this->assertStringContainsString('src="data:image/png;base64,'.base64_encode(self::PICTURE).'"', $card);
-        $this->assertStringContainsString('data-testid="personPhotoFromGravatar">From Gravatar</p>', $card);
-        $this->assertStringContainsString('data-testid="addPersonPhoto">Add a photo</a>', $card);
-        $this->assertStringNotContainsString('Remove the photo', $card);
-        $this->assertStringNotContainsString('Change the photo', $card);
     }
 
     public function test_with_none_the_card_says_so_and_offers_to_add_one(): void
@@ -173,6 +159,22 @@ final class PersonPhotoTest extends AdminTestCase
         $this->assertStringContainsString('No photo.', InPlace::part($html, 'personDetails'));
         $this->assertStringContainsString('data-mh-notice data-testid="done">The photo was removed.</div>', $html);
         $this->assertCount(1, $this->api->callsTo('DELETE', self::PERSON.'/photo'));
+    }
+
+    public function test_remove_where_the_picture_is_no_uploaded_photo_says_so_in_the_card(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate);
+        $this->api->answer('DELETE', self::PERSON.'/photo', 404, self::refusal('notFound', 'There is no such photo.'));
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER, ['hasPhoto' => true]));
+        $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
+
+        $this->call('DELETE', self::FORM, ['etag' => self::PERSON_TAG], [], [], InPlace::pressed(ShowPerson::DETAILS, 'http://localhost'.self::PAGE))
+            ->assertRedirect('http://localhost'.self::PAGE);
+        $card = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowPerson::DETAILS))->assertOk()->getContent(), 'personDetails');
+
+        $this->assertSame(1, substr_count($card, RemovePersonPhoto::NO_UPLOAD));
+        $this->assertStringNotContainsString('There is no such photo.', $card);
+        $this->assertStringContainsString('data-testid="personPicture"', $card);
     }
 
     /**

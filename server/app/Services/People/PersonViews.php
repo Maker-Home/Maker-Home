@@ -165,7 +165,7 @@ final readonly class PersonViews
         $visible = $this->permissions->visibleClasses($caller, $person->publicId());
         // Whether the person is the caller's student is asked only where it could give a field the caller does not see anyway.
         $asStudent = ! (in_array(VisibilityClass::Profile, $visible, true) && in_array(VisibilityClass::SignIn, $visible, true));
-        $beyond = $asStudent && $this->students->studentsAmong($caller, [$person]) !== [] ? ['hasPhoto', 'photoKeptAt', 'photoSource', 'privatePhoto'] : [];
+        $beyond = $asStudent && $this->students->studentsAmong($caller, [$person]) !== [] ? ['hasPhoto', 'photoKeptAt', 'privatePhoto'] : [];
         // Asked only of a caller who does not see the legal name anyway, so a read stamps no role as used for it.
         if (! in_array(VisibilityClass::Profile, $visible, true)
             && $this->permissions->forRecord($caller, Permission::MembersIdentityCheckRecord, $person) === true) {
@@ -236,9 +236,9 @@ final readonly class PersonViews
         return array_map(function (Person $person) use ($caller, $standings, $plans, $phones, $textable, $blocked, $locked, $photos, $given, $ages, $seen, $students, $nameOnly, $referrals): PersonView {
             $standing = $standings[$person->id] ?? new PersonStanding(null, null);
             $membershipKey = $standing->membership?->id;
-            $beyond = isset($students[$person->id]) ? ['hasPhoto', 'photoKeptAt', 'photoSource'] : [];
+            $beyond = isset($students[$person->id]) ? ['hasPhoto', 'photoKeptAt'] : [];
             if ($nameOnly($person)) {
-                return new PersonView($person, null, null, [], [], [], false, null, null, false, null, null, null, $standing->standing, $this->under18($ages[$person->id]), hasPhoto: isset($given[$person->id]), classesSeen: $seen[$person->public_id] ?? [], seenBeyondClass: $beyond, photoKeptAt: ($given[$person->id] ?? null)?->keptAt, photoSource: ($given[$person->id] ?? null)?->source);
+                return new PersonView($person, null, null, [], [], [], false, null, null, false, null, null, null, $standing->standing, $this->under18($ages[$person->id]), hasPhoto: isset($given[$person->id]), classesSeen: $seen[$person->public_id] ?? [], seenBeyondClass: $beyond, photoKeptAt: ($given[$person->id] ?? null)?->keptAt);
             }
 
             return $this->built($person, $caller, $standing, $membershipKey === null ? null : ($plans[$membershipKey] ?? null), $phones[$person->id], $textable[$person->id] ?? false, null, $blocked[$person->id] ?? null, isset($locked[$person->id]), $photos[$person->id] ?? null, $this->under18($ages[$person->id]), $given[$person->id] ?? null, $seen[$person->public_id] ?? [], $beyond, $referrals[$person->id] ?? null);
@@ -335,7 +335,6 @@ final readonly class PersonViews
             $seenBeyondClass,
             $photo?->keptAt,
             $referrals,
-            $photo?->source,
         );
     }
 

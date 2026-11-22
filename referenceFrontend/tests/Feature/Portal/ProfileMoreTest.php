@@ -14,9 +14,10 @@ use Tests\Support\InPlace;
  * The profile's photo and the organization's own fields (docs/design.md MEM-13, DIR-1), with the client
  * faked: the profile draws the photo into the page, with nothing of its own to press, and the values on
  * record; the form of the details holds the photo, which its one Save sends after the details, as the bytes
- * chosen or removed, and offers the device's camera, which fills the one field; a picture from Gravatar says
- * so, with nothing to remove, and the box Use my Gravatar, drawn where the organization looks pictures up,
- * goes with the details; and the fields' form starts from the values on record,
+ * chosen or removed, and offers the device's camera, which fills the one field; Remove my photo is offered
+ * wherever the person has a picture, and a removal that finds no photo they gave, their picture being their
+ * Gravatar, saves as done; the box Use my Gravatar, drawn where the organization looks pictures up, goes with
+ * the details; and the fields' form starts from the values on record,
  * leaves out the fields admins keep, and sends every value, an empty one cleared; each press, and each
  * modal's save, redrawing its card in place; and the person's own picture, at an address that names
  * nobody, for the account mark.
@@ -157,29 +158,17 @@ final class ProfileMoreTest extends PortalTestCase
         $this->assertSame([], $this->api->callsTo('GET', $this->person().'/photo'));
     }
 
-    public function test_the_edit_form_draws_an_uploaded_photo_small_with_remove_offered(): void
+    public function test_the_edit_form_draws_the_picture_small_with_remove_offered(): void
     {
-        $this->signInAsMember(['hasPhoto' => true, 'photoSource' => 'upload', 'useGravatar' => false]);
+        $this->signInAsMember(['hasPhoto' => true, 'useGravatar' => false]);
         $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
 
         $group = $this->photoGroup((string) $this->get('/portal/profile/edit')->assertOk()->getContent());
 
         $this->assertStringContainsString('class="mh-form-photo" src="data:image/png;base64,'.base64_encode(self::PICTURE).'"', $group);
-        $this->assertStringNotContainsString('From Gravatar', $group);
         $this->assertStringContainsString('name="removePhoto" value="1"', $group);
         $this->assertStringContainsString('Remove my photo', $group);
         $this->assertDoesNotMatchRegularExpression('#<input [^>]*name="useGravatar" value="1"[^>]* checked#', $group);
-    }
-
-    public function test_the_edit_form_says_a_gravatar_is_one_with_nothing_to_remove(): void
-    {
-        $this->signInAsMember(['hasPhoto' => true, 'photoSource' => 'gravatar']);
-        $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
-
-        $group = $this->photoGroup((string) $this->get('/portal/profile/edit')->assertOk()->getContent());
-
-        $this->assertStringContainsString('data-testid="formPhotoFromGravatar">From Gravatar</p>', $group);
-        $this->assertStringNotContainsString('Remove my photo', $group);
     }
 
     public function test_where_the_organization_looks_up_no_gravatars_the_edit_form_draws_no_box(): void
@@ -236,7 +225,7 @@ final class ProfileMoreTest extends PortalTestCase
 
     public function test_one_save_with_remove_ticked_and_no_file_removes_the_photo_and_redraws_the_card(): void
     {
-        $this->signInAsMember(['hasPhoto' => true, 'photoSource' => 'upload']);
+        $this->signInAsMember(['hasPhoto' => true]);
         $this->api->answer('PATCH', $this->person(), 200, self::personAnswer($this->personId, ['etag' => self::SAVED_TAG, 'hasPhoto' => true]));
         $this->api->answer('DELETE', $this->person().'/photo', 200, self::personAnswer($this->personId));
 
@@ -254,6 +243,22 @@ final class ProfileMoreTest extends PortalTestCase
         $this->assertArrayNotHasKey('useGravatar', $changed, 'A form that drew no box changes nothing of it.');
         $this->assertStringContainsString('data-testid="noPhoto"', InPlace::part($html, ShowProfile::PHOTO));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Your details were saved.</div>', $html);
+    }
+
+    public function test_remove_ticked_where_the_picture_is_no_photo_they_gave_saves_as_done(): void
+    {
+        $this->signInAsMember(['hasPhoto' => true, 'useGravatar' => true]);
+        $this->api->answer('PATCH', $this->person(), 200, self::personAnswer($this->personId, ['etag' => self::SAVED_TAG, 'hasPhoto' => true]));
+        $this->api->answer('DELETE', $this->person().'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
+        $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
+
+        $this->call('PATCH', '/portal/profile', ['removePhoto' => '1', 'etag' => self::MEMBER_TAG], [], [], InPlace::fromModal(url('/portal/profile')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/profile'));
+        $html = (string) $this->get('/portal/profile', InPlace::read(ShowProfile::DETAILS))->assertOk()->getContent();
+
+        $this->assertCount(1, $this->api->callsTo('DELETE', $this->person().'/photo'));
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Your details were saved.</div>', $html);
+        $this->assertStringNotContainsString('There is no such photo.', $html);
     }
 
     public function test_a_photo_refused_after_the_details_were_saved_says_so_and_keeps_the_details_as_saved(): void

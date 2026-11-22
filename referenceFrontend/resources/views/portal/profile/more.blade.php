@@ -1,7 +1,7 @@
 {{--
     Two cards of the person's own profile (App\Http\Controllers\Portal\Profile\ShowProfile). Their photo, to
-    look at, with nothing to press: the picture ($photo, a data: address the page's policy allows), with
-    "From Gravatar" under it for a picture looked up from Gravatar ($person->photoSource), or "No photo.";
+    look at, with nothing to press: the picture ($photo, a data: address the page's policy allows), or
+    "No photo.";
     a read of it the API refused ($photoRefused) is drawn in the card. Under it, where the organization has
     one, their private photo ($privatePhoto, a data: address alike), labeled, or the API's refusal of its
     read ($privatePhotoRefused); with none, nothing. The photo is changed on the form of their details
@@ -9,15 +9,11 @@
     fields the organization defines for itself ($fieldValues), with Edit, which opens its form's own page
     in a modal, whose save redraws that card in place (ShowProfile::FIELDS, public/assets/parts.js).
 --}}
-@use('App\ApiClient\PhotoSource')
 <x-card title="Your photo" id="photoTitle" part="profilePhoto" testid="photo">
     @if ($photoRefused !== null)
         <x-refusal :refusal="$photoRefused" />
     @elseif ($photo !== null)
-        <img @class(['img-fluid', 'rounded', 'mb-2' => $person->photoSource === PhotoSource::Gravatar]) src="{{ $photo }}" alt="Your photo" data-testid="ownPhoto">
-        @if ($person->photoSource === PhotoSource::Gravatar)
-            <p class="form-hint mb-0" data-testid="photoFromGravatar">From Gravatar</p>
-        @endif
+        <img class="img-fluid rounded" src="{{ $photo }}" alt="Your photo" data-testid="ownPhoto">
     @else
         <p class="text-secondary mb-0" data-testid="noPhoto">No photo.</p>
     @endif

@@ -140,7 +140,8 @@ final readonly class UpdateProfile
         }
         $removed = $this->api->removePersonPhoto($personId, $etag);
 
-        // A tick sent again, from a second tab or after a lost answer, finds no photo: it was removed.
+        // No photo they gave is found where their picture is their Gravatar, whose own tick is beside it, or where a
+        // tick sent again, from a second tab or after a lost answer, finds it already removed: either way it is done.
         return $removed instanceof Refusal && $removed->error->code !== RefusalCode::NotFound->value
             ? $this->beside($this->refusals->forPerson($removed, 'removePersonPhoto'))
             : null;

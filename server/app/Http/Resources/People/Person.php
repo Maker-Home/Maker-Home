@@ -11,7 +11,6 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Contract\StringFormat;
 use App\Enums\Memberships\Standing;
 use App\Enums\People\PersonInclude;
-use App\Enums\People\PhotoSource;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Enums\People\StatedAge;
 use App\Http\Resources\Directory\ProfileFieldValue;
@@ -122,10 +121,6 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     /** @var ?\DateTimeInterface When the photo the person gave that is on file now was kept, so a photo kept in place of another is a change of the person; null where they gave none. */
     #[Visibility(VisibilityClass::Profile)] #[SeenBeyondClass('Also given to an instructor whose student the person is (the relationship student), as a roster shows it.')]
     public ?\DateTimeInterface $photoKeptAt;
-
-    /** @var ?PhotoSource Where the picture readPersonPhoto gives comes from: `upload`, the photo the person gave, which removePersonPhoto removes; `gravatar`, their Gravatar, which the server looked up and keeps while they gave none, `useGravatar` and the setting `gravatarEnabled` are on. Null where they have no picture. */
-    #[Visibility(VisibilityClass::Profile)] #[SeenBeyondClass('Also given to an instructor whose student the person is (the relationship student), as a roster shows it.')]
-    public ?PhotoSource $photoSource;
 
     /** @var bool Whether the person's Gravatar is looked up and shown where they gave no photo: on until they switch it off, and changed by changePerson. Off, or with the setting `gravatarEnabled` off, no Gravatar is given and what was kept is removed. */
     #[Visibility(VisibilityClass::Profile)]
@@ -301,7 +296,6 @@ final readonly class Person implements PersonRecordSight, RowAnswer
         $this->importedAt = $view->importedAt;
         $this->hasPhoto = $view->hasPhoto;
         $this->photoKeptAt = $view->photoKeptAt;
-        $this->photoSource = $view->photoSource;
         $this->useGravatar = $person->use_gravatar;
         $this->dateOfBirth = $person->date_of_birth;
         $this->statedAge = $person->statedAge();

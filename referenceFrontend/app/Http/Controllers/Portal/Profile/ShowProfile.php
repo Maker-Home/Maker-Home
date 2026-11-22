@@ -45,7 +45,7 @@ use Illuminate\Http\Response;
  * so in the server's words.
  *
  * Their photo, drawn into the page (`readPersonPhoto`, read only where their record says they have one,
- * `hasPhoto`), to look at; a picture the server looked up from Gravatar (`photoSource`) says so; under it
+ * `hasPhoto`), to look at; under it
  * their private photo, the one the organization took, where their record says it has one (`privatePhoto`,
  * read by `readPersonPrivatePhoto`), drawn into the page alike (MEM-13, MEM-18); a refusal of either read
  * is drawn in the card. The photo is changed on the form of their details ({@see ShowProfileForm}). Their

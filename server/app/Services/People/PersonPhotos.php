@@ -6,7 +6,6 @@ namespace App\Services\People;
 
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Files\StoredFileType;
-use App\Enums\People\PhotoSource;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
 use App\Models\People\PersonPhoto;
@@ -19,6 +18,8 @@ use App\Support\Files\StoredFileDownload;
 use App\Support\People\GivenPhoto;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
+use Illuminate\Database\Query\Builder;
+use Illuminate\Database\Query\JoinClause;
 
 /**
  * A person's one photo (docs/design.md MEM-13, SEC-17, decision 51 of the plan): kept, replaced, removed
@@ -236,7 +237,9 @@ final readonly class PersonPhotos
     /**
      * The picture each of some people is shown by: the photo they gave, kept when its record was last
      * touched, which each photo kept in place of another does; else their Gravatar, kept when its picture
-     * was.
+     * was. One statement reads both who gave a photo and who has a Gravatar picture on record with their
+     * switch on, and only where someone without a photo has one is when its file was kept read, so a page
+     * of people none of whom has a Gravatar reads no stored file.
      *
      * @param  list<int>  $personKeys  The people's row keys.
      * @return array<int, GivenPhoto> By the row keys of those who have one.
@@ -247,12 +250,26 @@ final readonly class PersonPhotos
             return [];
         }
         $given = [];
-        foreach (PersonPhoto::query()->whereIn('person_id', $personKeys)->get(['person_id', 'updated_at']) as $photo) {
-            $given[$photo->person_id] = new GivenPhoto(PhotoSource::Upload, $photo->updated_at->toDateTimeImmutable());
+        $rest = [];
+        $rows = $this->connections->connection()->table('people as p')
+            ->leftJoin('person_photos as pp', 'pp.person_id', '=', 'p.id')
+            ->leftJoin('person_gravatars as g', static function (JoinClause $join): void {
+                $join->on('g.person_id', '=', 'p.id')->whereNotNull('g.picture_sha256')->where('p.use_gravatar', true);
+            })
+            ->whereIn('p.id', $personKeys)
+            ->where(static function (Builder $any): void {
+                $any->whereNotNull('pp.id')->orWhereNotNull('g.id');
+            })
+            ->get(['p.id', 'pp.updated_at']);
+        foreach ($rows as $row) {
+            if ($row->updated_at !== null) {
+                $given[(int) $row->id] = new GivenPhoto(new \DateTimeImmutable((string) $row->updated_at));
+            } else {
+                $rest[] = (int) $row->id;
+            }
         }
-        $rest = array_values(array_filter($personKeys, static fn (int $key): bool => ! isset($given[$key])));
         foreach ($this->gravatars->keptAt($rest) as $key => $keptAt) {
-            $given[$key] = new GivenPhoto(PhotoSource::Gravatar, $keptAt);
+            $given[$key] = new GivenPhoto($keptAt);
         }
 
         return $given;

@@ -8,7 +8,6 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\FileAnswer;
 use App\ApiClient\IdentityCheckList;
 use App\ApiClient\Person;
-use App\ApiClient\PhotoSource;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Portal\PortalAnswers;
@@ -34,8 +33,8 @@ use Illuminate\Http\Response;
  * the locked field names.
  *
  * Under the details, the photo: the picture the person is shown by now, small (`readPersonPhoto`, read only
- * where their record says they have one), marked where it is their Gravatar (`photoSource`); the field that
- * gives a photo; Remove my photo where the photo is one they gave; and, where the organization looks
+ * where their record says they have one); the field that gives a photo; Remove my photo wherever they have
+ * a picture (`hasPhoto`); and, where the organization looks
  * pictures up from Gravatar (`gravatarEnabled`), Use my Gravatar, ticked from `useGravatar`. Where the
  * details were saved and the photo refused ({@see UpdateProfile::PHOTO_NOT_SAVED}), the form says so.
  */
@@ -89,8 +88,7 @@ final readonly class ShowProfileForm
             'back' => $profile,
             'faults' => FormFaults::fromSession($this->session),
             'photo' => $photo instanceof FileAnswer ? PictureData::of($photo) : null,
-            'photoFromGravatar' => $record->photoSource === PhotoSource::Gravatar,
-            'photoRemovable' => $record->hasPhoto === true && $record->photoSource !== PhotoSource::Gravatar,
+            'photoRemovable' => $record->hasPhoto === true,
             'gravatarOffered' => $this->time->organization()?->gravatarEnabled === true,
             'photoNotSaved' => $this->feedback->kept(UpdateProfile::PHOTO_NOT_SAVED) !== null,
         ])->render());

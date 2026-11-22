@@ -6,7 +6,6 @@ namespace App\Support\People;
 
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Memberships\Standing;
-use App\Enums\People\PhotoSource;
 use App\Models\Memberships\Plan;
 use App\Models\People\Person;
 use App\Models\People\Suspension;
@@ -54,7 +53,6 @@ final readonly class PersonView
      * @param  list<string>  $seenBeyondClass  The fields the caller is given beyond their class, by the answer's property name (EVT-1).
      * @param  ?\DateTimeImmutable  $photoKeptAt  When the photo they gave that is on file now was kept; null where they gave none.
      * @param  ?PersonReferralFacts  $referrals  Their referral code, the counts of the referrals they made and the referral they joined by; null where they were not read.
-     * @param  ?PhotoSource  $photoSource  Where the picture they are shown by comes from: the photo they gave, or their Gravatar; null where they have none.
      */
     public function __construct(
         public Person $person,
@@ -87,6 +85,5 @@ final readonly class PersonView
         public array $seenBeyondClass = [],
         public ?\DateTimeImmutable $photoKeptAt = null,
         public ?PersonReferralFacts $referrals = null,
-        public ?PhotoSource $photoSource = null,
     ) {}
 }

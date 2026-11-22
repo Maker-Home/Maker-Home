@@ -2,10 +2,9 @@
     The photo on the form of one's own details (portal.profile.edit, docs/design.md MEM-13), under a
     heading of its own after the details' groups, saved by the form's one Save
     (App\Http\Controllers\Portal\Profile\UpdateProfile). The picture the person is shown by now ($photo, a
-    data: address the page's policy allows), small, with "From Gravatar" under it where it is their Gravatar
-    ($photoFromGravatar), or "No photo."; the kit's one photo field (<x-photo-field>), a file chosen or a
-    picture taken with the device's camera, with the refusal of the photo beside it; Remove my photo where
-    the photo is one they gave ($photoRemovable); and, where the organization looks pictures up from
+    data: address the page's policy allows), small, or "No photo."; the kit's one photo field
+    (<x-photo-field>), a file chosen or a picture taken with the device's camera, with the refusal of the
+    photo beside it; Remove my photo wherever they have a picture ($photoRemovable); and, where the organization looks pictures up from
     Gravatar ($gravatarOffered), the box Use my Gravatar, ticked as the record has it, which the form marks
     as drawn so it is sent ticked or clear.
 --}}
@@ -22,9 +21,6 @@
     <div class="mb-3">
         @if ($photo !== null)
             <img class="mh-form-photo" src="{{ $photo }}" alt="Your photo" data-testid="formPhoto">
-            @if ($photoFromGravatar)
-                <p class="form-hint mb-0" data-testid="formPhotoFromGravatar">From Gravatar</p>
-            @endif
         @else
             <p class="text-secondary mb-0" data-testid="formNoPhoto">No photo.</p>
         @endif
