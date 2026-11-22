@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Portal;
 
+use App\Services\SignIn\SessionSignInStore;
+use App\Support\SignIn\TokenGrant;
 use Carbon\CarbonImmutable;
 use Illuminate\Routing\Router;
 use Illuminate\Testing\TestResponse;
@@ -91,6 +93,8 @@ abstract class PortalTestCase extends AdminScreenTestCase
 
     /**
      * Sign a member in, whose own record the API answers with these fields and the memberships it carries.
+     * The token in use says they are on a family account where the record names a household, as the
+     * server answers it.
      *
      * @param  array<string, mixed>  $fields  Fields of their record in place of the defaults.
      * @param  list<array<string, mixed>>  $memberships  Their memberships not ended, the newest first.
@@ -100,7 +104,10 @@ abstract class PortalTestCase extends AdminScreenTestCase
     protected function signInAsMember(array $fields = [], array $memberships = [], array $permissions = []): void
     {
         $record = self::personAnswer($this->personId, ['memberships' => $memberships, ...self::agreementsIncluded([]), ...$fields]);
-        $this->signInHolding($permissions, 'UTC', (string) $record['displayName'], is_string($record['signInAddress']) ? $record['signInAddress'] : null);
+        $this->withSession([SessionSignInStore::GRANT => (new TokenGrant('access', 'refresh', time() + 600))->toArray()]);
+        $this->api->answer('GET', '/api/v1/tokens/current', 200, ['onFamilyAccount' => ($record['household'] ?? null) !== null]
+            + A::currentToken($this->personId, $this->sessionId, $permissions, (string) $record['displayName'], is_string($record['signInAddress']) ? $record['signInAddress'] : null));
+        $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, $record);
     }
 

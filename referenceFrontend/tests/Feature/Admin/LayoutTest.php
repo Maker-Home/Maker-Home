@@ -178,14 +178,14 @@ final class LayoutTest extends AdminScreenTestCase
         $this->assertSame(['/api/v1/roles', '/api/v1/tokens/current', '/api/v1/organization'], array_column($this->api->calls, 'path'));
     }
 
-    public function test_the_member_frame_asks_who_is_calling_the_organization_their_own_record_for_the_menu_and_their_open_payment_cases_for_the_banner_and_nothing_else(): void
+    public function test_the_member_frame_asks_who_is_calling_the_organization_and_their_open_payment_cases_for_the_banner_and_nothing_else(): void
     {
         $this->signInHolding([]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 200, ['etag' => '"r4de50c9fec1ae30d0e2b8c162346dd68"', 'signInAddress' => 'member@example.org', 'hasPassword' => true, 'minPasswordLength' => 12, 'suggestedPasswordLength' => 16, 'signInAddressChangeWaitsUntil' => null]);
 
         $this->get('/portal/security/signIn')->assertOk();
 
-        $this->assertSame(['/api/v1/tokens/current', '/api/v1/people/'.$this->personId.'/signInSecurity', '/api/v1/organization', '/api/v1/people/'.$this->personId, '/api/v1/people/'.$this->personId.'/recoveryCases'], array_column($this->api->calls, 'path'));
+        $this->assertSame(['/api/v1/tokens/current', '/api/v1/people/'.$this->personId.'/signInSecurity', '/api/v1/organization', '/api/v1/people/'.$this->personId.'/recoveryCases'], array_column($this->api->calls, 'path'));
     }
 
     public function test_a_page_says_its_width_in_one_word_and_the_layout_writes_the_class(): void
