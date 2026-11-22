@@ -1,7 +1,8 @@
 {{--
     The public area's layout (docs/design.md section 5.4), in the kit's shell (x-layouts.page): the
     header with the brand, the public pages along the top (the home, whose calendar covers classes and
-    events, joining, and donating), and on the right the way in for a visitor or,
+    events, the classes by course, which for a person signed in is their own Classes page, joining, and
+    donating), and on the right the way in for a visitor or,
     for a person signed in, the account menu with their home, their sign-in and security (SEC-2, POR-16)
     and the way out. On a phone the menu button opens the pages as a sheet under the header, with script
     off too.
@@ -40,6 +41,7 @@
     <x-slot:menu>
         <x-menu variant="top" label="Pages" testid="publicNavigation">
             <x-menu.entry :href="$home" label="Home" :current="request()->routeIs('public.home', 'events.*')" />
+            <x-menu.entry :href="$signedIn ? route('portal.classes') : route('public.classes')" label="Classes" :current="request()->routeIs('public.classes')" />
             <x-menu.entry :href="route('join')" label="Join" :current="request()->routeIs('join', 'join.*')" />
             <x-menu.entry :href="route('donate')" label="Donate" :current="request()->routeIs('donate', 'donate.*')" />
         </x-menu>

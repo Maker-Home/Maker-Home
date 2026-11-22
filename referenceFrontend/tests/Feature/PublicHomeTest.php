@@ -119,13 +119,13 @@ final class PublicHomeTest extends TestCase
         $this->assertStringContainsString('no-store', (string) $typed->headers->get('Cache-Control'), 'Nor one drawn while a form\'s old input is in the session, though it is let go as the page ends.');
     }
 
-    public function test_the_menu_offers_the_home_joining_and_donating_along_the_top_and_opens_on_a_phone_without_script(): void
+    public function test_the_menu_offers_the_home_the_classes_joining_and_donating_along_the_top_and_opens_on_a_phone_without_script(): void
     {
         $this->api->always('GET', '/api/v1/organization', 200, ['etag' => '"r241bd3c3163dd6cf116c447236749ed2"', 'name' => 'Sample organization', 'timeZone' => 'UTC', 'currency' => 'USD', 'securityContact' => null, 'headline' => '', 'introduction' => '', 'reasonsToJoin' => null, 'aboutTeaching' => null, 'ageBands' => [0, 16, 18], 'notSet' => [], 'waitlistMode' => 'everyone', 'calendarFeedAddress' => 'https://server.example.org/api/v1/calendarFeed', 'readsAccessCards' => false, 'checkoutChallengeRequired' => false, 'referralsOn' => false, 'doorUnlockMaxSeconds' => 28800]);
 
         $html = (string) $this->get('/')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<nav class="mh-menu mh-menu--top" id="menu"\s+data-testid="publicNavigation"\s+aria-label="Pages">\s*<a class="nav-link" href="http://localhost"\s+aria-current="page"\s*><span class="nav-link-title">Home</span></a>\s*<a class="nav-link" href="http://localhost/join"\s*><span class="nav-link-title">Join</span></a>\s*<a class="nav-link" href="http://localhost/donate"\s*><span class="nav-link-title">Donate</span></a>\s*</nav>#', $html);
+        $this->assertMatchesRegularExpression('#<nav class="mh-menu mh-menu--top" id="menu"\s+data-testid="publicNavigation"\s+aria-label="Pages">\s*<a class="nav-link" href="http://localhost"\s+aria-current="page"\s*><span class="nav-link-title">Home</span></a>\s*<a class="nav-link" href="http://localhost/classes"\s*><span class="nav-link-title">Classes</span></a>\s*<a class="nav-link" href="http://localhost/join"\s*><span class="nav-link-title">Join</span></a>\s*<a class="nav-link" href="http://localhost/donate"\s*><span class="nav-link-title">Donate</span></a>\s*</nav>#', $html);
         $this->assertSame(1, substr_count($html, 'aria-current="page"'), 'The home is the one entry marked.');
         $this->assertStringNotContainsString('Classes and events</span>', $html, 'The home covers classes and events.');
         $this->assertStringContainsString('<a class="mh-menu-button" href="#menu" aria-label="Show the menu">', $html);
