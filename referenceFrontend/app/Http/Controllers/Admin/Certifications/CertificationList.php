@@ -17,7 +17,7 @@ use App\Support\Admin\Lists\ListQuery;
  * from the start; whether it requires an ID check, under Add filter; each yes or no. It has no orders,
  * since the operation takes no `sort`, no built-in views and no stepping. Its report, `certificationList`,
  * takes its search and its filters by the same names, so its Views menu holds the person's own saved views
- * and those others share, and Export runs it. The contract names no permission on any filter. It asks the
+ * and those others share. The contract names no permission on any filter. It asks the
  * API for a page of the list with the query as the list's reader kept it.
  */
 final readonly class CertificationList

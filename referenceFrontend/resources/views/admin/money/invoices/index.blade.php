@@ -3,9 +3,8 @@
     a page of the API's list, the newest first. Over it stands the list's bar (<x-list-bar>, $bar), drawn
     from what the list declares (App\Http\Controllers\Admin\Money\Invoices\InvoiceList): Views, with its
     built-in views and the saved views of the list's report; then one form with Status, Type, Overdue and
-    Created, sent by its one Apply; then Clear all. Export of the list's report, with every filter of the
-    address, stands in the header, drawn disabled for a person who may not run reports. A refusal of
-    Export, or of a saved view's Save view, Share, Unshare or Delete, is shown above the bar. The payer,
+    Created, sent by its one Apply; then Clear all. A refusal of a saved view's Save view, Share,
+    Unshare or Delete is shown above the bar. The payer,
     which a person's account page sets, has no pill: it is said in a line, with Show everyone's, which
     clears it. Each row names the invoice by its reference, which leads to its page carrying the list's
     address ($bar->from), so that page steps through this list; then the payer, the type, the day it is
@@ -24,20 +23,14 @@
     </x-slot:scripts>
     <x-page-header title="Invoices">
         Every invoice, the newest first. Open one to record a payment, adjust a line or charge the saved card.
-        <x-slot:actions>
-            @if ($bar->export !== null)
-                <x-admin.list-export :export="$bar->export" />
-            @endif
-        </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
-    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
     <div id="{{ \App\Support\Admin\Lists\ListBar::ELSEWHERE }}" data-mh-part>
         @foreach ($bar->setElsewhere as $payer)
             <p class="mb-3" data-testid="payerFilter">
                 {{ $invoices->items !== [] ? 'Showing the invoices of '.$invoices->items[0]->payer->name.'.' : 'Showing the invoices of one person.' }}
-                <a href="{{ $payer->clear }}" data-mh-target="listElsewhere listBar listResults listExport">Show everyone's</a>
+                <a href="{{ $payer->clear }}" data-mh-target="listElsewhere listBar listResults">Show everyone's</a>
             </p>
         @endforeach
     </div>

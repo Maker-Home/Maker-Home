@@ -112,21 +112,6 @@ final class ListBarRouteParametersTest extends AdminScreenTestCase
         $this->assertStringContainsString('href="http://localhost/admin/store/'.$id.'?state=grace&amp;view='.A::id('here').'"', $html, 'The view opens this item\'s page with its other fields.');
     }
 
-    public function test_export_on_a_records_page_sends_the_records_id_with_the_lists_filters(): void
-    {
-        $this->signInHolding(self::LISTS);
-        $id = A::id('tote');
-        $this->api->answer('GET', '/api/v1/items/'.$id, 200, S::item('tote', 'Storage bin', ['numbered' => false]));
-        $this->api->answer('GET', '/api/v1/recurringItems', 200, A::list([]));
-
-        $html = (string) $this->get('/admin/store/'.$id.'?billedBy=here')->assertOk()->getContent();
-
-        $this->assertSame(1, preg_match('#<form method="post" action="http://localhost/admin/reports/recurringItemList/export"(.*?)</form>#s', $html, $export));
-        preg_match_all('#<input type="hidden" name="parameters\[([A-Za-z]+)\]" value="([^"]*)">#', $export[1] ?? '', $sent);
-        $this->assertEquals(['itemId' => $id, 'billedBy' => 'here'], array_combine($sent[1], $sent[2]));
-        $this->assertStringContainsString('<input type="hidden" name="list" value="/admin/store/'.$id.'">', $export[1] ?? '');
-    }
-
     /**
      * A saved view of the recurring items' report, the caller's own.
      *

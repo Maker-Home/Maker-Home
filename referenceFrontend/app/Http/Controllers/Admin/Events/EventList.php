@@ -28,7 +28,7 @@ use App\Support\Admin\Lists\NeighborsRead;
  * are each a day, as the operation takes them, and the last is included ("To"), or a preset. It has no search and
  * no orders, since the operation takes neither. Its report, `managedEventList`, takes its filters by the
  * same names, so its Views menu holds its built-in views, Drafts, Private, Canceled and Needs a teacher,
- * beside the person's own saved views and those others share, and Export runs it. The contract names no
+ * beside the person's own saved views and those others share. The contract names no
  * permission on any filter. It asks the API for a page of the list, and for an
  * event's neighbors in it, with the query as the list's reader kept it.
  *

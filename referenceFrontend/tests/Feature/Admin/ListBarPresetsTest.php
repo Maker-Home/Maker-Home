@@ -132,7 +132,7 @@ final class ListBarPresetsTest extends AdminScreenTestCase
         $this->assertStringContainsString('>When: This month<', $audit);
     }
 
-    public function test_a_saved_view_and_export_keep_the_preset_as_the_preset(): void
+    public function test_a_saved_view_keeps_the_preset_as_the_preset(): void
     {
         $this->signInHolding(self::TREASURER);
         $this->api->fallback('GET', self::LIST, 200, A::list([]));
@@ -142,8 +142,6 @@ final class ListBarPresetsTest extends AdminScreenTestCase
         $this->assertStringContainsString('href="http://localhost'.self::INVOICES.'?raisedPreset=last7Days&amp;view='.A::id('mine').'"', $html, 'The view opens on the preset.');
         $open = (string) $this->get(self::INVOICES.'?raisedPreset=last7Days')->assertOk()->getContent();
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: This week<', $open);
-        $export = self::between($open, '<form method="post" action="http://localhost/admin/reports/invoiceList/export"', '</form>');
-        $this->assertStringContainsString('<input type="hidden" name="parameters[raisedPreset]" value="last7Days">', $export);
 
         $this->api->answer('POST', '/api/v1/savedViews', 201, self::savedView('made', ['raisedPreset' => 'last7Days']));
         $this->post('/admin/listViews', ['name' => 'This week', 'shared' => '1', 'from' => self::INVOICES.'?raisedPreset=last7Days', 'idempotencyKey' => str_repeat('p', 20)])->assertRedirect();

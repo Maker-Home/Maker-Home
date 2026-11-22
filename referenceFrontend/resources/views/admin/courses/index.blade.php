@@ -4,10 +4,8 @@
     zero. Over the list stands the list's bar (<x-list-bar>, $bar), drawn from what the list declares
     (App\Http\Controllers\Admin\Courses\CourseList): the search, then one form with Scheduled and Needs a
     teacher, the rest under Add filter, sent by its one Apply, which redraws the bar and the results in
-    place; then Clear all. Views holds the saved views of the list's report, and Export of the report, with
-    every filter of the address, stands in the header, drawn disabled for a person who may not run it; a
-    refusal of Export, or of a saved view's form, such as one that holds a filter the person may not use,
-    is shown above the bar. $filtered says
+    place; then Clear all. Views holds the saved views of the list's report; a refusal of a saved
+    view's form, such as one that holds a filter the person may not use, is shown above the bar. $filtered says
     whether anything is set, and $kept and $cursor are the address's filters and page, for the pager.
     New course opens its form in a modal, whose save leads to the new course's page, so it is a page
     of its own, and is drawn disabled for a person who may not manage courses ($mayManage).
@@ -24,16 +22,12 @@
     <x-page-header title="Courses">
         A course is what its classes are created from: a description, default prices, duration and seats, and who may attend by age. A class keeps what it took from its course.
         <x-slot:actions>
-            @if ($bar->export !== null)
-                <x-admin.list-export :export="$bar->export" />
-            @endif
             <x-permitted-action :when="$mayManage" label="New course" testid="newCourse">
                 <a class="btn btn-primary" href="{{ route('admin.courses.create') }}" data-mh-modal data-mh-page data-testid="newCourse">New course</a>
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
-    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
     <x-list-bar :bar="$bar" label="Courses" class="mb-3" />
     <x-list-bar.results>

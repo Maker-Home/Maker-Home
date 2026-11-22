@@ -237,7 +237,7 @@ final class ReportRunsTest extends ReportsTestCase
     }
 
     #[Group('slow')]
-    public function test_a_run_past_its_hours_is_not_found_to_read_or_export_before_the_purge_collects_it(): void
+    public function test_a_run_past_its_hours_is_not_found_to_read_before_the_purge_collects_it(): void
     {
         $this->settings->set(ReportsSettings::RUN_KEEP_HOURS, 1);
         $permissions = [Permission::ReportsReportRun, Permission::MembersPersonList];
@@ -249,7 +249,6 @@ final class ReportRunsTest extends ReportsTestCase
         $caller = $this->signedInAgain($person);
 
         $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $caller)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/exports', null, $caller)->assertStatus(404);
         $this->assertTrue(DB::table('report_runs')->where('public_id', $runId)->exists(), 'Whether it stands is derived: the purge has not run.');
     }
 

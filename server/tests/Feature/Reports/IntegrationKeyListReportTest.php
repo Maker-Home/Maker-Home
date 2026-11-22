@@ -130,22 +130,6 @@ final class IntegrationKeyListReportTest extends ReportsTestCase
         $this->assertSame([$made['name']], array_column($this->onlyMine($this->rows($this->runReport([], $key)), [$made['name']]), 'name'));
     }
 
-    public function test_an_exports_file_holds_no_part_of_any_keys_text(): void
-    {
-        $this->storage();
-        [, $makerHeaders] = $this->maker();
-        $made = $this->makeKey($makerHeaders, [Permission::AccessToolView]);
-        [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::SystemIntegrationKeyView]);
-        $runId = (string) $this->runReport([], $admin)->json('id');
-
-        $csv = (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/exports', null, $admin)->assertStatus(200)->streamedContent();
-
-        $this->assertStringContainsString($made['name'], $csv);
-        $this->assertStringNotContainsString($made['text'], $csv);
-        $this->assertStringNotContainsString($made['publicId'], $csv, 'Not even the public part of the key.');
-        $this->assertStringNotContainsString(substr($made['text'], -16), $csv, 'Nor its secret.');
-    }
-
     /**
      * Call an operation, as the base class does, forgetting the list's and making's form requests after it.
      *

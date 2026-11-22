@@ -24,8 +24,7 @@ use Illuminate\Http\Response;
  * ({@see EventList}): its address is read by the list's reader, which keeps what the operation allows and
  * drops the rest, and the API is asked with that, paged by its cursor. Over the list stands the list's bar
  * ({@see ListBars}): Views, with the built-in views and the saved views of the report `managedEventList`;
- * then the bar's one form, with Status, Category and Meets, Add filter and Apply; then Clear all. Export
- * of the report stands in the page's header. The admin's home opens
+ * then the bar's one form, with Status, Category and Meets, Add filter and Apply; then Clear all. The admin's home opens
  * it for today's classes with Meets set to today. An address the reader had to mend is answered with a
  * redirect to the address as mended before anything is read for the bar. Each row's link carries the
  * list's address, so the event's page steps through it. Each event shows its state as the API answers it,

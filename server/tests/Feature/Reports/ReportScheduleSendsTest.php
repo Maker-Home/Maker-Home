@@ -287,7 +287,8 @@ final class ReportScheduleSendsTest extends ReportsTestCase
     {
         $this->storage();
         [, $exporter] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList, Permission::ReportsPersonalDataExport]);
-        $runId = (string) $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $exporter)->assertStatus(202)->json('id');
+        $sample = $this->sample(static fn (ReportQuery $query): array => []);
+        $runId = (string) $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $exporter)->assertStatus(202)->json('id');
         $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/personalExports', null, $exporter)->assertStatus(200)->streamedContent();
         $export = $this->stored(Export::class)->where('report_run', $runId)->where('path', ExportPath::PersonalDownload->value)->sole();
         $files = $this->app->make(StoredFiles::class);

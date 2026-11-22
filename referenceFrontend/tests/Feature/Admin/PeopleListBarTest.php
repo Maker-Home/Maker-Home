@@ -158,7 +158,7 @@ final class PeopleListBarTest extends AdminTestCase
         $sortedOnly = (string) $this->get('/admin/people?sort=displayName')->assertOk()->getContent();
         $searched = (string) $this->get('/admin/people?search=ada')->assertOk()->getContent();
 
-        $this->assertStringContainsString('<a class="btn btn-link mh-bar__clear" href="'.self::LIST.'?sort=displayName" data-testid="clearAll" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults listExport">Clear all</a>', $page);
+        $this->assertStringContainsString('<a class="btn btn-link mh-bar__clear" href="'.self::LIST.'?sort=displayName" data-testid="clearAll" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults">Clear all</a>', $page);
         $this->assertStringContainsString('href="'.self::LIST.'" data-testid="clearAll"', $searched);
         $this->assertStringNotContainsString('data-testid="clearAll"', $sortedOnly, 'An order alone is kept by Clear all, so there is nothing to clear.');
         $this->assertStringNotContainsString('Clear filters', $page);
@@ -310,7 +310,7 @@ final class PeopleListBarTest extends AdminTestCase
 
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Lapsed', $lapsed, 'The page is no part of a view.');
         $this->assertStringNotContainsString('>Built-in views<', $lapsed, 'The built-in views have no heading.');
-        foreach (['?standing=good&amp;view=built-in-good-standing" data-mh-target="listBar listResults listExport" aria-describedby="listBarBuiltIn" >Good standing', '?standing=grace&amp;view=built-in-in-grace" data-mh-target="listBar listResults listExport" aria-describedby="listBarBuiltIn" >In grace', '?standing=lapsed&amp;view=built-in-lapsed" data-mh-target="listBar listResults listExport" aria-describedby="listBarBuiltIn"  aria-current="true" >Lapsed', '?suspended=yes&amp;view=built-in-suspended" data-mh-target="listBar listResults listExport" aria-describedby="listBarBuiltIn" >Suspended', '?hasSignIn=no&amp;view=built-in-no-sign-in" data-mh-target="listBar listResults listExport" aria-describedby="listBarBuiltIn" >No sign-in'] as $view) {
+        foreach (['?standing=good&amp;view=built-in-good-standing" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >Good standing', '?standing=grace&amp;view=built-in-in-grace" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >In grace', '?standing=lapsed&amp;view=built-in-lapsed" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn"  aria-current="true" >Lapsed', '?suspended=yes&amp;view=built-in-suspended" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >Suspended', '?hasSignIn=no&amp;view=built-in-no-sign-in" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >No sign-in'] as $view) {
             $this->assertStringContainsString('<a class="mh-bar__choice" href="'.self::LIST.$view.'<span class="mh-bar__builtIn" title="Built-in view.', $lapsed);
         }
         $this->assertSame(5, substr_count($lapsed, 'data-testid="builtInView"'), 'Each built-in view carries the gear.');

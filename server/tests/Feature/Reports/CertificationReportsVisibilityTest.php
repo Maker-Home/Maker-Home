@@ -105,21 +105,6 @@ final class CertificationReportsVisibilityTest extends CertificationReportsTestC
         $this->assertSame(['hand', 'import'], array_column($this->rowsOf($this->runReport('certificationGrants', $body, $this->viewer()), [$certification]), 'method'), 'A caller who sees names is given both.');
     }
 
-    public function test_an_export_of_the_grants_needs_the_permission_to_export_personal_data_and_one_of_the_holders_does_not(): void
-    {
-        $this->storage();
-        $keeper = $this->keeper();
-        $certification = $this->certification($keeper);
-        $this->grant($keeper, $this->people->person(), $certification);
-        $caller = $this->viewer();
-
-        $grants = (string) $this->runReport('certificationGrants', $this->bodyOf('certificationGrants'), $caller)->json('id');
-        $this->callOperation('POST', '/api/v1/reportRuns/'.$grants.'/exports', null, $caller)->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
-        $holders = (string) $this->runReport('certificationHolders', [], $caller)->json('id');
-        $csv = (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$holders.'/exports', null, $caller)->assertStatus(200)->streamedContent();
-        $this->assertStringContainsString('"'.$certification->name.'",1,0,0,0,0', $csv);
-    }
-
     public function test_an_integration_key_that_holds_the_permissions_runs_each_report(): void
     {
         $granter = $this->people->person();

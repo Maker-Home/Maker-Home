@@ -135,14 +135,15 @@ final class EventListBarTest extends EventsScreenTestCase
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $views);
         $at = 0;
         foreach (['?state=draft&amp;view=built-in-drafts">Drafts', '?state=private&amp;view=built-in-private">Private', '?state=canceled&amp;view=built-in-canceled">Canceled', '?needsTeacher=yes&amp;view=built-in-needs-a-teacher">Needs a teacher'] as $view) {
-            $found = strpos($views, '<a class="mh-bar__choice" href="'.self::LIST.str_replace('">', '" data-mh-target="listBar listResults listExport" aria-describedby="listBarBuiltIn" >', $view).'<span class="mh-bar__builtIn" title="Built-in view.');
+            $found = strpos($views, '<a class="mh-bar__choice" href="'.self::LIST.str_replace('">', '" data-mh-target="listBar listResults" aria-describedby="listBarBuiltIn" >', $view).'<span class="mh-bar__builtIn" title="Built-in view.');
             $this->assertNotFalse($found, $view);
             $this->assertGreaterThan($at, $found, 'In the order declared.');
             $at = $found;
         }
-        foreach (['noSavedViews', 'saveAsNewView', 'data-testid="exportForm"'] as $drawn) {
-            $this->assertStringContainsString($drawn, $plain, 'This list keeps saved views of its report, and exports it.');
+        foreach (['noSavedViews', 'saveAsNewView'] as $drawn) {
+            $this->assertStringContainsString($drawn, $plain, 'This list keeps saved views of its report.');
         }
+        $this->assertStringNotContainsString('data-testid="exportForm"', $plain, 'No list is exported from its page.');
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Drafts<', $drafts);
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">View: Needs a teacher<', $teacher);
     }

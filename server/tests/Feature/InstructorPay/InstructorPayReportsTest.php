@@ -300,7 +300,6 @@ final class InstructorPayReportsTest extends InstructorPaymentsTestCase
             $this->assertTrue($grants->end($grant, ActedBy::system()));
         }
         $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $as)->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyInstructorPayView->value);
-        $this->callOperationFromRead('POST', '/api/v1/reportRuns/'.$runId.'/personalExports', null, $as)->assertStatus(403)->assertJsonPath('error.permission', Permission::MoneyInstructorPayView->value);
     }
 
     #[Group('slow')]

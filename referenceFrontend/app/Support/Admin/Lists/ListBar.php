@@ -27,14 +27,8 @@ final readonly class ListBar
     /** The id of the list's results as a part of its page (<x-list-bar.results>). */
     public const string RESULTS = 'listResults';
 
-    /** The parts a list's pages redraw, and Apply, a view and Clear all with Export where the list has it: the bar and the results. */
+    /** The parts a list's pages redraw, and Apply, a view, Clear all and a link that sets the list's filters: the bar and the results. */
     public const string TARGET = self::PART.' '.self::RESULTS;
-
-    /** The id of Export as a part of its page (<x-admin.list-export>), which carries the list's filters. */
-    public const string EXPORT = 'listExport';
-
-    /** The parts a link in a list's rows or its empty state redraws, where it sets the list's filters and the list has Export: the bar, the results and Export. */
-    public const string FILTERED = self::TARGET.' '.self::EXPORT;
 
     /** The id of the line over the bar that says a filter was set from another page, with its link that drops it, as a part of its page. */
     public const string ELSEWHERE = 'listElsewhere';
@@ -48,7 +42,6 @@ final readonly class ListBar
      * @param  ?string  $openView  The saved view's id or the built-in view's key the address names (`view`), which the form carries on; null for none.
      * @param  ?string  $saveView  Where Save view sends the address's filters and order, while the open view is the person's own; null otherwise.
      * @param  ?string  $saveAsNew  The form that saves the address's filters and order as a new view; null where the list has no report.
-     * @param  ?BarExport  $export  Export of the list's report, for the page's header; null where the list has none.
      * @param  ?BarPill  $sort  The Sort pill; null where the list declares no order.
      * @param  list<BarPill>  $pills  The pills of the form: those shown from the start, and the others that are set; disabled where the person is not shown its field.
      * @param  list<BarPill>  $more  The filters under Add filter; disabled where the person is not shown its field.
@@ -68,7 +61,6 @@ final readonly class ListBar
         public ?string $openView,
         public ?string $saveView,
         public ?string $saveAsNew,
-        public ?BarExport $export,
         public ?BarPill $sort,
         public array $pills,
         public array $more,

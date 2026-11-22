@@ -5,9 +5,8 @@
     declares (App\Http\Controllers\Admin\Keys\IntegrationKeyList): Views, with the saved views of the
     list's report; then one form with Revoked, Stopped checking in, Can see personal data and Maker can no
     longer back it, sent by its one Apply; then Clear all. $filtered says whether a filter is set, and
-    $kept and $cursor are the address's filters and page, for the pager. Export of the list's report, with
-    every filter of the address, stands in the header, drawn disabled for a person who may not run reports;
-    a refusal of Export, or of a saved view's form, is shown above the bar. The Key ID is on the key's own
+    $kept and $cursor are the address's filters and page, for the pager. A refusal of a saved view's form is
+    shown above the bar. The Key ID is on the key's own
     page only. On a phone the table's rows stack. New key opens the form in a modal, and is drawn
     disabled, with the kit's sentence, where $mayManage says the person lacks the permission to make one.
     A key tied to a piece of hardware says "Key of" the hardware's name in its row, with a link to the
@@ -33,16 +32,12 @@
     <x-page-header title="API keys">
         An API key lets a script, a door reader or another system use MakerHome without a person signing in.
         <x-slot:actions>
-            @if ($bar->export !== null)
-                <x-admin.list-export :export="$bar->export" />
-            @endif
             <x-permitted-action :when="$mayManage" label="New key" testid="newKey">
                 <a class="btn btn-primary" href="{{ route('admin.keys.new') }}" data-mh-modal data-mh-page data-testid="newKey">New key</a>
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
     <x-admin.flash />
-    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
     <x-list-bar :bar="$bar" label="API keys" class="mb-3" />
     <x-list-bar.results>

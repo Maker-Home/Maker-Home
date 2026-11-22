@@ -44,7 +44,7 @@ final class ReportResultsTest extends ReportsTestCase
     {
         $this->storage();
         $this->settings->set(ReportsSettings::ROW_LIMIT, 3);
-        [, $caller] = $this->signedIn([Permission::ReportsReportRun]);
+        [, $caller] = $this->signedIn([Permission::ReportsReportRun, Permission::ReportsPersonalDataExport]);
         $sample = $this->sample(static fn (ReportQuery $query): array => array_map(
             static fn (int $count): ReportRowValues => new ReportRowValues(null, ['group' => 'g'.$count, 'count' => $count]),
             range(1, 5),
@@ -54,27 +54,13 @@ final class ReportResultsTest extends ReportsTestCase
         $this->assertAnswersAsDeclared($cut);
         $this->assertSame([true, 3], [$cut->json('result.truncated'), $cut->json('result.rowCount')]);
         $this->assertSame(6, $cut->json('result.totals.0.value'));
-        $this->callOperation('POST', '/api/v1/reportRuns/'.(string) $cut->json('id').'/exports', null, $caller)
+        $this->callOperation('POST', '/api/v1/reportRuns/'.(string) $cut->json('id').'/personalExports', null, $caller)
             ->assertStatus(422)->assertJsonPath('error.code', 'runTruncated');
 
         $this->settings->set(ReportsSettings::ROW_LIMIT, 5);
         $whole = $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $caller)->assertStatus(202);
         $this->assertSame([false, 5], [$whole->json('result.truncated'), $whole->json('result.rowCount')]);
-        $this->callOperation('POST', '/api/v1/reportRuns/'.(string) $whole->json('id').'/exports', null, $caller)->assertStatus(200);
-    }
-
-    public function test_a_cut_run_of_personal_data_is_not_exported_either(): void
-    {
-        $this->storage();
-        $this->people->person();
-        $this->people->person();
-        $this->settings->set(ReportsSettings::ROW_LIMIT, 1);
-        [, $exporter] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList, Permission::ReportsPersonalDataExport]);
-        $run = $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $exporter)->assertStatus(202);
-        $this->assertTrue($run->json('result.truncated'));
-
-        $this->callOperation('POST', '/api/v1/reportRuns/'.(string) $run->json('id').'/personalExports', null, $exporter)
-            ->assertStatus(422)->assertJsonPath('error.code', 'runTruncated');
+        $this->callOperation('POST', '/api/v1/reportRuns/'.(string) $whole->json('id').'/personalExports', null, $caller)->assertStatus(200);
     }
 
     #[Group('slow')]

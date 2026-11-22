@@ -5,9 +5,7 @@
     list's bar (<x-list-bar>, $bar), drawn from what the list declares
     (App\Http\Controllers\Admin\Places\ToolList): Views, with the saved views of the list's report; then
     one form with Area and In service, sent by its one Apply; then Clear all. $kept is the address's
-    filters, for the pager. Export of the list's report, with every filter of the address, stands in the
-    header, drawn disabled for a person who may not run reports; a refusal of Export, or of a saved view's
-    form, is shown above the bar. The list's results hold the part #placesList. For areas, $tree is every
+    filters, for the pager. A refusal of a saved view's form is shown above the bar. The list's results hold the part #placesList. For areas, $tree is every
     area drawn as its tree, each under the area it is inside, by name at each level, and each row names its
     address, its stewards where $stewards is given (the person may see who holds roles), and its status.
     A value taken from above has "From" and the area's name under it. Add, Edit and Delete are drawn
@@ -43,9 +41,6 @@
             An area is a place that access is controlled to: a site, a building, a shop or a room. Each is drawn under the area it is inside.
         @endif
         <x-slot:actions>
-            @if ($bar?->export !== null)
-                <x-admin.list-export :export="$bar->export" />
-            @endif
             <x-permitted-action :when="$mayManage" :label="'Add '.strtolower(PlaceWords::noun($type))" testid="addPlace">
                 <a class="btn btn-primary" href="{{ route($routes.'new') }}" data-mh-modal data-mh-target="placesList" data-testid="addPlace">Add {{ strtolower(PlaceWords::noun($type)) }}</a>
             </x-permitted-action>
@@ -53,7 +48,6 @@
     </x-page-header>
     @include('admin.shared.done')
     @if ($bar !== null)
-        @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
         @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
         <x-list-bar :bar="$bar" :label="$plural" class="mb-3" />
     @endif

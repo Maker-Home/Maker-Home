@@ -236,7 +236,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $this->assertSame([null, $person->display_name], array_column($this->rows($this->runReport(['areaId' => $area['id']], $admin)), 'person'), 'A caller who sees the name is given both.');
     }
 
-    public function test_an_export_holds_nothing_that_was_scanned(): void
+    public function test_a_run_holds_nothing_that_was_scanned(): void
     {
         $this->storage();
         // A hardware's key works only from the building's network; this test case's calls come from this range.
@@ -252,12 +252,9 @@ final class AccessRecordListReportTest extends ReportsTestCase
 
         $run = $this->runReport(['hardwareId' => $reader['id']], $exporter);
         $this->assertSame([null, 'badge'], array_column($this->rows($run), 'credentialType'));
-        $csv = (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$run->json('id').'/personalExports', null, $exporter)->assertStatus(200)->streamedContent();
-        $this->assertStringStartsWith('"Checked at",Person,Tool,Area,Hardware,Allowed,Reason,Credential', $csv);
-        $this->assertStringContainsString($person->display_name, $csv);
+        $this->assertStringContainsString($person->display_name, (string) $run->getContent());
         foreach ([$code, $unknown] as $scanned) {
-            $this->assertStringNotContainsString($scanned, $csv, 'What was scanned is in no export.');
-            $this->assertStringNotContainsString($scanned, (string) $run->getContent(), 'Nor in the run.');
+            $this->assertStringNotContainsString($scanned, (string) $run->getContent(), 'What was scanned is in no run.');
         }
     }
 
@@ -275,7 +272,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $this->assertSame([$person->display_name], array_column($this->rows($this->runReport(['areaId' => $area['id']], $key)), 'person'));
     }
 
-    public function test_each_place_column_is_empty_to_a_key_without_its_permission_in_a_run_and_an_export_as_the_list_leaves_it_out(): void
+    public function test_each_place_column_is_empty_to_a_key_without_its_permission_in_a_run_as_the_list_leaves_it_out(): void
     {
         $this->storage();
         $manager = $this->manager();
@@ -304,11 +301,6 @@ final class AccessRecordListReportTest extends ReportsTestCase
                 $rows = $this->rows($run);
                 $this->assertSame(array_map(self::listed(...), array_values(array_filter($listed, is_array(...)))), array_map(self::reported(...), $rows), "{$column} {$who} its permission, as the list answers the same key.");
                 $this->assertSame($who === 'with' ? [$names[$column]] : [], array_values(array_unique(array_filter(array_column($rows, $column), static fn (mixed $cell): bool => $cell !== null))), "{$column} {$who} its permission.");
-                $csv = (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$run->json('id').'/personalExports', null, $key)->assertStatus(200)->streamedContent();
-                $this->assertStringContainsString(ucfirst($column), explode("\n", $csv)[0], 'The column stays for every reader.');
-                $who === 'with'
-                    ? $this->assertStringContainsString((string) $names[$column], $csv)
-                    : $this->assertStringNotContainsString((string) $names[$column], $csv, "{$column} is in no export to a key without its permission.");
                 $nobody = array_values(array_filter($this->rows($this->runReport($window, $key)), static fn (array $row): bool => in_array(CarbonImmutable::parse((string) $row['checkedAt'])->utc()->format('Y-m-d H:i:s.u'), $nobodyMoments, true)));
                 $this->assertSame([null, null], array_column($nobody, 'person'), 'Both checks of nobody are given.');
                 $this->assertSame($who === 'with' ? [$names[$column]] : [], array_values(array_unique(array_filter(array_column($nobody, $column), static fn (mixed $cell): bool => $cell !== null))), "{$column} {$who} its permission, on a check of nobody.");
@@ -359,12 +351,16 @@ final class AccessRecordListReportTest extends ReportsTestCase
         $this->runScheduled(SendReportSchedules::class);
 
         $runId = (string) DB::table('report_runs')->where('schedule_public_id', $schedule)->where('person_id', $holder->id)->value('public_id');
-        $csv = (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/personalExports', null, $this->signedInAgain($holder))->assertStatus(200)->streamedContent();
-        $this->assertStringContainsString((string) $areaName, $csv, 'A holder who views areas is given the area.');
+        $given = array_column((array) $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $this->signedInAgain($holder))->assertStatus(200)->json('result.rows.0.cells'), 'value', 'column');
+        $this->assertSame($areaName, $given['area'], 'A holder who views areas is given the area.');
         // The levels give the area's permission with the record's own, so a holder without it for everyone is made here.
         $this->app->instance(PermissionAnswer::class, new WithheldForEveryRecord($this->app->make(PermissionAnswer::class), [Permission::AccessAreaView]));
         $this->app->forgetInstance(ReportEngine::class);
         $this->app->forgetInstance(ReportRunAnswers::class);
+        // The route keeps the operation it made for the first read, with the answers of then.
+        foreach ($this->app->make('router')->getRoutes()->getRoutes() as $route) {
+            $route->flushController();
+        }
         $cells = array_column((array) $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $this->signedInAgain($holder))->assertStatus(200)->json('result.rows.0.cells'), 'value', 'column');
         $this->assertNull($cells['area'], 'The send is judged for the holder who reads it, as its rows are.');
         $this->assertSame($person->display_name, $cells['person']);

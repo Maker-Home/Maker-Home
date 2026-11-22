@@ -34,7 +34,7 @@ use Illuminate\Http\Response;
  * operation allows and drops the rest, and the API is asked with that, paged by its cursor. Over the keys
  * stands the list's bar ({@see ListBars}): Views, with the saved views of the report `integrationKeyList`;
  * then the bar's one form, with Revoked, Stopped checking in, Can see personal data and Maker can no
- * longer back it, sent by its one Apply; then Clear all. Export of the report stands in the page's header.
+ * longer back it, sent by its one Apply; then Clear all.
  * An address the reader had to mend is answered with a redirect to the address as mended before anything
  * is read for the bar; the personal tokens' own cursor is no field of the list, and is left as it is. Each
  * key with how it stands (`state`). A key that passes on sign-ins (`firstParty`, API-13) says so, with

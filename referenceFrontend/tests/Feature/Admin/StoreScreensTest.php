@@ -1091,7 +1091,7 @@ final class StoreScreensTest extends AdminScreenTestCase
             $this->api->answer('GET', '/api/v1/items/'.$toteId.'/units', 200, A::list([S::unit('unit', 'tote', ['held' => true]), S::unit('free', 'tote', ['number' => '15'])]));
             $this->api->answer('GET', '/api/v1/recurringItems', 200, A::list([S::holding('holding', 'member', 'Sample Member')]));
             $this->api->answer('GET', '/api/v1/items/'.$toteId.'/waitlistEntries', 200, A::list([self::entry('first', 'First Waiting', 'waiting', 1)]));
-        }, ['unitHolder', 'openRecurring', 'exportForm', 'saveAsNewView', 'listForm', 'filtersOpen', 'apply', 'tourStart']);
+        }, ['unitHolder', 'openRecurring', 'saveAsNewView', 'listForm', 'filtersOpen', 'apply', 'tourStart']);
         $expired = S::holding('holding', 'member', 'Sample Member', ['state' => 'expired', 'nextDueOn' => null]);
         foreach ([['etag' => '"r1b7e2d4c6a8f0e3d5c7b9a1e2f4d6c8b"', 'unit' => S::unit('unit', 'tote', ['held' => true]), 'holding' => $expired, 'paid' => false], ['etag' => '"r2c8f3e5d7b9a1f4e6d8c0b2a3e5f7d9c"', 'unit' => S::unit('unit', 'tote'), 'holding' => null, 'paid' => false]] as $read) {
             $this->assertControlsDisabledNotLeftOut('/admin/store/units/'.$unitId, [PermissionKey::MembersItemUnitView], function () use ($unitId, $read): void {

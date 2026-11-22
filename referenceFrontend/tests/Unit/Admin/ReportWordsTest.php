@@ -37,7 +37,7 @@ final class ReportWordsTest extends TestCase
      */
     private static function report(string $key, string $permission, ReportPeriodType $period = ReportPeriodType::Day): Report
     {
-        return new Report($key, '"r2e6d117375bdbc19954844e34609af38"', $key, '', [], [], [], [], $period, false, $permission, false, false, VisibilityClass::Name, null);
+        return new Report($key, '"r2e6d117375bdbc19954844e34609af38"', $key, '', [], [], [], [], $period, false, $permission, false, false, false, VisibilityClass::Name, null);
     }
 
     /**

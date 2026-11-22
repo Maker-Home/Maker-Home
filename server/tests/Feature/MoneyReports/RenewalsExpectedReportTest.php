@@ -9,7 +9,6 @@ use App\Contracts\Capabilities\SubscriptionReports;
 use App\Contracts\Memberships\MembershipStandings;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Integrations\SubscriptionReportType;
-use App\Enums\Reports\ExportPath;
 use App\Jobs\Reports\RunHeavyReport;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
@@ -132,24 +131,6 @@ final class RenewalsExpectedReportTest extends BillingTestCase
 
         [, $sees] = $this->signedIn(self::READER);
         $this->assertSame($payer->display_name, $this->rowOf($this->rowsOf($this->ran([], $sees)), $payer->id)['payer']);
-    }
-
-    #[Group('slow')]
-    public function test_its_export_names_payers_and_asks_the_permission_to_export_personal_data(): void
-    {
-        $today = $this->billingToday();
-        $renewing = $this->renewing($this->namedPayer('Exportby'), MembershipTermDays::after($today, 3));
-        $payer = $this->stored(Person::class)->findOrFail($renewing->payer_person_id);
-        [, $as] = $this->signedIn([...self::READER, Permission::ReportsPersonalDataExport]);
-        $runId = (string) $this->ran([], $as)->json('id');
-        $this->useLocalStorageRoot();
-        $this->placeLocalStorage();
-
-        $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/exports', null, $as)->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
-        $csv = (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/personalExports', null, $as)->assertStatus(200)->streamedContent();
-
-        $this->assertStringContainsString($payer->display_name, $csv);
-        $this->assertSame(1, $this->stored(Export::class)->where('report_run', $runId)->where('path', ExportPath::PersonalDownload->value)->count());
     }
 
     #[Group('slow')]

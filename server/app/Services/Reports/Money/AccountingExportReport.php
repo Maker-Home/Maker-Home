@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Reports\Money;
 
-use App\Contracts\Reports\ReportDefinition;
+use App\Contracts\Reports\DownloadableReport;
 use App\Contracts\Reports\RowPermissionReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
@@ -39,7 +39,7 @@ use App\Support\Reports\ReportRowValues;
  * ({@see LedgerPeriods::movements()}), so its rows of an account and a month add up to that row of
  * income by type. Each names its day, its payer, how it was paid and through which payment company, the
  * system's reference and the payment company's, its invoice, its account and its words. It names no
- * account of the books: the treasurer maps the columns in the accounting package's own import. It needs
+ * account of the books: a done run is given as a file, and the treasurer maps the columns in the accounting package's own import. It needs
  * the permission to export the accounts and names each payer, so it holds personal data. The payer's
  * legal name is the one its payment keeps, or for an amount of no payment its invoice, as each was made
  * (MEM-13), where that was written for the row's payer; any other amount, a payout of credit or a credit
@@ -52,7 +52,7 @@ use App\Support\Reports\ReportRowValues;
  * now, or nobody, and then the row is about nobody. Such a row asks the permission that reads those sales
  * ({@see MoneyReportWords::shownWith()}).
  */
-final readonly class AccountingExportReport implements ReportDefinition, RowPermissionReport
+final readonly class AccountingExportReport implements DownloadableReport, RowPermissionReport
 {
     /**
      * @param  LedgerPeriods  $periods  The ledger over a period.

@@ -4,9 +4,7 @@
     drawn from what the list declares (App\Http\Controllers\Admin\Certifications\CertificationList): the
     search, then one form with Required to enter and Carries permissions, the rest under Add filter, sent by
     its one Apply, which redraws the bar and the results in place; then Clear all. Views holds the saved
-    views of the list's report, and Export of the report, with every filter of the address, stands in the
-    header, drawn disabled for a person who may not run it; a refusal of Export, or of a saved view's form,
-    is shown above the bar. $filtered says whether anything is set, and $kept and $cursor are
+    views of the list's report; a refusal of a saved view's form is shown above the bar. $filtered says whether anything is set, and $kept and $cursor are
     the address's filters and page, for the pager. Each row names the
     certification with a link to its page, the area it is managed from or the whole organization, how long
     a period lasts, whether it may be granted by hand, and its status. New certification opens its form in
@@ -26,16 +24,12 @@
     <x-page-header :title="ListCertifications::TITLE">
         A certification is the record that a person is signed off on something, such as a tool.
         <x-slot:actions>
-            @if ($bar->export !== null)
-                <x-admin.list-export :export="$bar->export" />
-            @endif
             <x-permitted-action :when="$mayManage" label="New certification" testid="addCertification">
                 <a class="btn btn-primary" href="{{ route('admin.certifications.new') }}" data-mh-modal data-mh-page data-testid="addCertification">New certification</a>
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
-    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
     <x-list-bar :bar="$bar" label="Certifications" class="mb-3" />
     <x-list-bar.results>

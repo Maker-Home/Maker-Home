@@ -74,7 +74,7 @@ final class KitInPlaceTest extends TestCase
      */
     private function sampleBar(): ListBar
     {
-        return new ListBar('/list', new BarField('search', 'Search', 'ada', 'search'), 'Views', [], [], null, null, null, null, null, [], [], 1, '/list', [], '/list?search=ada');
+        return new ListBar('/list', new BarField('search', 'Search', 'ada', 'search'), 'Views', [], [], null, null, null, null, [], [], 1, '/list', [], '/list?search=ada');
     }
 
     public function test_the_kit_parts_draw_a_part_a_target_and_a_page_where_asked_and_nothing_where_not(): void

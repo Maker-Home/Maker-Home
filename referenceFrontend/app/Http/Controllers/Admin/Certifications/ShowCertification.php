@@ -30,7 +30,7 @@ use Illuminate\Http\Response;
  * CERT-6, CERT-9, CERT-13, ADM-1): its Facts (readCertification), the Required by card, and its Holders, the
  * list of its holdings ({@see CertificationHoldingList}), a page of listCertificationHoldings for it by the
  * person's name at a time by the kit's cursor, read where the caller may see holdings, under the list's
- * bar (Views, Status, Apply) with Export in the card's head, each with where it stands today, its days,
+ * bar (Views, Status, Apply), each with where it stands today, its days,
  * its last grant with its note, and Revoke where the caller may revoke. An address the list's reader had
  * to mend is answered with a redirect to it before anything is read. The holdings' list gives a caller only the people whose names they may see.
  * Grant leads to a search of the roll, from which the person's own form grants it; it is drawn where the

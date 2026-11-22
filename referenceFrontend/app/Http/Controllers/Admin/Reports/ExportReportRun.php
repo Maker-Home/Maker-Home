@@ -14,12 +14,13 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `POST /admin/reports/{reportKey}/runs/{reportRunId}/export`: gives the browser the file of a run
- * (docs/design.md REP-7, REP-8, ADM-1). A report that holds personal data is exported by
+ * `POST /admin/reports/{reportKey}/runs/{reportRunId}/export`: gives the browser the file of a run of a
+ * report given as one, the voting roll or the accounting export (docs/design.md REP-3, REP-7, REP-8,
+ * MEM-17, PAY-15), which is read into another system. Each holds personal data, so it is exported by
  * `exportPersonalReportRun`, which asks the person to confirm it is them each time: the browser goes back
- * to the run's page with that dialog, whose one answer sends this form again and gives the file. Any other
- * report is exported by `exportReportRun`. The file is handed on as the API gave it, as an attachment that
- * is not kept along the way. A refusal, such as a run cut short, goes back to the run's page in the API's words.
+ * to the run's page with that dialog, whose one answer sends this form again and gives the file. The file
+ * is handed on as the API gave it, as an attachment that is not kept along the way. A refusal, such as a
+ * run cut short, goes back to the run's page in the API's words.
  */
 final readonly class ExportReportRun
 {
@@ -53,15 +54,9 @@ final readonly class ExportReportRun
     public function __invoke(Request $request, string $reportKey, string $reportRunId): Response|RedirectResponse
     {
         $page = $this->urls->route('admin.reports.run', ['reportKey' => $reportKey, 'reportRunId' => $reportRunId]);
-        $report = $this->api->readReport($reportKey);
-        if ($report instanceof Refusal) {
-            return $this->outcome->refused($request, $report, 'readReport', self::FORM, $page);
-        }
-        [$file, $operation, $reauthenticationFor] = $report->holdsPersonalData
-            ? [$this->api->exportPersonalReportRun($reportRunId), 'exportPersonalReportRun', ['reportRunId' => $reportRunId]]
-            : [$this->api->exportReportRun($reportRunId), 'exportReportRun', null];
+        $file = $this->api->exportPersonalReportRun($reportRunId);
         if ($file instanceof Refusal) {
-            return $this->outcome->refused($request, $file, $operation, self::FORM, $page, $reauthenticationFor);
+            return $this->outcome->refused($request, $file, 'exportPersonalReportRun', self::FORM, $page, ['reportRunId' => $reportRunId]);
         }
 
         return self::handedOn($file);

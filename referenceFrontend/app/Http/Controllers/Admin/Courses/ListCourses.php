@@ -25,7 +25,7 @@ use Illuminate\Http\Response;
  * the list declares ({@see CourseList}): its address is read by the list's reader, which keeps what the
  * operation allows, and an address it had to mend is answered with a redirect to the address as mended.
  * Its Views holds the saved views of the report `courseList`, and the open one is kept from the address
- * while the bar names it; Export of the report stands in the page's header.
+ * while the bar names it.
  * It opens only for a person whose role reads every course ({@see AdminAnswers::unlessRoleGives()}).
  */
 final readonly class ListCourses

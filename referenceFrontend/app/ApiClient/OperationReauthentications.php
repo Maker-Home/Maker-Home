@@ -320,7 +320,6 @@ final class OperationReauthentications
         'readDocumentVersion' => Reauthentication::None,
         'readDocumentVersionPdf' => Reauthentication::None,
         'readReportRun' => Reauthentication::None,
-        'exportReportRun' => Reauthentication::None,
         'exportPersonalReportRun' => Reauthentication::Recent,
         'listReportSchedules' => Reauthentication::None,
         'createReportSchedule' => Reauthentication::Recent,

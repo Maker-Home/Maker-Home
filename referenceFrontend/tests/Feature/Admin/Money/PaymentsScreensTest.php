@@ -73,16 +73,13 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/payments?personId='.A::id('payer'))->assertOk()->getContent();
 
         $this->assertSame(['personId' => A::id('payer')], $this->api->callsTo('GET', '/api/v1/payments')[0]['query']);
-        $this->assertMatchesRegularExpression('#data-testid="payerFilter">\s*Showing the payments of Sample Payer\.\s*<a href="http://localhost/admin/payments" data-mh-target="listElsewhere listBar listResults listExport">Show every payment</a>#', $html);
+        $this->assertMatchesRegularExpression('#data-testid="payerFilter">\s*Showing the payments of Sample Payer\.\s*<a href="http://localhost/admin/payments" data-mh-target="listElsewhere listBar listResults">Show every payment</a>#', $html);
         $this->assertStringNotContainsString('data-testid="pill-', $html, 'The payer has no pill.');
         $this->assertStringContainsString('href="http://localhost/admin/payments?personId='.A::id('payer').'&amp;cursor=nextPayments"', $html);
-        $export = self::between($html, '<form method="post" action="http://localhost/admin/reports/paymentList/export"', '</form>');
-        $this->assertStringContainsString('<input type="hidden" name="parameters[personId]" value="'.A::id('payer').'">', $export, 'Export runs the report with the payer.');
-        $this->assertStringContainsString('<input type="hidden" name="list" value="/admin/payments">', $export);
         $this->assertStringContainsString('href="http://localhost/admin/listViews/new?from=%2Fadmin%2Fpayments%3FpersonId%3D'.A::id('payer').'"', $html, 'A view saved here keeps the payer.');
     }
 
-    public function test_the_bar_offers_views_and_export_and_the_chips_lead_to_the_two_pages(): void
+    public function test_the_bar_offers_views_and_no_export_and_the_chips_lead_to_the_two_pages(): void
     {
         $this->signInHolding([...self::TREASURER, 'money.recovery.list']);
         $this->api->answer('GET', '/api/v1/payments', 200, A::list([]));
@@ -92,7 +89,7 @@ final class PaymentsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('<summary class="btn btn-outline-secondary">Views<', $html);
         $this->assertStringContainsString('data-testid="noSavedViews">No saved views yet</p>', $html);
         $this->assertStringNotContainsString('<form method="get"', self::between($html, 'data-testid="listBar"', '<ol class="mh-tour"'), 'With nothing to set, the bar draws no form and no Apply.');
-        $this->assertStringContainsString('disabled title="'.NoPermission::WORDS.'" data-testid="exportForm">Export', $html, 'Export is drawn disabled without its permission.');
+        $this->assertStringNotContainsString('data-testid="exportForm"', $html, 'The payments are not exported from their page.');
         $this->assertLessThan(strpos($html, 'data-testid="listBar"'), strpos($html, 'data-testid="paymentsFilter"'), 'All payments and To recover stand above the bar.');
         $this->assertStringContainsString('href="http://localhost/admin/recoveryCases?standing=retrying%2CwaitingOnMember%2CwithAdmins&amp;view=built-in-open"', $html, 'To recover opens the board\'s Open view.');
         foreach (['data-testid="savedViews"', 'data-testid="saveView"'] as $gone) {

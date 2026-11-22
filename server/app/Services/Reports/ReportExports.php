@@ -6,6 +6,7 @@ namespace App\Services\Reports;
 
 use App\Contracts\HookAnnouncer;
 use App\Contracts\PermissionAnswer;
+use App\Contracts\Reports\DownloadableReport;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
@@ -32,9 +33,10 @@ use Illuminate\Support\Collection;
  * who, what, how many rows and people, and to whom, in the transaction of the call that let them out.
  *
  * A download is a run's rows as the caller may see them, written as a CSV file and kept a short time
- * with its export (the purpose `reportExport`, encrypted), then answered as an attachment. Of a report
- * that holds personal data it needs the permission to export personal data, which its operation
- * declares with a reauthentication each time; of any other, the permission to run it. A key's pull of a personal
+ * with its export (the purpose `reportExport`, encrypted), then answered as an attachment. Only a report
+ * given as a file is downloaded ({@see DownloadableReport}), and each such report holds personal data, so
+ * a download needs the permission to export personal data, which its operation declares with a
+ * reauthentication each time. A key's pull of a personal
  * report's result is an export too, as is a schedule's run for the holders of a role, which names the
  * schedule, its day and its maker, and is recorded once for one schedule and day.
  *
@@ -69,23 +71,19 @@ final readonly class ReportExports
     ) {}
 
     /**
-     * Download a run's rows as the caller may see them, as a CSV file, and record it.
+     * Download a run's rows as the caller may see them, as a CSV file, and record it as a download of
+     * personal data.
      *
      * @param  Caller  $caller  Who downloads.
-     * @param  ReportDefinition  $definition  The report.
+     * @param  DownloadableReport  $definition  The report, one given as a file.
      * @param  KeptReportRun  $run  The run, done.
      * @param  ReportView  $view  The run as the caller sees it.
-     * @param  ExportPath  $path  A download, or a download of personal data.
      * @param  string  $sentTo  The address it goes to.
-     * @return StoredFileDownload|Refusal `exportPermissionNeeded` for a plain download of a report that
-     *                                    holds personal data, or `unavailable` where no file can be kept now.
+     * @return StoredFileDownload|Refusal `unavailable` where no file can be kept now.
      */
-    public function download(Caller $caller, ReportDefinition $definition, KeptReportRun $run, ReportView $view, ExportPath $path, string $sentTo): StoredFileDownload|Refusal
+    public function download(Caller $caller, DownloadableReport $definition, KeptReportRun $run, ReportView $view, string $sentTo): StoredFileDownload|Refusal
     {
-        if ($path === ExportPath::Download && $definition->holdsPersonalData()) {
-            return ReportEngine::exportPermissionNeeded();
-        }
-        $export = $this->record($caller, $definition, $run, $view, $path, $sentTo);
+        $export = $this->record($caller, $definition, $run, $view, ExportPath::PersonalDownload, $sentTo);
         $kept = $this->files->keep(self::PURPOSE, $export, self::csv($view));
         if ($kept instanceof FileRefused) {
             throw new \LogicException('A report\'s own CSV file was refused: '.$kept->reason->value);

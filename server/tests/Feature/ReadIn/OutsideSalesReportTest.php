@@ -121,13 +121,6 @@ final class OutsideSalesReportTest extends PaymentReportsTestCase
         }
         $this->assertNotSame([], $channels);
         $this->assertSame(['Invoice'], array_values(array_unique($channels)), 'A run kept to a channel lists that channel alone.');
-
-        $this->useLocalStorageRoot();
-        $this->placeLocalStorage();
-        $csv = (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$run->json('id').'/personalExports', null, $admin)->assertStatus(200)->streamedContent();
-        $this->assertStringContainsString('Channel', strtok($csv, "\n") ?: '', 'The export has the column.');
-        $this->assertStringContainsString($billed, $csv);
-        $this->assertStringNotContainsString($desk, $csv);
     }
 
     /**

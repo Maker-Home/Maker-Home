@@ -47,7 +47,7 @@ final class ReportVisibilityTest extends ReportsTestCase
     }
 
     #[Group('slow')]
-    public function test_a_kept_run_with_such_a_parameter_is_refused_when_read_and_exported(): void
+    public function test_a_kept_run_with_such_a_parameter_is_refused_when_read(): void
     {
         $this->storage();
         $without = $this->key([Permission::ReportsReportRun, Permission::MembersPersonList, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
@@ -64,8 +64,6 @@ final class ReportVisibilityTest extends ReportsTestCase
 
         $this->callOperation('GET', '/api/v1/reportRuns/'.$done->publicId->value, null, $without)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.membership.view')->assertJsonMissingPath('result');
-        $this->callOperation('POST', '/api/v1/reportRuns/'.$done->publicId->value.'/exports', null, $without)
-            ->assertStatus(403)->assertJsonPath('error.permission', 'members.membership.view');
 
         $plain = $runs->begin('peopleList', null, $keyKey, new ReportQuery($today, $today, $days->now(), []), false, null);
         $this->assertNotNull($plain);

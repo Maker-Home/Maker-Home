@@ -26,8 +26,7 @@ use Illuminate\Http\Response;
  * the list's bar ({@see ListBars}), drawn from what the list declares ({@see CertificationList}): its
  * address is read by the list's reader, which keeps what the operation allows, and an address it had to
  * mend is answered with a redirect to the address as mended. Its Views holds the saved views of the report
- * `certificationList`, and the open one is kept from the address while the bar names it; Export of the
- * report stands in the page's header. New certification is drawn where the person may manage
+ * `certificationList`, and the open one is kept from the address while the bar names it. New certification is drawn where the person may manage
  * certifications. One call.
  */
 final readonly class ListCertifications

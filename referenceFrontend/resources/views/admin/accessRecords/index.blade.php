@@ -4,9 +4,8 @@
     it stands the list's bar (<x-list-bar>, $bar), drawn from what the list declares
     (App\Http\Controllers\Admin\AccessRecords\AccessRecordList): Views, with the saved views of the list's
     report; then one form with When, Allowed, Reason and Action, and under Add filter the person, the tool, the area
-    and the hardware, sent by its one Apply; then Clear all. Export of the list's report, with every filter
-    of the address, stands in the header, drawn disabled for a person who may not run reports; a refusal of
-    Export, or of a saved view's form, is shown above the bar. $records is null where the API refused, with $listRefusal then, shown above the checks. $kept is
+    and the hardware, sent by its one Apply; then Clear all. A refusal of a saved view's form is shown
+    above the bar. $records is null where the API refused, with $listRefusal then, shown above the checks. $kept is
     the address's filters, for the pager.
 
     Each check is one row of a table that stacks on a phone: when, who, at which tool or area, whether it
@@ -35,13 +34,7 @@
     </x-slot:scripts>
     <x-page-header title="Access record">
         Every scan at a door or a tool, allowed or refused, newest first. Entries cannot be changed or removed.
-        <x-slot:actions>
-            @if ($bar->export !== null)
-                <x-admin.list-export :export="$bar->export" />
-            @endif
-        </x-slot:actions>
     </x-page-header>
-    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
 
     <x-list-bar :bar="$bar" label="Access record" class="mb-3" />

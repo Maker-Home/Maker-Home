@@ -22,7 +22,7 @@ use Illuminate\Http\Response;
  * keeps what the operation allows and drops the rest, and the API is asked with that, paged by its cursor.
  * Over the list stands the list's bar ({@see ListBars}): Views, with the built-in views and the saved views
  * of the report `invoiceList`; then the bar's one form, with Status, Type, Overdue and Created, sent by
- * its one Apply; then Clear all. Export of the report stands in the page's header. The payer, which a
+ * its one Apply; then Clear all. The payer, which a
  * person's account page sets, has no pill: the page says it in a line, with a link that clears it. An
  * address the reader had to mend is answered with a redirect to the address as mended before anything is
  * read for the bar; a saved view's id the person is not listed is dropped once the bar is read. Each row's

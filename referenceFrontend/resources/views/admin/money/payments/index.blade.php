@@ -5,9 +5,8 @@
     from what the list declares (App\Http\Controllers\Admin\Money\Payments\PaymentList): Views, with the
     saved views of the list's report, and Clear all. The one filter is the payer, which a person's account
     page sets: it has no pill and is said in a line, with Show every payment, which clears it. The header
-    leads to the charges and the refunds stuck at the payment company, and offers Export of the list's
-    report with the payer, drawn disabled for a person who may not run reports. A refusal of Export, or of
-    a saved view's Save view, Share, Unshare or Delete, is shown above the bar. Each row names the payment
+    leads to the charges and the refunds stuck at the payment company. A refusal of a saved view's Save
+    view, Share, Unshare or Delete is shown above the bar. Each row names the payment
     by its reference, which leads to its page, its payer, the day it was received, how it was made, its
     amount, what its refunds gave back and what of it is credit, and says where it waits for the
     treasurer's decision. On a phone the table is a stack of blocks.
@@ -26,9 +25,6 @@
             <div class="btn-list">
                 <a class="btn btn-outline-secondary" href="{{ route('admin.charges.stuck') }}" data-testid="stuckChargesLink">Stuck charges</a>
                 <a class="btn btn-outline-secondary" href="{{ route('admin.refundOrders.stuck') }}" data-testid="stuckRefundsLink">Stuck refunds</a>
-                @if ($bar->export !== null)
-                    <x-admin.list-export :export="$bar->export" />
-                @endif
             </div>
         </x-slot:actions>
     </x-page-header>
@@ -36,13 +32,12 @@
 
     <x-tab-panel>
         @include('admin.shared.done')
-        @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
         @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
         <div id="{{ \App\Support\Admin\Lists\ListBar::ELSEWHERE }}" data-mh-part>
             @foreach ($bar->setElsewhere as $payer)
                 <p class="mb-3" data-testid="payerFilter">
                     {{ $payments->items !== [] ? 'Showing the payments of '.$payments->items[0]->payer->name.'.' : 'Showing the payments of one person.' }}
-                    <a href="{{ $payer->clear }}" data-mh-target="listElsewhere listBar listResults listExport">Show every payment</a>
+                    <a href="{{ $payer->clear }}" data-mh-target="listElsewhere listBar listResults">Show every payment</a>
                 </p>
             @endforeach
         </div>

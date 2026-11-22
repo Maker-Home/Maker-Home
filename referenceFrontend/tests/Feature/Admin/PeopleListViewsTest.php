@@ -7,7 +7,6 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Lists\ListViewForms;
 use App\Services\Admin\AdminFeedback;
-use App\Support\Kit\NoPermission;
 use PHPUnit\Framework\Attributes\DataProvider;
 
 /**
@@ -56,7 +55,7 @@ final class PeopleListViewsTest extends AdminTestCase
         $this->assertLessThan(strpos($views, '<hr class="mh-bar__divider">'), strpos($views, '>No sign-in<span class="mh-bar__builtIn"'), 'The built-in views, then a rule.');
         $this->assertLessThan(strpos($views, 'My lapsed'), strpos($views, 'Anonymous'), 'One list by name, the person\'s own among the shared.');
         $this->assertLessThan(strpos($views, 'Their suspended'), strpos($views, 'My lapsed'));
-        $this->assertStringContainsString('href="'.self::LIST.'?standing=lapsed&amp;suspended=no&amp;sort=-displayName&amp;view='.self::MINE.'" data-mh-target="listBar listResults listExport" >My lapsed</a>', $views, 'A view\'s link carries its filters as the list writes them, its order and its id.');
+        $this->assertStringContainsString('href="'.self::LIST.'?standing=lapsed&amp;suspended=no&amp;sort=-displayName&amp;view='.self::MINE.'" data-mh-target="listBar listResults" >My lapsed</a>', $views, 'A view\'s link carries its filters as the list writes them, its order and its id.');
         $their = self::between($views, 'data-testid="view-'.self::THEIRS.'"', '</div>');
         $this->assertStringContainsString('<span class="mh-bar__by text-secondary">Shared by Sample Sharer</span>', $their);
         $this->assertStringNotContainsString('<form', $their, 'Another person\'s view carries no control.');
@@ -302,36 +301,16 @@ final class PeopleListViewsTest extends AdminTestCase
         $this->assertSame([], $this->api->callsTo('DELETE', self::VIEWS.'/'.self::MINE));
     }
 
-    public function test_export_is_one_button_in_the_header_that_runs_the_report_with_the_addresss_filters_and_order(): void
+    public function test_the_header_offers_no_export_and_no_saved_views(): void
     {
         $this->listed([]);
 
         $page = (string) $this->get('/admin/people?search=ada&suspended=yes&sort=-createdAt&cursor=pageTwo')->assertOk()->getContent();
 
-        $export = self::between($page, '<form method="post" action="http://localhost/admin/reports/peopleList/export"', '</form>');
-        $this->assertLessThan(strpos($page, 'data-testid="listBar"'), strpos($page, 'reports/peopleList/export'), 'Export is in the page\'s header, over the bar.');
-        $this->assertStringContainsString('<input type="hidden" name="parameters[search]" value="ada">', $export);
-        $this->assertStringContainsString('<input type="hidden" name="parameters[suspended]" value="true">', $export, 'A yes or no as the report takes it.');
-        $this->assertStringContainsString('<input type="hidden" name="sort" value="-createdAt">', $export);
-        $this->assertStringContainsString('<input type="hidden" name="list" value="/admin/people">', $export);
+        $this->assertStringNotContainsString('data-testid="exportForm"', $page, 'The list of people is not exported from its page.');
+        $this->assertStringNotContainsString('reports/peopleList/export', $page);
         $this->assertStringNotContainsString('data-testid="savedViews"', $page, 'The header offers no Saved views.');
         $this->assertStringNotContainsString('>Save view</a>', $page);
-
-        $this->api->answer('POST', '/api/v1/reports/peopleList/runs', 202, ['id' => 'RunRunRunRunRunRunRun01', 'etag' => '"rdb5dfcf9b308c8b16229c2348b98eb3d"', 'reportKey' => 'peopleList', 'state' => 'waiting', 'from' => '2030-01-15', 'to' => '2030-01-15', 'comparePrevious' => false, 'groupBy' => null, 'parameters' => ['search' => 'ada'], 'sort' => '-createdAt', 'createdAt' => self::at('now'), 'finishedAt' => null, 'result' => null]);
-        $this->post('/admin/reports/peopleList/export', ['parameters' => ['search' => 'ada', 'suspended' => 'true'], 'sort' => '-createdAt', 'list' => '/admin/people'])->assertStatus(303);
-
-        $this->assertSame(['sort' => '-createdAt', 'parameters' => ['search' => 'ada', 'suspended' => 'true']], $this->api->callsTo('POST', '/api/v1/reports/peopleList/runs')[0]['body']);
-    }
-
-    public function test_export_is_drawn_disabled_without_its_permission(): void
-    {
-        $this->holding(PermissionKey::MembersPersonList, PermissionKey::MembersPersonView, PermissionKey::MembersMembershipView);
-        $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
-
-        $page = (string) $this->get('/admin/people')->assertOk()->getContent();
-
-        $this->assertStringContainsString('disabled title="'.NoPermission::WORDS.'" data-testid="exportForm">Export', $page);
-        $this->assertStringNotContainsString('action="http://localhost/admin/reports/peopleList/export"', $page);
     }
 
     public function test_an_admin_whose_role_gives_what_it_gives_keeps_views_of_the_list(): void

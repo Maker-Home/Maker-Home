@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Reports;
 
+use App\Contracts\Reports\DownloadableReport;
 use App\Contracts\Reports\ReportDefinition;
 use App\Contracts\Reports\SortedReport;
 use App\Enums\Catalogue\Permission;
@@ -17,7 +18,7 @@ use App\Support\Reports\ReportSort;
 /**
  * A report of the catalogue (docs/design.md REP-1, REP-4): what it shows, the written definition of each
  * thing it counts, its parameters and columns, the orders a list's report is run in, what it is run
- * for, and what running it needs, each parameter and order with the permissions it asks.
+ * for, whether a run of it is given as a file, and what running it needs, each parameter and order with the permissions it asks.
  */
 final readonly class Report
 {
@@ -36,6 +37,9 @@ final readonly class Report
      * @param  bool  $holdsPersonalData  Whether it holds the personal data of more than one person, so a
      *                                   key needs the permission to export personal data to run it and a
      *                                   download of it is a personal export.
+     * @param  bool  $downloadable  Whether a done run of it is given as a file
+     *                              (`exportPersonalReportRun`): only the voting roll and the accounting
+     *                              export are, since each is read into another system.
      * @param  bool  $heavy  Whether it is worked in the background, its run read once it is done.
      * @param  VisibilityClass  $rowClass  The class a row about a person tells by being there: a caller is
      *                                     given only the rows of people on whom they see it.
@@ -55,6 +59,7 @@ final readonly class Report
         public bool $comparesPeriods,
         public Permission $permission,
         public bool $holdsPersonalData,
+        public bool $downloadable,
         public bool $heavy,
         public VisibilityClass $rowClass,
         public ?VisibilityClass $pastDayClass,
@@ -79,6 +84,7 @@ final readonly class Report
             $definition->comparesPeriods(),
             $definition->permission(),
             $definition->holdsPersonalData(),
+            $definition instanceof DownloadableReport,
             $definition->isHeavy(),
             $definition->rowClass(),
             $definition->pastDayClass(),

@@ -208,7 +208,7 @@ final class RecurringEventScreensTest extends EventsScreenTestCase
         $this->assertSame([['firstOfRunId' => self::FIRST]], array_column($this->api->callsTo('GET', '/api/v1/managedEvents'), 'query'));
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events'), 'The calendar\'s list does not take the run.');
         $page->assertSee('The third night')->assertSee('data-testid="oneRun"><span class="badge bg-secondary-lt">One run</span>', false);
-        $page->assertSee('href="http://localhost/admin/events" data-mh-target="listElsewhere listBar listResults listExport" data-testid="removeRun">Remove filter</a>', false);
+        $page->assertSee('href="http://localhost/admin/events" data-mh-target="listElsewhere listBar listResults" data-testid="removeRun">Remove filter</a>', false);
         $page->assertSee('name="firstOfRunId" value="'.self::FIRST.'"', false)->assertDontSee('>One run</option>', false);
     }
 

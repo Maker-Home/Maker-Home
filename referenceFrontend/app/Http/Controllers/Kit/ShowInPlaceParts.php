@@ -211,7 +211,6 @@ final readonly class ShowInPlaceParts
             openView: null,
             saveView: null,
             saveAsNew: null,
-            export: null,
             sort: self::pill(self::ORDER, 'Sort', self::ORDERS, $order),
             pills: [self::pill(self::STATUS, 'Status', self::STATUSES, $status), $joinedPill],
             more: [],

@@ -53,19 +53,16 @@
     <x-list-bar.results>. Apply, a view and Clear all name both (`target`, App\Support\Admin\Lists\ListBar::TARGET
     unless given), so the list is read and drawn again without loading the page and its address is added
     to the history. The form says the address the list stands at (data-mh-address, the bar's `address`), so
-    the address added is the one the list itself writes, with no empty field. Where the list has Export,
-    they redraw it too (`listExport`), so it exports what the list shows. Share, Unshare and the
+    the address added is the one the list itself writes, with no empty field. Share, Unshare and the
     delete of a view redraw the bar alone. Save view, Share, Unshare and Delete each send back the view's
     version tag as the list of views read it, and name their view, so that after a refusal only that
-    view's forms carry the tag that was sent (App\Support\Admin\RecordTags). Save view and Save as new view are pages of their own, as is
-    Export (<x-admin.list-export>). With script off the bar is the plain GET form it always was.
+    view's forms carry the tag that was sent (App\Support\Admin\RecordTags). Save view and Save as new view are pages of their own. With script off the bar is the plain GET form it always was.
 --}}
 @props(['bar', 'label', 'target' => \App\Support\Admin\Lists\ListBar::TARGET])
 @php
     $words = \App\Support\Kit\NoPermission::WORDS;
     $from = \App\Support\Admin\Lists\ListAddress::FIELD;
     $form = 'listBarForm';
-    $applies = $target === \App\Support\Admin\Lists\ListBar::TARGET && $bar->export !== null ? $target.' '.\App\Support\Admin\Lists\ListBar::EXPORT : $target;
     $builtIn = 'Built-in view. It comes with the system and can\'t be changed or deleted. To make your own, open it and save it as a new view.';
     $refusedView = old(\App\Http\Controllers\Admin\Lists\ListViewForms::VIEW_FIELD);
     $viewTag = static fn (string $id, string $etag): string => $refusedView === $id ? \App\Support\Admin\RecordTags::forForm(request(), \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, $etag) : $etag;
@@ -83,7 +80,7 @@
                         @if ($view->disabled)
                             <span class="mh-bar__choice mh-bar__choice--disabled" aria-disabled="true" title="{{ $words }}" data-testid="builtInViewDisabled">{{ $view->label }}<span class="visually-hidden">, {{ $words }}</span></span>
                         @else
-                            <a class="mh-bar__choice" href="{{ $view->href }}" data-mh-target="{{ $applies }}" aria-describedby="listBarBuiltIn" @if ($view->current) aria-current="true" @endif>{{ $view->label }}<span class="mh-bar__builtIn" title="{{ $builtIn }}" data-testid="builtInView"><x-icon name="settings" /><span class="visually-hidden">Built-in view</span></span></a>
+                            <a class="mh-bar__choice" href="{{ $view->href }}" data-mh-target="{{ $target }}" aria-describedby="listBarBuiltIn" @if ($view->current) aria-current="true" @endif>{{ $view->label }}<span class="mh-bar__builtIn" title="{{ $builtIn }}" data-testid="builtInView"><x-icon name="settings" /><span class="visually-hidden">Built-in view</span></span></a>
                         @endif
                     @endforeach
                     @if ($bar->saveAsNew !== null)
@@ -92,7 +89,7 @@
                         @endif
                         @forelse ($bar->saved as $view)
                             <div class="mh-bar__view" data-testid="view-{{ $view->id }}">
-                                <a class="mh-bar__choice" href="{{ $view->href }}" data-mh-target="{{ $applies }}" @if ($view->current) aria-current="true" @endif>{{ $view->label }}</a>
+                                <a class="mh-bar__choice" href="{{ $view->href }}" data-mh-target="{{ $target }}" @if ($view->current) aria-current="true" @endif>{{ $view->label }}</a>
                                 @if ($view->mine)
                                     <div class="mh-bar__view-actions">
                                         <form method="post" action="{{ $view->share }}" data-testid="shareView" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::PART }}">
@@ -133,7 +130,7 @@
             </details>
         @endif
         @if ($bar->search !== null || $bar->pills !== [] || $bar->more !== [] || $bar->sort !== null)
-            <form method="get" action="{{ $bar->action }}" class="mh-bar__main" id="{{ $form }}" role="search" aria-label="Filter the {{ strtolower($label) }}" data-testid="listForm" data-mh-target="{{ $applies }}" data-mh-address="{{ $bar->address }}">
+            <form method="get" action="{{ $bar->action }}" class="mh-bar__main" id="{{ $form }}" role="search" aria-label="Filter the {{ strtolower($label) }}" data-testid="listForm" data-mh-target="{{ $target }}" data-mh-address="{{ $bar->address }}">
                 @if ($bar->openView !== null)
                     <input type="hidden" name="{{ \App\Support\Admin\Lists\ListDeclaration::VIEW }}" value="{{ $bar->openView }}">
                 @endif
@@ -197,7 +194,7 @@
             </form>
         @endif
         @if ($bar->clear !== null)
-            <a class="btn btn-link mh-bar__clear" href="{{ $bar->clear }}" data-testid="clearAll" data-mh-tour-target="barClearAll" data-mh-target="{{ $applies }}">Clear all</a>
+            <a class="btn btn-link mh-bar__clear" href="{{ $bar->clear }}" data-testid="clearAll" data-mh-tour-target="barClearAll" data-mh-target="{{ $target }}">Clear all</a>
         @endif
         <x-tour.start />
     </div>

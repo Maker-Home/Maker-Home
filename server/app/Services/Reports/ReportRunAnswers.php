@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Reports;
 
+use App\Contracts\Reports\DownloadableReport;
 use App\Contracts\Reports\ReportDefinition;
 use App\Enums\Catalogue\RefusalCode;
-use App\Enums\Reports\ExportPath;
 use App\Enums\Reports\ReportRunState;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
@@ -23,8 +23,9 @@ use App\Support\Reports\RunRead;
  * another caller's is not found; the caller must still be able to run its report, and to be given what
  * the run was asked ({@see ReportEngine::mayRead()}); a done run's result is the caller's view of it, and
  * answering that view records its reading, as a sensitive read for a person and as an export for a key,
- * in the operation's transaction. A run cut at the row limit is not exported: a file is added up by
- * whoever opens it, and the rows it lacks would be missed.
+ * in the operation's transaction. Only a report given as a file is exported ({@see DownloadableReport}). A
+ * run cut at the row limit is not exported: a file is added up by whoever opens it, and the rows it lacks
+ * would be missed.
  */
 final readonly class ReportRunAnswers
 {
@@ -75,21 +76,24 @@ final readonly class ReportRunAnswers
     }
 
     /**
-     * Export a done run as a file.
+     * Export a done run as a file, of a report given as one ({@see DownloadableReport}), the personal
+     * data it holds included.
      *
      * @param  Caller  $caller  Who exports.
      * @param  KeptReportRun  $run  The run.
-     * @param  ExportPath  $path  A plain download, or one of personal data.
      * @param  string  $sentTo  The caller's address.
-     * @return StoredFileDownload|Refusal As {@see read()}; `unavailable` for a run not done;
-     *                                    `runTruncated` for a run cut at the row limit; as
-     *                                    {@see ReportExports::download()}.
+     * @return StoredFileDownload|Refusal As {@see read()}; `notFound` for a run of a report not given as
+     *                                    a file; `unavailable` for a run not done; `runTruncated` for a
+     *                                    run cut at the row limit; as {@see ReportExports::download()}.
      */
-    public function export(Caller $caller, KeptReportRun $run, ExportPath $path, string $sentTo): StoredFileDownload|Refusal
+    public function export(Caller $caller, KeptReportRun $run, string $sentTo): StoredFileDownload|Refusal
     {
         $definition = $this->ownRunsReport($caller, $run);
         if ($definition instanceof Refusal) {
             return $definition;
+        }
+        if (! $definition instanceof DownloadableReport) {
+            return new Refusal(RefusalCode::NotFound, 'This report is not given as a file. Read its run instead.', 'Only the voting roll and the accounting export are given as files (REP-3); every other report is read by its run.');
         }
         if ($run->state !== ReportRunState::Done) {
             return new Refusal(RefusalCode::Unavailable, 'This run is not done yet. Try again once it is.', 'Only a done run is exported; a waiting one is read again until it is done, and a failed one is run again.');
@@ -98,7 +102,7 @@ final readonly class ReportRunAnswers
             return self::truncated();
         }
 
-        return $this->exports->download($caller, $definition, $run, $this->engine->view($caller, $definition, $run), $path, $sentTo);
+        return $this->exports->download($caller, $definition, $run, $this->engine->view($caller, $definition, $run), $sentTo);
     }
 
     /**

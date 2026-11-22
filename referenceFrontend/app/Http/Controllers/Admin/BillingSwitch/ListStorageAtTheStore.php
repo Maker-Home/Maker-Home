@@ -28,8 +28,7 @@ use Illuminate\Http\Response;
  * read by the list's reader, who bills each holding fixed to the store whatever the address says, and the
  * API is asked with that. Over the rows stands the list's bar ({@see ListBars}): Views, with the saved
  * views of the report `recurringItemList`; then the bar's one form, with Status, Included and Add filter,
- * sent by its one Apply; then Clear all. Export of the report stands in the page's header, with who bills
- * it among its filters. An address the reader had to mend is answered with a redirect to the address as
+ * sent by its one Apply; then Clear all. An address the reader had to mend is answered with a redirect to the address as
  * mended before anything is read for the bar. Each row's Switch ({@see SetStorageBiller}) stands behind the kit's "are you
  * sure", which asks the day the store is paid through now and says what follows; it acts in place and
  * redraws the rows ({@see self::ROWS}), from which the row then leaves. After a refusal the row's box is

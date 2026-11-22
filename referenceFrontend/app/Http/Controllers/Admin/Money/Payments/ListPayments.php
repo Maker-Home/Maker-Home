@@ -20,8 +20,7 @@ use Illuminate\Http\Response;
  * `GET /admin/payments`: the Payments page (docs/design.md PAY-5, ADM-1, listPayments), the newest
  * first, drawn from what the list declares ({@see PaymentList}): its address is read by the list's
  * reader, and the API is asked with that, paged by its cursor. Over the list stands the list's bar
- * ({@see ListBars}): Views, with the saved views of the report `paymentList`, and Clear all. Export of the
- * report stands in the page's header, beside the stuck charges and refunds ({@see ListStuckCharges},
+ * ({@see ListBars}): Views, with the saved views of the report `paymentList`, and Clear all. The page's header leads to the stuck charges and refunds ({@see ListStuckCharges},
  * {@see ListStuckRefunds}). The one filter is the payer, which a person's account page sets and the page
  * says in a line, with a link that clears it. An address the reader had to mend is answered with a
  * redirect to the address as mended before anything is read for the bar. A payment leads to its own page,

@@ -19,7 +19,7 @@ use App\Support\Admin\Lists\ListQuery;
  * path, the filter of the record set elsewhere; then where a holding stands today, shown from the start.
  * The contract names no permission on either. Its report, `certificationHoldingList`, takes the same
  * filters by the same names, so its Views menu holds the saved views of that report made on this
- * certification's page, and Export runs it with the list's filters. It has no search, no orders, since the
+ * certification's page. It has no search, no orders, since the
  * operation takes none, no built-in views and no stepping. It asks the API for a page of the list with the
  * query as the list's reader kept it.
  */

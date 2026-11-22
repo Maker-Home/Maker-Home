@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Reports\Lists;
 
-use App\Contracts\Reports\ReportDefinition;
+use App\Contracts\Reports\DownloadableReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
@@ -28,9 +28,10 @@ use Carbon\CarbonImmutable;
  * many months of unbroken good standing standing for the board asks is a parameter, six where it is left
  * out. It needs the permission that lists memberships, and holds personal data. A row tells that its
  * person is covered by a membership, which is of the class `account`, so a row is kept only for a caller
- * who sees that class on its person (SEC-10).
+ * who sees that class on its person (SEC-10). A done run is given as a file, which the vote's outside tool
+ * reads.
  */
-final readonly class VotingRollReport implements ReportDefinition
+final readonly class VotingRollReport implements DownloadableReport
 {
     /** The months of unbroken good standing that standing for the board asks where the run does not say. */
     public const int MONTHS = 6;

@@ -6,7 +6,7 @@
 --}}
 <x-layouts.admin :title="\App\Http\Controllers\Admin\Reports\ListReports::TITLE">
     <x-page-header :title="\App\Http\Controllers\Admin\Reports\ListReports::TITLE">
-        Run a report for today or for a past day, export it, save the filters you use as a view, and have it sent on a schedule. Each report says how every number it shows is counted.
+        Run a report for today or for a past day, save the filters you use as a view, and have it sent on a schedule. Each report says how every number it shows is counted.
         <x-slot:actions>
             <x-permitted-action :when="$maySchedule" label="Schedules" testid="schedulesLink">
                 <a class="btn btn-outline-primary" href="{{ route('admin.reports.schedules.index') }}" data-testid="schedulesLink">Schedules</a>

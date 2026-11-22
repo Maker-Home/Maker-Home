@@ -131,8 +131,8 @@ final readonly class ListDeclaration
     }
 
     /**
-     * The list's filters and search as its report takes them, by the same names, for a saved view and an
-     * export (docs/design.md REP-3): each field of the query but the order and the page, a yes or no as
+     * The list's filters and search as its report takes them, by the same names, for a saved view
+     * (docs/design.md REP-3): each field of the query but the order and the page, a yes or no as
      * the report writes it, and a day of a range taken as moments as the moment it begins in the
      * organization's time zone, in ISO 8601 with its offset; a range's preset as the preset, by its value.
      *

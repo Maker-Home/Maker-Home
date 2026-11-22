@@ -4,17 +4,15 @@
     (<x-list-bar>, $bar), drawn from what the list declares (App\Http\Controllers\Admin\Audit\AuditList):
     Views, with its built-in views and the saved views of the list's report; then one form with Entry type
     and When, and under Add filter who did it, the API key, the personal access token, the person it is about, the record's type and
-    id, the setting, the action and the request, sent by its one Apply; then Clear all. Export of the list's
-    report, with every filter of the address, stands in the header, drawn disabled for a person who may
-    not run reports. A refusal of Export, or of a saved view's Save view, Share, Unshare or Delete, is shown
-    above the bar. $entries is null where the API refused, with $refusal then, shown above the entries.
+    id, the setting, the action and the request, sent by its one Apply; then Clear all. A refusal of a
+    saved view's Save view, Share, Unshare or Delete is shown above the bar. $entries is null where the API refused, with $refusal then, shown above the entries.
 
     Each entry is one row of a table that stacks on a phone, with who did it, through what, from where,
     and each field's change as its audit class allows. What made a row tall is folded under it: its
     changes, with the link to everything done in the same request. A fold is a <details> element, so it
     opens on a press with script off. A person, a key, a record, an action and a request in an entry each
-    link to the list with that filter set, which the bar draws as a pill, redrawn in place with the bar and
-    Export (App\Support\Admin\Lists\ListBar::FILTERED). An entry made with a personal
+    link to the list with that filter set, which the bar draws as a pill, redrawn in place with the bar
+    (App\Support\Admin\Lists\ListBar::TARGET). An entry made with a personal
     access token says so beside who acted, "with the token" and the token's name, which links to the list
     of that token's entries, and under it what the token could do, in the words of $choices
     (App\Support\SignIn\TokenChoiceWords): everything they can do, or the areas and the admin work chosen.
@@ -179,14 +177,8 @@
     </x-slot:scripts>
     <x-page-header title="Audit trail">
         Who changed what, and when. Also every sign-in, every security alert and every time someone viewed sensitive details. Entries cannot be changed or removed.
-        <x-slot:actions>
-            @if ($bar->export !== null)
-                <x-admin.list-export :export="$bar->export" />
-            @endif
-        </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
-    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
 
     <x-list-bar :bar="$bar" label="Audit trail" class="mb-3" />
@@ -200,7 +192,7 @@
                 <x-empty testid="noEntries">
                     No entries found.
                     @if ($filtered)
-                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.audit') }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::FILTERED }}">Show all entries</a></x-slot:action>
+                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.audit') }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">Show all entries</a></x-slot:action>
                     @endif
                 </x-empty>
             @else
@@ -221,13 +213,13 @@
                             <td>
                                 <div>{{ $actor }}
                                     @if ($entry->actor->personId !== null)
-                                        <a href="{{ route('admin.audit', ['actorPersonId' => $entry->actor->personId]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::FILTERED }}"><code>{{ $entry->actor->personId }}</code></a>
+                                        <a href="{{ route('admin.audit', ['actorPersonId' => $entry->actor->personId]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}"><code>{{ $entry->actor->personId }}</code></a>
                                     @endif
                                     @if ($entry->actor->integrationKeyId !== null)
-                                        <a href="{{ route('admin.audit', ['integrationKeyId' => $entry->actor->integrationKeyId]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::FILTERED }}"><code>{{ $entry->actor->integrationKeyId }}</code></a>
+                                        <a href="{{ route('admin.audit', ['integrationKeyId' => $entry->actor->integrationKeyId]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}"><code>{{ $entry->actor->integrationKeyId }}</code></a>
                                     @endif
                                     @if ($token !== null)
-                                        <span data-testid="auditPersonalToken">with the token <a href="{{ route('admin.audit', ['personalTokenId' => $token->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::FILTERED }}">{{ $token->name }}</a></span>
+                                        <span data-testid="auditPersonalToken">with the token <a href="{{ route('admin.audit', ['personalTokenId' => $token->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">{{ $token->name }}</a></span>
                                     @endif
                                 </div>
                                 @if ($entry->actor->forPersonId !== null)
@@ -242,12 +234,12 @@
                             </td>
                             <td>
                                 @if ($entry->operationId !== null)
-                                    <div><a href="{{ route('admin.audit', ['operationId' => $entry->operationId]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::FILTERED }}">{{ Words::of($entry->operationId) }}</a></div>
+                                    <div><a href="{{ route('admin.audit', ['operationId' => $entry->operationId]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">{{ Words::of($entry->operationId) }}</a></div>
                                 @endif
                                 <div @class(['small text-secondary' => $entry->operationId !== null])>
                                     {{ $recordWords($entry->record->type) }}
                                     @if ($entry->record->id !== null)
-                                        <a href="{{ route('admin.audit', ['recordType' => $entry->record->type, 'recordId' => $entry->record->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::FILTERED }}"><code>{{ $entry->record->id }}</code></a>
+                                        <a href="{{ route('admin.audit', ['recordType' => $entry->record->type, 'recordId' => $entry->record->id]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}"><code>{{ $entry->record->id }}</code></a>
                                         @if ($entry->record->name !== null)
                                             <span data-testid="auditRecordName">{{ $entry->record->name }}</span>
                                         @endif
@@ -260,7 +252,7 @@
                                 @if ($entry->changes === [])
                                     <span class="text-secondary">None</span>
                                     @if ($entry->requestId !== null)
-                                        <div class="small"><a href="{{ route('admin.audit', ['requestId' => $entry->requestId]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::FILTERED }}">Everything done in the same step</a></div>
+                                        <div class="small"><a href="{{ route('admin.audit', ['requestId' => $entry->requestId]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">Everything done in the same step</a></div>
                                     @endif
                                 @else
                                     <details data-testid="auditChanges">
@@ -283,7 +275,7 @@
                                             @endforeach
                                         </ul>
                                         @if ($entry->requestId !== null)
-                                            <div class="small mt-1"><a href="{{ route('admin.audit', ['requestId' => $entry->requestId]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::FILTERED }}">Everything done in the same step</a></div>
+                                            <div class="small mt-1"><a href="{{ route('admin.audit', ['requestId' => $entry->requestId]) }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">Everything done in the same step</a></div>
                                         @endif
                                     </details>
                                 @endif

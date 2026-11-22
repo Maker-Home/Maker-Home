@@ -26,8 +26,8 @@ use Illuminate\Http\Response;
  * its definitions, its parameters and its columns; the caller's saved views of it (`listSavedViews`),
  * which every person who may open the report keeps; and the run the address names (`readReportRun`). The form is filled from that
  * run, or from the view, or left empty. A run still being worked is read again by the page, as a pending
- * charge is; a run cut short cannot be exported, and Export of a report that holds personal data is drawn
- * disabled for a person who may not export personal data. A run of another report is shown at its own report's
+ * charge is. Export is drawn only on a report given as a file, the voting roll and the accounting export
+ * (REP-3), for a run done and whole, and disabled for a person who may not export personal data. A run of another report is shown at its own report's
  * address.
  *
  * Update view's save acts in place (public/assets/parts.js) on the view's own page: it redraws the head,

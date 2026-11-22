@@ -34,7 +34,7 @@ final readonly class ReportChoices
      * @param  bool  $comparePrevious  Whether the period before is set beside it.
      * @param  string  $groupBy  The column the rows are grouped by; empty for none.
      * @param  array<string, string>  $parameters  The report's own parameters, by name; one left empty is not sent.
-     * @param  string  $sort  The order of the report's list, as an admin list's Export sends it; empty for the list's own.
+     * @param  string  $sort  The order of the report's list, where the form sends one; empty for the list's own.
      */
     public function __construct(
         public string $on = '',
@@ -101,7 +101,7 @@ final readonly class ReportChoices
 
     /**
      * What a form that saves the group and the parameters sent, as the run form names them, with the order
-     * an admin list's Export sends beside them.
+     * where the form sends one.
      *
      * @param  Request  $request  The form.
      */

@@ -38,9 +38,7 @@ use Illuminate\Contracts\Routing\UrlGenerator;
  * discount code's claims, has a route that takes the record's id: the list's reader takes it from the path,
  * the bar draws nothing for it, every address the bar builds carries it, and Views lists only the saved
  * views of that record. A person's pill names the person chosen: the signed-in person's own name with no
- * call, another's read once where the person may see people, and otherwise "Unknown person". Export is
- * drawn to be pressed where the person holds the permission that runs reports and the API's catalogue does
- * not leave the report out ({@see RunnableReports}). A filter offered only beside another
+ * call, another's read once where the person may see people, and otherwise "Unknown person". A filter offered only beside another
  * ({@see ListFilter::onlyWith()}) is drawn disabled where it would stand while the address does not set that
  * other, saying its own words in place of the kit's sentence, which a missing permission still says first;
  * it is dropped from the query where that other is dropped for want of a permission.
@@ -72,7 +70,6 @@ final readonly class ListBars
      * @param  ReportViews  $savedViews  The saved views of the list's report.
      * @param  OrganizationTime  $time  The organization's time zone, which a day of a range taken as moments is in.
      * @param  OrganizationDays  $days  Today, from which a preset's days are counted for the person's eye.
-     * @param  RunnableReports  $runnable  The reports the person may run, for Export.
      * @param  ApiClient  $api  The name of a person a person's pill is set to.
      */
     public function __construct(
@@ -82,7 +79,6 @@ final readonly class ListBars
         private ReportViews $savedViews,
         private OrganizationTime $time,
         private OrganizationDays $days,
-        private RunnableReports $runnable,
         private ApiClient $api,
     ) {}
 
@@ -224,7 +220,6 @@ final readonly class ListBars
             $hint[ListDeclaration::VIEW] ?? null,
             $openOwn === null ? null : $this->urls->route('admin.listViews.update', ['savedViewId' => $openOwn->id]),
             $list->report === null ? null : $this->urls->route('admin.listViews.create', [ListAddress::FIELD => $here]),
-            $list->report === null ? null : new BarExport($list->report, $list->reportParameters($query, $zone), $query->get(ListDeclaration::SORT), $route([], false), $this->mayRun($list->report)),
             $this->sortPill($list, $query),
             $pills,
             $more,
@@ -358,18 +353,6 @@ final readonly class ListBars
         }
 
         return $fixed;
-    }
-
-    /**
-     * Whether Export is drawn to be pressed: the person holds the permission that runs reports, and the
-     * API's catalogue does not leave the report out. Where the catalogue cannot be read it is drawn so, and
-     * a refusal of the export is shown above the list.
-     *
-     * @param  string  $report  The list's report.
-     */
-    private function mayRun(string $report): bool
-    {
-        return $this->access->holds(PermissionKey::ReportsReportRun) && $this->runnable->may($report) !== false;
     }
 
     /**

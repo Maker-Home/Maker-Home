@@ -3,9 +3,8 @@
     of listEvents, drafts and private ones among them, by first meeting. Over it stands the list's
     bar (<x-list-bar>, $bar), drawn from what the list declares (App\Http\Controllers\Admin\Events\EventList):
     Views, with the built-in views and the saved views of the list's report; then one form with Status,
-    Category and Meets, the rest under Add filter, sent by its one Apply; then Clear all. Export of the
-    list's report, with every filter of the address, stands in the header, drawn disabled for a person who
-    may not run reports; a refusal of Export, or of a saved view's form, is shown above the bar. $filtered says whether a
+    Category and Meets, the rest under Add filter, sent by its one Apply; then Clear all. A refusal of a
+    saved view's form is shown above the bar. $filtered says whether a
     filter is set, and $kept and $cursor are the address's filters and page, for the pager. New event and
     Book an area open their form in a modal, and are drawn disabled where $mayManage says the person may
     not manage events; each saves into the new event's page, so it is a page of its own. Posting defaults
@@ -27,9 +26,6 @@
     <x-page-header title="Events">
         Every event, drafts and private uses of an area among them, by when each first meets.
         <x-slot:actions>
-            @if ($bar->export !== null)
-                <x-admin.list-export :export="$bar->export" />
-            @endif
             <x-permitted-action :when="$mayManage" label="New event" testid="newEvent">
                 <a class="btn btn-primary" href="{{ route('admin.events.new') }}" data-mh-modal data-mh-page data-testid="newEvent">New event</a>
             </x-permitted-action>
@@ -43,12 +39,11 @@
     </x-page-header>
 
     @include('admin.shared.done')
-    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
 
     <div id="{{ \App\Support\Admin\Lists\ListBar::ELSEWHERE }}" data-mh-part>
         @foreach ($bar->setElsewhere as $run)
-            <p class="mb-3" data-testid="oneRun"><span class="badge bg-secondary-lt">One run</span> <a href="{{ $run->clear }}" data-mh-target="listElsewhere listBar listResults listExport" data-testid="removeRun">Remove filter</a></p>
+            <p class="mb-3" data-testid="oneRun"><span class="badge bg-secondary-lt">One run</span> <a href="{{ $run->clear }}" data-mh-target="listElsewhere listBar listResults" data-testid="removeRun">Remove filter</a></p>
         @endforeach
     </div>
 

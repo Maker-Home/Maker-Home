@@ -26,7 +26,7 @@ use App\Support\Admin\Lists\ListQuery;
  * left out of the bar without it. It has no search, no orders and no stepping, since the operation takes
  * no search or order and the server has no read of a check's neighbors, and it has no built-in views. Its
  * report, `accessRecordList`, takes its filters by the same names, so its Views menu holds the person's own
- * saved views and those others share, and Export runs it. It asks the API for a page of the list with the
+ * saved views and those others share. It asks the API for a page of the list with the
  * query as the list's reader kept it.
  */
 final readonly class AccessRecordList

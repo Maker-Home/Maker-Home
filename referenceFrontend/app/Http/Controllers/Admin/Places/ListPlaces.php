@@ -29,8 +29,7 @@ use Illuminate\Http\Response;
  * status, drawn from what the list declares ({@see ToolList}): its address is read by the list's reader,
  * which keeps what the operation allows and drops the rest, and the API is asked with that, paged by its
  * cursor. Over it stands the list's bar ({@see ListBars}): Views, with the saved views of the report
- * `toolList`; then the bar's one form, with Area and In service, sent by its one Apply; then Clear all.
- * Export of the report stands in the page's header. An address the reader had to mend is answered with a
+ * `toolList`; then the bar's one form, with Area and In service, sent by its one Apply; then Clear all. An address the reader had to mend is answered with a
  * redirect to the address as mended before anything is read for the bar. The Areas page reads every area,
  * as its forms do, and draws them as their tree, each under the area it is inside, with its address, its
  * stewards where the person may see who holds roles, and its status. An area's steward is shown their own

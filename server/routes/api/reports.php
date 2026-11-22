@@ -2,7 +2,8 @@
 
 /*
  * The operations of the reports tag (docs/design.md REP-1 to REP-9, ADM-1): the catalogue of reports,
- * running one for any day or period, reading and exporting a run, saved views and schedules. Loaded under
+ * running one for any day or period, reading a run, the file of the voting roll and of the accounting
+ * export, saved views and schedules. Loaded under
  * /api/v1 in the api group.
  */
 
@@ -18,7 +19,6 @@ use App\Http\Controllers\Api\Reports\ChangeSavedView;
 use App\Http\Controllers\Api\Reports\CreateReportSchedule;
 use App\Http\Controllers\Api\Reports\CreateSavedView;
 use App\Http\Controllers\Api\Reports\ExportPersonalReportRun;
-use App\Http\Controllers\Api\Reports\ExportReportRun;
 use App\Http\Controllers\Api\Reports\ListReports;
 use App\Http\Controllers\Api\Reports\ListReportSchedules;
 use App\Http\Controllers\Api\Reports\ListSavedViews;
@@ -68,11 +68,6 @@ Route::post('/reports/{reportKey}/runs', [RunReport::class, '__invoke'])->middle
 Route::get('/reportRuns/{reportRunId}', [ReadReportRun::class, '__invoke'])->middleware([
     ...$admin(Permission::ReportsReportRun),
     DeclareRefusals::using(RefusalCode::ExportPermissionNeeded),
-]);
-Route::post('/reportRuns/{reportRunId}/exports', [ExportReportRun::class, '__invoke'])->middleware([
-    ...$admin(Permission::ReportsReportRun),
-    DeclareRefusals::using(RefusalCode::ExportPermissionNeeded, RefusalCode::RunTruncated),
-    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
 ]);
 Route::post('/reportRuns/{reportRunId}/personalExports', [ExportPersonalReportRun::class, '__invoke'])->middleware([
     ...$admin(Permission::ReportsPersonalDataExport, Reauthentication::Recent),

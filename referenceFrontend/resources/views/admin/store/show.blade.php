@@ -5,9 +5,8 @@
     units), with $cursor the page's cursor (ShowItem::UNITS_CURSOR); each row names the unit's number, which leads to the unit's page,
     where it is, whether it is free, held or retired, and who holds a held one ($holders, by the unit's id).
     $recurring is a page of the item's recurring items under the list's filters, a refusal, or null where the
-    person may not list them, drawn under the list's bar ($bar, <x-list-bar>), with Export in the card's head
-    (<x-admin.list-export>) and a refusal of Export or of a saved view's form above the bar; Apply, a view,
-    Clear all and the list's pages redraw the bar, the rows and Export in place ($kept is the item and the
+    person may not list them, drawn under the list's bar ($bar, <x-list-bar>), with a refusal of a saved view's
+    form above the bar; Apply, a view, Clear all and the list's pages redraw the bar and the rows in place ($kept is the item and the
     list's filters, $recurringCursor the list's page). Each row
     names the person, which opens the recurring item, the unit, the amount, the term, the status and the
     paid-through day. $waitlist is the entries waiting or offered, a refusal, or null where the item has no
@@ -162,14 +161,8 @@
             <section class="card" aria-labelledby="recurringTitle" data-testid="recurring">
                 <div class="card-header">
                     <h2 class="card-title" id="recurringTitle">Recurring</h2>
-                    @if ($bar->export !== null)
-                        <div class="card-actions">
-                            <x-admin.list-export :export="$bar->export" />
-                        </div>
-                    @endif
                 </div>
                 <div class="card-body">
-                    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
                     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
                     <x-list-bar :bar="$bar" label="Recurring" />
                 </div>

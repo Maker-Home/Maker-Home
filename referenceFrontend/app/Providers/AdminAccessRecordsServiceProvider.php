@@ -19,8 +19,7 @@ use Illuminate\View\View as BladeView;
 /**
  * The access record screen's part of the admin screens: its menu entry, under Access after the tools and
  * the areas, offered to a person who may read the access record, and its list's declaration
- * ({@see AccessRecordList}). Its page is given what its last form left ({@see FormFaults}): a refusal of
- * Export or of a saved view's form. Its route is routes/web/adminAccessRecords.php.
+ * ({@see AccessRecordList}). Its page is given what its last form left ({@see FormFaults}): a refusal of a saved view's form. Its route is routes/web/adminAccessRecords.php.
  */
 final class AdminAccessRecordsServiceProvider extends ServiceProvider
 {

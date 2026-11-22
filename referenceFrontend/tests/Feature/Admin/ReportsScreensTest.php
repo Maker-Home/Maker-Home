@@ -61,6 +61,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
             'comparesPeriods' => false,
             'permission' => 'members.person.list',
             'holdsPersonalData' => true,
+            'downloadable' => false,
             'heavy' => false,
             'rowClass' => 'name',
             'pastDayClass' => 'account',
@@ -70,11 +71,12 @@ final class ReportsScreensTest extends AdminScreenTestCase
     /**
      * A report of a period that compares periods and holds no personal data.
      *
+     * @param  array<string, mixed>  $fields  Fields to put in place of the defaults.
      * @return array<string, mixed>
      */
-    private static function incomeReport(): array
+    private static function incomeReport(array $fields = []): array
     {
-        return [
+        return ['etag' => '"r2437d72e9cf9d849c1c65b48f54e864f"', ...[
             'key' => 'incomeByType',
             'etag' => '"rcac715d86b1553fe2d3e7850b86a938f"',
             'name' => 'Income by type',
@@ -91,10 +93,11 @@ final class ReportsScreensTest extends AdminScreenTestCase
             'comparesPeriods' => true,
             'permission' => 'money.payment.list',
             'holdsPersonalData' => false,
+            'downloadable' => false,
             'heavy' => false,
             'rowClass' => 'name',
             'pastDayClass' => null,
-        ];
+        ], ...$fields];
     }
 
     /**
@@ -318,7 +321,7 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->assertBackWithRefusal($sent, 'http://localhost/admin/reports/peopleList', 'The day cannot be after today.', 'run-on');
     }
 
-    public function test_a_done_run_shows_its_rows_its_total_and_the_period_before_and_offers_its_export(): void
+    public function test_a_done_run_shows_its_rows_its_total_and_the_period_before_and_no_export(): void
     {
         $this->signInHolding([self::RUN]);
         $this->api->answer('GET', '/api/v1/reports/incomeByType', 200, self::incomeReport());
@@ -333,7 +336,19 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Membership', '1,200', '$4,500.00', 'Classes', '3', '—'], false);
         $page->assertSeeInOrder(['data-testid="totalRow"', 'Total', '1,203', '$4,500.00', 'data-testid="previousRow"', 'Previous period', '900', '$3,100.50'], false);
         $page->assertSee('2 rows');
-        $page->assertSee('action="http://localhost/admin/reports/incomeByType/runs/'.A::id('run').'/export" data-mh-page data-testid="exportForm"', false);
+        $page->assertDontSee('data-testid="exportForm"', false);
+    }
+
+    public function test_a_done_run_of_a_report_given_as_a_file_offers_its_export(): void
+    {
+        $this->signInHolding([self::RUN, self::PERSONAL]);
+        $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport(['downloadable' => true]));
+        $this->api->answer('GET', '/api/v1/reportRuns/'.A::id('run'), 200, self::peopleRun('run'));
+
+        $page = $this->get('/admin/reports/peopleList/runs/'.A::id('run'));
+
+        self::assertAdminPage($page);
+        $page->assertSee('action="http://localhost/admin/reports/peopleList/runs/'.A::id('run').'/export" data-mh-page data-testid="exportForm"', false);
     }
 
     public function test_a_run_being_worked_says_running_and_is_read_again_and_a_failed_one_says_so(): void
@@ -356,16 +371,16 @@ final class ReportsScreensTest extends AdminScreenTestCase
 
     public function test_a_run_cut_short_says_to_narrow_it_and_offers_no_export(): void
     {
-        $this->signInHolding([self::RUN]);
+        $this->signInHolding([self::RUN, self::PERSONAL]);
         $run = self::incomeRun('run');
         $run['result']['truncated'] = true;
-        $this->api->answer('GET', '/api/v1/reports/incomeByType', 200, self::incomeReport());
+        $this->api->answer('GET', '/api/v1/reports/incomeByType', 200, self::incomeReport(['downloadable' => true]));
         $this->api->answer('GET', '/api/v1/reportRuns/'.A::id('run'), 200, $run);
 
         $page = $this->get('/admin/reports/incomeByType/runs/'.A::id('run'));
 
         self::assertAdminPage($page);
-        $page->assertSee('Narrow the report to export it.')->assertDontSee('data-testid="exportForm"', false);
+        $page->assertSee('Narrow the report to see every row.')->assertDontSee('data-testid="exportForm"', false);
     }
 
     public function test_a_run_of_another_report_is_shown_at_its_own_reports_address(): void
@@ -377,10 +392,10 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $this->get('/admin/reports/peopleList/runs/'.A::id('run'))->assertRedirect('http://localhost/admin/reports/incomeByType/runs/'.A::id('run'));
     }
 
-    public function test_a_report_of_personal_data_offers_no_export_to_who_may_not_export_it(): void
+    public function test_a_report_given_as_a_file_offers_no_export_to_who_may_not_export_personal_data(): void
     {
         $this->signInHolding([self::RUN]);
-        $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
+        $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport(['downloadable' => true]));
         $this->api->answer('GET', '/api/v1/reportRuns/'.A::id('run'), 200, self::peopleRun('run'));
 
         $page = $this->get('/admin/reports/peopleList/runs/'.A::id('run'));
@@ -390,29 +405,14 @@ final class ReportsScreensTest extends AdminScreenTestCase
         self::assertControlDisabled($page, 'exportForm');
         $page->assertSee('<option value="lapsed" selected>Lapsed</option>', false);
         $this->assertControlsDisabledNotLeftOut('/admin/reports/peopleList/runs/'.A::id('run'), [PermissionKey::ReportsReportRun], function (): void {
-            $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
+            $this->api->answer('GET', '/api/v1/reports/peopleList', 200, self::peopleReport(['downloadable' => true]));
             $this->api->answer('GET', '/api/v1/reportRuns/'.A::id('run'), 200, self::peopleRun('run'));
         });
     }
 
-    public function test_exporting_a_report_without_personal_data_gives_the_browser_its_file(): void
-    {
-        $this->signInHolding([self::RUN]);
-        $this->api->answer('GET', '/api/v1/reports/incomeByType', 200, self::incomeReport());
-        $this->api->answerFile('POST', '/api/v1/reportRuns/'.A::id('run').'/exports', "account,received\nMembership,4500.00\n", 'text/csv', 'incomeByType.csv');
-
-        $file = $this->post('/admin/reports/incomeByType/runs/'.A::id('run').'/export');
-
-        $file->assertOk()->assertHeader('Content-Type', 'text/csv; charset=utf-8')->assertHeader('Content-Disposition', 'attachment; filename="incomeByType.csv"');
-        $this->assertStringContainsString('no-store', (string) $file->headers->get('Cache-Control'));
-        $this->assertSame("account,received\nMembership,4500.00\n", $file->getContent());
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/reportRuns/'.A::id('run').'/personalExports'));
-    }
-
-    public function test_exporting_a_report_of_personal_data_asks_to_confirm_it_is_you_and_then_gives_the_file(): void
+    public function test_exporting_a_report_given_as_a_file_asks_to_confirm_it_is_you_and_then_gives_the_file(): void
     {
         $this->signInHolding([self::RUN, self::PERSONAL]);
-        $this->api->fallback('GET', '/api/v1/reports/peopleList', 200, self::peopleReport());
         $runPage = 'http://localhost/admin/reports/peopleList/runs/'.A::id('run');
         $export = '/api/v1/reportRuns/'.A::id('run').'/personalExports';
         $this->api->answer('POST', $export, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
@@ -434,7 +434,6 @@ final class ReportsScreensTest extends AdminScreenTestCase
         $file->assertOk()->assertHeader('Content-Disposition', 'attachment; filename="peopleList.csv"');
         $this->assertSame("name\nSample Maker\n", $file->getContent());
         $this->assertCount(2, $this->api->callsTo('POST', $export), 'The export is asked again once the reauthentication is given.');
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/reportRuns/'.A::id('run').'/exports'));
     }
 
     public function test_a_saved_view_opens_the_report_with_its_filters_and_offers_to_update_and_delete_it(): void

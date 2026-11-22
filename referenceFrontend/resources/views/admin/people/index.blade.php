@@ -5,9 +5,8 @@
     declares: Views, with its built-in views and the saved views of the list's report; then one form with
     the search, the filters shown from the start, Sort and Add filter, sent by its one Apply, with script
     off as with it (assets/listBar.js only rewrites a pill's words, shows an added filter and stages Remove
-    filter); then Clear all. Export of the list's report, with every filter and the order of the address,
-    stands in the header, drawn disabled for a person who may not run reports. A refusal of Export, or of
-    a saved view's Save view, Share, Unshare or Delete, is shown above the bar. The list is a table that
+    filter); then Clear all. A refusal of a saved view's Save view, Share, Unshare or Delete is
+    shown above the bar. The list is a table that
     stacks on a phone, paged by the API's cursor. Each row leads with the display name. A column beside it is drawn only where the API answered its field for
     someone on the page, so nothing is shown that the person may not see: the legal name, the plan and the paid-through
     day of the membership each member stands by, then the standing, each empty for a person no membership
@@ -38,14 +37,10 @@
     </x-slot:scripts>
     <x-page-header title="People">
         <x-slot:actions>
-            @if ($bar->export !== null)
-                <x-admin.list-export :export="$bar->export" />
-            @endif
             <x-permitted-action :when="$mayCreate" label="New person" testid="newPerson"><a class="btn btn-primary" href="{{ route('admin.people.create') }}" data-mh-modal data-mh-page data-testid="newPerson">New person</a></x-permitted-action>
         </x-slot:actions>
     </x-page-header>
     @include('admin.shared.done')
-    @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
     @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
 
     <x-list-bar :bar="$bar" label="People" class="mb-3" />
@@ -58,7 +53,7 @@
                 <x-empty icon="user" testid="noPeople">
                     {{ $filtered ? 'No results.' : 'Nobody is on record yet.' }}
                     @if ($filtered)
-                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.people.index') }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::FILTERED }}">Show everyone</a></x-slot:action>
+                        <x-slot:action><a class="btn btn-outline-secondary" href="{{ route('admin.people.index') }}" data-mh-target="{{ \App\Support\Admin\Lists\ListBar::TARGET }}">Show everyone</a></x-slot:action>
                     @else
                         <x-slot:action><x-permitted-action :when="$mayCreate" label="Add the first person" testid="addFirstPerson"><a class="btn btn-primary" href="{{ route('admin.people.create') }}" data-mh-modal data-mh-page data-testid="addFirstPerson">Add the first person</a></x-permitted-action></x-slot:action>
                     @endif

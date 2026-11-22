@@ -2,8 +2,9 @@
 
 /*
  * The admin screens for reports (docs/design.md REP-1 to REP-9, ADM-1): the catalogue; a report's page,
- * for a run of it, for one of the caller's saved views of it and for a run asked from a view; running and
- * exporting, from the page or from an admin list; saving, updating and deleting a view; and the schedules, made and deleted. The forms that
+ * for a run of it, for one of the caller's saved views of it and for a run asked from a view; running it,
+ * and the file of a run of a report given as one (the voting roll and the accounting export); saving,
+ * updating and deleting a view; and the schedules, made and deleted. The forms that
  * save and update a view and the new schedule's form are pages of their own, which the pages open in a
  * modal. App\Providers\AdminReportsServiceProvider adds the menu entry.
  */
@@ -13,7 +14,6 @@ declare(strict_types=1);
 use App\Http\Controllers\Admin\Reports\ChangeSavedView;
 use App\Http\Controllers\Admin\Reports\CreateReportSchedule;
 use App\Http\Controllers\Admin\Reports\CreateSavedView;
-use App\Http\Controllers\Admin\Reports\ExportListReport;
 use App\Http\Controllers\Admin\Reports\ExportReportRun;
 use App\Http\Controllers\Admin\Reports\ListReports;
 use App\Http\Controllers\Admin\Reports\ListReportSchedules;
@@ -34,7 +34,6 @@ $key = '[A-Za-z][A-Za-z0-9]{0,63}';
 Route::prefix('admin/reports')->middleware(RequireSignIn::ALIAS)->name('admin.reports.')->group(function () use ($id, $key): void {
     Route::get('/', ListReports::class)->name('index');
     Route::get('/{reportKey}', ShowReport::class)->where('reportKey', $key)->name('show');
-    Route::post('/{reportKey}/export', ExportListReport::class)->where('reportKey', $key)->name('lists.export');
     Route::post('/{reportKey}/runs', RunReport::class)->where('reportKey', $key)->name('runs.store');
     Route::get('/{reportKey}/runs/{reportRunId}', ShowReport::class)->where(['reportKey' => $key, 'reportRunId' => $id])->name('run');
     Route::post('/{reportKey}/runs/{reportRunId}/export', ExportReportRun::class)->where(['reportKey' => $key, 'reportRunId' => $id])->name('runs.export');

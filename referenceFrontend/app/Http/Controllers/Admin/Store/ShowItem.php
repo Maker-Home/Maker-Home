@@ -40,8 +40,7 @@ use Illuminate\Http\Response;
  * (listRecurringItems for the item, to the end of its pages, unfiltered). Recurring, for a person who may
  * list recurring items: the list of the item's recurring items ({@see ItemRecurringList}), a page of
  * listRecurringItems for the item at a time by the kit's cursor, each with its person, unit, amount, term,
- * status and paid-through day, under the list's bar (Views, Status, Included, Billed by, Apply) with Export
- * in the card's head; an address the list's reader had to mend is answered with a redirect to it before
+ * status and paid-through day, under the list's bar (Views, Status, Included, Billed by, Apply); an address the list's reader had to mend is answered with a redirect to it before
  * anything is read. Waitlist, for an item with numbered units and the same person: the entries still waiting or
  * offered (listItemWaitlistEntries). Under the units, what plans include them, from the item's own answer,
  * which gives them only to a person who may manage items. Edit and the pictures' presses are drawn disabled where the person may

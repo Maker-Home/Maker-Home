@@ -26,8 +26,7 @@ use Illuminate\Http\Response;
  * only on fields the person may see, and a field the person is not shown is dropped from the address.
  * Over the list stands the list's bar ({@see ListBars}): Views, with the built-in views and the saved
  * views of the report `peopleList` ({@see REPORT}), which takes every filter and order of the list; then
- * the bar's one form, with the search, the filters, Sort, Add filter and Apply; then Clear all. Export of
- * the report stands in the page's header. A view opens by its address, whose `view` names which view is
+ * the bar's one form, with the search, the filters, Sort, Add filter and Apply; then Clear all. A view opens by its address, whose `view` names which view is
  * open and filters nothing. An address the reader had to mend, a field dropped or an empty one, is
  * answered with a redirect to the address as mended before anything is read for the bar, so the address
  * shown is what is listed; a saved view's id the person is not listed is dropped once the bar is read. Each row's

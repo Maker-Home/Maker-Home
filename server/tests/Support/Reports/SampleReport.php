@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Support\Reports;
 
+use App\Contracts\Reports\DownloadableReport;
 use App\Contracts\Reports\RowPermissionReport;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\VisibilityClass;
@@ -22,9 +23,10 @@ use Closure;
  * where the test asks, an amount of money its own totals are given for, with the rows a test gives for
  * each query, and the queries it was asked, so a test can see what the engine asked for and what it took
  * out. It keeps to the limit it is given, as every definition does: one row more than the limit at most.
- * Where the test asks, it declares permissions its rows may ask; otherwise none.
+ * Where the test asks, it declares permissions its rows may ask; otherwise none. It is given as a file, as
+ * the voting roll and the accounting export are, so a test reaches the file a run is written as.
  */
-final class SampleReport implements RowPermissionReport
+final class SampleReport implements DownloadableReport, RowPermissionReport
 {
     /** @var list<ReportQuery> The queries it was asked, in order. */
     public array $asked = [];

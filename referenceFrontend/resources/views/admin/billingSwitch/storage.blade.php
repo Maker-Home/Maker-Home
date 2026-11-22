@@ -7,9 +7,7 @@
     (App\Http\Controllers\Admin\BillingSwitch\StorageAtTheStoreList): Views, with the saved views of the
     list's report; then one form with Status and Included, the rest under Add filter, sent by its one Apply;
     then Clear all. Who bills the storage is fixed by the page and has no pill. $filtered says whether a
-    filter is set. Export of the list's report, with every filter of the address and who bills it, stands
-    in the header, drawn disabled for a person who may not run reports; a refusal of Export, or of a saved
-    view's form, is shown above the bar. Each row is one holding: its holder, its item, its unit, the day it was counted as
+    filter is set. A refusal of a saved view's form is shown above the bar. Each row is one holding: its holder, its item, its unit, the day it was counted as
     paid through, and Switch, behind the kit's "are you sure" (<x-confirm-action>), which asks the day the
     store is paid through now, sent as typed, and says what follows, and carries the holding's version tag
     as its row gives it (App\Support\Admin\RecordTags). Switch is drawn disabled without $mayManage, with
@@ -28,17 +26,11 @@
     </x-slot:scripts>
     <x-page-header :title="ListBillerSwitches::TITLE">
         Each membership the source bills or once billed, whether it can be switched to billing here, and what happened after it was.
-        <x-slot:actions>
-            @if ($bar->export !== null)
-                <x-admin.list-export :export="$bar->export" />
-            @endif
-        </x-slot:actions>
     </x-page-header>
     @include('admin.billingSwitch.tabs')
 
     <x-tab-panel>
         @include('admin.shared.done')
-        @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Reports\ExportListReport::FORM])
         @include('admin.shared.formRefusal', ['form' => \App\Http\Controllers\Admin\Lists\ListViewForms::FORM, 'asNotice' => true])
 
         <x-list-bar :bar="$bar" label="Storage billed at the store" class="mb-3" />

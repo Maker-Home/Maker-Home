@@ -4,9 +4,10 @@
 
     The header leads with the actions: Saved views, which opens
     the list of their views of it in a modal, and Save view, whose form keeps the group and the parameters
-    shown now; with a view open ($view), Update view and Delete view; and Export, for a run that is done
-    and whole, drawn disabled for a report that holds personal data where the person may not export
-    personal data ($mayExportPersonalData). A run cut short says to narrow it instead. Update view's save
+    shown now; with a view open ($view), Update view and Delete view; and Export, only on a report given
+    as a file (the voting roll and the accounting export, each read into another system), for a run that
+    is done and whole, drawn disabled where the person may not export personal data
+    ($mayExportPersonalData). A run cut short says to narrow it instead. Update view's save
     redraws the head, the view's name and the form in place (ShowReport::VIEW); Saved views, Save view,
     Delete view, Export and Run each lead to another address, so each is marked a page (data-mh-page).
 
@@ -64,8 +65,8 @@
                         <p class="mb-0">The view "{{ $view->name }}" is deleted. A schedule made from it goes on sending what it copied when it was made.</p>
                     </x-confirm-action>
                 @endif
-                @if ($result !== null && ! $result->truncated)
-                    <x-permitted-action :when="! $report->holdsPersonalData || $mayExportPersonalData" label="Export" testid="exportForm">
+                @if ($report->downloadable && $result !== null && ! $result->truncated)
+                    <x-permitted-action :when="$mayExportPersonalData" label="Export" testid="exportForm">
                         <form method="post" action="{{ route('admin.reports.runs.export', ['reportKey' => $report->key, 'reportRunId' => $run->id]) }}" data-mh-page data-testid="exportForm">
                             @csrf
                             <button type="submit" class="btn btn-primary">Export</button>

@@ -7341,26 +7341,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Export a done run of a report that holds no personal data as a CSV file.
-     *
-     * `POST /api/v1/reportRuns/{reportRunId}/exports`, permission reports.report.run.
-     *
-     * @param  string  $reportRunId  The report run's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function exportReportRun(string $reportRunId): FileAnswer|Refusal
-    {
-        $response = $this->transport->send('POST', strtr('/api/v1/reportRuns/{reportRunId}/exports', ['{reportRunId}' => rawurlencode((string) $reportRunId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return FileAnswer::of($response);
-    }
-
-    /**
-     * Export a done run of any report as a CSV file, the personal data of more than one person included.
+     * Export a done run as a CSV file, of a report given as one.
      *
      * `POST /api/v1/reportRuns/{reportRunId}/personalExports`, permission reports.personalData.export.
      *

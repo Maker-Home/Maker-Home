@@ -14,7 +14,6 @@ use App\Support\Admin\FormFaults;
 use App\Support\Admin\Home\HomeNumbers;
 use App\Support\Admin\Home\HomeShortcuts;
 use App\Support\Admin\Lists\ListRegistry;
-use App\Support\Admin\Lists\RunnableReports;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\View;
@@ -47,7 +46,6 @@ final class AdminServiceProvider extends ServiceProvider
         $this->app->singleton(HomeShortcuts::class);
         $this->app->singleton(HomeNumbers::class);
         $this->app->scoped(CurrentPerson::class);
-        $this->app->scoped(RunnableReports::class);
         $this->app->scoped(OrganizationTime::class);
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
             $menu->add((new AdminMenuEntry('Home', 'admin.home', self::HOME_POSITION))->in(AdminMenuGroup::Alone));

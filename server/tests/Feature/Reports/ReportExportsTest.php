@@ -15,8 +15,9 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
- * The one export path (docs/design.md REP-7, AUD-2, ADM-1): a run downloaded as a file, every export
- * recorded with who, what, how many rows and to whom.
+ * The one export path (docs/design.md REP-3, REP-7, AUD-2): a run of a report given as a file downloaded
+ * as one, every export recorded with who, what, how many rows and to whom. A test's own report is given
+ * as a file, as the voting roll and the accounting export are; the list of people is not.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -24,30 +25,30 @@ use PHPUnit\Framework\Attributes\Group;
 final class ReportExportsTest extends ReportsTestCase
 {
     #[Group('slow')]
-    public function test_a_personal_export_without_the_permission_is_refused_and_one_with_it_is_recorded_with_its_row_count(): void
+    public function test_a_file_without_the_permission_is_refused_and_one_with_it_is_recorded_with_its_row_count(): void
     {
         $this->storage();
         $person = $this->people->person(name: '=Formula Person');
+        $sample = $this->sample(static fn (ReportQuery $query): array => [new ReportRowValues($person->publicId(), ['name' => $person->display_name, 'group' => 'a', 'count' => 1])]);
         [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList]);
         [, $exporter] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList, Permission::ReportsPersonalDataExport]);
-        $refusedRun = (string) $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $admin)->assertStatus(202)->json('id');
-        $runId = (string) $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $exporter)->assertStatus(202)->json('id');
-        $before = $this->stored(Export::class)->whereIn('path', [ExportPath::Download->value, ExportPath::PersonalDownload->value])->count();
+        $refusedRun = (string) $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $admin)->assertStatus(202)->json('id');
+        $runId = (string) $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $exporter)->assertStatus(202)->json('id');
+        $before = $this->stored(Export::class)->where('path', ExportPath::PersonalDownload->value)->count();
 
-        $this->callOperation('POST', '/api/v1/reportRuns/'.$refusedRun.'/exports', null, $admin)->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
         $this->callOperation('POST', '/api/v1/reportRuns/'.$refusedRun.'/personalExports', null, $admin)->assertStatus(403)->assertJsonPath('error.permission', 'reports.personalData.export');
-        $this->assertSame($before, $this->stored(Export::class)->whereIn('path', [ExportPath::Download->value, ExportPath::PersonalDownload->value])->count());
+        $this->assertSame($before, $this->stored(Export::class)->where('path', ExportPath::PersonalDownload->value)->count());
 
         $file = $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/personalExports', null, $exporter)->assertStatus(200);
         $this->assertStringContainsString('no-store', (string) $file->headers->get('Cache-Control'));
         $this->assertStringContainsString('attachment', (string) $file->headers->get('Content-Disposition'));
         $csv = (string) $file->streamedContent();
-        $this->assertStringStartsWith('"Display name","Legal name","Date of birth",Standing,"On file since"', $csv);
+        $this->assertStringStartsWith('Name,Group,Count,"Date of birth"', $csv);
         $this->assertStringContainsString("'=Formula Person", $csv, 'A cell a spreadsheet would run is written with a quote before it.');
 
         $export = $this->stored(Export::class)->where('report_run', $runId)->where('path', ExportPath::PersonalDownload->value)->firstOrFail();
         $this->assertSame(ExportPath::PersonalDownload, $export->path);
-        $this->assertSame(substr_count(trim($csv), "\n"), $export->row_count);
+        $this->assertSame(1, $export->row_count);
         $this->assertGreaterThan(0, $export->people_count);
         $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $export->public_id)->where('action', 'exported')->count());
         $announced = array_values(array_filter($this->hooks->announced, static fn (array $hook): bool => $hook[0] === HookName::ReportExported && ($hook[1]['exportId'] ?? null) === $export->public_id));
@@ -56,7 +57,20 @@ final class ReportExportsTest extends ReportsTestCase
         $this->assertStringNotContainsString('Formula Person', (string) json_encode($announced[0][1]), 'Nothing of what the rows held is announced.');
         $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/personalExports', null, $admin)->assertStatus(403);
         $this->assertSame(1, $this->stored(Export::class)->where('report_run', $runId)->where('path', ExportPath::PersonalDownload->value)->count(), 'Another caller exports nothing of a run that is not theirs.');
-        unset($person);
+    }
+
+    public function test_a_report_not_given_as_a_file_is_not_found_to_export_and_records_nothing(): void
+    {
+        $this->storage();
+        [, $exporter] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList, Permission::ReportsPersonalDataExport]);
+        $runId = (string) $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $exporter)->assertStatus(202)->json('id');
+        $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $exporter)->assertStatus(200);
+        $this->assertFalse($this->callOperation('GET', '/api/v1/reports/peopleList', null, $exporter)->assertStatus(200)->json('downloadable'));
+        $this->assertTrue($this->callOperation('GET', '/api/v1/reports/votingRoll', null, $exporter)->assertStatus(200)->json('downloadable'));
+
+        $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/personalExports', null, $exporter)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+
+        $this->assertSame(0, $this->stored(Export::class)->where('report_run', $runId)->whereIn('path', [ExportPath::Download->value, ExportPath::PersonalDownload->value])->count(), 'The list of people is read by its run, and no file of it leaves.');
     }
 
     #[Group('slow')]
@@ -65,37 +79,33 @@ final class ReportExportsTest extends ReportsTestCase
         $this->storage();
         [, $owner] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList, Permission::ReportsPersonalDataExport]);
         [, $other] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersPersonList, Permission::ReportsPersonalDataExport]);
-        $runId = (string) $this->callOperation('POST', '/api/v1/reports/peopleList/runs', [], $owner)->assertStatus(202)->json('id');
+        $sample = $this->sample(static fn (ReportQuery $query): array => []);
+        $runId = (string) $this->callOperation('POST', '/api/v1/reports/'.$sample->key().'/runs', [], $owner)->assertStatus(202)->json('id');
 
         $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/personalExports', null, $other)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/exports', null, $other)->assertStatus(404);
     }
 
-    public function test_a_report_that_holds_no_personal_data_is_exported_with_its_totals_and_recorded(): void
+    public function test_a_file_is_written_with_its_totals_and_recorded(): void
     {
         $this->storage();
-        [, $caller] = $this->signedIn([Permission::ReportsReportRun]);
-        $personal = $this->sample(static fn (ReportQuery $query): array => [], Permission::MoneyAccountView);
+        [, $caller] = $this->signedIn([Permission::ReportsReportRun, Permission::ReportsPersonalDataExport]);
         $plain = $this->sample(static fn (ReportQuery $query): array => [
             new ReportRowValues(null, ['group' => 'a', 'count' => 2]),
             new ReportRowValues(null, ['group' => 'b', 'count' => 3]),
         ], Permission::MoneyAccountView, personal: false);
-        $personalRun = (string) $this->callOperation('POST', '/api/v1/reports/'.$personal->key().'/runs', [], $caller)->assertStatus(202)->json('id');
         $runId = (string) $this->callOperation('POST', '/api/v1/reports/'.$plain->key().'/runs', [], $caller)->assertStatus(202)->json('id');
 
-        $this->callOperation('POST', '/api/v1/reportRuns/'.$personalRun.'/exports', null, $caller)->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
-        $csv = (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/exports', null, $caller)->assertStatus(200)->streamedContent();
+        $csv = (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/personalExports', null, $caller)->assertStatus(200)->streamedContent();
 
         $this->assertSame("Name,Group,Count,\"Date of birth\"\n,a,2,\n,b,3,\nTotal,,5,\n", $csv);
         $export = $this->stored(Export::class)->where('report_run', $runId)->firstOrFail();
-        $this->assertSame([ExportPath::Download, 2, 0], [$export->path, $export->row_count, $export->people_count]);
-        $this->assertSame(0, $this->stored(Export::class)->where('report_run', $personalRun)->where('path', ExportPath::Download->value)->count(), 'A refused download records nothing.');
+        $this->assertSame([ExportPath::PersonalDownload, 2, 0], [$export->path, $export->row_count, $export->people_count]);
     }
 
     public function test_a_cell_is_escaped_by_its_value_whatever_its_column_declares(): void
     {
         $this->storage();
-        [, $caller] = $this->signedIn([Permission::ReportsReportRun]);
+        [, $caller] = $this->signedIn([Permission::ReportsReportRun, Permission::ReportsPersonalDataExport]);
         $plain = $this->sample(static fn (ReportQuery $query): array => [
             new ReportRowValues(null, ['group' => '+plus', 'count' => '=1+1']),
             new ReportRowValues(null, ['group' => '-minus', 'count' => 4]),
@@ -104,7 +114,7 @@ final class ReportExportsTest extends ReportsTestCase
         ], Permission::MoneyAccountView, personal: false);
         $runId = (string) $this->callOperation('POST', '/api/v1/reports/'.$plain->key().'/runs', [], $caller)->assertStatus(202)->json('id');
 
-        $csv = (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/exports', null, $caller)->assertStatus(200)->streamedContent();
+        $csv = (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/personalExports', null, $caller)->assertStatus(200)->streamedContent();
 
         foreach (["'+plus", "'=1+1", "'-minus", "'@at", "'@SUM(A1)", "'\ttab", "'\rreturn"] as $escaped) {
             $this->assertStringContainsString($escaped, $csv, 'A text a spreadsheet would read as a formula is written with a quote before it, in a column of whole numbers too.');
@@ -119,14 +129,14 @@ final class ReportExportsTest extends ReportsTestCase
             new ReportRowValues(null, ['group' => 'a', 'count' => 2]),
             new ReportRowValues(null, ['group' => 'b', 'count' => 3, 'amount' => new Money(300, 'USD')], shownWith: Permission::MoneyPaymentList),
         ], Permission::MoneyAccountView, personal: false, moneyTotals: static fn (ReportQuery $query): array => ['amount' => [new Money(300, 'USD')]]);
-        [, $without] = $this->signedIn([Permission::ReportsReportRun]);
-        [, $with] = $this->signedIn([Permission::ReportsReportRun, Permission::MoneyPaymentList]);
+        [, $without] = $this->signedIn([Permission::ReportsReportRun, Permission::ReportsPersonalDataExport]);
+        [, $with] = $this->signedIn([Permission::ReportsReportRun, Permission::MoneyPaymentList, Permission::ReportsPersonalDataExport]);
         $read = [];
         $csv = [];
         foreach (['without' => $without, 'with' => $with] as $who => $as) {
             $runId = (string) $this->callOperation('POST', '/api/v1/reports/'.$plain->key().'/runs', [], $as)->assertStatus(202)->json('id');
             $read[$who] = $this->callOperation('GET', '/api/v1/reportRuns/'.$runId, null, $as)->assertStatus(200);
-            $csv[$who] = (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/exports', null, $as)->assertStatus(200)->streamedContent();
+            $csv[$who] = (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/personalExports', null, $as)->assertStatus(200)->streamedContent();
         }
 
         $this->assertCount(1, (array) $read['without']->json('result.rows'));
@@ -141,14 +151,14 @@ final class ReportExportsTest extends ReportsTestCase
     public function test_a_money_cell_is_written_with_its_currency_and_the_total_line_adds_up_counts_alone(): void
     {
         $this->storage();
-        [, $caller] = $this->signedIn([Permission::ReportsReportRun]);
+        [, $caller] = $this->signedIn([Permission::ReportsReportRun, Permission::ReportsPersonalDataExport]);
         $plain = $this->sample(static fn (ReportQuery $query): array => [
             new ReportRowValues(null, ['group' => 'a', 'count' => 1, 'amount' => new Money(1250, 'USD')]),
             new ReportRowValues(null, ['group' => '=b', 'count' => 2, 'amount' => new Money(300, 'EUR')]),
         ], Permission::MoneyAccountView, personal: false, moneyTotals: static fn (ReportQuery $query): array => ['amount' => [new Money(1250, 'USD'), new Money(300, 'EUR')]]);
         $runId = (string) $this->callOperation('POST', '/api/v1/reports/'.$plain->key().'/runs', [], $caller)->assertStatus(202)->json('id');
 
-        $csv = (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/exports', null, $caller)->assertStatus(200)->streamedContent();
+        $csv = (string) $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/personalExports', null, $caller)->assertStatus(200)->streamedContent();
 
         $this->assertSame("Name,Group,Count,\"Date of birth\",Amount\n,a,1,,\"1250 USD\"\n,'=b,2,,\"300 EUR\"\nTotal,,3,,\n", $csv, 'An amount is written in minor units with its currency, a text that would run is escaped, and the total line adds up counts alone.');
     }

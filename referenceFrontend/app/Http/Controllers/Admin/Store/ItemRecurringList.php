@@ -22,7 +22,7 @@ use App\Support\Admin\Lists\ListQuery;
  * elsewhere; then the status, whether it was given under an item's included units, and who bills it, each
  * shown from the start, with the permission the contract names for their fields. Its report,
  * `recurringItemList`, takes the same filters by the same names, so its Views menu holds the saved views
- * of that report made on this item's page, and Export runs it with the list's filters. It has no search, no
+ * of that report made on this item's page. It has no search, no
  * orders, since the operation takes none, no built-in views and no stepping. It asks the API for a page of
  * the list with the query as the list's reader kept it.
  */

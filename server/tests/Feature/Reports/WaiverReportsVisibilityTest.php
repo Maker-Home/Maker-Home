@@ -110,17 +110,6 @@ final class WaiverReportsVisibilityTest extends WaiverReportsTestCase
         $this->runReport('waiverStatus', ['parameters' => ['current' => 'false']], $with);
     }
 
-    public function test_an_export_of_each_report_needs_the_permission_to_export_personal_data(): void
-    {
-        [, $caller] = $this->signedIn([Permission::ReportsReportRun, Permission::MembersAgreementView, Permission::EventsRegistrationViewAll, Permission::MembersPersonView]);
-
-        foreach (array_keys(self::REPORTS) as $report) {
-            $runId = (string) $this->runReport($report, $this->bodyOf($report), $caller)->json('id');
-            $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/exports', null, $caller)->assertStatus(422)->assertJsonPath('error.code', 'exportPermissionNeeded');
-            $this->callOperation('POST', '/api/v1/reportRuns/'.$runId.'/personalExports', null, $caller)->assertStatus(403)->assertJsonPath('error.permission', 'reports.personalData.export');
-        }
-    }
-
     public function test_an_integration_key_that_holds_the_permissions_runs_each_report(): void
     {
         $agreement = $this->agreement();
