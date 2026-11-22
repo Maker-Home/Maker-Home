@@ -12,12 +12,14 @@ use App\Jobs\People\LookUpGravatars;
 use App\Models\Files\StoredFile;
 use App\Models\People\Person;
 use App\Models\People\PersonGravatar;
-use App\Services\People\NoGravatarLookup;
 use App\Services\People\OutboundGravatarLookup;
 use App\Services\People\PersonGravatars;
+use App\Support\Database\RuntimeEnvironment;
 use App\Support\People\DetailsChange;
 use App\Support\People\NewPerson;
 use App\Support\Refusal;
+use Illuminate\Contracts\Console\Kernel;
+use Illuminate\Foundation\Application;
 use Psr\Log\LoggerInterface;
 use Tests\Support\Hooks\FakeOutboundHttp;
 use Tests\Support\MemoryLogger;
@@ -29,7 +31,8 @@ use Tests\Support\TableText;
  * hash of their address alone, for whoever may be asked, of any age; kept, or the answer that there is none,
  * and not asked again inside seven days; given by every read of the photo where the person gave none; ended
  * at once by the person's switch or the setting, and removed by the next run; removed by a merge. The
- * lookup over the call out asks the documented address, and a development site reaches nothing.
+ * lookup over the call out asks the documented address, and a development site looks up over it as any
+ * site does, while every application a test makes looks up through the tests' fake.
  */
 final class PersonGravatarTest extends DirectoryTestCase
 {
@@ -215,17 +218,20 @@ final class PersonGravatarTest extends DirectoryTestCase
         $this->assertSame(0, $this->stored(PersonGravatar::class)->whereIn('person_id', [$first->id, $second->id])->count(), 'It writes nothing.');
     }
 
-    public function test_a_development_site_reaches_nothing(): void
+    public function test_a_development_site_looks_up_over_the_call_out(): void
     {
-        $site = $this->createApplication();
-        $http = new FakeOutboundHttp;
-        $site->instance(OutboundHttp::class, $http);
+        /** @var Application $site The application as the site boots it, without the tests' fake. */
+        $site = require base_path('bootstrap/app.php');
+        $site->make(Kernel::class)->bootstrap();
+        $site->instance(OutboundHttp::class, new FakeOutboundHttp);
 
-        $lookup = $site->make(GravatarLookup::class);
+        $this->assertTrue($site->make(RuntimeEnvironment::class)->isDevelopment());
+        $this->assertInstanceOf(OutboundGravatarLookup::class, $site->make(GravatarLookup::class));
+    }
 
-        $this->assertInstanceOf(NoGravatarLookup::class, $lookup);
-        $this->assertNull($lookup->picture(str_repeat('d', 64)));
-        $this->assertSame([], $http->fetched);
+    public function test_every_application_a_test_makes_looks_up_through_the_fake(): void
+    {
+        $this->assertInstanceOf(FakeGravatarLookup::class, $this->createApplication()->make(GravatarLookup::class), 'No test reaches the service.');
     }
 
     /**

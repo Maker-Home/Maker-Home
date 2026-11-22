@@ -8,8 +8,7 @@ use App\Support\Refusal;
 
 /**
  * The lookup of a person's picture at Gravatar by the hash of their address (docs/design.md MEM-13,
- * SEC-65): the hash is all that leaves, and only to that service. Part of the system, not a plugin. On a
- * development site it reaches nothing and answers that there is no picture.
+ * SEC-65): the hash is all that leaves, and only to that service. Part of the system, not a plugin.
  */
 interface GravatarLookup
 {

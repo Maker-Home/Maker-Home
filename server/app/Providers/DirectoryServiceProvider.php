@@ -22,7 +22,6 @@ use App\Services\Directory\DirectoryReferenceHolder;
 use App\Services\Files\StoredFiles;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\IntegrationKeys\KeyColumns;
-use App\Services\People\NoGravatarLookup;
 use App\Services\People\OutboundGravatarLookup;
 use App\Services\People\PersonGravatars;
 use App\Services\People\PersonPhotoFileReader;
@@ -37,7 +36,6 @@ use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
 use App\Support\Audit\PersonFieldRecords;
 use App\Support\Contract\PathParameterSchemas;
-use App\Support\Database\RuntimeEnvironment;
 use App\Support\Directory\DirectorySettings;
 use App\Support\Files\FilePurposes;
 use App\Support\People\PersonReferenceHolders;
@@ -58,8 +56,8 @@ use Psr\Clock\ClockInterface;
  * the two photos through {@see PersonPhotoFiles}.
  *
  * Where a person gave no photo, their Gravatar is their picture in its place ({@see PersonGravatars}): the
- * part declares its file purpose and its setting, binds its lookup, which reaches nothing on a development
- * site, and schedules the job that looks pictures up every ten minutes.
+ * part declares its file purpose and its setting, binds its lookup, and schedules the job that looks
+ * pictures up every ten minutes.
  *
  * It declares the two photos' file purposes and the search's limit, a setting of its own, resolves and
  * declares the path parameter `profileFieldKey`,
@@ -78,9 +76,7 @@ final class DirectoryServiceProvider extends ServiceProvider
         $this->app->singleton(ProfileFields::class);
         $this->app->singleton(PersonPhotos::class);
         $this->app->singleton(PersonGravatars::class);
-        $this->app->singleton(GravatarLookup::class, static fn (Application $app): GravatarLookup => $app->make(RuntimeEnvironment::class)->isDevelopment()
-            ? new NoGravatarLookup
-            : $app->make(OutboundGravatarLookup::class));
+        $this->app->singleton(GravatarLookup::class, OutboundGravatarLookup::class);
         // The two below make the file store only when a file is asked for, so a part that takes them as it
         // is made never makes the store early.
         $this->app->singleton(TakenColumns::class);

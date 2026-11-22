@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests;
 
+use App\Contracts\People\GravatarLookup;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Contract\DeclaredTypes;
 use App\Support\Api\OperationDeclarations;
@@ -18,6 +19,7 @@ use Symfony\Component\Console\Input\ArrayInput;
 use Symfony\Component\Console\Output\BufferedOutput;
 use Tests\Support\Database\TableCounts;
 use Tests\Support\Ledger\LedgerLockOrderWatch;
+use Tests\Support\People\FakeGravatarLookup;
 
 /**
  * The base of every test that boots the server application.
@@ -29,6 +31,10 @@ use Tests\Support\Ledger\LedgerLockOrderWatch;
  * Feature test class that leaves the run's database holding more rows in a table than its first test
  * found, naming the tables, to find a class that leaves what it should not. Time comes from `ClockInterface`, bound to
  * Carbon, so `travelTo()` moves it. A Unit test that needs no application extends PHPUnit's own TestCase.
+ *
+ * Every application a test makes looks Gravatars up through the tests' fake ({@see FakeGravatarLookup}),
+ * so no test reaches the service, the tests that run every built-in job and load the samples among them.
+ * A test that asks what the lookup was asked takes the fake from the application.
  */
 abstract class TestCase extends LaravelTestCase
 {
@@ -48,7 +54,8 @@ abstract class TestCase extends LaravelTestCase
     protected ?LedgerLockOrderWatch $lockOrder = null;
 
     /**
-     * Boot the application, after making the run's database when this test needs it.
+     * Boot the application, after making the run's database when this test needs it, with the tests'
+     * Gravatar lookup in place of the one that calls out.
      */
     #[\Override]
     public function createApplication(): Application
@@ -59,6 +66,7 @@ abstract class TestCase extends LaravelTestCase
         /** @var Application $app */
         $app = require dirname(__DIR__).'/bootstrap/app.php';
         $app->make(Kernel::class)->bootstrap();
+        $app->singleton(GravatarLookup::class, static fn (): GravatarLookup => new FakeGravatarLookup);
 
         return $app;
     }
