@@ -480,13 +480,16 @@ final readonly class HardwareService
     public function moveReferences(Person $from, Person $to): void
     {
         $pointing = $this->keyColumns->isThere('hardware.pointed_by_person_id');
-        $query = Hardware::query()->where('added_by_person_id', $from->id);
+        $query = Hardware::query()->where('added_by_person_id', $from->id)->orWhere('release_ordered_by_person_id', $from->id);
         if ($pointing) {
             $query->orWhere('pointed_by_person_id', $from->id);
         }
         foreach ($query->orderBy('id')->lockForUpdate()->get() as $piece) {
             if ($piece->added_by_person_id === $from->id) {
                 $piece->added_by_person_id = $to->id;
+            }
+            if ($piece->release_ordered_by_person_id === $from->id) {
+                $piece->release_ordered_by_person_id = $to->id;
             }
             if ($pointing && $piece->pointed_by_person_id === $from->id) {
                 $piece->pointed_by_person_id = $to->id;

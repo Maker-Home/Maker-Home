@@ -14,6 +14,7 @@ use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Concerns\UnderAreaLimit;
 use App\Models\Events\Event;
+use App\Models\HardwareReleases\HardwareRelease;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\People\WritesMoments;
@@ -47,6 +48,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * the pointing is the act and is kept, and whether it reaches the event now is read from the event's window
  * at each call and stored nowhere.
  *
+ * It may be ordered to run a release of its type (HW-15): the release, when and by whom it was ordered, the
+ * one higher version it goes back from, written when the order was made from the version it last stated,
+ * and the text of the last fault it reported about the update. The order is kept after it ends, until the
+ * next order or the release's deletion.
+ *
  * It is located at one tool or one area, or nowhere (HW-5). The area it belongs to is worked out when
  * asked and kept nowhere (P6): the area it is located at, or its tool's area; none where it is located
  * nowhere. It is under the limits of that area and every area above it (ACC-29, D126, D284, D285).
@@ -69,6 +75,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property ?int $added_for_area_id The area a migration found it added for; nothing reads it, since the area it belongs to follows from its location (docs/design.md P6), and a new piece leaves it null.
  * @property ?int $tool_id The tool it is located at; null where it is not.
  * @property ?int $area_id The area it is located at; null where it is not.
+ * @property ?int $release_id The release it was last ordered to run; null where it never was, or that release was deleted.
+ * @property ?CarbonImmutable $release_ordered_at When it was ordered to run that release; null with the release.
+ * @property ?int $release_ordered_by_person_id Who ordered it; null where an integration key called alone, or no order is kept.
+ * @property ?int $release_ordered_by_integration_key_id The integration key that ordered it, where a key called alone; null otherwise.
+ * @property ?string $release_back_from The one higher version the order goes back from, as it was stated; null for an order that moves forward.
+ * @property ?string $release_fault The text of the last fault it reported about the update while the order stood; null for none.
  * @property ?CarbonImmutable $retired_at When it was retired; null while it is not.
  * @property CarbonImmutable $created_at When it was added.
  * @property CarbonImmutable $updated_at
@@ -76,7 +88,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read ?Area $area
  */
 #[Table('hardware')]
-#[Fillable(['name', 'type', 'added_by_person_id', 'added_by_integration_key_id', 'screen_layout', 'screen_values', 'demonstration_name', 'demonstration_ends_at', 'credential_types', 'pointed_event_id', 'pointed_at', 'pointed_by_person_id', 'pointed_by_integration_key_id', 'added_for_area_id', 'tool_id', 'area_id', 'retired_at'])]
+#[Fillable(['name', 'type', 'added_by_person_id', 'added_by_integration_key_id', 'screen_layout', 'screen_values', 'demonstration_name', 'demonstration_ends_at', 'credential_types', 'pointed_event_id', 'pointed_at', 'pointed_by_person_id', 'pointed_by_integration_key_id', 'added_for_area_id', 'tool_id', 'area_id', 'release_id', 'release_ordered_at', 'release_ordered_by_person_id', 'release_ordered_by_integration_key_id', 'release_back_from', 'release_fault', 'retired_at'])]
 final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
 {
     use Audited;
@@ -110,6 +122,12 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
             'added_for_area_id' => AuditClass::Ordinary,
             'tool_id' => AuditClass::Ordinary,
             'area_id' => AuditClass::Ordinary,
+            'release_id' => AuditClass::Ordinary,
+            'release_ordered_at' => AuditClass::Ordinary,
+            'release_ordered_by_person_id' => AuditClass::Ordinary,
+            'release_ordered_by_integration_key_id' => AuditClass::Ordinary,
+            'release_back_from' => AuditClass::Ordinary,
+            'release_fault' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -133,6 +151,9 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
             'added_for_area_id' => AuditReference::toRecord(Area::class),
             'tool_id' => AuditReference::toRecord(Tool::class),
             'area_id' => AuditReference::toRecord(Area::class),
+            'release_id' => AuditReference::toRecord(HardwareRelease::class),
+            'release_ordered_by_person_id' => AuditReference::toRecord(Person::class),
+            'release_ordered_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
         ];
     }
 
@@ -283,10 +304,14 @@ final class Hardware extends Model implements AuditedRecord, HiddenOutsideLimits
             'added_for_area_id' => 'integer',
             'tool_id' => 'integer',
             'area_id' => 'integer',
+            'release_id' => 'integer',
+            'release_ordered_by_person_id' => 'integer',
+            'release_ordered_by_integration_key_id' => 'integer',
             'screen_values' => 'array',
             'credential_types' => 'array',
             'demonstration_ends_at' => 'immutable_datetime',
             'pointed_at' => 'immutable_datetime',
+            'release_ordered_at' => 'immutable_datetime',
             'retired_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

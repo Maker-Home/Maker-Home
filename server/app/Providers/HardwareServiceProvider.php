@@ -4,31 +4,42 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Console\Commands\Hardware\MakeReleaseKeyCommand;
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PathRecordResolver;
 use App\Contracts\People\PersonReferenceHolder;
 use App\Http\Controllers\Api\Hardware\ReadHardware;
 use App\Http\Resources\Hardware\Hardware as HardwareAnswer;
 use App\Models\Hardware\Hardware;
+use App\Services\Files\StoredFiles;
 use App\Services\Hardware\CredentialTypesColumn;
 use App\Services\Hardware\HardwareAnswers;
 use App\Services\Hardware\HardwarePathResolver;
 use App\Services\Hardware\HardwareReferenceHolder;
 use App\Services\Hardware\HardwareService;
+use App\Services\HardwareReleases\HardwareReleaseKeys;
+use App\Services\HardwareReleases\HardwareReleases;
+use App\Services\IntegrationKeys\KeyColumns;
 use App\Support\Api\Caller;
 use App\Support\Api\LockedRowAnswer;
 use App\Support\Api\PathRecords;
 use App\Support\Api\ReadPermission;
+use App\Support\Files\FilePurposes;
 use App\Support\People\PersonReferenceHolders;
+use App\Support\Settings\ReencryptableStores;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\ServiceProvider;
 
 /**
  * The hardware part (docs/design.md D38, HW-3, MEM-14): what the organization attaches or places, each
  * piece of a type, set up by an integration key tied to it.
  *
- * It binds the part's services; resolves the path parameter `hardwareId`, which names its record; and
- * registers its holder of references to people, so a merge moves who added a piece and who pointed it to
- * the person kept.
+ * It binds the part's services; resolves the path parameter `hardwareId`, which names its record;
+ * registers its holder of references to people, so a merge moves who added a piece, who pointed it and who
+ * ordered its release, and who uploaded each release, to the person kept; declares the purpose a release's
+ * program is kept under (HW-15); and registers the keys releases are signed with as a re-encryptable store,
+ * made by {@see MakeReleaseKeyCommand}.
  */
 final class HardwareServiceProvider extends ServiceProvider
 {
@@ -41,10 +52,18 @@ final class HardwareServiceProvider extends ServiceProvider
         $this->app->singleton(HardwareService::class);
         $this->app->singleton(HardwareAnswers::class);
         $this->app->singleton(CredentialTypesColumn::class);
+        // Makes the file store only when a file is asked for, so a part that takes it as it is made never
+        // makes the store early.
+        $this->app->bind(HardwareReleases::class, static fn (Application $app): HardwareReleases => new HardwareReleases(
+            static fn (): StoredFiles => $app->make(StoredFiles::class),
+            $app->make(ConnectionResolverInterface::class),
+            $app->make(KeyColumns::class),
+        ));
     }
 
     /**
-     * Add the path parameter with its record's answer, and the holder.
+     * Add the path parameter with its record's answer, the holder, the releases' purpose and the store of
+     * their keys.
      */
     public function boot(): void
     {
@@ -52,5 +71,11 @@ final class HardwareServiceProvider extends ServiceProvider
         $paths->register('hardwareId', fn (): PathRecordResolver => $this->app->make(HardwarePathResolver::class));
         $paths->registerAnswer('hardwareId', fn (): PathRecordAnswer => new LockedRowAnswer($this->app->make(ReadPermission::class), 'hardwareId', Hardware::class, ReadHardware::class, fn (Hardware $hardware, Caller $caller): HardwareAnswer => $this->app->make(HardwareAnswers::class)->one($hardware, $caller)));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(HardwareReferenceHolder::class));
+        $this->app->make(FilePurposes::class)->declare(HardwareReleases::purpose());
+        // Added once the application has booted, so the settings' store, which every other store's walk
+        // follows, is ahead of it whatever order the parts boot in.
+        $this->app->booted(function (): void {
+            $this->app->make(ReencryptableStores::class)->add('hardwareReleaseKeys', fn (): HardwareReleaseKeys => $this->app->make(HardwareReleaseKeys::class));
+        });
     }
 }

@@ -9,6 +9,7 @@ use App\Contracts\Capabilities\IncomingCall;
 use App\Contracts\Capabilities\PaymentInterface;
 use App\Contracts\Capabilities\PaymentSavedMethod;
 use App\Contracts\Settings\ReencryptableStore;
+use App\Enums\Catalogue\HardwareType;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Checkouts\CheckoutMethodSaving;
 use App\Enums\Files\StoredFileType;
@@ -24,6 +25,7 @@ use App\Models\People\Person;
 use App\Services\AccessCards\AccessCards;
 use App\Services\Api\IdempotencyKeyStore;
 use App\Services\Files\StoredFiles;
+use App\Services\HardwareReleases\HardwareReleaseKeys;
 use App\Services\Hooks\WebhookSubscriptions;
 use App\Services\IncomingWebhooks\IncomingWebhookRows;
 use App\Services\Integrations\PluginStores;
@@ -154,6 +156,8 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
                 $this->assertNotNull($number);
                 $this->assertInstanceOf(AccessCard::class, $this->app->make(AccessCards::class)->assign($owner, $number, 'Census card', null, ActedBy::system()));
             });
+            // A key in place already, made by a test before, stands as well.
+            $this->app->make(HardwareReleaseKeys::class)->make(HardwareType::Reader);
             $types = new PurchaseTypes;
             $types->add(PurchaseType::EventRegistration, static fn (): TestPurchaseType => new TestPurchaseType);
             $this->app->instance(PurchaseTypes::class, $types);
@@ -164,7 +168,7 @@ final class EncryptedColumnsCensusTest extends IntegrationsTestCase
             $this->assertInstanceOf(FactorSetUp::class, $factors->setUpAuthenticator($person, 'Phone', $secret, (new Google2FA)->getCurrentOtp($secret)));
         });
         $names = array_map(static fn (ReencryptableStore $store): string => $store->name(), $this->app->make(ReencryptableStores::class)->all());
-        $this->assertSame(['Settings', 'Token signing key pair', 'Access card numbers', 'Access card digest key', 'Kept idempotent answers', 'Audit trail kept-apart values', 'Checkout entries waiting', 'Stored file keys', 'Outgoing webhook signing secrets', 'Kept incoming calls', 'Incoming call record digest key', 'Plugin secrets', 'Saved payment method tokens', 'Purchase details waiting', 'Authenticator app secrets'], $names, 'A store added is filled here too.');
+        $this->assertSame(['Settings', 'Token signing key pair', 'Access card numbers', 'Access card digest key', 'Kept idempotent answers', 'Audit trail kept-apart values', 'Checkout entries waiting', 'Stored file keys', 'Hardware release signing keys', 'Outgoing webhook signing secrets', 'Kept incoming calls', 'Incoming call record digest key', 'Plugin secrets', 'Saved payment method tokens', 'Purchase details waiting', 'Authenticator app secrets'], $names, 'A store added is filled here too.');
     }
 
     /**

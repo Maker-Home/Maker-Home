@@ -40,6 +40,12 @@ enum StoredFileType: string
     /** Values separated by commas, as text in UTF-8. */
     case Csv = 'csv';
 
+    /**
+     * A program in the ELF format, as a piece of hardware runs it (docs/design.md HW-15). It is only ever
+     * sent as bytes to be saved, never run by the server or a browser.
+     */
+    case Elf = 'elf';
+
     /** How many bytes from its start decide a binary type. */
     public const int HEAD_BYTES = 12;
 
@@ -56,6 +62,7 @@ enum StoredFileType: string
             self::Pdf => 'application/pdf',
             self::Text => 'text/plain; charset=utf-8',
             self::Csv => 'text/csv; charset=utf-8',
+            self::Elf => 'application/octet-stream',
         };
     }
 
@@ -92,6 +99,7 @@ enum StoredFileType: string
             self::Gif => str_starts_with($head, 'GIF87a') || str_starts_with($head, 'GIF89a'),
             self::Webp => strlen($head) >= 12 && str_starts_with($head, 'RIFF') && substr($head, 8, 4) === 'WEBP',
             self::Pdf => str_starts_with($head, '%PDF-'),
+            self::Elf => str_starts_with($head, "\x7FELF"),
             self::Text, self::Csv => false,
         };
     }

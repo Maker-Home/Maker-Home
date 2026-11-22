@@ -138,6 +138,9 @@ enum WorkingTable: string
     // The access part.
     case ToolSessionEndAnnouncements = 'tool_session_end_announcements';
 
+    // The hardware part.
+    case HardwareReleaseKeys = 'hardware_release_keys';
+
     /**
      * Why the table holds working state and not a record: one line, for the review.
      */
@@ -233,6 +236,8 @@ enum WorkingTable: string
             self::ImportedMemberNotices => 'Which notice asking a member brought by the import for a waiver or their ID check was sent, and its number, so each is sent once and the reminders are spaced (MIG-24).',
             // The access part.
             self::ToolSessionEndAnnouncements => 'Which tool sessions had their end announced, by whatever ended them or by their limit passing, so each end is announced once (ACC-9).',
+            // The hardware part.
+            self::HardwareReleaseKeys => 'The seed of each type of hardware\'s key its releases are signed with, kept encrypted so it outlives a master key (HW-15, SEC-64).',
         };
     }
 

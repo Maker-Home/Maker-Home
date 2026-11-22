@@ -7,6 +7,7 @@ namespace App\Enums\Catalogue;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Hardware\HardwareLocationType;
 use App\Support\Hardware\HardwarePreset;
+use App\Support\HardwareReleases\ReleaseFacts;
 use App\Support\IntegrationKeys\AllowedNetworks;
 
 /**
@@ -14,8 +15,9 @@ use App\Support\IntegrationKeys\AllowedNetworks;
  *
  * Hardware is what the organization attaches or places, and each piece is of one type. A type is the one
  * place its facts are said: its own permissions; the types of thing it may be located at; the layouts it
- * draws, where it states them (HW-9); the types of credential a new piece reads; and the preset of its
- * device's key ({@see preset()}), which a page sends to make that key as for any key. An operation never
+ * draws, where it states them (HW-9); the types of credential a new piece reads; the preset of its
+ * device's key ({@see preset()}), which a page sends to make that key as for any key; and whether it takes
+ * releases from the server, with what its releases are signed as ({@see releases()}, HW-15). An operation never
  * names a type, so a type added here is served by every operation as it is.
  */
 enum HardwareType: string
@@ -183,6 +185,20 @@ enum HardwareType: string
         }
 
         return $first;
+    }
+
+    /**
+     * What a piece of this type says of the releases it takes from the server (HW-15): the first line of
+     * their statements and the label of its public key's block; null for a type that takes none. Each type
+     * that takes releases has a signing key of its own, so replacing one strands no other type.
+     */
+    public function releases(): ?ReleaseFacts
+    {
+        return match ($this) {
+            self::Reader => new ReleaseFacts('makerhome-reader release', 'MAKERHOME READER RELEASE PUBLIC KEY'),
+            self::WallDisplay,
+            self::CheckInTablet => null,
+        };
     }
 
     /**

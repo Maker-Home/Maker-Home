@@ -37,6 +37,7 @@ final class FileIntakeTest extends TestCase
             'gif' => [StoredFileType::Gif, 'GIF89a'."\x01\0\x01\0\0\0"],
             'webp' => [StoredFileType::Webp, 'RIFF'."\x24\0\0\0".'WEBPVP8 '],
             'pdf' => [StoredFileType::Pdf, '%PDF-1.7'."\n%\xE2\xE3"],
+            'elf' => [StoredFileType::Elf, "\x7FELF\x02\x01\x01\0\0\0\0\0"],
         ];
     }
 
