@@ -25,10 +25,10 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 283 of 345. Partly built: 22. Not started: 40.
+In the whole section, built: 288 of 345. Partly built: 20. Not started: 37.
 
 ### Members and plans
-Built: 28 of 33.
+Built: 29 of 33.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -65,7 +65,7 @@ Built: 28 of 33.
 | Nonmember sign-in at a visit, and nonmembers a member brings | Next | Useful | MEM-15 | |
 | Member directory, by each member's choice: a list of members' names, and for each member an entry that shows their photo, name, pronouns and completed courses. It shows no email address. A member under 18, or one whose date of birth is not on record, is not shown in it. Its pages are out of the website for now, and it is to come back in a different form, which is not decided | Launch | Asked | DIR-1 to DIR-5, POR-14, question 101 | Part: built on the server: the list of names and the entry, with no email address and each field its person chose to show; the entry gives no completed courses yet, though completion is recorded; pronouns are not part of every entry; listing choices are not imported (DIR-5). No page of the website shows it |
 | Finding a member by skill or certification | Launch | Useful | DIR-3 | Part: on the server, by name, skill or interest; not by certification |
-| Referrals: a member who brings a new member earns credit or free months once the new member has stayed | Launch | Asked | REF-1 to REF-4 | |
+| Referrals: a member who brings a new member earns credit or free months once the new member has stayed | Launch | Asked | REF-1 to REF-4 | ✓ |
 
 ### Liability waiver and agreements
 Built: 8 of 9.
@@ -170,11 +170,11 @@ Built: 11 of 13.
 | Regular use counts as a refresher | Later | Useful | question 24 | |
 
 ### Access to tools and areas
-Built: 20 of 34.
+Built: 23 of 34.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| One decision used by every reader, screen and integration | Launch | Asked | ACC-1, ACC-2 | Part: the one decider checks the credential, suspension, out of service, a tool in use, standing, a class's registration or pass, the waiver, age and a guardian, certifications, a plan's areas and hours with an area's hours, and the rules plugins add; the access check and a tool's read for its caller ask it; an admin's "why was this refused", the cached list for an offline door (ACC-11) and a push to an outside door system do not ask it yet |
+| One decision used by every reader, screen and integration | Launch | Asked | ACC-1, ACC-2 | ✓ |
 | A refusal always gives a reason and a way forward | Launch | Useful | ACC-3 | Part: every reason, with its two lines at a reader, and a tool's read answers a person every reason; no page of the portal shows them |
 | A simple access check that a small reader can call: one request with a scanned credential, true or false back | Launch | Asked | ACC-7, ACC-8, API-11 | ✓ |
 | The reference reader: a program for a small computer, a Raspberry Pi, that scans a code, asks the access check and switches a latch. A screen, lights and a buzzer are each optional | Launch | Asked | ACC-23, ACC-8 | ✓ |
@@ -195,7 +195,7 @@ Built: 20 of 34.
 | A shop steward sets up the tools and the areas inside their own area, and adds the hardware there; a system admin does the same for an area at the top and for what is in no area. Setting a piece up and revoking it make and revoke its key, as for any key | Launch | Asked | ACC-7, ACC-29, HW-3, HW-6 | ✓ |
 | Tools and areas are records, each with its page. An area is the one record for a place that access is controlled to. Areas nest: an area sits inside another or inside none, and one inside none is a building or a site. A tool belongs to an area. Hardware is located at a tool or an area, and moving it never changes its key. Retiring an area asks where what is inside it moves | Launch | Asked | ACC-29, HW-5 | ✓ |
 | A piece of hardware is set up by the operation that makes any key, with its type's preset and the building's network filled in. The key is shown once, as text and as a QR code the device scans. Which hardware a key belongs to is a link on the key | Launch | Asked | HW-3, HW-4 | ✓ |
-| One Hardware page for all of it, with the status of each piece seen: online or offline, and when it was last seen. A tool's page and an area's page show the hardware located there | Launch | Asked | ADM-16, HW-2 | Part: the page, its status and last seen, read again every five seconds, setting up, replacing and revoking a piece's key, and the hardware on a tool's and an area's page; not the mark that beats each time a piece is seen |
+| One Hardware page for all of it, with the status of each piece seen: online or offline, and when it was last seen. A tool's page and an area's page show the hardware located there | Launch | Asked | ADM-16, HW-2 | ✓ |
 | Hardware talks with the server by plain requests alone. Its heartbeat is a call made every so often, and each answer carries what the server wants of it | Launch | Asked | HW-7, D260 | ✓ |
 | A connection that hardware holds open, as a second and optional way to hear the server at once | Future | Asked | HW-8, D260, `design.md` section 22.6 | |
 | What a piece of hardware shows while it waits, typed by an admin; and a demonstration, in which a reader plays by itself and lets nobody in | Launch | Asked | HW-9 | ✓ |
@@ -203,8 +203,8 @@ Built: 20 of 34.
 | A wall display: hardware of its own, a program on its own device with a full-screen kiosk browser, showing on a TV the screen chosen for it on the Hardware page: who's here, or the events to come. Its key reads only what its screen needs, and the browser never holds it | Launch | Asked | HW-14, HW-9, HW-10 | ✓ |
 | Room kept for a tool's power lock-out, a usage sensor and hardware that only reports | Later | Asked | HW-2 | |
 | Every rate limit class also limits failures, by a much lower number | Launch | Asked | SEC-7 | ✓ |
-| Chosen behavior when the network is down | Launch | Safe | ACC-11 | |
-| The access record | Launch | Useful | ACC-13 | Part: each check is recorded, an ask marked as one, an admin reads the Access record page, and scans are on a person's activity list; the offline, new-address and doubtful marks are not recorded |
+| Chosen behavior when the network is down | Later | Safe | ACC-11 | |
+| The access record | Launch | Useful | ACC-13 | ✓ |
 | Asking "may this person use this?", for other systems | Launch | Asked | ACC-14 | ✓ |
 | Pushing access into an outside door system | Later | Useful | ACC-15 | |
 | Readers that verify the badge with no server | Later | Useful | section 10.5 | |
@@ -213,7 +213,7 @@ Built: 20 of 34.
 | Billing by use: laser time, printer filament | Future | Asked | `design.md` section 22.3 | |
 
 ### Events and classes
-Built: 24 of 34.
+Built: 25 of 34.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -225,7 +225,7 @@ Built: 24 of 34.
 | One or several instructors recorded on each class, with the right to edit its course's description and picture, see its roster and run its check-in | Launch | Asked | EVT-11 | Part: who teaches a class is recorded, set by an admin on the event's page and named on the class's page; the roster, check-in, the marks and an event walk-in are built on the teacher card, and an instructor's reach ends three days after the class's last meeting where attendance is never submitted; Edit the course, for those on the course's list, is built; Message the class is built on the teacher card; opening the room is not built |
 | The instructor opens the room and machines for a class with their badge | Launch | Asked | EVT-32 | |
 | A fixed QR code in the confirmation of a registered person who is not a member, which grants limited access on the day: named doors and tools, inside set times. An outside door waits for an instructor of the class unless the class is set otherwise, and a door opens only once the registration's email address is proven. A registered member is given no such code: their own badge is let through the same doors and tools, in the same times | Launch | Asked | EVT-33 to EVT-37 | Part: the pass is issued with the confirmation, sent again on request and checked at a reader, an event's page sets what it opens and shows who came in, and a whole refund stops it; a place that waits for an instructor refuses every pass |
-| A door can be set to unlock by itself for a class or an event, for a set time up to a limit that is a setting (8 hours to start). Whoever sets it up chooses which door; a course can carry it as the default for its classes, and a repeat takes it | Launch | Asked | EVT-39 | |
+| A door can be set to unlock by itself for a class or an event, for a set time up to a limit that is a setting (8 hours to start). Whoever sets it up chooses which door; a course can carry it as the default for its classes, and a repeat takes it | Launch | Asked | EVT-39 | ✓ |
 | A door set to unlock for a class stays locked until its instructor first badges in at it | Future | Asked | EVT-42, `design.md` section 22.10 | |
 | A person who is not a member registers and pays with a name and an email address, typed twice, with no account to make first. Registering puts them on record, with the waiver they signed, and afterwards they sign in with a link sent to their email address, with no password | Launch | Asked | EVT-4, EVT-5 | ✓ |
 | A parent with no account registers a child, with themselves or alone, and is put on record as the child's guardian | Launch | Useful | EVT-4, AGE-8 | ✓ |
@@ -239,7 +239,7 @@ Built: 24 of 34.
 | A canceled event cancels and refunds every registration in full. Every registration is canceled whatever becomes of its refund: money that cannot go back stays on the registration and waits in the treasurer's queue until it is refunded. A moved event tells everyone registered and keeps their seats, and whoever cannot make the new time cancels for a full refund until it starts | Launch | Asked | EVT-8, EVT-7 | ✓ |
 | Requirements checked at registration, with the way forward | Launch | Asked | EVT-12 | ✓ |
 | Series and repeating events, and an event started from an earlier one, which is how every event is made today | Launch | WA | EVT-15 | ✓ |
-| An event recurs as on a standard calendar: daily, weekly on chosen days, monthly or yearly, ending on a date, after a count or never. An admin cancels, reschedules or changes this event, this and following events, or all events | Launch | Asked | EVT-15 | |
+| An event recurs as on a standard calendar: daily, weekly on chosen days, monthly or yearly, ending on a date, after a count or never. An admin cancels, reschedules or changes this event, this and following events, or all events | Launch | Asked | EVT-15 |Part: the server repeats an event by the rule, ending on a date or after a count, keeps the rule on the run and filters by run; not a recurrence that never ends, the forms for the new patterns and ends, or canceling, moving and changing this and following events or all events |
 | Drop-in events with no registration, and events the hackerspace lists and does not run, where a person signs up elsewhere | Launch | WA | EVT-28 | ✓ |
 | Categories, online events, and events held in an area of the hackerspace: the same record that its doors and tools belong to, so a place is entered once | Launch | WA | EVT-29, EVT-25 | ✓ |
 | Two events in one area at the same time are warned of as a double booking, and the person scheduling may go on; an area booked for a private use, which the public calendar shows as a block that says "Private event", with its area and times and nothing else | Launch | Asked | EVT-25, EVT-26 | ✓ |
