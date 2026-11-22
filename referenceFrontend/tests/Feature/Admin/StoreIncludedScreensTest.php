@@ -27,7 +27,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
      */
     private static function tote(array $fields = []): array
     {
-        return S::item('tote', 'Storage tote', ['includedUnits' => [
+        return S::item('tote', 'Storage bin', ['includedUnits' => [
             ['id' => A::id('rowOne'), 'etag' => '"r561b6a52c9da82f672577fe8e1f95539"', 'type' => 'plan', 'units' => 2, 'plan' => ['id' => A::id('supporting'), 'etag' => '"r4cc2fcf8fe4da4870ae42cb774fc79f8"', 'name' => 'Supporting']],
             ['id' => A::id('rowTwo'), 'etag' => '"r81df253ec811eefd968425f1192897fc"', 'type' => 'plan', 'units' => 1, 'plan' => ['id' => A::id('founding'), 'etag' => '"rab593d91a5c7fe05d5c7aefd7bdc79ee"', 'name' => 'Founding']],
             ['id' => A::id('rowThree'), 'etag' => '"rd35cfa7d39818b6ef4f1561f195a92c9"', 'type' => 'role', 'units' => 3, 'role' => ['id' => A::id('steward'), 'etag' => '"r024d3edbb66e0250e4c47d053ba9bd75"', 'name' => 'Shop steward']],
@@ -42,7 +42,7 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
      */
     private static function toteForm(array $rows): array
     {
-        return ['name' => 'Storage tote', 'takenBy' => 'membersInGoodStanding', 'prices' => [['term' => 'monthly', 'amount' => '5']], 'gracePeriodDays' => '14',
+        return ['name' => 'Storage bin', 'takenBy' => 'membersInGoodStanding', 'prices' => [['term' => 'monthly', 'amount' => '5']], 'gracePeriodDays' => '14',
             'includedUnitsDrawn' => '1', 'includedUnits' => $rows, 'etag' => '"r5d0e9f1a2b3c4d5e6f708192a3b4c5d6"'];
     }
 
@@ -128,8 +128,8 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
 
         $this->api->answer('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting')]));
         $this->get('/admin/store/new')->assertSee('data-testid="includedField"  data-mh-shown-when="numbered:1"', false);
-        $this->api->answer('POST', '/api/v1/items', 201, S::item('tote', 'Storage tote'));
-        $new = ['name' => 'Storage tote', 'donation' => '0', 'takenBy' => 'membersInGoodStanding', 'prices' => [['term' => 'monthly', 'amount' => '5']], 'gracePeriodDays' => '0',
+        $this->api->answer('POST', '/api/v1/items', 201, S::item('tote', 'Storage bin'));
+        $new = ['name' => 'Storage bin', 'donation' => '0', 'takenBy' => 'membersInGoodStanding', 'prices' => [['term' => 'monthly', 'amount' => '5']], 'gracePeriodDays' => '0',
             'includedUnitsDrawn' => '1', 'includedUnits' => [['type' => 'plan', 'planId' => A::id('supporting'), 'units' => '2']]];
         $this->post('/admin/store', ['numbered' => '1'] + $new);
         $this->post('/admin/store', ['numbered' => '0'] + $new);

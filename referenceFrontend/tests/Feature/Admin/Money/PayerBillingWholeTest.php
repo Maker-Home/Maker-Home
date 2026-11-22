@@ -42,13 +42,13 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->scriptPayer(['overdue' => M::money(700), 'inCredit' => M::money(0), 'nextCharge' => ['dueOn' => '2030-02-15', 'lines' => [
-            self::chargeLine('Sample Plan dues', 5000), self::chargeLine('Sample Locker', 1250),
+            self::chargeLine('Sample Plan dues', 5000), self::chargeLine('Sample Cubby', 1250),
         ], 'tax' => M::money(0), 'taxes' => [], 'total' => M::money(6250)]]);
 
         $page = $this->tab();
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Next charge', '$62.50 on', 'Sample Plan dues', '$50.00', 'Sample Locker', '$12.50', 'Owed now', '$15.00', 'Overdue', '$7.00', 'Credit', 'None']);
+        $page->assertSeeInOrder(['Next charge', '$62.50 on', 'Sample Plan dues', '$50.00', 'Sample Cubby', '$12.50', 'Owed now', '$15.00', 'Overdue', '$7.00', 'Credit', 'None']);
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="nextChargeLine"'));
     }
 
@@ -107,7 +107,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
 
         $page = $this->tab();
 
-        $page->assertSeeInOrder(['Recurring items', 'Storage tote', '14, Rack B', 'Active', 'Sample Shelf', 'Ended', '31 Dec 2029']);
+        $page->assertSeeInOrder(['Recurring items', 'Storage bin', '14, Rack B', 'Active', 'Sample Shelf', 'Ended', '31 Dec 2029']);
         $page->assertSee('href="http://localhost/admin/store/recurring/'.A::id('holding').'"', false)
             ->assertSee('href="http://localhost/admin/store/recurring/'.A::id('oldHolding').'"', false);
     }
@@ -323,7 +323,7 @@ final class PayerBillingWholeTest extends AdminScreenTestCase
     {
         return match ($list) {
             'paymentMethods' => 'Visa ending in 4242',
-            'recurringItems' => 'Storage tote',
+            'recurringItems' => 'Storage bin',
             'invoices' => 'I-INVOIC',
             'payments' => 'P-PAYMEN',
             default => 'href="http://localhost/admin/recoveryCases/'.A::id('case').'"',

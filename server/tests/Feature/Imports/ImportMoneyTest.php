@@ -86,7 +86,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $this->assertSame($currency, $first->currency);
         $this->assertSame($this->personOf($source, 'p1')->id, $first->payer_person_id);
         $lines = $this->stored(InvoiceLine::class)->where('invoice_id', $first->id)->orderBy('position')->get();
-        $this->assertSame([[InvoiceLineType::MembershipTerm, 'Membership term', 5000, $this->day(-30), $this->day(0)], [InvoiceLineType::Fee, 'Locker', 1000, null, null]], $lines->map(static fn (InvoiceLine $line): array => [$line->type, $line->words, $line->amount, $line->term_starts_on, $line->term_ends_on])->all());
+        $this->assertSame([[InvoiceLineType::MembershipTerm, 'Membership term', 5000, $this->day(-30), $this->day(0)], [InvoiceLineType::Fee, 'Cubby', 1000, null, null]], $lines->map(static fn (InvoiceLine $line): array => [$line->type, $line->words, $line->amount, $line->term_starts_on, $line->term_ends_on])->all());
         $term = $lines->first();
         $this->assertNotNull($term);
         $tax = $this->stored(InvoiceLineTax::class)->where('invoice_line_id', $term->id)->sole();
@@ -155,10 +155,10 @@ final class ImportMoneyTest extends ImportsTestCase
     public function test_an_invoice_the_source_changed_after_it_was_brought_is_left_as_it_was_and_refused(): void
     {
         $source = $this->moneySource();
-        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-9', 'p1', $this->day(-5), [['Locker', 1000]]));
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-9', 'p1', $this->day(-5), [['Cubby', 1000]]));
         $this->importFrom($source);
         $this->held->clear($source->name());
-        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-9', 'p1', $this->day(-5), [['Locker', 1500]]));
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-9', 'p1', $this->day(-5), [['Cubby', 1500]]));
 
         $run = $this->importFrom($source);
 
@@ -211,7 +211,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $this->held->hold(
             $source->name(),
             self::personRecord('p1', 'Pell Payer'),
-            self::invoice('inv-1', 'p1', $this->day(-2), [['Locker', 1000]]),
+            self::invoice('inv-1', 'p1', $this->day(-2), [['Cubby', 1000]]),
             self::payment('pay-whole', 'p1', 1000, $this->day(-1), ['inv-1'], [ImportFields::NOTE => 'Card '.self::CARD_NUMBER]),
             self::payment('pay-code', 'p1', 1000, $this->day(-1), ['inv-1'], [ImportFields::CARD_LAST_DIGITS => '4242 123']),
             self::payment('pay-digits', 'p1', 1000, $this->day(-1), ['inv-1'], [ImportFields::CARD_LAST_DIGITS => self::CARD_NUMBER]),
@@ -250,7 +250,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $this->held->hold(
             $source->name(),
             self::personRecord('p1', 'Pell Payer'),
-            self::invoice('inv-4', 'p1', $this->day(-2), [['Locker', 1000]], [ImportFields::CURRENCY => 'ZZZ']),
+            self::invoice('inv-4', 'p1', $this->day(-2), [['Cubby', 1000]], [ImportFields::CURRENCY => 'ZZZ']),
             self::payment('pay-4', 'p1', 1000, $this->day(-1), ['inv-4']),
         );
 
@@ -260,7 +260,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $this->assertSame('It pays an invoice that is not brought here, inv-4.', $this->notPlacedOf($run)[0]->reason);
 
         $this->held->clear($source->name());
-        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-4', 'p1', $this->day(-2), [['Locker', 1000]]), self::payment('pay-4', 'p1', 1000, $this->day(-1), ['inv-4']));
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-4', 'p1', $this->day(-2), [['Cubby', 1000]]), self::payment('pay-4', 'p1', 1000, $this->day(-1), ['inv-4']));
 
         $later = $this->importFrom($source);
 
@@ -289,8 +289,8 @@ final class ImportMoneyTest extends ImportsTestCase
             $source->name(),
             self::personRecord('p1', 'Pell Payer'),
             self::personRecord('p2', 'Pax Other'),
-            self::invoice('inv-a', 'p1', $this->day(-2), [['Locker', 1000]]),
-            self::invoice('inv-b', 'p2', $this->day(-2), [['Locker', 1000]]),
+            self::invoice('inv-a', 'p1', $this->day(-2), [['Cubby', 1000]]),
+            self::invoice('inv-b', 'p2', $this->day(-2), [['Cubby', 1000]]),
         );
         $this->importFrom($source);
         $this->held->clear($source->name());
@@ -298,8 +298,8 @@ final class ImportMoneyTest extends ImportsTestCase
             $source->name(),
             self::personRecord('p1', 'Pell Payer'),
             self::personRecord('p2', 'Pax Other'),
-            self::invoice('inv-a', 'p1', $this->day(-2), [['Locker', 1000]]),
-            self::invoice('inv-b', 'p2', $this->day(-2), [['Locker', 1000]]),
+            self::invoice('inv-a', 'p1', $this->day(-2), [['Cubby', 1000]]),
+            self::invoice('inv-b', 'p2', $this->day(-2), [['Cubby', 1000]]),
             self::invoice('inv-c', 'p1', $this->day(-1), [['Workshop fee', 700]]),
             self::invoice('inv-d', 'p2', $this->day(-1), [['Workshop fee', 700]]),
         );
@@ -314,12 +314,12 @@ final class ImportMoneyTest extends ImportsTestCase
     public function test_a_payment_the_source_allocated_after_it_was_brought_is_refused_saying_so_and_the_ledger_is_left_as_it_was(): void
     {
         $source = $this->moneySource();
-        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-1', 'p1', $this->day(-3), [['Locker', 1000]]), self::payment('pay-1', 'p1', 1000, $this->day(-2), []));
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-1', 'p1', $this->day(-3), [['Cubby', 1000]]), self::payment('pay-1', 'p1', 1000, $this->day(-2), []));
         $this->importFrom($source);
         $paid = $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, 'pay-1'))->sole();
         $this->assertSame(1000, $this->stored(Credit::class)->where('from_payment_id', $paid->id)->sole()->amount, 'First read allocated to nothing, it is a credit.');
         $this->held->clear($source->name());
-        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-1', 'p1', $this->day(-3), [['Locker', 1000]]), self::payment('pay-1', 'p1', 1000, $this->day(-2), ['inv-1']));
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-1', 'p1', $this->day(-3), [['Cubby', 1000]]), self::payment('pay-1', 'p1', 1000, $this->day(-2), ['inv-1']));
         $allocations = $this->rows('payment_allocations');
 
         $run = $this->importFrom($source);
@@ -333,7 +333,7 @@ final class ImportMoneyTest extends ImportsTestCase
     public function test_an_imported_lines_for_id_is_its_payers_public_id_and_its_key_names_the_plugin_by_its_public_id(): void
     {
         $source = $this->moneySource();
-        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-1', 'p1', $this->day(-3), [['Locker', 1000]]));
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-1', 'p1', $this->day(-3), [['Cubby', 1000]]));
 
         $this->importFrom($source);
 
@@ -365,11 +365,11 @@ final class ImportMoneyTest extends ImportsTestCase
     public function test_an_invoice_voided_at_the_source_or_no_longer_given_is_listed_by_its_payer_to_void_here(): void
     {
         $source = $this->moneySource();
-        $rows = [self::personRecord('p1', 'Pell Payer'), self::invoice('inv-v', 'p1', $this->day(-5), [['Locker', 1000]]), self::invoice('inv-g', 'p1', $this->day(-5), [['Fee', 400]]), self::payment('pay-g', 'p1', 400, $this->day(-4), ['inv-g'])];
+        $rows = [self::personRecord('p1', 'Pell Payer'), self::invoice('inv-v', 'p1', $this->day(-5), [['Cubby', 1000]]), self::invoice('inv-g', 'p1', $this->day(-5), [['Fee', 400]]), self::payment('pay-g', 'p1', 400, $this->day(-4), ['inv-g'])];
         $this->held->hold($source->name(), ...$rows);
         $this->importFrom($source);
         $this->held->clear($source->name());
-        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-v', 'p1', $this->day(-5), [['Locker', 1000]], [ImportFields::VOIDED_ON => $this->day(-1)]), self::invoice('inv-new', 'p1', $this->day(-1), [['Fee', 300]], [ImportFields::VOIDED_ON => $this->day(0)]));
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-v', 'p1', $this->day(-5), [['Cubby', 1000]], [ImportFields::VOIDED_ON => $this->day(-1)]), self::invoice('inv-new', 'p1', $this->day(-1), [['Fee', 300]], [ImportFields::VOIDED_ON => $this->day(0)]));
         $payer = $this->personOf($source, 'p1');
 
         $run = $this->importFrom($source);
@@ -391,7 +391,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $source = $this->moneySource();
         $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::personRecord('p2', 'Pax Other'), self::personRecord('p3', 'Pia Third'));
         $this->importFrom($source);
-        $this->held->hold($source->name(), self::invoice('inv-1', 'p1', $this->day(-3), [['Locker', 1000]]), self::invoice('inv-2', 'p2', $this->day(-3), [['Locker', 1000]]), self::invoice('inv-3', 'p3', $this->day(-3), [['Locker', 1000]]));
+        $this->held->hold($source->name(), self::invoice('inv-1', 'p1', $this->day(-3), [['Cubby', 1000]]), self::invoice('inv-2', 'p2', $this->day(-3), [['Cubby', 1000]]), self::invoice('inv-3', 'p3', $this->day(-3), [['Cubby', 1000]]));
         $pid = (int) DB::selectOne('select pg_backend_pid() as pid')->pid;
         $other = $this->otherConnection();
         $held = [];
@@ -414,7 +414,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $this->held->hold(
             $source->name(),
             self::personRecord('p1', 'Pell Payer'),
-            self::invoice('inv-a', 'p1', $this->day(-5), [['Locker', 1000]], [ImportFields::PAID_AMOUNT => 400]),
+            self::invoice('inv-a', 'p1', $this->day(-5), [['Cubby', 1000]], [ImportFields::PAID_AMOUNT => 400]),
             self::invoice('inv-b', 'p1', $this->day(-5), [['Fee', 1000]], [ImportFields::PAID_AMOUNT => 600]),
             self::payment('pay-split', 'p1', 1000, $this->day(-4), ['inv-a', 'inv-b'], [ImportFields::paysAmountField(0) => 400, ImportFields::paysAmountField(1) => 600]),
         );
@@ -509,7 +509,7 @@ final class ImportMoneyTest extends ImportsTestCase
     public function test_an_invoice_the_source_voided_and_gives_without_its_lines_is_listed_to_void_here_not_as_lacking_a_line(): void
     {
         $source = $this->moneySource();
-        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-v', 'p1', $this->day(-5), [['Locker', 1000]]));
+        $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), self::invoice('inv-v', 'p1', $this->day(-5), [['Cubby', 1000]]));
         $this->importFrom($source);
         $this->held->clear($source->name());
         $this->held->hold($source->name(), self::personRecord('p1', 'Pell Payer'), new ImportedRecord(ImportType::Invoices, 'inv-v', [ImportFields::PERSON_REFERENCE => 'p1', ImportFields::RAISED_ON => $this->day(-5), ImportFields::VOIDED_ON => $this->day(-1)]), new ImportedRecord(ImportType::Invoices, 'inv-w', [ImportFields::PERSON_REFERENCE => 'p1', ImportFields::RAISED_ON => $this->day(-2), ImportFields::VOIDED_ON => $this->day(-1)]));
@@ -533,7 +533,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $date = (new \DateTimeImmutable($this->day(-6)))->format('Y-m-d\T00:00:00');
         $account->holdInvoice(801, 301, $date, [
             ['Value' => 50.0, 'OrderDetailType' => 'ExtraCost', 'Notes' => 'Membership', 'Taxes' => ['Amount' => 53.75, 'CalculatedTax1' => 3.75, 'CalculatedTax2' => 0, 'NetAmount' => 50.0, 'RoundedAmount' => 53.75, 'Tax1' => ['Name' => 'Sales tax', 'PublicId' => 'T1', 'Rate' => 7.5], 'Tax2' => null]],
-            ['Value' => 12.5, 'OrderDetailType' => 'ExtraCost', 'Notes' => 'Locker', 'Taxes' => null],
+            ['Value' => 12.5, 'OrderDetailType' => 'ExtraCost', 'Notes' => 'Cubby', 'Taxes' => null],
         ], 40.0);
         $account->holdInvoice(802, 302, $date, [['Value' => 20.0, 'OrderDetailType' => 'ExtraCost', 'Notes' => 'Workshop', 'Taxes' => null]], 20.0);
         $account->holdPayment(901, 301, $date, 40.0, 'Credit card', 'Visa card ending with *4242', [801 => 40.0]);
@@ -557,7 +557,7 @@ final class ImportMoneyTest extends ImportsTestCase
         $invoice = $this->stored(Invoice::class)->where('origin_key', MoneyImport::invoiceKey($source->id->value, '801'))->sole();
         $this->assertSame($ada->id, $invoice->payer_person_id);
         $lines = $this->stored(InvoiceLine::class)->where('invoice_id', $invoice->id)->orderBy('position')->get();
-        $this->assertSame([['Membership', 5000], ['Locker', 1250]], $lines->map(static fn (InvoiceLine $line): array => [$line->words, $line->amount])->all());
+        $this->assertSame([['Membership', 5000], ['Cubby', 1250]], $lines->map(static fn (InvoiceLine $line): array => [$line->words, $line->amount])->all());
         $this->assertSame([375], $this->stored(InvoiceLineTax::class)->whereIn('invoice_line_id', $lines->pluck('id')->all())->pluck('amount')->map(intval(...))->all());
         $byCard = $this->stored(Payment::class)->where('reference', MoneyImport::paymentKey($source->id->value, '901'))->sole();
         $this->assertSame([4000, LedgerPaymentMethod::Plugin], [$byCard->amount, $byCard->method]);
@@ -630,7 +630,7 @@ final class ImportMoneyTest extends ImportsTestCase
         return [
             self::personRecord('p1', 'Pell Payer'),
             self::personRecord('p2', 'Pax Other'),
-            self::invoice('inv-1', 'p1', $this->day(-30), [['Membership term', 5000, InvoiceLineType::MembershipTerm, [$this->day(-30), $this->day(0)], ['Sales tax', 75000, 375]], ['Locker', 1000]], [ImportFields::INVOICE_TYPE => 'renewal', ImportFields::PAID_AMOUNT => 6375]),
+            self::invoice('inv-1', 'p1', $this->day(-30), [['Membership term', 5000, InvoiceLineType::MembershipTerm, [$this->day(-30), $this->day(0)], ['Sales tax', 75000, 375]], ['Cubby', 1000]], [ImportFields::INVOICE_TYPE => 'renewal', ImportFields::PAID_AMOUNT => 6375]),
             self::payment('pay-1', 'p1', 6375, $this->day(-29), ['inv-1'], [ImportFields::COMPANY_REFERENCE => 'ch_00000000000000000001', ImportFields::CARD_LAST_DIGITS => '4242']),
             self::invoice('inv-2', 'p2', $this->day(-3), [['Workshop fee', 2000], ['Discount', -500]], [ImportFields::PAID_AMOUNT => 1000]),
             self::payment('pay-2', 'p2', 1000, $this->day(-2), ['inv-2'], [ImportFields::PAYMENT_METHOD => 'check']),

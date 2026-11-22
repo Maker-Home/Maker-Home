@@ -41,7 +41,7 @@ final class StorageSwitchScreenTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $this->assertSame(['billedBy' => 'importSource'], $this->api->callsTo('GET', self::LIST)[0]['query']);
-        $page->assertSeeInOrder(['Holder', 'Item', 'Unit', 'Paid through', 'Sample Holder', 'Storage tote', '14, Rack B', '31 Jan 2030']);
+        $page->assertSeeInOrder(['Holder', 'Item', 'Unit', 'Paid through', 'Sample Holder', 'Storage bin', '14, Rack B', '31 Jan 2030']);
         $page->assertSee('href="http://localhost/admin/billingSwitch" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab', false);
         $this->assertMatchesRegularExpression('#id="tab-admin-billingSwitch-storage"\s+aria-current="page"\s*>Storage billed at the store</a>#', (string) $page->getContent());
         $page->assertSee('Switch this storage to billing here. Stop its charge at the store at the same time.');
@@ -66,7 +66,7 @@ final class StorageSwitchScreenTest extends AdminScreenTestCase
         $rows = InPlace::part($html, ListStorageAtTheStore::ROWS);
         $this->assertStringNotContainsString('Sample Holder', $rows, 'The switched holding has left the tab.');
         $this->assertStringContainsString('Other Holder', $rows);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Sample Holder&#039;s Storage tote is billed here now. Stop its charge at the store.', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Sample Holder&#039;s Storage bin is billed here now. Stop its charge at the store.', $html);
     }
 
     public function test_a_refused_switch_is_drawn_in_its_open_box_with_the_day_kept(): void

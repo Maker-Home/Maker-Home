@@ -202,7 +202,7 @@ final class ItemIncludedUnitsTest extends IncludedUnitsTestCase
     private function body(): array
     {
         return [
-            'name' => 'Storage tote '.$this->unknownId()->value,
+            'name' => 'Storage bin '.$this->unknownId()->value,
             'prices' => [['term' => 'yearly', 'price' => 6000]],
             'numbered' => true,
             'takenBy' => 'membersInGoodStanding',

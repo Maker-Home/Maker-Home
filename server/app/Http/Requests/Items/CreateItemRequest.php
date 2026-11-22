@@ -39,7 +39,7 @@ use Illuminate\Validation\Validator;
 #[Describes('How many units, one or more.', field: 'includedUnits.*.units')]
 #[InputDefault('offered', true)]
 #[InputDefault('donation', false)]
-#[Example(['name' => 'Storage tote', 'description' => 'One tote on the rack by the door.', 'donation' => false, 'prices' => [['term' => 'yearly', 'price' => 6000]], 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 1209600])]
+#[Example(['name' => 'Storage bin', 'description' => 'One tote on the rack by the door.', 'donation' => false, 'prices' => [['term' => 'yearly', 'price' => 6000]], 'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 1209600])]
 final class CreateItemRequest extends ApiRequest
 {
     /**

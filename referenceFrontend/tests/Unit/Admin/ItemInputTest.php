@@ -21,7 +21,7 @@ final class ItemInputTest extends TestCase
     private static function form(array $fields = [], string $currency = 'USD'): ItemInput
     {
         return new ItemInput(Request::create('/admin/store', 'POST', [
-            'name' => 'Storage tote', 'description' => '  A tote on the rack.  ', 'donation' => '0', 'prices' => [['term' => 'monthly', 'amount' => '5'], ['term' => 'yearly', 'amount' => '50.50'], ['term' => 'once', 'amount' => '']], 'takenBy' => 'membersInGoodStanding',
+            'name' => 'Storage bin', 'description' => '  A tote on the rack.  ', 'donation' => '0', 'prices' => [['term' => 'monthly', 'amount' => '5'], ['term' => 'yearly', 'amount' => '50.50'], ['term' => 'once', 'amount' => '']], 'takenBy' => 'membersInGoodStanding',
             'gracePeriodDays' => '14', 'numbered' => '1', 'offered' => '1', ...$fields,
         ]), $currency);
     }
@@ -31,7 +31,7 @@ final class ItemInputTest extends TestCase
         $made = self::form()->toCreate();
 
         $this->assertInstanceOf(CreateItemRequest::class, $made);
-        $this->assertSame(['name' => 'Storage tote', 'prices' => [['term' => 'monthly', 'price' => 500], ['term' => 'yearly', 'price' => 5050]],
+        $this->assertSame(['name' => 'Storage bin', 'prices' => [['term' => 'monthly', 'price' => 500], ['term' => 'yearly', 'price' => 5050]],
             'numbered' => true, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 14 * ItemInput::DAY, 'description' => 'A tote on the rack.', 'donation' => false, 'offered' => true], $made->toArray());
         $this->assertInstanceOf(Refusal::class, self::form([], 'JPY')->toCreate(), 'A currency with no decimals refuses 50.50.');
     }
@@ -54,7 +54,7 @@ final class ItemInputTest extends TestCase
         $change = self::form(['prices' => [['term' => 'monthly', 'amount' => '5', 'remove' => '1'], ['term' => 'yearly', 'amount' => '50'], ['term' => 'monthly', 'amount' => '']], 'offered' => null, 'description' => ''])->toChange();
 
         $this->assertNotInstanceOf(Refusal::class, $change);
-        $this->assertSame(['name' => 'Storage tote', 'description' => null, 'prices' => [['term' => 'yearly', 'price' => 5000]], 'takenBy' => 'membersInGoodStanding',
+        $this->assertSame(['name' => 'Storage bin', 'description' => null, 'prices' => [['term' => 'yearly', 'price' => 5000]], 'takenBy' => 'membersInGoodStanding',
             'gracePeriodSeconds' => 14 * ItemInput::DAY, 'offered' => false], $change->toArray());
     }
 

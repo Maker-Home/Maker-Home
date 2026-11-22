@@ -498,7 +498,7 @@ final class PersonPageTest extends AdminTestCase
 
         $page = $this->get(self::PAGE)->assertOk();
 
-        $page->assertSeeInOrder(['Recurring', 'Assign item', 'Item', 'Unit', 'Status', 'Paid through', 'Next', 'Storage tote', '14, Rack B', 'Active']);
+        $page->assertSeeInOrder(['Recurring', 'Assign item', 'Item', 'Unit', 'Status', 'Paid through', 'Next', 'Storage bin', '14, Rack B', 'Active']);
         $page->assertSee('href="http://localhost/admin/people/'.self::OTHER.'/recurringItems/new" data-mh-modal', false);
         $page->assertSee('href="http://localhost/admin/store/recurring/'.ItemAnswers::holding('holding', 'other', 'Sample Person')['id'].'"', false);
         $this->assertCount(1, $this->api->callsTo('GET', self::PERSON.'/recurringItems'));

@@ -201,9 +201,9 @@ final class StoreTest extends CheckoutTestCase
             $this->monthlyGift(),
             S::holding('gone', 'signedIn', 'Sample Member', ['item' => ['id' => A::id('locker'), 'etag' => '"re11acbe687fb043c36c21ecf0569dd81"', 'name' => 'Old locker', 'donation' => false], 'state' => 'ended', 'unitReleasedAt' => A::MOMENT]),
         ], [
-            S::item('tote', 'Storage tote', ['description' => 'A tote on the rack.', 'pictures' => [self::picture('totePic'), self::picture('totePic2')]]),
+            S::item('tote', 'Storage bin', ['description' => 'A tote on the rack.', 'pictures' => [self::picture('totePic'), self::picture('totePic2')]]),
             self::unnumbered('class', 'Laser class fee', false, [self::price('classOnce', 'once', 2500)]),
-            S::item('pallet', 'Pallet space', ['freeUnits' => 0, 'units' => 40, 'pictures' => [self::picture('palletPic')]]),
+            S::item('pallet', 'Pallet bay', ['freeUnits' => 0, 'units' => 40, 'pictures' => [self::picture('palletPic')]]),
             S::item('given', 'Given by admins', ['takenBy' => 'adminsAssign']),
             self::fund(),
             self::unnumbered('jar', 'Tip jar', true, [self::price('jarOnce', 'once', null)]),
@@ -216,13 +216,13 @@ final class StoreTest extends CheckoutTestCase
         $this->assertStringContainsString('<span class="nav-link-title">Store</span>', self::barOf($page), 'The member\'s menu offers the Store.');
         $this->assertStringContainsString('href="'.url('/portal/store').'"', self::barOf($page));
         $page->assertSeeInOrder(['<h2 class="mh-shop__title" id="itemsTitle">Items</h2>',
-            'href="'.url(self::itemPage('tote')).'"', 'src="'.self::pictureAddress('tote', 'totePic').'" width="400" height="300" alt=""', 'Storage tote', '>From $5.00<', '>3 of 10 free<',
+            'href="'.url(self::itemPage('tote')).'"', 'src="'.self::pictureAddress('tote', 'totePic').'" width="400" height="300" alt=""', 'Storage bin', '>From $5.00<', '>3 of 10 free<',
             'href="'.url(self::itemPage('class')).'"', 'data-testid="tileNoPicture"', 'Laser class fee', '>$25.00<',
-            'href="'.url(self::itemPage('pallet')).'"', 'Pallet space', '>From $5.00<', '>Sold out<',
+            'href="'.url(self::itemPage('pallet')).'"', 'Pallet bay', '>From $5.00<', '>Sold out<',
             '<h2 class="mh-shop__title" id="donationsTitle">Donations</h2>',
             'href="'.url(self::itemPage('fund')).'"', 'Space fund', '>From $5.00<',
             'href="'.url(self::itemPage('jar')).'"', 'Tip jar', '>Any amount<',
-            'Recurring', 'Storage tote', '14, Rack B', '$5.00', 'Monthly', 'Active', 'End', 'Space fund', '$12.50', 'Stop'], false);
+            'Recurring', 'Storage bin', '14, Rack B', '$5.00', 'Monthly', 'Active', 'End', 'Space fund', '$12.50', 'Stop'], false);
         $this->assertSame(5, substr_count($html, 'data-testid="itemTile"'), 'One tile for each item offered.');
         $this->assertStringNotContainsString(A::id('totePic2'), $html, 'A tile shows the first picture alone.');
         $this->assertSame(5, substr_count($html, '<a class="mh-item-tile" href='), 'Each tile is one link.');
@@ -269,14 +269,14 @@ final class StoreTest extends CheckoutTestCase
     public function test_an_items_page_shows_its_picture_its_words_and_a_button_for_each_price_to_the_page_that_buys_it(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage tote', ['description' => 'A tote on the rack.', 'pictures' => [self::picture('totePic')]]));
+        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin', ['description' => 'A tote on the rack.', 'pictures' => [self::picture('totePic')]]));
 
         $page = $this->get(self::itemPage('tote'));
         $html = (string) $page->getContent();
 
         self::assertPortalPage($page);
-        $page->assertSeeInOrder(['href="'.url('/portal/store').'"', 'Store', '<h1', 'Storage tote',
-            'src="'.self::pictureAddress('tote', 'totePic').'" width="400" height="300" alt="Storage tote"', 'A tote on the rack.', '3 of 10 free',
+        $page->assertSeeInOrder(['href="'.url('/portal/store').'"', 'Store', '<h1', 'Storage bin',
+            'src="'.self::pictureAddress('tote', 'totePic').'" width="400" height="300" alt="Storage bin"', 'A tote on the rack.', '3 of 10 free',
             'href="'.url(self::totePage()).'"', 'Buy for $5.00 a month', 'href="'.url('/portal/store/'.A::id('tote').'/prices/'.A::id('toteY')).'"', 'Buy for $50.00 a year'], false);
         $this->assertStringNotContainsString('data-testid="itemPictureChoice"', $html, 'One picture offers no other to choose.');
         $this->assertSame(2, substr_count($html, 'data-testid="storeBuy"'));
@@ -287,7 +287,7 @@ final class StoreTest extends CheckoutTestCase
     public function test_an_item_with_three_pictures_shows_the_one_chosen_by_its_address_and_the_others_as_links(): void
     {
         $this->signInAsMember();
-        $item = S::item('tote', 'Storage tote', ['pictures' => [self::picture('pic1'), self::picture('pic2'), self::picture('pic3')]]);
+        $item = S::item('tote', 'Storage bin', ['pictures' => [self::picture('pic1'), self::picture('pic2'), self::picture('pic3')]]);
         $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, $item);
         $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, $item);
         $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, $item);
@@ -296,7 +296,7 @@ final class StoreTest extends CheckoutTestCase
         $this->assertMatchesRegularExpression('#class="mh-item-pictures__shown" src="'.preg_quote(self::pictureAddress('tote', 'pic1'), '#').'"#', $first);
         $this->assertSame(3, substr_count($first, 'data-testid="itemPictureChoice"'));
         $this->assertStringContainsString('href="'.url(self::itemPage('tote')).'?picture=3"', $first);
-        $this->assertStringContainsString('alt="Storage tote, picture 2"', $first);
+        $this->assertStringContainsString('alt="Storage bin, picture 2"', $first);
 
         $second = (string) $this->get(self::itemPage('tote').'?picture=2')->getContent();
         $this->assertMatchesRegularExpression('#class="mh-item-pictures__shown" src="'.preg_quote(self::pictureAddress('tote', 'pic2'), '#').'"#', $second);
@@ -337,7 +337,7 @@ final class StoreTest extends CheckoutTestCase
     public function test_a_numbered_item_sold_out_says_so_on_its_page_and_offers_no_button(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/items/'.A::id('pallet'), 200, S::item('pallet', 'Pallet space', ['freeUnits' => 0]));
+        $this->api->answer('GET', '/api/v1/items/'.A::id('pallet'), 200, S::item('pallet', 'Pallet bay', ['freeUnits' => 0]));
         $this->api->answer('GET', $this->person().'/itemWaitlistEntries', 200, A::list([]));
 
         $this->get(self::itemPage('pallet'))->assertOk()->assertSee('data-testid="storeNoneFree">Sold out<', false)->assertDontSee('data-testid="storeBuy"', false);
@@ -356,7 +356,7 @@ final class StoreTest extends CheckoutTestCase
     public function test_the_page_that_buys_leads_back_to_the_items_page(): void
     {
         $this->signInAsMember();
-        $this->scriptBuy(S::item('tote', 'Storage tote'), S::preview(250));
+        $this->scriptBuy(S::item('tote', 'Storage bin'), S::preview(250));
 
         $this->get(self::totePage())->assertSee('class="mh-page-header__back" href="'.url(self::itemPage('tote')).'"', false);
     }
@@ -407,12 +407,12 @@ final class StoreTest extends CheckoutTestCase
     public function test_buying_shows_the_price_and_what_is_charged_before_the_press_and_the_card_and_no_tax_where_there_is_none(): void
     {
         $this->signInAsMember();
-        $this->scriptBuy(S::item('tote', 'Storage tote'), S::preview(250));
+        $this->scriptBuy(S::item('tote', 'Storage bin'), S::preview(250));
 
         $page = $this->get(self::totePage());
 
         self::assertPortalPage($page);
-        $page->assertSeeInOrder(['Buy', 'Storage tote', '$5.00 a month', 'For', MembershipWords::day(S::day('+0 days')).' to '.MembershipWords::day(S::day('+16 days')),
+        $page->assertSeeInOrder(['Buy', 'Storage bin', '$5.00 a month', 'For', MembershipWords::day(S::day('+0 days')).' to '.MembershipWords::day(S::day('+16 days')),
             'Price', '$2.50', 'Charged now', '$2.50', 'After that', '$5.00 a month', 'Buy and pay $2.50', 'Charged to your Visa ending in 4242.']);
         $page->assertDontSee('data-testid="buyTax"', false)->assertDontSee('>Tax<', false)->assertDontSee('$0.00');
         $page->assertSeeInOrder(['data-testid="buyForm"', 'name="shownTotal" value="250 USD"', 'Buy and pay $2.50'], false);
@@ -427,7 +427,7 @@ final class StoreTest extends CheckoutTestCase
     public function test_buying_with_credit_shows_it_below_what_is_charged_and_the_press_pays_and_sends_what_is_due(): void
     {
         $this->signInAsMember();
-        $this->scriptBuy(S::item('tote', 'Storage tote'), ['creditApplied' => S::money(100), 'amountDue' => S::money(150)] + S::preview(250));
+        $this->scriptBuy(S::item('tote', 'Storage bin'), ['creditApplied' => S::money(100), 'amountDue' => S::money(150)] + S::preview(250));
 
         $this->get(self::totePage())->assertSeeInOrder(['Charged now', '$2.50', 'Credit', '−$1.00', 'You pay', '$1.50', 'name="shownTotal" value="150 USD"', 'Buy and pay $1.50'], false);
     }
@@ -435,7 +435,7 @@ final class StoreTest extends CheckoutTestCase
     public function test_buying_what_the_credit_covers_asks_no_card_and_a_buy_with_no_credit_draws_none(): void
     {
         $this->signInAsMember();
-        $this->scriptBuy(S::item('tote', 'Storage tote'), ['creditApplied' => S::money(250), 'amountDue' => S::money(0)] + S::preview(250), withMethod: false);
+        $this->scriptBuy(S::item('tote', 'Storage bin'), ['creditApplied' => S::money(250), 'amountDue' => S::money(0)] + S::preview(250), withMethod: false);
         $this->get(self::totePage())->assertSeeInOrder(['Credit', '−$2.50', 'You pay', '$0.00', 'name="shownTotal" value="0 USD"', '>Buy</button>'], false)
             ->assertDontSee('data-testid="buyNoCard"', false)->assertDontSee('data-testid="buyCard"', false);
     }
@@ -443,7 +443,7 @@ final class StoreTest extends CheckoutTestCase
     public function test_buying_where_tax_is_charged_shows_the_tax_between_the_price_and_what_is_charged(): void
     {
         $this->signInAsMember();
-        $this->scriptBuy(S::item('tote', 'Storage tote'), ['tax' => S::money(15), 'total' => S::money(265)] + S::preview(250));
+        $this->scriptBuy(S::item('tote', 'Storage bin'), ['tax' => S::money(15), 'total' => S::money(265)] + S::preview(250));
 
         $this->get(self::totePage())->assertSeeInOrder(['Price', '$2.50', 'Tax', '<dd class="col-5 text-end" data-testid="buyTax">$0.15</dd>', 'Charged now', '$2.65'], false);
     }
@@ -466,7 +466,7 @@ final class StoreTest extends CheckoutTestCase
         $this->assertCount(2, $this->api->callsTo('GET', '/api/v1/charges/'.$chargeId));
 
         $this->scriptStore([S::holding('holding', 'signedIn', 'Sample Member')], []);
-        $this->get('/portal/store')->assertSeeInOrder(['Paid. Thank you. Your receipt is on your Billing page.', 'Recurring', 'Storage tote', '14, Rack B']);
+        $this->get('/portal/store')->assertSeeInOrder(['Paid. Thank you. Your receipt is on your Billing page.', 'Recurring', 'Storage bin', '14, Rack B']);
     }
 
     public function test_an_item_paid_once_shows_no_days_holds_nothing_and_says_it_is_paid(): void
@@ -616,7 +616,7 @@ final class StoreTest extends CheckoutTestCase
     public function test_an_item_with_no_free_unit_says_so_and_offers_no_press(): void
     {
         $this->signInAsMember();
-        $this->scriptBuy(S::item('tote', 'Storage tote'), S::preview(250, 0));
+        $this->scriptBuy(S::item('tote', 'Storage bin'), S::preview(250, 0));
 
         $this->get(self::totePage())->assertSee('Sold out.')->assertDontSee('data-testid="buyForm"', false)->assertDontSee('Save a card');
     }
@@ -624,7 +624,7 @@ final class StoreTest extends CheckoutTestCase
     public function test_a_purchase_the_api_refuses_shows_its_words_and_offers_no_press(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage tote'));
+        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
         $this->api->answer('POST', $this->person().'/itemTakePreviews', 422, A::refusal('notInGoodStanding', 'This item is bought by a member in good standing.'));
         $this->api->answer('GET', $this->person().'/paymentMethods', 200, A::list([$this->method()]));
 
@@ -637,7 +637,7 @@ final class StoreTest extends CheckoutTestCase
         $this->api->answer('POST', $this->person().'/itemTakes', 409, A::refusal('noUnitFree', 'Every unit of this item is taken.'));
 
         $this->post(self::totePage().'/purchases', ['idempotencyKey' => str_repeat('ab', 16), 'shownTotal' => '250 USD'])->assertRedirect(self::totePage());
-        $this->scriptBuy(S::item('tote', 'Storage tote'), S::preview(250, 0));
+        $this->scriptBuy(S::item('tote', 'Storage bin'), S::preview(250, 0));
 
         $this->get(self::totePage())->assertSee('data-testid="refusal" data-code="noUnitFree"', false);
     }
@@ -648,7 +648,7 @@ final class StoreTest extends CheckoutTestCase
         $this->api->answer('POST', $this->person().'/itemTakes', 409, A::refusal('priceChanged', 'This costs $3.00. Check the amount and try again.'));
         $this->post(self::totePage().'/purchases', ['idempotencyKey' => str_repeat('ab', 16), 'shownTotal' => '250 USD'])->assertStatus(303)->assertRedirect(self::totePage());
         $this->assertSame(['itemPriceId' => A::id('toteM'), 'expectedTotal' => S::money(250)], $this->api->callsTo('POST', $this->person().'/itemTakes')[0]['body'], 'The total the page drew is sent.');
-        $this->scriptBuy(S::item('tote', 'Storage tote'), S::preview(300));
+        $this->scriptBuy(S::item('tote', 'Storage bin'), S::preview(300));
 
         $this->get(self::totePage())->assertOk()->assertSeeInOrder(['data-testid="refusal" data-code="priceChanged"', 'This costs $3.00. Check the amount and try again.', 'data-testid="buyItem"', 'Charged now', '$3.00', 'data-testid="buyForm"', 'name="shownTotal" value="300 USD"', 'Buy and pay $3.00'], false);
     }
@@ -665,18 +665,18 @@ final class StoreTest extends CheckoutTestCase
     public function test_one_that_charges_nothing_needs_no_card_and_goes_back_to_the_store_with_the_unit(): void
     {
         $this->signInAsMember();
-        $this->scriptBuy(S::item('tote', 'Storage tote'), S::preview(0), false);
+        $this->scriptBuy(S::item('tote', 'Storage bin'), S::preview(0), false);
 
         $this->get(self::totePage())->assertSee('Buy</button>', false)->assertDontSee('Save a card')->assertDontSee('Charged to your');
         $this->api->answer('POST', $this->person().'/itemTakes', 202, ['recurringItem' => S::holding('holding', 'signedIn', 'Sample Member'), 'charge' => null]);
         $this->post(self::totePage().'/purchases', ['idempotencyKey' => str_repeat('ab', 16), 'shownTotal' => '0 USD'])->assertRedirect('/portal/store');
-        $this->assertSame('You now have Storage tote. Yours is 14, Rack B.', session('admin.done'));
+        $this->assertSame('You now have Storage bin. Yours is 14, Rack B.', session('admin.done'));
     }
 
     public function test_a_price_the_item_is_not_offered_at_is_not_found(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage tote', ['prices' => [S::term('toteM', 'monthly', 500, false)]]));
+        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin', ['prices' => [S::term('toteM', 'monthly', 500, false)]]));
 
         $this->get(self::totePage())->assertNotFound();
         $this->assertSame([], $this->api->callsTo('POST', $this->person().'/itemTakePreviews'));
@@ -690,7 +690,7 @@ final class StoreTest extends CheckoutTestCase
 
         $this->put('/portal/store/recurring/'.$id.'/ending', ['from' => 'store', 'etag' => self::TAG])->assertRedirect('/portal/store');
 
-        $this->assertSame('Storage tote is ended. It is yours until '.MembershipWords::day(S::day('+16 days')).', and you will not be charged for it again.', session('admin.done'));
+        $this->assertSame('Storage bin is ended. It is yours until '.MembershipWords::day(S::day('+16 days')).', and you will not be charged for it again.', session('admin.done'));
         $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/recurringItems/'.$id.'/ending'));
     }
 
@@ -719,7 +719,7 @@ final class StoreTest extends CheckoutTestCase
         $card = InPlace::part($html, RecurringPage::PART);
         $this->assertStringContainsString('Ends after '.MembershipWords::day(S::day('+16 days')), $card);
         $this->assertStringNotContainsString('data-testid="endRecurring"', $card);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Storage tote is ended.', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Storage bin is ended.', $html);
     }
 
     public function test_the_card_recurring_on_the_billing_page_names_itself_and_what_you_owe(): void
@@ -741,7 +741,7 @@ final class StoreTest extends CheckoutTestCase
 
         $page = $this->get('/portal/store');
 
-        $page->assertSeeInOrder(['<summary class="btn btn-outline-danger btn-sm">End</summary>', 'End Storage tote?', 'You will not be charged for it again. It is yours until',
+        $page->assertSeeInOrder(['<summary class="btn btn-outline-danger btn-sm">End</summary>', 'End Storage bin?', 'You will not be charged for it again. It is yours until',
             'End</button>', '<summary class="btn btn-outline-danger btn-sm">Stop</summary>', 'Stop Space fund?', 'You will not be charged for it again.', 'Stop</button>'], false);
         $page->assertSee('action="'.url('/portal/store/recurring/'.A::id('gift').'/ending').'"', false)->assertSee('name="from" value="store"', false);
     }
@@ -770,15 +770,15 @@ final class StoreTest extends CheckoutTestCase
     {
         $this->signInAsMember();
         $id = A::id('holding');
-        $this->api->answer('PUT', '/api/v1/recurringItems/'.$id.'/ending', 404, A::refusal('notFound', 'Storage tote cannot be ended now.'));
+        $this->api->answer('PUT', '/api/v1/recurringItems/'.$id.'/ending', 404, A::refusal('notFound', 'Storage bin cannot be ended now.'));
 
         $this->call('PUT', '/portal/store/recurring/'.$id.'/ending', ['from' => 'store', 'recurringItemId' => $id, 'etag' => self::TAG], [], [], InPlace::pressed(ShowStore::RECURRING, url('/portal/store')))
             ->assertRedirect('/portal/store');
         $this->scriptStore([$this->monthlyGift(), S::holding('holding', 'signedIn', 'Sample Member')], []);
         $card = InPlace::part((string) $this->get('/portal/store')->assertOk()->getContent(), RecurringPage::PART);
 
-        $this->assertMatchesRegularExpression('#End Storage tote\?.*?</tr>\s*<tr data-testid="endRefused">.*?Storage tote cannot be ended now\.#s', $card);
-        $this->assertSame(1, substr_count($card, 'Storage tote cannot be ended now.'), 'Said once, in the row of its item.');
+        $this->assertMatchesRegularExpression('#End Storage bin\?.*?</tr>\s*<tr data-testid="endRefused">.*?Storage bin cannot be ended now\.#s', $card);
+        $this->assertSame(1, substr_count($card, 'Storage bin cannot be ended now.'), 'Said once, in the row of its item.');
         $this->assertStringContainsString('name="recurringItemId" value="'.$id.'"', $card);
     }
 
@@ -796,7 +796,7 @@ final class StoreTest extends CheckoutTestCase
         $card = InPlace::part((string) $this->get('/portal/store')->assertOk()->getContent(), RecurringPage::PART);
 
         $this->assertSame($tote['etag'], $this->api->callsTo('PUT', '/api/v1/recurringItems/'.$id.'/ending')[0]['headers']['If-Match'] ?? null);
-        $this->assertMatchesRegularExpression('#\$7\.00.*?End Storage tote\?.*?<tr data-testid="endRefused">.*?Someone changed this since you opened it\.#s', $card);
+        $this->assertMatchesRegularExpression('#\$7\.00.*?End Storage bin\?.*?<tr data-testid="endRefused">.*?Someone changed this since you opened it\.#s', $card);
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($tote['etag']).'">', $card, 'The row refused keeps the tag it was sent with.');
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($gift['etag']).'">', $card, 'Every other row carries its own.');
     }

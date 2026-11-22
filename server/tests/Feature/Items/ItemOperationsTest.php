@@ -23,7 +23,7 @@ final class ItemOperationsTest extends ItemsTestCase
         [$admin, $as] = $this->signedIn([Permission::MoneyItemManage]);
 
         $response = $this->callOperation('POST', '/api/v1/items', [
-            'name' => 'Storage tote',
+            'name' => 'Storage bin',
             'prices' => [['term' => 'yearly', 'price' => 6000], ['term' => 'monthly', 'price' => 600]],
             'numbered' => true,
             'takenBy' => 'membersInGoodStanding',
@@ -33,7 +33,7 @@ final class ItemOperationsTest extends ItemsTestCase
         $response->assertStatus(201);
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame(['id', 'etag', 'name', 'description', 'donation', 'numbered', 'takenBy', 'gracePeriodSeconds', 'offered', 'prices', 'pictures', 'units', 'freeUnits', 'waitlistLength', 'createdAt', 'updatedAt', 'includedUnits'], array_keys((array) $response->json()), 'A service in its type\'s default tax class leaves the class out.');
-        $response->assertJsonPath('name', 'Storage tote')->assertJsonPath('numbered', true)->assertJsonPath('takenBy', 'membersInGoodStanding')
+        $response->assertJsonPath('name', 'Storage bin')->assertJsonPath('numbered', true)->assertJsonPath('takenBy', 'membersInGoodStanding')
             ->assertJsonPath('offered', true)->assertJsonPath('units', 0)->assertJsonPath('freeUnits', 0)
             ->assertJsonPath('prices.0.term', 'monthly')->assertJsonPath('prices.0.price', ['amount' => 600, 'currency' => 'USD'])
             ->assertJsonPath('prices.1.term', 'yearly')->assertJsonPath('prices.1.price', ['amount' => 6000, 'currency' => 'USD']);
@@ -83,15 +83,15 @@ final class ItemOperationsTest extends ItemsTestCase
     {
         $item = $this->items->item();
         [, $member] = $this->signedIn();
-        $body = ['name' => 'Locker', 'prices' => [['term' => 'yearly', 'price' => 6000]], 'numbered' => false, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0];
+        $body = ['name' => 'Cubby', 'prices' => [['term' => 'yearly', 'price' => 6000]], 'numbered' => false, 'takenBy' => 'membersInGoodStanding', 'gracePeriodSeconds' => 0];
         // Counted before and after, since a test of another folder that shares the run's database may have left an item of that name.
-        $lockers = DB::table('items')->where('name', 'Locker')->count();
+        $lockers = DB::table('items')->where('name', 'Cubby')->count();
 
         $this->callOperation('POST', '/api/v1/items', $body)->assertStatus(401)->assertJsonPath('error.code', 'noCredential');
         $this->callOperation('POST', '/api/v1/items', $body, $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
         $this->callOperationFromRead('PATCH', '/api/v1/items/'.$item->public_id, ['name' => 'Taken over'], $member)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
-        $this->assertSame($lockers, DB::table('items')->where('name', 'Locker')->count());
+        $this->assertSame($lockers, DB::table('items')->where('name', 'Cubby')->count());
         $this->assertSame($item->name, $this->stored(Item::class)->whereKey($item->id)->value('name'));
     }
 

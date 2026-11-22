@@ -21,6 +21,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Str;
 
 /**
  * The change lines of a person's activity (docs/design.md ADM-2, R525, AUD-1, AUD-7, MEM-14): each write
@@ -29,9 +30,9 @@ use Illuminate\Database\Query\Builder;
  * id and the ids of the records merged into theirs. A reading of the record is never a line. Lines at one
  * moment come by the entry's id, the greater first, compared byte by byte.
  *
- * A line names the fields its entry lists and never a value, who made it, and the key that made it. The
- * person who made it is named by their id, under the person kept where they were merged since, and by
- * their name only to a caller who may see it.
+ * A line names the fields its entry lists, less the record's timestamps and ids, and never a value; who
+ * made it; and the key that made it. The person who made it is named by their id, under the person kept
+ * where they were merged since, and by their name only to a caller who may see it.
  */
 final readonly class ChangeActivitySource implements ActivitySource
 {
@@ -104,6 +105,7 @@ final readonly class ChangeActivitySource implements ActivitySource
         if ($rows === []) {
             return [];
         }
+        $hidden = self::hiddenFields($person);
         $actors = $this->actors(array_values(array_filter(array_map(static fn (object $row): ?string => $row->actor_person_id, $rows), static fn (?string $id): bool => $id !== null)));
         $lines = [];
         foreach ($rows as $row) {
@@ -114,7 +116,7 @@ final readonly class ChangeActivitySource implements ActivitySource
             /** @var list<array{field: string}> $changes */
             $changes = json_decode($row->changes, true, 8, JSON_THROW_ON_ERROR);
             $fields = array_map(static fn (array $change): string => $change['field'], $changes);
-            $facts = ['fields' => implode(',', $fields)];
+            $facts = ['fields' => implode(',', array_values(array_diff($fields, $hidden)))];
             $actor = $row->actor_person_id === null ? null : $actors[$row->actor_person_id] ?? null;
             if ($actor !== null) {
                 $facts['byPersonId'] = $actor['id'];
@@ -138,6 +140,21 @@ final readonly class ChangeActivitySource implements ActivitySource
         }
 
         return $lines;
+    }
+
+    /**
+     * The fields a line leaves out, as the trail names them: the record's timestamps, its row key, its
+     * public id and the columns its audit names as references to another row. A line names only the
+     * fields a person sets; whether a write was a merge is read before they are left out.
+     *
+     * @param  Person  $person  The record whose writes are read.
+     * @return list<string>
+     */
+    private static function hiddenFields(Person $person): array
+    {
+        $columns = [$person->getKeyName(), 'public_id', $person->getCreatedAtColumn(), $person->getUpdatedAtColumn(), ...array_keys($person::auditReferences())];
+
+        return array_values(array_map(Str::camel(...), array_filter($columns, static fn (?string $column): bool => $column !== null)));
     }
 
     /**

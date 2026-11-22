@@ -20,7 +20,8 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 /**
  * The changes to a person's record in their activity (docs/design.md ADM-2, AUD-1, AUD-7, MEM-14), through
  * the whole API layer with the real source over the real audit trail: a line for the record's making and
- * for each change, naming its fields and who made it and never a value; a reading of the record gives no
+ * for each change, naming its fields and who made it and never a value, a timestamp or an id; a write of
+ * those alone a change that names no field; a reading of the record gives no
  * line; who made a change is named by id alone to a caller who may not see their name; a key's change
  * names the key; newest first, and two pages neither repeat nor skip; a merged
  * record's lines and the merge itself under the person kept; and a page read in the same statements
@@ -43,15 +44,29 @@ final class ChangeActivityTest extends MembershipsTestCase
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame(['change', 'change'], $response->json('items.*.type'));
         $this->assertSame(['changed', 'created'], $response->json('items.*.what'), 'Newest first.');
-        $this->assertContains('displayName', explode(',', (string) $response->json('items.0.facts.fields')));
+        $this->assertSame('displayName', $response->json('items.0.facts.fields'), 'The timestamp written with it is left out.');
         $this->assertSame([$admin->public_id, $admin->display_name], [$response->json('items.0.facts.byPersonId'), $response->json('items.0.facts.by')]);
         $this->assertNull($response->json('items.0.byKey'));
-        $this->assertContains('legalName', explode(',', (string) $response->json('items.1.facts.fields')));
+        $made = explode(',', (string) $response->json('items.1.facts.fields'));
+        $this->assertContains('legalName', $made);
+        $this->assertSame([], array_intersect(['id', 'publicId', 'createdAt', 'updatedAt', 'mergedIntoPersonId'], $made), 'No timestamp or id is named.');
         $this->assertSame($this->entryIds($person), $response->json('items.*.recordId'));
         $facts = (string) json_encode($response->json('items.*.facts'), JSON_THROW_ON_ERROR);
         foreach (['Sample Shown Name', $person->legal_name] as $value) {
             $this->assertStringNotContainsString($value, $facts, 'No value is in a fact.');
         }
+    }
+
+    public function test_a_write_of_left_out_fields_alone_is_a_change_that_names_no_field(): void
+    {
+        [, $as] = $this->signedIn(self::AUDITOR);
+        $person = $this->people->person();
+        $this->travel(1)->minutes();
+        DB::transaction(static fn (): bool => $person->touch());
+
+        $response = $this->changes($person, $as)->assertStatus(200);
+
+        $response->assertJsonPath('items.0.what', 'changed')->assertJsonPath('items.0.facts.fields', '');
     }
 
     public function test_a_reading_of_the_record_gives_no_line(): void

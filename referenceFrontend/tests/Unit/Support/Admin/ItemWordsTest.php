@@ -42,7 +42,7 @@ final class ItemWordsTest extends TestCase
 
     public function test_free_units_are_counted_only_for_an_item_with_numbered_units(): void
     {
-        $tote = Item::fromArray(S::item('tote', 'Storage tote'));
+        $tote = Item::fromArray(S::item('tote', 'Storage bin'));
         $full = Item::fromArray(S::item('full', 'Full', ['freeUnits' => 0]));
         $plain = Item::fromArray(S::item('plain', 'Plain', ['numbered' => false, 'units' => null, 'freeUnits' => null]));
 

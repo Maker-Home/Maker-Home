@@ -117,7 +117,7 @@ final class ImportRecordedAccountTest extends ImportsTestCase
         $date = (new \DateTimeImmutable($this->day(-6)))->format('Y-m-d\T00:00:00');
         $this->account->holdInvoice($this->base + 801, $payer, $date, [
             ['Value' => 50.0, 'OrderDetailType' => 'MemberLevel', 'Notes' => 'Membership', 'Taxes' => null],
-            ['Value' => 12.5, 'OrderDetailType' => 'Unspecified', 'Notes' => 'Locker', 'Taxes' => null],
+            ['Value' => 12.5, 'OrderDetailType' => 'Unspecified', 'Notes' => 'Cubby', 'Taxes' => null],
         ], 62.5);
         $this->account->holdInvoice($this->base + 802, $other, $date, [['Value' => 20.0, 'OrderDetailType' => 'EventRegistration', 'Notes' => 'Workshop', 'Taxes' => null]], 20.0);
         $this->account->holdPayment($this->base + 901, $payer, $date, 62.5, '8am Affinipay Recurring Payment', 'Visa card ending with *4242', [$this->base + 801 => 62.5], publicComment: 'Thanks');

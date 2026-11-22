@@ -132,22 +132,22 @@ final class StoreIncludedTest extends CheckoutTestCase
     public function test_the_page_that_buys_says_a_unit_included_with_the_plan_charges_nothing_and_draws_nothing_of_a_card(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage tote'));
+        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
         $this->api->answer('POST', $this->person().'/itemTakePreviews', 200, ['includedWith' => S::includedWithPlan('supporting', 'Supporting')] + S::preview(0));
         $this->api->answer('GET', $this->person().'/paymentMethods', 200, A::list([]));
 
         $page = $this->get('/portal/store/'.A::id('tote').'/prices/'.A::id('toteM'));
 
-        $page->assertSeeInOrder(['Storage tote', 'Included with your Supporting membership. No charge.', '>Buy</button>'], false);
+        $page->assertSeeInOrder(['Storage bin', 'Included with your Supporting membership. No charge.', '>Buy</button>'], false);
         $page->assertDontSee('data-testid="buyTotal"', false)->assertDontSee('Charged now')->assertDontSee('After that')->assertDontSee('Save a card')->assertDontSee('Charged to your');
     }
 
     public function test_the_page_that_buys_says_a_unit_included_with_a_role_or_a_certification_charges_nothing(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage tote'));
+        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
         $this->api->answer('POST', $this->person().'/itemTakePreviews', 200, ['includedWith' => S::includedWith('role', 'steward', 'Shop steward')] + S::preview(0));
-        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage tote'));
+        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
         $this->api->answer('POST', $this->person().'/itemTakePreviews', 200, ['includedWith' => S::includedWith('certification', 'laser', 'Laser cutter')] + S::preview(0));
         $this->api->fallback('GET', $this->person().'/paymentMethods', 200, A::list([]));
 
@@ -158,7 +158,7 @@ final class StoreIncludedTest extends CheckoutTestCase
     public function test_the_page_that_buys_without_included_with_shows_the_charge_as_before(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage tote'));
+        $this->api->answer('GET', '/api/v1/items/'.A::id('tote'), 200, S::item('tote', 'Storage bin'));
         $this->api->answer('POST', $this->person().'/itemTakePreviews', 200, S::preview(250));
         $this->api->answer('GET', $this->person().'/paymentMethods', 200, A::list([]));
 
@@ -199,8 +199,8 @@ final class StoreIncludedTest extends CheckoutTestCase
 
         $page = $this->get(self::keepPage());
 
-        $page->assertOk()->assertSee('data-mh-modal-body', false)->assertSeeInOrder(['Storage tote',
-            'Keep Storage tote 14 from '.MembershipWords::day(S::day('+0 days')).' to '.MembershipWords::day(S::day('+12 days')).'.', 'Charged to your Visa ending in 4242.', 'Keep it for $2.50</button>'], false);
+        $page->assertOk()->assertSee('data-mh-modal-body', false)->assertSeeInOrder(['Storage bin',
+            'Keep Storage bin 14 from '.MembershipWords::day(S::day('+0 days')).' to '.MembershipWords::day(S::day('+12 days')).'.', 'Charged to your Visa ending in 4242.', 'Keep it for $2.50</button>'], false);
         $page->assertSee('name="shownTotal" value="250 USD"', false)->assertSee('name="from" value="store"', false)->assertSee('action="'.url(self::keepPress()).'"', false);
         $this->assertSame(1, preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $page->getContent(), $drawn), 'The form carries its own key.');
         $key = $drawn[1] ?? '';
@@ -233,7 +233,7 @@ final class StoreIncludedTest extends CheckoutTestCase
         $card = InPlace::part($html, RecurringPage::PART);
         $this->assertStringContainsString('data-testid="recurringAmount" data-label="Amount">Included</td>', $card);
         $this->assertStringNotContainsString('data-testid="keepRecurring"', $card);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Storage tote is yours until '.MembershipWords::day(S::day('+12 days')).'.', $html);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Storage bin is yours until '.MembershipWords::day(S::day('+12 days')).'.', $html);
     }
 
     public function test_keep_it_with_credit_shows_it_below_the_total_and_carries_what_is_due(): void

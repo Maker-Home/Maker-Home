@@ -49,7 +49,7 @@ final class GeneralItemsMigrationTest extends TestCase
 
             $item = DB::table('items')->where('public_id', 'ItemOldShape0000000001')->first();
             $this->assertNotNull($item);
-            $this->assertSame(['Storage tote', false, null], [$item->name, $item->donation, $item->description]);
+            $this->assertSame(['Storage bin', false, null], [$item->name, $item->donation, $item->description]);
             $this->assertSame(700, (int) DB::table('item_prices')->where('public_id', 'PriceOldShape000000001')->value('price_amount'));
             $this->assertNull(DB::table('recurring_items')->where('public_id', 'HoldingOldShape0000001')->value('amount'));
             foreach (['items', 'item_prices', 'recurring_items'] as $table) {
@@ -83,7 +83,7 @@ final class GeneralItemsMigrationTest extends TestCase
             $now = now()->toDateTimeString();
             $today = now()->toDateString();
             $person = DB::table('people')->insertGetId(['public_id' => 'PersonOldShape00000001', 'name' => 'Sample Person', 'created_at' => $now, 'updated_at' => $now]);
-            $item = DB::table('items')->insertGetId(['public_id' => 'ItemOldShape0000000001', 'name' => 'Storage tote', 'numbered' => false, 'taken_by' => 'membersInGoodStanding', 'grace_period_seconds' => 0, 'offered' => true, 'created_at' => $now, 'updated_at' => $now]);
+            $item = DB::table('items')->insertGetId(['public_id' => 'ItemOldShape0000000001', 'name' => 'Storage bin', 'numbered' => false, 'taken_by' => 'membersInGoodStanding', 'grace_period_seconds' => 0, 'offered' => true, 'created_at' => $now, 'updated_at' => $now]);
             $price = DB::table('item_prices')->insertGetId(['public_id' => 'PriceOldShape000000001', 'item_id' => $item, 'term' => 'monthly', 'price_amount' => 700, 'price_currency' => 'USD', 'offered' => true, 'created_at' => $now, 'updated_at' => $now]);
             DB::table('recurring_items')->insert([
                 'public_id' => 'HoldingOldShape0000001', 'item_id' => $item, 'item_price_id' => $price, 'holder_person_id' => $person, 'payer_person_id' => $person,

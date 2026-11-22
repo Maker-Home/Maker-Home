@@ -11,7 +11,9 @@ use PHPUnit\Framework\TestCase;
 /**
  * The organization's words stay in one place ({@see SampleSetWords}): its name, the name of each area
  * events are held in that the access bench does not make, and each course's and event's title, stand in no file of the server's code, its tests outside the sample set's own
- * folders, its fixtures outside the sample set's folder, the reference frontend or the browser tests.
+ * folders, its fixtures outside the sample set's folder, the reference frontend or the browser tests. Its
+ * items' names, and the other names it finds records by that {@see self::NAMES_FOUND} lists, stand in
+ * none of them but the browser tests, so a test never makes a record a later load of the set refuses.
  */
 final class SampleWordsTest extends TestCase
 {
@@ -25,20 +27,35 @@ final class SampleWordsTest extends TestCase
         'server/tests/coverage/', 'server/tests/testLog', 'tests/e2e/node_modules/', 'tests/e2e/runs/', 'tests/e2e/report/', 'tests/e2e/serverLog', 'tests/e2e/frontendLog',
     ];
 
+    /** The folder of the browser tests, from the repository's root. */
+    private const string BROWSER_TESTS = 'tests/e2e/';
+
+    /**
+     * Names the sample set finds its records by, besides its items', that no other file uses yet: a
+     * donation's, a plan's and a certification's. The rest of those names are still used elsewhere.
+     */
+    private const array NAMES_FOUND = [
+        'Give to the space', 'Drinks for the fridge',
+        'Regular Monthly', 'Regular Annual', 'Family Monthly', 'Family Annual', 'Supporting Monthly', 'Supporting Annual', 'Weekday Daytime Monthly',
+        'Jointer, planer and bandsaw',
+    ];
+
     public function test_the_organizations_words_stand_in_no_other_file(): void
     {
         $root = dirname(__DIR__, 4);
         $words = [SampleSetWords::ORGANIZATION['name'], SampleSetWords::RETIRED_AREA, ...array_values(array_diff(SampleSetWords::EVENT_AREAS, [SampleSetWords::BUILDING, ...array_keys(AccessBenchFixture::PLACES)])), ...array_column(SampleSetWords::COURSES, 0), ...array_column(SampleSetWords::EVENTS, 'title')];
-        $home = (string) file_get_contents($root.'/server/database/fixtures/Samples/SampleSetWords.php');
-        foreach ($words as $word) {
-            $this->assertStringContainsString($word, $home, 'The search looks for the words as the data class writes them.');
+        $names = [...array_column(SampleSetWords::ITEMS, 0), ...self::NAMES_FOUND];
+        $home = (string) file_get_contents($root.'/server/database/fixtures/Samples/SampleSetWords.php').(string) file_get_contents($root.'/server/database/fixtures/Samples/CertificationSamples.php');
+        foreach ([...$words, ...$names] as $word) {
+            $this->assertStringContainsString($word, $home, 'The search looks for the words as the data classes write them.');
         }
 
         $found = [];
         foreach (self::SEARCHED as $folder) {
             foreach ($this->files($root, $folder) as $relative) {
                 $text = (string) file_get_contents($root.'/'.$relative);
-                foreach ($words as $word) {
+                // The browser tests run on the sample set, and find its records by their names.
+                foreach (str_starts_with($relative, self::BROWSER_TESTS) ? $words : [...$words, ...$names] as $word) {
                     if (str_contains($text, $word)) {
                         $found[] = "{$relative}: {$word}";
                     }

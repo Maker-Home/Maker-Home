@@ -80,7 +80,7 @@ final class ListBarRouteParametersTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::LISTS);
         $id = A::id('tote');
-        $this->api->answer('GET', '/api/v1/items/'.$id, 200, S::item('tote', 'Storage tote', ['numbered' => false]));
+        $this->api->answer('GET', '/api/v1/items/'.$id, 200, S::item('tote', 'Storage bin', ['numbered' => false]));
         $this->api->answer('GET', '/api/v1/recurringItems', 200, A::list([]));
 
         $this->get('/admin/store/'.$id.'?itemId='.A::id('other').'&state=active')->assertRedirect('http://localhost/admin/store/'.$id.'?state=active');
@@ -96,7 +96,7 @@ final class ListBarRouteParametersTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::LISTS);
         $id = A::id('tote');
-        $this->api->answer('GET', '/api/v1/items/'.$id, 200, S::item('tote', 'Storage tote', ['numbered' => false]));
+        $this->api->answer('GET', '/api/v1/items/'.$id, 200, S::item('tote', 'Storage bin', ['numbered' => false]));
         $this->api->answer('GET', '/api/v1/recurringItems', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/savedViews', 200, A::list([
             self::savedView('here', 'Late here', ['itemId' => $id, 'state' => 'grace']),
@@ -116,7 +116,7 @@ final class ListBarRouteParametersTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::LISTS);
         $id = A::id('tote');
-        $this->api->answer('GET', '/api/v1/items/'.$id, 200, S::item('tote', 'Storage tote', ['numbered' => false]));
+        $this->api->answer('GET', '/api/v1/items/'.$id, 200, S::item('tote', 'Storage bin', ['numbered' => false]));
         $this->api->answer('GET', '/api/v1/recurringItems', 200, A::list([]));
 
         $html = (string) $this->get('/admin/store/'.$id.'?billedBy=here')->assertOk()->getContent();

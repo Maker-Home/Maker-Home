@@ -187,7 +187,7 @@ final class HouseholdTest extends PortalTestCase
 
         self::assertPortalPage($page);
         $page->assertSeeText('Sample Child')->assertSeeText('Good standing')->assertSeeText('Sample family')->assertSeeText(self::words('+12 days'))
-            ->assertSeeText('Storage tote')->assertDontSeeText('Old locker')
+            ->assertSeeText('Storage bin')->assertDontSeeText('Old locker')
             ->assertSeeInOrder(['Sample soon class', 'Payment going through', 'Sample later class', 'Registered', 'Sample open class'])
             ->assertDontSeeText('Sample past class')->assertDontSeeText('Sample dropped class')
             ->assertSee('href="http://localhost/portal/household"', false);

@@ -28,9 +28,9 @@ final class PersonProfileFieldsTest extends AdminTestCase
         $all = $this->get(self::PAGE)->assertOk();
         $noAdmin = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
-        $all->assertSeeInOrder(['<dt>Emergency contact</dt>', '<dt>Pronouns</dt>', 'they/them', '<dt>Skills</dt>', 'Welding', '<dt>Locker</dt>', 'Locker 12', '<dt>Created</dt>'], false);
+        $all->assertSeeInOrder(['<dt>Emergency contact</dt>', '<dt>Pronouns</dt>', 'they/them', '<dt>Skills</dt>', 'Welding', '<dt>Cubby</dt>', 'Cubby 12', '<dt>Created</dt>'], false);
         $this->assertStringContainsString('<dt>Skills</dt>', $noAdmin);
-        $this->assertStringNotContainsString('Locker', $noAdmin);
+        $this->assertStringNotContainsString('Cubby', $noAdmin);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/profileFields'), 'The page does not read the fields in use; the form does.');
     }
 
@@ -43,7 +43,7 @@ final class PersonProfileFieldsTest extends AdminTestCase
         $form = $this->get(self::PAGE.'/details/edit')->assertOk();
 
         $form->assertSeeInOrder(['Emergency contact', 'Leave a field empty to clear it.', 'for="details-profileFields-pronouns">Pronouns</label>', 'value="they/them"', 'for="details-profileFields-skills">Skills</label>', 'value="Welding"', 'for="details-profileFields-tshirt">T-shirt size</label>', 'value=""', '>Save</button>'], false);
-        $form->assertDontSee('Locker')->assertSee('name="drawn[profileFields][skills]" value="Welding"', false);
+        $form->assertDontSee('Cubby')->assertSee('name="drawn[profileFields][skills]" value="Welding"', false);
         $this->assertSame([['limit' => '100']], array_column($this->api->callsTo('GET', '/api/v1/profileFields'), 'query'));
     }
 
@@ -95,7 +95,7 @@ final class PersonProfileFieldsTest extends AdminTestCase
             'profileFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'value' => 'Welding']],
         ];
 
-        return $admin ? [...$values, 'adminFields' => [['fieldKey' => 'locker', 'name' => 'Locker', 'value' => 'Locker 12']]] : $values;
+        return $admin ? [...$values, 'adminFields' => [['fieldKey' => 'locker', 'name' => 'Cubby', 'value' => 'Cubby 12']]] : $values;
     }
 
     /**
@@ -107,6 +107,6 @@ final class PersonProfileFieldsTest extends AdminTestCase
     {
         $field = static fn (string $key, string $name, string $visibility): array => ['key' => $key, 'etag' => '"r82c812250e799e697f421529fc8da0a1"', 'name' => $name, 'visibility' => $visibility, 'inDirectory' => false, 'createdAt' => self::at('-30 days'), 'updatedAt' => self::at('-30 days')];
 
-        return [$field('locker', 'Locker', 'admin'), $field('pronouns', 'Pronouns', 'name'), $field('skills', 'Skills', 'profile'), $field('tshirt', 'T-shirt size', 'profile')];
+        return [$field('locker', 'Cubby', 'admin'), $field('pronouns', 'Pronouns', 'name'), $field('skills', 'Skills', 'profile'), $field('tshirt', 'T-shirt size', 'profile')];
     }
 }

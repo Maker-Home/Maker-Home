@@ -134,13 +134,13 @@ final class BillingScreensTest extends AdminScreenTestCase
     public function test_a_payers_billing_page_shows_each_thing_and_offers_the_acts_of_a_membership(): void
     {
         $this->signInHolding(self::TREASURER);
-        $this->scriptPayer([B::billedThing(), B::billedThing(['type' => 'itemTerm', 'forId' => A::id('holding'), 'words' => 'Sample Locker', 'renewsByInvoice' => true])], ['termRefunded']);
+        $this->scriptPayer([B::billedThing(), B::billedThing(['type' => 'itemTerm', 'forId' => A::id('holding'), 'words' => 'Sample Cubby', 'renewsByInvoice' => true])], ['termRefunded']);
 
         $page = $this->get('/admin/people/'.A::id('payer').'/billing');
 
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['Pages of Sample Payer', 'aria-current="page"', 'Billing'], false)->assertSee('href="http://localhost/admin/people/'.A::id('payer').'"', false)->assertSee('data-testid="toAccount"', false);
-        $page->assertSeeInOrder(['Sample Plan dues', 'Renewal is on hold: the last term was refunded.', 'Saved payment method', 'Bill by invoice', 'Resume renewal', 'Sample Locker', 'Invoice, paid by hand']);
+        $page->assertSeeInOrder(['Sample Plan dues', 'Renewal is on hold: the last term was refunded.', 'Saved payment method', 'Bill by invoice', 'Resume renewal', 'Sample Cubby', 'Invoice, paid by hand']);
         $page->assertSee('action="http://localhost/admin/people/'.A::id('payer').'/billing/memberships/'.A::id('membership').'/byInvoice"', false);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/memberships/'.A::id('membership')), 'Only the membership is read for its hold.');
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="billByInvoice"'), 'The service offers no act of a membership.');

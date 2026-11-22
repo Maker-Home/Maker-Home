@@ -37,7 +37,7 @@ final class TaxScreensTest extends AdminScreenTestCase
         self::assertMenuOffers($page, 'Tax rates');
         $page->assertSee('Nothing is taxed now.');
         $page->assertSeeInOrder(['Goods', 'Not taxed', 'Edit', 'Add a rate', 'State sales tax', '6%', 'In force', 'State sales tax', '7.5%', 'Starts later']);
-        $page->assertSeeInOrder(['Types of invoice line', 'Membership dues', 'Not taxed', 'Materials fee', 'Goods', 'Items', 'Sample Locker', 'Goods']);
+        $page->assertSeeInOrder(['Types of invoice line', 'Membership dues', 'Not taxed', 'Materials fee', 'Goods', 'Items', 'Sample Cubby', 'Goods']);
         $page->assertSee('data-testid="addClass"', false)->assertSee('href="http://localhost/admin/taxes/lineTypes/materialsFee/edit"', false);
     }
 
@@ -158,7 +158,7 @@ final class TaxScreensTest extends AdminScreenTestCase
 
         $form = $this->get('/admin/taxes/items/'.A::id('item').'/edit');
         self::assertAdminPage($form);
-        $form->assertSee('Tax class of Sample Locker')->assertSee('<option value="" selected>As recurring items</option>', false);
+        $form->assertSee('Tax class of Sample Cubby')->assertSee('<option value="" selected>As recurring items</option>', false);
 
         $this->post('/admin/taxes/items/'.A::id('item'), ['etag' => '"rTestTag"', 'taxClassKey' => 'goods', 'advisedBy' => 'The accountant'])->assertRedirect('http://localhost/admin/taxes');
         $this->assertSame(['taxClassKey' => 'goods', 'advisedBy' => 'The accountant'], $this->api->callsTo('PUT', '/api/v1/items/'.A::id('item').'/taxClass')[0]['body']);

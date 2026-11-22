@@ -68,7 +68,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
      * @param  string  $itemName  Its item's name.
      * @return array<string, mixed>
      */
-    private function entry(string $word, string $state, string $itemWord = 'pallet', string $itemName = 'Pallet space'): array
+    private function entry(string $word, string $state, string $itemWord = 'pallet', string $itemName = 'Pallet bay'): array
     {
         return ['id' => A::id($word), 'etag' => '"r4a3558f214e1f51799acbee9fe9cac7a"', 'item' => ['id' => A::id($itemWord), 'etag' => '"r0a566229894cd1e4573b2a7edef154be"', 'name' => $itemName, 'donation' => false], 'person' => ['id' => $this->personId, 'etag' => '"rfa1cc82027be072ce23be7f740469488"', 'name' => 'Sample Member'],
             'state' => $state, 'position' => $state === 'waiting' ? 3 : null, 'offerExpiresAt' => $state === 'offered' ? self::EXPIRES : null,
@@ -83,7 +83,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
      */
     private function scriptPallet(array $entries, int $free = 0): void
     {
-        $this->api->answer('GET', '/api/v1/items/'.A::id('pallet'), 200, S::item('pallet', 'Pallet space', ['freeUnits' => $free, 'waitlistLength' => count($entries)]));
+        $this->api->answer('GET', '/api/v1/items/'.A::id('pallet'), 200, S::item('pallet', 'Pallet bay', ['freeUnits' => $free, 'waitlistLength' => count($entries)]));
         $this->api->answer('GET', $this->person().'/itemWaitlistEntries', 200, A::list($entries));
     }
 
@@ -106,7 +106,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
      */
     private function scriptBuyPallet(int $freeToThem): void
     {
-        $this->api->answer('GET', '/api/v1/items/'.A::id('pallet'), 200, S::item('pallet', 'Pallet space', ['freeUnits' => 0, 'waitlistLength' => 1]));
+        $this->api->answer('GET', '/api/v1/items/'.A::id('pallet'), 200, S::item('pallet', 'Pallet bay', ['freeUnits' => 0, 'waitlistLength' => 1]));
         $this->api->answer('POST', $this->person().'/itemTakePreviews', 200, S::preview(500, $freeToThem));
         $this->api->answer('GET', $this->person().'/paymentMethods', 200, A::list([$this->method()]));
     }
@@ -119,7 +119,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
     private function scriptStore(array $entries): void
     {
         $this->api->answer('GET', $this->person().'/recurringItems', 200, A::list([]));
-        $this->api->answer('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Storage tote')]));
+        $this->api->answer('GET', '/api/v1/items', 200, A::list([S::item('tote', 'Storage bin')]));
         $this->api->answer('GET', $this->person().'/itemWaitlistEntries', 200, A::list($entries));
     }
 
@@ -148,7 +148,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
     public function test_with_no_entry_the_page_says_sold_out_and_offers_join_with_its_key_in_place(): void
     {
         $this->signIn();
-        $this->scriptPallet([$this->entry('old', 'left'), $this->entry('other', 'waiting', 'tote', 'Storage tote')]);
+        $this->scriptPallet([$this->entry('old', 'left'), $this->entry('other', 'waiting', 'tote', 'Storage bin')]);
 
         $html = (string) $this->get(self::palletPage())->assertOk()->getContent();
         $part = self::waitlist($html);
@@ -276,21 +276,21 @@ final class StoreWaitlistTest extends CheckoutTestCase
     public function test_the_store_draws_offered_to_you_first_for_each_offer_and_no_card_without_one(): void
     {
         $this->signIn();
-        $this->scriptStore([$this->entry('offer', 'offered'), $this->entry('wait', 'waiting', 'tote', 'Storage tote')]);
+        $this->scriptStore([$this->entry('offer', 'offered'), $this->entry('wait', 'waiting', 'tote', 'Storage bin')]);
 
         $html = (string) $this->get('/portal/store')->assertOk()->getContent();
 
         self::assertSaysNoNeverShownWord($html);
         $card = InPlace::part($html, ShowStore::OFFERS);
         $this->assertSame(1, substr_count($card, 'data-testid="storeOffer"'));
-        $this->assertStringContainsString('A unit of Pallet space is held for you until <time datetime="'.self::EXPIRES.'">', $card);
+        $this->assertStringContainsString('A unit of Pallet bay is held for you until <time datetime="'.self::EXPIRES.'">', $card);
         $this->assertStringContainsString('href="'.url(self::palletPage()).'" data-testid="storeOfferItem">Buy it</a>', $card);
         $this->assertMatchesRegularExpression('#No thanks</summary>.*?data-mh-target="'.ShowStore::OFFERS.'".*?name="from" value="store".*?name="turnedDown" value="1"#s', $card);
         $this->assertLessThan(strpos($html, 'data-testid="storeItems"'), strpos($html, 'Offered to you'));
 
         $this->drawAfresh();
         $this->signIn();
-        $this->scriptStore([$this->entry('wait', 'waiting', 'tote', 'Storage tote')]);
+        $this->scriptStore([$this->entry('wait', 'waiting', 'tote', 'Storage bin')]);
         $empty = InPlace::part((string) $this->get('/portal/store')->assertOk()->getContent(), ShowStore::OFFERS);
         $this->assertStringNotContainsString('Offered to you', $empty);
     }
@@ -298,7 +298,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
     public function test_each_no_thanks_on_the_store_carries_a_key_of_its_own(): void
     {
         $this->signIn();
-        $this->scriptStore([$this->entry('offer', 'offered'), $this->entry('offer2', 'offered', 'tote', 'Storage tote')]);
+        $this->scriptStore([$this->entry('offer', 'offered'), $this->entry('offer2', 'offered', 'tote', 'Storage bin')]);
 
         preg_match_all('/name="idempotencyKey" value="([0-9a-f]{32})"/', InPlace::part((string) $this->get('/portal/store')->getContent(), ShowStore::OFFERS), $keys);
 
@@ -312,7 +312,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
 
         $this->call('POST', self::palletPage().'/waitlistEntries', ['idempotencyKey' => str_repeat('ab', 16)], [], [], InPlace::pressed(ShowStoreItem::WAITLIST, url(self::palletPage())))
             ->assertRedirect(self::palletPage());
-        $this->api->answer('GET', '/api/v1/items/'.A::id('pallet'), 200, S::item('pallet', 'Pallet space', ['freeUnits' => 1]));
+        $this->api->answer('GET', '/api/v1/items/'.A::id('pallet'), 200, S::item('pallet', 'Pallet bay', ['freeUnits' => 1]));
         $part = self::waitlist((string) $this->get(self::palletPage())->assertOk()->getContent());
 
         $this->assertStringContainsString('data-code="itemNotFull"', $part);
@@ -338,7 +338,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
     public function test_a_refused_read_of_the_entries_offers_join(): void
     {
         $this->signIn();
-        $this->api->answer('GET', '/api/v1/items/'.A::id('pallet'), 200, S::item('pallet', 'Pallet space', ['freeUnits' => 0]));
+        $this->api->answer('GET', '/api/v1/items/'.A::id('pallet'), 200, S::item('pallet', 'Pallet bay', ['freeUnits' => 0]));
         $this->api->answer('GET', $this->person().'/itemWaitlistEntries', 403, A::refusal('permissionMissing', 'You may not see these entries.', [], 'members.itemWaitlist.view'));
 
         $part = self::waitlist((string) $this->get(self::palletPage())->assertOk()->getContent());
@@ -360,9 +360,9 @@ final class StoreWaitlistTest extends CheckoutTestCase
 
         $this->call('DELETE', '/portal/store/waitlistEntries/'.$id, ['from' => 'store', 'itemWaitlistEntryId' => $id, 'turnedDown' => '1', 'etag' => self::TAG], [], [], InPlace::pressed(ShowStore::OFFERS, url('/portal/store')))
             ->assertRedirect('/portal/store');
-        $this->scriptStore([$this->entry('offer2', 'offered', 'tote', 'Storage tote'), $this->entry('offer', 'offered')]);
+        $this->scriptStore([$this->entry('offer2', 'offered', 'tote', 'Storage bin'), $this->entry('offer', 'offered')]);
         $card = InPlace::part((string) $this->get('/portal/store')->getContent(), ShowStore::OFFERS);
-        $this->assertMatchesRegularExpression('#A unit of Pallet space.*?data-testid="storeOfferRefused">.*?There is no such waitlist entry\.#s', $card);
+        $this->assertMatchesRegularExpression('#A unit of Pallet bay.*?data-testid="storeOfferRefused">.*?There is no such waitlist entry\.#s', $card);
         $this->assertSame(1, substr_count($card, 'There is no such waitlist entry.'));
     }
 
@@ -399,7 +399,7 @@ final class StoreWaitlistTest extends CheckoutTestCase
     public function test_an_item_with_a_unit_free_is_drawn_as_before_and_reads_no_entries(): void
     {
         $this->signIn();
-        $this->api->answer('GET', '/api/v1/items/'.A::id('pallet'), 200, S::item('pallet', 'Pallet space', ['freeUnits' => 2]));
+        $this->api->answer('GET', '/api/v1/items/'.A::id('pallet'), 200, S::item('pallet', 'Pallet bay', ['freeUnits' => 2]));
 
         $part = self::waitlist((string) $this->get(self::palletPage())->assertOk()->getContent());
 
