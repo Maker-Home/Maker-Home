@@ -27,4 +27,18 @@ enum HardwareType: string
             default => null,
         };
     }
+
+    /**
+     * Its row's preset in x-catalogues.hardwareTypes, as the catalogue gives it.
+     *
+     * @return array{permissions: list<string>, heartbeatIntervalSeconds: int, allowedNetworks: array{buildingNetwork: bool, ranges: list<mixed>}}
+     */
+    public function preset(): array
+    {
+        return match ($this) {
+            self::Reader => ['permissions' => ['access.check.start'], 'heartbeatIntervalSeconds' => 30, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]],
+            self::WallDisplay => ['permissions' => ['access.presence.view'], 'heartbeatIntervalSeconds' => 60, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]],
+            self::CheckInTablet => ['permissions' => ['events.checkIn.make'], 'heartbeatIntervalSeconds' => 60, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]],
+        };
+    }
 }

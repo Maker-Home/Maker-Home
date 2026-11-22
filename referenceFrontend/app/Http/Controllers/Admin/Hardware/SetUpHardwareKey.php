@@ -55,11 +55,7 @@ final readonly class SetUpHardwareKey
         if ($piece instanceof Refusal) {
             return $this->outcome->refused($request, $piece, 'readHardware', $form, $backTo);
         }
-        $asked = $this->presets->setUp($piece);
-        if ($asked instanceof Refusal) {
-            return $this->outcome->refused($request, $asked, 'readSpecification', $form, $backTo);
-        }
-        $made = $this->api->makeIntegrationKey($asked);
+        $made = $this->api->makeIntegrationKey($this->presets->setUp($piece));
         if ($made instanceof Refusal) {
             return $this->outcome->refused($request, $made, 'makeIntegrationKey', $form, $backTo, []);
         }

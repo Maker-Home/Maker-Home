@@ -74,6 +74,15 @@ final class ClientGenerator
         'hardwareTypes' => ['layouts' => 'hardwareLayouts'],
     ];
 
+    /**
+     * The fields of a catalogue's rows that a client reads whole, each a method of the catalogue's enum
+     * that answers a value's field as the catalogue gives it, an object as an array: Set up then sends a
+     * type of hardware's preset with no read of the contract (HW-4).
+     */
+    private const array FIELDS = [
+        'hardwareTypes' => ['preset'],
+    ];
+
     /** The names the client's own files take. */
     private const array OWN = ['ApiClient', 'ApiTransport', 'Decode', 'FileAnswer', 'OperationReauthentications', 'Omitted', 'UnexpectedAnswer'];
 
@@ -509,6 +518,9 @@ final class ClientGenerator
             foreach (array_is_list($catalogue) ? [] : self::LISTS[$key] ?? [] as $list => $of) {
                 $this->files[$class] = substr($this->files[$class], 0, -2).$this->listMethod($key, $catalogue, $list, self::CATALOGUES[$of])."}\n";
             }
+            foreach (array_is_list($catalogue) ? [] : self::FIELDS[$key] ?? [] as $field) {
+                $this->files[$class] = substr($this->files[$class], 0, -2).$this->fieldMethod($key, $catalogue, $field)."}\n";
+            }
         }
     }
 
@@ -556,6 +568,89 @@ final class ClientGenerator
 
         return "\n    /**\n     * Its row's {$list} in x-catalogues.{$key}, as cases of {$of}; null where its row has none.\n     *\n     * @return ?list<{$of}>\n     */\n"
             ."    public function {$list}(): ?array\n    {\n        return match (\$this) {\n".implode("\n", $arms)."\n        };\n    }\n";
+    }
+
+    /**
+     * The method of a catalogue's enum that answers a value's field as the catalogue gives it. Its type is
+     * the shape every row's value shares, or an array of anything where the rows' shapes differ; where a
+     * row has no such field it answers null.
+     *
+     * @param  string  $key  The catalogue's key.
+     * @param  array<mixed>  $catalogue  Its rows, by value.
+     * @param  string  $field  The field in a row.
+     */
+    private function fieldMethod(string $key, array $catalogue, string $field): string
+    {
+        $arms = [];
+        $shapes = [];
+        $missing = false;
+        foreach ($catalogue as $value => $row) {
+            if (! is_array($row) || ! is_array($row[$field] ?? null)) {
+                $missing = true;
+
+                continue;
+            }
+            $arms[] = '            self::'.$this->caseName((string) $value).' => '.$this->literal($row[$field]).',';
+            $shapes[$this->shape($row[$field])] = true;
+        }
+        if ($missing) {
+            $arms[] = '            default => null,';
+        }
+        $shape = count($shapes) === 1 ? (string) array_key_first($shapes) : 'array<mixed>';
+        $nullable = $missing ? '?' : '';
+        $none = $missing ? '; null where its row has none' : '';
+
+        return "\n    /**\n     * Its row's {$field} in x-catalogues.{$key}, as the catalogue gives it{$none}.\n     *\n     * @return {$nullable}{$shape}\n     */\n"
+            ."    public function {$field}(): {$nullable}array\n    {\n        return match (\$this) {\n".implode("\n", $arms)."\n        };\n    }\n";
+    }
+
+    /**
+     * A value of the contract written as a PHP literal: an object as an array keyed by its fields.
+     *
+     * @param  string|int|float|bool|array<mixed>|null  $value  The value, as the contract was read.
+     */
+    private function literal(mixed $value): string
+    {
+        if (! is_array($value)) {
+            return $value === null ? 'null' : var_export($value, true);
+        }
+        $items = [];
+        foreach ($value as $name => $item) {
+            $items[] = array_is_list($value) ? $this->literal($item) : var_export((string) $name, true).' => '.$this->literal($item);
+        }
+
+        return '['.implode(', ', $items).']';
+    }
+
+    /**
+     * The PHPDoc type of a value of the contract: an object as an array shape, a list by the type its
+     * items share, or of anything where they share none or it is empty.
+     *
+     * @param  string|int|float|bool|array<mixed>|null  $value  The value, as the contract was read.
+     */
+    private function shape(mixed $value): string
+    {
+        if (! is_array($value)) {
+            return match (true) {
+                $value === null => 'null',
+                is_bool($value) => 'bool',
+                is_int($value) => 'int',
+                is_float($value) => 'float',
+                default => 'string',
+            };
+        }
+        if (array_is_list($value)) {
+            $items = array_unique(array_map($this->shape(...), $value));
+
+            return 'list<'.(count($items) === 1 ? $items[0] : 'mixed').'>';
+        }
+        $fields = [];
+        foreach ($value as $name => $item) {
+            $name = (string) $name;
+            $fields[] = (preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $name) === 1 ? $name : var_export($name, true)).': '.$this->shape($item);
+        }
+
+        return 'array{'.implode(', ', $fields).'}';
     }
 
     /**

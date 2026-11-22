@@ -213,7 +213,6 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->signInHolding(['access.hardware.view', 'access.hardware.manage', 'system.integrationKey.manage']);
         $id = A::id('old');
         $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, $this->piece('old', 'Old door', 'revoked'));
-        $this->api->fallback('GET', '/api/v1/specification', 200, self::contract());
 
         $answer = $this->sendThroughReauthentication('POST', '/api/v1/integrationKeys', 201, $this->made('old', 'Old door'), '/admin/hardware', 'POST', '/admin/hardware/'.$id.'/key', [], 'makeIntegrationKey', []);
 
@@ -227,6 +226,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
             'name' => 'Old door', 'permissions' => ['access.check.start'], 'heartbeatIntervalSeconds' => 30, 'hardwareId' => $id, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []],
         ], $this->api->callsTo('POST', '/api/v1/integrationKeys')[1]['body'], 'The preset of its type, its name and its id are sent.');
         $this->assertArrayNotHasKey('Idempotency-Key', $this->api->callsTo('POST', '/api/v1/integrationKeys')[1]['headers'], 'A kept answer would keep the key.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/specification'), 'The preset is the client\'s, and the contract is not read.');
         $kept = (string) json_encode($this->app->make('session.store')->all());
         $this->assertStringContainsString('_token', $kept, 'The session read is the request\'s own.');
         $this->assertStringNotContainsString(self::KEY, $kept, 'The session holds neither the key nor its picture.');
@@ -238,7 +238,6 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->signInHolding(['access.hardware.view', 'access.hardware.manage', 'system.integrationKey.manage']);
         $id = A::id('new');
         $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, $this->piece('new', 'New reader', 'notSetUp'));
-        $this->api->answer('GET', '/api/v1/specification', 200, self::contract());
         $this->api->answer('POST', '/api/v1/integrationKeys', 409, A::refusal('takenByAnother', 'This hardware already holds a working key. Replace or revoke that key instead.', ['hardwareId' => 'This hardware already holds a working key. Replace or revoke that key instead.']));
 
         $this->from('/admin/hardware')->post('/admin/hardware/'.$id.'/key')->assertRedirect('/admin/hardware');
@@ -312,6 +311,26 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $list = InPlace::part((string) $page->getContent(), ListHardware::LIST);
         $this->assertStringContainsString('data-testid="setUpHardware"', $list, 'A piece revoked is offered Set up again.');
         $this->assertStringNotContainsString('data-testid="revokeHardwareKey"', $list);
+    }
+
+    public function test_revoke_key_sent_with_a_stale_tag_draws_the_box_again_with_the_refusal(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage', 'system.integrationKey.view', 'system.integrationKey.manage']);
+        $front = A::id('front');
+        $key = A::id('frontKey');
+        $drawn = '"r00000000000000000000000000000abc"';
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.$key, 200, ['etag' => $drawn, 'hardware' => $this->keyHardware('front', 'Front door')] + A::integrationKey('frontKey', 'Front door reader', ['access.check.start']));
+        $this->api->answer('DELETE', '/api/v1/integrationKeys/'.$key, 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->answer('GET', '/api/v1/integrationKeys/'.$key, 200, ['etag' => '"r0000000000000000000000000000beef"', 'hardware' => $this->keyHardware('front', 'Front door')] + A::integrationKey('frontKey', 'Front door reader', ['access.check.start']));
+
+        $this->get('/admin/hardware/'.$front.'/keys/'.$key.'/revoke')->assertOk();
+        $this->call('DELETE', '/admin/hardware/'.$front.'/keys/'.$key, ['etag' => $drawn], [], [], InPlace::fromModal('http://localhost/admin/hardware'))
+            ->assertRedirect('http://localhost/admin/hardware/'.$front.'/keys/'.$key.'/revoke');
+
+        $this->assertSame($drawn, $this->api->callsTo('DELETE', '/api/v1/integrationKeys/'.$key)[0]['headers']['If-Match'] ?? null);
+        $box = $this->get('/admin/hardware/'.$front.'/keys/'.$key.'/revoke')->assertOk();
+        $box->assertSeeInOrder(['Revoke Front door&#039;s key?', 'data-mh-modal-refusal', 'Someone changed this since you opened it. Open it again and make your change there.'], false);
+        $box->assertSee('name="_method" value="DELETE"', false);
     }
 
     public function test_retiring_says_what_was_done(): void
@@ -762,18 +781,6 @@ final class HardwareScreensTest extends AdminScreenTestCase
     private function keyHardware(string $word, string $name): array
     {
         return ['id' => A::id($word), 'etag' => '"r20fcd0d208b55b94bdcadd531e3c3dc7"', 'name' => $name, 'type' => 'reader'];
-    }
-
-    /**
-     * The server's contract as `readSpecification` answers it, cut to the preset of a reader.
-     *
-     * @return array<string, mixed>
-     */
-    private static function contract(): array
-    {
-        return ['openapi' => '3.1.0', 'x-catalogues' => ['hardwareTypes' => ['reader' => ['preset' => [
-            'permissions' => ['access.check.start'], 'heartbeatIntervalSeconds' => 30, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []],
-        ]]]]];
     }
 
     /**
