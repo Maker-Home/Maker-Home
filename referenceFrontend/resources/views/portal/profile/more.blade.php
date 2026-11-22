@@ -6,8 +6,8 @@
     one, their private photo ($privatePhoto, a data: address alike), labeled, or the API's refusal of its
     read ($privatePhotoRefused); with none, nothing. The photo is changed on the form of their details
     (portal.profile.edit), whose save redraws this card (ShowProfile::DETAILS). Then their values of the
-    fields the organization defines for itself ($fieldValues), with Edit, which opens its form's own page
-    in a modal, whose save redraws that card in place (ShowProfile::FIELDS, public/assets/parts.js).
+    fields the organization defines for itself ($fieldValues), to look at, with nothing to press: they are
+    changed on the same form, whose save redraws that card too.
 --}}
 <x-card title="Your photo" id="photoTitle" part="profilePhoto" testid="photo">
     @if ($photoRefused !== null)
@@ -30,15 +30,13 @@
     @if ($fieldValues === [])
         <x-empty icon="user" testid="noProfileFields">
             Nothing more about you is on record.
-            <x-slot:action><a class="btn btn-outline-primary btn-sm" href="{{ route('portal.profile.fields.edit') }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Profile\ShowProfile::FIELDS }}">Add details</a></x-slot:action>
         </x-empty>
     @else
-        <dl class="row">
+        <dl class="row mb-0">
             @foreach ($fieldValues as $value)
                 <dt class="col-12 col-sm-5">{{ $value->name }}</dt>
                 <dd class="col-12 col-sm-7" data-testid="profileFieldValue">{{ $value->value }}</dd>
             @endforeach
         </dl>
-        <a class="btn btn-outline-primary btn-sm" href="{{ route('portal.profile.fields.edit') }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Portal\Profile\ShowProfile::FIELDS }}" data-testid="editProfileFields">Edit</a>
     @endif
 </x-card>

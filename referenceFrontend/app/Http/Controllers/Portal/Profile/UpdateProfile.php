@@ -8,6 +8,8 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CurrentToken;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\ApiClient\SetPersonProfileFieldsRequest;
+use App\ApiClient\SetPersonProfileFieldsRequestValues;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
@@ -23,21 +25,27 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /portal/profile`: change one's own details and photo with the form's one Save (docs/design.md
- * POR-9, MEM-13). The contact details, the emergency contact and Use my Gravatar go first, as one change
- * (`changePerson`), each part as the form holds it, a part left empty as none. Once they are saved, the
- * photo: a file chosen is kept as the person's photo (`setPersonPhoto`), its bytes as they came, which the
- * API reads the type of and refuses where it is no picture it takes, or too large; or, where Remove my
- * photo was ticked and no file chosen, the photo is removed (`removePersonPhoto`). A file chosen with the
- * tick set is kept: the new photo wins. Each call goes with the version tag of the record the form was
- * drawn with, the photo's with the one the change answered ({@see RecordTags}).
+ * `PATCH /portal/profile`: change one's own details, the values of the fields the organization defines
+ * for itself and the photo with the form's one Save (docs/design.md POR-9, MEM-13). The contact details,
+ * the emergency contact and Use my Gravatar go first, as one change (`changePerson`), each part as the form
+ * holds it, a part left empty as none. Once they are saved, More about you, where the form drew any of
+ * its fields: every value it held, each by its field's key, trimmed, an empty one cleared
+ * (`setPersonProfileFields`), all set or none. Then the photo: a file chosen is kept as the person's photo
+ * (`setPersonPhoto`), its bytes as they came, which the API reads the type of and refuses where it is no
+ * picture it takes, or too large; or, where Remove my photo was ticked and no file chosen, the photo is
+ * removed (`removePersonPhoto`). A file chosen with the tick set is kept: the new photo wins. The first
+ * call goes with the version tag of the record the form was drawn with, and each call after it with the
+ * one the call before it answered ({@see RecordTags}).
  *
  * A refusal of the change goes back to the form's own page ({@see ShowProfileForm}) in the API's words, with
- * what was typed, each field at fault marked, and nothing of the photo sent; a file that did not arrive is
- * refused before anything is sent. Where the details were saved and the photo was then refused, the form
- * is drawn again with the details as saved, saying so ({@see PHOTO_NOT_SAVED}), and the refusal in the
- * server's words beside the photo. A change saved goes to the profile, which says so. The frontend keeps
- * nothing of the file, and takes it out of the request, so it is never put back as old input.
+ * what was typed, each field at fault marked, and nothing after it sent; a file that did not arrive is
+ * refused before anything is sent. Where the details were saved and a later call was then refused, the
+ * first refusal stops the rest, and the form is drawn again saying what was saved and what was not
+ * ({@see NOT_SAVED}), with the refusal in the server's words beside what it refused: a refusal of the
+ * fields above their group, each field it names marked, and what was typed put back; a refusal of the
+ * photo beside the photo, with the details as saved. A change saved goes to the profile, which says so.
+ * The frontend keeps nothing of the file, and takes it out of the request, so it is never put back as old
+ * input.
  */
 final readonly class UpdateProfile
 {
@@ -50,11 +58,14 @@ final readonly class UpdateProfile
     /** The tick that removes the person's photo. */
     public const string REMOVE_FIELD = 'removePhoto';
 
-    /** The name under which the form is told the details were saved and the photo was refused. */
-    public const string PHOTO_NOT_SAVED = 'profilePhotoNotSaved';
+    /** The group of the values of the fields the organization defines, each under its field's key. */
+    public const string VALUES_FIELD = 'values';
 
-    /** What the form then says above its fields. */
-    public const string PHOTO_NOT_SAVED_WORDS = 'Your details were saved. Your photo was not saved.';
+    /** The name of More about you, as the form names its group and says it was not saved. */
+    public const string MORE_ABOUT_YOU = 'More about you';
+
+    /** The name under which the form is told, in `words`, that the details were saved and what then was not. */
+    public const string NOT_SAVED = 'profileNotSaved';
 
     /** What the form says beside the photo after a refusal of the details, since a file cannot be put back. */
     public const string PHOTO_AGAIN = 'Choose the photo again.';
@@ -107,15 +118,84 @@ final readonly class UpdateProfile
             return $back;
         }
         $etag = $changed->etag;
-        $photo = $this->sendPhoto($token->personId, $upload->bytes, FormInput::ticked($request, self::REMOVE_FIELD), $etag);
+        $remove = FormInput::ticked($request, self::REMOVE_FIELD);
+        $values = self::values($request);
+        if ($values !== []) {
+            $set = $this->api->setPersonProfileFields($token->personId, new SetPersonProfileFieldsRequest($values), $etag);
+            if ($set instanceof Refusal) {
+                $this->feedback->refused($this->aboveTheFields($this->refusals->forPerson($set, 'setPersonProfileFields'), $values, $upload->bytes), self::FORM);
+                $this->feedback->keep(self::NOT_SAVED, ['words' => self::notSaved($upload->bytes !== '' || $remove ? [self::MORE_ABOUT_YOU, 'your photo'] : [self::MORE_ABOUT_YOU])]);
+                // What was typed is put back, but not the tag: the details were saved, and the form is drawn with the tag they left.
+                $request->flashExcept(['_token', RecordTags::FIELD]);
+
+                return new RedirectResponse($backTo, 303);
+            }
+            $etag = $set->etag;
+        }
+        $photo = $this->sendPhoto($token->personId, $upload->bytes, $remove, $etag);
         if ($photo instanceof ShownRefusal) {
             $this->feedback->refused($photo, self::FORM);
-            $this->feedback->keep(self::PHOTO_NOT_SAVED, ['saved' => '1']);
+            $this->feedback->keep(self::NOT_SAVED, ['words' => self::notSaved(['your photo'])]);
 
             return new RedirectResponse($backTo, 303);
         }
 
         return $this->outcome->done($request, $this->urls->route('portal.profile'), 'Your details were saved.');
+    }
+
+    /**
+     * The values of the fields the organization defines that the form held, each by its field's key; an
+     * empty one clears its value. None where the form drew none of them.
+     *
+     * @param  Request  $request  The form.
+     * @return list<SetPersonProfileFieldsRequestValues>
+     */
+    private static function values(Request $request): array
+    {
+        $values = [];
+        foreach (FormInput::named($request, self::VALUES_FIELD) as $key => $value) {
+            $value = trim($value);
+            $values[] = new SetPersonProfileFieldsRequestValues($key, $value === '' ? null : $value);
+        }
+
+        return $values;
+    }
+
+    /**
+     * What the form says when the details were saved and a part after them was not.
+     *
+     * @param  non-empty-list<string>  $parts  What was not saved, in the order it would have been sent.
+     */
+    private static function notSaved(array $parts): string
+    {
+        return 'Your details were saved. '.ucfirst(implode(' and ', $parts)).(count($parts) === 1 ? ' was' : ' were').' not saved.';
+    }
+
+    /**
+     * A refusal of the fields the organization defines, said above their group in the server's words, each
+     * field it finds at fault, which it names by its place in what was sent (`values.0.value`), marked on its
+     * own input (`values.{key}`); and, where a file was chosen, which was not sent, that it must be chosen
+     * again.
+     *
+     * @param  ShownRefusal  $shown  The refusal as a person reads it.
+     * @param  list<SetPersonProfileFieldsRequestValues>  $values  The values sent, in the order sent.
+     * @param  string  $bytes  The file chosen, as it came; empty for none.
+     */
+    private function aboveTheFields(ShownRefusal $shown, array $values, string $bytes): ShownRefusal
+    {
+        $fields = [self::VALUES_FIELD => $shown->message];
+        foreach ($shown->fields as $name => $message) {
+            $place = preg_match('/^values\.(\d+)(\.|$)/', (string) $name, $found) === 1 ? (int) $found[1] : null;
+            $key = $place !== null ? ($values[$place] ?? null)?->fieldKey : null;
+            if ($key !== null) {
+                $fields[self::VALUES_FIELD.'.'.$key] = $message;
+            }
+        }
+        if ($bytes !== '') {
+            $fields[self::PHOTO_FIELD] = self::PHOTO_AGAIN;
+        }
+
+        return new ShownRefusal($shown->code, $shown->message, $fields, $shown->permission);
     }
 
     /**

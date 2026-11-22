@@ -73,7 +73,7 @@ final class ProfileTest extends PortalTestCase
         self::assertPortalPage($response);
         $response->assertSeeInOrder(['data-testid="details"', 'member@example.org', '+15555550100', '1 Sample Street', 'Sample City, Sample Region 00000', 'US'], false);
         $response->assertSeeInOrder(['data-testid="emergencyContact"', 'Sample Contact', 'href="tel:+15555550199"', 'Their relationship to you', 'Friend'], false);
-        $response->assertSee('<a class="btn btn-primary" href="http://localhost/portal/profile/edit" data-mh-modal data-mh-target="profileDetails profileContact profilePhoto" data-testid="editDetails">Edit your details</a>', false);
+        $response->assertSee('<a class="btn btn-primary" href="http://localhost/portal/profile/edit" data-mh-modal data-mh-target="profileDetails profileContact profilePhoto profileFields" data-testid="editDetails">Edit your details</a>', false);
         $response->assertDontSee('<form method="post" action="http://localhost/portal/profile"', false)->assertDontSee('data-testid="detailsForm"', false);
         $response->assertDontSee('data-testid="guardians"', false)->assertDontSee('data-testid="children"', false);
     }
@@ -209,7 +209,7 @@ final class ProfileTest extends PortalTestCase
         self::assertPortalPage($response);
         $response->assertSee('data-testid="detailsElsewhere"', false)->assertSee("Your legal name, date of birth, email and phone are still kept in the old member system, so they can't be changed here yet.", false);
         $response->assertSee('member@example.org')->assertSee('1 Sample Street')->assertSee('Sample Contact');
-        $response->assertSee('<a class="btn btn-primary" href="http://localhost/portal/profile/edit" data-mh-modal data-mh-target="profileDetails profileContact profilePhoto" data-testid="editDetails">Edit your details</a>', false);
+        $response->assertSee('<a class="btn btn-primary" href="http://localhost/portal/profile/edit" data-mh-modal data-mh-target="profileDetails profileContact profilePhoto profileFields" data-testid="editDetails">Edit your details</a>', false);
     }
 
     public function test_the_form_of_an_imported_record_draws_what_the_old_member_system_keeps_disabled_and_the_rest_open(): void
@@ -272,7 +272,7 @@ final class ProfileTest extends PortalTestCase
         $response = $this->get('/portal/profile');
 
         self::assertPortalPage($response);
-        $response->assertSeeInOrder(['data-testid="noEmergencyContact"', 'You have no emergency contact on record.', 'href="http://localhost/portal/profile/edit" data-mh-modal data-mh-target="profileDetails profileContact profilePhoto">Add one</a>'], false);
+        $response->assertSeeInOrder(['data-testid="noEmergencyContact"', 'You have no emergency contact on record.', 'href="http://localhost/portal/profile/edit" data-mh-modal data-mh-target="profileDetails profileContact profilePhoto profileFields">Add one</a>'], false);
         $response->assertSeeInOrder(['data-testid="detailsPhone">None', 'data-testid="detailsAddress">', 'None'], false);
     }
 

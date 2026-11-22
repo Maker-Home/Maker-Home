@@ -49,8 +49,8 @@ use Illuminate\Http\Response;
  * their private photo, the one the organization took, where their record says it has one (`privatePhoto`,
  * read by `readPersonPrivatePhoto`), drawn into the page alike (MEM-13, MEM-18); a refusal of either read
  * is drawn in the card. The photo is changed on the form of their details ({@see ShowProfileForm}). Their
- * values of the fields the organization defines for itself, as their record carries them (MEM-13), with
- * Edit.
+ * values of the fields the organization defines for itself, as their record carries them (MEM-13), to look
+ * at, with nothing to press: they are changed on the same form.
  *
  * The certifications they hold (POR-9, `listPersonCertificationHoldings`), each with when it ends, those
  * that have stopped counting below, muted, and a link to the refresher course where one may be renewed
@@ -60,19 +60,18 @@ use Illuminate\Http\Response;
  * the record that carries the agreements.
  *
  * Every press acts in place (public/assets/parts.js), and each form opens in the modal: Edit your details
- * and Add one redraw the two cards of details and the photo's ({@see self::DETAILS}), Edit and Add details
- * the fields' card ({@see self::FIELDS}), and each signing page opened from Agreements that card
- * ({@see self::AGREEMENTS}).
+ * and Add one redraw the two cards of details, the photo's and the fields' ({@see self::DETAILS}), and each
+ * signing page opened from Agreements that card ({@see self::AGREEMENTS}).
  */
 final readonly class ShowProfile
 {
-    /** The parts a save of the details form redraws: the contact details, the emergency contact and the photo's card ({@see PHOTO}). */
-    public const string DETAILS = 'profileDetails profileContact '.self::PHOTO;
+    /** The parts a save of the details form redraws: the contact details, the emergency contact, the photo's card ({@see PHOTO}) and the fields' ({@see FIELDS}). */
+    public const string DETAILS = 'profileDetails profileContact '.self::PHOTO.' '.self::FIELDS;
 
     /** The card of the photo, a part of the page with nothing to press. */
     public const string PHOTO = 'profilePhoto';
 
-    /** The part the organization's fields saved redraw: their card. */
+    /** The card of the values of the fields the organization defines, a part of the page with nothing to press. */
     public const string FIELDS = 'profileFields';
 
     /** The part an agreement signed from the profile redraws: the card of agreements. */

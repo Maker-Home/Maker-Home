@@ -1,10 +1,11 @@
 {{--
     The photo on the form of one's own details (portal.profile.edit, docs/design.md MEM-13), under a
-    heading of its own after the details' groups, saved by the form's one Save
+    heading of its own after the details' groups and More about you, saved by the form's one Save
     (App\Http\Controllers\Portal\Profile\UpdateProfile). The picture the person is shown by now ($photo, a
     data: address the page's policy allows), small, or "No photo."; the kit's one photo field
     (<x-photo-field>), a file chosen or a picture taken with the device's camera, with the refusal of the
-    photo beside it; Remove my photo wherever they have a picture ($photoRemovable); and, where the organization looks pictures up from
+    photo beside it; Remove my photo wherever they have a picture ($photoRemovable), ticked again after a
+    refusal where it was ticked; and, where the organization looks pictures up from
     Gravatar ($gravatarOffered), the box Use my Gravatar, ticked as the record has it, which the form marks
     as drawn so it is sent ticked or clear.
 --}}
@@ -28,7 +29,7 @@
     <x-photo-field id="details-photo" :name="UpdateProfile::PHOTO_FIELD" label="Picture" testid="photoCamera" :error="$photoFault" />
     @if ($photoRemovable)
         <div class="form-check mt-3 mb-0">
-            <input class="form-check-input" type="checkbox" id="details-removePhoto" name="{{ UpdateProfile::REMOVE_FIELD }}" value="1">
+            <input class="form-check-input" type="checkbox" id="details-removePhoto" name="{{ UpdateProfile::REMOVE_FIELD }}" value="1" @checked($faults->form === $form && old(UpdateProfile::REMOVE_FIELD) === '1')>
             <label class="form-check-label" for="details-removePhoto">Remove my photo</label>
         </div>
     @endif

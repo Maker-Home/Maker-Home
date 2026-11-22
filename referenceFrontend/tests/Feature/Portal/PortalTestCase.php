@@ -105,7 +105,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
     /**
      * Sign a member in, whose own record the API answers with these fields and the memberships it carries.
      * The token in use says they are on a family account where the record names a household, as the
-     * server answers it.
+     * server answers it. The organization defines no field of its own, unless a test answers otherwise.
      *
      * @param  array<string, mixed>  $fields  Fields of their record in place of the defaults.
      * @param  list<array<string, mixed>>  $memberships  Their memberships not ended, the newest first.
@@ -121,6 +121,7 @@ abstract class PortalTestCase extends AdminScreenTestCase
             + A::currentToken($this->personId, $this->sessionId, $permissions, (string) $record['displayName'], is_string($record['signInAddress']) ? $record['signInAddress'] : null));
         $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC'));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, $record);
+        $this->api->fallback('GET', '/api/v1/profileFields', 200, A::list([]));
     }
 
     /**

@@ -7,6 +7,7 @@ namespace Tests\Feature\Portal;
 use App\Http\Controllers\Portal\Profile\ShowProfile;
 use App\Http\Middleware\AnswerModal;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Route;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
@@ -17,10 +18,11 @@ use Tests\Support\InPlace;
  * chosen or removed, and offers the device's camera, which fills the one field; Remove my photo is offered
  * wherever the person has a picture, and a removal that finds no photo they gave, their picture being their
  * Gravatar, saves as done; the box Use my Gravatar, drawn where the organization looks pictures up, goes with
- * the details; and the fields' form starts from the values on record,
- * leaves out the fields admins keep, and sends every value, an empty one cleared; each press, and each
- * modal's save, redrawing its card in place; and the person's own picture, at an address that names
- * nobody, for the account mark.
+ * the details; the same form holds More about you, the organization's own fields, from the values on record
+ * and without the fields admins keep, which its one Save sends after the details and before the photo,
+ * every value, an empty one cleared, and a refusal of which says what was saved and keeps what was typed;
+ * the card of those values has nothing to press; each modal's save redraws the cards in place; and the
+ * person's own picture, at an address that names nobody, for the account mark.
  */
 final class ProfileMoreTest extends PortalTestCase
 {
@@ -273,7 +275,7 @@ final class ProfileMoreTest extends PortalTestCase
         $this->signInAsMember(['etag' => self::SAVED_TAG, 'phone' => '+15555550199']);
         $html = (string) $this->get('/portal/profile/edit')->assertOk()->getContent();
 
-        $this->assertStringContainsString('data-testid="photoNotSaved">Your details were saved. Your photo was not saved.</div>', $html);
+        $this->assertStringContainsString('data-testid="notSaved">Your details were saved. Your photo was not saved.</div>', $html);
         $this->assertStringContainsString('<div class="invalid-feedback" id="details-photo-error">That file is not a picture we can use.</div>', $this->photoGroup($html));
         $this->assertSame(1, substr_count($html, 'That file is not a picture we can use.'), 'The refusal is said once, beside the photo.');
         $this->assertStringContainsString('value="+15555550199"', $html, 'The details are drawn as saved.');
@@ -285,84 +287,145 @@ final class ProfileMoreTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->answer('PATCH', $this->person(), 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['phone' => 'This is not a phone number.']));
 
-        $this->call('PATCH', '/portal/profile', ['phone' => 'nine', 'removePhoto' => '1', 'etag' => self::MEMBER_TAG], [], ['photo' => UploadedFile::fake()->createWithContent('me.png', self::PICTURE)])
+        $this->call('PATCH', '/portal/profile', ['phone' => 'nine', 'values' => ['skills' => 'Welding'], 'removePhoto' => '1', 'etag' => self::MEMBER_TAG], [], ['photo' => UploadedFile::fake()->createWithContent('me.png', self::PICTURE)])
             ->assertRedirect('/portal/profile/edit');
 
+        $this->assertSame([], $this->api->callsTo('PUT', $this->person().'/profileFields'));
         $this->assertSame([], $this->api->callsTo('PUT', $this->person().'/photo'));
         $this->assertSame([], $this->api->callsTo('DELETE', $this->person().'/photo'));
         $this->get('/portal/profile/edit')->assertSeeText('This is not a phone number.')->assertSee('value="nine"', false)->assertSeeText('Choose the photo again.');
     }
 
-    public function test_the_photos_own_forms_are_gone(): void
+    public function test_the_photos_and_the_fields_own_forms_are_gone(): void
     {
         $this->signInAsMember();
 
         $this->get('/portal/profile/photo/edit')->assertNotFound();
+        $this->get('/portal/profile/fields/edit')->assertNotFound();
         // An address no route takes answers a GET as not found, and any other method as one it does not take.
         $this->put('/portal/profile/photo', ['etag' => self::MEMBER_TAG])->assertMethodNotAllowed();
         $this->delete('/portal/profile/photo', ['etag' => self::MEMBER_TAG])->assertMethodNotAllowed();
         $this->put('/portal/profile/gravatar', ['useGravatar' => '1', 'etag' => self::MEMBER_TAG])->assertMethodNotAllowed();
+        $this->put('/portal/profile/fields', ['values' => ['skills' => 'Welding'], 'etag' => self::MEMBER_TAG])->assertMethodNotAllowed();
+        $this->assertFalse(Route::has('portal.profile.fields.edit'));
+        $this->assertFalse(Route::has('portal.profile.fields.update'));
         $this->assertSame([], $this->api->callsTo('PATCH', $this->person()));
+        $this->assertSame([], $this->api->callsTo('PUT', $this->person().'/profileFields'));
     }
 
-    public function test_the_fields_form_starts_from_the_values_on_record_and_leaves_out_the_admins_fields(): void
+    public function test_the_edit_form_holds_more_about_you_between_the_details_and_the_photo_without_the_admins_fields(): void
     {
         $this->signInAsMember(['profileFields' => [['fieldKey' => 'shirt', 'name' => 'Shirt size', 'value' => 'M']]]);
-        $field = static fn (string $key, string $name, string $visibility): array => ['key' => $key, 'etag' => '"r4d7533d3649fbad0b8bd13d119433cab"', 'name' => $name, 'visibility' => $visibility, 'inDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
-        $this->api->answer('GET', '/api/v1/profileFields', 200, A::list([$field('skills', 'Skills', 'name'), $field('shirt', 'Shirt size', 'profile'), $field('notes', 'Admin notes', 'admin')]));
+        $this->answerFields();
 
-        $form = $this->get('/portal/profile/fields/edit');
+        $html = (string) $this->get('/portal/profile/edit')->assertOk()->getContent();
+        $group = $this->moreGroup($html);
 
-        $form->assertOk()->assertSee('data-mh-modal-body', false)->assertSeeText('Skills')->assertSeeText('Shirt size')->assertDontSeeText('Admin notes')
-            ->assertSee('name="values[shirt]"', false)->assertSee('value="M"', false);
+        $this->assertStringContainsString('<legend class="form-label">More about you</legend>', $group);
+        $this->assertStringContainsString('Skills', $group);
+        $this->assertMatchesRegularExpression('#<input type="text" class="form-control" id="details-values-skills" name="values\[skills\]"\s+value=""#', $group);
+        $this->assertMatchesRegularExpression('#<input type="text" class="form-control" id="details-values-shirt" name="values\[shirt\]"\s+value="M"#', $group);
+        $this->assertStringNotContainsString('Admin notes', $html);
+        $this->assertStringNotContainsString('values[notes]', $html);
+        $this->assertLessThan(strpos($html, 'data-testid="moreGroup"'), strpos($html, 'name="emergencyContact[name]"'), 'It comes after the details.');
+        $this->assertLessThan(strpos($html, 'data-testid="photoGroup"'), strpos($html, 'data-testid="moreGroup"'), 'It comes before the photo.');
     }
 
-    public function test_with_no_field_to_fill_in_the_form_says_so(): void
+    public function test_where_the_organization_defines_no_field_the_edit_form_draws_no_group(): void
     {
         $this->signInAsMember();
-        $this->api->answer('GET', '/api/v1/profileFields', 200, A::list([]));
 
-        $this->get('/portal/profile/fields/edit')->assertOk()->assertSee('data-testid="profileFieldsNone"', false)->assertDontSee('Save the details');
+        $html = (string) $this->get('/portal/profile/edit')->assertOk()->getContent();
+
+        $this->assertStringNotContainsString('data-testid="moreGroup"', $html);
+        $this->assertStringNotContainsString('name="values[', $html);
     }
 
-    public function test_saving_the_fields_sends_every_value_and_an_empty_one_clears_it(): void
+    public function test_one_save_sends_the_details_then_the_fields_typed_then_the_photo_and_redraws_the_cards(): void
     {
         $this->signInAsMember();
-        $this->api->answer('PUT', $this->person().'/profileFields', 200, self::personAnswer($this->personId, ['nameFields' => [], 'profileFields' => []]));
+        $fieldsTag = '"r7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c7c"';
+        $this->api->answer('PATCH', $this->person(), 200, self::personAnswer($this->personId, ['etag' => self::SAVED_TAG]));
+        $this->api->answer('PUT', $this->person().'/profileFields', 200, self::personAnswer($this->personId, ['etag' => $fieldsTag]));
+        $this->api->answer('PUT', $this->person().'/photo', 200, self::personAnswer($this->personId, ['hasPhoto' => true]));
 
-        $this->put('/portal/profile/fields', ['values' => ['skills' => ' Welding ', 'shirt' => ''], 'etag' => self::MEMBER_TAG])->assertRedirect('/portal/profile');
-
-        $this->assertSame(['values' => [['fieldKey' => 'skills', 'value' => 'Welding'], ['fieldKey' => 'shirt', 'value' => null]]],
-            $this->api->callsTo('PUT', $this->person().'/profileFields')[0]['body']);
-    }
-
-    public function test_the_fields_saved_from_the_modal_close_it_and_redraw_their_card(): void
-    {
-        $this->signInAsMember();
-        $this->api->answer('PUT', $this->person().'/profileFields', 200, self::personAnswer($this->personId, ['nameFields' => [], 'profileFields' => []]));
-
-        $this->call('PUT', '/portal/profile/fields', ['values' => ['skills' => 'Welding'], 'etag' => self::MEMBER_TAG], [], [], InPlace::fromModal(url('/portal/profile')))
+        $this->call('PATCH', '/portal/profile', ['phone' => '+15555550199', 'values' => ['skills' => ' Welding ', 'shirt' => ''], 'etag' => self::MEMBER_TAG], [],
+            ['photo' => UploadedFile::fake()->createWithContent('me.png', self::PICTURE)], InPlace::fromModal(url('/portal/profile')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/profile'));
-        $this->drawAfresh();
-        $this->signInAsMember(['etag' => '"r6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a6a"', 'hasPhoto' => true, 'nameFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'value' => 'Welding']]]);
-        $this->api->answerFile('GET', $this->person().'/photo', self::PICTURE, 'image/png', 'photo.png');
-        $html = (string) $this->get('/portal/profile', InPlace::read(ShowProfile::FIELDS))->assertOk()->getContent();
 
-        $this->assertSame(self::MEMBER_TAG, $this->api->callsTo('PUT', $this->person().'/profileFields')[0]['headers']['If-Match'] ?? null, 'The fields go with the tag their form was drawn with.');
-        $this->assertStringContainsString('Welding', InPlace::part($html, 'profileFields'));
+        $sent = array_map(static fn (array $call): string => $call['method'].' '.$call['path'], array_values(array_filter($this->api->calls, static fn (array $call): bool => $call['method'] !== 'GET')));
+        $this->assertSame(['PATCH '.$this->person(), 'PUT '.$this->person().'/profileFields', 'PUT '.$this->person().'/photo'], $sent, 'The details, then the fields, then the photo.');
+        $fields = $this->api->callsTo('PUT', $this->person().'/profileFields')[0];
+        $this->assertSame(['values' => [['fieldKey' => 'skills', 'value' => 'Welding'], ['fieldKey' => 'shirt', 'value' => null]]], $fields['body']);
+        $this->assertSame(self::SAVED_TAG, $fields['headers']['If-Match'] ?? null, 'The fields go with the tag the change answered.');
+        $this->assertSame($fieldsTag, $this->api->callsTo('PUT', $this->person().'/photo')[0]['headers']['If-Match'] ?? null, 'The photo goes with the tag the fields answered.');
+
+        $this->drawAfresh();
+        $this->signInAsMember(['etag' => $fieldsTag, 'nameFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'value' => 'Welding']]]);
+        $html = (string) $this->get('/portal/profile', InPlace::read(ShowProfile::DETAILS))->assertOk()->getContent();
+        $this->assertStringContainsString('Welding', InPlace::part($html, ShowProfile::FIELDS));
         $this->assertStringContainsString('data-mh-notice data-testid="done">Your details were saved.</div>', $html);
     }
 
-    public function test_refused_fields_go_back_to_the_form_with_what_was_typed(): void
+    public function test_fields_refused_after_the_details_were_saved_say_so_send_no_photo_and_keep_what_was_typed(): void
     {
         $this->signInAsMember();
-        $this->api->answer('PUT', $this->person().'/profileFields', 400, A::refusal('malformed', 'That field is not one you can fill in.'));
+        $this->api->answer('PATCH', $this->person(), 200, self::personAnswer($this->personId, ['etag' => self::SAVED_TAG, 'phone' => '+15555550199']));
+        $this->api->answer('PUT', $this->person().'/profileFields', 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['values.1.value' => 'This is too long.']));
 
-        $this->put('/portal/profile/fields', ['values' => ['skills' => 'Typed here'], 'etag' => self::MEMBER_TAG])->assertRedirect('/portal/profile/fields/edit');
+        $this->call('PATCH', '/portal/profile', ['phone' => '+15555550199', 'values' => ['skills' => 'Typed here', 'shirt' => 'Far too long'], 'etag' => self::MEMBER_TAG], [],
+            ['photo' => UploadedFile::fake()->createWithContent('me.png', self::PICTURE)])
+            ->assertRedirect('/portal/profile/edit');
+        $this->drawAfresh();
+        $this->signInAsMember(['etag' => self::SAVED_TAG, 'phone' => '+15555550199']);
+        $this->answerFields();
+        $html = (string) $this->get('/portal/profile/edit')->assertOk()->getContent();
+        $group = $this->moreGroup($html);
 
-        $field = ['key' => 'skills', 'etag' => '"r77b0b368c27f53cf0e5e3ceea97436be"', 'name' => 'Skills', 'visibility' => 'name', 'inDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
-        $this->api->answer('GET', '/api/v1/profileFields', 200, A::list([$field]));
-        $this->get('/portal/profile/fields/edit')->assertSeeText('That field is not one you can fill in.')->assertSee('value="Typed here"', false);
+        $this->assertSame([], $this->api->callsTo('PUT', $this->person().'/photo'), 'Nothing after the refusal is sent.');
+        $this->assertStringContainsString('data-testid="notSaved">Your details were saved. More about you and your photo were not saved.</div>', $html);
+        $this->assertStringContainsString('data-testid="moreNotSaved">Some of what was entered needs another look.</div>', $group);
+        $this->assertSame(1, substr_count($html, 'Some of what was entered needs another look.'), 'The refusal is said once, above the fields.');
+        $this->assertStringContainsString('<div class="invalid-feedback" id="details-values-shirt-error">This is too long.</div>', $group);
+        $this->assertStringContainsString('value="Typed here"', $group);
+        $this->assertStringContainsString('value="Far too long"', $group);
+        $this->assertStringContainsString('Choose the photo again.', $this->photoGroup($html));
+        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::SAVED_TAG).'">', $html, 'The form carries the tag the saved details left.');
+    }
+
+    public function test_the_card_of_the_fields_shows_the_values_with_nothing_to_press(): void
+    {
+        $this->signInAsMember(['nameFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'value' => 'Welding']]]);
+
+        $card = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), ShowProfile::FIELDS);
+
+        $this->assertStringContainsString('Skills', $card);
+        $this->assertStringContainsString('data-testid="profileFieldValue">Welding</dd>', $card);
+        foreach (['<a ', '<button', '<form', '<input'] as $control) {
+            $this->assertStringNotContainsString($control, $card, 'The fields\' card has no control of its own.');
+        }
+    }
+
+    /**
+     * Answer the list of the organization's fields: one seen wherever the name is, one seen as the contact
+     * details are, and one admins keep.
+     */
+    private function answerFields(): void
+    {
+        $field = static fn (string $key, string $name, string $visibility): array => ['key' => $key, 'etag' => '"r4d7533d3649fbad0b8bd13d119433cab"', 'name' => $name, 'visibility' => $visibility, 'inDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+        $this->api->answer('GET', '/api/v1/profileFields', 200, A::list([$field('skills', 'Skills', 'name'), $field('shirt', 'Shirt size', 'profile'), $field('notes', 'Admin notes', 'admin')]));
+    }
+
+    /**
+     * The group More about you of the details form.
+     *
+     * @param  string  $html  The form's page.
+     */
+    private function moreGroup(string $html): string
+    {
+        $this->assertSame(1, preg_match('#<fieldset class="mt-3 mb-0" data-testid="moreGroup">.*?</fieldset>#s', $html, $group));
+
+        return $group[0] ?? '';
     }
 
     /**
