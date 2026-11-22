@@ -143,8 +143,9 @@ final class ChildRegistrationsTest extends PortalTestCase
     {
         $child = $this->signInAsGuardian();
         $page = '/portal/profile/children/'.$child.'/registrations';
+        $missed = self::registration('missed', 'A missed class', self::noShow());
         $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
-            self::registration('missed', 'A missed class', self::noShow()),
+            $missed,
             self::registration('again', 'A class missed again', self::noShow(['step' => 2])),
         ]));
         $part = InPlace::part((string) $this->get($page)->assertOk()->getContent(), ShowChildRegistrations::LIST);
@@ -154,7 +155,7 @@ final class ChildRegistrationsTest extends PortalTestCase
         $acknowledged = self::registration('missed', 'A missed class', self::noShow(['acknowledgedAt' => A::MOMENT]));
         $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('missed').'/noShowAcknowledgment', 200, $acknowledged);
 
-        $rowTag = self::registration('missed', 'A missed class', self::noShow())['etag'];
+        $rowTag = $missed['etag'];
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e($rowTag).'">', $part, 'Acknowledge carries the tag of the registration\'s row of the list.');
         $this->call('PUT', $action, ['etag' => $rowTag], [], [], InPlace::pressed(ShowChildRegistrations::LIST, url($page)))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url($page));
