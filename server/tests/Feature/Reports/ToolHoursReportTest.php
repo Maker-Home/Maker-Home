@@ -36,6 +36,15 @@ final class ToolHoursReportTest extends ToolSessionsTestCase
     /** How many more sessions the counting test opens. */
     private const int MORE_SESSIONS = 4;
 
+    #[\Override]
+    protected function setUp(): void
+    {
+        // The clock stands at noon UTC of the day the test starts, before anything is made, so that a test
+        // that moves it on to a later hour of the day never moves it back before what it made.
+        $this->travelTo(CarbonImmutable::now()->utc()->startOfDay()->setTime(12, 0));
+        parent::setUp();
+    }
+
     public function test_each_tool_s_sessions_people_and_time_are_counted_and_kept_to_an_area(): void
     {
         $top = $this->area();
