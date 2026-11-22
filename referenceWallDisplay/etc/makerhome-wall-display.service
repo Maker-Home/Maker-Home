@@ -15,8 +15,8 @@ ExecStart=/usr/local/bin/makerhome-wall-display -settings /etc/makerhome-wall-di
 Restart=always
 RestartSec=5
 UMask=0077
-# The program's own folder, the only place it can write: the key a set-up code brings and the server
-# the code named.
+# The program's own folder, the only place it can write: the key set-up saves and the server the key
+# named.
 StateDirectory=makerhome-wall-display
 StateDirectoryMode=0700
 

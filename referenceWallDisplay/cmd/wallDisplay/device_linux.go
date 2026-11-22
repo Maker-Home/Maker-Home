@@ -9,7 +9,7 @@ import (
 )
 
 // readQuietly reads one line from standard input. Where it is a terminal, what is typed is not shown
-// while it is typed, so a set-up code is never on the screen of whoever runs the command.
+// while it is typed, so a key is never on the screen of whoever runs the command.
 func readQuietly(in *os.File) (string, error) {
 	var was syscall.Termios
 	if _, _, errno := syscall.Syscall(syscall.SYS_IOCTL, in.Fd(), syscall.TCGETS, uintptr(unsafe.Pointer(&was))); errno == 0 {
@@ -48,9 +48,9 @@ func readLine(in *os.File) (string, error) {
 	scanner.Buffer(make([]byte, 1024), 1024)
 	if !scanner.Scan() {
 		if err := scanner.Err(); err != nil {
-			return "", fmt.Errorf("reading the code: %w", err)
+			return "", fmt.Errorf("reading the key: %w", err)
 		}
-		return "", fmt.Errorf("reading the code: nothing was typed")
+		return "", fmt.Errorf("reading the key: nothing was typed")
 	}
 	return scanner.Text(), nil
 }

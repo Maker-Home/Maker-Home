@@ -4,12 +4,16 @@ How the reference wall display is written. It is a Go program, as the reference 
 
 ## What holds as the reader's
 - **What still comes from the project**, **Go**, **Logging** and the rules under **Tests** that are not about hardware hold as written, with "the display" for "the reader".
-- **Setting up with the server's code** holds, with one change: the code is typed on standard input by `makerhome-wall-display -setUp`, never scanned and never an argument.
-- **What is kept on the Pi** holds, with the program's own names: the user `makerhome-wall-display`, `/etc/makerhome-wall-display/settings.json`, and the key and the server in `/var/lib/makerhome-wall-display`. There is no key loaded by hand.
+- **Setting up with the server's key** holds for the key the Hardware page shows, with these changes:
+  - The key is typed on standard input by `makerhome-wall-display -setUp`, quietly, never scanned and never an argument. A command line with anything but the options is refused, and what was typed is never printed.
+  - What is typed is the key alone, `mhk_`, 12 letters and digits, `_` and 32 letters and digits, or the key, one space and the server's address. The display tells a key from anything else by that form alone, in one function. Anything else is not a key and is sent nowhere.
+  - A display with no key, or whose key the server refuses, checks the key typed with `GET /api/v1/integrationKeys/current` at its server and saves it only on a 200. A display whose key works says it is already set up, and one whose key cannot reach its server says so, and neither changes anything nor sends the key typed.
+  - A 401, or a display revoked or retired, says the key is not good and to ask for it to be shown again on the Hardware page. A 403 `addressNotAllowed` says it is not on the building's network.
+- **What is kept on the Pi** holds, with the program's own names: the user `makerhome-wall-display`, `/etc/makerhome-wall-display/settings.json`, and the key and the server set-up learned in `/var/lib/makerhome-wall-display`. There is no key loaded by hand.
 - **The server's refusals** hold for the calls the display makes.
 
 ## What does not apply
-Pins, latches, scanners and inputs, the e-paper panel and its layouts, plugins, demonstrations, the reader's own code, the stand-in server, the health report, and updates from the server. The display is installed and updated by hand.
+Pins, latches, scanners and inputs, the e-paper panel and its layouts, plugins, demonstrations, the stand-in server, the health report, and updates from the server. The display is installed and updated by hand.
 
 ## Go
 - One module, rooted at `referenceWallDisplay/`, with the standard library alone. It shares no code with the reader.
@@ -19,8 +23,8 @@ Pins, latches, scanners and inputs, the e-paper panel and its layouts, plugins, 
 
 | Path | What it holds |
 |---|---|
-| `cmd/wallDisplay/` | The program: it reads the settings, opens the page's listener and runs the loop. `-setUp` takes a set-up code from standard input, `-reset` clears what one brought |
-| `internal/server/` | The one caller of the API: the heartbeat, each screen's read, and a set-up code handed in |
+| `cmd/wallDisplay/` | The program: it reads the settings, opens the page's listener and runs the loop. `-setUp` takes the key from standard input, `-reset` clears what set-up saved |
+| `internal/server/` | The one caller of the API: the heartbeat, which also checks a key at set-up, and each screen's read |
 | `internal/screens/` | The layouts, one file and one template each, registered by the name the server sends; the program's own screens; the board that holds what is shown; and the loop |
 | `internal/page/` | The listener, the Host check, the headers, `/version`, and the files built into the program |
 | `internal/settings/` | Reads the settings |

@@ -63,9 +63,6 @@ type API struct {
 	// Names is who is in the building, and Events the calendar.
 	Names  []string
 	Events []Event
-	// Codes are the set-up codes it takes, each once, and the key it hands out for one.
-	Codes  map[string]bool
-	NewKey string
 	// Refuse answers a path with a refusal in place of its answer.
 	Refuse map[string]Refusal
 	// Requests is every request it was sent.
@@ -74,7 +71,7 @@ type API struct {
 
 // New starts a stand-in that takes key.
 func New(key string) *API {
-	api := &API{Key: key, Name: "Lobby display", Every: 60, State: "online", Codes: map[string]bool{}, NewKey: "mhk_newkey0000000000000000", Refuse: map[string]Refusal{}}
+	api := &API{Key: key, Name: "Lobby display", Every: 60, State: "online", Refuse: map[string]Refusal{}}
 	api.Server = httptest.NewTLSServer(http.HandlerFunc(api.serve))
 	return api
 }
@@ -110,8 +107,6 @@ func (a *API) serve(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	switch {
-	case r.Method == http.MethodPost && r.URL.Path == "/api/v1/hardwareKeys":
-		a.setUp(w, body)
 	case r.Method != http.MethodGet:
 		refuse(w, http.StatusNotFound, "notFound")
 	case r.Header.Get("MH-Integration-Key") != a.Key || a.Key == "":
@@ -217,24 +212,6 @@ func (a *API) events(w http.ResponseWriter, query url.Values) {
 		items = append(items, item)
 	}
 	answer(w, map[string]any{"items": items, "nextCursor": next(to, len(a.Events))})
-}
-
-// setUp answers setUpHardware: a code it takes, once, with a new key, which is then the one it takes.
-func (a *API) setUp(w http.ResponseWriter, body []byte) {
-	var sent map[string]any
-	if json.Unmarshal(body, &sent) != nil || len(sent) != 1 {
-		refuse(w, http.StatusBadRequest, "malformed")
-		return
-	}
-	code, _ := sent["code"].(string)
-	if !a.Codes[code] {
-		refuse(w, http.StatusNotFound, "notFound")
-		return
-	}
-	delete(a.Codes, code)
-	a.Key = a.NewKey
-	w.WriteHeader(http.StatusCreated)
-	_ = json.NewEncoder(w).Encode(map[string]any{"key": a.NewKey, "hardware": map[string]any{"id": "hw0000000000000000000a", "name": a.Name, "type": "wallDisplay"}})
 }
 
 // answer writes a 200 with a JSON body.

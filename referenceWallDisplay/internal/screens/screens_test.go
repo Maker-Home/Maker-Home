@@ -212,7 +212,7 @@ func TestNotSetUpShowsTheAddress(t *testing.T) {
 	b := newBench(t)
 	b.key = ""
 	page, wait := b.step(t)
-	has(t, page, "Not set up", "192.0.2.1", "Add it on the Hardware page as a wall display, then run its set-up command with the code")
+	has(t, page, "Not set up", "192.0.2.1", "Add it on the Hardware page as a wall display, then run its set-up command with the key")
 	if wait != screens.Retry {
 		t.Errorf("waited %v", wait)
 	}

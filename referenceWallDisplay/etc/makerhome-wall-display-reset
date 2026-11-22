@@ -1,6 +1,6 @@
 #!/bin/sh
-# Resets the MakerHome wall display at the device, so it can be set up again by a set-up code: it
-# stops the program, clears the key a set-up code brought and the server it named, and starts it
+# Resets the MakerHome wall display at the device, so it can be set up again with a key: it
+# stops the program, clears the key set-up saved and the server it learned, and starts it
 # again. Nothing else is touched: not the settings. etc/install.sh puts it in place. Run it as root:
 #
 #   sudo makerhome-wall-display-reset

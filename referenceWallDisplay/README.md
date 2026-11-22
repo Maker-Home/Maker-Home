@@ -30,25 +30,25 @@ Read it first; it's short. It makes two users with no login, one for the program
 
 | Field | What it does |
 |---|---|
-| `server` | The display's server, for good. Left out, it takes the server named by the first set-up code |
+| `server` | The display's server, for good. Left out, it takes the server named by the first key it's set up with |
 | `port` | The page's port on `127.0.0.1`, 8480 if left out |
 | `organizationName` | The words in the heading bar. Left out, the bar shows the display's name |
 
 ## Setting it up
 
-An admin adds it on the Hardware page as a wall display and gets a set-up code. Then, over SSH:
+An admin adds it on the Hardware page as a wall display, and the page shows its key once. Then, over SSH:
 
 ```sh
 sudo makerhome-wall-display -setUp
 ```
 
-Type the code, or the code with the server's address after it, as the Hardware page shows it. It isn't shown as you type. The display hands the code to the server, saves its key where only the program can read it, says "Set up as Lobby display.", and the screen changes within ten seconds. A display that's already set up won't take a code: revoke it on the Hardware page first. To move it to another server, or set it up from scratch:
+At "Key:", type the key, or the key with the server's address after it, as the Hardware page shows it. It isn't shown as you type, and it's never taken from the command line. The display checks the key with the server, saves it where only the program can read it, says "Set up as Lobby display.", and the screen changes within ten seconds. A display whose key still works won't take another; one whose key was revoked or replaced on the Hardware page will. To move it to another server, or set it up from scratch:
 
 ```sh
 sudo makerhome-wall-display-reset
 ```
 
-It clears the key and the server the code named, and nothing else.
+It clears the key and the server the key named, and nothing else.
 
 ## What it shows
 

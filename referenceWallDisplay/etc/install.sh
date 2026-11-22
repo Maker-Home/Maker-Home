@@ -78,7 +78,7 @@ elif [ -f "$here/settings.json" ]; then
 	say "installed $folder/settings.json"
 else
 	echo '{}' >"$folder/settings.json"
-	say "wrote empty settings in $folder/settings.json: the display takes the server named by the first set-up code, on port 8480"
+	say "wrote empty settings in $folder/settings.json: the display takes the server named by the first key it is set up with, on port 8480"
 fi
 chown root:"$user" "$folder/settings.json"
 chmod 0640 "$folder/settings.json"

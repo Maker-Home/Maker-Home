@@ -152,59 +152,42 @@ func TestAgentVersionKeepsToItsForm(t *testing.T) {
 	}
 }
 
-func TestTakeCodeHandsInTheCodeAloneWithNoKey(t *testing.T) {
-	api := apitest.New("")
-	defer api.Close()
-	api.Codes["mhs_7KQM3XWDP2HN"] = true
-	got, name, err := server.TakeCode(context.Background(), api.URL, "mhs_7KQM3XWDP2HN", "1", api.Client())
-	if err != nil || got != api.NewKey || name != "Lobby display" {
-		t.Fatalf("answered %q, %q, %v", got, name, err)
-	}
-	sent := api.Sent("/api/v1/hardwareKeys")[0]
-	if sent.Body != `{"code":"mhs_7KQM3XWDP2HN"}` || sent.Key != "" || sent.Authorization != "" {
-		t.Fatalf("sent %q with the key %q", sent.Body, sent.Key)
-	}
-}
-
-func TestTakeCodeAnswersACodeNotGoodAndAlreadySetUp(t *testing.T) {
-	api := apitest.New("")
-	defer api.Close()
-	if _, _, err := server.TakeCode(context.Background(), api.URL, "mhs_7KQM3XWDP2HN", "1", api.Client()); !errors.Is(err, server.ErrCodeGone) {
-		t.Fatalf("a code not good answered %v", err)
-	}
-	api.Refuse["/api/v1/hardwareKeys"] = apitest.Refusal{Status: 422, Code: "alreadySetUp"}
-	if _, _, err := server.TakeCode(context.Background(), api.URL, "mhs_7KQM3XWDP2HN", "1", api.Client()); !errors.Is(err, server.ErrAlreadySetUp) {
-		t.Fatalf("alreadySetUp answered %v", err)
-	}
-}
-
-func TestTakeCodeGivesAServerNotTrustedNothing(t *testing.T) {
-	api := apitest.New("")
-	defer api.Close()
-	api.Codes["mhs_7KQM3XWDP2HN"] = true
-	if _, _, err := server.TakeCode(context.Background(), api.URL, "mhs_7KQM3XWDP2HN", "1", &http.Client{}); !errors.Is(err, server.ErrNotTrusted) {
-		t.Fatalf("answered %v", err)
-	}
-	if len(api.Sent("/api/v1/hardwareKeys")) != 0 {
-		t.Fatal("a server not trusted was sent the code")
-	}
-}
-
-func TestReadCodeTakesTheReadersForms(t *testing.T) {
+func TestReadKeyTakesTheKeyAloneOrWithTheServersAddress(t *testing.T) {
+	const typed = "mhk_AbCdEfGh1234_0123456789abcdefghijABCDEFGHIJ01"
 	for line, want := range map[string]string{
-		"mhs_7KQM3XWDP2HN": "",
-		"mhs_7KQM3XWDP2HN https://members.example.org": "https://members.example.org",
-		"mhs_7KQM3XWDP2HN https://192.0.2.1:8443/":      "https://192.0.2.1:8443/",
-		"mhs_7KQM3XWDP2HN https://[2001:db8::1]:8443":  "https://[2001:db8::1]:8443",
+		typed:                                  "",
+		typed + " https://members.example.org": "https://members.example.org",
+		typed + " https://192.0.2.1:8443/":      "https://192.0.2.1:8443/",
+		typed + " https://[2001:db8::1]:8443":  "https://[2001:db8::1]:8443",
 	} {
-		code, named, err := server.ReadCode(line)
-		if err != nil || code != "mhs_7KQM3XWDP2HN" || named != want {
-			t.Errorf("%q read as %q, %q, %v", line, code, named, err)
+		got, named, err := server.ReadKey(line)
+		if err != nil || got != typed || named != want {
+			t.Errorf("a line was read as %q with %v", named, err)
 		}
 	}
-	for _, line := range []string{"", "mhs_7KQM3XWDP2H", "mhs_7KQM3XWDP2HI", "mhs_7kqm3xwdp2hn", "mhs_7KQM3XWDP2HN http://members.example.org", "mhs_7KQM3XWDP2HN https://members.example.org/path", "mhs_7KQM3XWDP2HN  https://members.example.org", "mhp_7KQM3XWDP2HN"} {
-		if _, _, err := server.ReadCode(line); err == nil {
-			t.Errorf("%q was read as a code", line)
+}
+
+func TestReadKeyRefusesANearKeyAndACredential(t *testing.T) {
+	const typed = "mhk_AbCdEfGh1234_0123456789abcdefghijABCDEFGHIJ01"
+	for i, line := range []string{
+		"",
+		typed[:len(typed)-1],
+		typed + "4",
+		"mhk_AbCdEfGh123_0123456789abcdefghijABCDEFGHIJ014",
+		"mhk_AbCdEfGh1234-0123456789abcdefghijABCDEFGHIJ01",
+		"mhk_AbCdEfGh1234_0123456789abcdefghijABCDEFGHIJ0!",
+		"mhs_7KQM3XWDP2HN",
+		"0004567890",
+		typed + " http://members.example.org",
+		typed + " https://members.example.org/path",
+		typed + "  https://members.example.org",
+	} {
+		_, _, err := server.ReadKey(line)
+		if !errors.Is(err, server.ErrNotAKey) {
+			t.Errorf("line %d was read as a key", i)
+		}
+		if err != nil && strings.Contains(err.Error(), "mhk_") {
+			t.Errorf("line %d: the error carries what was typed", i)
 		}
 	}
 }

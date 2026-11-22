@@ -1,10 +1,10 @@
 // Package server is the one caller of the server's API. It reads the key's own state, the heartbeat,
-// the reads each screen draws from, and hands a set-up code in. Every call goes over HTTPS with the
-// certificate checked against the device's trust store, and carries the key in MH-Integration-Key.
+// and the reads each screen draws from. The read of the key's own state also checks a key typed at
+// set-up before it is kept. Every call goes over HTTPS with the certificate checked against the
+// device's trust store, and carries the key in MH-Integration-Key.
 package server
 
 import (
-	"bytes"
 	"context"
 	"crypto/x509"
 	"encoding/json"
@@ -30,12 +30,8 @@ var (
 	ErrMayNotAsk = errors.New("the key may not make this read")
 	// ErrAddressNotAllowed is 403 addressNotAllowed: a call from outside the building's own network.
 	ErrAddressNotAllowed = errors.New("the server does not take calls from this network")
-	// ErrAlreadySetUp is 422 alreadySetUp to a set-up code.
-	ErrAlreadySetUp = errors.New("the hardware is already set up")
 	// ErrOverLimit is 429 overLimit: wait the seconds in Retry-After.
 	ErrOverLimit = errors.New("over the server's rate limit")
-	// ErrCodeGone is a set-up code the server answers with 404: unknown, used or ended.
-	ErrCodeGone = errors.New("the set-up code is not good")
 	// ErrClockNotSet is a certificate not valid yet because the device's clock is not set yet.
 	ErrClockNotSet = errors.New("the device's clock is not set yet")
 	// ErrNotTrusted is a server whose certificate the device does not trust.
@@ -52,10 +48,9 @@ const (
 
 // The addresses the display calls.
 const (
-	pathCurrent      = "/api/v1/integrationKeys/current"
-	pathHardwareKeys = "/api/v1/hardwareKeys"
-	pathPresences    = "/api/v1/presences"
-	pathEvents       = "/api/v1/events"
+	pathCurrent   = "/api/v1/integrationKeys/current"
+	pathPresences = "/api/v1/presences"
+	pathEvents    = "/api/v1/events"
 )
 
 // Client calls one server with one key.
@@ -80,7 +75,7 @@ func New(server, key, version string, client *http.Client) (*Client, error) {
 }
 
 // noRedirects is a copy of the client that follows no redirect: a 3xx is answered as it came, and is
-// a failure, so the key and a set-up code are never sent to an address the server pointed at.
+// a failure, so the key is never sent to an address the server pointed at.
 func noRedirects(client *http.Client) *http.Client {
 	copied := *client
 	copied.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
@@ -223,8 +218,6 @@ func refused(response *http.Response) *StatusError {
 		e.means = ErrMayNotAsk
 	case e.Code == "addressNotAllowed":
 		e.means = ErrAddressNotAllowed
-	case e.Code == "alreadySetUp":
-		e.means = ErrAlreadySetUp
 	case e.Status == http.StatusTooManyRequests || e.Code == "overLimit":
 		e.means = ErrOverLimit
 		if seconds, err := strconv.Atoi(strings.TrimSpace(response.Header.Get("Retry-After"))); err == nil && seconds > 0 {
@@ -275,52 +268,4 @@ func (c *Client) get(ctx context.Context, path string, query url.Values, limit i
 		return fmt.Errorf("reading the server's answer to %s: %w", path, err)
 	}
 	return nil
-}
-
-// TakeCode hands a set-up code to the server at the address given, with no key: POST
-// /api/v1/hardwareKeys {"code": "mhs_..."}, answered 201 {"key": "...", "hardware": {...}} once. It
-// hands in the code alone. The code is sent only once the server's certificate is checked, so a server
-// the device does not trust is given nothing. It answers the key and the hardware's name. A 404 is a
-// code unknown, used or ended.
-func TakeCode(ctx context.Context, server, code, version string, client *http.Client) (key, name string, err error) {
-	address, err := url.Parse(server)
-	if err != nil || address.Scheme != "https" || address.Host == "" {
-		return "", "", fmt.Errorf("the server's address must begin https://, and %q does not", server)
-	}
-	body, err := json.Marshal(map[string]string{"code": code})
-	if err != nil {
-		return "", "", fmt.Errorf("writing the set-up code: %w", err)
-	}
-	request, err := http.NewRequestWithContext(ctx, http.MethodPost, strings.TrimRight(server, "/")+pathHardwareKeys, bytes.NewReader(body))
-	if err != nil {
-		return "", "", fmt.Errorf("making the request for %s: %w", pathHardwareKeys, err)
-	}
-	request.Header.Set("Accept", "application/json")
-	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("User-Agent", Agent(version))
-	response, err := noRedirects(client).Do(request)
-	if err != nil {
-		return "", "", unreachable(err)
-	}
-	defer response.Body.Close()
-	if response.StatusCode == http.StatusNotFound {
-		return "", "", fmt.Errorf("the server answered 404 to the set-up code: %w", ErrCodeGone)
-	}
-	if response.StatusCode != http.StatusCreated && response.StatusCode != http.StatusOK {
-		return "", "", refused(response)
-	}
-	var answer struct {
-		Key      string `json:"key"`
-		Hardware struct {
-			Name string `json:"name"`
-		} `json:"hardware"`
-	}
-	if err := json.NewDecoder(io.LimitReader(response.Body, answerLimit)).Decode(&answer); err != nil {
-		return "", "", fmt.Errorf("reading the server's answer to the set-up code: %w", err)
-	}
-	key = strings.TrimSpace(answer.Key)
-	if key == "" || len(key) > 512 || Clean(key) != key || strings.Contains(key, " ") {
-		return "", "", errors.New("the server's answer to the set-up code holds no key")
-	}
-	return key, Clean(answer.Hardware.Name), nil
 }

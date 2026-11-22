@@ -20,7 +20,7 @@ const DefaultPort = 8480
 // Settings are what is set on the device.
 type Settings struct {
 	// Server is the display's server for good, where it is set. Left out, the display takes the
-	// server named by the first set-up code it is set up with.
+	// server named by the first key it is set up with.
 	Server string
 	// Port is the port on the loopback address that the page is served on.
 	Port int

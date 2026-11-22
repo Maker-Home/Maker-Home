@@ -89,7 +89,7 @@ func NotSetUp(address string) Own {
 	if address == "" {
 		where = "No network: check the cable or Wi-Fi"
 	}
-	return Own{Title: "Not set up", Lines: []string{"Add it on the Hardware page as a wall display, then run its set-up command with the code", where}}
+	return Own{Title: "Not set up", Lines: []string{"Add it on the Hardware page as a wall display, then run its set-up command with the key", where}}
 }
 
 // NoScreen is the screen of a display the Hardware page chose no screen for.

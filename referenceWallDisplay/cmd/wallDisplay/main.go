@@ -1,7 +1,7 @@
 // The wall display: it holds the hardware's key, reads the server every half of its pace, and serves
 // the screen the Hardware page chose as a page on the loopback address, which a kiosk browser on the
-// same device shows. With -setUp it takes a set-up code from standard input; with -reset it clears
-// what a set-up code brought.
+// same device shows. With -setUp it takes the key the Hardware page shows from standard input; with
+// -reset it clears what set-up saved.
 package main
 
 import (
@@ -34,44 +34,89 @@ var version = "dev"
 // callTimeout is the longest one call to the server may take.
 const callTimeout = 10 * time.Second
 
+// options are what the command line asks for. None of them is a key: a key is read from standard
+// input alone.
+type options struct {
+	settings    string
+	state       string
+	setUp       bool
+	reset       bool
+	showVersion bool
+}
+
+// errArguments is a command line that is not the program's options. It never carries what was typed,
+// which may be a key.
+var errArguments = errors.New("the options are -settings, -state, -setUp, -reset and -version, and nothing else; set-up asks for the key")
+
+// parseOptions reads the command line. Anything that is not one of the options is refused, and what
+// was typed is never printed or put in the error, so a key typed on the command line goes nowhere.
+func parseOptions(args []string, help io.Writer) (options, error) {
+	var o options
+	set := flag.NewFlagSet("makerhome-wall-display", flag.ContinueOnError)
+	set.SetOutput(io.Discard)
+	set.StringVar(&o.settings, "settings", "/etc/makerhome-wall-display/settings.json", "the settings file")
+	set.StringVar(&o.state, "state", "/var/lib/makerhome-wall-display", "the program's own folder, for the key set-up saves and the server it learns")
+	set.BoolVar(&o.setUp, "setUp", false, "read the key and the server's address from standard input, check the key with the server, save it, and stop")
+	set.BoolVar(&o.reset, "reset", false, "clear the key set-up saved and the server it learned, say what was cleared, and stop; run it as root with the service stopped")
+	set.BoolVar(&o.showVersion, "version", false, "print the version and stop")
+	err := set.Parse(args)
+	if errors.Is(err, flag.ErrHelp) {
+		set.SetOutput(help)
+		set.PrintDefaults()
+		return options{}, err
+	}
+	if err != nil || set.NArg() > 0 {
+		return options{}, errArguments
+	}
+	return o, nil
+}
+
 func main() {
-	path := flag.String("settings", "/etc/makerhome-wall-display/settings.json", "the settings file")
-	state := flag.String("state", "/var/lib/makerhome-wall-display", "the program's own folder, for the key a set-up code brings and the server it names")
-	setUpFlag := flag.Bool("setUp", false, "read a set-up code from standard input, hand it to the server, save the key it gives, and stop")
-	reset := flag.Bool("reset", false, "clear the key a set-up code brought and the server it named, say what was cleared, and stop; run it as root with the service stopped")
-	showVersion := flag.Bool("version", false, "print the version and stop")
-	flag.Parse()
+	o, err := parseOptions(os.Args[1:], os.Stdout)
+	if errors.Is(err, flag.ErrHelp) {
+		return
+	}
+	if err != nil {
+		fmt.Fprintln(os.Stderr, err)
+		os.Exit(2)
+	}
 	switch {
-	case *showVersion:
+	case o.showVersion:
 		fmt.Println(version)
-	case *reset:
-		if err := resetDisplay(*state, os.Stdout); err != nil {
+	case o.reset:
+		if err := resetDisplay(o.state, os.Stdout); err != nil {
 			fmt.Fprintln(os.Stderr, "reset:", err)
 			os.Exit(1)
 		}
-	case *setUpFlag:
-		s, err := settings.Read(*path)
+	case o.setUp:
+		s, err := settings.Read(o.settings)
 		if err != nil {
 			fmt.Fprintln(os.Stderr, "Not set up:", err)
 			os.Exit(1)
 		}
-		fmt.Fprint(os.Stdout, "Set-up code: ")
-		line, err := readQuietly(os.Stdin)
-		fmt.Fprintln(os.Stdout)
-		if err != nil {
-			fmt.Fprintln(os.Stderr, "Not set up: no code was read.")
-			os.Exit(1)
-		}
-		if !setUp(line, s, *state, &http.Client{Timeout: callTimeout}, os.Stdout) {
+		if !setUpFromInput(os.Stdin, s, o.state, &http.Client{Timeout: callTimeout}, os.Stdout, os.Stderr) {
 			os.Exit(1)
 		}
 	default:
 		log := slog.New(slog.NewTextHandler(os.Stdout, nil))
-		if err := run(*path, *state, log); err != nil {
+		if err := run(o.settings, o.state, log); err != nil {
 			log.Error("the wall display could not start", "error", err)
 			os.Exit(1)
 		}
 	}
+}
+
+// setUpFromInput asks for the key, reads one line from in without showing it, and takes it as setUp
+// does. It answers whether the display is now set up.
+func setUpFromInput(in *os.File, s settings.Settings, state string, client *http.Client, out, errs io.Writer) bool {
+	fmt.Fprint(out, "Key: ")
+	line, err := readQuietly(in)
+	fmt.Fprintln(out)
+	if err != nil {
+		fmt.Fprintln(errs, "Not set up: no key was read.")
+		return false
+	}
+	return setUp(line, s, state, client, out)
 }
 
 // run reads the settings, opens the page's listener and runs the loop until it is told to stop.
@@ -127,15 +172,15 @@ func newClient(address, key string, client *http.Client) (screens.Caller, error)
 	return server.New(address, key, version, client)
 }
 
-// The files in the program's own folder that a set-up code brings: its key, and the server the code
-// named where the settings fix none. A reset clears these two and nothing else.
+// The files in the program's own folder that set-up saves: the key, and the server the key named where
+// the settings fix none. A reset clears these two and nothing else.
 const (
 	keyFile    = "key"
 	serverFile = "server"
 )
 
 // home is the display's server and key: the server fixed in its settings, or else the one the first
-// set-up code named, and the key a set-up code brought, both in its own folder.
+// key it took named, and the key set-up saved, both in its own folder.
 type home struct {
 	fixed string
 	state string
@@ -160,7 +205,7 @@ func (h home) server() (string, error) {
 	return address, nil
 }
 
-// key is the key a set-up code brought, empty for none.
+// key is the key set-up saved, empty for none.
 func (h home) key() (string, error) {
 	text, err := os.ReadFile(filepath.Join(h.state, keyFile))
 	if errors.Is(err, fs.ErrNotExist) {
@@ -199,7 +244,7 @@ func (h home) forgetKey() error {
 	return nil
 }
 
-// save keeps what a set-up code brought: the server it named, where there is one to learn, and then
+// save keeps what set-up took: the server the key named, where there is one to learn, and then
 // the key, so a key is never kept with no server to use it at. Each is written in one step, readable by
 // the program's user alone: the server mode 0600 and the key mode 0400.
 func (h home) save(key, learned string) error {
@@ -243,41 +288,42 @@ func (h home) write(name, text string, mode os.FileMode) error {
 	return os.Rename(next, path)
 }
 
-// The words set-up prints. A code is never among them.
+// The words set-up prints. A key is never among them.
 const (
-	saidAlreadySetUp = "Already set up. Revoke it on the Hardware page first."
-	saidNotACode     = "That is not a set-up code. Type the code as the Hardware page shows it."
-	saidCodeNotGood  = "That code is not good. Ask for a new set-up code."
-	saidNoServer     = "That code does not say which server. Type the code with the server's address after it, as the Hardware page shows it."
-	saidWrongServer  = "That code is for another server. Reset the display to move it to another server."
-	saidNotTrusted   = "The server's certificate is not trusted, so the code was not sent. Check the server's address."
-	saidClockNotSet  = "The clock is not set yet. Wait a minute, then try again."
-	saidOverLimit    = "Too many tries. Wait a minute, then try again."
-	saidOffNetwork   = "The server does not take set-up codes from this network. Check that the display is on the building's own network."
-	saidNotTaken     = "The server did not take the code. Ask for a new set-up code."
-	saidNotReached   = "The server could not be reached. Check the network, then try again."
-	saidNotSaved     = "The key could not be saved. Run it as root, with sudo."
-	saidRedirected   = "The server answered from another address, so the code was not sent again. Check the server's address."
-	saidNotRoot      = "The display's folder could not be read. Run it as root, with sudo."
+	saidAlreadySetUp  = "Already set up. Reset the display to set it up again."
+	saidNotAKey       = "That is not a key. Type the key and the address as the Hardware page shows them."
+	saidKeyNotGood    = "Key not good. Ask for the key to be shown again on the Hardware page."
+	saidNoServer      = "That key does not say which server. Type the key with the server's address after it, as the Hardware page shows them."
+	saidWrongServer   = "That key is for another server. Reset the display to move it to another server."
+	saidNotTrusted    = "The server's certificate is not trusted, so the key was not sent. Check the server's address."
+	saidClockNotSet   = "The clock is not set yet. Wait a minute, then try again."
+	saidOverLimit     = "Too many tries. Wait a minute, then try again."
+	saidOffNetwork    = "Not on the building's network. Check that the display is on the building's own network."
+	saidNotTaken      = "The server did not take the key. Ask for the key to be shown again on the Hardware page."
+	saidNotReached    = "The server could not be reached. Check the network, then try again."
+	saidHeldUnreached = "The display cannot reach its server with the key it has, so nothing was changed. Check the network, or reset the display to set it up again."
+	saidNotSaved      = "The key could not be saved. Run it as root, with sudo."
+	saidRedirected    = "The server answered from another address, so the key was not sent again. Check the server's address."
+	saidNotRoot       = "The display's folder could not be read. Run it as root, with sudo."
 )
 
-// setUp hands a set-up code to the server, once, and saves the key it gives. line is what was typed:
-// the code alone, or the code, one space and the server's address. It prints what happened, and
-// answers whether the display is now set up. It hands in the code alone, never the address, and the
-// code is never printed, logged or kept.
+// setUp takes a key typed at the display. line is what was typed: the key alone, or the key, one space
+// and the server's address. A display with no key, or whose key the server refuses, checks the new key
+// by reading who is calling with it at its server, and saves it only where the server answers 200. A
+// display whose key works, or whose key cannot reach its server, changes nothing. It prints what
+// happened, and answers whether the display is now set up. The key is never printed or logged, and is
+// kept only in the key file.
 func setUp(line string, s settings.Settings, state string, client *http.Client, out io.Writer) bool {
 	say := func(words string) bool { fmt.Fprintln(out, words); return false }
 	home := home{fixed: s.Server, state: state}
-	switch key, err := home.key(); {
-	case err != nil:
+	held, err := home.key()
+	if err != nil {
 		// The folder or the key cannot be read: the command was not run as root.
 		return say(saidNotRoot)
-	case key != "":
-		return say(saidAlreadySetUp)
 	}
-	code, named, err := server.ReadCode(strings.TrimSpace(line))
+	key, named, err := server.ReadKey(strings.TrimSpace(line))
 	if err != nil {
-		return say(saidNotACode)
+		return say(saidNotAKey)
 	}
 	own, err := home.server()
 	switch {
@@ -295,15 +341,22 @@ func setUp(line string, s settings.Settings, state string, client *http.Client, 
 	case own == "":
 		own, learned = named, named
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
-	defer cancel()
-	key, name, err := server.TakeCode(ctx, own, code, version, client)
+	if held != "" {
+		switch _, err := checkKey(own, held, client); {
+		case err == nil:
+			return say(saidAlreadySetUp)
+		case !errors.Is(err, server.ErrKeyRefused):
+			return say(saidHeldUnreached)
+		}
+	}
+	hardware, err := checkKey(own, key, client)
 	if err != nil {
 		return say(refusedWords(err))
 	}
 	if err := home.save(key, learned); err != nil {
 		return say(saidNotSaved)
 	}
+	name := hardware.Name
 	if name == "" {
 		name = "a wall display"
 	}
@@ -311,14 +364,25 @@ func setUp(line string, s settings.Settings, state string, client *http.Client, 
 	return true
 }
 
-// refusedWords is what a set-up code the server did not take prints.
+// checkKey reads who is calling with a key at a server, over the same checked HTTPS as every call. The
+// key is sent only once the server's certificate is checked, so a server the device does not trust is
+// given nothing.
+func checkKey(address, key string, client *http.Client) (server.Hardware, error) {
+	caller, err := server.New(address, key, version, client)
+	if err != nil {
+		return server.Hardware{}, err
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), callTimeout)
+	defer cancel()
+	return caller.Current(ctx)
+}
+
+// refusedWords is what a key the server did not take prints.
 func refusedWords(err error) string {
 	var status *server.StatusError
 	switch {
-	case errors.Is(err, server.ErrCodeGone):
-		return saidCodeNotGood
-	case errors.Is(err, server.ErrAlreadySetUp):
-		return saidAlreadySetUp
+	case errors.Is(err, server.ErrKeyRefused):
+		return saidKeyNotGood
 	case errors.Is(err, server.ErrNotTrusted):
 		return saidNotTrusted
 	case errors.Is(err, server.ErrClockNotSet):
@@ -335,7 +399,7 @@ func refusedWords(err error) string {
 	return saidNotReached
 }
 
-// resetDisplay clears the key a set-up code brought and the server it named, and nothing else: not
+// resetDisplay clears the key set-up saved and the server it learned, and nothing else: not
 // the settings. It says in plain lines what it cleared, and never prints a key.
 func resetDisplay(state string, out io.Writer) error {
 	say := func(format string, args ...any) { fmt.Fprintf(out, "reset: "+format+"\n", args...) }
@@ -360,7 +424,7 @@ func resetDisplay(state string, out io.Writer) error {
 	case err != nil:
 		return err
 	case found:
-		say("cleared the key a set-up code brought, %s", filepath.Join(state, keyFile))
+		say("cleared the key set-up saved, %s", filepath.Join(state, keyFile))
 	default:
 		say("there was no key to clear")
 	}
@@ -372,7 +436,7 @@ func resetDisplay(state string, out io.Writer) error {
 	case found:
 		say("cleared the server it was set up with, which could not be read")
 	default:
-		say("it had no server from a set-up code")
+		say("it had no server learned at set-up")
 	}
 	say("kept the settings")
 	return nil

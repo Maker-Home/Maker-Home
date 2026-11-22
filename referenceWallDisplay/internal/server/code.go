@@ -10,28 +10,29 @@ import (
 	"strings"
 )
 
-// setUpForm is the whole form of a set-up code, as the server makes it: mhs_ and 12 capitals and
-// digits, with 0, 1, I, L, O and U left out.
-var setUpForm = regexp.MustCompile(`^mhs_[2-9A-HJKMNP-TV-Z]{12}$`)
+// keyForm is the whole form of an integration key, as the server makes it: mhk_, 12 letters and
+// digits, _, and 32 letters and digits.
+var keyForm = regexp.MustCompile(`^mhk_[0-9A-Za-z]{12}_[0-9A-Za-z]{32}$`)
 
-// ErrNotACode is a line that is not a set-up code in either of its forms.
-var ErrNotACode = errors.New("that is not a set-up code")
+// ErrNotAKey is a line that is not a key in either of its forms. It never carries the line.
+var ErrNotAKey = errors.New("that is not a key")
 
-// ReadCode reads a set-up code as it is typed: the code alone, or the code, one space and the address
-// of the server that made it, as ServerAddress has it. It answers the code and the address, which is
-// empty where the line carries none.
-func ReadCode(line string) (code, server string, err error) {
-	code, server, carries := strings.Cut(line, " ")
-	if !setUpForm.MatchString(code) {
-		return "", "", ErrNotACode
+// ReadKey reads a key as it is typed: the key alone, or the key, one space and the address of the
+// server that showed it, as ServerAddress has it. It is the one place a key is told from anything
+// else, by that form alone. It answers the key and the address, which is empty where the line
+// carries none.
+func ReadKey(line string) (key, server string, err error) {
+	key, server, carries := strings.Cut(line, " ")
+	if !keyForm.MatchString(key) {
+		return "", "", ErrNotAKey
 	}
 	if !carries {
-		return code, "", nil
+		return key, "", nil
 	}
 	if _, err := ServerAddress(server); err != nil {
-		return "", "", ErrNotACode
+		return "", "", ErrNotAKey
 	}
-	return code, server, nil
+	return key, server, nil
 }
 
 // ServerAddress checks the address of a server: https, a host name or an IP address (IPv4, or IPv6 in
