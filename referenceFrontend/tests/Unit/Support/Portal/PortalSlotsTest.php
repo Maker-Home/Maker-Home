@@ -44,4 +44,24 @@ final class PortalSlotsTest extends TestCase
         $this->expectException(\LogicException::class);
         $slots->addBanner('portal.payments.banner', 20);
     }
+
+    public function test_first_cards_are_kept_apart_from_the_other_cards_and_in_order(): void
+    {
+        $slots = new PortalSlots;
+        $slots->addCard('portal.registrations.card', 20);
+        $slots->addFirstCard('portal.teaching.homeCard', 19);
+        $slots->addFirstCard('portal.home.utilities', 18);
+
+        $this->assertSame(['portal.home.utilities', 'portal.teaching.homeCard'], $slots->firstCards());
+        $this->assertSame(['portal.registrations.card'], $slots->cards());
+    }
+
+    public function test_a_view_is_not_both_a_first_card_and_a_card(): void
+    {
+        $slots = new PortalSlots;
+        $slots->addFirstCard('portal.home.utilities', 18);
+
+        $this->expectException(\LogicException::class);
+        $slots->addCard('portal.home.utilities', 30);
+    }
 }

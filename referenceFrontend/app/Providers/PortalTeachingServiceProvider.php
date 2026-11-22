@@ -22,21 +22,22 @@ use Illuminate\Support\ServiceProvider;
  */
 final class PortalTeachingServiceProvider extends ServiceProvider
 {
-    /** Where the card stands among the home's cards: just above "Yours". */
+    /** Where the card stands among the home's first cards: under "Utilities". */
     public const int CARD_POSITION = RegistrationsServiceProvider::CARD_POSITION - 1;
 
-    /** Where the Utilities card stands among the home's cards: at their head, above "Teaching". */
+    /** Where the Utilities card stands among the home's first cards: at their head, above "Teaching". */
     public const int UTILITIES_POSITION = self::CARD_POSITION - 1;
 
     /**
-     * Add the two cards to the member's home, and the standard roster's screen.
+     * Add the two cards to the member's home, as first cards (above the calendar on a phone, at the top of
+     * the side column on a wide screen), and the standard roster's screen.
      */
     #[\Override]
     public function register(): void
     {
         $this->callAfterResolving(PortalSlots::class, static function (PortalSlots $slots): void {
-            $slots->addCard('portal.home.utilities', self::UTILITIES_POSITION);
-            $slots->addCard('portal.teaching.homeCard', self::CARD_POSITION);
+            $slots->addFirstCard('portal.home.utilities', self::UTILITIES_POSITION);
+            $slots->addFirstCard('portal.teaching.homeCard', self::CARD_POSITION);
         });
         $this->callAfterResolving(RosterScreens::class, static function (RosterScreens $screens): void {
             $screens->add(RosterScreens::STANDARD, StandardRosterScreen::class);

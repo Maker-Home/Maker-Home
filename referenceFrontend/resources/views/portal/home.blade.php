@@ -12,6 +12,11 @@
     The Announcements card ($announcements, announcements.card) stands at the top, over the calendar, and
     is not drawn where there is none.
 
+    The cards a person works from stand first with the membership and what is left to finish: the Admin
+    card, and the first cards later packages add (App\Support\Portal\PortalSlots::firstCards), as Utilities
+    and Teaching are. They are above the calendar on a phone and at the top of the side column on a wide
+    screen. The other cards stand below the calendar on a phone and under the month on a wide screen.
+
     The calendar is what the server lists for the person ($calendar, App\Support\Calendar\CalendarShown),
     with its three views.
 
@@ -181,6 +186,18 @@
                 </x-card>
             @endif
             </div>
+            @if ($waiting !== null)
+                <x-card title="Admin" id="adminTitle" testid="adminCard" :href="route('admin.home')" more="Admin home">
+                    @if ($waitingRefused !== null)
+                        <x-refusal :refusal="$waitingRefused" />
+                    @else
+                        <p class="mb-0" data-testid="adminNeeds">{{ $waiting === 0 ? 'Nothing needs attention' : ($waiting === 1 ? '1 thing needs attention' : $waiting.' things need attention') }}</p>
+                    @endif
+                </x-card>
+            @endif
+            @foreach ($slots->firstCards() as $card)
+                @include($card)
+            @endforeach
         </x-slot:first>
 
         @if ($balance !== null)
@@ -203,16 +220,6 @@
                         <a class="list-group-item list-group-item-action" href="{{ route('portal.profile.child', ['personId' => $child->id]) }}">{{ $child->name }}<span class="visually-hidden">: their contact details</span></a>
                     @endforeach
                 </div>
-            </x-card>
-        @endif
-
-        @if ($waiting !== null)
-            <x-card title="Admin" id="adminTitle" testid="adminCard" :href="route('admin.home')" more="Admin home">
-                @if ($waitingRefused !== null)
-                    <x-refusal :refusal="$waitingRefused" />
-                @else
-                    <p class="mb-0" data-testid="adminNeeds">{{ $waiting === 0 ? 'Nothing needs attention' : ($waiting === 1 ? '1 thing needs attention' : $waiting.' things need attention') }}</p>
-                @endif
             </x-card>
         @endif
 
