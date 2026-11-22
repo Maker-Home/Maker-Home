@@ -8,6 +8,7 @@ use App\Enums\Certifications\RenewalMethod;
 use App\Models\Areas\Area;
 use App\Models\Courses\Course;
 use App\Models\Documents\Document;
+use App\Support\Requirements\RequirementToSet;
 
 /**
  * What a change of a certification changes (docs/design.md CERT-1, CERT-6, CERT-7, CERT-12, CERT-15): each field
@@ -33,6 +34,7 @@ final readonly class CertificationChange
      * @param  ?bool  $requiresIdCheck  Whether it now requires an identity check; null where it is not sent.
      * @param  ?bool  $removesFromCourseChannel  Whether it now removes people from its course's channel; null where it is not sent.
      * @param  ?list<Document>  $documents  The documents it carries, whole, in order, each checked as the caller may name it; null where they are not sent.
+     * @param  ?list<RequirementToSet>  $requirements  What a person must have before it is granted to them, whole, in order, each checked; null where they are not sent.
      */
     public function __construct(
         public ?string $name = null,
@@ -52,5 +54,6 @@ final readonly class CertificationChange
         public ?bool $requiresIdCheck = null,
         public ?bool $removesFromCourseChannel = null,
         public ?array $documents = null,
+        public ?array $requirements = null,
     ) {}
 }

@@ -14,6 +14,7 @@ use App\Services\Certifications\Certifications;
 use App\Services\Documents\AttachedDocuments;
 use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\Places\NamedPlaces;
+use App\Services\Requirements\Requirements;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Certifications\CertificationChange;
@@ -28,7 +29,7 @@ use App\Support\Refusal;
  * earned: its validity, its renewal, the courses that grant and refresh it, and its area (PRM-7). A change
  * of any of them asks a reauthentication, as every change does, since one can lengthen what it gives. The
  * documents it carries, where sent, replace its whole; a steward names only those it carries already and those
- * they write (CNT-7).
+ * they write (CNT-7). Its requirements, where sent, replace its whole, and any agreement in use may be named (CERT-15).
  */
 final readonly class ChangeCertification
 {
@@ -39,6 +40,7 @@ final readonly class ChangeCertification
      * @param  CertificationAnswers  $answers  The answer.
      * @param  ActedByCaller  $actors  Who is changing it: the caller's person, or an integration key.
      * @param  AttachedDocuments  $documents  Checks the documents it is to carry.
+     * @param  Requirements  $requirements  Checks the agreements it is to require.
      */
     public function __construct(
         private Certifications $certifications,
@@ -47,6 +49,7 @@ final readonly class ChangeCertification
         private CertificationAnswers $answers,
         private ActedByCaller $actors,
         private AttachedDocuments $documents,
+        private Requirements $requirements,
     ) {}
 
     /**
@@ -61,7 +64,8 @@ final readonly class ChangeCertification
      *                               does not hold the global admin permission, `notFound` for one deleted,
      *                               `limitNotAllowed` for no area on one whose permissions reach its area,
      *                               or `malformed` naming `courseId` for a course that requires it; what
-     *                               {@see AttachedDocuments::checked()} refuses of the documents it is to carry.
+     *                               {@see AttachedDocuments::checked()} refuses of the documents it is to carry,
+     *                               and what {@see Requirements::checked()} refuses of what it is to require.
      */
     public function __invoke(ChangeCertificationRequest $request, CertificationRecord $certificationId): Certification|Refusal
     {
@@ -86,6 +90,11 @@ final readonly class ChangeCertification
         if ($documents instanceof Refusal) {
             return $documents;
         }
+        $sentRequirements = $request->requirements();
+        $requirements = $sentRequirements === null ? null : $this->requirements->checked($sentRequirements);
+        if ($requirements instanceof Refusal) {
+            return $requirements;
+        }
         $changed = $this->certifications->change($certificationId, new CertificationChange(
             name: $request->text('name'),
             description: $request->text('description'),
@@ -104,6 +113,7 @@ final readonly class ChangeCertification
             requiresIdCheck: $request->requiresIdCheck(),
             removesFromCourseChannel: $request->removesFromCourseChannel(),
             documents: $documents,
+            requirements: $requirements,
         ), $by);
 
         return $changed instanceof Refusal ? $changed : $this->answers->certification($changed, Caller::of($request));

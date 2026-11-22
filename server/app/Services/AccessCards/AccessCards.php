@@ -310,6 +310,22 @@ final readonly class AccessCards
     }
 
     /**
+     * Of some people, those with a card assigned to them now, in one statement (docs/design.md CERT-15): a card
+     * unassigned or replaced is not.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @return list<int> The row keys of those with one, each once.
+     */
+    public function assignedAmong(array $personKeys): array
+    {
+        if ($personKeys === []) {
+            return [];
+        }
+
+        return array_values(array_map('intval', AccessCard::query()->whereIn('person_id', array_values(array_unique($personKeys)))->whereNull('unassigned_at')->distinct()->pluck('person_id')->all()));
+    }
+
+    /**
      * The person a scanned text is the number of a card assigned to, at a moment: one read, by the
      * digest's index, for every text whatever its shape, joined to the person the card names now.
      *

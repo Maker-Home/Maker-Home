@@ -505,7 +505,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
             'grantedByHand' => false, 'requiresIdCheck' => false, 'removesFromCourseChannel' => false,
             'levels' => ['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'],
-            'permissionsApart' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, ...$fields,
+            'permissionsApart' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT, ...$fields,
         ];
     }
 }

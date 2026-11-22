@@ -214,6 +214,27 @@ final readonly class BadgeEnrollments
     }
 
     /**
+     * Of some people, those with an enrollment not revoked whose badge has been accepted at least once, in one
+     * statement (docs/design.md CERT-15): a use is the row {@see claimUse()} writes at an enrollment's first
+     * accepted code.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @return list<int> The row keys of those with one, each once.
+     */
+    public function usedAmong(array $personKeys): array
+    {
+        if ($personKeys === []) {
+            return [];
+        }
+
+        return array_values(array_map('intval', BadgeEnrollment::query()
+            ->whereIn('person_id', array_values(array_unique($personKeys)))
+            ->whereNull('revoked_at')
+            ->whereIn('id', $this->working->table(WorkingTable::BadgeEnrollmentUses)->select('badge_enrollment_id'))
+            ->distinct()->pluck('person_id')->all()));
+    }
+
+    /**
      * A person's enrollment by its public id, revoked or not.
      *
      * @param  Person  $person  Whose it must be.

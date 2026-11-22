@@ -27,6 +27,7 @@ use App\Http\Resources\Certifications\CertificationSourceEvent;
 use App\Http\Resources\Certifications\CertificationSummary;
 use App\Http\Resources\Courses\CourseSummary;
 use App\Http\Resources\Documents\DocumentSummary;
+use App\Http\Resources\Requirements\Requirement as RequirementAnswer;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Http\Resources\Tools\ToolSummary;
 use App\Models\Areas\Area;
@@ -38,14 +39,17 @@ use App\Models\Courses\Course;
 use App\Models\Courses\CourseRequiredCertification;
 use App\Models\Events\Event;
 use App\Models\People\Person;
+use App\Models\Requirements\Requirement;
 use App\Models\Tools\Tool;
 use App\Models\Tools\ToolCertification;
 use App\Services\Areas\Areas;
 use App\Services\Documents\AttachedDocumentAnswers;
+use App\Services\Documents\DocumentVersions;
 use App\Services\Events\EventRules;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Permissions\HoldingUses;
 use App\Services\Queues\NamesShown;
+use App\Services\Requirements\Requirements;
 use App\Support\Api\Caller;
 use App\Support\Api\TokenChoice;
 use App\Support\Courses\CoursesFor;
@@ -83,6 +87,9 @@ final readonly class CertificationAnswers
      * @param  AttachedDocumentAnswers  $documents  The documents each certification carries.
      * @param  NeededByRoles  $roles  The roles of each holder that need the certification held.
      * @param  PermissionAnswer  $permissions  Which courses a caller reaches, and whether they read or manage every course.
+     * @param  CertificationRequirements  $requirements  What each certification requires.
+     * @param  Requirements  $lists  The agreements the requirements name.
+     * @param  DocumentVersions  $versions  The version each agreement required stands at.
      */
     public function __construct(
         private CertificationHoldings $holdings,
@@ -97,6 +104,9 @@ final readonly class CertificationAnswers
         private AttachedDocumentAnswers $documents,
         private NeededByRoles $roles,
         private PermissionAnswer $permissions,
+        private CertificationRequirements $requirements,
+        private Requirements $lists,
+        private DocumentVersions $versions,
     ) {}
 
     /**
@@ -113,7 +123,7 @@ final readonly class CertificationAnswers
         (new Certification)->newCollection([$certification])->load(['area', 'course', 'refresherCourse']);
         $everyCourse = $this->readsEveryCourse($caller);
 
-        return $this->answerOf($certification, $this->sources->apartOfEach([$certification->id])[$certification->id] ?? [], $this->documentsOf([$certification], $caller)[$certification->id] ?? [], $this->requiredBy($certification, $caller, $everyCourse), $read && $everyCourse ? $this->instructorCourses($certification) : null);
+        return $this->answerOf($certification, $this->sources->apartOfEach([$certification->id])[$certification->id] ?? [], $this->documentsOf([$certification], $caller)[$certification->id] ?? [], $this->requirementsOf([$certification->id])[$certification->id] ?? [], $this->requiredBy($certification, $caller, $everyCourse), $read && $everyCourse ? $this->instructorCourses($certification) : null);
     }
 
     /**
@@ -130,8 +140,9 @@ final readonly class CertificationAnswers
         $keys = array_map(static fn (Certification $certification): int => $certification->id, $certifications);
         $apart = $this->sources->apartOfEach($keys);
         $documents = $this->documentsOf($certifications, $caller);
+        $requirements = $this->requirementsOf($keys);
 
-        return array_map(fn (Certification $certification): CertificationAnswer => $this->answerOf($certification, $apart[$certification->id] ?? [], $documents[$certification->id] ?? []), $certifications);
+        return array_map(fn (Certification $certification): CertificationAnswer => $this->answerOf($certification, $apart[$certification->id] ?? [], $documents[$certification->id] ?? [], $requirements[$certification->id] ?? []), $certifications);
     }
 
     /**
@@ -145,9 +156,11 @@ final readonly class CertificationAnswers
     public function rows(array $certifications): array
     {
         (new Certification)->newCollection($certifications)->load(['area', 'course', 'refresherCourse']);
-        $apart = $this->sources->apartOfEach(array_map(static fn (Certification $certification): int => $certification->id, $certifications));
+        $keys = array_map(static fn (Certification $certification): int => $certification->id, $certifications);
+        $apart = $this->sources->apartOfEach($keys);
+        $requirements = $this->requirementsOf($keys);
 
-        return array_map(fn (Certification $certification): CertificationAnswer => $this->answerOf($certification, $apart[$certification->id] ?? [], []), $certifications);
+        return array_map(fn (Certification $certification): CertificationAnswer => $this->answerOf($certification, $apart[$certification->id] ?? [], [], $requirements[$certification->id] ?? []), $certifications);
     }
 
     /**
@@ -179,10 +192,11 @@ final readonly class CertificationAnswers
      * @param  Certification  $certification  The certification, saved.
      * @param  list<Permission>  $apart  The permissions apart it carries.
      * @param  list<DocumentSummary>  $documents  The documents it carries, in order.
+     * @param  list<RequirementAnswer>  $requirements  What it requires, in order.
      * @param  ?CertificationRequiredBy  $requiredBy  What requires it; null for a row.
      * @param  ?list<CourseSummary>  $instructorCourses  The courses whose instructors hold it; null for a row, and for a caller who does not read every course.
      */
-    private function answerOf(Certification $certification, array $apart, array $documents, ?CertificationRequiredBy $requiredBy = null, ?array $instructorCourses = null): CertificationAnswer
+    private function answerOf(Certification $certification, array $apart, array $documents, array $requirements, ?CertificationRequiredBy $requiredBy = null, ?array $instructorCourses = null): CertificationAnswer
     {
         $withLevels = array_key_exists(Certification::levelColumn(PermissionArea::Members), $certification->getAttributes());
         $within = match ($withLevels ? $certification->permissionsWithin() : null) {
@@ -192,7 +206,42 @@ final readonly class CertificationAnswers
             false => null,
         };
 
-        return CertificationAnswer::of($certification, $withLevels ? $certification->levels() : AreaLevels::everywhere(Level::None), $apart, $within, $documents, $requiredBy, $instructorCourses);
+        return CertificationAnswer::of($certification, $withLevels ? $certification->levels() : AreaLevels::everywhere(Level::None), $apart, $within, $documents, $requirements, $requiredBy, $instructorCourses);
+    }
+
+    /**
+     * What each certification requires, in its order, each agreement at the version it stands at: three
+     * statements however many, the lists, the agreements and their versions. Every agreement is the
+     * organization's and every member signs it, so each is named to whoever is given the certification.
+     *
+     * @param  list<int>  $certificationKeys  The certifications' row keys.
+     * @return array<int, list<RequirementAnswer>> By the certification's row key; one that requires nothing is left out.
+     */
+    public function requirementsOf(array $certificationKeys): array
+    {
+        return array_map(array_values(...), $this->answersOfLists($this->requirements->of($certificationKeys)));
+    }
+
+    /**
+     * Some lists of requirements already read, each as its holder's answer names it, each agreement at the
+     * version it stands at: two statements however many, the agreements and their versions.
+     *
+     * @param  array<int, list<Requirement>>  $lists  Each list, in its order, by its holder's row key.
+     * @return array<int, array<int, RequirementAnswer>> By the holder's row key, then the requirement's, in the list's order.
+     */
+    public function answersOfLists(array $lists): array
+    {
+        $agreements = $this->lists->agreementsOf($lists === [] ? [] : array_merge(...array_values($lists)));
+        $current = $this->versions->currentOf(array_values($agreements));
+        $answers = [];
+        foreach ($lists as $holderKey => $requirements) {
+            foreach ($requirements as $requirement) {
+                $agreement = $requirement->document_id === null ? null : $agreements[$requirement->document_id];
+                $answers[$holderKey][$requirement->id] = new RequirementAnswer($requirement->type, $agreement === null ? null : DocumentSummary::of($agreement, $current[$agreement->id]), $requirement->accepts);
+            }
+        }
+
+        return $answers;
     }
 
     /**

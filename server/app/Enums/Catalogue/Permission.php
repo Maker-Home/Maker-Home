@@ -3093,11 +3093,12 @@ enum Permission: string
             self::MoneyPayArrangementSet => false,
             self::MoneyInstructorPayManage => false,
 
-            // The certifications part: a holding names its person; a definition names nobody.
-            self::CertificationsHoldingView => true,
+            // The certifications part: a holding names its person; a definition names nobody. A grantor reads
+            // what a certification requires of a person and whether they meet each.
+            self::CertificationsHoldingView,
+            self::CertificationsHoldingGrant => true,
             self::CertificationsCertificationView,
             self::CertificationsCertificationManage,
-            self::CertificationsHoldingGrant,
             self::CertificationsHoldingRevoke => false,
             default => false,
         };

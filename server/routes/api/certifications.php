@@ -7,7 +7,8 @@
  * every area inside it, and an instructor for their own classes sees, grants and revokes those their
  * course grants or refreshes. What a certification carries is set by a system admin alone, as is how long
  * one that carries permissions lasts and how it is earned (PRM-3, PRM-7). A certification carries documents, and
- * its steward writes one for it (CNT-7). Loaded under /api/v1 in the api group.
+ * its steward writes one for it (CNT-7), and names what a person must have before it is granted to them, which
+ * whoever may grant it reads for a person (CERT-15). Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -27,6 +28,7 @@ use App\Http\Controllers\Api\Certifications\ListCertificationGrants;
 use App\Http\Controllers\Api\Certifications\ListCertificationHoldings;
 use App\Http\Controllers\Api\Certifications\ListCertifications;
 use App\Http\Controllers\Api\Certifications\ListPersonCertificationHoldings;
+use App\Http\Controllers\Api\Certifications\ListPersonRequirements;
 use App\Http\Controllers\Api\Certifications\PreviewCertificationPermissions;
 use App\Http\Controllers\Api\Certifications\ReadCertification;
 use App\Http\Controllers\Api\Certifications\ReadCertificationHolding;
@@ -108,6 +110,13 @@ Route::put('/certificationHoldings/{certificationHoldingId}/revocation', [Revoke
 // The person the path names is asked only that the caller sees their name: what the caller reaches of
 // their holdings is the certification's, which the operation's own code asks (PRM-5).
 Route::get('/people/{personId}/certificationHoldings', [ListPersonCertificationHoldings::class, '__invoke'])->middleware([CheckPermission::eachRecord(Permission::CertificationsHoldingView), ...$holder]);
+// Whoever may grant a certification to a person reads what it requires of them, and whether they meet each
+// (CERT-15): the person is asked only that the caller sees their name, and each certification as granting asks it.
+Route::get('/people/{personId}/requirements', [ListPersonRequirements::class, '__invoke'])->middleware([
+    CheckPermission::eachRecord(Permission::CertificationsHoldingGrant),
+    ...$holder,
+    DeclareRefusals::using(RefusalCode::UnknownReference),
+]);
 Route::post('/people/{personId}/certificationHoldings', [GrantCertification::class, '__invoke'])->middleware([
     CheckPermission::eachRecord(Permission::CertificationsHoldingGrant),
     RateLimit::using(RateLimitClass::Admin),

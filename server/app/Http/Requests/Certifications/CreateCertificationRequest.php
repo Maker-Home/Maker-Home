@@ -5,11 +5,15 @@ declare(strict_types=1);
 namespace App\Http\Requests\Certifications;
 
 use App\Enums\Certifications\RenewalMethod;
+use App\Enums\Requirements\CredentialAccepts;
+use App\Enums\Requirements\RequirementType;
 use App\Http\Requests\ApiRequest;
 use App\Models\Certifications\Certification;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\InputDefault;
+use App\Support\Contract\NamedInput;
+use Illuminate\Validation\Validator;
 
 /**
  * The input of defining a certification (docs/design.md CERT-1, CERT-6, CERT-7, CERT-15): its name, and whatever
@@ -33,6 +37,11 @@ use App\Support\Contract\InputDefault;
 #[InputDefault('requiresIdCheck', false)]
 #[Describes(CertificationFields::COURSE_CHANNEL_WORDS, field: 'removesFromCourseChannel')]
 #[InputDefault('removesFromCourseChannel', false)]
+#[Describes(CertificationFields::REQUIREMENTS_WORDS.' Left out for none.', field: 'requirements', checkedBeyondRules: true)]
+#[Describes(CertificationFields::REQUIREMENT_TYPE_WORDS, field: 'requirements.*.type')]
+#[Describes(CertificationFields::REQUIREMENT_DOCUMENT_WORDS, field: 'requirements.*.documentId', checkedBeyondRules: true)]
+#[Describes(CertificationFields::REQUIREMENT_ACCEPTS_WORDS, field: 'requirements.*.accepts', checkedBeyondRules: true)]
+#[NamedInput('requirements.*', CertificationFields::REQUIREMENT_SCHEMA)]
 #[Example(['name' => 'Table saw', 'description' => 'Safe use of the table saw: the guard, the riving knife and the push sticks.', 'areaId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'validityDays' => 365, 'renewalMethods' => ['refresherCourse', 'grant']])]
 final class CreateCertificationRequest extends ApiRequest
 {
@@ -45,6 +54,26 @@ final class CreateCertificationRequest extends ApiRequest
     public function rules(): array
     {
         return CertificationFields::rules('required');
+    }
+
+    /**
+     * The checks the rules cannot state, of the list of requirements.
+     *
+     * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
+     */
+    public function after(): array
+    {
+        return CertificationFields::afterRequirements($this);
+    }
+
+    /**
+     * The requirements asked for, in order; none where none are sent.
+     *
+     * @return list<array{type: RequirementType, documentId: ?string, accepts: ?CredentialAccepts}>
+     */
+    public function requirements(): array
+    {
+        return CertificationFields::requirements($this) ?? [];
     }
 
     /**

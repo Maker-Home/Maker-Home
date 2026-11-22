@@ -281,7 +281,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
             'id' => A::id($word), 'etag' => self::SAMPLE_TAG, 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
             'grantedByHand' => true, 'requiresIdCheck' => false, 'removesFromCourseChannel' => false, 'levels' => self::levels(), 'permissionsApart' => [], 'permissionsWithin' => 'everywhere',
-            'documents' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
+            'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ];
     }
 

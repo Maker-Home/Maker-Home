@@ -11,6 +11,7 @@ use App\Enums\Permissions\GivenWithin;
 use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Courses\CourseSummary;
 use App\Http\Resources\Documents\DocumentSummary;
+use App\Http\Resources\Requirements\Requirement;
 use App\Http\Resources\Roles\RoleLevels;
 use App\Models\Certifications\Certification as CertificationRecord;
 use App\Support\Contract\Derived;
@@ -24,7 +25,7 @@ use App\Support\PublicId;
  * that a person has completed something, as an admin defines it, with the permissions it carries. One
  * shape for its read, a row of its list and every write to it; a row leaves out what requires it. It carries
  * documents, such as a tool's procedure, each given to a caller who may read it, and every one to whoever
- * manages the certification (CNT-7, CNT-2).
+ * manages the certification (CNT-7, CNT-2), and names what a person must have before it is granted to them.
  */
 final readonly class Certification
 {
@@ -50,6 +51,7 @@ final readonly class Certification
      * @param  \DateTimeInterface  $createdAt  When it was defined.
      * @param  \DateTimeInterface  $updatedAt  When it last changed.
      * @param  list<DocumentSummary>  $documents  The documents it carries that the caller may read, in the order they are shown; every one to whoever manages the certification, since they set the list (CNT-7, CNT-2). A holder finds them on its card while it can still be theirs.
+     * @param  list<Requirement>  $requirements  What a person must have before it is granted to them, in the order shown: an agreement signed, an ID check on record, or a credential; empty for none.
      * @param  ?CertificationRequiredBy  $requiredBy  The tools, the areas and the courses that require it, those the caller may see. Given by the read alone.
      * @param  ?list<CourseSummary>  $instructorCourses  The courses not retired whose instructor certification it is (CERT-11), by name. Given by the read alone, and only to a caller who holds the permission to read or to manage every course, as a course gives its own instructor certification; null for anyone else, and in every write's answer.
      */
@@ -77,6 +79,7 @@ final readonly class Certification
         public \DateTimeInterface $createdAt,
         public \DateTimeInterface $updatedAt,
         public array $documents,
+        public array $requirements,
         /** @var CertificationRequiredBy The tools, the areas and the courses that require it, those the caller may see. Given by the read alone. */
         #[ReadAlone] #[Derived] public ?CertificationRequiredBy $requiredBy = null,
         /** @var ?list<CourseSummary> The courses not retired whose instructor certification it is (CERT-11), by name. Given by the read alone, and only to a caller who holds the permission to read or to manage every course, as a course gives its own instructor certification; null for anyone else, and in every write's answer. */
@@ -91,10 +94,11 @@ final readonly class Certification
      * @param  list<Permission>  $permissionsApart  The permissions apart it carries.
      * @param  ?GivenWithin  $permissionsWithin  Where they reach; null for a reach the system no longer knows.
      * @param  list<DocumentSummary>  $documents  The documents it carries, in order.
+     * @param  list<Requirement>  $requirements  What a person must have before it is granted to them, in order.
      * @param  ?CertificationRequiredBy  $requiredBy  What requires it; null for a row.
      * @param  ?list<CourseSummary>  $instructorCourses  The courses whose instructors hold it; null for a row, a write, and a caller who does not read every course.
      */
-    public static function of(CertificationRecord $certification, AreaLevels $levels, array $permissionsApart, ?GivenWithin $permissionsWithin, array $documents, ?CertificationRequiredBy $requiredBy = null, ?array $instructorCourses = null): self
+    public static function of(CertificationRecord $certification, AreaLevels $levels, array $permissionsApart, ?GivenWithin $permissionsWithin, array $documents, array $requirements, ?CertificationRequiredBy $requiredBy = null, ?array $instructorCourses = null): self
     {
         return new self(
             $certification->publicId(),
@@ -118,6 +122,7 @@ final readonly class Certification
             $certification->created_at,
             $certification->updated_at,
             $documents,
+            $requirements,
             $requiredBy,
             $instructorCourses,
         );

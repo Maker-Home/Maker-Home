@@ -37,7 +37,7 @@ final class PersonPowersCardTest extends AdminTestCase
             'id' => A::id('guide'), 'etag' => self::PERSON_TAG, 'name' => 'Orientation instructor', 'description' => '', 'area' => null, 'validityDays' => 365, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null, 'grantedByHand' => true, 'requiresIdCheck' => false,
             'removesFromCourseChannel' => false, 'levels' => ['members' => 'view', 'money' => 'none', 'events' => 'none', 'certifications' => 'edit', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'],
-            'permissionsApart' => [], 'permissionsWithin' => 'course', 'documents' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
+            'permissionsApart' => [], 'permissionsWithin' => 'course', 'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
         ]);
         $this->api->answer('GET', '/api/v1/permissions', 200, self::page(A::catalogue()));
 

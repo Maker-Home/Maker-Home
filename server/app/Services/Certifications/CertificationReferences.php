@@ -16,8 +16,8 @@ use App\Support\Refusal;
 /**
  * The records an operation of the certifications part names in its body (docs/design.md CERT-1, CERT-4,
  * PRM-5, SEC-10): a certification, found, not deleted, taken for update until the operation's
- * transaction ends and asked of the one permission function with the operation's own permission; and a
- * course, found and not retired. One that does not exist, is deleted or retired, or is not the caller's is
+ * transaction ends (a read's under no lock) and asked of the one permission function with the operation's own
+ * permission; and a course, found and not retired. One that does not exist, is deleted or retired, or is not the caller's is
  * answered alike, `unknownReference`, so an area's steward cannot tell a certification outside their area
  * from none.
  */
@@ -56,6 +56,38 @@ final readonly class CertificationReferences
         }
 
         return self::unknown($field, 'There is no such certification.');
+    }
+
+    /**
+     * The certifications a read names, found in one statement and taken under no lock, since a read changes
+     * nothing, each asked of the one permission function with the read's permission, in the order sent.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  The read's permission.
+     * @param  list<string>  $certificationIds  The certifications' ids as sent.
+     * @param  string  $field  The field that named them.
+     * @return list<Certification>|Refusal The certifications, in the order sent; a refusal with code
+     *                                     `unknownReference`, the same for each, at the first not found, deleted
+     *                                     or out of the caller's reach, or that the second factor is needed
+     *                                     where only that stands in the way.
+     */
+    public function certificationsToRead(Caller $caller, Permission $permission, array $certificationIds, string $field): array|Refusal
+    {
+        $found = $this->certifications->inUseAmong($certificationIds);
+        $certifications = [];
+        foreach ($certificationIds as $certificationId) {
+            $certification = $found[$certificationId] ?? null;
+            $answer = $certification === null ? null : $this->permissions->forRecord($caller, $permission, $certification);
+            if ($answer instanceof Refusal && $answer->code === RefusalCode::SecondFactorNeeded) {
+                return $answer;
+            }
+            if ($certification === null || $answer !== true) {
+                return self::unknown($field, 'There is no such certification.');
+            }
+            $certifications[] = $certification;
+        }
+
+        return $certifications;
     }
 
     /**

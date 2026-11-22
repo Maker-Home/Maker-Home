@@ -59,7 +59,9 @@ use Illuminate\Database\Eloquent\Model;
  * every change of a role or a holding takes before the certification's row, as a set of its permissions
  * does, so the two take turns; only a value that differs from the stored one is a change, so a form sent
  * whole by an area's steward still changes the name. Such a change is announced as
- * `certification.permissionsChanged`. Every change and deletion forgets what callers' holdings gave.
+ * `certification.permissionsChanged`. Every change and deletion forgets what callers' holdings gave. Its
+ * requirements, where sent, are written by {@see CertificationRequirements} under its row's lock; a deleted one
+ * keeps them.
  */
 final readonly class Certifications
 {
@@ -75,6 +77,7 @@ final readonly class Certifications
      * @param  HoldingsCache  $cache  Forgets what callers' holdings gave, after a change.
      * @param  AttachedDocuments  $documents  Writes the documents one carries.
      * @param  NeededByRoles  $neededBy  The role in use that needs one, which keeps it from deletion and its change to a system admin.
+     * @param  CertificationRequirements  $requirements  Writes what a person must have before one is granted to them.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -88,6 +91,7 @@ final readonly class Certifications
         private HoldingsCache $cache,
         private AttachedDocuments $documents,
         private NeededByRoles $neededBy,
+        private CertificationRequirements $requirements,
     ) {}
 
     /**
@@ -101,7 +105,7 @@ final readonly class Certifications
         $withRemoval = $this->courseChannelRemovalColumn->isThere();
         $withPermissions = $this->permissionsColumns->areThere();
 
-        return $this->connections->connection()->transaction(static function () use ($facts, $withColumn, $withRemoval, $withPermissions): Certification {
+        return $this->connections->connection()->transaction(function () use ($facts, $withColumn, $withRemoval, $withPermissions): Certification {
             $certification = new Certification([
                 'name' => $facts->name,
                 'description' => $facts->description,
@@ -132,6 +136,9 @@ final readonly class Certifications
                 $certification->permissions_within = null;
             }
             $certification->save();
+            if ($facts->requirements !== []) {
+                $this->requirements->set($certification, $facts->requirements);
+            }
 
             return $certification;
         });
@@ -154,7 +161,8 @@ final readonly class Certifications
      *                               `certificationInUse` naming `courseId` or `refresherCourseId` for any
      *                               course, while a course names it for its teachers (CERT-11), or
      *                               `unknownReference` naming `documentIds` for a document retired since it was
-     *                               checked. The documents it carries, where sent, replace its whole (CNT-7).
+     *                               checked. The documents it carries, where sent, replace its whole (CNT-7), and so do
+     *                               its requirements (CERT-15).
      */
     public function change(Certification $certification, CertificationChange $change, ?ActedBy $by = null): Certification|Refusal
     {
@@ -226,6 +234,9 @@ final readonly class Certifications
             $carried = $change->documents === null ? null : $this->documents->setOnCertification($locked, $change->documents);
             if ($carried !== null) {
                 return $carried;
+            }
+            if ($change->requirements !== null) {
+                $this->requirements->set($locked, $change->requirements);
             }
             if ($carries) {
                 $this->permissions->announce($locked, $by ?? ActedBy::system());
@@ -348,6 +359,24 @@ final readonly class Certifications
     public function named(string $name): ?Certification
     {
         return Certification::query()->where('name', $name)->whereNull('retired_at')->orderBy('id')->first();
+    }
+
+    /**
+     * The certifications not deleted among some public ids, in one statement and with no lock: for a read,
+     * which changes nothing and so holds no certification against a grant or a change.
+     *
+     * @param  list<string>  $publicIds  The public ids as they arrived.
+     * @return array<string, Certification> By the public id; an id that names no certification, or one deleted, is left out.
+     */
+    public function inUseAmong(array $publicIds): array
+    {
+        $wellFormed = array_values(array_filter($publicIds, static fn (string $publicId): bool => preg_match('/^[0-9A-Za-z]{22}$/', $publicId) === 1));
+        $found = [];
+        foreach ($wellFormed === [] ? [] : Certification::query()->whereIn('public_id', $wellFormed)->whereNull('retired_at')->get() as $certification) {
+            $found[$certification->public_id] = $certification;
+        }
+
+        return $found;
     }
 
     /**

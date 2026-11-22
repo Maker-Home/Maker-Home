@@ -638,6 +638,7 @@ final class OperationReauthentications
         'previewCertificationPermissions' => Reauthentication::None,
         'listPersonCertificationHoldings' => Reauthentication::None,
         'grantCertification' => Reauthentication::Recent,
+        'listPersonRequirements' => Reauthentication::None,
     ];
 
     /**

@@ -15483,6 +15483,28 @@ final readonly class ApiClient
     }
 
     /**
+     * Read what some certifications require of a person, and whether they meet each now.
+     *
+     * `GET /api/v1/people/{personId}/requirements`, permission certifications.holding.grant.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string  $certificationId  The certifications whose requirements are read, by their ids with a comma between, one to ten, each once, as `Kq7mZx2NvR9tLb4WpY8sHd,Lr8nAy3OwS0uMc5XqZ9tJe`. Their requirements are answered in the order the certifications are sent. An id named twice is refused with malformed, and one the caller may not grant to this person, or that names no certification in use, with unknownReference.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listPersonRequirements(string $personId, string $certificationId): PersonRequirementList|Refusal
+    {
+        $query = [];
+        $query['certificationId'] = $certificationId;
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/requirements', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return PersonRequirementList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * The refusal an answer that is not a success carries.
      *
      * @param  Response  $response  The answer.

@@ -1,0 +1,391 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Certifications;
+
+use App\Enums\Agreements\AgreementSigningPlace;
+use App\Enums\Catalogue\HoldingLimitType;
+use App\Enums\Catalogue\Permission;
+use App\Enums\IdentityChecks\IdentityDocumentType;
+use App\Models\Agreements\AgreementSignature;
+use App\Models\Badges\BadgeEnrollment;
+use App\Models\Documents\Document;
+use App\Models\IdentityChecks\IdentityCheck;
+use App\Models\People\Person;
+use App\Services\AccessCards\AccessCards;
+use App\Services\Agreements\AgreementSignatures;
+use App\Services\Badges\BadgeEnrollments;
+use App\Services\Documents\DocumentBook;
+use App\Services\IdentityChecks\IdentityChecks;
+use App\Support\ActedBy;
+use App\Support\Agreements\SignatureToRecord;
+use App\Support\Api\PeopleAnswered;
+use App\Support\Refusal;
+use Database\Fixtures\AccessCardFixture;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
+use Tests\Support\Agreements\TestAgreements;
+use Tests\Support\Badges\PhoneKey;
+use Tests\Support\IntegrationKeys\KeyActs;
+use Tests\Support\IntegrationKeys\KeysAlone;
+
+/**
+ * What some certifications require of a person, and whether they meet each now (docs/design.md CERT-15, PRM-5):
+ * the full set, since it is permissions and stands in front of access. Each requirement is met or not as the
+ * person's records stand at the read, with nothing kept: an agreement while they are current in it, a minor's
+ * two parts included; an ID check while one is on record; an access card while one is assigned; a badge while an
+ * enrollment not revoked has been used; either by either. Only a caller who may grant the certification to the
+ * person reads it: a role everywhere or within its area, a key by its own permissions, a personal token as its
+ * person; anyone else is refused, a certification out of reach is not found and a person out of reach does not
+ * exist, and a deleted certification is not there. The ids are one to ten, each once. The read counts the person
+ * as their other reads do, a key's read is recorded as a key's read of personal data is, and it costs the same
+ * number of statements however many certifications it names. The clock stands still.
+ */
+final class PersonRequirementsTest extends CertificationsTestCase
+{
+    use KeyActs;
+
+    private TestAgreements $agreements;
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->freezeTime();
+        $this->agreements = $this->app->make(TestAgreements::class);
+    }
+
+    public function test_an_agreement_is_met_while_current_and_not_when_never_signed_run_out_or_a_minor_has_one_part(): void
+    {
+        $admin = $this->keeper();
+        $agreement = $this->agreements->create('Agreement '.$this->ids->next()->value, 'The text.', false, 30);
+        $id = $this->certification($admin['headers'], ['requirements' => [['type' => 'agreement', 'documentId' => $agreement->public_id]]]);
+        $signed = $this->people->person();
+        $never = $this->people->person();
+        $runsOut = $this->people->person();
+        ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(15);
+        ['guardian' => $otherGuardian, 'minor' => $both] = $this->people->guardianAndMinor(15);
+        $this->sign($agreement, $runsOut);
+        $this->travel(31)->days();
+        $admin = $this->keeper();
+        $this->sign($agreement, $signed);
+        $this->sign($agreement, $minor, $guardian);
+        $this->sign($agreement, $both, $otherGuardian);
+        $this->sign($agreement, $both);
+
+        $met = [];
+        foreach (['signed' => $signed, 'never' => $never, 'run out' => $runsOut, 'one part' => $minor, 'both parts' => $both] as $who => $person) {
+            $met[$who] = $this->metOf($admin['headers'], $person, [$id])[0];
+        }
+
+        $this->assertSame(['signed' => [true], 'never' => [false], 'run out' => [false], 'one part' => [false], 'both parts' => [true]], $met);
+        $answer = $this->read($admin['headers'], $signed, [$id])->assertStatus(200);
+        $name = $this->callOperation('GET', '/api/v1/certifications/'.$id, headers: $admin['headers'])->json('name');
+        $this->assertSame([[
+            'type' => 'agreement', 'document' => ['id' => $agreement->public_id, 'title' => $this->app->make(DocumentBook::class)->current($agreement)->title, 'mustBeSigned' => true], 'accepts' => null, 'met' => true,
+            'from' => ['type' => 'certification', 'id' => $id, 'name' => $name],
+        ]], self::withoutTags($answer->json('items')), 'Nothing of the record behind it.');
+        $this->assertSame($signed->public_id, $answer->json('person.id'));
+    }
+
+    public function test_an_id_check_is_met_while_one_is_on_record(): void
+    {
+        $admin = $this->keeper();
+        $id = $this->certification($admin['headers'], ['requirements' => [['type' => 'identityCheck']]]);
+        $checked = $this->people->person();
+        $unchecked = $this->people->person();
+        $this->assertInstanceOf(IdentityCheck::class, $this->app->make(IdentityChecks::class)->record($checked, IdentityDocumentType::DrivingLicense, ActedBy::person($admin['person'])));
+
+        $this->assertSame([[true]], $this->metOf($admin['headers'], $checked, [$id]));
+        $this->assertSame([[false]], $this->metOf($admin['headers'], $unchecked, [$id]));
+    }
+
+    public function test_an_access_card_is_met_while_one_is_assigned_now(): void
+    {
+        $admin = $this->keeper();
+        $id = $this->certification($admin['headers'], ['requirements' => [['type' => 'credential', 'accepts' => 'accessCard']]]);
+        $assigned = $this->people->person();
+        $unassigned = $this->people->person();
+        $none = $this->people->person();
+        $cards = $this->app->make(AccessCardFixture::class);
+        $cards->assign($assigned);
+        $this->app->make(AccessCards::class)->unassign($cards->assign($unassigned));
+
+        $this->assertSame([[true]], $this->metOf($admin['headers'], $assigned, [$id]));
+        $this->assertSame([[false]], $this->metOf($admin['headers'], $unassigned, [$id]));
+        $this->assertSame([[false]], $this->metOf($admin['headers'], $none, [$id]));
+    }
+
+    public function test_a_badge_is_met_while_an_enrollment_not_revoked_has_been_used(): void
+    {
+        $admin = $this->keeper();
+        $id = $this->certification($admin['headers'], ['requirements' => [['type' => 'credential', 'accepts' => 'badge']]]);
+        $used = $this->people->person();
+        $neverUsed = $this->people->person();
+        $revoked = $this->people->person();
+        $this->badge($used, true);
+        $this->badge($neverUsed, false);
+        $this->app->make(BadgeEnrollments::class)->revoke($this->badge($revoked, true));
+
+        $this->assertSame([[true]], $this->metOf($admin['headers'], $used, [$id]));
+        $this->assertSame([[false]], $this->metOf($admin['headers'], $neverUsed, [$id]));
+        $this->assertSame([[false]], $this->metOf($admin['headers'], $revoked, [$id]));
+    }
+
+    public function test_a_badge_is_met_only_by_one_enrollment_both_used_and_not_revoked(): void
+    {
+        $admin = $this->keeper();
+        $id = $this->certification($admin['headers'], ['requirements' => [['type' => 'credential', 'accepts' => 'badge']]]);
+        $person = $this->people->person();
+        $this->app->make(BadgeEnrollments::class)->revoke($this->badge($person, true));
+        $this->badge($person, false);
+
+        $this->assertSame([[false]], $this->metOf($admin['headers'], $person, [$id]), 'One enrollment used then revoked and another never used meet nothing.');
+    }
+
+    public function test_either_is_met_by_a_card_or_by_a_used_badge_and_not_by_neither(): void
+    {
+        $admin = $this->keeper();
+        $agreement = $this->agreements->create('Agreement '.$this->ids->next()->value, 'The text.');
+        $either = $this->certification($admin['headers'], ['requirements' => [['type' => 'identityCheck'], ['type' => 'credential', 'accepts' => 'either'], ['type' => 'agreement', 'documentId' => $agreement->public_id]]]);
+        $plain = $this->certification($admin['headers']);
+        $byCard = $this->people->person();
+        $byBadge = $this->people->person();
+        $neither = $this->people->person();
+        $this->app->make(AccessCardFixture::class)->assign($byCard);
+        $this->badge($byBadge, true);
+        $this->badge($neither, false);
+
+        $this->assertSame([[false, true, false], []], $this->metOf($admin['headers'], $byCard, [$either, $plain]));
+        $this->assertSame([[], [false, true, false]], $this->metOf($admin['headers'], $byBadge, [$plain, $either]));
+        $order = $this->read($admin['headers'], $byBadge, [$either, $plain])->assertStatus(200);
+        $this->assertSame(['identityCheck', 'credential', 'agreement'], array_column((array) $order->json('items'), 'type'), 'In the order of the list.');
+        $this->assertSame([[false, false, false]], $this->metOf($admin['headers'], $neither, [$either]));
+    }
+
+    public function test_a_role_everywhere_and_within_its_area_reads_it_and_another_areas_certification_is_not_found(): void
+    {
+        $admin = $this->keeper();
+        $shop = $this->area($admin['headers']);
+        $ours = $this->certification($admin['headers'], ['areaId' => $shop, 'requirements' => [['type' => 'identityCheck']]]);
+        $theirs = $this->certification($admin['headers'], ['areaId' => $this->area($admin['headers'])]);
+        $steward = $this->limited(HoldingLimitType::Area, $shop);
+        $person = $this->people->person();
+
+        $this->read($admin['headers'], $person, [$ours, $theirs])->assertStatus(200)->assertJsonCount(1, 'items')->assertJsonPath('items.0.from.id', $ours);
+        $this->read($steward['headers'], $person, [$ours])->assertStatus(200)->assertJsonPath('items.0.met', false);
+        $refused = $this->read($steward['headers'], $person, [$ours, $theirs])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->assertSame(['certificationId'], array_keys((array) $refused->json('error.fields')));
+        $unknown = $this->read($steward['headers'], $person, [$this->ids->next()->value])->assertStatus(422);
+        $this->assertSame([$refused->json('error.message'), $refused->json('error.fields')], [$unknown->json('error.message'), $unknown->json('error.fields')], 'Out of reach reads as not there.');
+        $this->grant($steward['headers'], $person, $theirs)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+    }
+
+    public function test_a_deleted_certification_is_answered_as_one_not_there(): void
+    {
+        $admin = $this->keeper();
+        $id = $this->certification($admin['headers'], ['requirements' => [['type' => 'identityCheck']]]);
+        $person = $this->people->person();
+        $this->read($admin['headers'], $person, [$id])->assertStatus(200);
+        $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$id, null, $admin['headers'])->assertStatus(200);
+
+        $deleted = $this->read($admin['headers'], $person, [$id])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $unknown = $this->read($admin['headers'], $person, [$this->ids->next()->value])->assertStatus(422);
+        $this->assertSame([$unknown->json('error.message'), $unknown->json('error.fields')], [$deleted->json('error.message'), $deleted->json('error.fields')]);
+    }
+
+    public function test_a_steward_who_may_not_see_the_person_is_answered_as_for_nobody(): void
+    {
+        $admin = $this->keeper();
+        $shop = $this->area($admin['headers']);
+        $id = $this->certification($admin['headers'], ['areaId' => $shop]);
+        $blind = $this->limited(HoldingLimitType::Area, $shop, seesPeople: false);
+
+        $this->read($blind['headers'], $this->people->person(), [$id])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->read($blind['headers'], $this->ids->next()->value, [$id])->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+    }
+
+    public function test_a_caller_with_no_permission_to_grant_is_refused(): void
+    {
+        $admin = $this->keeper();
+        $id = $this->certification($admin['headers']);
+        $member = $this->callers->signedIn();
+        $viewer = KeysAlone::make($this->app, $this->people, [Permission::CertificationsHoldingView, Permission::MembersPersonView]);
+
+        $this->read($member['headers'], $member['person'], [$id])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.holding.grant');
+        $this->read(KeysAlone::headers($viewer), $this->people->person(), [$id])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+    }
+
+    public function test_a_key_holding_the_permission_and_a_personal_token_as_its_person_read_it(): void
+    {
+        $keeper = $this->keeper($this->personWithFactor());
+        $id = $this->certification($keeper['headers'], ['requirements' => [['type' => 'identityCheck']]]);
+        $person = $this->people->person();
+        $key = KeysAlone::make($this->app, $this->people, [Permission::CertificationsHoldingGrant, Permission::MembersPersonView]);
+        $token = $this->callers->withPersonalToken($keeper['person'])['headers'];
+
+        foreach (['a key' => KeysAlone::headers($key), 'a personal token' => $token] as $who => $headers) {
+            $read = $this->read($headers, $person, [$id]);
+            $this->assertSame(200, $read->getStatusCode(), $who.': '.$read->getContent());
+            $this->assertSame([$person->public_id, false], [$read->json('person.id'), $read->json('items.0.met')], $who);
+        }
+        $this->assertSame(1, DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->where('record_type', 'integrationKey')->where('record_public_id', $key->key->public_id)->count(), 'A key\'s read is recorded as a key\'s read of personal data.');
+    }
+
+    public function test_the_ids_are_one_to_ten_each_once(): void
+    {
+        $admin = $this->keeper();
+        $person = $this->people->person();
+        $id = $this->certification($admin['headers']);
+        $eleven = implode(',', array_map(fn (): string => $this->ids->next()->value, range(1, 11)));
+
+        foreach (['none' => '', 'eleven' => $eleven, 'one twice' => "{$id},{$id}", 'not an id' => 'nothing'] as $what => $ids) {
+            $refused = $this->callOperation('GET', $this->requirementsOf($person).($ids === '' ? '' : '?certificationId='.$ids), headers: $admin['headers']);
+            $this->assertSame([400, 'malformed'], [$refused->getStatusCode(), $refused->json('error.code')], $what);
+            $this->assertArrayHasKey('certificationId', (array) $refused->json('error.fields'), $what);
+        }
+    }
+
+    public function test_the_read_counts_the_person_as_their_holdings_do_and_is_not_stored(): void
+    {
+        $admin = $this->keeper();
+        $id = $this->certification($admin['headers'], ['requirements' => [['type' => 'identityCheck']]]);
+        $other = $this->certification($admin['headers']);
+        $person = $this->people->person();
+        $this->grant($admin['headers'], $person, $other)->assertStatus(200);
+
+        $read = $this->read($admin['headers'], $person, [$id, $other])->assertStatus(200);
+        $holdings = $this->callOperation('GET', $this->holdingsOf($person), headers: $admin['headers'])->assertStatus(200);
+
+        $this->assertSame([$person->public_id], $this->peopleIn($read), 'Counted once, as the person.');
+        $this->assertContains($person->public_id, $this->peopleIn($holdings));
+        $this->assertStringContainsString('no-store', (string) $read->headers->get('Cache-Control'));
+    }
+
+    public function test_reading_ten_costs_the_same_fixed_number_of_statements_as_reading_one(): void
+    {
+        $admin = $this->keeper();
+        $person = $this->people->person();
+        $agreement = $this->agreements->create('Agreement '.$this->ids->next()->value, 'The text.');
+        $ids = [];
+        foreach (range(1, 10) as $n) {
+            $ids[] = $this->certification($admin['headers'], ['requirements' => [['type' => 'agreement', 'documentId' => $agreement->public_id], ['type' => 'identityCheck'], ['type' => 'credential', 'accepts' => 'either']]]);
+        }
+        $this->read($admin['headers'], $person, [$ids[0]])->assertStatus(200);
+
+        $one = $this->statements(fn (): TestResponse => $this->read($admin['headers'], $person, [$ids[0]])->assertStatus(200));
+        $ten = $this->statements(fn (): TestResponse => $this->read($admin['headers'], $person, $ids)->assertStatus(200)->assertJsonCount(30, 'items'));
+
+        $this->assertSame($one, $ten, 'The certifications are found in one statement and their lists read in one.');
+    }
+
+    /**
+     * Read what some certifications require of a person.
+     *
+     * @param  array<string, string>  $as  Who reads.
+     * @param  Person|string  $person  The person, or an id in their place.
+     * @param  list<string>  $ids  The certifications.
+     * @return TestResponse<Response>
+     */
+    private function read(array $as, Person|string $person, array $ids): TestResponse
+    {
+        return $this->callOperation('GET', $this->requirementsOf($person).'?certificationId='.implode(',', $ids), headers: $as);
+    }
+
+    /**
+     * Whether a person meets each requirement of each certification, as the read answers it.
+     *
+     * @param  array<string, string>  $as  Who reads.
+     * @param  Person  $person  The person.
+     * @param  list<string>  $ids  The certifications.
+     * @return list<list<bool>>
+     */
+    private function metOf(array $as, Person $person, array $ids): array
+    {
+        $read = $this->read($as, $person, $ids)->assertStatus(200);
+        $met = array_fill_keys($ids, []);
+        foreach ((array) $read->json('items') as $item) {
+            $this->assertIsArray($item);
+            $this->assertContains($item['from']['id'], $ids);
+            $this->assertSame('certification', $item['from']['type']);
+            $met[$item['from']['id']][] = $item['met'];
+        }
+        $this->assertSame($ids, array_keys($met), 'In the order sent.');
+
+        return array_values($met);
+    }
+
+    /**
+     * The path of what certifications require of a person.
+     *
+     * @param  Person|string  $person  The person, or an id in their place.
+     */
+    private function requirementsOf(Person|string $person): string
+    {
+        return '/api/v1/people/'.($person instanceof Person ? $person->public_id : $person).'/requirements';
+    }
+
+    /**
+     * Sign an agreement's current version, as the agreements part records it.
+     *
+     * @param  Document  $agreement  The agreement.
+     * @param  Person  $person  Whom it is for.
+     * @param  ?Person  $guardian  The guardian who signs; null where the person does.
+     */
+    private function sign(Document $agreement, Person $person, ?Person $guardian = null): void
+    {
+        $version = $this->app->make(DocumentBook::class)->current($agreement);
+        $signed = DB::transaction(fn (): AgreementSignature|Refusal => $this->app->make(AgreementSignatures::class)->record(new SignatureToRecord($version, $person, 'Signed Name', AgreementSigningPlace::Portal, $guardian)));
+        $this->assertInstanceOf(AgreementSignature::class, $signed);
+    }
+
+    /**
+     * Enroll a phone for a person, and have its badge accepted once where asked.
+     *
+     * @param  Person  $person  The person.
+     * @param  bool  $used  Whether its badge is accepted once.
+     */
+    private function badge(Person $person, bool $used): BadgeEnrollment
+    {
+        $enrollments = $this->app->make(BadgeEnrollments::class);
+        $enrollment = $enrollments->enroll($person, PhoneKey::make()->publicKey(), 'Sample phone');
+        $this->assertInstanceOf(BadgeEnrollment::class, $enrollment);
+        if ($used) {
+            $enrollments->claimUse($enrollment->id, now()->subSecond()->toDateTimeImmutable(), now()->toDateTimeImmutable());
+        }
+
+        return $enrollment;
+    }
+
+    /**
+     * The people an answer was counted as holding, by their public ids.
+     *
+     * @param  TestResponse<Response>  $response  The answer.
+     * @return list<string>
+     */
+    private function peopleIn(TestResponse $response): array
+    {
+        $this->assertInstanceOf(Request::class, $response->baseRequest);
+
+        return array_keys(PeopleAnswered::classesOf($response->baseRequest));
+    }
+
+    /**
+     * How many statements reach the database while something runs.
+     *
+     * @param  \Closure(): mixed  $run  What runs.
+     */
+    private function statements(\Closure $run): int
+    {
+        $count = 0;
+        DB::listen(static function () use (&$count): void {
+            $count++;
+        });
+        $run();
+
+        return $count;
+    }
+}

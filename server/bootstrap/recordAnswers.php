@@ -205,6 +205,8 @@ return [
     'App\\Http\\Resources\\Reports\\ReportScheduleList' => null,
     'App\\Http\\Resources\\Reports\\SavedView' => null,
     'App\\Http\\Resources\\Reports\\SavedViewList' => null,
+    'App\\Http\\Resources\\Requirements\\PersonRequirement' => null,
+    'App\\Http\\Resources\\Requirements\\PersonRequirementList' => null,
     'App\\Http\\Resources\\Roles\\GivenRole' => null,
     'App\\Http\\Resources\\Roles\\GivenRoleList' => null,
     'App\\Http\\Resources\\Roles\\Permission' => null,

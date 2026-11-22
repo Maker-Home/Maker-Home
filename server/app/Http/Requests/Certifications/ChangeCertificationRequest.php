@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Requests\Certifications;
 
 use App\Enums\Certifications\RenewalMethod;
+use App\Enums\Requirements\CredentialAccepts;
+use App\Enums\Requirements\RequirementType;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Documents\AttachedDocumentFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
 use App\Support\Contract\MinimumFields;
+use App\Support\Contract\NamedInput;
 use Illuminate\Validation\Validator;
 
 /**
@@ -31,6 +34,11 @@ use Illuminate\Validation\Validator;
 #[Describes(CertificationFields::ID_CHECK_WORDS, field: 'requiresIdCheck')]
 #[Describes(CertificationFields::COURSE_CHANNEL_WORDS, field: 'removesFromCourseChannel')]
 #[Describes('The documents it carries, whole, in the order they are shown, up to 20: a document a person needs for as long as they may use the tool, such as its procedure, which they find on its card among their certifications. Empty for none. One document may also go with a course. A document named twice is refused with malformed, and one not on record, retired, or one the caller neither reads nor writes that it does not carry already, with unknownReference. A caller who does not manage documents names only those it carries already and those they write as its steward: any other they read is refused with permissionMissing naming messages.document.manage. Left out, it is unchanged.', field: 'documentIds')]
+#[Describes(CertificationFields::REQUIREMENTS_WORDS.' Left out, it is unchanged.', field: 'requirements', checkedBeyondRules: true)]
+#[Describes(CertificationFields::REQUIREMENT_TYPE_WORDS, field: 'requirements.*.type')]
+#[Describes(CertificationFields::REQUIREMENT_DOCUMENT_WORDS, field: 'requirements.*.documentId', checkedBeyondRules: true)]
+#[Describes(CertificationFields::REQUIREMENT_ACCEPTS_WORDS, field: 'requirements.*.accepts', checkedBeyondRules: true)]
+#[NamedInput('requirements.*', CertificationFields::REQUIREMENT_SCHEMA)]
 #[Example(['validityDays' => 730, 'renewalMethods' => ['grant']])]
 final class ChangeCertificationRequest extends ApiRequest
 {
@@ -46,7 +54,7 @@ final class ChangeCertificationRequest extends ApiRequest
     }
 
     /**
-     * The checks the rules cannot state: a name sent is not empty.
+     * The checks the rules cannot state: a name sent is not empty, and the list of requirements.
      *
      * @return array<string, \Closure(Validator): void> Each check by the field it can fail.
      */
@@ -56,7 +64,17 @@ final class ChangeCertificationRequest extends ApiRequest
             if ($this->input('name') === '') {
                 $validator->errors()->add('name', 'A certification has a name.');
             }
-        }];
+        }, ...CertificationFields::afterRequirements($this)];
+    }
+
+    /**
+     * The requirements sent, whole, in order; null where they are not sent.
+     *
+     * @return ?list<array{type: RequirementType, documentId: ?string, accepts: ?CredentialAccepts}>
+     */
+    public function requirements(): ?array
+    {
+        return CertificationFields::requirements($this);
     }
 
     /**
