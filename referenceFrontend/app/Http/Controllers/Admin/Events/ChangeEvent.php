@@ -6,17 +6,18 @@ namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent;
+use App\ApiClient\EventAccessInput;
 use App\ApiClient\EventPayArrangement;
 use App\ApiClient\EventRange;
 use App\ApiClient\EventRegistration;
 use App\ApiClient\EventState;
+use App\ApiClient\Omitted;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\ApiClient\RepeatedEvents;
 use App\ApiClient\RepeatEventRequest;
-use App\ApiClient\SetEventAccessRequest;
 use App\ApiClient\SetEventMeetingsRequest;
 use App\Http\Controllers\Admin\InstructorPay\PayArrangementInput;
 use App\Services\Admin\AdminFeedback;
@@ -50,22 +51,21 @@ use Illuminate\Http\Request;
  *    before the facts, so a double booking saves nothing after the tax classes: the form comes back with
  *    the server's words at the place and Save anyway beside Save, which sends the form again with the double
  *    booking allowed. A refusal of the range is drawn at the times ({@see onTheTimes()}).
- * 3. The facts (changeEvent, {@see EventInput}).
- * 4. What a registration lets its holder into (setEventAccess, {@see EventAccessFields}), sent whole where it
- *    differs from what the form drew, for an event people register for here, and only while This event is
- *    chosen, since the range does not reach access.
- * 5. How the instructors of a class are paid (INS-3, {@see PayArrangementInput}), where the group Instructor
+ * 3. The facts (changeEvent, {@see EventInput}), with what a registration lets its holder into
+ *    ({@see EventAccessFields}) among them, sent whole where it differs from what the form drew, for an
+ *    event people register for here. It follows the range chosen, as the other facts do.
+ * 4. How the instructors of a class are paid (INS-3, {@see PayArrangementInput}), where the group Instructor
  *    pay was drawn and changed, and only while This event is chosen: setEventPayArrangement with the chosen
  *    type's fields alone and each instructor's percent, or clearEventPayArrangement where From the course
  *    was ticked on a class that had its own. Its answer carries no tag of the event, so nothing that needs
  *    a tag may follow it: a class sends no picture.
- * 6. Its picture (EVT-42, {@see EventPictureInput}), a general event's alone, since a class's is its course's:
+ * 5. Its picture (EVT-42, {@see EventPictureInput}), a general event's alone, since a class's is its course's:
  *    a file chosen is set, the tick removes it.
- * 7. How it repeats (repeatEvent), where a rule is chosen on an event of no run, last, so its repeats take
+ * 6. How it repeats (repeatEvent), where a rule is chosen on an event of no run, last, so its repeats take
  *    everything above, with the form's idempotency key; it takes no tag. An event of a run draws its rule
  *    disabled and sends none.
  *
- * For an event of a run, the facts and the times go to this event, this and following events, or all events
+ * For an event of a run, the facts, the access and the times go to this event, this and following events, or all events
  * of the run, as the form's choice sent it (EVT-15). The times, the location, the repeat, the event's own
  * fields, its access and its picture are sent only for a person who may manage events, and the pay only for
  * one who may set it: the form draws each disabled for anyone else, so nothing of it arrives. A time, a
@@ -157,20 +157,20 @@ final readonly class ChangeEvent
         if ($repeat instanceof Refusal) {
             return $this->unsendable($request, $repeat, 'repeatEvent', $form, $general ? $picture : null);
         }
-        $change = $manages ? $input->toChange() : null;
+        $access = $manages ? $this->accessToSet($request) : null;
+        if ($access instanceof Refusal) {
+            return $this->unsendable($request, $access, 'changeEvent', $form, $general ? $picture : null);
+        }
+        $change = $manages ? $input->toChange($access ?? Omitted::Field) : null;
         if ($change instanceof Refusal) {
             return $this->unsendable($request, $change, 'changeEvent', $form, $general ? $picture : null);
-        }
-        $access = $manages ? $this->accessToSet($request, $input) : null;
-        if ($access instanceof Refusal) {
-            return $this->unsendable($request, $access, 'setEventAccess', $form, $general ? $picture : null);
         }
         $pay = $this->payToSet($request, $input, $general);
         if ($pay instanceof Refusal) {
             return $this->unsendable($request, $pay, 'setEventPayArrangement', $form, null);
         }
         $lines = $general ? $this->taxClasses->toSetOnChange($request) : [];
-        $save = new SeveralCallSave($etag, count($lines) + count(array_filter([$meetings, $change, $access, $pay, $repeat], static fn (mixed $call): bool => $call !== null)), $general && $picture->toSend() ? 1 : 0);
+        $save = new SeveralCallSave($etag, count($lines) + count(array_filter([$meetings, $change, $pay, $repeat], static fn (mixed $call): bool => $call !== null)), $general && $picture->toSend() ? 1 : 0);
         foreach ($lines as $chosen) {
             $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setEventTaxClass($eventId, $chosen['line'], $chosen['body'], $tag)));
             if ($refused !== null) {
@@ -198,12 +198,6 @@ final readonly class ChangeEvent
             $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->changeEvent($eventId, $change, $tag)));
             if ($refused !== null) {
                 return $this->refusedLater($request, $save, $refused, 'changeEvent', $form, $general ? $picture : null, $timesSaved);
-            }
-        }
-        if ($access !== null) {
-            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setEventAccess($eventId, $access, $tag)));
-            if ($refused !== null) {
-                return $this->refusedLater($request, $save, $refused, 'setEventAccess', $form, $general ? $picture : null, $timesSaved);
             }
         }
         if ($pay !== null) {
@@ -250,7 +244,7 @@ final readonly class ChangeEvent
         $several = ($change !== null || $meetings !== null) && in_array($range, [EventRange::ThisAndFollowing, EventRange::AllEvents], true);
         $words = match (true) {
             $several => 'The events were changed.',
-            $lines !== [] || $meetings !== null || $change !== null || $access !== null || $pay !== null => 'The event was changed.',
+            $lines !== [] || $meetings !== null || $change !== null || $pay !== null => 'The event was changed.',
             default => $sent,
         };
 
@@ -319,32 +313,29 @@ final readonly class ChangeEvent
     }
 
     /**
-     * What a registration lets its holder into, to send: the Access group read whole where the form drew it,
-     * people register for the event here as the form sent it, This event is the range chosen or no range is
-     * asked, and what was sent differs from what the form drew.
+     * What a registration lets its holder into, to send among the facts: the Access group read whole where
+     * the form drew it, people register for the event here as the form sent it, and what was sent differs
+     * from what the form drew.
      *
      * @param  Request  $request  The form's request.
-     * @param  EventInput  $input  The form's other fields.
-     * @return SetEventAccessRequest|Refusal|null Malformed, on its field, for a window or a door's time that
-     *                                            cannot be sent; null where there is nothing to send.
+     * @return EventAccessInput|Refusal|null Malformed, on its field, for a window or a door's time that cannot
+     *                                       be sent; null where there is nothing to send.
      */
-    private function accessToSet(Request $request, EventInput $input): SetEventAccessRequest|Refusal|null
+    private function accessToSet(Request $request): EventAccessInput|Refusal|null
     {
-        $range = $input->range();
         $registration = FormInput::text($request, 'registration');
         $drawnRegistration = FormInput::group($request, EventInput::DRAWN)['registration'] ?? null;
         if (! EventAccessFields::drawn($request)
-            || ($range instanceof EventRange && $range !== EventRange::ThisEvent)
             || ($registration !== '' ? $registration : $drawnRegistration) !== EventRegistration::Here->value) {
             return null;
         }
-        $read = EventAccessFields::read($request, '');
+        $read = EventAccessFields::read($request, EventAccessFields::GROUP.'.');
         if ($read instanceof Refusal) {
             return $read;
         }
         $drawn = FormInput::group($request, EventAccessFields::GROUP)[EventAccessFields::DRAWN] ?? null;
 
-        return is_string($drawn) && $drawn === EventAccessFields::signature($read) ? null : EventAccessFields::toSet($read);
+        return is_string($drawn) && $drawn === EventAccessFields::signature($read) ? null : EventAccessFields::toInput($read);
     }
 
     /**

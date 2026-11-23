@@ -16,6 +16,7 @@ use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
+use App\Support\EventGround\EventAccess;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventLinkInput;
 use App\Support\Events\EventRangeRefused;
@@ -214,24 +215,50 @@ final readonly class EventRanges
      * Change the facts of an event, or of a range of its run, with the facts sent: each event of the range is
      * changed by the rules of one event ({@see EventBook::change()}), so a published one announces its own
      * `event.changed` with the fields that changed on it, and a class is refused what is set on its course.
-     * An event named that is canceled is refused as its own change is.
+     * What its registrations open, where sent, is then given to each event of the range whole
+     * ({@see EventBook::setAccess()}), written apart from its other facts; sent with no fact, it is set
+     * alone, and the facts as they stand are not judged again. An event named that is canceled is
+     * refused as its own change is. One refusal changes no event, neither its facts nor its access.
      *
      * @param  Event  $event  The event named; it is given the stored values after the change.
      * @param  EventRange  $range  Which events.
      * @param  EventInput  $input  What changes.
      * @param  ?\Closure(Person): bool  $mayName  Whether the caller may see a person's name, for the words of a
      *                                            refusal; null to name nobody.
-     * @return Event|Refusal A refusal as {@see EventBook::change()} gives one for any event of the range;
-     *                       `malformed` naming `range` for an event of no run, or a range of more than
-     *                       {@see MOST_EVENTS} events.
+     * @param  ?EventAccess  $access  What the registrations of each event of the range open from now, each
+     *                                place one the caller may see; null to leave it as it is.
+     * @return Event|Refusal A refusal as {@see EventBook::change()} or {@see EventBook::setAccess()} gives one
+     *                       for any event of the range; `malformed` naming `range` for an event of no run, or
+     *                       a range of more than {@see MOST_EVENTS} events.
      */
-    public function change(Event $event, EventRange $range, EventInput $input, ?\Closure $mayName = null): Event|Refusal
+    public function change(Event $event, EventRange $range, EventInput $input, ?\Closure $mayName = null, ?EventAccess $access = null): Event|Refusal
     {
-        if ($range === EventRange::ThisEvent) {
-            return $this->book->change($event, $input, $mayName);
+        $change = function (Event $one) use ($input, $mayName, $access): Event|Refusal {
+            if ($access !== null && $input->sendsNoFact()) {
+                // The access alone: the facts, as they stand, are not judged again.
+                return $this->book->setAccess($one, $access);
+            }
+            $changed = $this->book->change($one, $input, $mayName);
+
+            return $changed instanceof Refusal || $access === null ? $changed : $this->book->setAccess($one, $access);
+        };
+        if ($range !== EventRange::ThisEvent) {
+            return $this->eachOf($event, $range, $change);
         }
 
-        return $this->eachOf($event, $range, fn (Event $one): Event|Refusal => $this->book->change($one, $input, $mayName));
+        try {
+            // The facts are written before the access, so a refusal of the access undoes them.
+            return $this->connections->connection()->transaction(static function () use ($event, $change): Event {
+                $changed = $change($event);
+                if ($changed instanceof Refusal) {
+                    throw new EventRangeRefused($changed);
+                }
+
+                return $changed;
+            });
+        } catch (EventRangeRefused $refused) {
+            return $refused->refusal;
+        }
     }
 
     /**

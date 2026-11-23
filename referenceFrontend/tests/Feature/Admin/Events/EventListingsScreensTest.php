@@ -242,21 +242,20 @@ final class EventListingsScreensTest extends EventsScreenTestCase
 
     public function test_after_a_later_call_is_refused_the_ticks_are_drawn_as_the_event_now_has_them(): void
     {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll, PermissionKey::MoneyPayArrangementSet);
         $this->scriptChoices();
         $this->scriptPlaces();
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['listings' => [self::listing(self::BOARD, 'Sample board', 'notPosted')]]));
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed());
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/access', 422, self::refused('unknownReference', 'Choose areas you can see.'));
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/payArrangement', 422, self::refused('currencyRefused', 'Give the amount in US dollars.', ['amount' => 'Give the amount in US dollars.']));
         $drawn = ['title' => 'Safety class one', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => self::COURSE,
             'private' => '0', 'registration' => 'here', 'waiverAsked' => '1', 'note' => ''];
-        $access = ['sent' => '1', 'drawn' => '||900|900|1|', 'startsBeforeMinutes' => '20', 'endsAfterMinutes' => '15', 'instructorFirstAtOutsideDoors' => '1',
-            'drawnSeconds' => ['startsBeforeMinutes' => '900', 'endsAfterMinutes' => '900']];
+        $pay = ['drawn' => '', 'currency' => 'USD', 'type' => 'flat', 'flatAmount' => '75', 'per' => 'class'];
         $board = ['shown' => ['class' => '1'], 'default' => ['class' => '1', 'generalEvent' => '0'], 'drawn' => '0', 'posted' => ['class' => '1']];
 
-        $this->patch(self::PAGE, ['etag' => self::EVENT_TAG, ...$drawn, 'type' => 'class', 'drawn' => $drawn, 'listing' => [self::BOARD => $board], 'access' => $access])->assertRedirect(self::PAGE.'/edit');
+        $this->patch(self::PAGE, ['etag' => self::EVENT_TAG, ...$drawn, 'type' => 'class', 'drawn' => $drawn, 'listing' => [self::BOARD => $board], 'pay' => $pay])->assertRedirect(self::PAGE.'/edit');
 
-        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/access'));
+        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/payArrangement'));
         $this->assertSame(['Sample board' => true], self::ticks((string) $this->get(self::PAGE.'/edit')->assertOk()->getContent(), 'class'), 'Nothing typed is kept, so the tick is the event\'s.');
     }
 

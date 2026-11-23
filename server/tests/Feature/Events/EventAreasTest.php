@@ -103,13 +103,13 @@ final class EventAreasTest extends EventsTestCase
         }
 
         $event = $this->events->event('Open night', [$this->ground->category()], EventFixture::area($shop), $this->at(4), ['registration' => EventRegistration::None]);
-        $this->callOperationFromRead('PUT', "/api/v1/events/{$event->public_id}/access", [
+        $this->callOperationFromRead('PATCH', "/api/v1/events/{$event->public_id}", ['access' => [
             'areaIds' => [$shop->id],
             'tools' => [],
             'startsBeforeSeconds' => 900,
             'endsAfterSeconds' => 900,
             'instructorFirstAtOutsideDoors' => true,
-        ], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        ]], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
     }
 
     public function test_the_membership_role_at_view_in_events_is_refused(): void

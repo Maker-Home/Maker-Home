@@ -21,7 +21,9 @@ use Illuminate\Support\Facades\DB;
  * left as they are, one refusal anywhere changes none of them, where a run is posted and when registration
  * closes are not set from another event, a range with no fact and a canceled event named are refused, an
  * event of no run is refused the two ranges past itself, and an event that keeps a repeat of its own with no
- * other event yet takes them.
+ * other event yet takes them. What the registrations open follows the range as the other facts do, alone or
+ * beside them, announces nothing of its own, and is changed on no event where any part of the change is
+ * refused.
  */
 final class EventRangeChangesTest extends EventsTestCase
 {
@@ -72,6 +74,47 @@ final class EventRangeChangesTest extends EventsTestCase
         $this->assertSame([null, null, null], array_map(fn (Event $event): ?int => $this->fresh($event)->course_id, $run));
         $this->assertSame(['Range night', 'Range night', 'Range night'], array_map(fn (Event $event): string => $this->titleOf($event), $run));
         $this->assertSame([], $this->changes());
+    }
+
+    public function test_the_access_follows_each_range_alone_or_beside_the_facts_and_announces_only_the_facts(): void
+    {
+        [, $as] = $this->admin();
+        $run = $this->runOf(4);
+        $this->hooks->announced = [];
+
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[1]->public_id, ['access' => self::window(300), 'range' => 'thisAndFollowing'], $as)
+            ->assertStatus(200)->assertJsonPath('access.startsBeforeSeconds', 300);
+        $this->assertSame([900, 300, 300, 300], $this->windowsOf($run));
+        $this->assertSame([], $this->changes(), 'The access announces nothing.');
+
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[0]->public_id, ['note' => 'Bring a jacket.', 'access' => self::window(1200), 'range' => 'thisEvent'], $as)->assertStatus(200);
+        $this->assertSame([1200, 300, 300, 300], $this->windowsOf($run));
+        $this->assertSame([[$run[0]->public_id, ['note']]], $this->changes(), 'The facts are announced once, without the access.');
+
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[1]->public_id, ['note' => 'Bring a lamp.', 'range' => 'allEvents'], $as)->assertStatus(200);
+        $this->assertSame([1200, 300, 300, 300], $this->windowsOf($run), 'A change naming no access leaves each event\'s own.');
+
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$run[2]->public_id.'/cancellation', ['reason' => 'The room is closed.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[3]->public_id, ['access' => self::window(60), 'range' => 'allEvents'], $as)->assertStatus(200);
+        $this->assertSame([60, 60, 300, 60], $this->windowsOf($run), 'A canceled event is left as it is.');
+    }
+
+    public function test_one_refusal_in_a_range_changes_the_access_of_no_event(): void
+    {
+        [, $as] = $this->admin();
+        $run = $this->runOf(3, publish: false);
+        $this->assertInstanceOf(Event::class, $this->events->publish($run[2]));
+        $course = $this->ground->membersCourse($this->money(2500), 4);
+        $before = $this->auditEntries();
+
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[0]->public_id, ['courseId' => $course->id, 'access' => self::window(300), 'range' => 'allEvents'], $as)
+            ->assertStatus(422)->assertJsonPath('error.code', 'courseFixed');
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$run[0]->public_id, ['note' => 'Bring a jacket.', 'access' => [...self::window(300), 'areaIds' => [$this->unknownId()->value]], 'range' => 'allEvents'], $as)
+            ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+
+        $this->assertSame([900, 900, 900], $this->windowsOf($run));
+        $this->assertSame([null, null, null], array_map(fn (Event $event): ?string => $this->fresh($event)->note, $run));
+        $this->assertSame($before, $this->auditEntries());
     }
 
     public function test_instructors_of_this_and_following_events_and_of_all_events_replace_each_one_s_list(): void
@@ -290,6 +333,29 @@ final class EventRangeChangesTest extends EventsTestCase
     private function teachersOf(array $events): array
     {
         return array_map(fn (Event $event): array => array_values(array_map(intval(...), $this->stored(EventInstructor::class)->where('event_id', $event->id)->orderBy('person_id')->pluck('person_id')->all())), $events);
+    }
+
+    /**
+     * What an event's registrations open with no place: a window from so long before each meeting, a quarter of
+     * an hour after, and an outside door that waits.
+     *
+     * @param  int  $before  The seconds before each meeting.
+     * @return array<string, mixed>
+     */
+    private static function window(int $before): array
+    {
+        return ['areaIds' => [], 'tools' => [], 'startsBeforeSeconds' => $before, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true];
+    }
+
+    /**
+     * How long before each meeting each event's window opens, as stored.
+     *
+     * @param  list<Event>  $events  The events.
+     * @return list<int>
+     */
+    private function windowsOf(array $events): array
+    {
+        return array_map(fn (Event $event): int => $this->fresh($event)->access_starts_before_seconds, $events);
     }
 
     /**

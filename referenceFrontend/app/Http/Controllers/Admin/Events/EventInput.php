@@ -16,6 +16,7 @@ use App\ApiClient\CreateEventRequestPrices;
 use App\ApiClient\CreateEventRequestPricesMaterialsFee;
 use App\ApiClient\CreateEventRequestPricesMember;
 use App\ApiClient\CreateEventRequestPricesNonmember;
+use App\ApiClient\EventAccessInput;
 use App\ApiClient\EventAudience;
 use App\ApiClient\EventPlaceType;
 use App\ApiClient\EventRange;
@@ -174,12 +175,14 @@ final readonly class EventInput
     /**
      * The event's facts to change: each typed otherwise than the page was drawn with, and for an event of a
      * run which of its events take them, as the form's choice sent it (EVT-15). Where a run is posted is
-     * set on its first event alone, so it is sent only for this event.
+     * set on its first event alone, so it is sent only for this event. What its registrations open, where
+     * given, goes with them and follows the same choice.
      *
+     * @param  EventAccessInput|Omitted  $access  What its registrations open, read from the Access group where it changed.
      * @return ChangeEventRequest|Refusal|null Malformed, on the field, for a choice, a number or an amount
      *                                         that cannot be sent; null when nothing was changed.
      */
-    public function toChange(): ChangeEventRequest|Refusal|null
+    public function toChange(EventAccessInput|Omitted $access = Omitted::Field): ChangeEventRequest|Refusal|null
     {
         $faults = [];
         $range = $this->choice(self::RANGE, EventRange::class, $faults);
@@ -220,6 +223,7 @@ final readonly class EventInput
             waiverAsked: $waiver !== null && $this->changed('waiverAsked') ? $waiver : Omitted::Field,
             whoCanCome: $whoCanCome !== null && WhoCanComeForm::changed($this->request, $whoCanCome) ? $whoCanCome : Omitted::Field,
             listingChoices: $alone ? ListingChoices::toChange($this->request, $general) : Omitted::Field,
+            access: $access,
             range: $range ?? Omitted::Field,
         );
 

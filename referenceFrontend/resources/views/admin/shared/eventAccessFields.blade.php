@@ -3,7 +3,7 @@
     (admin/events/edit.blade.php) and of the course form (admin/courses/fields.blade.php), all under the
     group App\Support\Admin\Events\EventAccessFields::GROUP, which reads them. $accessForm is the form's name
     on its page, as its refusal names it; $accessPrefix what comes before the group's fields in the
-    operation's body ('' for setEventAccess, 'access.' for a course), so a refusal's field is drawn at its
+    operation's body ('access.' for an event and a course), so a refusal's field is drawn at its
     place; $access what is set now as the server answered it, or null for a new course; $accessChoices
     what App\Http\Controllers\Admin\Events\EventAccessChoices offers; $accessDrawn whether the form carries
     what it drew, so a change sends the group only where it differs; $accessNote, where given, a

@@ -30,7 +30,6 @@ use App\Http\Controllers\Api\Events\RemoveEventPicture;
 use App\Http\Controllers\Api\Events\RepeatEvent;
 use App\Http\Controllers\Api\Events\ScheduleClass;
 use App\Http\Controllers\Api\Events\SendEventMessage;
-use App\Http\Controllers\Api\Events\SetEventAccess;
 use App\Http\Controllers\Api\Events\SetEventInstructors;
 use App\Http\Controllers\Api\Events\SetEventLinks;
 use App\Http\Controllers\Api\Events\SetEventMeetings;
@@ -78,14 +77,6 @@ Route::put('/events/{eventId}/meetings', [SetEventMeetings::class, '__invoke'])-
     // The tag is the named event's alone. The other events of a range are named only through the range, and
     // each is acted on as it stands under its lock, left as it is where it has started, is canceled or holds
     // attendance (EVT-15).
-    RequireIfMatch::of('eventId'),
-]);
-Route::put('/events/{eventId}/access', [SetEventAccess::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::EventsEventManage),
-    RateLimit::using(RateLimitClass::Admin),
-    CheckReauthentication::using(Reauthentication::None),
-    CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::EventCanceled),
     RequireIfMatch::of('eventId'),
 ]);
 Route::put('/events/{eventId}/instructors', [SetEventInstructors::class, '__invoke'])->middleware([

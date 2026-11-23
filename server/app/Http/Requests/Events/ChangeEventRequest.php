@@ -10,6 +10,7 @@ use App\Http\Requests\Courses\WhoCanComeFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
+use App\Support\EventGround\EventAccessInput;
 use App\Support\EventListings\ListingChoice;
 use App\Support\Events\EventInput;
 use Illuminate\Validation\Rule;
@@ -17,7 +18,8 @@ use Illuminate\Validation\Validator;
 
 /**
  * The input of changing an event's facts (docs/design.md EVT-1, EVT-5, EVT-12, EVT-15, EVT-28, EVT-29): only
- * the facts sent change, and a change that sends none is refused. Its times and its place change with
+ * the facts sent change, and a change that sends none is refused. What its registrations open (EVT-34, EVT-39)
+ * is one of them, sent whole in the one shape a course's is. Its times and its place change with
  * setEventMeetings alone. Which events of its run it changes is a choice beside the facts, and no fact.
  */
 #[MinimumFields(1)]
@@ -54,6 +56,19 @@ use Illuminate\Validation\Validator;
 #[Describes('How its waiting list gives out a seat that frees: everyone, where each person waiting is told and whoever signs up first has it, or inTurn, where it is offered to the next in line. Null follows the organization\'s default. Left out, it stays as it is.', field: 'waitlistMode')]
 #[Describes(EventFields::LISTING_CHOICES_WORDS.' Left out, the choices stay as they are.', field: 'listingChoices', checkedBeyondRules: true)]
 #[Describes('The place, by the id listEventPublishers gives it.', field: 'listingChoices.*.publisherId')]
+#[Describes(EventAccessFields::WORDS.' Left out, it is unchanged.', field: 'access')]
+#[Describes(EventAccessFields::AREAS_WORDS, field: 'access.areaIds')]
+#[Describes(EventAccessFields::AREA_ID_WORDS, field: 'access.areaIds.*')]
+#[Describes(EventAccessFields::TOOLS_WORDS, field: 'access.tools', checkedBeyondRules: true)]
+#[Describes(EventAccessFields::TOOL_ID_WORDS, field: 'access.tools.*.toolId')]
+#[Describes(EventAccessFields::INSTRUCTOR_FIRST_WORDS, field: 'access.tools.*.instructorFirst')]
+#[Describes(EventAccessFields::STARTS_BEFORE_WORDS, field: 'access.startsBeforeSeconds')]
+#[Describes(EventAccessFields::ENDS_AFTER_WORDS, field: 'access.endsAfterSeconds')]
+#[Describes(EventAccessFields::OUTSIDE_DOORS_WORDS, field: 'access.instructorFirstAtOutsideDoors')]
+#[Describes(EventAccessFields::UNLOCK_AREAS_WORDS, field: 'access.unlockAreas', checkedBeyondRules: true)]
+#[Describes(EventAccessFields::UNLOCK_AREA_ID_WORDS, field: 'access.unlockAreas.*.areaId')]
+#[Describes(EventAccessFields::UNLOCK_SECONDS_WORDS, field: 'access.unlockAreas.*.unlockSeconds')]
+#[NamedInput(EventAccessFields::FIELD, EventAccessFields::SCHEMA)]
 #[Describes('Which events: thisEvent, the default, for the event alone; thisAndFollowing for it and every event of its run that starts after it; allEvents for every event of its run that has not started. Each is given the facts sent as one event is. An event that has started, is canceled or holds attendance is left as it is, and one refusal changes none of them. The other two are refused for an event of no run, with listingChoices, which are set on the first event of the run, and with a moment in registrationClosesAt, which is set on each event. A range with no fact is refused.', field: 'range', checkedBeyondRules: true)]
 #[Describes('Whether the event is posted there.', field: 'listingChoices.*.posted')]
 final class ChangeEventRequest extends ApiRequest
@@ -66,7 +81,7 @@ final class ChangeEventRequest extends ApiRequest
     #[\Override]
     public function rules(): array
     {
-        return [...EventFields::factRules(), ...EventFields::listingChoiceRules(), 'range' => ['sometimes', Rule::enum(EventRange::class)]];
+        return [...EventFields::factRules(), ...EventFields::listingChoiceRules(), ...EventAccessFields::rules(true), 'range' => ['sometimes', Rule::enum(EventRange::class)]];
     }
 
     /**
@@ -94,18 +109,31 @@ final class ChangeEventRequest extends ApiRequest
      */
     public function after(): array
     {
-        return [...EventFields::after($this), 'range' => function (Validator $validator): void {
-            $body = $this->json()->all();
-            if (array_key_exists('range', $body) && count($body) === 1) {
-                $validator->errors()->add('*', 'The change names no field.');
-            }
-            if (array_key_exists('listingChoices', $body) && ($body['range'] ?? EventRange::ThisEvent->value) !== EventRange::ThisEvent->value) {
-                $validator->errors()->add('listingChoices', 'Where a run is posted is set on its first event.');
-            }
-            if (($body['registrationClosesAt'] ?? null) !== null && ($body['range'] ?? EventRange::ThisEvent->value) !== EventRange::ThisEvent->value) {
-                $validator->errors()->add('registrationClosesAt', 'When registration closes is set on each event.');
-            }
-        }];
+        return [
+            ...EventFields::after($this),
+            EventAccessFields::FIELD.'.tools' => EventAccessFields::after($this, true),
+            EventAccessFields::FIELD.'.unlockAreas' => EventAccessFields::unlockAfter($this, true),
+            'range' => function (Validator $validator): void {
+                $body = $this->json()->all();
+                if (array_key_exists('range', $body) && count($body) === 1) {
+                    $validator->errors()->add('*', 'The change names no field.');
+                }
+                if (array_key_exists('listingChoices', $body) && ($body['range'] ?? EventRange::ThisEvent->value) !== EventRange::ThisEvent->value) {
+                    $validator->errors()->add('listingChoices', 'Where a run is posted is set on its first event.');
+                }
+                if (($body['registrationClosesAt'] ?? null) !== null && ($body['range'] ?? EventRange::ThisEvent->value) !== EventRange::ThisEvent->value) {
+                    $validator->errors()->add('registrationClosesAt', 'When registration closes is set on each event.');
+                }
+            },
+        ];
+    }
+
+    /**
+     * What its registrations open, as sent; null where it was not sent.
+     */
+    public function access(): ?EventAccessInput
+    {
+        return EventAccessFields::input($this, true);
     }
 
     /**

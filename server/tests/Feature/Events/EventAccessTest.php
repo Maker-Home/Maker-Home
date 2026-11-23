@@ -12,6 +12,7 @@ use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
+use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceType;
 use App\Http\Requests\Areas\CreateAreaRequest;
 use App\Http\Requests\Courses\ChangeCourseRequest;
@@ -23,16 +24,23 @@ use App\Models\Events\EventAccessArea;
 use App\Models\Events\EventAccessTool;
 use App\Models\People\Person;
 use App\Models\Permissions\RoleGrant;
+use App\Services\Certifications\Certifications;
+use App\Services\Courses\CourseCertifications;
 use App\Services\Courses\CourseInstructors;
+use App\Services\Courses\Courses;
 use App\Services\Events\EventBook;
+use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Support\Access\AccessSettings;
 use App\Support\ActedBy;
 use App\Support\Audit\Actor;
+use App\Support\Certifications\CertificationFacts;
+use App\Support\Courses\NewCourse;
 use App\Support\Events\EventInput;
 use App\Support\Events\EventPlaceInput;
 use App\Support\Events\MeetingInput;
+use App\Support\IntegrationKeys\MadeKey;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\HoldingLimit;
 use App\Support\Permissions\RoleDefinition;
@@ -45,9 +53,11 @@ use Tests\ApiTestCase;
 
 /**
  * What a registration for an event lets its holder into (docs/design.md EVT-34, D122, R392, R412): an
- * admin who runs events sets it whole on an event, naming only areas and tools they may see; it is
- * answered on the managed event, audited, and refuses a field it does not declare, a bound passed, an event
- * it does not know and a canceled event. A class takes its course's when it is made and keeps it when the
+ * admin who runs events sets it whole on an event as `access` of the event's change, alone or beside its
+ * other facts, naming only areas and tools they may see, and so does an integration key given the event's
+ * permission; it is answered on the managed event, audited on a line of its own, and refuses a field it does
+ * not declare, a bound passed, an event it does not know and a canceled event, a refusal of either the
+ * access or the facts changing neither. A class takes its course's when it is made and keeps it when the
  * course changes, an event started from another and a repeat take that event's, and a general event starts
  * with no place, a quarter of an hour either side and an outside door that waits. A door kept unlocked by
  * itself (EVT-39) is one of the areas, named once, no longer than the setting at the save, and travels
@@ -99,9 +109,9 @@ final class EventAccessTest extends EventsTestCase
         $shop = $this->area('Shop');
         $saw = $this->tool('Saw');
         $lathe = $this->tool('Lathe');
-        $path = '/api/v1/events/'.$event->public_id.'/access';
+        $path = '/api/v1/events/'.$event->public_id;
 
-        $response = $this->callOperationFromRead('PUT', $path, self::body([$shop, $front], [[$saw, false], [$lathe, true]], 600, 1800, false), $as)->assertStatus(200);
+        $response = $this->sendAccess($path, self::body([$shop, $front], [[$saw, false], [$lathe, true]], 600, 1800, false), $as)->assertStatus(200);
 
         $this->assertSame('no-store', $response->headers->get('Cache-Control'));
         $this->assertSame(['id', 'etag', 'title', 'whoCanCome', 'meetings', 'whole', 'description', 'type', 'categories', 'place', 'registration', 'seats', 'prices', 'priceFor', 'asks', 'waiverAsked', 'dateOfBirthAsked', 'over', 'started', 'terms', 'yours', 'guestLimit', 'requiredCertifications', 'grantedCertifications', 'waitlistMode', 'instructors', 'registeredCount', 'registeredGuestCount', 'rosterType', 'links', 'state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'recurrence', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance', 'listings', 'ranges'], array_keys((array) $response->json()));
@@ -114,23 +124,23 @@ final class EventAccessTest extends EventsTestCase
             'unlockAreas' => [],
         ]);
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->assertJsonPath('access', $response->json('access'));
-        $entries = DB::table('audit_entries')->where('operation_id', 'setEventAccess')->where('actor_person_id', $admin->public_id)->get();
+        $entries = DB::table('audit_entries')->where('operation_id', 'changeEvent')->where('actor_person_id', $admin->public_id)->get();
         $actions = array_count_values($entries->pluck('action')->all());
         ksort($actions);
         $this->assertSame(['created' => 4, 'updated' => 1], ApiTestCase::withoutTags($actions), 'Two areas and two tools added, and the event\'s window changed.');
 
         $before = $this->auditEntries();
-        $this->callOperationFromRead('PUT', $path, self::body([$front, $shop], [[$lathe, true], [$saw, false]], 600, 1800, false), $as)->assertStatus(200);
+        $this->sendAccess($path, self::body([$front, $shop], [[$lathe, true], [$saw, false]], 600, 1800, false), $as)->assertStatus(200);
         $this->assertSame($before, $this->auditEntries(), 'The same access in another order writes nothing.');
 
-        $this->callOperationFromRead('PUT', $path, self::body([$front], [[$saw, true]], 0, 7200, true), $as)->assertStatus(200)
+        $this->sendAccess($path, self::body([$front], [[$saw, true]], 0, 7200, true), $as)->assertStatus(200)
             ->assertJsonPath('access.areas', [['id' => $front, 'name' => $this->names[$front]]])
             ->assertJsonPath('access.tools', [['tool' => ['id' => $saw, 'name' => $this->names[$saw]], 'instructorFirst' => true]])
             ->assertJsonPath('access.startsBeforeSeconds', 0)->assertJsonPath('access.endsAfterSeconds', 7200)->assertJsonPath('access.instructorFirstAtOutsideDoors', true);
         $this->assertSame(1, $this->stored(EventAccessArea::class)->where('event_id', $event->id)->count());
         $this->assertSame([true], $this->stored(EventAccessTool::class)->where('event_id', $event->id)->pluck('instructor_first')->all());
 
-        $this->callOperationFromRead('PUT', $path, self::body([], [], 900, 900, true), $as)->assertStatus(200)->assertJsonPath('access.areas', [])->assertJsonPath('access.tools', []);
+        $this->sendAccess($path, self::body([], [], 900, 900, true), $as)->assertStatus(200)->assertJsonPath('access.areas', [])->assertJsonPath('access.tools', []);
         $this->assertSame(0, $this->stored(EventAccessArea::class)->where('event_id', $event->id)->count() + $this->stored(EventAccessTool::class)->where('event_id', $event->id)->count());
     }
 
@@ -144,20 +154,20 @@ final class EventAccessTest extends EventsTestCase
         $this->callOperationFromRead('DELETE', '/api/v1/areas/'.$retired, null, $this->builder)->assertSuccessful();
         [$admin, $as] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
         $this->seeOnly($admin, $seen);
-        $path = '/api/v1/events/'.$event->public_id.'/access';
+        $path = '/api/v1/events/'.$event->public_id;
 
-        $this->callOperationFromRead('PUT', $path, self::body([$seen], [], 900, 900, true), $as)->assertStatus(200)->assertJsonPath('access.areas.0.id', $seen);
+        $this->sendAccess($path, self::body([$seen], [], 900, 900, true), $as)->assertStatus(200)->assertJsonPath('access.areas.0.id', $seen);
         $refusals = [];
         foreach ([$unseen, $retired, $this->unknownId()->value] as $areaId) {
-            $refusals[] = $this->callOperationFromRead('PUT', $path, self::body([$seen, $areaId], [], 900, 900, true), $as)->assertStatus(422)->json('error');
+            $refusals[] = $this->sendAccess($path, self::body([$seen, $areaId], [], 900, 900, true), $as)->assertStatus(422)->json('error');
         }
         $this->assertSame('unknownReference', $refusals[0]['code']);
         $this->assertSame([$refusals[0], $refusals[0]], [$refusals[1], $refusals[2]], 'An area not seen, a retired one and none answer alike.');
-        $this->assertSame(['areaIds.1'], array_keys((array) $refusals[0]['fields']));
-        $this->callOperationFromRead('PUT', $path, self::body([], [[$unseenTool, true]], 900, 900, true), $as)->assertStatus(422)
-            ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['tools.0.toolId']]]);
+        $this->assertSame(['access.areaIds.1'], array_keys((array) $refusals[0]['fields']));
+        $this->sendAccess($path, self::body([], [[$unseenTool, true]], 900, 900, true), $as)->assertStatus(422)
+            ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['access.tools.0.toolId']]]);
         [, $blind] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
-        $this->callOperationFromRead('PUT', $path, self::body([$seen], [], 900, 900, true), $blind)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->sendAccess($path, self::body([$seen], [], 900, 900, true), $blind)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
 
         $this->assertSame([$this->areaKey($seen)], $this->stored(EventAccessArea::class)->where('event_id', $event->id)->pluck('area_id')->all());
     }
@@ -173,12 +183,12 @@ final class EventAccessTest extends EventsTestCase
         [$admin, $as] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::EventsCourseManage, Permission::EventsCourseView]);
         $this->seeOnly($admin, $seen);
         $this->app->make(MembershipFixture::class)->inGoodStanding(null, $admin);
-        $path = '/api/v1/events/'.$event->public_id.'/access';
+        $path = '/api/v1/events/'.$event->public_id;
 
-        $this->callOperationFromRead('PUT', $path, self::body([], [[$seenTool, false]], 900, 900, true), $as)->assertStatus(200)->assertJsonPath('access.tools.0.tool.id', $seenTool);
+        $this->sendAccess($path, self::body([], [[$seenTool, false]], 900, 900, true), $as)->assertStatus(200)->assertJsonPath('access.tools.0.tool.id', $seenTool);
         foreach ([$unseenTool, $loose] as $toolId) {
-            $this->callOperationFromRead('PUT', $path, self::body([], [[$toolId, false]], 900, 900, true), $as)->assertStatus(422)
-                ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['tools.0.toolId']]]);
+            $this->sendAccess($path, self::body([], [[$toolId, false]], 900, 900, true), $as)->assertStatus(422)
+                ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['access.tools.0.toolId']]]);
             $this->callOperationFromRead('POST', '/api/v1/courses', [
                 'name' => 'Course '.$this->unknownId()->value,
                 'lengthSeconds' => 3600,
@@ -195,7 +205,7 @@ final class EventAccessTest extends EventsTestCase
         $event = $this->generalEvent();
         $area = $this->area('Door');
         $tool = $this->tool('Drill');
-        $path = '/api/v1/events/'.$event->public_id.'/access';
+        $path = '/api/v1/events/'.$event->public_id;
         $whole = self::body([$area], [[$tool, true]], 900, 900, true);
         $tooMany = [];
         for ($index = 0; $index < 26; $index++) {
@@ -213,11 +223,11 @@ final class EventAccessTest extends EventsTestCase
             'tools.0.instructorFirst' => [...$whole, 'tools' => [['toolId' => $tool]]],
             'tools.0.color' => [...$whole, 'tools' => [['toolId' => $tool, 'instructorFirst' => true, 'color' => 'red']]],
         ] as $field => $body) {
-            $this->callOperationFromRead('PUT', $path, $body, $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => [$field]]]);
+            $this->sendAccess($path, $body, $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['access.'.$field]]]);
         }
         $left = $whole;
         unset($left['tools']);
-        $this->callOperationFromRead('PUT', $path, $left, $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['tools']]]);
+        $this->sendAccess($path, $left, $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['access.tools']]]);
 
         $this->assertSame(0, $this->stored(EventAccessArea::class)->where('event_id', $event->id)->count());
         $this->assertSame(900, $this->fresh($event)->access_starts_before_seconds);
@@ -231,13 +241,89 @@ final class EventAccessTest extends EventsTestCase
         $area = $this->area('Door');
         $body = self::body([$area], [], 900, 900, true);
 
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$this->unknownId()->value.'/access', $body, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/access', $body, $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/access', $body)->assertStatus(401);
+        $this->sendAccess('/api/v1/events/'.$this->unknownId()->value, $body, $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
+        $this->sendAccess('/api/v1/events/'.$event->public_id, $body, $viewer)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->sendAccess('/api/v1/events/'.$event->public_id, $body)->assertStatus(401);
         $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/cancellation', ['reason' => 'No teacher.'], $as)->assertStatus(200);
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/access', $body, $as)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
+        $this->sendAccess('/api/v1/events/'.$event->public_id, $body, $as)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
 
         $this->assertSame(0, $this->stored(EventAccessArea::class)->where('event_id', $event->id)->count());
+    }
+
+    public function test_the_facts_and_the_access_sent_together_are_each_a_line_of_the_audit_trail(): void
+    {
+        [$admin, $as] = $this->seeingAdmin();
+        $event = $this->generalEvent();
+        $door = $this->area('Door');
+        $before = $this->auditEntries();
+
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['note' => 'Bring gloves.', 'access' => self::body([$door], [], 600, 900, true)], $as)->assertStatus(200)
+            ->assertJsonPath('access.areas.0.id', $door)->assertJsonPath('access.startsBeforeSeconds', 600);
+
+        $this->assertGreaterThan($before, $this->auditEntries());
+        $lines = DB::table('audit_entries')->where('operation_id', 'changeEvent')->where('actor_person_id', $admin->public_id)->where('record_public_id', $event->public_id)->where('action', 'updated')->count();
+        $this->assertSame(2, $lines, 'The facts and the window are written apart, each its own line.');
+        $this->assertSame('Bring gloves.', $this->fresh($event)->note);
+        $this->assertSame(1, DB::table('audit_entries')->where('operation_id', 'changeEvent')->where('actor_person_id', $admin->public_id)->where('action', 'created')->count(), 'The area opened is a line of its own.');
+    }
+
+    public function test_a_refusal_of_the_access_or_of_the_facts_changes_neither(): void
+    {
+        [, $as] = $this->seeingAdmin();
+        $event = $this->generalEvent();
+        $door = $this->area('Door');
+        $path = '/api/v1/events/'.$event->public_id;
+        $before = $this->auditEntries();
+
+        $this->callOperationFromRead('PATCH', $path, ['note' => 'Bring gloves.', 'access' => self::body([$door, $this->unknownId()->value], [], 600, 900, true)], $as)->assertStatus(422)
+            ->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['access.areaIds.1']]]);
+        $this->callOperationFromRead('PATCH', $path, ['categoryIds' => [$this->unknownId()->value], 'access' => self::body([$door], [], 600, 900, true)], $as)->assertStatus(422)
+            ->assertJsonPath('error.code', 'unknownReference');
+
+        $this->assertSame($before, $this->auditEntries());
+        $this->assertNull($this->fresh($event)->note);
+        $this->assertSame(900, $this->fresh($event)->access_starts_before_seconds);
+        $this->assertSame(0, $this->stored(EventAccessArea::class)->where('event_id', $event->id)->count());
+    }
+
+    public function test_an_integration_key_given_the_events_permission_sends_the_access_alone_and_its_line_names_the_key(): void
+    {
+        $event = $this->generalEvent();
+        $door = $this->area('Door');
+        $made = DB::transaction(fn (): MadeKey => $this->app->make(IntegrationKeyService::class)->make('Key '.$this->unknownId()->value, [Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::AccessAreaView], null, null, $this->unknownId()));
+        $key = ['MH-Integration-Key' => $made->text->text()];
+
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['access' => self::body([$door], [], 600, 900, true)], $key)->assertStatus(200)
+            ->assertJsonPath('access.areas.0.id', $door);
+
+        $this->assertSame([$this->areaKey($door)], $this->stored(EventAccessArea::class)->where('event_id', $event->id)->pluck('area_id')->all());
+        $this->assertSame(1, DB::table('audit_entries')->where('operation_id', 'changeEvent')->where('actor_integration_key_id', $made->key->public_id)->where('action', 'created')->count());
+    }
+
+    public function test_a_class_whose_stored_facts_its_course_now_refuses_takes_the_access_alone_for_one_event_and_a_range_and_refuses_a_fact_beside_it(): void
+    {
+        [, $as] = $this->seeingAdmin();
+        $course = $this->app->make(Courses::class)->create(new NewCourse('Guest course '.$this->unknownId()->value, 'Text.', $this->money(0), $this->money(0), null, 7200, 10, [], EventAudience::Everyone, false, [$this->ground->category()->id]));
+        $this->assertInstanceOf(Course::class, $course);
+        $start = $this->at(10);
+        $class = $this->app->make(EventBook::class)->create(new EventInput(['courseId', 'guestLimit'], courseId: $course->public_id, guestLimit: 2), null, self::elsewhere(), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);
+        $this->assertInstanceOf(Event::class, $class);
+        $this->callOperationFromRead('POST', '/api/v1/events/'.$class->public_id.'/repeats', ['recurrence' => ['frequency' => 'weekly', 'count' => 3]], [...$as, 'Idempotency-Key' => 'repeat-'.$this->unknownId()->value])->assertStatus(201);
+        $run = [$this->fresh($class), ...$this->stored(Event::class)->where('first_of_run_event_id', $class->id)->orderBy('id')->get()->all()];
+        $this->assertSame([2, 2, 2], array_map(fn (Event $one): int => (int) $this->fresh($one)->guest_limit, $run));
+        $required = $this->app->make(Certifications::class)->create(new CertificationFacts('Laser safety '.$this->unknownId()->value, '', null, null, 60, 90, [], null, null, true));
+        $this->app->make(CourseCertifications::class)->setRequired($course, [$required]);
+        $path = '/api/v1/events/'.$run[0]->public_id;
+        $windows = fn (): array => array_map(fn (Event $one): int => $this->fresh($one)->access_starts_before_seconds, $run);
+
+        $this->callOperationFromRead('PATCH', $path, ['note' => 'Bring goggles.', 'access' => self::body([], [], 600, 900, true)], $as)->assertStatus(422)->assertJsonPath('error.code', 'guestsNotAllowed');
+        $this->assertSame([900, 900, 900], $windows(), 'A fact sent beside it is judged, and its refusal changes neither.');
+        $this->assertNull($this->fresh($run[0])->note);
+
+        $this->callOperationFromRead('PATCH', $path, ['access' => self::body([], [], 600, 900, true)], $as)->assertStatus(200)->assertJsonPath('access.startsBeforeSeconds', 600);
+        $this->assertSame([600, 900, 900], $windows());
+        $this->callOperationFromRead('PATCH', $path, ['access' => self::body([], [], 300, 900, true), 'range' => 'allEvents'], $as)->assertStatus(200);
+        $this->assertSame([300, 300, 300], $windows(), 'The access alone reaches every class of the range.');
     }
 
     public function test_a_class_takes_its_courses_access_when_it_is_made_and_keeps_it_when_the_course_changes(): void
@@ -279,7 +365,7 @@ final class EventAccessTest extends EventsTestCase
         $event = $this->generalEvent();
         $area = $this->area('Hall');
         $tool = $this->tool('Press');
-        $set = $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/access', self::body([$area], [[$tool, true]], 300, 600, false, [$area => 7200]), $as)->assertStatus(200)->json('access');
+        $set = $this->sendAccess('/api/v1/events/'.$event->public_id, self::body([$area], [[$tool, true]], 300, 600, false, [$area => 7200]), $as)->assertStatus(200)->json('access');
         $this->assertSame([['area' => ['id' => $area, 'name' => $this->names[$area]], 'unlockSeconds' => 7200]], ApiTestCase::withoutTags($set['unlockAreas']));
 
         $this->callOperationFromRead('POST', '/api/v1/events', ['fromEventId' => $event->public_id], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])->assertStatus(201)->assertJsonPath('access', $set);
@@ -297,23 +383,23 @@ final class EventAccessTest extends EventsTestCase
         $event = $this->generalEvent();
         $front = $this->area('Front door');
         $shop = $this->area('Shop');
-        $path = '/api/v1/events/'.$event->public_id.'/access';
-        $entries = static fn (): int => DB::table('audit_entries')->where('operation_id', 'setEventAccess')->where('actor_person_id', $admin->public_id)->count();
+        $path = '/api/v1/events/'.$event->public_id;
+        $entries = static fn (): int => DB::table('audit_entries')->where('operation_id', 'changeEvent')->where('actor_person_id', $admin->public_id)->count();
 
-        $this->callOperationFromRead('PUT', $path, self::body([$front, $shop], [], 900, 900, true, [$shop => 3600]), $as)->assertStatus(200)
+        $this->sendAccess($path, self::body([$front, $shop], [], 900, 900, true, [$shop => 3600]), $as)->assertStatus(200)
             ->assertJsonPath('access.unlockAreas', [['area' => ['id' => $shop, 'name' => $this->names[$shop]], 'unlockSeconds' => 3600]]);
         $this->assertSame([$this->areaKey($shop) => 3600], $this->unlocksOf($event));
 
         $before = $entries();
-        $answer = $this->callOperationFromRead('PUT', $path, self::body([$front, $shop], [], 900, 900, true, [$shop => 7200]), $as)->assertStatus(200)
+        $answer = $this->sendAccess($path, self::body([$front, $shop], [], 900, 900, true, [$shop => 7200]), $as)->assertStatus(200)
             ->assertJsonPath('access.unlockAreas.0.unlockSeconds', 7200);
         $this->assertSame($before + 1, $entries(), 'A change of the time alone is written on the area\'s row.');
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->assertJsonPath('access', $answer->json('access'));
 
-        $this->callOperationFromRead('PUT', $path, self::body([$shop, $front], [], 900, 900, true, [$shop => 7200]), $as)->assertStatus(200);
+        $this->sendAccess($path, self::body([$shop, $front], [], 900, 900, true, [$shop => 7200]), $as)->assertStatus(200);
         $this->assertSame($before + 1, $entries(), 'The same time again writes nothing.');
 
-        $this->callOperationFromRead('PUT', $path, self::body([$front, $shop], [], 900, 900, true), $as)->assertStatus(200)->assertJsonPath('access.unlockAreas', []);
+        $this->sendAccess($path, self::body([$front, $shop], [], 900, 900, true), $as)->assertStatus(200)->assertJsonPath('access.unlockAreas', []);
         $this->assertSame([], $this->unlocksOf($event), 'Left out, the door is locked from then.');
         $this->assertSame($before + 2, $entries());
     }
@@ -348,15 +434,15 @@ final class EventAccessTest extends EventsTestCase
         $event = $this->generalEvent();
         $door = $this->area('Door');
         $hall = $this->area('Hall');
-        $path = '/api/v1/events/'.$event->public_id.'/access';
+        $path = '/api/v1/events/'.$event->public_id;
         $whole = self::body([$door], [], 900, 900, true);
 
-        $this->callOperationFromRead('PUT', $path, [...$whole, 'unlockAreas' => [['areaId' => $hall, 'unlockSeconds' => 600]]], $as)->assertStatus(400)
-            ->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields', ['unlockAreas.0.areaId' => 'A door kept unlocked is one of the doors it opens.']);
-        $this->callOperationFromRead('PUT', $path, [...$whole, 'unlockAreas' => [['areaId' => $door, 'unlockSeconds' => 600], ['areaId' => $door, 'unlockSeconds' => 900]]], $as)->assertStatus(400)
-            ->assertJsonPath('error.fields', ['unlockAreas.1.areaId' => 'Each door is named once.']);
-        $this->callOperationFromRead('PUT', $path, [...$whole, 'unlockAreas' => [['areaId' => $door, 'unlockSeconds' => 59]]], $as)->assertStatus(400)
-            ->assertJsonStructure(['error' => ['fields' => ['unlockAreas.0.unlockSeconds']]]);
+        $this->sendAccess($path, [...$whole, 'unlockAreas' => [['areaId' => $hall, 'unlockSeconds' => 600]]], $as)->assertStatus(400)
+            ->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.fields', ['access.unlockAreas.0.areaId' => 'A door kept unlocked is one of the doors it opens.']);
+        $this->sendAccess($path, [...$whole, 'unlockAreas' => [['areaId' => $door, 'unlockSeconds' => 600], ['areaId' => $door, 'unlockSeconds' => 900]]], $as)->assertStatus(400)
+            ->assertJsonPath('error.fields', ['access.unlockAreas.1.areaId' => 'Each door is named once.']);
+        $this->sendAccess($path, [...$whole, 'unlockAreas' => [['areaId' => $door, 'unlockSeconds' => 59]]], $as)->assertStatus(400)
+            ->assertJsonStructure(['error' => ['fields' => ['access.unlockAreas.0.unlockSeconds']]]);
         $this->assertSame([], $this->unlocksOf($event));
 
         $course = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Door class '.$this->unknownId()->value, 'lengthSeconds' => 3600], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(201);
@@ -372,8 +458,8 @@ final class EventAccessTest extends EventsTestCase
         $words = 'A door is kept unlocked for at most 8 hours.';
         $tooLong = self::body([$door], [], 900, 900, true, [$door => AccessSettings::DEFAULT_DOOR_UNLOCK_MAX_SECONDS + 1]);
 
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/access', $tooLong, $as)->assertStatus(400)
-            ->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.message', $words)->assertJsonPath('error.fields', ['unlockAreas.0.unlockSeconds' => $words]);
+        $this->sendAccess('/api/v1/events/'.$event->public_id, $tooLong, $as)->assertStatus(400)
+            ->assertJsonPath('error.code', 'malformed')->assertJsonPath('error.message', $words)->assertJsonPath('error.fields', ['access.unlockAreas.0.unlockSeconds' => $words]);
         $this->assertSame([], $this->unlocksOf($event));
         $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Long class '.$this->unknownId()->value, 'lengthSeconds' => 3600, 'access' => $tooLong], [...$as, 'Idempotency-Key' => 'course-'.$this->unknownId()->value])->assertStatus(400)
             ->assertJsonPath('error.fields', ['access.unlockAreas.0.unlockSeconds' => $words]);
@@ -381,7 +467,7 @@ final class EventAccessTest extends EventsTestCase
         $this->callOperationFromRead('PATCH', '/api/v1/courses/'.$course->json('id'), ['access' => $tooLong], $as)->assertStatus(400)
             ->assertJsonPath('error.fields', ['access.unlockAreas.0.unlockSeconds' => $words]);
 
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/access', self::body([$door], [], 900, 900, true, [$door => AccessSettings::DEFAULT_DOOR_UNLOCK_MAX_SECONDS]), $as)->assertStatus(200)
+        $this->sendAccess('/api/v1/events/'.$event->public_id, self::body([$door], [], 900, 900, true, [$door => AccessSettings::DEFAULT_DOOR_UNLOCK_MAX_SECONDS]), $as)->assertStatus(200)
             ->assertJsonPath('access.unlockAreas.0.unlockSeconds', AccessSettings::DEFAULT_DOOR_UNLOCK_MAX_SECONDS);
     }
 
@@ -390,19 +476,19 @@ final class EventAccessTest extends EventsTestCase
         [, $as] = $this->seeingAdmin();
         $event = $this->generalEvent();
         $door = $this->area('Door');
-        $path = '/api/v1/events/'.$event->public_id.'/access';
+        $path = '/api/v1/events/'.$event->public_id;
         $body = self::body([$door], [], 900, 900, true, [$door => AccessSettings::DEFAULT_DOOR_UNLOCK_MAX_SECONDS]);
-        $this->callOperationFromRead('PUT', $path, $body, $as)->assertStatus(200);
+        $this->sendAccess($path, $body, $as)->assertStatus(200);
 
         // The settings this test reads are its own, held in memory, so lowering one leaves nothing behind.
         $this->settings->set(AccessSettings::DOOR_UNLOCK_MAX_SECONDS, 27000);
 
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->assertJsonPath('access.unlockAreas.0.unlockSeconds', AccessSettings::DEFAULT_DOOR_UNLOCK_MAX_SECONDS);
-        $this->callOperationFromRead('PUT', $path, $body, $as)->assertStatus(400)
-            ->assertJsonPath('error.fields', ['unlockAreas.0.unlockSeconds' => 'A door is kept unlocked for at most 7 hours 30 minutes.']);
+        $this->sendAccess($path, $body, $as)->assertStatus(400)
+            ->assertJsonPath('error.fields', ['access.unlockAreas.0.unlockSeconds' => 'A door is kept unlocked for at most 7 hours 30 minutes.']);
         $this->assertSame([$this->areaKey($door) => AccessSettings::DEFAULT_DOOR_UNLOCK_MAX_SECONDS], $this->unlocksOf($event));
         $this->settings->set(AccessSettings::DOOR_UNLOCK_MAX_SECONDS, 2700);
-        $this->callOperationFromRead('PUT', $path, $body, $as)->assertStatus(400)->assertJsonPath('error.message', 'A door is kept unlocked for at most 45 minutes.');
+        $this->sendAccess($path, $body, $as)->assertStatus(400)->assertJsonPath('error.message', 'A door is kept unlocked for at most 45 minutes.');
     }
 
     public function test_a_class_an_import_brings_published_keeps_no_door_unlocked_and_one_brought_as_a_draft_takes_its_courses(): void
@@ -438,6 +524,19 @@ final class EventAccessTest extends EventsTestCase
         $this->assertSame([], $this->unlocksOf($published), 'An import never unlocks a door.');
         $this->assertSame([$this->areaKey($door)], $book->accessOf([$published])[$published->id]->areaKeys, 'The rest of the course\'s access is taken.');
         $this->assertSame([$this->areaKey($door) => 3600], $this->unlocksOf($draft));
+    }
+
+    /**
+     * Send what an event's registrations open as `access` of the event's change, alone.
+     *
+     * @param  string  $path  The event's path.
+     * @param  array<string, mixed>  $access  The access, as the body holds it.
+     * @param  array<string, string>  $headers  Headers to send.
+     * @return TestResponse<Response>
+     */
+    private function sendAccess(string $path, array $access, array $headers = []): TestResponse
+    {
+        return $this->callOperationFromRead('PATCH', $path, ['access' => $access], $headers);
     }
 
     /**

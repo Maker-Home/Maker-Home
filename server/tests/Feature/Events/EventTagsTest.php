@@ -110,7 +110,7 @@ final class EventTagsTest extends InstructorClassActsTestCase
         return [
             'changeEvent' => $on('PATCH', '', ['note' => 'Bring water.']),
             'changeEventText' => $on('PATCH', '/text', ['description' => 'Bring a headset.']),
-            'setEventAccess' => $on('PUT', '/access', self::ACCESS),
+            'changeEvent, its access alone' => $on('PATCH', '', ['access' => [...self::ACCESS, 'startsBeforeSeconds' => 600]]),
             'setEventInstructors' => $on('PUT', '/instructors', ['personIds' => []]),
             'setEventMeetings' => $on('PUT', '/meetings', ['meetings' => [['startsAt' => $this->at(12)->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $this->at(12)->modify('+2 hours')->format('Y-m-d\TH:i:s\Z')]], 'place' => ['type' => 'online', 'onlineLink' => 'https://meet.example.org/night'], 'reason' => 'It moves online.']),
             'cancelEvent' => $on('POST', '/cancellation', ['reason' => 'Not enough people.']),

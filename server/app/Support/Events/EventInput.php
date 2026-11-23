@@ -86,6 +86,14 @@ final readonly class EventInput
     }
 
     /**
+     * Whether no fact was sent at all, as for a change of what an event's registrations open alone.
+     */
+    public function sendsNoFact(): bool
+    {
+        return $this->sent === [];
+    }
+
+    /**
      * Whether a fact was sent.
      *
      * @param  string  $field  One of {@see FIELDS}.

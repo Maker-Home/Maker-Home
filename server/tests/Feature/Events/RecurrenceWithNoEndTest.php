@@ -93,7 +93,7 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
         $this->callOperationFromRead('PUT', '/api/v1/events/'.$source.'/instructors', ['personIds' => [$teacher->public_id]], $as)->assertStatus(200);
         $links = [['title' => 'Slides', 'address' => 'https://slides.example.com/never-night']];
         $this->callOperationFromRead('PUT', '/api/v1/events/'.$source.'/links', ['links' => $links], $as)->assertStatus(200);
-        $this->callOperationFromRead('PUT', '/api/v1/events/'.$source.'/access', ['areaIds' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 1200, 'instructorFirstAtOutsideDoors' => false], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$source, ['access' => ['areaIds' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 1200, 'instructorFirstAtOutsideDoors' => false]], $as)->assertStatus(200);
         $meeting = (array) $made[2]['meetings'][0];
         $this->callOperationFromRead('PUT', '/api/v1/events/'.$source.'/meetings', ['meetings' => [['id' => $meeting['id'], 'startsAt' => $meeting['startsAt'], 'endsAt' => $meeting['endsAt']]], 'place' => ['type' => 'elsewhere', 'words' => 'The back yard'], 'reason' => 'The room is being painted.'], $as)->assertStatus(200);
         $this->callOperationFromRead('POST', '/api/v1/events/'.$made[3]['id'].'/cancellation', ['reason' => 'A holiday.'], $as)->assertStatus(200);

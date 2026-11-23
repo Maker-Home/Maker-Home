@@ -14,9 +14,6 @@ use App\ApiClient\EventAccessUnlock;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
-use App\ApiClient\SetEventAccessRequest;
-use App\ApiClient\SetEventAccessRequestTools;
-use App\ApiClient\SetEventAccessRequestUnlockAreas;
 use Illuminate\Http\Request;
 
 /**
@@ -26,7 +23,7 @@ use Illuminate\Http\Request;
  * for an instructor, the window before and after each meeting typed in whole minutes and sent as
  * seconds, whether outside doors wait for an instructor, and each ticked door kept unlocked by itself
  * (docs/design.md EVT-39), its time typed in hours and minutes and sent as seconds. It is read whole and sent whole
- * (setEventAccess, and `access` of createCourse and changeCourse). A list drawn disabled for an admin who
+ * (`access` of changeEvent, createCourse and changeCourse). A list drawn disabled for an admin who
  * may not see it carries the places already set as hidden fields, so they are sent as they were. Nothing
  * here judges a place: whether one may be named is the server's to say.
  */
@@ -113,7 +110,7 @@ final readonly class EventAccessFields
      *
      * @param  Request  $request  The form's request.
      * @param  string  $prefix  What comes before the group's own fields in the operation's body, which a
-     *                          refusal names: empty for setEventAccess, `access.` for a course.
+     *                          refusal names: `access.` for an event and a course.
      * @return array{areaIds: list<string>, tools: list<array{toolId: string, instructorFirst: bool}>, startsBeforeSeconds: int, endsAfterSeconds: int, instructorFirstAtOutsideDoors: bool, unlockAreas: list<array{areaId: string, unlockSeconds: int}>}|Refusal `malformed`, as the API answers one, on the field of a window that is not a whole number of minutes from 0 to 120.
      */
     public static function read(Request $request, string $prefix): array|Refusal
@@ -206,24 +203,7 @@ final readonly class EventAccessFields
     }
 
     /**
-     * The body of setEventAccess.
-     *
-     * @param  array{areaIds: list<string>, tools: list<array{toolId: string, instructorFirst: bool}>, startsBeforeSeconds: int, endsAfterSeconds: int, instructorFirstAtOutsideDoors: bool, unlockAreas: list<array{areaId: string, unlockSeconds: int}>}  $read  The group as {@see read()} gave it.
-     */
-    public static function toSet(array $read): SetEventAccessRequest
-    {
-        return new SetEventAccessRequest(
-            $read['areaIds'],
-            array_map(static fn (array $tool): SetEventAccessRequestTools => new SetEventAccessRequestTools($tool['toolId'], $tool['instructorFirst']), $read['tools']),
-            $read['startsBeforeSeconds'],
-            $read['endsAfterSeconds'],
-            $read['instructorFirstAtOutsideDoors'],
-            array_map(static fn (array $unlock): SetEventAccessRequestUnlockAreas => new SetEventAccessRequestUnlockAreas($unlock['areaId'], $unlock['unlockSeconds']), $read['unlockAreas']),
-        );
-    }
-
-    /**
-     * The `access` a course is made or changed with.
+     * The `access` an event or a course is changed with, or a course made with.
      *
      * @param  array{areaIds: list<string>, tools: list<array{toolId: string, instructorFirst: bool}>, startsBeforeSeconds: int, endsAfterSeconds: int, instructorFirstAtOutsideDoors: bool, unlockAreas: list<array{areaId: string, unlockSeconds: int}>}  $read  The group as {@see read()} gave it.
      */

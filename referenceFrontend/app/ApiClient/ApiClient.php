@@ -11850,29 +11850,6 @@ final readonly class ApiClient
     }
 
     /**
-     * Set what a registration for an event lets its holder into, called by the event's Access edit page when an admin saves it.
-     *
-     * `PUT /api/v1/events/{eventId}/access`, permission events.event.manage.
-     *
-     * @param  string  $eventId  The event's id.
-     * @param  SetEventAccessRequest  $body  What the operation takes.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function setEventAccess(string $eventId, SetEventAccessRequest $body, string $ifMatch): CalendarEvent|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/access', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return CalendarEvent::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
      * Cancel an event, with a reason.
      *
      * `POST /api/v1/events/{eventId}/cancellation`, permission events.event.manage.

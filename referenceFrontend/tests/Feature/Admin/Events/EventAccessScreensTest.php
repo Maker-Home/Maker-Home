@@ -24,11 +24,11 @@ use Tests\Support\InPlace;
 /**
  * What a registration lets its holder into, on an event's admin page (docs/design.md EVT-34, EVT-37, EVT-39):
  * the Access card drawn from the server's answer with no press of its own; the Access group of the event's
- * Edit, drawn from the event while people register here, sent whole only where it changed, after the tax
- * class and the facts and before the picture, each call with the tag the one before answered; a later call
- * refused after an earlier one saved; the group disabled without the event's permission, a list the person
- * may not see carried unchanged, and the group drawn for This event alone of a run; and the Access log of who
- * came in on the class's passes and each unlock. The behaviour of each field of the group is the shared
+ * Edit, drawn from the event while people register here, sent whole only where it changed, inside the facts'
+ * call, after the tax class and before the picture, each call with the tag the one before answered; the
+ * access refused after an earlier call saved; the group disabled without the event's permission, a list the
+ * person may not see carried unchanged, and the group following the range chosen for an event of a run; and
+ * the Access log of who came in on the class's passes and each unlock. The behaviour of each field of the group is the shared
  * partial's, held by the course form's tests.
  */
 final class EventAccessScreensTest extends EventsScreenTestCase
@@ -45,11 +45,8 @@ final class EventAccessScreensTest extends EventsScreenTestCase
     /** The event's tag as the second call of a save answers it. */
     private const string TAG_TWO = '"r9e8d7c6b5a49382716051f2e3d4c5b6a"';
 
-    /** The event's tag as the third call of a save answers it. */
-    private const string TAG_THREE = '"r5c4b3a29180f7e6d5c4b3a2918070605"';
-
-    /** The API's path of the event's access. */
-    private const string API = '/api/v1/events/'.self::EVENT.'/access';
+    /** The API's path of the event, whose change carries its access. */
+    private const string API = '/api/v1/events/'.self::EVENT;
 
     /** The API's path of the event's access record. */
     private const string LOG = '/api/v1/events/'.self::EVENT.'/accessRecords';
@@ -102,7 +99,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->assertStringNotContainsString('<a ', $card);
         $this->get(self::PAGE.'/access')->assertNotFound();
         $this->put(self::PAGE.'/access', ['etag' => self::EVENT_TAG, 'access' => ['sent' => '1', 'startsBeforeMinutes' => '15', 'endsAfterMinutes' => '15']]);
-        $this->assertSame([], $this->api->callsTo('PUT', self::API), 'Nothing answers at the old address.');
+        $this->assertSame([], $this->changes(), 'Nothing answers at the old address.');
     }
 
     public function test_edit_draws_access_after_the_prices_and_seats_from_the_event_while_people_register_here(): void
@@ -145,8 +142,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->assertSame([], $this->changes(), 'A form left as drawn sends nothing, its access among it.');
 
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::TAG_ONE]));
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::TAG_TWO]));
-        $this->api->answer('PUT', self::API, 200, self::general(['etag' => self::TAG_THREE]));
+        $this->api->answer('PATCH', self::API, 200, self::general(['etag' => self::TAG_TWO]));
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/picture', 200, self::general());
         $form['taxClasses']['classSeat'] = 'supplies';
         $form['advisedBy'] = 'The accountant';
@@ -156,42 +152,41 @@ final class EventAccessScreensTest extends EventsScreenTestCase
 
         $this->patch(self::PAGE, $form)->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'The event was changed.');
 
-        $this->assertSame(['PUT /api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 'PATCH /api/v1/events/'.self::EVENT, 'PUT '.self::API, 'PUT /api/v1/events/'.self::EVENT.'/picture'], $this->changes());
+        $this->assertSame(['PUT /api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 'PATCH '.self::API, 'PUT /api/v1/events/'.self::EVENT.'/picture'], $this->changes(), 'The access goes inside the facts\' call.');
         $tags = array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, array_values(array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => $call['method'] !== 'GET')));
-        $this->assertSame([self::EVENT_TAG, self::TAG_ONE, self::TAG_TWO, self::TAG_THREE], $tags, 'Each call goes with the tag the one before answered.');
-        $this->assertSame(['note' => 'Bring gloves.'], $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT)[0]['body']);
-        $this->assertSame([
+        $this->assertSame([self::EVENT_TAG, self::TAG_ONE, self::TAG_TWO], $tags, 'Each call goes with the tag the one before answered.');
+        $this->assertSame(['note' => 'Bring gloves.', 'access' => [
             'areaIds' => [A::id('building'), A::id('shop')],
             'tools' => [['toolId' => A::id('laser'), 'instructorFirst' => true], ['toolId' => A::id('saw'), 'instructorFirst' => false]],
             'startsBeforeSeconds' => 1200,
             'endsAfterSeconds' => 60,
             'instructorFirstAtOutsideDoors' => false,
             'unlockAreas' => [],
-        ], $this->api->callsTo('PUT', self::API)[0]['body'], 'The access is sent whole, the window left as drawn to the second.');
+        ]], $this->api->callsTo('PATCH', self::API)[0]['body'], 'The access is sent whole, the window left as drawn to the second.');
     }
 
-    public function test_a_last_call_refused_after_an_earlier_one_saved_keeps_what_was_typed_and_says_the_other_changes_were_saved(): void
+    public function test_the_access_refused_after_an_earlier_call_saved_keeps_what_was_typed_at_its_door_and_says_the_other_changes_were_saved(): void
     {
-        $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
-        $this->scriptChoices();
-        $this->scriptPlaces();
+        $this->scriptGeneral();
         $words = 'Choose areas you can see.';
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::access()]));
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::access(), 'etag' => self::TAG_ONE], ['note' => 'Bring gloves.']));
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::access(), 'etag' => self::TAG_ONE]));
-        $this->api->answer('PUT', self::API, 422, self::refused('unknownReference', $words, ['areaIds.2' => $words]));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::TAG_ONE, 'taxClasses' => self::bothSupplies()]));
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::TAG_ONE]));
+        $this->api->answer('PATCH', self::API, 422, self::refused('unknownReference', $words, ['access.areaIds.2' => $words]));
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
+        $form['taxClasses']['classSeat'] = 'supplies';
+        $form['advisedBy'] = 'The accountant';
         $form['note'] = 'Bring gloves.';
         $form['access']['areaIds'][] = A::id('classroom');
 
         $this->patch(self::PAGE, $form)->assertRedirect(self::EDIT);
 
-        $this->assertSame(self::TAG_ONE, $this->api->callsTo('PUT', self::API)[0]['headers']['If-Match'] ?? null);
+        $this->assertSame(self::TAG_ONE, $this->api->callsTo('PATCH', self::API)[0]['headers']['If-Match'] ?? null);
         $page = $this->get(self::EDIT)->assertOk();
         $html = (string) $page->getContent();
         $page->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>', 'Bring gloves.</textarea>'], false);
-        $this->assertStringContainsString($words, $html);
-        $this->assertMatchesRegularExpression('#name="access\[areaIds\]\[\]" value="'.A::id('classroom').'" checked#', $html, 'The access is drawn as it was typed, since it was not saved.');
+        $this->assertMatchesRegularExpression('#class="form-check-input is-invalid" type="checkbox" name="access\[areaIds\]\[\]" value="'.A::id('classroom').'" checked#', $html, 'The access is drawn as it was typed, the door at fault marked.');
+        $page->assertSeeInOrder(['value="'.A::id('classroom').'"', 'data-testid="eventAccessPlaceFault">'.$words.'</div>'], false);
         $this->assertStringContainsString('name="etag" value="'.e(self::TAG_ONE).'"', $html);
     }
 
@@ -202,32 +197,34 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::TAG_ONE, 'taxClasses' => self::bothSupplies()]));
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::TAG_ONE]));
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 400, self::refused('malformed', $words, ['title' => $words]));
-        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::TAG_TWO]));
-        $this->api->answer('PUT', self::API, 200, self::general(['etag' => self::TAG_THREE]));
+        $this->api->answer('PATCH', self::API, 400, self::refused('malformed', $words, ['title' => $words]));
+        $this->api->answer('PATCH', self::API, 200, self::general(['etag' => self::TAG_TWO]));
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
         $form['taxClasses']['classSeat'] = 'supplies';
         $form['advisedBy'] = 'The accountant';
         $form['title'] = 'Open evening for everyone';
         $form['access']['areaIds'] = [A::id('building')];
+        $form['picture'] = UploadedFile::fake()->createWithContent('picture.png', "\x89PNG\r\n\x1a\npicture");
 
         $this->patch(self::PAGE, $form)->assertRedirect(self::EDIT);
 
-        $this->assertSame(['PUT /api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 'PATCH /api/v1/events/'.self::EVENT], $this->changes(), 'The access is not sent after the facts are refused.');
+        $this->assertSame(['PUT /api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 'PATCH '.self::API], $this->changes(), 'The picture still to come is not sent.');
         $page = $this->get(self::EDIT)->assertOk();
         $html = (string) $page->getContent();
         $page->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::SOME_SAVED.'</div>', 'value="Open evening for everyone"', $words], false);
+        $page->assertSee(EventWords::PICTURE_AGAIN);
         $this->assertMatchesRegularExpression('#name="access\[areaIds\]\[\]" value="'.A::id('shop').'"\s+data-testid#', $html, 'The door unticked is still unticked.');
         $this->assertStringContainsString('name="etag" value="'.e(self::TAG_ONE).'"', $html, 'The tag is the event\'s as it now stands.');
 
         $before = count($this->changes());
         $this->patch(self::PAGE, [...self::fieldsOf($html, 'eventFactsForm'), 'title' => 'Open evening for all'])->assertSessionHas('admin.done', 'The event was changed.');
 
-        $this->assertSame(['PATCH /api/v1/events/'.self::EVENT, 'PUT '.self::API], array_slice($this->changes(), $before), 'A second press sends only what still differs.');
-        $this->assertSame(self::TAG_ONE, $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT)[1]['headers']['If-Match'] ?? null);
-        $sent = $this->api->callsTo('PUT', self::API)[0]['body'];
+        $this->assertSame(['PATCH '.self::API], array_slice($this->changes(), $before), 'A second press sends only what still differs.');
+        $this->assertSame(self::TAG_ONE, $this->api->callsTo('PATCH', self::API)[1]['headers']['If-Match'] ?? null);
+        $sent = $this->api->callsTo('PATCH', self::API)[1]['body'];
         $this->assertIsArray($sent);
-        $this->assertSame([A::id('building')], $sent['areaIds'] ?? null);
+        $this->assertSame('Open evening for all', $sent['title'] ?? null);
+        $this->assertSame([A::id('building')], $sent['access']['areaIds'] ?? null, 'The access goes with the facts.');
     }
 
     public function test_a_tax_line_refused_after_an_earlier_line_saved_keeps_what_was_typed_and_sends_nothing_after_it(): void
@@ -261,10 +258,12 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $form['advisedBy'] = 'The accountant';
         $form['note'] = 'Bring gloves.';
         $form['access']['areaIds'] = [A::id('building')];
+        $form['picture'] = UploadedFile::fake()->createWithContent('picture.png', "\x89PNG\r\n\x1a\npicture");
 
         $this->patch(self::PAGE, $form)->assertRedirect(self::EDIT);
 
-        $this->assertSame(['PUT /api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 'PATCH /api/v1/events/'.self::EVENT], $this->changes());
+        $this->assertSame(['PUT /api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 'PATCH /api/v1/events/'.self::EVENT], $this->changes(), 'The picture still to come is not sent.');
+        $this->assertSame([A::id('building')], $this->api->callsTo('PATCH', self::API)[0]['body']['access']['areaIds'] ?? null, 'The access went inside the refused call.');
         $page = $this->get(self::EDIT)->assertOk();
         $html = (string) $page->getContent();
         $page->assertSeeInOrder([self::CHANGED_SINCE, 'data-testid="othersSaved">'.SeveralCallSave::SOME_SAVED_STALE.'</div>'], false);
@@ -280,15 +279,20 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->scriptPlaces();
         $words = 'Choose areas you can see.';
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::access()]));
-        $this->api->answer('PUT', self::API, 422, self::refused('unknownReference', $words, ['areaIds.2' => $words]));
+        $this->api->answer('PATCH', self::API, 422, self::refused('unknownReference', $words, ['access.areaIds.2' => $words]));
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
+        $form['note'] = 'Bring gloves.';
         $form['access']['areaIds'][] = A::id('classroom');
 
         $this->patch(self::PAGE, $form)->assertRedirect(self::EDIT);
 
+        $this->assertSame(['PATCH '.self::API], $this->changes(), 'The facts and the access are one call, refused whole.');
+        $this->assertSame('Bring gloves.', $this->api->callsTo('PATCH', self::API)[0]['body']['note'] ?? null);
         $page = $this->get(self::EDIT)->assertOk();
         $html = (string) $page->getContent();
         $this->assertStringNotContainsString('data-testid="othersSaved"', $html);
+        $this->assertStringContainsString('Bring gloves.</textarea>', $html, 'The note typed is kept.');
+        $this->assertStringContainsString('name="etag" value="'.e(self::EVENT_TAG).'"', $html, 'The tag is the one the form was sent with.');
         $this->assertMatchesRegularExpression('#class="form-check-input is-invalid" type="checkbox" name="access\[areaIds\]\[\]" value="'.A::id('classroom').'" checked#', $html);
         $page->assertSeeInOrder(['value="'.A::id('classroom').'"', 'data-testid="eventAccessPlaceFault">'.$words.'</div>', 'data-testid="eventAccessUnlock"'], false);
     }
@@ -310,7 +314,8 @@ final class EventAccessScreensTest extends EventsScreenTestCase
 
         $this->assertSame(self::EVENT_TAG, $again['etag'], 'The form drawn again carries the tag it was sent with.');
         $this->assertSame($form['access']['drawn'], $again['access']['drawn'], 'And the access as it was first drawn.');
-        $this->assertSame(['PATCH /api/v1/events/'.self::EVENT], $this->changes(), 'The access the person did not change is not sent.');
+        $this->assertSame(['PATCH /api/v1/events/'.self::EVENT], $this->changes());
+        $this->assertSame(['note' => 'Bring gloves.'], $this->api->callsTo('PATCH', self::API)[0]['body'], 'The access the person did not change is not sent.');
         $this->assertSame(self::EVENT_TAG, $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT)[0]['headers']['If-Match'] ?? null, 'The second press goes with the first tag, so the change made meanwhile refuses it.');
     }
 
@@ -335,14 +340,15 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->scriptChoices();
         $this->scriptPlaces();
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::access()]));
-        $this->api->answer('PUT', self::API, 200, self::managed(['access' => self::access()]));
+        $this->api->answer('PATCH', self::API, 200, self::managed(['access' => self::access()]));
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
         $form['access']['startsBeforeMinutes'] = '20';
         unset($form['registration']);
 
         $this->patch(self::PAGE, $form)->assertSessionHas('admin.done', 'The event was changed.');
 
-        $this->assertSame(['PUT '.self::API], $this->changes());
+        $this->assertSame(['PATCH '.self::API], $this->changes());
+        $this->assertSame(['access'], array_keys((array) $this->api->callsTo('PATCH', self::API)[0]['body']), 'The access alone is sent.');
     }
 
     public function test_a_picture_chosen_is_asked_for_again_after_the_access_is_refused(): void
@@ -350,18 +356,18 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->scriptGeneral();
         $words = 'Give a whole number of minutes from 0 to 120.';
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
-        $this->api->answer('PUT', self::API, 400, self::refused('malformed', $words, ['startsBeforeSeconds' => $words]));
+        $this->api->answer('PATCH', self::API, 400, self::refused('malformed', $words, ['access.startsBeforeSeconds' => $words]));
         $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
         $form['access']['startsBeforeMinutes'] = '20';
         $form['picture'] = UploadedFile::fake()->createWithContent('picture.png', "\x89PNG\r\n\x1a\npicture");
 
         $this->patch(self::PAGE, $form)->assertRedirect(self::EDIT);
 
-        $this->assertSame(['PUT '.self::API], $this->changes(), 'The picture is not sent.');
+        $this->assertSame(['PATCH '.self::API], $this->changes(), 'The picture is not sent.');
         $this->get(self::EDIT)->assertOk()->assertSee(EventWords::PICTURE_AGAIN);
     }
 
-    public function test_with_script_off_the_access_of_an_event_of_a_run_is_drawn_disabled_while_another_range_is_chosen(): void
+    public function test_with_script_off_the_access_of_an_event_of_a_run_stays_open_while_another_range_is_chosen(): void
     {
         $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
         $this->scriptChoices();
@@ -378,7 +384,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
 
         $this->patch(self::PAGE, [...self::fieldsOf($html, 'eventFactsForm'), 'note' => 'Bring gloves.', 'range' => 'allEvents'])->assertRedirect(self::EDIT);
 
-        $this->assertTrue(self::element((string) $this->get(self::EDIT)->assertOk()->getContent(), 'fieldset[data-testid="eventAccessGroup"]')->hasAttribute('disabled'));
+        $this->assertFalse(self::element((string) $this->get(self::EDIT)->assertOk()->getContent(), 'fieldset[data-testid="eventAccessGroup"]')->hasAttribute('disabled'), 'The access follows the range.');
     }
 
     public function test_access_is_drawn_disabled_for_a_person_who_may_not_manage_events(): void
@@ -410,7 +416,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
 
         $this->patch(self::PAGE, $form)->assertSessionHas('admin.done', 'The event was changed.');
 
-        $this->assertSame(['PATCH /api/v1/events/'.self::EVENT], $this->changes(), 'The places carried as they are send no access.');
+        $this->assertSame(['note' => 'Bring gloves.'], $this->api->callsTo('PATCH', self::API)[0]['body'], 'The places carried as they are send no access.');
     }
 
     public function test_access_is_sent_only_while_people_register_here(): void
@@ -426,9 +432,10 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->patch(self::PAGE, [...$form, 'registration' => 'none'])->assertSessionHas('admin.done', 'The event was changed.');
 
         $this->assertSame(['PATCH /api/v1/events/'.self::EVENT], $this->changes());
+        $this->assertSame(['registration' => 'none'], $this->api->callsTo('PATCH', self::API)[0]['body'], 'No access is sent.');
     }
 
-    public function test_for_an_event_of_a_run_access_is_drawn_for_this_event_alone_and_a_range_sends_none(): void
+    public function test_for_an_event_of_a_run_access_follows_the_range_chosen_inside_the_facts_call(): void
     {
         $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
         $this->scriptChoices();
@@ -439,25 +446,25 @@ final class EventAccessScreensTest extends EventsScreenTestCase
             'ranges' => ['thisEvent' => ['events' => 1, 'people' => 0], 'thisAndFollowing' => ['events' => 4, 'people' => 0], 'allEvents' => ['events' => 4, 'people' => 0]],
         ]);
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
-        $this->api->fallback('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
-        $this->api->fallback('PUT', self::API, 200, $event);
+        $this->api->fallback('PATCH', self::API, 200, $event);
 
         $html = (string) $this->get(self::EDIT)->assertOk()->getContent();
 
-        $off = self::element($html, 'fieldset[data-testid="eventAccessForRange"]');
-        $this->assertTrue($off->hasAttribute('disabled'));
-        $this->assertSame('range:thisAndFollowing allEvents', $off->getAttribute('data-mh-shown-when'));
-        $this->assertStringContainsString(EventAccessWords::THIS_EVENT_ONLY, (string) $off->textContent);
-        $this->assertSame('range:thisEvent', self::element($html, 'fieldset[data-testid="eventAccessGroup"]')->getAttribute('data-mh-shown-when'));
+        $this->assertStringNotContainsString('data-testid="eventAccessForRange"', $html);
+        $group = self::element($html, 'fieldset[data-testid="eventAccessGroup"]');
+        $this->assertFalse($group->hasAttribute('data-mh-shown-when'), 'Drawn whatever range is chosen.');
+        $this->assertFalse($group->hasAttribute('disabled'));
         $form = self::fieldsOf($html, 'eventFactsForm');
-        $form['note'] = 'Bring gloves.';
         $form['access']['startsBeforeMinutes'] = '20';
 
         $this->patch(self::PAGE, [...$form, 'range' => 'thisAndFollowing'])->assertSessionHas('admin.done', 'The events were changed.');
-        $this->assertSame([], $this->api->callsTo('PUT', self::API), 'A range sends no access.');
 
-        $this->patch(self::PAGE, [...$form, 'range' => 'thisEvent'])->assertSessionHas('admin.done', 'The event was changed.');
-        $this->assertCount(1, $this->api->callsTo('PUT', self::API));
+        $this->assertSame(['PATCH '.self::API], $this->changes());
+        $sent = $this->api->callsTo('PATCH', self::API)[0]['body'];
+        $this->assertIsArray($sent);
+        $this->assertSame(['access', 'range'], array_keys($sent), 'The access alone goes to the range.');
+        $this->assertSame('thisAndFollowing', $sent['range']);
+        $this->assertSame(1200, $sent['access']['startsBeforeSeconds'] ?? null);
     }
 
     public function test_the_card_says_each_door_kept_unlocked_and_for_how_long_and_nothing_where_none_is(): void

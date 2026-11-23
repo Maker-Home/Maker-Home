@@ -55,16 +55,14 @@
     course form draws it, carrying the signature of what it drew so that only a change is sent, offered from
     $accessChoices (App\Http\Controllers\Admin\Events\EventAccessChoices), and left out where the read
     gave no access ($accessChoices null). It is drawn disabled with the kit's sentence where $mayChangeAccess
-    is false, so nothing of it is sent. For an event of a run it is drawn only while This event is chosen,
-    and in its place, while another choice is, Access is drawn disabled with what to choose, since the range
-    does not reach access. With script off both are drawn, so the group is drawn disabled where the range
-    chosen when the page is drawn is another than This event.
+    is false, so nothing of it is sent. For an event of a run it follows the range chosen, as the other
+    facts do, and is sent inside the facts' call.
 
     For a class, after Access, where $pay is given (App\Http\Controllers\Admin\InstructorPay\InstructorPayGroup),
     the group Instructor pay (admin.instructorPay.fields, INS-3), for a class whose attendance is submitted
     only where none was set then, to be set once: From the course first, then the fields,
     sent by its own call only where it changed, and drawn disabled with the kit's sentence for a person who
-    may not set the pay. For an event of a run it is offered for This event alone, as Access is.
+    may not set the pay. For an event of a run it is offered for This event alone.
 
     The event's own fields, its times and location, its listings and its picture are drawn disabled with the kit's sentence where
     $mayManage is false, so a person who may set the pay alone opens the form for that and sends nothing
@@ -88,7 +86,6 @@
 @use('App\Http\Controllers\Admin\Events\EventPictureInput')
 @use('App\Http\Controllers\Admin\Events\EventTaxClasses')
 @use('App\Http\Controllers\Admin\InstructorPay\PayArrangementWords')
-@use('App\Support\Admin\EventAccessWords')
 @use('App\Support\Admin\Events\EventWords')
 @use('App\Support\Kit\NoPermission')
 @use('App\Support\Admin\MoneyAmount')
@@ -260,14 +257,8 @@
         @endif
         @if ($accessChoices !== null)
             <div data-mh-shown-when="registration:{{ EventRegistration::Here->value }}" data-testid="eventEditAccess">
-                @if ($runRanges !== null)
-                    <fieldset class="mb-3" disabled data-mh-shown-when="range:{{ EventRange::ThisAndFollowing->value }} {{ EventRange::AllEvents->value }}" data-testid="eventAccessForRange">
-                        <legend class="form-label">Access</legend>
-                        <p class="form-hint mt-0 mb-0">{{ EventAccessWords::THIS_EVENT_ONLY }}</p>
-                    </fieldset>
-                @endif
-                <fieldset @disabled($accessWhyOff !== null || $otherRange) @if ($runRanges !== null) data-mh-shown-when="range:{{ EventRange::ThisEvent->value }}"@endif data-testid="eventAccessGroup">
-                    @include('admin.shared.eventAccessFields', ['accessForm' => $form, 'accessPrefix' => '', 'access' => $event->access, 'accessChoices' => $accessChoices, 'accessDrawn' => true, 'accessNote' => null])
+                <fieldset @disabled($accessWhyOff !== null) data-testid="eventAccessGroup">
+                    @include('admin.shared.eventAccessFields', ['accessForm' => $form, 'accessPrefix' => \App\Support\Admin\Events\EventAccessFields::GROUP.'.', 'access' => $event->access, 'accessChoices' => $accessChoices, 'accessDrawn' => true, 'accessNote' => null])
                     @if ($accessWhyOff !== null)
                         <div class="form-hint mb-3" data-testid="eventAccessNoPermission">{{ $accessWhyOff }}</div>
                     @endif

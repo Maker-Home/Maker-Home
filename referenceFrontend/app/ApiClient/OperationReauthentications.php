@@ -499,7 +499,6 @@ final class OperationReauthentications
         'createEvent' => Reauthentication::None,
         'readEvent' => Reauthentication::None,
         'changeEvent' => Reauthentication::None,
-        'setEventAccess' => Reauthentication::None,
         'cancelEvent' => Reauthentication::None,
         'setEventInstructors' => Reauthentication::None,
         'setEventLinks' => Reauthentication::None,
