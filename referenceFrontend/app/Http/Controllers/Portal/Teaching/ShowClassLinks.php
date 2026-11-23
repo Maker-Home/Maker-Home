@@ -12,6 +12,7 @@ use App\ApiClient\RefusalCode;
 use App\Services\Portal\PortalAnswers;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\RecordTags;
+use App\Support\Events\EventLinkRows;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
@@ -39,7 +40,7 @@ final readonly class ShowClassLinks
     public const string TITLE = 'Links';
 
     /** The most links a class lists, as the server takes them. */
-    public const int MOST = 20;
+    public const int MOST = EventLinkRows::MOST;
 
     /** What Add link says where the class has as many as it may. */
     public const string MOST_WORDS = 'A class can have 20 links at most.';
@@ -112,20 +113,11 @@ final readonly class ShowClassLinks
     {
         if (RecordTags::keptFromSending($request, SetClassLinks::FORM)) {
             $sent = $request->old(SetClassLinks::FIELD);
-            $rows = [];
-            foreach (is_array($sent) ? $sent : [] as $place => $row) {
-                $row = is_array($row) ? $row : [];
-                $rows[(int) $place] = ['title' => self::text($row, 'title'), 'address' => self::text($row, 'address'), 'position' => self::text($row, 'position')];
-            }
 
-            return $rows;
-        }
-        $rows = [];
-        foreach ($event->links ?? [] as $place => $link) {
-            $rows[$place] = ['title' => $link->title, 'address' => $link->address, 'position' => (string) ($place + 1)];
+            return EventLinkRows::ofSent(is_array($sent) ? $sent : []);
         }
 
-        return $rows;
+        return EventLinkRows::ofLinks($event->links);
     }
 
     /**
@@ -140,16 +132,5 @@ final readonly class ShowClassLinks
         $sent = $faults->form === SetClassLinks::FORM ? $request->old(SetClassLinks::RANGE) : null;
 
         return (is_string($sent) ? EventRange::tryFrom($sent) : null) ?? EventRange::ThisEvent;
-    }
-
-    /**
-     * One field of a row sent, as text, or empty where it was not sent as text.
-     *
-     * @param  array<array-key, mixed>  $row  The row's fields as sent.
-     * @param  string  $field  The field.
-     */
-    private static function text(array $row, string $field): string
-    {
-        return is_string($row[$field] ?? null) ? $row[$field] : '';
     }
 }

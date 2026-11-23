@@ -36,7 +36,9 @@ use Illuminate\Http\Response;
  * teaches it ({@see EventInstructorCard}) and, for a class, how they are paid ({@see InstructorPayCard}), its place with the online link, who it is for, how a person comes, its seats and prices, what it asks, a
  * move or a canceling with its reason, and for an event of a run the day the run ends, as the server
  * answers it, and the card of the check-in tablets, from which one is pointed at the event and released
- * ({@see CheckInTabletsCard}). A canceled event shows why and offers nothing. Under them, for an admin the API says may
+ * ({@see CheckInTabletsCard}). The summary lists its documents: a class's course's, then the event's own
+ * links (EVT-11), each opening in a new tab with its host, with no press of their own, since Edit sets the
+ * links. A canceled event shows why and offers nothing. Under them, for an admin the API says may
  * see every registration, who is registered ({@see EventRegistrants}), with Add a person and Cancel for
  * one it says may manage them and Send a new pass on a row with a working class pass
  * ({@see ReissueRegistrantPass}), and, where the server says the admin may, the way to take its attendance
@@ -62,9 +64,9 @@ use Illuminate\Http\Response;
  * Each carries an idempotency key, so a second press does it once.
  *
  * The event has one Edit, which holds every field of its own, its times, location and how it repeats, its
- * access and, for a class, how its instructors are paid ({@see ShowChangeEvent}); it is enabled for a person
- * who may manage events or set a class's pay ({@see InstructorPayGroup}), and its form draws disabled what
- * the person may not change. An event with no meeting yet offers Give it a time, which opens the same Edit.
+ * access, for a class how its instructors are paid, and its links ({@see ShowChangeEvent}); it is enabled
+ * for a person who may manage events, set a class's pay ({@see InstructorPayGroup}) or, as the event's
+ * answer says, set its links, and its form draws disabled what the person may not change. An event with no meeting yet offers Give it a time, which opens the same Edit.
  * The forms beside it, and why each is a form of its own:
  * - The instructors' Add and Remove: rows, each saved at once, and an add gives a person the class's roster.
  * - Publish: an act, which puts the event on the calendar.
@@ -173,7 +175,8 @@ final readonly class ShowEvent
             'steps' => $steps,
             'actions' => new EventActions($event),
             'mayManage' => $this->person->holds(PermissionKey::EventsEventManage),
-            'editEnabled' => $this->person->holds(PermissionKey::EventsEventManage) || InstructorPayGroup::mayChange($this->payGroup->ofEvent($event)),
+            'editEnabled' => $this->person->holds(PermissionKey::EventsEventManage) || InstructorPayGroup::mayChange($this->payGroup->ofEvent($event))
+                || $event->yours?->maySetLinks === true,
             'publishKey' => $this->keys->forForm($request, self::PUBLISH_FORM),
             'cancelKey' => $this->keys->forForm($request, self::CANCEL_FORM),
             'registrants' => $registrants,

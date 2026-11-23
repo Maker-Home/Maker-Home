@@ -9,8 +9,10 @@
     a time under Meetings, which opens Edit, where its times are set. Below, the summary beside the event's
     text, meetings, who teaches it (admin/events/instructors.blade.php), for a class where $pay is given how
     they are paid (admin/instructorPay/card.blade.php, set in Edit, which $editEnabled enables too for a person
-    who may set the pay), place and what it asks, every word from what
-    readEvent answered: $event. A move and a canceling are said
+    who may set the pay or the links), place and what it asks, every word from what
+    readEvent answered: $event. The summary's Documents lists a class's course's documents and then the
+    event's own links (EVT-11, portal.documents.carried), each opening in a new tab with its host, with no
+    press of their own: Edit sets the links. A move and a canceling are said
     with their reasons; an event of a run says, under its meetings, one line as a calendar does, its
     recurrence in words with its end ("Repeats weekly on Tuesday, 13 times"), and All events in this
     series, which leads to the list of events kept to the run (EVT-15); a request of an instructor's to move
@@ -228,6 +230,14 @@
                         <dd data-testid="materialsFee">{{ $event->prices->materialsFee === null ? 'None' : $money($event->prices->materialsFee) }}</dd>
                         <dt>Categories</dt>
                         <dd data-testid="categories">{{ implode(', ', array_map(static fn ($category): string => $category->name, $event->categories ?? [])) ?: 'None' }}</dd>
+                        <dt>Documents</dt>
+                        <dd data-testid="eventDocuments">
+                            @if (($event->documents ?? []) === [] && ($event->links ?? []) === [])
+                                None
+                            @else
+                                @include('portal.documents.carried', ['documents' => $event->documents ?? [], 'links' => $event->links ?? [], 'layout' => 'lines', 'testid' => 'eventDocumentList'])
+                            @endif
+                        </dd>
                         <dt>Created</dt>
                         <dd><x-moment :at="$event->createdAt" /></dd>
                         <dt>Published</dt>

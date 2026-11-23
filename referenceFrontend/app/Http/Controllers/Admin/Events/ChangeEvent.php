@@ -18,6 +18,7 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\ApiClient\RepeatedEvents;
 use App\ApiClient\RepeatEventRequest;
+use App\ApiClient\SetEventLinksRequest;
 use App\ApiClient\SetEventMeetingsRequest;
 use App\Http\Controllers\Admin\InstructorPay\PayArrangementInput;
 use App\Services\Admin\AdminFeedback;
@@ -54,21 +55,26 @@ use Illuminate\Http\Request;
  * 3. The facts (changeEvent, {@see EventInput}), with what a registration lets its holder into
  *    ({@see EventAccessFields}) among them, sent whole where it differs from what the form drew, for an
  *    event people register for here. It follows the range chosen, as the other facts do.
- * 4. How the instructors of a class are paid (INS-3, {@see PayArrangementInput}), where the group Instructor
+ * 4. Its links (setEventLinks, EVT-11, {@see EventLinksInput}), the list whole, where the group Links was
+ *    drawn and the list sent differs from the one drawn. It follows the range chosen, as the facts do, and
+ *    a refusal of the range, or of a range the person may not set every event of, is drawn at the choice
+ *    ({@see linksOnTheRange()}).
+ * 5. How the instructors of a class are paid (INS-3, {@see PayArrangementInput}), where the group Instructor
  *    pay was drawn and changed, and only while This event is chosen: setEventPayArrangement with the chosen
  *    type's fields alone and each instructor's percent, or clearEventPayArrangement where From the course
  *    was ticked on a class that had its own. Its answer carries no tag of the event, so nothing that needs
  *    a tag may follow it: a class sends no picture.
- * 5. Its picture (EVT-42, {@see EventPictureInput}), a general event's alone, since a class's is its course's:
+ * 6. Its picture (EVT-42, {@see EventPictureInput}), a general event's alone, since a class's is its course's:
  *    a file chosen is set, the tick removes it.
- * 6. How it repeats (repeatEvent), where a rule is chosen on an event of no run, last, so its repeats take
+ * 7. How it repeats (repeatEvent), where a rule is chosen on an event of no run, last, so its repeats take
  *    everything above, with the form's idempotency key; it takes no tag. An event of a run draws its rule
  *    disabled and sends none.
  *
- * For an event of a run, the facts, the access and the times go to this event, this and following events, or all events
- * of the run, as the form's choice sent it (EVT-15). The times, the location, the repeat, the event's own
- * fields, its access and its picture are sent only for a person who may manage events, and the pay only for
- * one who may set it: the form draws each disabled for anyone else, so nothing of it arrives. A time, a
+ * For an event of a run, the facts, the access, the links and the times go to this event, this and following
+ * events, or all events of the run, as the form's choice sent it (EVT-15). The times, the location, the
+ * repeat, the event's own fields, its access and its picture are sent only for a person who may manage
+ * events, the pay only for one who may set it, and the links only where the event's answer says the person
+ * may set them: the form draws each disabled for anyone else, so nothing of it arrives. A time, a
  * place or a rule, a window or a door's time that cannot be sent, an amount or a percent of the pay that
  * cannot be read, and a file that did not arrive or a file with the tick, are refused before anything is
  * sent. A refusal with nothing saved yet comes back to the form in the server's words, with what was typed;
@@ -165,12 +171,16 @@ final readonly class ChangeEvent
         if ($change instanceof Refusal) {
             return $this->unsendable($request, $change, 'changeEvent', $form, $general ? $picture : null);
         }
+        $links = self::linksToSet($request, $input);
+        if ($links instanceof Refusal) {
+            return $this->unsendable($request, $links, 'setEventLinks', $form, $general ? $picture : null);
+        }
         $pay = $this->payToSet($request, $input, $general);
         if ($pay instanceof Refusal) {
             return $this->unsendable($request, $pay, 'setEventPayArrangement', $form, null);
         }
         $lines = $general ? $this->taxClasses->toSetOnChange($request) : [];
-        $save = new SeveralCallSave($etag, count($lines) + count(array_filter([$meetings, $change, $pay, $repeat], static fn (mixed $call): bool => $call !== null)), $general && $picture->toSend() ? 1 : 0);
+        $save = new SeveralCallSave($etag, count($lines) + count(array_filter([$meetings, $change, $links, $pay, $repeat], static fn (mixed $call): bool => $call !== null)), $general && $picture->toSend() ? 1 : 0);
         foreach ($lines as $chosen) {
             $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setEventTaxClass($eventId, $chosen['line'], $chosen['body'], $tag)));
             if ($refused !== null) {
@@ -198,6 +208,12 @@ final readonly class ChangeEvent
             $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->changeEvent($eventId, $change, $tag)));
             if ($refused !== null) {
                 return $this->refusedLater($request, $save, $refused, 'changeEvent', $form, $general ? $picture : null, $timesSaved);
+            }
+        }
+        if ($links !== null) {
+            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setEventLinks($eventId, $links, $tag)));
+            if ($refused !== null) {
+                return $this->refusedLater($request, $save, self::linksOnTheRange($refused, $links), 'setEventLinks', $form, $general ? $picture : null, $timesSaved);
             }
         }
         if ($pay !== null) {
@@ -241,10 +257,10 @@ final readonly class ChangeEvent
         }
 
         $range = $input->range();
-        $several = ($change !== null || $meetings !== null) && in_array($range, [EventRange::ThisAndFollowing, EventRange::AllEvents], true);
+        $several = ($change !== null || $meetings !== null || $links !== null) && in_array($range, [EventRange::ThisAndFollowing, EventRange::AllEvents], true);
         $words = match (true) {
             $several => 'The events were changed.',
-            $lines !== [] || $meetings !== null || $change !== null || $pay !== null => 'The event was changed.',
+            $lines !== [] || $meetings !== null || $change !== null || $links !== null || $pay !== null => 'The event was changed.',
             default => $sent,
         };
 
@@ -299,6 +315,24 @@ final readonly class ChangeEvent
     }
 
     /**
+     * A refusal of the links, where it refuses a range of the run because the person may not set the links
+     * of every event of it, drawn at the choice of events in the server's words, since This event may still
+     * be theirs to set; any other as it came, its fields named as the form names them.
+     *
+     * @param  Refusal  $refusal  The API's refusal of setEventLinks.
+     * @param  SetEventLinksRequest  $sent  What was sent.
+     */
+    private static function linksOnTheRange(Refusal $refusal, SetEventLinksRequest $sent): Refusal
+    {
+        $error = $refusal->error;
+        if ($error->code !== RefusalCode::PermissionMissing->value || ! $sent->range instanceof EventRange || $error->fields !== []) {
+            return $refusal;
+        }
+
+        return self::withFields($refusal, [EventInput::RANGE => $error->message]);
+    }
+
+    /**
      * The same refusal with its fields put in place of its own.
      *
      * @param  Refusal  $refusal  The refusal.
@@ -336,6 +370,25 @@ final readonly class ChangeEvent
         $drawn = FormInput::group($request, EventAccessFields::GROUP)[EventAccessFields::DRAWN] ?? null;
 
         return is_string($drawn) && $drawn === EventAccessFields::signature($read) ? null : EventAccessFields::toInput($read);
+    }
+
+    /**
+     * The links to send, whole ({@see EventLinksInput::toSet()}), with the range the Edit's choice names.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  EventInput  $input  The form's other fields, the range chosen among them.
+     * @return SetEventLinksRequest|Refusal|null Malformed, on its field, for a range that cannot be sent; null
+     *                                           where there is nothing to send.
+     */
+    private static function linksToSet(Request $request, EventInput $input): SetEventLinksRequest|Refusal|null
+    {
+        $rows = EventLinksInput::toSet($request);
+        if ($rows === null) {
+            return null;
+        }
+        $range = $input->range();
+
+        return $range instanceof Refusal ? $range : EventLinksInput::toRequest($rows, $range);
     }
 
     /**
@@ -387,8 +440,8 @@ final readonly class ChangeEvent
     }
 
     /**
-     * Where the times, the facts, the access, the pay or the repeat are refused: back to the form, with the
-     * line that the other changes were saved where an earlier call saved
+     * Where the times, the facts, the access, the links, the pay or the repeat are refused: back to the form,
+     * with the line that the other changes were saved where an earlier call saved
      * ({@see SeveralCallSave::refusedAfterSaving()}), and otherwise with what was typed; a picture chosen is
      * asked for again.
      *

@@ -4,7 +4,7 @@
     choices, This event, This and following events and All events ($chosen), with a refusal of the choice
     under them ($rangeFault); then the course's documents, read only, under "Course documents" with the line
     that only an admin can change them (portal.documents.carried), where the course carries any; then the
-    class's links (<x-repeater>, portal.teaching.linkRow), each with Edit and Remove, Move up and Move down
+    class's links (<x-repeater>, events.linkRow), each with Edit and Remove, Move up and Move down
     where there are two or more (public/assets/orderRows.js), and "+ Add link" under them, drawn disabled
     with its words at twenty; and Save, which sends the list whole (SetClassLinks). A refusal is drawn in the
     server's words at the field it names, under the rows where it names the list, and above the form
@@ -55,7 +55,7 @@
             <fieldset class="mb-3" data-testid="classLinksRows">
                 <legend class="form-label">Class links</legend>
                 <p class="form-hint mt-0">Slides, a video or a page to read, in this order.</p>
-                <x-repeater :name="SetClassLinks::FIELD" thing="link" :rows="$rows" :blank="['title' => '', 'address' => '', 'position' => '']" row="portal.teaching.linkRow"
+                <x-repeater :name="SetClassLinks::FIELD" thing="link" :rows="$rows" :blank="['title' => '', 'address' => '', 'position' => '']" row="events.linkRow"
                             :with="['form' => $form, 'faults' => $faults]" testid="classLinkRow" :most="ShowClassLinks::MOST" :most-words="ShowClassLinks::MOST_WORDS" ordered />
                 @if ($faults->fieldFor($form, SetClassLinks::FIELD) !== null)
                     <div class="invalid-feedback d-block" data-testid="classLinksFault">{{ $faults->fieldFor($form, SetClassLinks::FIELD) }}</div>

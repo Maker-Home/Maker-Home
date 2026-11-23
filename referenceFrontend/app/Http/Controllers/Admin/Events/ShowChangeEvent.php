@@ -20,6 +20,7 @@ use App\Support\Admin\Events\EventActions;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RecordTags;
 use App\Support\Admin\SeveralCallSave;
+use App\Support\Kit\NoPermission;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -55,10 +56,13 @@ use Illuminate\Http\Response;
  * They are drawn disabled with the kit's sentence for a person who may not manage events, the permission
  * the server checks them against. For a class, after Access stands the group Instructor pay
  * ({@see InstructorPayGroup}, INS-3), where readEvent gives the arrangement: From the course first, then the
- * fields, drawn disabled with the kit's sentence for a person who may not set the pay. The event's own
- * fields, its times and location, its listings and its picture are drawn disabled for a person who may not
- * manage events, so a person who may set the pay alone opens the form for that. After a later call of the
- * save was refused, the form says that the other changes were saved ({@see SeveralCallSave}).
+ * fields, drawn disabled with the kit's sentence for a person who may not set the pay. After them stands the
+ * group Links ({@see EventLinksInput}, EVT-11), the event's own links as rows, where readEvent gives them,
+ * drawn disabled with the kit's sentence where its answer says the person may not set them
+ * (`yours.maySetLinks`). The event's own fields, its times and location, its listings and its picture are
+ * drawn disabled for a person who may not manage events, so a person who may set the pay or the links alone
+ * opens the form for that. After a later call of the save was refused, the form says that the other changes
+ * were saved ({@see SeveralCallSave}).
  */
 final readonly class ShowChangeEvent
 {
@@ -133,6 +137,8 @@ final readonly class ShowChangeEvent
             'timesSaved' => $timesSaved !== null,
             'notices' => array_values(array_filter([$timesSaved['words'] ?? null, EventPictureInput::notSaved($this->feedback), EventTaxClasses::notSaved($this->feedback)], is_string(...))),
             'pay' => $this->pay->ofEvent($event),
+            'links' => $event->links === null ? null : EventLinksInput::drawn($request, $event),
+            'linksWhyOff' => $event->yours?->maySetLinks === true ? null : NoPermission::WORDS,
             'listingChoices' => $this->listings->forChange($event),
             'taxChoices' => $courseId === null ? $this->taxClasses->choices() : null,
             'etag' => RecordTags::forForm($request, ChangeEvent::FORM, $event->etag),

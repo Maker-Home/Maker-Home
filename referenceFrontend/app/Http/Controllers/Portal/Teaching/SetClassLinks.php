@@ -9,10 +9,10 @@ use App\ApiClient\EventRange;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetEventLinksRequest;
-use App\ApiClient\SetEventLinksRequestLinks;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
+use App\Support\Events\EventLinkRows;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -34,7 +34,7 @@ final readonly class SetClassLinks
     public const string FORM = 'classLinks';
 
     /** The rows' field, as the operation names the list. */
-    public const string FIELD = 'links';
+    public const string FIELD = EventLinkRows::FIELD;
 
     /** The field of the choice of events of a run. */
     public const string RANGE = 'range';
@@ -70,13 +70,13 @@ final readonly class SetClassLinks
         if ($etag === null) {
             return $this->outcome->untagged($request, 'setEventLinks', self::FORM, $page);
         }
-        $rows = self::ordered(FormInput::group($request, self::FIELD));
+        $rows = EventLinkRows::ordered(FormInput::group($request, self::FIELD));
         $request->merge([self::FIELD => $rows]);
         $range = EventRange::tryFrom(FormInput::text($request, self::RANGE));
         $set = $this->api->setEventLinks(
             $eventId,
             new SetEventLinksRequest(
-                array_map(static fn (array $row): SetEventLinksRequestLinks => new SetEventLinksRequestLinks($row['title'], $row['address']), $rows),
+                EventLinkRows::toLinks($rows),
                 $range === null || $range === EventRange::ThisEvent ? Omitted::Field : $range,
             ),
             $etag,
@@ -86,31 +86,5 @@ final readonly class SetClassLinks
         }
 
         return $this->outcome->done($request, $this->urls->route('portal.teaching.class', ['eventId' => $eventId]), self::SAVED);
-    }
-
-    /**
-     * The rows sent, as the list the server takes: each with a title or an address, in the order of their
-     * positions, a row with no whole number for one after those with one, rows of the same position in the
-     * order they were sent, each numbered again by its place.
-     *
-     * @param  array<array-key, mixed>  $sent  The rows as the form sent them, by their places.
-     * @return list<array{title: string, address: string, position: string}>
-     */
-    public static function ordered(array $sent): array
-    {
-        $rows = [];
-        foreach (array_values($sent) as $at => $row) {
-            $row = is_array($row) ? $row : [];
-            $title = is_string($row['title'] ?? null) ? $row['title'] : '';
-            $address = is_string($row['address'] ?? null) ? $row['address'] : '';
-            if (trim($title) === '' && trim($address) === '') {
-                continue;
-            }
-            $position = is_string($row['position'] ?? null) ? FormInput::wholeNumberOf(trim($row['position'])) : null;
-            $rows[] = ['title' => $title, 'address' => $address, 'at' => $at, 'position' => $position ?? PHP_INT_MAX];
-        }
-        usort($rows, static fn (array $one, array $other): int => [$one['position'], $one['at']] <=> [$other['position'], $other['at']]);
-
-        return array_map(static fn (array $row, int $place): array => ['title' => $row['title'], 'address' => $row['address'], 'position' => (string) ($place + 1)], $rows, array_keys($rows));
     }
 }

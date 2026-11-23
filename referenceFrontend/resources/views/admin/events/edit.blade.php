@@ -64,6 +64,15 @@
     sent by its own call only where it changed, and drawn disabled with the kit's sentence for a person who
     may not set the pay. For an event of a run it is offered for This event alone.
 
+    After them, where the read gives the event's links ($links, App\Http\Controllers\Admin\Events\EventLinksInput),
+    the group Links (EVT-11): the rows the instructor's Links draws (events.linkRow, <x-repeater>), each
+    with Edit, Remove, and Move up and Move down where there are two or more (public/assets/orderRows.js),
+    and "+ Add link" under them, twenty at most, beside what the list was drawn with, so Save sends the list
+    whole only where it changed. For an event of a run it follows the range chosen, as the facts do. It is
+    drawn disabled with the kit's sentence ($linksWhyOff) where the event's answer says the person may not set
+    them (`yours.maySetLinks`), so nothing of it is sent. A refusal of a link is drawn at its row, and one
+    of the list under the rows.
+
     The event's own fields, its times and location, its listings and its picture are drawn disabled with the kit's sentence where
     $mayManage is false, so a person who may set the pay alone opens the form for that and sends nothing
     else.
@@ -184,6 +193,7 @@
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
         <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
+        <script src="/assets/orderRows.js?v={{ (int) filemtime(public_path('assets/orderRows.js')) }}" defer></script>
     </x-slot:scripts>
     <x-modal-page title="Edit the event" id="changeEvent" testid="eventFactsForm" :save="$runRanges !== null ? 'Save' : 'Save the changes'" method="patch" files
                   :back="route('admin.events.show', ['eventId' => $event->id])"
@@ -275,6 +285,22 @@
                 @endif
                 @include('admin.instructorPay.fields', ['form' => $form, 'pay' => $pay, 'off' => $otherRange, 'shownWhen' => $runRanges !== null ? 'range:'.EventRange::ThisEvent->value : null])
             </div>
+        @endif
+        @if ($links !== null)
+            <fieldset class="mb-3" @disabled($linksWhyOff !== null) data-testid="eventLinksGroup">
+                <legend class="form-label">Links</legend>
+                <p class="form-hint mt-0">Slides, a video or a page to read, in this order. Only the people registered see them.</p>
+                <input type="hidden" name="{{ \App\Http\Controllers\Admin\Events\EventLinksInput::DRAWN }}" value="{{ $links['drawn'] }}">
+                <x-repeater :name="\App\Support\Events\EventLinkRows::FIELD" thing="link" :rows="$links['rows']" :blank="['title' => '', 'address' => '', 'position' => '']" row="events.linkRow"
+                            :with="['form' => $form, 'faults' => $faults]" testid="eventLinkRow" :most="\App\Support\Events\EventLinkRows::MOST" :most-words="\App\Http\Controllers\Admin\Events\EventLinksInput::MOST_WORDS" ordered
+                            :disabled="$linksWhyOff === null ? null : 'eventLinksNoPermission'" />
+                @if ($faults->fieldFor($form, \App\Support\Events\EventLinkRows::FIELD) !== null)
+                    <div class="invalid-feedback d-block" data-testid="eventLinksFault">{{ $faults->fieldFor($form, \App\Support\Events\EventLinkRows::FIELD) }}</div>
+                @endif
+                @if ($linksWhyOff !== null)
+                    <div class="form-hint mb-3" id="eventLinksNoPermission" data-testid="eventLinksNoPermission">{{ $linksWhyOff }}</div>
+                @endif
+            </fieldset>
         @endif
         <fieldset @disabled($ownWhyOff !== null) data-testid="eventOwnFieldsAfter">
         @include('admin.events.listings.choices', ['form' => $form, 'courses' => $courses, 'leftGeneral' => false, 'drawn' => true, 'typedKept' => $typedKept,
