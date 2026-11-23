@@ -163,7 +163,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('<li>', $text);
         $audience = InPlace::part($html, 'documentAudience');
         $this->assertStringContainsString('data-testid="audience">Everyone.</p>', $audience);
-        InPlace::assertDisabledIn($audience, 'changeAudience', ShowDocument::READ_BY_EVERYONE);
+        $this->assertStringNotContainsString('<a ', $audience, 'Who can read it is set in Edit, where an agreement draws it disabled.');
         $head = InPlace::part($html, 'documentHead');
         InPlace::assertDisabledIn($head, 'addFile', ShowDocument::NO_FILES);
         $this->assertStringContainsString(ShowDocument::NO_FILES, InPlace::part($html, 'documentFiles'));
@@ -320,20 +320,23 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         $form = $this->get(self::page().'/edit');
 
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Publish a new version of Sample liability waiver', 'It takes effect immediately, and people sign it from then on.', 'Title', 'Body', 'Marks the body may use', 'Preview',
-            'Require everyone to sign again', 'Leave it unticked for a correction that only matters from now on.', 'By', 'From this day a signature of an earlier version no longer counts.', 'Publish version 4']);
+        $form->assertSeeInOrder(['Publish a new version of Sample liability waiver', 'It takes effect immediately, and people sign it from then on.', 'Title', 'Text', 'Preview',
+            'Who can read it', ShowDocument::READ_BY_EVERYONE, 'Everyone', 'Where it is shown', 'Show it in the menu', 'Require everyone to sign again', 'Leave it unticked for a correction that only matters from now on.', 'By', 'From this day a signature of an earlier version no longer counts.', 'Publish version 4']);
         $form->assertDontSee('Do signatures expire?');
-        $form->assertSee(DocumentForm::FROM_PLAIN);
-        $this->assertMatchesRegularExpression('/name="signAgain" value="yes"\s+aria-describedby/', (string) $form->getContent(), 'The tick starts unticked.');
+        $form->assertSee(DocumentForm::OLDER_FORMAT);
+        $html = (string) $form->getContent();
+        $this->assertMatchesRegularExpression('/name="signAgain" value="yes"\s+aria-describedby/', $html, 'The tick starts unticked.');
+        $this->assertStringContainsString('<fieldset class="mb-3" disabled data-testid="audienceGroup">', $html, 'An agreement is read by everyone, so who can read it is drawn disabled.');
+        $this->assertSame([], [...$this->api->callsTo('GET', '/api/v1/plans'), ...$this->api->callsTo('GET', '/api/v1/roles'), ...$this->api->callsTo('GET', '/api/v1/certifications')], 'Nothing is read to choose from.');
         $form->assertSee('data-mh-shown-when="signAgain:yes"', false)->assertSee('name="signAgainBy" value="" min="2030-01-15"', false);
     }
 
-    public function test_the_publish_form_of_an_agreement_drawn_with_the_marks_says_nothing_of_plain_text(): void
+    public function test_the_publish_form_of_an_agreement_written_in_markdown_says_nothing_of_an_older_format(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('waiver'), 200, self::document(['bodyFormat' => 'marks']));
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('waiver'), 200, self::document(['bodyFormat' => 'markdown']));
 
-        $this->get(self::page().'/edit')->assertOk()->assertSee('Publish version 4')->assertDontSee(DocumentForm::FROM_PLAIN);
+        $this->get(self::page().'/edit')->assertOk()->assertSee('Publish version 4')->assertDontSee(DocumentForm::OLDER_FORMAT);
     }
 
     public function test_publishing_unticked_sends_no_day_and_says_everyone_stays_current(): void

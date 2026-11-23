@@ -2,10 +2,12 @@
 
 /*
  * The admin screens for documents (docs/design.md CNT-1 to CNT-4, CNT-7, AGR-1 to AGR-3): every document
- * listed; a document created, read as it stands, its text published as a new version, who can read it
- * changed, put in the menu or taken off it, made one that must be signed or no longer, with its terms, and
- * deleted; its files added, saved and removed; and its versions listed and
- * each read. Each form is a page of its own, which the list and a document's page open in a modal.
+ * listed; a document created, read as it stands, and changed by its one Edit, which publishes its text as a
+ * new version and sets who can read it and whether it is in the menu; made one that must be signed or no
+ * longer, with its terms, and deleted; its files added, saved and removed; and its versions listed and
+ * each read. Each form is a page of its own: the page that writes a document's text, New document and the
+ * Edit of a text, is opened as a page at the full width, and every other form, a link's Edit among them,
+ * is opened in a modal from the list or the document's page.
  * App\Providers\AdminDocumentsServiceProvider adds the menu entry. The addresses these screens had under
  * /admin/pages, and the search's group of them at /admin/search/pages, each answer a permanent redirect to
  * the same address under its new name (App\Http\Controllers\MovedAddress). Every address the agreements
@@ -18,8 +20,6 @@ declare(strict_types=1);
 use App\Http\Controllers\Admin\Documents\AddDocumentFile;
 use App\Http\Controllers\Admin\Documents\AgreementsMoved;
 use App\Http\Controllers\Admin\Documents\ChangeDocument;
-use App\Http\Controllers\Admin\Documents\ChangeDocumentAudience;
-use App\Http\Controllers\Admin\Documents\ChangeDocumentMenu;
 use App\Http\Controllers\Admin\Documents\ClearDocumentSigning;
 use App\Http\Controllers\Admin\Documents\CreateDocument;
 use App\Http\Controllers\Admin\Documents\ListDocuments;
@@ -28,7 +28,6 @@ use App\Http\Controllers\Admin\Documents\RemoveDocumentFile;
 use App\Http\Controllers\Admin\Documents\RetireDocument;
 use App\Http\Controllers\Admin\Documents\SetDocumentSigning;
 use App\Http\Controllers\Admin\Documents\ShowAddDocumentFile;
-use App\Http\Controllers\Admin\Documents\ShowChangeDocumentAudience;
 use App\Http\Controllers\Admin\Documents\ShowCreateDocument;
 use App\Http\Controllers\Admin\Documents\ShowDocument;
 use App\Http\Controllers\Admin\Documents\ShowDocumentFile;
@@ -48,9 +47,6 @@ Route::prefix('admin/documents')->middleware(RequireSignIn::ALIAS)->name('admin.
     Route::get('/{documentId}', ShowDocument::class)->where('documentId', $id)->name('show');
     Route::get('/{documentId}/edit', ShowEditDocument::class)->where('documentId', $id)->name('edit');
     Route::patch('/{documentId}', ChangeDocument::class)->where('documentId', $id)->name('change');
-    Route::get('/{documentId}/audience', ShowChangeDocumentAudience::class)->where('documentId', $id)->name('audience');
-    Route::patch('/{documentId}/audience', ChangeDocumentAudience::class)->where('documentId', $id)->name('audience.change');
-    Route::patch('/{documentId}/menu', ChangeDocumentMenu::class)->where('documentId', $id)->name('menu.change');
     Route::get('/{documentId}/signing', ShowDocumentSigning::class)->where('documentId', $id)->name('signing');
     Route::put('/{documentId}/signing', SetDocumentSigning::class)->where('documentId', $id)->name('signing.set');
     Route::delete('/{documentId}/signing', ClearDocumentSigning::class)->where('documentId', $id)->name('signing.clear');

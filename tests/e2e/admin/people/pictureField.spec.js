@@ -114,9 +114,8 @@ test('a document\'s file field is never touched, whatever picture is chosen in i
     await signInAsAdmin(page, request, AS_ADMIN);
     const modal = page.getByTestId('modalDialog');
     await page.getByRole('link', { name: 'Create document' }).click();
-    await modal.getByLabel('Title').fill(`Shop sign ${ownWord('doc')}`);
-    await modal.getByLabel('Body').fill('The sign.');
-    await modal.getByRole('button', { name: 'Create document' }).click();
+    await page.getByLabel('Title').fill(`Shop sign ${ownWord('doc')}`);
+    await page.getByRole('button', { name: 'Create document' }).click();
     await page.getByTestId('addFile').click();
     const field = modal.getByLabel('File');
     await expect(field).toBeVisible();

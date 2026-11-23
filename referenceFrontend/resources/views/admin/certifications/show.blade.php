@@ -20,7 +20,7 @@
     redraws that card. Then its documents (#certificationDocuments, admin/documents/carriedList.blade.php),
     in their order, each a link to the document's page with "Must be signed" beside each that must be, or
     with none a sentence of what the card is for; they are chosen in Edit. On one not deleted, New
-    document, which opens the document form for it in a modal and goes on to the new document's page,
+    document, which opens the page that writes a document for it and goes on to the new document's page,
     drawn disabled where the caller may not manage certifications ($mayManage), as an area's steward does
     for its own. The page loads public/assets/orderRows.js, which orders the documents ticked in Edit's
     modal, and public/assets/formFits.js, which shows each requirement's field for its type in Edit's modal.
@@ -122,7 +122,7 @@
             @if (! $deleted)
                 <div class="card-actions btn-list">
                     <x-permitted-action :when="$mayManage" label="New document" testid="newCertificationDocument">
-                        <a class="btn btn-outline-primary" href="{{ route('admin.certifications.documents.create', ['certificationId' => $certification->id]) }}" data-mh-modal data-mh-page data-testid="newCertificationDocument">New document</a>
+                        <a class="btn btn-outline-primary" href="{{ route('admin.certifications.documents.create', ['certificationId' => $certification->id]) }}" data-mh-page data-testid="newCertificationDocument">New document</a>
                     </x-permitted-action>
                 </div>
             @endif

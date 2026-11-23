@@ -8,40 +8,49 @@ use App\ApiClient\Certification;
 use App\ApiClient\Document;
 use App\ApiClient\DocumentBodyFormat;
 use App\ApiClient\DocumentFile;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\OrganizationTime;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\SeveralCallSave;
 use App\Support\Portal\VersionBody;
+use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 use Psr\Clock\ClockInterface;
 
 /**
- * The document forms (docs/design.md CNT-1, CNT-7), each a form's own page that the list or a document's
- * page opens in a modal. The text form is drawn for a new document or for Edit: the title and the text,
- * with the marks it may use listed under it; a new document also asks who can read it, with the plans,
- * roles and certifications to choose from ({@see DocumentAudiences}), and whether it is shown in the menu,
- * and a document edited lists its files, each with the mark that puts it in the text. Drawn after Preview,
- * it holds what was typed and shows the text above the fields as members see it, drawn from the server's
- * marks into markup of the frontend's own, so nothing typed becomes markup (SEC-19). For an agreement, a
- * document that must be signed, the text form publishes its next version (AGR-1, AGR-3): it asks as well
- * whether everyone must sign again and by which day, tomorrow or later in the organization's time zone.
- * Edit asks first its Type, Text or PDF (AGR-1): with PDF, a PDF file in place of the text and its marks,
- * and no Preview; only an agreement can be a PDF, so on any other document PDF is drawn disabled and why.
- * The form for a new document asks its Type too, Text, PDF, drawn disabled with the same words, or Link
- * (CNT-7): with Link, the web address in place of the text, its marks and Preview. A document that is a
- * link is edited as its title and its web address alone, with no Type, since a link stays a link, and the
- * Edit of any other document offers no Link.
- * A new document of a certification is drawn on the same form from the certification's page, its audience
- * starting at the holders of that certification, and asks nothing of the menu, since it is made not in it.
- * The audience form, for Change, asks who can read the document and nothing else.
+ * The document's form (docs/design.md CNT-1, CNT-7, AGR-1), drawn for a new document or for its one Edit.
+ * The form that writes a text is a page of its own at the full width, never a modal, since writing needs
+ * the width and Escape must not lose it: the title; the text, a text area that holds its Markdown, which
+ * public/assets/documentEditor.js draws as the rich text editor with its own switch to the Markdown and
+ * back, offering the document's own files to insert ({@see self::editorFiles()}); one line under it that
+ * Preview shows the document as members will read it; the document's files with the mark of each; who can
+ * read it ({@see DocumentAudiences}) and whether it is shown in the menu; Preview; Save and Cancel. Drawn
+ * after Preview, it holds what was typed and shows the text above the fields as members see it, drawn by
+ * the frontend's reader as the Markdown it will be saved in, so nothing typed becomes markup (SEC-19). A
+ * document whose current version was written in the marks or as plain text is loaded as it stands, read
+ * as Markdown, and the form says in one line that some of it may now read differently ({@see
+ * self::OLDER_FORMAT}); nothing of it is converted.
+ *
+ * Edit asks its Type first, Text or PDF (AGR-1): with PDF, a PDF file in place of the text, and no
+ * Preview; only an agreement can be a PDF, so on any other document PDF is drawn disabled and why. An
+ * agreement is read by everyone, so its group Who can read it is drawn disabled with the words that say
+ * so, and the menu's tick is drawn disabled where the person's roles do not manage the document
+ * ({@see DocumentScreen::managesIt()}). The form for a new document asks its Type too, Text, PDF, drawn
+ * disabled with the same words, or Link (CNT-7): with Link, the web address in place of the text, its
+ * files and Preview. A document that is a link keeps the short form, opened in a modal: its title, its
+ * web address, who can read it and the menu's tick, with no Type, since a link stays a link. A new
+ * document of a certification is drawn on the same page from the certification's page, its audience
+ * starting at the holders of that certification, and asks nothing of the menu, since it is made not in
+ * it. After a later call of Edit's save was refused, the form says what was saved ({@see SeveralCallSave}).
  */
 final readonly class DocumentForm
 {
-    /** The text form's name on its page, as its refusal names it. */
+    /** The form's name on its page, as its refusal names it. */
     public const string FORM = 'document';
 
-    /** What the body's hint adds where an agreement's version before was kept as plain text, since its next one is drawn with the marks. */
-    public const string FROM_PLAIN = 'The earlier versions were plain text. This one is drawn with formatting, so check the preview before publishing.';
+    /** What the form says of a document whose current version was written before documents were kept as Markdown. */
+    public const string OLDER_FORMAT = 'This text was written in an older format and is now read as Markdown. Check Preview before saving: some of it may read differently.';
 
     /** The hint beside PDF, drawn disabled, on Edit's Type of a document that need not be signed. */
     public const string PDF_ONLY_AGREEMENT = 'Only an agreement can be a PDF.';
@@ -56,24 +65,27 @@ final readonly class DocumentForm
      */
     public const DocumentBodyFormat SAVED_FORMAT = DocumentBodyFormat::Markdown;
 
-    /** The audience form's name on its page, as its refusal names it. */
-    public const string AUDIENCE_FORM = 'documentAudience';
-
     /**
      * @param  Factory  $views  Blade.
      * @param  DocumentAudiences  $audiences  The plans, roles and certifications to choose from.
      * @param  ClockInterface  $clock  Now, for the first day an agreement's day to sign again by may be.
      * @param  OrganizationTime  $time  The organization's time zone, whose days those are.
+     * @param  DocumentScreen  $screen  Whether the person's roles manage the document, which its menu's tick asks.
+     * @param  AdminFeedback  $feedback  What was saved before a later call was refused.
+     * @param  UrlGenerator  $urls  The address on the frontend each of the document's pictures is drawn from.
      */
     public function __construct(
         private Factory $views,
         private DocumentAudiences $audiences,
         private ClockInterface $clock,
         private OrganizationTime $time,
+        private DocumentScreen $screen,
+        private AdminFeedback $feedback,
+        private UrlGenerator $urls,
     ) {}
 
     /**
-     * The text form.
+     * The form.
      *
      * @param  ?Document  $document  The document edited, as it stands; null for a new one.
      * @param  DocumentInput  $input  What the form holds.
@@ -86,14 +98,19 @@ final readonly class DocumentForm
     {
         $files = $document === null ? [] : ($document->files ?? []);
         $fileIds = array_map(static fn (DocumentFile $file): string => $file->id, $files);
+        $link = $document?->linkAddress !== null;
 
         return new Response($this->views->make('admin.documents.form', [
             'document' => $document,
             'certification' => $certification,
             'input' => $input,
-            'choices' => $document === null ? $this->audiences->choices() : null,
-            'preview' => $preview && $input->bodyType === DocumentInput::TEXT && $document?->linkAddress === null ? VersionBody::of($input->body, self::SAVED_FORMAT, $fileIds) : null,
+            'choices' => $document === null || $document->signing === null ? $this->audiences->choices() : null,
+            'preview' => $preview && $input->bodyType === DocumentInput::TEXT && ! $link ? VersionBody::of($input->body, self::SAVED_FORMAT, $fileIds) : null,
             'files' => array_column(array_map(static fn (DocumentFile $file): array => ['id' => $file->id, 'file' => $file], $files), 'file', 'id'),
+            'editorFiles' => $document === null ? [] : $this->editorFiles($document->id, $files),
+            'olderFormat' => $document !== null && ! $link && in_array($document->bodyFormat, [DocumentBodyFormat::Marks, DocumentBodyFormat::Plain], true),
+            'managesIt' => $document === null || $this->screen->managesIt($document),
+            'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
             'idempotencyKey' => $idempotencyKey,
             'etag' => $etag,
             'tomorrow' => \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone($this->time->zone())->modify('+1 day')->format('Y-m-d'),
@@ -101,19 +118,21 @@ final readonly class DocumentForm
     }
 
     /**
-     * The audience form.
+     * The document's files as the editor offers them to insert: each its id, its name, whether it is a
+     * picture, and for a picture the path on the frontend it is drawn from, which the editor draws it from
+     * and from nowhere else.
      *
-     * @param  Document  $document  The document, as it stands.
-     * @param  DocumentInput  $input  What the form holds: the audience it starts from.
-     * @param  string  $etag  The tag of the document the form carries ({@see RecordTags}).
+     * @param  string  $documentId  The document.
+     * @param  list<DocumentFile>  $files  Its files.
+     * @return list<array{id: string, name: string, picture: bool, address: ?string}>
      */
-    public function drawAudience(Document $document, DocumentInput $input, string $etag): Response
+    private function editorFiles(string $documentId, array $files): array
     {
-        return new Response($this->views->make('admin.documents.audience', [
-            'document' => $document,
-            'input' => $input,
-            'etag' => $etag,
-            'choices' => $this->audiences->choices(),
-        ])->render());
+        return array_map(fn (DocumentFile $file): array => [
+            'id' => $file->id,
+            'name' => $file->name,
+            'picture' => DocumentWords::isPicture($file->type),
+            'address' => DocumentWords::isPicture($file->type) ? $this->urls->route('admin.documents.file', ['documentId' => $documentId, 'fileId' => $file->id], false) : null,
+        ], $files);
     }
 }

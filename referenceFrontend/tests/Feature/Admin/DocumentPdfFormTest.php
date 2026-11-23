@@ -114,6 +114,9 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('kilnForm'), 200, self::agreement(['title' => 'Bench etiquette notes', 'signing' => null]));
+        $this->api->answer('GET', '/api/v1/plans', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([]));
 
         $form = $this->get(self::page().'/edit');
 

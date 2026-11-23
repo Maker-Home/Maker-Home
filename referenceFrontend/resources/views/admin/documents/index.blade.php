@@ -8,8 +8,9 @@
     can read it, with the names of the plans, roles and certifications ($names, by id); whether it is in
     the menu; whether it must be signed; the version it stands at; when that was saved; and its status:
     shown, shown to nobody because the plan, role or certification it is for is gone, or deleted. Create
-    document opens its form in a modal, and is drawn disabled where the person may not manage documents
-    ($mayManage); it is marked a page (data-mh-page), since its save goes on to the new document. An
+    document opens the page that writes a new document, at the full width, and is drawn disabled where the
+    person may not manage documents ($mayManage); it is marked a page (data-mh-page), since its save goes on
+    to the new document. An
     agreement is made the same way, then made to be signed on its page. On a phone the table is a stack of
     blocks.
 --}}
@@ -24,7 +25,7 @@
         Text and files for members or for everyone. Every change is kept as a version.
         <x-slot:actions>
             <x-permitted-action :when="$mayManage" label="Create document" testid="createPage" :words="$createWords">
-                <a class="btn btn-primary" href="{{ route('admin.documents.create') }}" data-mh-modal data-mh-page data-testid="createPage">Create document</a>
+                <a class="btn btn-primary" href="{{ route('admin.documents.create') }}" data-mh-page data-testid="createPage">Create document</a>
             </x-permitted-action>
         </x-slot:actions>
     </x-page-header>
@@ -39,7 +40,7 @@
                     No document yet.
                     <x-slot:action>
                         <x-permitted-action :when="$mayManage" label="Create document" testid="createFirstPage" :words="$createWords">
-                            <a class="btn btn-outline-primary" href="{{ route('admin.documents.create') }}" data-mh-modal data-mh-page data-testid="createFirstPage">Create document</a>
+                            <a class="btn btn-outline-primary" href="{{ route('admin.documents.create') }}" data-mh-page data-testid="createFirstPage">Create document</a>
                         </x-permitted-action>
                     </x-slot:action>
                 </x-empty>

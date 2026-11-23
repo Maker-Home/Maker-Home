@@ -1,10 +1,12 @@
 // The document editor: a text area marked data-mh-document-editor is drawn as the committed rich text and
 // Markdown editor (vendor/stacks-editor/, window.stacksEditor), and the text area is hidden. The editor
 // starts in rich text, and its own switch at the end of its toolbar turns it to the Markdown and back. As
-// the text area's form is sent, the editor's Markdown is written back into it, so the form sends it as it
-// would the text area. With script off, or where the editor's file is missing, the text area shows and
-// is sent as it is. The editing surface is named by the text area's label. Only the page that edits a
-// document's text loads it, with public/assets/documentEditor.css.
+// the text area's form is sent, the editor's Markdown is written back into it where it was changed, so the
+// form sends it as it would the text area. With script off, or where the editor's file is missing, the text area shows and
+// is sent as it is. The editing surface is named by the text area's label. The editor's own switch is a
+// pair of radio buttons inside the form, which is not sent with it. Only the page that writes a document's
+// text, New document and the Edit of a text (resources/views/admin/documents/form.blade.php), loads it,
+// with public/assets/documentEditor.css.
 //
 // The editor is set to the Markdown a document holds (docs/design.md SEC-19). Its upload of a pasted,
 // dropped or chosen picture, which would send the picture to an address on the frontend, is off, and so
@@ -12,8 +14,15 @@
 // spoilers and code, fenced, indented and inline, by switching off its parser's rules. A link is made only
 // to an address that begins http:, https: or mailto:, or to one of the document's own files, file:<id>.
 // The document's files are listed on the text area, in data-mh-document-files, each its id, its name,
-// whether it is a picture, and for a picture the frontend's address it is drawn from; the toolbar's
-// Insert file adds one, a picture as a picture and any other file as a link to it.
+// whether it is a picture, and for a picture the path on the frontend it is drawn from, taken only where it
+// is a path of the page's own host, as the browser reads it, with no backslash, tab or line end; the
+// toolbar's Insert file adds one, a picture as a picture and any other file as a link to it. A press with
+// Ctrl, or Cmd, held anywhere in the editing surface, which on a link the editor would open in a new window
+// that could reach back to this page, does nothing: the link's own box opens it.
+//
+// As the form is sent, the text area is written only where the editor holds something other than what it
+// held once drawn, its own writing of the text loaded. A text nobody changed, or changed and changed back,
+// is sent exactly as it was loaded, so saving only who can read it or the menu publishes no version.
 //
 // The editor draws a picture by the address its Markdown names, so a picture is drawn here instead: one
 // of the document's own pictures from its address on the frontend, and anything else as its Markdown,
@@ -39,6 +48,34 @@
     /** The marks of a link that the editor writes back bare or in angle brackets, as its address. */
     const ADDRESS_MARKUPS = ['linkify', 'autolink'];
 
+    /** The start of a path: one slash, then anything but a second slash or a backslash. */
+    const PATH_START = /^\/(?![/\\])/;
+
+    /** What a browser reads as a slash, or drops, in an address: a backslash, a tab, a line feed, a carriage return. */
+    const READ_AS_SLASH_OR_DROPPED = /[\\\t\n\r]/;
+
+    /**
+     * Whether an address is a path on the page's own host: it starts with one slash, holds nothing a browser
+     * would read as a second slash or drop before one, and the browser's own reading of it keeps the page's
+     * host.
+     *
+     * @param {unknown} address
+     * @returns {boolean}
+     */
+    const ownPath = (address) => {
+        if (typeof address !== 'string' || !PATH_START.test(address) || READ_AS_SLASH_OR_DROPPED.test(address)) {
+            return false;
+        }
+        try {
+            return new URL(address, window.location.origin).origin === window.location.origin;
+        } catch {
+            return false;
+        }
+    };
+
+    /** The start of the name of the editor's switch's radio buttons. */
+    const SWITCH_NAME = 'mode-toggle-';
+
     /**
      * The document's files a text area lists, by id.
      *
@@ -54,7 +91,7 @@
                     id: file.id,
                     name: file.name,
                     picture: file.picture === true,
-                    address: typeof file.address === 'string' ? file.address : null,
+                    address: ownPath(file.address) ? file.address : null,
                 });
             }
         }
@@ -313,11 +350,37 @@
                 editor.focus();
             });
         }
+        // What the editor holds once drawn is its own writing of the text, which may differ from the text as
+        // loaded (a blank line between blocks, escapes) though nobody touched it. The text area is written
+        // only where the editor now holds something else, so an untouched text is sent exactly as loaded.
+        const loaded = editor.content;
+        const original = textarea.value;
         form.addEventListener('submit', (event) => {
             if (event.target === form) {
-                textarea.value = editor.content;
+                const content = editor.content;
+                textarea.value = content === loaded ? original : content;
             }
         });
+        form.addEventListener('formdata', (event) => {
+            for (const name of Array.from(new Set(event.formData.keys()))) {
+                if (name.startsWith(SWITCH_NAME)) {
+                    event.formData.delete(name);
+                }
+            }
+        });
+        // Every press with Ctrl or Cmd held inside the editing surface is stopped, wherever it lands: the
+        // editor opens a link by the place in the text a press reaches, which may be inside a link though
+        // the press landed in the line spacing beside it.
+        const held = (event) => (event.ctrlKey || event.metaKey) && event.target instanceof Element
+            && event.target.closest('.ProseMirror') !== null;
+        for (const type of ['mousedown', 'click']) {
+            holder.addEventListener(type, (event) => {
+                if (held(event)) {
+                    event.preventDefault();
+                    event.stopPropagation();
+                }
+            }, true);
+        }
     };
 
     document.querySelectorAll('textarea[data-mh-document-editor]').forEach(draw);

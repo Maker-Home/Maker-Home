@@ -1,10 +1,10 @@
 // The admin screens for documents (docs/design.md CNT-1, CNT-7, POR-15), driven as an admin does on the
-// development site's samples: a document for members created through the modal over the list, which
-// goes on to the new document's page; then taken off the menu and put back, and who can read it changed,
-// each acting in place (public/assets/parts.js), so a mark set on the window before it survives and a
-// notice says what was done; and last a member, in a browser of their own, reads it from Documents. A
-// document that is a link is made with Type Link, given a new address by Edit, and found on Documents as a
-// link that opens in a new tab.
+// development site's samples: a document for members created on the page that writes it, which goes on
+// to the new document's page; then saved by its Edit untouched, which changes nothing; then taken off the
+// menu by its Edit, and put back with who can read it changed in the same save, which writes no version,
+// each save going back to the document's page with a notice that says what was done; and last a member, in a browser of their own, reads it from Documents. A
+// document that is a link is made with Type Link, given a new address by its Edit in a modal, and found on
+// Documents as a link that opens in a new tab.
 //
 // The specs share one database, so each names what it makes with a word of its own.
 
@@ -12,44 +12,23 @@ import { checkAccessibility } from '../../helpers/accessibility.js';
 import { expect, test } from '../../helpers/watch.js';
 import { signInAsPortalMember } from '../../portal/shell/portalPages.js';
 import { ownWord, signInAsAdmin } from '../adminSession.js';
+import { writeText } from './documentText.js';
 
 /** The admin who keeps the documents: a role at manage in every area. */
 const AS_ADMIN = { fixture: 'adminScreens', method: 'admin', path: '/admin/documents' };
 
-/**
- * Set the mark on the window that a load of the page would clear.
- *
- * @param {import('@playwright/test').Page} page The page.
- */
-async function mark(page) {
-    await page.evaluate(() => {
-        window.mhNotLoaded = true;
-    });
-}
-
-/**
- * Whether the page was not loaded since its mark was set.
- *
- * @param {import('@playwright/test').Page} page The page.
- * @returns {Promise<boolean>} True where the mark survives.
- */
-async function notLoaded(page) {
-    return page.evaluate(() => window.mhNotLoaded === true);
-}
-
 test('an admin creates a document for members, takes it off the menu and puts it back, changes who can read it, and a member reads it from Documents', async ({ page, request, browser }) => {
     await signInAsAdmin(page, request, AS_ADMIN);
     const title = `Shop hours ${ownWord('doc')}`;
-    const modal = page.getByTestId('modalDialog');
 
     await page.getByRole('link', { name: 'Create document' }).click();
-    await expect(modal).toBeVisible();
-    await expect(modal.getByLabel('Members in good standing', { exact: true })).toBeChecked();
-    await expect(modal.getByLabel('Show it in the menu')).toBeChecked();
+    await expect(page.getByRole('heading', { level: 1, name: 'Create document' })).toBeVisible();
+    await expect(page.getByLabel('Members in good standing', { exact: true })).toBeChecked();
+    await expect(page.getByLabel('Show it in the menu')).toBeChecked();
     await checkAccessibility(page);
-    await modal.getByLabel('Title').fill(title);
-    await modal.getByLabel('Body').fill('# Hours\nOpen every evening.');
-    await modal.getByRole('button', { name: 'Create document' }).click();
+    await page.getByLabel('Title').fill(title);
+    await writeText(page, '# Hours\nOpen every evening.');
+    await page.getByRole('button', { name: 'Create document' }).click();
 
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     await expect(page.getByTestId('notice').filter({ hasText: 'The document was created.' })).toBeVisible();
@@ -58,25 +37,26 @@ test('an admin creates a document for members, takes it off the menu and puts it
     await expect(page.getByTestId('inMenu')).toHaveText('In the menu, on Documents.');
     await checkAccessibility(page);
 
-    await mark(page);
-    await page.getByRole('button', { name: 'Remove from the menu' }).click();
-    await expect(page.getByTestId('notice').filter({ hasText: 'The document was removed from the menu.' })).toBeVisible();
-    await expect(page.getByTestId('inMenu')).toHaveText('Not in the menu.');
-    await page.getByRole('button', { name: 'Add to the menu' }).click();
-    await expect(page.getByTestId('notice').filter({ hasText: 'The document was added to the menu.' })).toBeVisible();
-    await expect(page.getByTestId('inMenu')).toHaveText('In the menu, on Documents.');
-    expect(await notLoaded(page)).toBe(true);
+    // The text was written in the Markdown view, and Edit opens it in rich text, which would write it otherwise: untouched, it is sent as it was loaded.
+    await page.getByTestId('editPage').click();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByTestId('notice').filter({ hasText: 'Nothing was changed.' })).toBeVisible();
+    await expect(page.getByTestId('version')).toContainText('Version 1,');
 
-    await page.getByTestId('changeAudience').click();
-    await expect(modal).toBeVisible();
-    await expect(modal.getByLabel('Holders of one certification')).toBeVisible();
-    await expect(modal.getByLabel('Title')).toHaveCount(0);
-    await modal.getByLabel('Everyone', { exact: true }).check();
-    await modal.getByRole('button', { name: 'Save' }).click();
-    await expect(modal).toBeHidden();
-    await expect(page.getByTestId('notice').filter({ hasText: 'Who can read it was changed.' })).toBeVisible();
+    await page.getByTestId('editPage').click();
+    await page.getByLabel('Show it in the menu').uncheck();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByTestId('notice').filter({ hasText: 'The document was saved.' })).toBeVisible();
+    await expect(page.getByTestId('inMenu')).toHaveText('Not in the menu.');
+    await expect(page.getByTestId('version')).toContainText('Version 1,');
+
+    await page.getByTestId('editPage').click();
+    await page.getByLabel('Show it in the menu').check();
+    await page.getByLabel('Everyone', { exact: true }).check();
+    await page.getByRole('button', { name: 'Save', exact: true }).click();
+    await expect(page.getByTestId('notice').filter({ hasText: 'The document was saved.' })).toBeVisible();
+    await expect(page.getByTestId('inMenu')).toHaveText('In the menu, on Documents.');
     await expect(page.getByTestId('audience')).toHaveText('Everyone');
-    expect(await notLoaded(page)).toBe(true);
 
     const member = await browser.newContext();
     const memberPage = await member.newPage();
@@ -93,15 +73,14 @@ test('an admin creates a document that is a link, publishes its next address, an
     const modal = page.getByTestId('modalDialog');
 
     await page.getByRole('link', { name: 'Create document' }).click();
-    await expect(modal).toBeVisible();
-    await expect(modal.getByLabel('Web address')).toBeHidden();
-    await modal.getByLabel('Link', { exact: true }).check();
-    await expect(modal.getByLabel('Body')).toBeHidden();
-    await expect(modal.getByRole('button', { name: 'Preview' })).toBeHidden();
-    await modal.getByLabel('Title').fill(title);
-    await modal.getByLabel('Web address').fill('https://video.example.org/shop');
+    await expect(page.getByLabel('Web address')).toBeHidden();
+    await page.getByLabel('Link', { exact: true }).check();
+    await expect(page.getByTestId('documentEditor')).toBeHidden();
+    await expect(page.getByRole('button', { name: 'Preview' })).toBeHidden();
+    await page.getByLabel('Title').fill(title);
+    await page.getByLabel('Web address').fill('https://video.example.org/shop');
     await checkAccessibility(page);
-    await modal.getByRole('button', { name: 'Create document' }).click();
+    await page.getByRole('button', { name: 'Create document' }).click();
 
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
     await expect(page.getByTestId('linkAddress')).toHaveText('https://video.example.org/shop');
@@ -113,7 +92,7 @@ test('an admin creates a document that is a link, publishes its next address, an
 
     await page.getByTestId('editPage').click();
     await expect(modal).toBeVisible();
-    await expect(modal.getByLabel('Body')).toHaveCount(0);
+    await expect(modal.getByTestId('documentBody')).toHaveCount(0);
     await modal.getByLabel('Web address').fill('https://video.example.org/shop-2');
     await modal.getByRole('button', { name: 'Save' }).click();
     await expect(modal).toBeHidden();

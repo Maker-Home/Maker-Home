@@ -10,17 +10,19 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/documents/{documentId}/edit`: Edit, the form that publishes a document's title and text as its
- * next version (docs/design.md CNT-1, CNT-7, readDocument), starting from the document as it stands, with
- * its files listed, each with the mark that puts it in the text ({@see DocumentForm}). It asks first the
- * Type, Text or PDF, starting at the document's own; an agreement's next version may be given as a PDF
- * in place of the text (AGR-1). It asks nothing else. It carries the document's version tag as this view read it ({@see RecordTags}), so a version
- * someone else published meanwhile is refused and not overwritten, and the idempotency key the new version
- * is published under, so a second press publishes no second version. Drawn again after its own refusal, it
- * holds what was typed, put back, and the tag of the document as it now stands: after "someone changed
- * this since you opened it" the writer opens the current version, from the link the form draws, and the
- * next press is made knowing of it. It opens for a person the screens open for, and for one the document
- * says may change it, such as the steward of the certifications that carry it ({@see DocumentScreen::opened()}).
+ * `GET /admin/documents/{documentId}/edit`: the document's one Edit (docs/design.md CNT-1, CNT-7, AGR-1,
+ * readDocument), starting from the document as it stands ({@see DocumentForm}): for a text, the page that
+ * writes it, at the full width, with its title, its text in the editor, who can read it and whether it is
+ * in the menu, its files listed to insert; for a link, the short form its page opens in a modal. It asks
+ * first the Type, Text or PDF, starting at the document's own; an agreement's next version may be given as
+ * a PDF in place of the text (AGR-1). It carries the document's version tag as this view read it
+ * ({@see RecordTags}), so a version someone else published meanwhile is refused and not overwritten, and
+ * the idempotency key the new version is published under, so a second press publishes no second version.
+ * Drawn again after its own refusal, it holds what was typed, put back, the text among it, and the tag it
+ * was sent with: after "someone changed this since you opened it" the writer opens the current version,
+ * from the link the form draws, and the next press is made knowing of it. It opens for a person the
+ * screens open for, and for one the document says may change it, such as the steward of the
+ * certifications that carry it ({@see DocumentScreen::opened()}).
  */
 final readonly class ShowEditDocument
 {

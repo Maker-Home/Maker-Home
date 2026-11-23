@@ -20,22 +20,19 @@ use Tests\Support\MemoryLogger;
 /**
  * The admin's screens for documents (docs/design.md CNT-1 to CNT-4, CNT-7, SEC-19), with the client faked:
  * the Documents screen with each document's audience, whether it is in the menu, its version and status,
- * and the menu entry; the old addresses under /admin/pages, each a permanent redirect; the form that
+ * and the menu entry; the old addresses under /admin/pages, each a permanent redirect; the page that
  * creates a document, with its idempotency key, its audience, its tick for the menu and Preview; a
- * document's page, its four cards for a document in the menu, one not, and a deleted one; Edit, which
- * publishes the text alone as a version; every form that changes the document, sending the version tag it
- * was drawn with, a save over a change made since drawn in place with what was typed put back, and a form
- * without its tag sending nothing; Change, which sets who can read it alone, the holders of a
- * certification among the choices; Add to the menu and Remove from the menu, each in place; Delete; a file
- * added, saved and removed; and its versions, each read only.
+ * document's page, its four cards for a document in the menu, one not, and a deleted one, who can read it
+ * and the menu with no press of their own; Edit, a page at the full width, which publishes the text as a
+ * version, sending the version tag it was drawn with, a save over a change made since drawn on the page
+ * with what was typed put back, and a form without its tag sending nothing; Delete; a file added, saved
+ * and removed; and its versions, each read only. Who can read it and the menu saved with the text are
+ * DocumentEditPageTest's.
  */
 final class DocumentsScreensTest extends AdminScreenTestCase
 {
     /** The permissions of a person who looks after documents. */
     private const array MANAGER = ['messages.document.viewAll', 'messages.document.manage'];
-
-    /** The header the modal's script sends with a form. */
-    private const array FROM_MODAL = [AnswerModal::HEADER => '1'];
 
     /** The version tag of the document as the API answers it. */
     private const string TAG = '"rfc7b2ede966456b3d0dbb0385a735411"';
@@ -186,7 +183,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Sample steward notes', 'People who hold a role', 'Yes', 'Shown to nobody', 'The plan, role or certification it is for is gone. Change who can read it.']);
         $page->assertSeeInOrder(['Sample old page', 'Everyone', 'Deleted']);
         $page->assertSee('href="'.url('/admin/documents/'.A::id('rules')).'"', false);
-        $page->assertSee('href="'.url('/admin/documents/new').'" data-mh-modal data-mh-page data-testid="createPage"', false);
+        $page->assertSee('href="'.url('/admin/documents/new').'" data-mh-page data-testid="createPage"', false);
         $page->assertSee('href="'.url('/admin/documents?cursor=nextPages').'"', false);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/documents'));
     }
@@ -214,14 +211,11 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $list->assertSee('No document yet.');
         self::assertControlDisabled($list, 'createPage');
         self::assertControlDisabled($list, 'createFirstPage');
-        foreach (['editPage', 'addFile', 'retirePage', 'removeFile', 'changeAudience', 'changeMenu'] as $testid) {
+        foreach (['editPage', 'addFile', 'retirePage', 'removeFile'] as $testid) {
             self::assertControlDisabled($page, $testid);
         }
         $html = (string) $page->getContent();
         InPlace::assertDisabledIn(InPlace::part($html, 'documentText'), 'editPage');
-        InPlace::assertDisabledIn(InPlace::part($html, 'documentAudience'), 'changeAudience');
-        InPlace::assertDisabledIn(InPlace::part($html, 'documentMenu'), 'changeMenu');
-        $page->assertSee('Remove from the menu');
         $page->assertSee('href="'.url('/admin/documents/'.A::id('page').'/versions').'" data-mh-target="tabHead tabStrip tabPanel" data-mh-tab', false);
         $this->assertControlsDisabledNotLeftOut('/admin/documents', [PermissionKey::MessagesDocumentViewAll], function (): void {
             $this->api->answer('GET', '/api/v1/documents', 200, A::list([]));
@@ -237,7 +231,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/documents', 200, A::list([self::heading('rules', 'Sample shop rules', null)]));
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
 
-        foreach (['/admin/documents', '/admin/documents/'.A::id('page'), '/admin/documents/'.A::id('page').'/edit', '/admin/documents/'.A::id('page').'/audience', '/admin/documents/'.A::id('page').'/versions'] as $path) {
+        foreach (['/admin/documents', '/admin/documents/'.A::id('page'), '/admin/documents/'.A::id('page').'/edit', '/admin/documents/'.A::id('page').'/versions'] as $path) {
             $page = $this->get($path);
 
             self::assertAdminPage($page, 403);
@@ -273,9 +267,9 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/documents/new');
 
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Create document', 'Title', 'Body', 'Marks the body may use', '# Heading', '- Item', '*text*', 'Who can read it',
+        $form->assertSeeInOrder(['Create document', 'Title', 'Text', 'Written in Markdown. Preview shows the document as members will read it.', 'Preview', 'Who can read it',
             'Everyone', 'Members in good standing', 'Members on one plan', 'People who hold one role', 'Holders of one certification',
-            'Plan', 'Sample basic', 'Role', 'Sample steward', 'Certification', 'Sample lathe', 'Show it in the menu', 'Preview', 'Create document']);
+            'Plan', 'Sample basic', 'Role', 'Sample steward', 'Certification', 'Sample lathe', 'Where it is shown', 'Show it in the menu', 'Create document']);
         $form->assertDontSee('Sample old saw');
         $form->assertSee('name="audience" value="goodStanding" checked', false);
         $form->assertSee('data-mh-shown-when="audience:certificationHolders"', false);
@@ -338,11 +332,10 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->answerChoices();
 
         $page = $this->post('/admin/documents', ['title' => 'Rules', 'body' => "## Tools\n- Wear [glasses](https://example.org/glasses)\n<script>alert('typed')</script> [no](javascript:alert(1))",
-            'audience' => 'goodStanding', 'inMenu' => '1', 'idempotencyKey' => str_repeat('k', 32), 'preview' => '1'], self::FROM_MODAL);
+            'audience' => 'goodStanding', 'inMenu' => '1', 'idempotencyKey' => str_repeat('k', 32), 'preview' => '1']);
 
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
-        $this->assertStringContainsString('data-mh-modal-body', $html, 'The modal shows the preview in place of the form.');
         $this->assertStringContainsString('data-testid="pagePreview"', $html);
         $this->assertStringContainsString('<h4 class="mt-3">Tools', $html);
         $this->assertStringContainsString('<a href="https://example.org/glasses" rel="noopener noreferrer">glasses</a>', $html);
@@ -373,19 +366,16 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('<img class="img-fluid rounded" src="'.$file.'/'.A::id('mapFile').'" alt="the map">', $html);
         $this->assertStringContainsString('[gone](file:'.A::id('goneFile').')', $text, 'A file that is not the document\'s shows as typed.');
         $this->assertMatchesRegularExpression('#Version 3, saved <time#', $text);
-        $this->assertStringContainsString('data-mh-target="'.ShowDocument::TEXT.'" data-testid="editPage">Edit</a>', $text);
-        $this->assertStringContainsString('href="'.url('/admin/documents/'.A::id('page').'/edit').'" data-mh-modal data-mh-target="'.ShowDocument::TEXT.'" data-testid="editPage"', $html);
+        $this->assertStringContainsString('<a class="btn btn-primary btn-sm" href="'.url('/admin/documents/'.A::id('page').'/edit').'" data-testid="editPage">Edit</a>', $text, 'Edit opens the page that writes the text, never a modal.');
         $page->assertSeeInOrder(['rules.pdf', 'PDF document', '1.5 KB', '[rules.pdf](file:'.A::id('rulesFile').')', 'map.png', 'PNG picture', '![map.png](file:'.A::id('mapFile').')']);
         $audience = InPlace::part($html, 'documentAudience');
         $this->assertStringContainsString('Who can read it', $audience);
         $this->assertStringContainsString('Members in good standing', $audience);
         $this->assertStringNotContainsString('Shown to nobody', $audience);
-        $this->assertStringContainsString('data-mh-target="'.ShowDocument::AUDIENCE.'" data-testid="changeAudience">Change</a>', $audience);
-        $this->assertStringContainsString('href="'.url('/admin/documents/'.A::id('page').'/audience').'" data-mh-modal data-mh-target="'.ShowDocument::AUDIENCE.'" data-testid="changeAudience">Change</a>', $html);
+        $this->assertStringNotContainsString('<a ', $audience, 'Who can read it is set in Edit, and its card has no press of its own.');
         $menu = InPlace::part($html, 'documentMenu');
         $this->assertStringContainsString('In the menu, on Documents.', $menu);
-        $this->assertStringContainsString('action="'.url('/admin/documents/'.A::id('page').'/menu').'" data-mh-target="'.ShowDocument::MENU.'"', $menu);
-        $this->assertMatchesRegularExpression('#name="inMenu" value="0">\s*<button type="submit" class="btn btn-outline-primary btn-sm">Remove from the menu</button>#', $menu);
+        $this->assertStringNotContainsString('<form', $menu, 'Whether it is in the menu is set in Edit, and its card has no press of its own.');
         $page->assertSee('href="'.url('/admin/documents/'.A::id('page').'/files/new').'" data-mh-modal data-mh-target="'.ShowDocument::FILES.'" data-testid="addFile"', false);
         $page->assertSee('data-testid="retirePage"', false)->assertDontSee('About it');
         $this->assertSame(2, substr_count($html, 'data-testid="removeFile"'));
@@ -393,7 +383,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plans'), 'An audience that names no plan reads none.');
     }
 
-    public function test_a_document_not_in_the_menu_offers_to_add_it_and_names_the_certification_whose_holders_can_read_it(): void
+    public function test_a_document_not_in_the_menu_says_so_and_names_the_certification_whose_holders_can_read_it(): void
     {
         $this->signInHolding(self::MANAGER);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['inMenu' => false, 'audience' => ['set' => 'certificationHolders', 'recordId' => A::id('lathe')], 'audienceInUse' => false]));
@@ -403,11 +393,10 @@ final class DocumentsScreensTest extends AdminScreenTestCase
 
         $menu = InPlace::part($html, 'documentMenu');
         $this->assertStringContainsString('Not in the menu.', $menu);
-        $this->assertMatchesRegularExpression('#name="inMenu" value="1">\s*<button type="submit" class="btn btn-outline-primary btn-sm">Add to the menu</button>#', $menu);
         $audience = InPlace::part($html, 'documentAudience');
         $this->assertStringContainsString('Holders of the certification Sample lathe', $audience);
         $this->assertStringContainsString('Shown to nobody', $audience);
-        $this->assertStringContainsString('The plan, role or certification it is for is gone. Change who can read it.', $audience);
+        $this->assertStringContainsString('The plan, role or certification it is for is gone. Choose who can read it in Edit.', $audience);
     }
 
     public function test_a_deleted_document_says_so_lists_it_nowhere_and_offers_nothing_to_change(): void
@@ -422,26 +411,41 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $page->assertSee('A deleted document holds no files.');
         $this->assertStringContainsString('A deleted document is listed nowhere.', InPlace::part($html, 'documentMenu'));
         $this->assertStringContainsString('Members in good standing', InPlace::part($html, 'documentAudience'));
-        foreach (['editPage', 'addFile', 'retirePage', 'changeAudience', 'changeMenu'] as $testid) {
+        foreach (['editPage', 'addFile', 'retirePage'] as $testid) {
             $page->assertDontSee('data-testid="'.$testid.'"', false);
         }
     }
 
-    public function test_the_edit_form_asks_the_title_and_the_body_alone_with_its_version_and_its_files_marks(): void
+    public function test_edit_is_a_page_at_the_full_width_with_the_title_the_text_in_the_editor_who_can_read_it_and_the_menu(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
+        $this->answerChoices();
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['bodyFormat' => 'markdown']));
 
         $form = $this->get('/admin/documents/'.A::id('page').'/edit');
 
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Edit Sample shop rules', 'Title', 'Body', 'Marks the body may use', 'Its files, with the mark for each', 'Preview', 'Save']);
-        $form->assertSee('value="Sample shop rules"', false)->assertSee('Read *all* of it.');
-        $form->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false)->assertSee('Saving keeps the document as version 4.');
+        $html = (string) $form->getContent();
+        $this->assertStringContainsString('class="mh-modal-page mh-modal-page--full"', $html, 'The form is drawn at the full width.');
+        $form->assertSeeInOrder(['Edit Sample shop rules', 'Type', 'Title', 'Text', 'Written in Markdown. Preview shows the document as members will read it.',
+            'Its files, with the mark for each', 'Preview', 'Who can read it', 'Members in good standing', 'Where it is shown', 'Show it in the menu', 'Save']);
+        $form->assertSee('value="Sample shop rules"', false);
+        $this->assertStringContainsString('<label class="form-label" id="document-body-label" for="document-body">Text</label>', $html);
+        $this->assertStringContainsString("data-testid=\"documentBody\">\n".e("# Before you start\nRead *all* of it.\n").'</textarea>', $html, 'The text area holds the Markdown, from the line after its tag.');
+        $this->assertMatchesRegularExpression('#<textarea class="form-control" id="document-body" name="body" rows="20" data-mh-document-editor data-mh-document-files="([^"]*)"#', $html);
+        preg_match('#data-mh-document-files="([^"]*)"#', $html, $listed);
+        $this->assertSame([
+            ['id' => A::id('rulesFile'), 'name' => 'rules.pdf', 'picture' => false, 'address' => null],
+            ['id' => A::id('mapFile'), 'name' => 'map.png', 'picture' => true, 'address' => '/admin/documents/'.A::id('page').'/files/'.A::id('mapFile')],
+        ], json_decode(html_entity_decode($listed[1] ?? '', ENT_QUOTES), true, 4, JSON_THROW_ON_ERROR), 'The editor is offered the document\'s files, a picture from its path on the frontend.');
+        foreach (['/assets/vendor/stacks-editor/styles.css', '/assets/documentEditor.css', '/assets/vendor/stacks-editor/app.bundle.js', '/assets/documentEditor.js'] as $file) {
+            $this->assertStringContainsString($file.'?v=', $html, 'The page loads the editor\'s files from the frontend.');
+        }
+        $form->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false)->assertSee('A change of its title or its text is kept as version 4.');
         $form->assertSee('[rules.pdf](file:'.A::id('rulesFile').')')->assertSee('![map.png](file:'.A::id('mapFile').')');
-        $form->assertSee('name="idempotencyKey"', false);
-        $form->assertDontSee('name="audience"', false)->assertDontSee('name="inMenu"', false)->assertDontSee('Who can read it');
-        $this->assertSame([], [...$this->api->callsTo('GET', '/api/v1/plans'), ...$this->api->callsTo('GET', '/api/v1/roles'), ...$this->api->callsTo('GET', '/api/v1/certifications')], 'Edit offers no audience, so it reads no list of one.');
+        $form->assertSee('name="idempotencyKey"', false)->assertSee('name="audience" value="goodStanding" checked', false);
+        $this->assertMatchesRegularExpression('/<input type="hidden" name="inMenu" value="0">\s*<label class="form-check">\s*<input class="form-check-input" type="checkbox" name="inMenu" value="1" checked/', $html);
+        $form->assertDontSee('data-testid="olderFormat"', false);
     }
 
     public function test_edit_publishes_the_text_whole_as_a_version_with_the_tag_it_was_drawn_with_and_the_key_and_nothing_else(): void
@@ -473,21 +477,20 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'));
     }
 
-    public function test_a_save_over_a_change_made_since_is_drawn_in_the_modal_in_the_servers_words_with_the_text_put_back_and_the_tag_it_was_sent_with(): void
+    public function test_a_save_over_a_change_made_since_is_drawn_on_the_page_in_the_servers_words_with_the_text_put_back_and_the_tag_it_was_sent_with(): void
     {
         $this->signInHolding(self::MANAGER);
-        $shown = url('/admin/documents/'.A::id('page'));
+        $this->answerChoices();
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
         $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 412, A::refusal('changedSinceRead', self::CHANGED));
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::NEWER, 'version' => 4]));
 
-        $this->call('PATCH', '/admin/documents/'.A::id('page'), ['title' => 'New title', 'body' => 'My typed text.', 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32)], [], [], InPlace::fromModal($shown))
+        $this->patch('/admin/documents/'.A::id('page'), ['title' => 'New title', 'body' => 'My typed text.', 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32)])
             ->assertRedirect('/admin/documents/'.A::id('page').'/edit');
-        $form = $this->get('/admin/documents/'.A::id('page').'/edit', self::FROM_MODAL);
+        $form = $this->get('/admin/documents/'.A::id('page').'/edit');
 
-        $html = (string) $form->assertOk()->getContent();
-        $this->assertStringContainsString('data-mh-modal-body', $html);
-        $form->assertSee(self::CHANGED)->assertSee('My typed text.')->assertSee('value="New title"', false);
+        $form->assertOk()->assertSee(self::CHANGED)->assertSee('value="New title"', false);
+        $this->assertStringContainsString("data-testid=\"documentBody\">\nMy typed text.</textarea>", (string) $form->getContent(), 'The text typed comes back in the editor.');
         $form->assertSee('href="'.url('/admin/documents/'.A::id('page')).'" target="_blank" rel="noopener" data-testid="openCurrentVersion">Open the current version</a>', false);
         $form->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false)->assertDontSee(e(self::NEWER), false);
         $this->assertSame(self::TAG, $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions')[0]['headers']['If-Match'] ?? null);
@@ -496,7 +499,9 @@ final class DocumentsScreensTest extends AdminScreenTestCase
     public function test_after_a_save_over_a_change_made_since_saving_again_unchanged_is_refused_again_and_once_the_document_is_opened_again_it_saves(): void
     {
         $this->signInHolding(self::MANAGER);
-        $shown = url('/admin/documents/'.A::id('page'));
+        $this->api->fallback('GET', '/api/v1/plans', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([]));
         $typed = ['title' => 'New title', 'body' => 'My typed text.', 'idempotencyKey' => str_repeat('k', 32)];
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
         $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 412, A::refusal('changedSinceRead', self::CHANGED));
@@ -507,14 +512,14 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::NEWER, 'version' => 4]));
         $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::document(['version' => 5]));
 
-        $this->call('PATCH', '/admin/documents/'.A::id('page'), [...$typed, 'etag' => self::TAG], [], [], InPlace::fromModal($shown))->assertRedirect('/admin/documents/'.A::id('page').'/edit');
-        $refused = (string) $this->get('/admin/documents/'.A::id('page').'/edit', self::FROM_MODAL)->assertSee(self::CHANGED)->getContent();
+        $this->patch('/admin/documents/'.A::id('page'), [...$typed, 'etag' => self::TAG])->assertRedirect('/admin/documents/'.A::id('page').'/edit');
+        $refused = (string) $this->get('/admin/documents/'.A::id('page').'/edit')->assertSee(self::CHANGED)->getContent();
         $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG).'">', $refused);
-        $this->call('PATCH', '/admin/documents/'.A::id('page'), [...$typed, 'etag' => self::TAG], [], [], InPlace::fromModal($shown))->assertRedirect('/admin/documents/'.A::id('page').'/edit');
-        $this->get('/admin/documents/'.A::id('page').'/edit', self::FROM_MODAL)->assertSee(self::CHANGED)->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
-        $opened = $this->get('/admin/documents/'.A::id('page').'/edit', self::FROM_MODAL)->assertDontSee(self::CHANGED);
+        $this->patch('/admin/documents/'.A::id('page'), [...$typed, 'etag' => self::TAG])->assertRedirect('/admin/documents/'.A::id('page').'/edit');
+        $this->get('/admin/documents/'.A::id('page').'/edit')->assertSee(self::CHANGED)->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
+        $opened = $this->get('/admin/documents/'.A::id('page').'/edit')->assertDontSee(self::CHANGED);
         $opened->assertSee('<input type="hidden" name="etag" value="'.e(self::NEWER).'">', false);
-        $this->call('PATCH', '/admin/documents/'.A::id('page'), [...$typed, 'idempotencyKey' => str_repeat('m', 32), 'etag' => self::NEWER], [], [], InPlace::fromModal($shown))->assertNoContent();
+        $this->patch('/admin/documents/'.A::id('page'), [...$typed, 'idempotencyKey' => str_repeat('m', 32), 'etag' => self::NEWER])->assertRedirect('/admin/documents/'.A::id('page'));
 
         $this->assertSame([self::TAG, self::TAG, self::NEWER], array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions')),
             'Pressed again, the save is sent from the version opened and refused; only once opened again is it sent from the newer one.');
@@ -523,6 +528,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
     public function test_previewing_an_edit_draws_the_documents_own_pictures_and_keeps_the_tag_it_was_drawn_with(): void
     {
         $this->signInHolding(self::MANAGER);
+        $this->answerChoices();
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::NEWER]));
 
         $page = $this->patch('/admin/documents/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => '![map](file:'.A::id('mapFile').')', 'etag' => self::TAG, 'preview' => '1']);
@@ -533,7 +539,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'));
     }
 
-    public function test_a_new_text_saved_in_the_modal_closes_into_the_head_and_the_text_redrawn(): void
+    public function test_a_new_text_saved_goes_back_to_the_documents_page_with_its_head_and_its_text_as_saved(): void
     {
         $this->signInHolding(self::MANAGER);
         $shown = url('/admin/documents/'.A::id('page'));
@@ -541,35 +547,16 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::NEWER, 'version' => 4, 'title' => 'Sample shop rules, revised', 'body' => 'Read it twice.']));
         $this->api->answer('POST', '/api/v1/documents/'.A::id('page').'/versions', 201, self::document(['version' => 4]));
 
-        $this->call('PATCH', '/admin/documents/'.A::id('page'), ['title' => 'Sample shop rules, revised', 'body' => 'Read it twice.', 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32)], [], [], InPlace::fromModal($shown))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $shown);
-        $html = (string) $this->get($shown, InPlace::read(ShowDocument::TEXT))->assertOk()->getContent();
+        $this->patch('/admin/documents/'.A::id('page'), ['title' => 'Sample shop rules, revised', 'body' => 'Read it twice.', 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32)])
+            ->assertRedirect($shown);
+        $html = (string) $this->get($shown)->assertOk()->getContent();
 
-        $parts = InPlace::parts($html, ShowDocument::TEXT);
-        $this->assertStringContainsString('>Sample shop rules, revised</h1>', $parts['documentHead']);
-        $this->assertStringContainsString('Version 4, saved', $parts['documentText']);
-        $this->assertStringContainsString('Read it twice.', $parts['documentText']);
+        $this->assertStringContainsString('>Sample shop rules, revised</h1>', InPlace::part($html, 'documentHead'));
+        $this->assertStringContainsString('Version 4, saved', InPlace::part($html, 'documentText'));
+        $this->assertStringContainsString('Read it twice.', InPlace::part($html, 'documentText'));
         $this->assertStringContainsString('data-mh-notice data-testid="done">The document was saved as version 4.</div>', $html);
-        $tag = '<input type="hidden" name="etag" value="'.e(self::NEWER).'">';
-        $this->assertStringContainsString($tag, $parts['documentHead'], 'Delete, redrawn, carries the new tag.');
-        $this->assertStringContainsString($tag, $parts['documentMenu'], 'The menu\'s button, redrawn, carries the new tag.');
+        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::NEWER).'">', InPlace::part($html, 'documentHead'), 'Delete carries the new tag.');
         $this->assertStringNotContainsString(e(self::TAG), $html, 'No form of the page keeps the old tag.');
-    }
-
-    public function test_change_offers_who_can_read_it_alone_the_holders_of_a_certification_among_the_choices(): void
-    {
-        $this->signInHolding(self::MANAGER);
-        $this->answerChoices();
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => ['set' => 'certificationHolders', 'recordId' => A::id('lathe')]]));
-
-        $form = $this->get('/admin/documents/'.A::id('page').'/audience');
-
-        self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Who can read it', 'Of Sample shop rules.', 'Everyone', 'Members in good standing', 'Members in good standing or in their grace period',
-            'Members on one plan', 'People who hold one role', 'Holders of one certification', 'Certification', 'Sample lathe', 'Save']);
-        $form->assertSee('name="audience" value="certificationHolders" checked', false)->assertSee('<option value="'.A::id('lathe').'" selected>Sample lathe</option>', false);
-        $form->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
-        $form->assertDontSee('name="title"', false)->assertDontSee('name="body"', false)->assertDontSee('name="inMenu"', false)->assertDontSee('name="idempotencyKey"', false);
     }
 
     public function test_a_refused_list_of_certifications_is_drawn_in_the_servers_words_in_place_of_its_choices(): void
@@ -580,87 +567,11 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/certifications', 403, A::refusal('permissionMissing', 'You may not see the certifications.', [], 'access.certification.view'));
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
 
-        $html = (string) $this->get('/admin/documents/'.A::id('page').'/audience')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/documents/'.A::id('page').'/edit')->assertOk()->getContent();
 
         $this->assertMatchesRegularExpression('#data-testid="audienceList-certificationHolders">.*You may not see the certifications\.#s', $html);
-        $this->assertStringNotContainsString('id="documentAudience-certificationId"', $html, 'No list of certifications is drawn.');
+        $this->assertStringNotContainsString('id="document-certificationId"', $html, 'No list of certifications is drawn.');
         $this->assertStringContainsString('Sample basic', $html, 'The other lists are drawn as they are.');
-    }
-
-    public function test_change_sends_the_audience_alone_and_closes_into_the_card_redrawn(): void
-    {
-        $this->signInHolding(self::MANAGER);
-        $shown = url('/admin/documents/'.A::id('page'));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => ['set' => 'certificationHolders', 'recordId' => A::id('lathe')]]));
-        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document(['audience' => ['set' => 'certificationHolders', 'recordId' => A::id('lathe')]]));
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('lathe', 'Sample lathe')]));
-
-        $this->call('PATCH', '/admin/documents/'.A::id('page').'/audience', ['audience' => 'certificationHolders', 'certificationId' => A::id('lathe'), 'planId' => A::id('basicPlan'), 'etag' => self::TAG], [], [], InPlace::fromModal($shown))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $shown);
-        $html = (string) $this->get($shown, InPlace::read(ShowDocument::AUDIENCE))->assertOk()->getContent();
-
-        $this->assertSame([['audience' => ['set' => 'certificationHolders', 'recordId' => A::id('lathe')]]], array_column($this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page')), 'body'));
-        $this->assertSame(self::TAG, $this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page'))[0]['headers']['If-Match'] ?? null);
-        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'), 'Change writes no version.');
-        $this->assertStringContainsString('Holders of the certification Sample lathe', InPlace::part($html, 'documentAudience'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Who can read it was changed.</div>', $html);
-    }
-
-    public function test_a_refused_audience_goes_back_to_its_form_in_the_apis_words_with_the_choice_put_back(): void
-    {
-        $this->signInHolding(self::MANAGER);
-        $this->answerChoices();
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
-        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 422, A::refusal('unknownReference', 'That certification is not on record.'));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
-
-        $this->assertBackWithRefusal($this->patch('/admin/documents/'.A::id('page').'/audience', ['audience' => 'certificationHolders', 'certificationId' => A::id('lathe'), 'etag' => self::TAG]),
-            '/admin/documents/'.A::id('page').'/audience', 'That certification is not on record.');
-    }
-
-    public function test_a_change_of_who_can_read_it_over_a_change_made_since_is_drawn_in_place_with_the_choice_put_back_and_the_tag_sent(): void
-    {
-        $this->signInHolding(self::MANAGER);
-        $this->answerChoices();
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
-        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 412, A::refusal('changedSinceRead', self::CHANGED));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['etag' => self::NEWER, 'audience' => ['set' => 'roleHolders', 'recordId' => A::id('steward')]]));
-
-        $this->patch('/admin/documents/'.A::id('page').'/audience', ['audience' => 'everyone', 'etag' => self::TAG])
-            ->assertRedirect('/admin/documents/'.A::id('page').'/audience');
-        $form = $this->get('/admin/documents/'.A::id('page').'/audience', self::FROM_MODAL);
-
-        $form->assertSeeInOrder([self::CHANGED, 'Who can read it', 'Everyone']);
-        $form->assertSee('name="audience" value="everyone" checked', false)->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
-    }
-
-    public function test_a_change_the_server_answers_as_sent_without_its_tag_is_drawn_in_place_in_its_words_and_logged_as_a_fault_of_the_page(): void
-    {
-        $log = new MemoryLogger;
-        $this->app->instance(LoggerInterface::class, $log);
-        $this->signInHolding(self::MANAGER);
-        $this->answerChoices();
-        $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
-        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 428, A::refusal('ifMatchNeeded', 'Open it first, then save.'));
-
-        $this->patch('/admin/documents/'.A::id('page').'/audience', ['audience' => 'everyone', 'etag' => self::TAG])
-            ->assertRedirect('/admin/documents/'.A::id('page').'/audience');
-
-        $this->assertTrue($log->has('error', RefusalsForPeople::UNTAGGED));
-        $this->get('/admin/documents/'.A::id('page').'/audience', self::FROM_MODAL)->assertSee('Open it first, then save.')->assertSee('name="audience" value="everyone" checked', false);
-    }
-
-    public function test_a_change_to_the_audience_the_document_already_has_sends_nothing_and_closes_as_done(): void
-    {
-        $this->signInHolding(self::MANAGER);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
-
-        $this->patch('/admin/documents/'.A::id('page').'/audience', ['audience' => 'goodStanding', 'etag' => self::TAG])
-            ->assertRedirect('/admin/documents/'.A::id('page'));
-
-        $this->assertSame('Nothing was changed.', session('admin.done'));
-        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page')));
     }
 
     public function test_an_edit_sent_without_its_tag_sends_nothing_and_is_drawn_as_the_server_would_with_the_fault_logged(): void
@@ -668,52 +579,13 @@ final class DocumentsScreensTest extends AdminScreenTestCase
         $log = new MemoryLogger;
         $this->app->instance(LoggerInterface::class, $log);
         $this->signInHolding(self::MANAGER);
+        $this->answerChoices();
         $this->api->fallback('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
 
         $this->assertBackWithRefusal($this->patch('/admin/documents/'.A::id('page'), ['title' => 'New title', 'body' => 'Text.', 'idempotencyKey' => str_repeat('k', 32)]),
             '/admin/documents/'.A::id('page').'/edit', 'Open it first, then save.');
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'));
         $this->assertTrue($log->has('error', RefusalsForPeople::UNTAGGED));
-    }
-
-    public function test_remove_from_the_menu_and_add_to_the_menu_each_send_in_menu_alone_and_redraw_the_card_in_place(): void
-    {
-        $this->signInHolding(self::MANAGER);
-        $shown = url('/admin/documents/'.A::id('page'));
-        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document(['inMenu' => false, 'etag' => self::NEWER]));
-        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 200, self::document());
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['inMenu' => false, 'etag' => self::NEWER]));
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
-
-        $this->call('PATCH', '/admin/documents/'.A::id('page').'/menu', ['inMenu' => '0', 'etag' => self::TAG], [], [], InPlace::pressed(ShowDocument::MENU, $shown))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $shown);
-        $removed = (string) $this->get($shown, InPlace::read(ShowDocument::MENU))->assertOk()->getContent();
-        $this->assertSame(1, preg_match('#name="etag" value="([^"]*)"#', InPlace::part($removed, 'documentMenu'), $redrawn), 'The redrawn button carries a tag.');
-        $this->call('PATCH', '/admin/documents/'.A::id('page').'/menu', ['inMenu' => '1', 'etag' => html_entity_decode($redrawn[1] ?? '', ENT_QUOTES)], [], [], InPlace::pressed(ShowDocument::MENU, $shown))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $shown);
-        $added = (string) $this->get($shown, InPlace::read(ShowDocument::MENU))->assertOk()->getContent();
-
-        $this->assertSame([['inMenu' => false], ['inMenu' => true]], array_column($this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page')), 'body'));
-        $this->assertSame([self::TAG, self::NEWER], array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, $this->api->callsTo('PATCH', '/api/v1/documents/'.A::id('page'))), 'The second press sends the tag the redrawn button carries.');
-        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::NEWER).'">', InPlace::part($removed, 'documentMenu'), 'The button, redrawn, carries the document\'s new tag.');
-        $this->assertStringContainsString('Not in the menu.', InPlace::part($removed, 'documentMenu'));
-        $this->assertStringContainsString('Add to the menu', InPlace::part($removed, 'documentMenu'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The document was removed from the menu.</div>', $removed);
-        $this->assertStringContainsString('In the menu, on Documents.', InPlace::part($added, 'documentMenu'));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The document was added to the menu.</div>', $added);
-    }
-
-    public function test_a_refused_change_of_the_menu_stands_in_its_card(): void
-    {
-        $this->signInHolding(self::MANAGER);
-        $shown = url('/admin/documents/'.A::id('page'));
-        $this->api->answer('PATCH', '/api/v1/documents/'.A::id('page'), 403, A::refusal('permissionMissing', 'You may not manage documents.', [], 'messages.document.manage'));
-
-        $this->call('PATCH', '/admin/documents/'.A::id('page').'/menu', ['inMenu' => '0', 'etag' => self::TAG], [], [], InPlace::pressed(ShowDocument::MENU, $shown))->assertRedirect($shown);
-        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
-        $html = (string) $this->get($shown, InPlace::read(ShowDocument::MENU))->assertOk()->getContent();
-
-        $this->assertStringContainsString('You may not manage documents.', InPlace::part($html, 'documentMenu'));
     }
 
     public function test_deleting_a_document_retires_it_and_goes_back_to_the_list(): void

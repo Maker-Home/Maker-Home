@@ -49,6 +49,7 @@ final class DocumentMarkdownScreensTest extends AdminScreenTestCase
     public function test_preview_of_an_edit_of_a_document_in_markdown_draws_it_as_markdown(): void
     {
         $this->signInHolding(self::MANAGER);
+        $this->answerChoices();
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
 
         $page = $this->patch('/admin/documents/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => self::body(), 'etag' => self::TAG, 'preview' => '1']);
@@ -63,12 +64,21 @@ final class DocumentMarkdownScreensTest extends AdminScreenTestCase
     public function test_preview_of_a_document_in_the_marks_draws_it_as_the_markdown_the_server_keeps(): void
     {
         $this->signInHolding(self::MANAGER);
+        $this->answerChoices();
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['bodyFormat' => 'marks']));
 
         $page = $this->patch('/admin/documents/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => "**Bold** and *this*\nin one paragraph\n", 'etag' => self::TAG, 'preview' => '1']);
 
         $html = (string) $page->assertOk()->getContent();
         $this->assertMatchesRegularExpression('~<p><strong>Bold</strong> and <em>this</em>\s+in one paragraph</p>~', $html, 'Markdown reads ** as strong, and a line end inside a paragraph joins it.');
+    }
+
+    /** Answer the three lists Who can read it is chosen from, which Edit draws. */
+    private function answerChoices(): void
+    {
+        $this->api->answer('GET', '/api/v1/plans', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([]));
     }
 
     /**

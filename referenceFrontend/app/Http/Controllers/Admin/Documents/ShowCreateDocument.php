@@ -9,9 +9,9 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/documents/new`: the form that creates a document (docs/design.md CNT-1, CNT-7, createDocument),
- * empty, for members in good standing until another audience is chosen, and shown in the menu until its
- * tick is taken off ({@see DocumentForm}). It carries an idempotency key ({@see IdempotencyKeys}), so a
+ * `GET /admin/documents/new`: the page that creates a document (docs/design.md CNT-1, CNT-7, createDocument),
+ * at the full width, its text written in the editor, empty, for members in good standing until another
+ * audience is chosen, and shown in the menu until its tick is taken off ({@see DocumentForm}). It carries an idempotency key ({@see IdempotencyKeys}), so a
  * second press creates no second document. Its files are added once it is created, from its own page.
  */
 final readonly class ShowCreateDocument

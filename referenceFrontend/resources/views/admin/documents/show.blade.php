@@ -3,19 +3,18 @@
     CNT-7), the Overview tab of its page (admin/documents/head.blade.php); the Versions tab lists every
     version of it. The main column holds the card Text, its text as members see it ($text,
     <x-version-body>) with the version it stands at and when that was saved in its foot, and Edit in its
-    header, which opens the form in a modal and whose save redraws the head and the text in place
+    header, the document's one Edit: for a text it opens the page that writes it, at the full width, and
+    for a link the short form in a modal, whose save redraws every part that shows what it changes
     (ShowDocument::TEXT); and the card Files ($document->files), each a link that saves it, with its type,
     its size and the mark that puts it in the text, and Remove behind a box that asks first, whose press
     redraws the files and the text (ShowDocument::FILES), with its refusal in the files' card. The side
     holds the card Who can read it, the audience in words with the name of the plan, role or certification
-    ($names, by id), the warning where the one it is for is gone, and Change, which opens its form in a
-    modal and redraws the card (ShowDocument::AUDIENCE); and the card Where it is shown, whether it is in
-    the menu, with the one button that adds it or removes it in place (ShowDocument::MENU), its refusal in
-    that card, drawn disabled as well where the person's roles do not manage documents ($managesIt; on an agreement, managing agreements),
-    as for the steward of the certifications that carry it, who opens this page for those; and under the
-    menu's line, "Carried by:" and each course and certification that carries it
-    (admin.documents.carriedBy), each a link to its page. Every form drawn here that changes the document carries its version tag as this page read
-    it (App\Support\Admin\RecordTags), and every press redraws each part that holds one. Each control is drawn disabled where the document says the person may not change it
+    ($names, by id), and the warning where the one it is for is gone; and the card Where it is shown,
+    whether it is in the menu, and under it "Carried by:" and each course and certification that carries it
+    (admin.documents.carriedBy), each a link to its page. Who can read it and whether it is in the menu are
+    set in Edit, with the text. Every form drawn here that changes the document carries its version tag as
+    this page read it (App\Support\Admin\RecordTags), and every press redraws each part that holds one. Each
+    control is drawn disabled where the document says the person may not change it
     ($document->yours->mayChange). A deleted document offers none of them, and says it is listed nowhere.
 
     Under them, the card Signing (ShowDocument::SIGNING_CARD): for a document that need not be signed,
@@ -24,17 +23,18 @@
     (AgreementWords), with Change signing, which opens the same form in a modal, and Stop requiring
     signing, behind a box that asks first, whose refusal stands in the card. Each redraws every card
     (ShowDocument::SIGNING), and each is drawn disabled for a person who may not manage agreements
-    ($mayManageSigning); a deleted document draws the card's state alone. An agreement's text is drawn as
-    its version is drawn ($text, <x-version-body>), its Edit reads Publish version and the number it
-    publishes, and since an agreement is read by everyone and holds no file, its Change and Add file are
-    drawn disabled with the words that say so, and its Files card says it has none.
+    ($mayManageSigning); a deleted document draws the card's state alone. Signing is a press of its own and
+    not part of Edit, since turning it on makes the document an agreement that people must sign and that
+    can hold a membership, and turning it off is refused while a certification requires it. An agreement's
+    text is drawn as its version is drawn ($text, <x-version-body>), its Edit reads Publish version and the
+    number it publishes, and since an agreement holds no file, its Add file is drawn disabled with the words
+    that say so, and its Files card says it has none.
 
     A document that is a link ($link) holds no text, no file and is never signed: its card Link draws its
     whole address as text and Open link, which opens it in a new tab (<x-open-link>), with Edit, which
     publishes its next version, a title and a web address, and the version in its foot; the cards Files
     and Signing are not drawn, and each leaves its part empty, so every press names the same parts.
 --}}
-@use('App\Http\Controllers\Admin\Documents\ChangeDocumentMenu')
 @use('App\Http\Controllers\Admin\Documents\ClearDocumentSigning')
 @use('App\Support\Admin\AgreementWords')
 @use('App\Support\Admin\RecordTags')
@@ -62,19 +62,12 @@
                 <section id="documentAudience" data-mh-part class="card" aria-labelledby="documentAudienceTitle" data-testid="documentAudience">
                     <div class="card-header">
                         <h2 class="card-title" id="documentAudienceTitle">Who can read it</h2>
-                        @if ($open)
-                            <div class="card-actions">
-                                <x-permitted-action :when="$mayChange && ! $agreement" label="Change" testid="changeAudience" small :words="$agreement ? \App\Http\Controllers\Admin\Documents\ShowDocument::READ_BY_EVERYONE : NoPermission::WORDS">
-                                    <a class="btn btn-outline-primary btn-sm" href="{{ route('admin.documents.audience', ['documentId' => $document->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Documents\ShowDocument::AUDIENCE }}" data-testid="changeAudience">Change</a>
-                                </x-permitted-action>
-                            </div>
-                        @endif
                     </div>
                     <div class="card-body">
                         <p @class(['mb-0' => $document->audienceInUse !== false]) data-testid="audience">{{ $agreement ? 'Everyone.' : DocumentWords::audience($document->audience, $names) }}</p>
                         @if ($document->audienceInUse === false)
                             <span class="badge bg-warning-lt" data-testid="shownToNobody">Shown to nobody</span>
-                            <div class="text-secondary small">The plan, role or certification it is for is gone. Change who can read it.</div>
+                            <div class="text-secondary small">The plan, role or certification it is for is gone. Choose who can read it in Edit.</div>
                         @endif
                     </div>
                 </section>
@@ -83,21 +76,11 @@
                         <h2 class="card-title" id="documentMenuTitle">Where it is shown</h2>
                     </div>
                     <div class="card-body">
-                        @include('admin.shared.formRefusal', ['form' => ChangeDocumentMenu::FORM])
                         @if (! $open)
                             <p class="mb-0" data-testid="inMenu">A deleted document is listed nowhere.</p>
                         @else
                             <p data-testid="inMenu">{{ $document->inMenu ? 'In the menu, on Documents.' : 'Not in the menu.' }}</p>
                             @include('admin.documents.carriedBy')
-                            <x-permitted-action :when="$mayChange && $managesIt" :label="$document->inMenu ? 'Remove from the menu' : 'Add to the menu'" testid="changeMenu" small>
-                                <form method="post" action="{{ route('admin.documents.menu.change', ['documentId' => $document->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\Documents\ShowDocument::MENU }}" data-testid="changeMenu">
-                                    @csrf
-                                    @method('PATCH')
-                                    <x-record-tag :etag="RecordTags::forForm(request(), ChangeDocumentMenu::FORM, $document->etag)" />
-                                    <input type="hidden" name="{{ ChangeDocumentMenu::FIELD }}" value="{{ $document->inMenu ? '0' : '1' }}">
-                                    <button type="submit" class="btn btn-outline-primary btn-sm">{{ $document->inMenu ? 'Remove from the menu' : 'Add to the menu' }}</button>
-                                </form>
-                            </x-permitted-action>
                         @endif
                     </div>
                 </section>
@@ -143,7 +126,7 @@
                         <div class="card-actions">
                             @php($edit = $agreement ? 'Publish version '.($document->version + 1) : 'Edit')
                             <x-permitted-action :when="$mayChange" :label="$edit" testid="editPage" small>
-                                <a class="btn btn-primary btn-sm" href="{{ route('admin.documents.edit', ['documentId' => $document->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Documents\ShowDocument::TEXT }}" data-testid="editPage">{{ $edit }}</a>
+                                <a class="btn btn-primary btn-sm" href="{{ route('admin.documents.edit', ['documentId' => $document->id]) }}" @if ($link) data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Documents\ShowDocument::TEXT }}" @endif data-testid="editPage">{{ $edit }}</a>
                             </x-permitted-action>
                         </div>
                     @endif

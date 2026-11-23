@@ -171,6 +171,16 @@ final readonly class DocumentInput
     }
 
     /**
+     * The same form with the menu's tick at a value of its own: a document's own, where the form sent no tick.
+     *
+     * @param  bool  $inMenu  Whether it is shown in the menu.
+     */
+    public function withInMenu(bool $inMenu): self
+    {
+        return new self($this->title, $this->body, $this->audience, $this->planId, $this->roleId, $this->certificationId, $inMenu, $this->bodyType, $this->linkAddress);
+    }
+
+    /**
      * Whether the form was sent with Preview, to be drawn again, and not to be saved.
      *
      * @param  Request  $request  The form.

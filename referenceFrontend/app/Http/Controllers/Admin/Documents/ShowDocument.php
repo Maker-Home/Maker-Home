@@ -15,33 +15,36 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/documents/{documentId}`: one document as it stands, whoever it is for (docs/design.md CNT-1,
  * CNT-3, CNT-4, CNT-7, AGR-1, AGR-3, readDocument), on its Overview tab. The main column holds its Text,
- * drawn as its version is drawn ({@see VersionBody}), with the marks into markup of the frontend's own, so
- * nothing its writer typed becomes markup (SEC-19), or as typed, with the version it stands at and when
- * that was saved, and Edit, which for an agreement reads Publish version and the number it publishes; and
- * its Files, each a link that saves it, with the mark that puts it in the text. The side holds Who can
- * read it, with Change and the warning where the plan, role or certification it is for is gone; Where it
- * is shown, with the one button that adds it to the menu or removes it; and Signing, whether it must be
- * signed with its terms, with Require signing, or Change signing and Stop requiring signing, each drawn
- * disabled for a person who may not manage agreements. An agreement is read by everyone and holds no
- * file, so its Change and its Add file are drawn disabled with the words that say so. A deleted document
- * offers none of these, and says it is listed nowhere. Each other control is drawn disabled where the
- * document says the person may not change it (`yours.mayChange`), and Delete and the menu's button also
- * where the person's roles do not manage documents, or, on an agreement, agreements
- * ({@see DocumentScreen::managesIt()}), as for an area's steward, who writes the documents of
- * their certifications and opens this page for them ({@see DocumentScreen::opened()}). Where it is shown
- * says, under the menu's line, each course and certification that carries it, each a link to its page.
+ * drawn as its version is drawn ({@see VersionBody}), so nothing its writer typed becomes markup (SEC-19),
+ * with the version it stands at and when that was saved, and the document's one Edit, which for an
+ * agreement reads Publish version and the number it publishes; and its Files, each a link that saves it,
+ * with the mark that puts it in the text. The side holds Who can read it, with the warning where the plan,
+ * role or certification it is for is gone; Where it is shown, whether it is in the menu, and each course
+ * and certification that carries it, each a link to its page; and Signing, whether it must be signed with
+ * its terms, with Require signing, or Change signing and Stop requiring signing, each drawn disabled for a
+ * person who may not manage agreements. An agreement holds no file, so its Add file is drawn disabled with
+ * the words that say so. A deleted document offers none of these, and says it is listed nowhere. Each
+ * other control is drawn disabled where the document says the person may not change it
+ * (`yours.mayChange`), and Delete also where the person's roles do not manage documents, or, on an
+ * agreement, agreements ({@see DocumentScreen::managesIt()}), as for an area's steward, who writes the
+ * documents of their certifications and opens this page for them ({@see DocumentScreen::opened()}).
  * Versions leads to every version of it.
+ *
+ * Edit holds the title, the text, who can read it and whether it is in the menu, saved together
+ * ({@see ChangeDocument}). The forms that stay beside it each have their reason: a file is a row of its
+ * own, added or removed at once, and its bytes are another record; signing makes the document an
+ * agreement that people must sign and that can hold a membership, and its turning off is refused while a
+ * certification requires it, so each is an act of its own; Delete is an act.
  *
  * Every press acts in place (public/assets/parts.js). Each form of the page that changes the document
  * carries its version tag as the page read it (App\Support\Admin\RecordTags), and every press that changes
  * the document changes that tag, so each press redraws, beside what it changed, every part that holds such
- * a form (the head, with Delete; Where it is shown; Signing), and a second press sends the new tag. Edit's
- * save redraws the head and the text ({@see self::TEXT}); a file added or removed redraws the files and
- * the text, which shows them ({@see self::FILES}), with a refusal of Remove in the files' card; Change
- * redraws who can read it ({@see self::AUDIENCE}); Add to the menu and Remove from the menu redraw where it
- * is shown ({@see self::MENU}), with a refusal in that card; Require signing, Change signing and Stop requiring
- * signing redraw every card ({@see self::SIGNING}), with a refusal of Stop requiring signing in the Signing
- * card. Delete goes on to the list, a page of its own.
+ * a form (the head, with Delete; Signing). The Edit of a text is a page of its own at the full width, which
+ * goes back to this page; the Edit of a link is opened in a modal, whose save redraws the head, the link and
+ * the cards it sets ({@see self::TEXT}); a file added or removed redraws the files and the text, which
+ * shows them ({@see self::FILES}), with a refusal of Remove in the files' card; Require signing, Change
+ * signing and Stop requiring signing redraw every card ({@see self::SIGNING}), with a refusal of Stop
+ * requiring signing in the Signing card. Delete goes on to the list, a page of its own.
  *
  * A document that is a link (`linkAddress`) is never signed and holds no file: in place of its text it
  * shows its whole address and Open link, which opens it in a new tab, and it draws neither Files, nor
@@ -50,17 +53,11 @@ use Illuminate\Http\Response;
  */
 final readonly class ShowDocument
 {
-    /** The parts a new version redraws: the head, with its title, and the text, with its version, and the cards that hold a form of the document. */
-    public const string TEXT = 'documentHead documentText documentMenu documentSigning';
+    /** The parts the Edit of a link redraws: the head, with its title, the link, with its version, who can read it, where it is shown, and the card that holds a form of the document. */
+    public const string TEXT = 'documentHead documentText documentAudience documentMenu documentSigning';
 
     /** The parts a file added or removed redraws: the files, and the text that shows them, with its version, and the parts that hold a form of the document. */
-    public const string FILES = 'documentHead documentFiles documentText documentMenu documentSigning';
-
-    /** The parts a change of who can read it redraws: that card, and the parts that hold a form of the document. */
-    public const string AUDIENCE = 'documentHead documentAudience documentMenu documentSigning';
-
-    /** The parts a change of whether it is in the menu redraws: that card, and the parts that hold a form of the document. */
-    public const string MENU = 'documentHead documentMenu documentSigning';
+    public const string FILES = 'documentHead documentFiles documentText documentSigning';
 
     /** The part that says whether it must be signed, with its terms. */
     public const string SIGNING_CARD = 'documentSigning';
@@ -71,7 +68,7 @@ final readonly class ShowDocument
      */
     public const string SIGNING = 'documentHead documentText documentFiles documentAudience documentMenu documentSigning';
 
-    /** Why Change cannot be pressed on an agreement. */
+    /** Why who can read an agreement cannot be chosen in its Edit. */
     public const string READ_BY_EVERYONE = 'An agreement is read by everyone.';
 
     /** Why Add file cannot be pressed on an agreement, and what its Files card says. */
