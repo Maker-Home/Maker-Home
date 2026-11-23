@@ -20,7 +20,6 @@ use App\Services\Agreements\AgreementSignatures;
 use App\Services\Events\EventRules;
 use App\Services\Registrations\RegistrationChecks;
 use App\Support\Memberships\Money;
-use App\Support\Refusal;
 use App\Support\Reports\ReportColumn;
 use App\Support\Reports\ReportNumber;
 use App\Support\Reports\ReportParameter;
@@ -29,23 +28,22 @@ use App\Support\Reports\ReportRowValues;
 use Illuminate\Database\Eloquent\Builder;
 
 /**
- * Who is registered for a coming event and has not signed the waiver, for a day (docs/design.md AGR-9,
- * AGR-4, AGR-5, AGR-8, REP-4): each registration confirmed and not canceled at the run's moment, for an
- * event not canceled that asks the waiver, whose next meeting starts after that moment and within the days
- * chosen, whose person still has a part of the waiver to sign then, by the meeting's start and then by
- * name. An event asks only the waiver, so it takes no agreement. Where the waiver is asked and none is set
- * up, every part is still to sign, as the roster answers it. Whether an event asks the waiver is read from
- * {@see RegistrationChecks::waiverVersion()}, and who still signs from {@see AgreementSignatures} alone.
+ * Who is registered for a coming event and has not signed what it asks, for a day (docs/design.md AGR-9,
+ * AGR-4, AGR-5, AGR-8, REP-4): for each registration confirmed and not canceled at the run's moment, for an
+ * event not canceled whose next meeting starts after that moment and within the days chosen, a row for each
+ * document the event asks of which its person still has a part to sign then, by the meeting's start, then
+ * by name, then by the document's order. What an event asks is read as the lists stand when the report is
+ * run, from {@see RegistrationChecks::askedOfEach()}, the one read registration and check-in make, so an
+ * event that asks nothing gives no row; who still signs is read from {@see AgreementSignatures} alone.
  *
  * It holds personal data. A row is about a registration as well as its person, and the engine's check of a
  * row asks only of the person, so it is run only by a caller who holds the permission that lists every
  * event's registrations for every record ({@see WholeReport}): an instructor who reads the roster of their
  * own classes alone is refused, never given a list kept to some events. The registrations are read a batch
- * at a time, each batch's people, events and parts read together, and whether an event asks the waiver once
- * for each event, so a run costs a few reads for each batch and each event and none for each person. It
- * stores nothing.
+ * at a time, each batch's people, events, what its events ask and the parts read together, so a run costs a
+ * few reads for each batch and none for each event or each person. It stores nothing.
  */
-final readonly class WaiverUnsignedForEventsReport implements WholeReport
+final readonly class AgreementsUnsignedForEventsReport implements WholeReport
 {
     /** How many registrations are read together. */
     private const int BATCH = 500;
@@ -57,16 +55,14 @@ final readonly class WaiverUnsignedForEventsReport implements WholeReport
     private const array DAYS = ['7', '14', '30'];
 
     /**
-     * @param  RegistrationChecks  $checks  Whether an event asks the waiver.
+     * @param  RegistrationChecks  $checks  What each event asks to be signed.
      * @param  AgreementSignatures  $signatures  Who still signs.
      * @param  EventRules  $rules  Each event's title.
-     * @param  WaiverReportAgreement  $agreement  The waiver.
      */
     public function __construct(
         private RegistrationChecks $checks,
         private AgreementSignatures $signatures,
         private EventRules $rules,
-        private WaiverReportAgreement $agreement,
     ) {}
 
     /**
@@ -75,7 +71,7 @@ final readonly class WaiverUnsignedForEventsReport implements WholeReport
     #[\Override]
     public function key(): string
     {
-        return 'waiverUnsignedForEvents';
+        return 'agreementsUnsignedForEvents';
     }
 
     /**
@@ -93,7 +89,7 @@ final readonly class WaiverUnsignedForEventsReport implements WholeReport
     #[\Override]
     public function description(): string
     {
-        return 'Each confirmed registration for an event that asks the waiver, starting within the days chosen, whose person has not signed.';
+        return 'Each confirmed registration for an event starting within the days chosen, and each document the event asks that its person has not signed. What each event asks is read as it stands when the report is run.';
     }
 
     /**
@@ -105,9 +101,10 @@ final readonly class WaiverUnsignedForEventsReport implements WholeReport
     public function numbers(): array
     {
         return [
-            new ReportNumber('Registration', 'A registration with nothing left to pay that is not canceled, for an event that is not canceled and asks the waiver, at the end of the day, or now for today.'),
+            new ReportNumber('Registration', 'A registration with nothing left to pay that is not canceled, for an event that is not canceled and asks something to be signed, at the end of the day, or now for today.'),
             new ReportNumber('Starts', 'The start of the event\'s next meeting after the end of the day, or now for today, within the days chosen.'),
-            new ReportNumber('Still to sign', 'The parts of the waiver not signed or no longer counting then, the person\'s own first, then the guardian\'s for a person under 18. Where no waiver is set up, every part.'),
+            new ReportNumber('Agreement', 'A document the event asks to be signed, by its title now: the agreements its place requires and its course\'s documents, as they stand when the report is run.'),
+            new ReportNumber('Still to sign', 'The parts of the document not signed or no longer counting then, the person\'s own first, then the guardian\'s for a person under 18.'),
         ];
     }
 
@@ -136,6 +133,7 @@ final readonly class WaiverUnsignedForEventsReport implements WholeReport
             new ReportColumn('person', 'Person', ReportColumnType::Text, VisibilityClass::Name),
             new ReportColumn('event', 'Event', ReportColumnType::Text),
             new ReportColumn('startsAt', 'Starts', ReportColumnType::Text),
+            ReportAgreements::column(),
             new ReportColumn('stillToSign', 'Still to sign', ReportColumnType::Text),
         ];
     }
@@ -159,7 +157,7 @@ final readonly class WaiverUnsignedForEventsReport implements WholeReport
     }
 
     /**
-     * The permission that lists every event's registrations and whether the waiver is signed.
+     * The permission that lists every event's registrations and what each registrant has left to sign.
      */
     #[\Override]
     public function permission(): Permission
@@ -216,8 +214,8 @@ final readonly class WaiverUnsignedForEventsReport implements WholeReport
     }
 
     /**
-     * The registrations whose person still signs the waiver an event coming within the days chosen asks,
-     * by the next meeting's start and then by name, a batch at a time.
+     * Each document an event coming within the days chosen asks that a registrant still signs, by the next
+     * meeting's start, then by name, then by the document's order, a batch at a time.
      *
      * @param  ReportQuery  $query  The day and the parameters.
      * @param  int  $limit  The most rows a run keeps.
@@ -229,7 +227,6 @@ final readonly class WaiverUnsignedForEventsReport implements WholeReport
         $within = (int) ($query->parameter('withinDays') ?? self::DEFAULT_DAYS);
         $at = $query->atText();
         $until = $query->at->modify("+{$within} days")->format(AgreementSignatures::MOMENT_FORMAT);
-        $waiver = $this->agreement->waiver();
         $asks = [];
         $rows = [];
         foreach ($this->registrations($at, $until)->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
@@ -239,18 +236,12 @@ final readonly class WaiverUnsignedForEventsReport implements WholeReport
             $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $batch))))->get()->keyBy('id')->all();
             /** @var array<int, Event> $events */
             $events = Event::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $batch))))->get()->keyBy('id')->all();
-            foreach ($events as $key => $event) {
-                if (! array_key_exists($key, $asks)) {
-                    $asks[$key] = $this->checks->waiverVersion($event);
-                }
+            $unasked = array_values(array_filter($events, static fn (Event $event): bool => ! array_key_exists($event->id, $asks)));
+            if ($unasked !== []) {
+                $asks = $this->checks->askedOfEach($unasked) + $asks;
             }
             $rules = $this->rules->of(array_values($events));
-            $parts = $this->stillToSign($batch, $people, $asks, $waiver, $query->at);
-            foreach ($batch as $registration) {
-                $missing = $parts[$registration->id] ?? [];
-                if ($missing === []) {
-                    continue;
-                }
+            foreach ($this->stillToSign($batch, $people, $asks, $query->at) as [$registration, $asked, $missing]) {
                 $person = $people[$registration->person_id] ?? throw new \LogicException('A registration is for a person on file.');
                 $start = $registration->getAttribute('next_start');
                 if (! $start instanceof \DateTimeInterface) {
@@ -259,8 +250,9 @@ final readonly class WaiverUnsignedForEventsReport implements WholeReport
                 $rows[] = new ReportRowValues($person->publicId(), [
                     'person' => $person->display_name,
                     'event' => $rules[$registration->event_id]->title,
-                    'startsAt' => WaiverReportAgreement::moment($start),
-                    'stillToSign' => WaiverReportAgreement::parts($missing),
+                    'startsAt' => ReportAgreements::moment($start),
+                    ReportAgreements::COLUMN => $asked['version']->title,
+                    'stillToSign' => ReportAgreements::parts($missing),
                 ]);
                 if (count($rows) > $limit) {
                     return $rows;
@@ -297,45 +289,37 @@ final readonly class WaiverUnsignedForEventsReport implements WholeReport
     }
 
     /**
-     * Who still signs the waiver for each registration of a batch whose event asks it, at a moment, by the
-     * registrations' row keys: every part where the waiver is asked and none is set up, as the roster
-     * answers it; none for a registration whose event asks no waiver.
+     * Each document each registration of a batch is asked that its person still has a part of to sign, at a
+     * moment, in the batch's order and then each event's order of what it asks: a registration whose event
+     * asks nothing gives none, and one whose person is current in every document gives none.
      *
      * @param  list<Registration>  $batch  The registrations.
      * @param  array<int, Person>  $people  Their people, by row key.
-     * @param  array<int, DocumentVersion|Refusal|null>  $asks  The waiver each event asks, by the events' row keys.
-     * @param  ?Document  $waiver  The waiver; null where none is set up.
+     * @param  array<int, list<array{document: Document, version: DocumentVersion}>>  $asks  What each event asks, by the events' row keys.
      * @param  \DateTimeImmutable  $at  The moment.
-     * @return array<int, list<AgreementSigner>>
+     * @return list<array{0: Registration, 1: array{document: Document, version: DocumentVersion}, 2: non-empty-list<AgreementSigner>}>
      */
-    private function stillToSign(array $batch, array $people, array $asks, ?Document $waiver, \DateTimeImmutable $at): array
+    private function stillToSign(array $batch, array $people, array $asks, \DateTimeImmutable $at): array
     {
         $asked = [];
-        $unset = [];
+        $of = [];
         foreach ($batch as $registration) {
             $person = $people[$registration->person_id] ?? null;
-            $ask = $asks[$registration->event_id] ?? null;
-            if ($person === null || $ask === null) {
+            if ($person === null) {
                 continue;
             }
-            if ($ask instanceof DocumentVersion && $waiver !== null) {
-                $asked[$registration->id] = [$person, $waiver];
-            } else {
-                $unset[$registration->id] = $person;
+            foreach ($asks[$registration->event_id] ?? [] as $one) {
+                $asked[] = [$person, $one['document']];
+                $of[] = [$registration, $one];
             }
         }
-        $missing = array_map(static fn (array $parts): array => $parts['stillToSign'], $this->signatures->partsOfEach($asked, $at));
-        if ($unset !== []) {
-            $byKey = [];
-            foreach ($unset as $person) {
-                $byKey[$person->id] = $person;
-            }
-            $every = $this->signatures->signersOfEach(array_values($byKey), $at);
-            foreach ($unset as $key => $person) {
-                $missing[$key] = $every[$person->id];
+        $still = [];
+        foreach ($this->signatures->partsOfEach($asked, $at) as $index => $parts) {
+            if ($parts['stillToSign'] !== []) {
+                $still[] = [$of[$index][0], $of[$index][1], $parts['stillToSign']];
             }
         }
 
-        return $missing;
+        return $still;
     }
 }

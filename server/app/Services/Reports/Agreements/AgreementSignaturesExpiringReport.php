@@ -26,7 +26,9 @@ use App\Support\Reports\ReportRowValues;
 /**
  * Whose signature runs out soon, for a day (docs/design.md AGR-9, AGR-3, AGR-8, REP-4): each person on file
  * who is current in an agreement at the day's end and is not current any more at the end of the day some
- * days on, with the first day they are not. The agreement is the one its parameter names, or the waiver.
+ * days on, a row for each such agreement, with the first day they are not. The agreement is the one its
+ * parameter names, or each agreement the areas at the top list as the lists stand when it is run
+ * ({@see ReportAgreements}).
  * Whether a person is current at each moment is read from {@see AgreementSignatures} alone, so a signature's
  * lifetime, a day everyone must sign again by and an eighteenth birthday are all found by its one rule, and
  * none of them is worked out here. The days ahead are judged by the signatures on file now, so a run for a
@@ -38,9 +40,10 @@ use App\Support\Reports\ReportRowValues;
  * at a time. For each batch it asks whether they are current at the run's moment and at the window's end,
  * and then, for those who stop, each day's end in turn until each has stopped: each ask is three reads for
  * the whole batch (the versions, the signatures, the ages), so a batch costs at most the people, their
- * standings and three reads for each day of the window, and nothing for each person. It stores nothing.
+ * standings and, for each agreement, three reads for each day of the window, and nothing for each person.
+ * It stores nothing.
  */
-final readonly class WaiversRunningOutReport implements ReportDefinition
+final readonly class AgreementSignaturesExpiringReport implements ReportDefinition
 {
     /** How many people are read and judged together. */
     private const int BATCH = 500;
@@ -56,14 +59,14 @@ final readonly class WaiversRunningOutReport implements ReportDefinition
      * @param  PersonListing  $listing  The people on file, as the people list reads them.
      * @param  AgreementSignatures  $signatures  Whether a person is current at a moment.
      * @param  MembershipDays  $days  The end of each day ahead.
-     * @param  WaiverReportAgreement  $agreement  The agreement a run reads.
+     * @param  ReportAgreements  $agreement  The agreements a run reads.
      */
     public function __construct(
         private MembershipStandings $standings,
         private PersonListing $listing,
         private AgreementSignatures $signatures,
         private MembershipDays $days,
-        private WaiverReportAgreement $agreement,
+        private ReportAgreements $agreement,
     ) {}
 
     /**
@@ -72,7 +75,7 @@ final readonly class WaiversRunningOutReport implements ReportDefinition
     #[\Override]
     public function key(): string
     {
-        return 'waiversRunningOut';
+        return 'agreementSignaturesExpiring';
     }
 
     /**
@@ -81,7 +84,7 @@ final readonly class WaiversRunningOutReport implements ReportDefinition
     #[\Override]
     public function name(): string
     {
-        return 'Waivers running out';
+        return 'Signatures expiring';
     }
 
     /**
@@ -90,7 +93,7 @@ final readonly class WaiversRunningOutReport implements ReportDefinition
     #[\Override]
     public function description(): string
     {
-        return 'The people current in the agreement at the end of a day who stop being current within the days chosen, and the day each stops, by the signatures on file now: for a past day, a signature given after it counts.';
+        return 'The people current at the end of a day in each agreement the areas at the top list, or in the one chosen, who stop being current within the days chosen, and the day each stops, by the signatures on file now: for a past day, a signature given after it counts. The lists are read as they stand when the report is run.';
     }
 
     /**
@@ -102,6 +105,7 @@ final readonly class WaiversRunningOutReport implements ReportDefinition
     public function numbers(): array
     {
         return [
+            new ReportNumber('Agreement', 'The agreement chosen, or each agreement the areas at the top list as the lists stand when the report is run, by its title now; a row for each person and each agreement they stop being current in.'),
             new ReportNumber('Current', 'Whether every part the agreement takes of the person was signed and still counted at the end of a day, or now for today: their own signature for an adult, and their own and a parent\'s or guardian\'s for a person under 18.'),
             new ReportNumber('Runs out on', 'The first day after the day of the run at whose end the person is no longer current, by the signatures on file now, those given after a past day of the run among them: a signature running out, a day everyone must sign a newer version by, or turning 18, whichever comes first.'),
             new ReportNumber('Standing', 'Where the person stood at the end of the day, or now for today, from the memberships that covered them then and any suspension: the best of them, or none where nothing covered them.'),
@@ -117,9 +121,9 @@ final readonly class WaiversRunningOutReport implements ReportDefinition
     public function parameters(): array
     {
         return [
-            WaiverReportAgreement::parameter(),
+            ReportAgreements::parameter(),
             new ReportParameter('withinDays', 'How many days after the day of the run to look; left out, '.self::DEFAULT_DAYS.'.', self::DAYS),
-            WaiverReportAgreement::standingParameter(),
+            ReportAgreements::standingParameter(),
         ];
     }
 
@@ -134,6 +138,7 @@ final readonly class WaiversRunningOutReport implements ReportDefinition
         return [
             new ReportColumn('person', 'Person', ReportColumnType::Text, VisibilityClass::Name),
             new ReportColumn('standing', 'Standing', ReportColumnType::Text, VisibilityClass::Account),
+            ReportAgreements::column(),
             new ReportColumn('runsOutOn', 'Runs out on', ReportColumnType::Date),
         ];
     }
@@ -214,8 +219,8 @@ final readonly class WaiversRunningOutReport implements ReportDefinition
     }
 
     /**
-     * The people on file at the query's moment who are current then and stop within the days chosen, by
-     * the day each stops and then by name. Every batch is read before the rows are ordered, since the
+     * The people on file at the query's moment who are current then in an agreement and stop within the
+     * days chosen, by the day each stops, then by name, then by the agreements' order. Every batch is read before the rows are ordered, since the
      * order is by the day. No agreement to read finds no rows.
      *
      * @param  ReportQuery  $query  The day and the parameters.
@@ -225,10 +230,11 @@ final readonly class WaiversRunningOutReport implements ReportDefinition
     #[\Override]
     public function rows(ReportQuery $query, int $limit): array
     {
-        $agreement = $this->agreement->of($query);
-        if ($agreement === null) {
+        $agreements = $this->agreement->of($query);
+        if ($agreements === []) {
             return [];
         }
+        $titles = $this->agreement->titles($agreements);
         $within = (int) ($query->parameter('withinDays') ?? self::DEFAULT_DAYS);
         $only = $query->parameter('standing');
         $found = [];
@@ -236,26 +242,34 @@ final readonly class WaiversRunningOutReport implements ReportDefinition
         foreach ($people->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
             /** @var list<Person> $batch */
             $batch = array_values($chunk->all());
-            $stopping = $this->stopping($batch, $agreement, $query, $within);
+            $stopping = [];
+            $stoppingPeople = [];
+            foreach ($agreements as $order => $agreement) {
+                foreach ($this->stopping($batch, $agreement, $query, $within) as [$person, $day]) {
+                    $stopping[] = [$person, $day, $order, $agreement];
+                    $stoppingPeople[$person->id] = $person;
+                }
+            }
             if ($stopping === []) {
                 continue;
             }
-            $standings = $this->standings->peopleAt(array_values(array_map(static fn (array $one): Person => $one[0], $stopping)), $query->at);
-            foreach ($stopping as [$person, $day]) {
-                $standing = WaiverReportAgreement::standingOf($standings[$person->id] ?? null);
+            $standings = $this->standings->peopleAt(array_values($stoppingPeople), $query->at);
+            foreach ($stopping as [$person, $day, $order, $agreement]) {
+                $standing = ReportAgreements::standingOf($standings[$person->id] ?? null);
                 if ($only !== null && $standing !== $only) {
                     continue;
                 }
-                $found[] = [$day, $person->display_name, $person->id, new ReportRowValues($person->publicId(), [
+                $found[] = [$day, $person->display_name, $person->id, $order, new ReportRowValues($person->publicId(), [
                     'person' => $person->display_name,
                     'standing' => $standing,
+                    ReportAgreements::COLUMN => $titles[$agreement->id],
                     'runsOutOn' => $day,
                 ])];
             }
         }
-        usort($found, static fn (array $one, array $other): int => [$one[0], $one[1], $one[2]] <=> [$other[0], $other[1], $other[2]]);
+        usort($found, static fn (array $one, array $other): int => [$one[0], $one[1], $one[2], $one[3]] <=> [$other[0], $other[1], $other[2], $other[3]]);
 
-        return array_map(static fn (array $one): ReportRowValues => $one[3], array_slice($found, 0, $limit + 1));
+        return array_map(static fn (array $one): ReportRowValues => $one[4], array_slice($found, 0, $limit + 1));
     }
 
     /**

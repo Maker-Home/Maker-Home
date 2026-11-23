@@ -22,20 +22,22 @@ use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
 
 /**
- * Who is current in an agreement and who is not, for a day (docs/design.md AGR-9, AGR-3, AGR-8, REP-4):
- * everyone on file by the day's end, by name, with where each stood, whether they were current in the
- * agreement then, the parts still to sign, and the day they are asked to sign again by. The agreement is
- * the one its parameter names, or the waiver. Whether a person is current, and who still signs, is read
+ * Who is current in each agreement and who is not, for a day (docs/design.md AGR-9, AGR-3, AGR-8, REP-4):
+ * everyone on file by the day's end, by name, a row for each agreement in its order, with where each stood,
+ * whether they were current in the agreement then, the parts still to sign, and the day they are asked to
+ * sign again by. The agreement is the one its parameter names, or each agreement the areas at the top list
+ * as the lists stand when it is run ({@see ReportAgreements}). Whether a person is current, and who still signs, is read
  * from {@see AgreementSignatures} alone, at the run's moment, so a person under 18 is current only with both
  * parts (AGR-8), and a signature stays in the report whatever is later deleted of its person.
  *
  * It holds personal data. Its permission reaches a person's own records and their child's, and the engine
  * keeps a caller who holds it only that way to the rows of the people it reaches. A run for a day before
  * today tells who was on file by then, which is of the class `admin` (REP-2). The people are read a batch
- * at a time, each batch's standings, parts and days to sign again read together, so a run costs a few reads
- * for each batch and not for each person. It stores nothing.
+ * at a time, each batch's standings and parts read together and its days to sign again once for each
+ * agreement, so a run costs a few reads for each batch and one more for each further agreement, and none for
+ * each person. It stores nothing.
  */
-final readonly class WaiverStatusReport implements ReportDefinition
+final readonly class AgreementStatusReport implements ReportDefinition
 {
     /** How many people are read and judged together. */
     private const int BATCH = 500;
@@ -44,13 +46,13 @@ final readonly class WaiverStatusReport implements ReportDefinition
      * @param  MembershipStandings  $standings  Where a person stood at a moment.
      * @param  PersonListing  $listing  The people on file, as the people list reads them.
      * @param  AgreementSignatures  $signatures  Whether a person is current, and who still signs.
-     * @param  WaiverReportAgreement  $agreement  The agreement a run reads.
+     * @param  ReportAgreements  $agreement  The agreements a run reads.
      */
     public function __construct(
         private MembershipStandings $standings,
         private PersonListing $listing,
         private AgreementSignatures $signatures,
-        private WaiverReportAgreement $agreement,
+        private ReportAgreements $agreement,
     ) {}
 
     /**
@@ -59,7 +61,7 @@ final readonly class WaiverStatusReport implements ReportDefinition
     #[\Override]
     public function key(): string
     {
-        return 'waiverStatus';
+        return 'agreementStatus';
     }
 
     /**
@@ -68,7 +70,7 @@ final readonly class WaiverStatusReport implements ReportDefinition
     #[\Override]
     public function name(): string
     {
-        return 'Waiver status';
+        return 'Agreement status';
     }
 
     /**
@@ -77,7 +79,7 @@ final readonly class WaiverStatusReport implements ReportDefinition
     #[\Override]
     public function description(): string
     {
-        return 'Everyone on file by the end of a day, and whether each is current in the agreement then.';
+        return 'Everyone on file by the end of a day, and whether each is current then in each agreement the areas at the top list, or in the one chosen. The lists are read as they stand when the report is run.';
     }
 
     /**
@@ -90,6 +92,7 @@ final readonly class WaiverStatusReport implements ReportDefinition
     {
         return [
             new ReportNumber('On file', 'A person is on file from the day their record was created. A record merged into another is not on file; the person it was merged into is.'),
+            new ReportNumber('Agreement', 'The agreement chosen, or each agreement the areas at the top list as the lists stand when the report is run, by its title now; a row for each person and each agreement.'),
             new ReportNumber('Standing', 'Where the person stood at the end of the day, or now for today, from the memberships that covered them then and any suspension: the best of them, or none where nothing covered them.'),
             new ReportNumber('Current', 'Whether every part the agreement takes of the person was signed and still counted at the end of the day, or now for today: their own signature for an adult, and their own and a parent\'s or guardian\'s for a person under 18. A signature that ran out, or of a version everyone had to sign again by then, does not count.'),
             new ReportNumber('Still to sign', 'The parts not signed or no longer counting then, the person\'s own first, then the guardian\'s; empty where the person is current.'),
@@ -106,9 +109,9 @@ final readonly class WaiverStatusReport implements ReportDefinition
     public function parameters(): array
     {
         return [
-            WaiverReportAgreement::parameter(),
+            ReportAgreements::parameter(),
             new ReportParameter('current', 'Only the people who are current, with true; only those who are not, with false.', ['true', 'false'], filters: VisibilityClass::Name),
-            WaiverReportAgreement::standingParameter(),
+            ReportAgreements::standingParameter(),
         ];
     }
 
@@ -123,6 +126,7 @@ final readonly class WaiverStatusReport implements ReportDefinition
         return [
             new ReportColumn('person', 'Person', ReportColumnType::Text, VisibilityClass::Name),
             new ReportColumn('standing', 'Standing', ReportColumnType::Text, VisibilityClass::Account),
+            ReportAgreements::column(),
             new ReportColumn('current', 'Current', ReportColumnType::Boolean),
             new ReportColumn('stillToSign', 'Still to sign', ReportColumnType::Text),
             new ReportColumn('signAgainBy', 'Sign again by', ReportColumnType::Date),
@@ -205,8 +209,8 @@ final readonly class WaiverStatusReport implements ReportDefinition
     }
 
     /**
-     * The people on file at the query's moment, by name, each judged in the agreement then, a batch at a
-     * time. No agreement to read finds no rows.
+     * The people on file at the query's moment, by name, each judged in each agreement then, in the
+     * agreements' order, a batch at a time. No agreement to read finds no rows.
      *
      * @param  ReportQuery  $query  The day and the parameters.
      * @param  int  $limit  The most rows a run keeps.
@@ -215,10 +219,11 @@ final readonly class WaiverStatusReport implements ReportDefinition
     #[\Override]
     public function rows(ReportQuery $query, int $limit): array
     {
-        $agreement = $this->agreement->of($query);
-        if ($agreement === null) {
+        $agreements = $this->agreement->of($query);
+        if ($agreements === []) {
             return [];
         }
+        $titles = $this->agreement->titles($agreements);
         $onlyCurrent = $query->parameter('current');
         $onlyStanding = $query->parameter('standing');
         $rows = [];
@@ -229,13 +234,18 @@ final readonly class WaiverStatusReport implements ReportDefinition
             $standings = $this->standings->peopleAt($batch, $query->at);
             $asked = [];
             foreach ($batch as $person) {
-                $asked[$person->id] = [$person, $agreement];
+                foreach ($agreements as $agreement) {
+                    $asked[] = [$person, $agreement];
+                }
             }
             $parts = $this->signatures->partsOfEach($asked, $query->at);
-            $again = $this->signatures->askedToSignAgain($batch, $agreement, $query->at);
-            foreach ($batch as $person) {
-                $standing = WaiverReportAgreement::standingOf($standings[$person->id] ?? null);
-                $missing = $parts[$person->id]['stillToSign'];
+            $again = [];
+            foreach ($agreements as $agreement) {
+                $again[$agreement->id] = $this->signatures->askedToSignAgain($batch, $agreement, $query->at);
+            }
+            foreach ($asked as $index => [$person, $agreement]) {
+                $standing = ReportAgreements::standingOf($standings[$person->id] ?? null);
+                $missing = $parts[$index]['stillToSign'];
                 $current = $missing === [];
                 if (($onlyCurrent !== null && $current !== ($onlyCurrent === 'true')) || ($onlyStanding !== null && $standing !== $onlyStanding)) {
                     continue;
@@ -243,9 +253,10 @@ final readonly class WaiverStatusReport implements ReportDefinition
                 $rows[] = new ReportRowValues($person->publicId(), [
                     'person' => $person->display_name,
                     'standing' => $standing,
+                    ReportAgreements::COLUMN => $titles[$agreement->id],
                     'current' => $current,
-                    'stillToSign' => WaiverReportAgreement::parts($missing),
-                    'signAgainBy' => $again[$person->id]['signAgainBy'] ?? null,
+                    'stillToSign' => ReportAgreements::parts($missing),
+                    'signAgainBy' => $again[$agreement->id][$person->id]['signAgainBy'] ?? null,
                 ]);
                 if (count($rows) > $limit) {
                     return $rows;

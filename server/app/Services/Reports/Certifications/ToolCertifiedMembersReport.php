@@ -29,7 +29,7 @@ use App\Support\Reports\ReportRowValues;
  * moment the report is run. Whether a person lacks one is the access decision's own rule, asked of it
  * ({@see AccessDecision::certifiedAt()}), with what each tool asks read as the check reads it. The
  * decision is made for now, so the report takes no day ({@see ReportPeriodType::Now}). It is the
- * certification step alone: a person counted here may still be refused at the tool for their waiver, an
+ * certification step alone: a person counted here may still be refused at the tool for an agreement not signed, an
  * age line, or the tool being out of service.
  *
  * Each tool's asks are read once; the people are read a batch at a time, each batch's standings and
@@ -78,7 +78,7 @@ final readonly class ToolCertifiedMembersReport implements WholeReport
     #[\Override]
     public function description(): string
     {
-        return 'For each tool, how many members in good standing or grace hold every certification it asks, as certifications stand when the report is run. It is by certification alone: a certified member can still be refused for a waiver, an age line or the tool being out of service.';
+        return 'For each tool, how many members in good standing or grace hold every certification it asks, as certifications stand when the report is run. It is by certification alone: a certified member can still be refused for an agreement not signed, an age line or the tool being out of service.';
     }
 
     /**

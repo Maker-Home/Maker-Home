@@ -15,12 +15,14 @@ use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Areas\Areas;
+use App\Services\Audit\MigrationWindow;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\ReportDefinitions;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Refusal;
-use App\Support\Registrations\RegistrationSettings;
 use App\Support\Reports\ReportQuery;
+use Database\Fixtures\AreaFixture;
+use Database\Fixtures\WaiverFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -30,10 +32,12 @@ use Tests\Support\FakeActorContext;
 /**
  * The joining funnel (docs/design.md REP-4, MEM-5, MEM-22), run through the engine as a client runs it:
  * of the people first granted a tour's certification of the test's own in the period, those who signed
- * the waiver, paid by a membership of their own or of their household, were granted the orientation's
- * certification and made an entry, each step a share of the tour; the orientation's cells empty where
- * none is named; and the same statements for more people as for fewer. Since the certifications are the
- * test's own, the people counted are the test's alone.
+ * every agreement the areas at the top list, paid by a membership of their own or of their household, were
+ * granted the orientation's certification and made an entry, each step a share of the tour; the
+ * orientation's cells empty where none is named; one who signed one of two agreements listed not counted
+ * at the paperwork; and the same statements for more people as for fewer. Since the certifications are the
+ * test's own, the people counted are the test's alone; while a run reads what the areas at the top list,
+ * every other area at the top is retired, in a transaction rolled back after it.
  */
 final class JoiningFunnelReportTest extends CertificationReportsTestCase
 {
@@ -42,7 +46,7 @@ final class JoiningFunnelReportTest extends CertificationReportsTestCase
         $keeper = $this->keeper();
         $tour = $this->certification($keeper);
         $orientation = $this->certification($keeper);
-        $waiver = $this->waiver();
+        $agreement = $this->agreement();
         $area = $this->place();
         $whole = $this->people->person();
         $this->fixture->inGoodStanding(holder: $whole);
@@ -51,16 +55,18 @@ final class JoiningFunnelReportTest extends CertificationReportsTestCase
         foreach ([$whole, $household, $nothing] as $person) {
             $this->grant($keeper, $person, $tour);
         }
-        $this->signed($waiver, $whole);
-        $this->signed($waiver, $household);
+        $this->signed($agreement, $whole);
+        $this->signed($agreement, $household);
         $this->entered($whole, $area);
         $this->entered($household, $area, AccessAction::Ask);
         $this->grant($keeper, $this->people->person(), $orientation);
         $reader = $this->reader();
         $period = ['from' => $this->day(), 'to' => $this->day()];
 
-        $named = $this->stepsOf($this->runReport('joiningFunnel', [...$period, 'comparePrevious' => true, 'parameters' => ['tourCertificationId' => $tour->public_id, 'orientationCertificationId' => $orientation->public_id]], $reader));
-        $unnamed = $this->stepsOf($this->runReport('joiningFunnel', [...$period, 'parameters' => ['tourCertificationId' => $tour->public_id]], $reader));
+        [$named, $unnamed] = $this->onlyListedAtTheTop(fn (): array => [
+            $this->stepsOf($this->runReport('joiningFunnel', [...$period, 'comparePrevious' => true, 'parameters' => ['tourCertificationId' => $tour->public_id, 'orientationCertificationId' => $orientation->public_id]], $reader)),
+            $this->stepsOf($this->runReport('joiningFunnel', [...$period, 'parameters' => ['tourCertificationId' => $tour->public_id]], $reader)),
+        ], $agreement);
 
         $this->assertSame([
             'Tour' => [3, 100],
@@ -70,6 +76,27 @@ final class JoiningFunnelReportTest extends CertificationReportsTestCase
             'First visit' => [1, 33],
         ], $named, 'Paid by their own membership or their household\'s; nobody given the tour was granted the orientation; an ask is no first visit.');
         $this->assertSame([null, null], $unnamed['Orientation'], 'With no orientation named, its row is empty.');
+    }
+
+    public function test_the_paperwork_counts_a_person_who_signed_both_agreements_listed_at_the_top_and_not_one_who_signed_one(): void
+    {
+        $keeper = $this->keeper();
+        $tour = $this->certification($keeper);
+        $one = $this->agreement();
+        $two = $this->agreement();
+        $both = $this->people->person();
+        $half = $this->people->person();
+        foreach ([$both, $half] as $person) {
+            $this->grant($keeper, $person, $tour);
+            $this->signed($one, $person);
+        }
+        $this->signed($two, $both);
+        $body = ['from' => $this->day(), 'to' => $this->day(), 'parameters' => ['tourCertificationId' => $tour->public_id]];
+        $reader = $this->reader();
+
+        $steps = $this->onlyListedAtTheTop(fn (): array => $this->stepsOf($this->runReport('joiningFunnel', $body, $reader)), $one, $two);
+
+        $this->assertSame([[2, 100], [1, 50]], [$steps['Tour'], $steps['Paperwork']]);
     }
 
     public function test_the_first_visit_is_given_only_to_a_reader_of_the_whole_access_record(): void
@@ -119,15 +146,40 @@ final class JoiningFunnelReportTest extends CertificationReportsTestCase
     }
 
     /**
-     * An agreement of the test's own, named as the waiver.
+     * An agreement of the test's own.
      */
-    private function waiver(): Document
+    private function agreement(): Document
     {
-        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Sample waiver', 'The first text.'));
+        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Sample agreement '.bin2hex(random_bytes(3)), 'The first text.'));
         $this->assertInstanceOf(Document::class, $made);
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $made->public_id);
 
         return $made;
+    }
+
+    /**
+     * Do some work while the areas at the top list some agreements of the test's own alone, in order: every
+     * other area at the top is retired and one of the test's own lists them, inside a transaction that is
+     * rolled back after it.
+     *
+     * @template TResult
+     *
+     * @param  \Closure(): TResult  $work  The work.
+     * @param  Document  ...$agreements  The agreements.
+     * @return TResult
+     */
+    private function onlyListedAtTheTop(\Closure $work, Document ...$agreements): mixed
+    {
+        DB::beginTransaction();
+        try {
+            // One statement for every area at the top, outside the audit path, and rolled back with the rest.
+            $this->app->make(MigrationWindow::class)->during(static fn (): int => DB::table('areas')->whereNull('parent_id')->whereNull('retired_at')->update(['retired_at' => now()]));
+            $top = $this->app->make(AreaFixture::class)->area('Top');
+            $this->app->make(WaiverFixture::class)->requireOn((new Area)->newQuery()->whereKey($top->key)->firstOrFail(), ...$agreements);
+
+            return $work();
+        } finally {
+            DB::rollBack();
+        }
     }
 
     /**

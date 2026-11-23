@@ -12,12 +12,13 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Models\Certifications\Certification;
+use App\Models\Documents\Document;
 use App\Models\Memberships\Membership;
 use App\Models\People\HouseholdMember;
 use App\Services\Certifications\Certifications;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Reports\Access\AccessEntriesByHourReport;
-use App\Services\Reports\Agreements\WaiverReportAgreement;
+use App\Services\Reports\Agreements\ReportAgreements;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\PaidSpan;
 use App\Support\Reports\ReportColumn;
@@ -32,13 +33,14 @@ use Illuminate\Database\Eloquent\Builder;
  * The joining funnel, over a period (docs/design.md REP-4, MEM-5, MEM-22, MIG-24, REP-1, REP-9): of the
  * people first granted the tour's certification on a day of the period, how many had reached each step of
  * joining by the moment the run is for, whatever the order they reached it in. The steps are the tour; the
- * paperwork, a signature of the waiver, any version ({@see WaiverReportAgreement::waiver()}); the payment,
+ * paperwork, a signature of every agreement the areas at the top list, each any version, as the lists stand
+ * when the report is run ({@see ReportAgreements::listedAtTheTop()}); the payment,
  * a paid period begun of a membership that covers them, as holder or in a household, read from the
  * membership's facts ({@see MembershipStandings::factsOf()}); the orientation's certification granted; and
  * a first visit, an entry as Entries by day and hour counts one ({@see AccessEntriesByHourReport}). The
  * design names no record of which certification is the tour and which the orientation, so a run names
  * them, as the one-off grant of the starting certifications does; with no orientation named, its row's
- * cells are empty, and so are the paperwork's with no waiver set up. It is compared with the period before.
+ * cells are empty, and so are the paperwork's where the areas at the top list no agreement. It is compared with the period before.
  *
  * A row names nobody and yet tells of everyone's memberships, so it is given only to a caller who lists
  * every membership ({@see WholeReport}). The row of a first visit is read from the access record, so it asks
@@ -59,18 +61,21 @@ final readonly class JoiningFunnelReport implements RowPermissionReport, WholeRe
 
     /**
      * The statement of each person counted, with the steps read from the record. Its bindings, in order:
-     * the tour's certification, the moment and the period's first moment; the waiver's document and the
-     * moment twice; the orientation's certification and the moment; the moment.
+     * the tour's certification, the moment and the period's first moment; the listed agreements'
+     * documents, as one array, and the moment twice; the orientation's certification and the moment; the moment.
      */
     private const string TOURED = <<<'SQL'
         SELECT toured.person_id,
-            EXISTS (
-                SELECT 1 FROM agreement_signatures
-                JOIN document_versions ON document_versions.id = agreement_signatures.document_version_id
-                WHERE agreement_signatures.person_id = toured.person_id AND document_versions.document_id = ?::bigint
-                    AND agreement_signatures.signed_at <= ?
-                    AND NOT EXISTS (SELECT 1 FROM agreement_signature_voids
-                        WHERE agreement_signature_voids.agreement_signature_id = agreement_signatures.id AND agreement_signature_voids.created_at <= ?)
+            NOT EXISTS (
+                SELECT 1 FROM unnest(?::bigint[]) AS asked(document_id)
+                WHERE NOT EXISTS (
+                    SELECT 1 FROM agreement_signatures
+                    JOIN document_versions ON document_versions.id = agreement_signatures.document_version_id
+                    WHERE agreement_signatures.person_id = toured.person_id AND document_versions.document_id = asked.document_id
+                        AND agreement_signatures.signed_at <= ?
+                        AND NOT EXISTS (SELECT 1 FROM agreement_signature_voids
+                            WHERE agreement_signature_voids.agreement_signature_id = agreement_signatures.id AND agreement_signature_voids.created_at <= ?)
+                )
             ) AS signed,
             EXISTS (
                 SELECT 1 FROM certification_grants
@@ -96,14 +101,14 @@ final readonly class JoiningFunnelReport implements RowPermissionReport, WholeRe
 
     /**
      * @param  Certifications  $certifications  The two certifications, by their ids.
-     * @param  WaiverReportAgreement  $agreement  The waiver.
+     * @param  ReportAgreements  $agreements  The agreements the areas at the top list.
      * @param  MembershipStandings  $standings  The facts of the memberships that cover each person.
      * @param  MembershipDays  $days  Where the period starts.
      * @param  ConnectionResolverInterface  $connections  Reads the steps. Its default connection is asked at each call.
      */
     public function __construct(
         private Certifications $certifications,
-        private WaiverReportAgreement $agreement,
+        private ReportAgreements $agreements,
         private MembershipStandings $standings,
         private MembershipDays $days,
         private ConnectionResolverInterface $connections,
@@ -133,7 +138,7 @@ final readonly class JoiningFunnelReport implements RowPermissionReport, WholeRe
     #[\Override]
     public function description(): string
     {
-        return 'Of the people given the tour in the period, how many have signed the waiver, paid, been through orientation and made a first visit, as things stand at the end of the period.';
+        return 'Of the people given the tour in the period, how many have signed every agreement the areas at the top list, paid, been through orientation and made a first visit, as things stand at the end of the period.';
     }
 
     /**
@@ -146,7 +151,7 @@ final readonly class JoiningFunnelReport implements RowPermissionReport, WholeRe
     {
         return [
             new ReportNumber('Tour', 'The people first granted the tour\'s certification on a day of the period. Each step counts those same people, each once, who had reached it by the end of the period, in whatever order. A merged record counts for nobody.'),
-            new ReportNumber('Paperwork', 'Signed the waiver, any version, by the end of the period, by their own part or by a parent or guardian, a signature voided by then not counted. Empty where no waiver is set up.'),
+            new ReportNumber('Paperwork', 'Signed every agreement the areas at the top list, as the lists stand when the report is run, each any version, by the end of the period, by their own part or by a parent or guardian, a signature voided by then not counted. Empty where the areas at the top list no agreement.'),
             new ReportNumber('Payment', 'A membership that covers them, one they hold or one of a household their place in stood on the last day of the period, has a paid period that began by the last day of the period, as the membership\'s periods stand when the report is run.'),
             new ReportNumber('Orientation', 'Granted the orientation\'s certification by the end of the period. Empty where no orientation\'s certification is named.'),
             new ReportNumber('First visit', 'Made an entry by the end of the period: a check that was allowed at a tool or an area. Given only to a reader who reads the whole access record.'),
@@ -286,12 +291,12 @@ final readonly class JoiningFunnelReport implements RowPermissionReport, WholeRe
         if (! $tour instanceof Certification || ($orientationId !== null && ! $orientation instanceof Certification)) {
             return [];
         }
-        $waiver = $this->agreement->waiver();
+        $listed = $this->agreements->listedAtTheTop();
         $at = $query->atText();
         $start = $this->days->startOf($query->from)->format('Y-m-d H:i:s.uP');
         $counts = ['tour' => 0, 'paperwork' => 0, 'payment' => 0, 'orientation' => 0, 'visit' => 0];
         $people = [];
-        foreach ($this->connections->connection()->select(self::TOURED, [$waiver?->id, $at, $at, $orientation?->id, $at, $at, $tour->id, $at, $start]) as $row) {
+        foreach ($this->connections->connection()->select(self::TOURED, ['{'.implode(',', array_map(static fn (Document $agreement): int => $agreement->id, $listed)).'}', $at, $at, $orientation?->id, $at, $at, $tour->id, $at, $start]) as $row) {
             /** @var object{person_id: int|string, signed: bool, oriented: bool, visited: bool} $row */
             $people[] = (int) $row->person_id;
             $counts['tour']++;
@@ -302,7 +307,7 @@ final readonly class JoiningFunnelReport implements RowPermissionReport, WholeRe
         $counts['payment'] = count($this->paidBy($people, $query));
         $steps = [
             ['Tour', $counts['tour']],
-            ['Paperwork', $waiver === null ? null : $counts['paperwork']],
+            ['Paperwork', $listed === [] ? null : $counts['paperwork']],
             ['Payment', $counts['payment']],
             ['Orientation', $orientation === null ? null : $counts['orientation']],
             [self::FIRST_VISIT, $counts['visit']],

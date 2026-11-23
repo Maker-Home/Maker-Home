@@ -6,25 +6,28 @@ namespace Tests\Feature\Reports;
 
 use App\Enums\Agreements\AgreementSigningPlace;
 use App\Models\Agreements\AgreementSignature;
+use App\Models\Areas\Area;
 use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Services\Agreements\AgreementSignatures;
+use App\Services\Audit\MigrationWindow;
 use App\Services\Memberships\MembershipDays;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Refusal;
-use App\Support\Registrations\RegistrationSettings;
+use Database\Fixtures\AreaFixture;
+use Database\Fixtures\WaiverFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Agreements\TestAgreements;
 
 /**
- * The base of the waiver reports' tests (docs/design.md AGR-9), on the reports part's base: agreements of
- * the test's own, signatures given now or at a moment before, and the reports run through the operation
- * and read back by row. Every report reads everyone on file, so a test looks for the rows of the people it
- * made, by their ids.
+ * The base of the agreement reports' tests (docs/design.md AGR-9), on the reports part's base: agreements of
+ * the test's own, the areas at the top listing those alone while a piece of work runs, signatures given now
+ * or at a moment before, and the reports run through the operation and read back by row. Every report reads
+ * everyone on file, so a test looks for the rows of the people it made, by their ids.
  */
-abstract class WaiverReportsTestCase extends ReportsTestCase
+abstract class AgreementReportsTestCase extends ReportsTestCase
 {
     /**
      * An agreement of the test's own, a document that must be signed.
@@ -33,20 +36,38 @@ abstract class WaiverReportsTestCase extends ReportsTestCase
      */
     protected function agreement(?int $lifetimeDays = null): Document
     {
-        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Sample waiver', 'The first text.', false, $lifetimeDays));
+        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Sample agreement '.bin2hex(random_bytes(3)), 'The first text.', false, $lifetimeDays));
         $this->assertInstanceOf(Document::class, $made);
 
         return $made;
     }
 
     /**
-     * Name an agreement as the waiver in the setting events read.
+     * Do some work while the areas at the top list some agreements of the test's own alone, in order, or none
+     * where none is given: every other area at the top is retired and one of the test's own lists them, inside
+     * a transaction that is rolled back after it.
      *
-     * @param  Document  $agreement  The agreement.
+     * @template TResult
+     *
+     * @param  \Closure(): TResult  $work  The work.
+     * @param  Document  ...$agreements  The agreements.
+     * @return TResult
      */
-    protected function asWaiver(Document $agreement): void
+    protected function listedAtTheTop(\Closure $work, Document ...$agreements): mixed
     {
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $agreement->public_id);
+        DB::beginTransaction();
+        try {
+            // One statement for every area at the top, outside the audit path, and rolled back with the rest.
+            $this->app->make(MigrationWindow::class)->during(static fn (): int => DB::table('areas')->whereNull('parent_id')->whereNull('retired_at')->update(['retired_at' => now()]));
+            if ($agreements !== []) {
+                $top = $this->app->make(AreaFixture::class)->area('Top');
+                $this->app->make(WaiverFixture::class)->requireOn((new Area)->newQuery()->whereKey($top->key)->firstOrFail(), ...$agreements);
+            }
+
+            return $work();
+        } finally {
+            DB::rollBack();
+        }
     }
 
     /**

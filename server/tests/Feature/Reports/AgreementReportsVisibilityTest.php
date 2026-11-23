@@ -7,7 +7,7 @@ namespace Tests\Feature\Reports;
 use App\Enums\Catalogue\Permission;
 
 /**
- * Who may see what of the waiver reports (docs/design.md AGR-9, REP-7, SEC-10, PRM-15): each is refused
+ * Who may see what of the agreement reports (docs/design.md AGR-9, REP-7, SEC-10, PRM-15): each is refused
  * without the permission to run reports and without its own; who is current, the signatures and who runs
  * out give a person who reads their own agreements their own row alone, and a guardian their own and their
  * child's; a standing is shown, and filtered on, only to a caller who sees every person's account; a past
@@ -15,22 +15,22 @@ use App\Enums\Catalogue\Permission;
  * everyone; the filter on who is current is refused to a caller who does not see every person's name; an export of each needs the permission to export personal data; and an integration key that
  * holds the permissions runs each as a person would.
  */
-final class WaiverReportsVisibilityTest extends WaiverReportsTestCase
+final class AgreementReportsVisibilityTest extends AgreementReportsTestCase
 {
     /** Each report of the package, with the body of a run of today. */
     private const array REPORTS = [
-        'waiverStatus' => [],
-        'waiverSignatures' => ['period' => true],
-        'waiversRunningOut' => [],
-        'waiverUnsignedForEvents' => [],
+        'agreementStatus' => [],
+        'agreementSignatures' => ['period' => true],
+        'agreementSignaturesExpiring' => [],
+        'agreementsUnsignedForEvents' => [],
     ];
 
     /** Each report's own permission. */
     private const array PERMISSIONS = [
-        'waiverStatus' => 'members.agreement.view',
-        'waiverSignatures' => 'members.agreement.view',
-        'waiversRunningOut' => 'members.agreement.view',
-        'waiverUnsignedForEvents' => 'events.registration.viewAll',
+        'agreementStatus' => 'members.agreement.view',
+        'agreementSignatures' => 'members.agreement.view',
+        'agreementSignaturesExpiring' => 'members.agreement.view',
+        'agreementsUnsignedForEvents' => 'events.registration.viewAll',
     ];
 
     public function test_each_report_is_refused_without_the_permission_to_run_reports_and_without_its_own(): void
@@ -45,7 +45,7 @@ final class WaiverReportsVisibilityTest extends WaiverReportsTestCase
             $this->callOperation('POST', '/api/v1/reports/'.$report.'/runs', $this->bodyOf($report), $keyWithout)
                 ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', self::PERMISSIONS[$report]);
         }
-        $this->callOperation('POST', '/api/v1/reports/waiverUnsignedForEvents/runs', [], $personWithout)
+        $this->callOperation('POST', '/api/v1/reports/agreementsUnsignedForEvents/runs', [], $personWithout)
             ->assertStatus(403)->assertJsonPath('error.permission', 'events.registration.viewAll');
     }
 
@@ -62,7 +62,7 @@ final class WaiverReportsVisibilityTest extends WaiverReportsTestCase
         [, $asMember] = $this->signedIn([Permission::ReportsReportRun], person: $member);
         $parameters = ['documentId' => $agreement->public_id];
 
-        foreach (['waiverStatus' => ['parameters' => $parameters], 'waiverSignatures' => ['from' => $this->day(-31), 'to' => $this->day(), 'parameters' => $parameters], 'waiversRunningOut' => ['parameters' => $parameters]] as $report => $body) {
+        foreach (['agreementStatus' => ['parameters' => $parameters], 'agreementSignatures' => ['from' => $this->day(-31), 'to' => $this->day(), 'parameters' => $parameters], 'agreementSignaturesExpiring' => ['parameters' => $parameters]] as $report => $body) {
             $this->assertSame(self::idsOf([$guardian, $minor]), $this->peopleOf($this->runReport($report, $body, $asGuardian)), "{$report} gives a guardian their own rows and their child's.");
             $this->assertSame([$member->public_id], $this->peopleOf($this->runReport($report, $body, $asMember)), "{$report} gives a member their own row alone.");
         }
@@ -77,7 +77,7 @@ final class WaiverReportsVisibilityTest extends WaiverReportsTestCase
         $seeing = $this->key([Permission::ReportsReportRun, Permission::MembersAgreementView, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::ReportsPersonalDataExport]);
         $parameters = ['documentId' => $agreement->public_id];
 
-        foreach (['waiverStatus', 'waiversRunningOut'] as $report) {
+        foreach (['agreementStatus', 'agreementSignaturesExpiring'] as $report) {
             $this->assertSame([null], array_column($this->rowsOf($this->runReport($report, ['parameters' => $parameters], $blind), [$person]), 'standing'), "{$report} leaves the standing empty.");
             $this->assertSame(['none'], array_column($this->rowsOf($this->runReport($report, ['parameters' => $parameters], $seeing), [$person]), 'standing'));
             $this->callOperation('POST', '/api/v1/reports/'.$report.'/runs', ['parameters' => [...$parameters, 'standing' => 'none']], $blind)
@@ -91,7 +91,7 @@ final class WaiverReportsVisibilityTest extends WaiverReportsTestCase
         $without = $this->key([Permission::ReportsReportRun, Permission::MembersAgreementView, Permission::ReportsPersonalDataExport]);
         $with = $this->key([Permission::ReportsReportRun, Permission::MembersAgreementView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
 
-        foreach (['waiverStatus', 'waiversRunningOut'] as $report) {
+        foreach (['agreementStatus', 'agreementSignaturesExpiring'] as $report) {
             $this->callOperation('POST', '/api/v1/reports/'.$report.'/runs', ['on' => $this->day(-1)], $without)
                 ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.view');
             $this->runReport($report, [], $without);
@@ -104,25 +104,25 @@ final class WaiverReportsVisibilityTest extends WaiverReportsTestCase
         $without = $this->key([Permission::ReportsReportRun, Permission::MembersAgreementView, Permission::ReportsPersonalDataExport]);
         $with = $this->key([Permission::ReportsReportRun, Permission::MembersAgreementView, Permission::MembersPersonView, Permission::ReportsPersonalDataExport]);
 
-        $refused = $this->callOperation('POST', '/api/v1/reports/waiverStatus/runs', ['parameters' => ['current' => 'false']], $without)
+        $refused = $this->callOperation('POST', '/api/v1/reports/agreementStatus/runs', ['parameters' => ['current' => 'false']], $without)
             ->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.person.view');
         $this->assertNull($refused->json('result'), 'No rows are given, filtered or not.');
-        $this->runReport('waiverStatus', ['parameters' => ['current' => 'false']], $with);
+        $this->runReport('agreementStatus', ['parameters' => ['current' => 'false']], $with);
     }
 
     public function test_an_integration_key_that_holds_the_permissions_runs_each_report(): void
     {
         $agreement = $this->agreement();
-        $this->asWaiver($agreement);
         $person = $this->people->person();
         $this->signed($agreement, $person);
         $key = $this->key([Permission::ReportsReportRun, Permission::MembersAgreementView, Permission::EventsRegistrationViewAll, Permission::MembersPersonView, Permission::MembersMembershipView, Permission::ReportsPersonalDataExport]);
+        $parameters = ['documentId' => $agreement->public_id];
 
         foreach (array_keys(self::REPORTS) as $report) {
             $this->runReport($report, $this->bodyOf($report), $key);
         }
-        $this->assertSame([[$person->public_id, true]], array_map(static fn (array $row): array => [$row['personId'], $row['current']], $this->rowsOf($this->runReport('waiverStatus', [], $key), [$person])));
-        $this->assertCount(1, $this->rowsOf($this->runReport('waiverSignatures', $this->bodyOf('waiverSignatures'), $key), [$person]));
+        $this->assertSame([[$person->public_id, true]], array_map(static fn (array $row): array => [$row['personId'], $row['current']], $this->rowsOf($this->runReport('agreementStatus', ['parameters' => $parameters], $key), [$person])));
+        $this->assertCount(1, $this->rowsOf($this->runReport('agreementSignatures', [...$this->bodyOf('agreementSignatures'), 'parameters' => $parameters], $key), [$person]));
     }
 
     /**

@@ -45,7 +45,7 @@ final class AgreementsSettings
     /** The fewest days ahead the setting takes. */
     public const int LEAST_EXPIRING_NOTICE_DAYS = 1;
 
-    /** The most days ahead the setting takes: the longest window of the report of waivers running out. */
+    /** The most days ahead the setting takes: the longest window of the report Signatures expiring. */
     public const int MOST_EXPIRING_NOTICE_DAYS = 90;
 
     /**
