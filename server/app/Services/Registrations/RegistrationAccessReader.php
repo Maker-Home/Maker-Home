@@ -12,9 +12,11 @@ use App\Models\Ledger\InvoiceLine;
 use App\Models\People\Person;
 use App\Models\Purchases\Purchase;
 use App\Models\Registrations\ClassPass;
+use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Services\Access\AccessDecision;
 use App\Services\Events\EventBook;
+use App\Services\Events\EventInstructors;
 use App\Services\Ledger\LedgerReader;
 use App\Support\Access\RegistrationAccess;
 use App\Support\EventGround\EventAccess;
@@ -26,8 +28,9 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 /**
  * The registrations as the access part reads them (docs/design.md EVT-33 to EVT-37, P5, P6): for a scan,
  * the registration a class pass is for, or the registrations of a person whose window could hold the
- * moment, each with its moments, its class's access and its class's meetings, read in a fixed number of
- * statements; and for an event's access record, the passes of its registrations and the registration
+ * moment, each with its moments, its class's access, its class's meetings, the people named to teach the
+ * class as they stand at the scan, and when one of those people checked it in at each meeting, read in a
+ * fixed number of statements; and for an event's access record, the passes of its registrations and the registration
  * each pass is for. A registration's address is proven by the press of the button in its confirmation,
  * where the purchase that made it was started by a person signed in, or where the person or their
  * guardian registered signed in, and by nothing else: a registration an admin made for a person is
@@ -40,8 +43,9 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
     /**
      * @param  EventBook  $events  The events, what they open and their meetings.
      * @param  LedgerReader  $ledger  What was paid of a registration's lines and given back.
+     * @param  EventInstructors  $instructors  Who teaches each class.
      */
-    public function __construct(private EventBook $events, private LedgerReader $ledger) {}
+    public function __construct(private EventBook $events, private LedgerReader $ledger, private EventInstructors $instructors) {}
 
     /**
      * The registration a class pass is for, whatever state it is in.
@@ -128,8 +132,10 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
     }
 
     /**
-     * Some registrations as access reads them, their events, what those open, their meetings and whether
-     * each is refunded read in a fixed number of statements for all of them.
+     * Some registrations as access reads them, their events, what those open, their meetings, whether each
+     * is refunded, who teaches each class and when one of them checked each registration
+     * in, read in a fixed number of statements for all of them: the instructors in two and the check-ins
+     * in one beside the rest.
      *
      * @param  list<Registration>  $registrations  The registrations.
      * @return list<RegistrationAccess> In the order given; one whose event is not on file is left out.
@@ -149,12 +155,16 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
         $purchaseKeys = array_values(array_unique(array_filter(array_map(static fn (Registration $registration): ?int => $registration->purchase_id, $registrations), static fn (?int $key): bool => $key !== null)));
         $signedIn = $purchaseKeys === [] ? [] : array_values(array_map(static fn (mixed $key): int => (int) (is_numeric($key) ? $key : 0), Purchase::query()->whereKey($purchaseKeys)->whereNotNull('started_by_person_id')->pluck('id')->all()));
         $refunded = $this->refundedOf($registrations);
+        $teachers = $this->instructors->of($events);
+        $checkedIn = self::checkedInBy($registrations);
         $answers = [];
         foreach ($registrations as $registration) {
             $event = $byKey[$registration->event_id] ?? null;
             if ($event === null) {
                 continue;
             }
+            $eventMeetings = $meetings[$event->id] ?? [];
+            $instructors = $teachers[$event->id] ?? [];
             $answers[] = new RegistrationAccess(
                 $registration->id,
                 $registration->state(),
@@ -162,11 +172,59 @@ final readonly class RegistrationAccessReader implements AccessRegistrations
                 isset($refunded[$registration->id]),
                 self::addressProven($registration, $signedIn),
                 $access[$event->id],
-                array_map(static fn (EventMeeting $meeting): MeetingSpan => new MeetingSpan($meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable()), $meetings[$event->id] ?? []),
+                array_map(static fn (EventMeeting $meeting): MeetingSpan => new MeetingSpan($meeting->starts_at->toDateTimeImmutable(), $meeting->ends_at->toDateTimeImmutable()), $eventMeetings),
+                $instructors,
+                self::instructorCheckIns($eventMeetings, $instructors, $checkedIn[$registration->id] ?? []),
             );
         }
 
         return $answers;
+    }
+
+    /**
+     * Who checked in each of some registrations at each meeting, and when, where a person did: the check-ins
+     * made, and not those that wait to sign, read in one statement.
+     *
+     * @param  list<Registration>  $registrations  The registrations.
+     * @return array<int, array<int, array{0: int, 1: \DateTimeImmutable}>> By the registration's row key, then
+     *                                                                      the meeting's: the row key of the
+     *                                                                      person who checked it in, and when.
+     */
+    private static function checkedInBy(array $registrations): array
+    {
+        $checkedIn = [];
+        foreach (EventCheckIn::query()->whereIn('event_registration_id', array_map(static fn (Registration $registration): int => $registration->id, $registrations))
+            ->whereNotNull('checked_in_at')->whereNotNull('checked_in_by_person_id')
+            ->get(['event_registration_id', 'event_meeting_id', 'checked_in_by_person_id', 'checked_in_at']) as $checkIn) {
+            if ($checkIn->checked_in_by_person_id !== null && $checkIn->checked_in_at !== null) {
+                $checkedIn[$checkIn->event_registration_id][$checkIn->event_meeting_id] = [$checkIn->checked_in_by_person_id, $checkIn->checked_in_at->toDateTimeImmutable()];
+            }
+        }
+
+        return $checkedIn;
+    }
+
+    /**
+     * When one of a class's instructors checked a registration in, by the index into the class's meetings
+     * of the meeting.
+     *
+     * @param  list<EventMeeting>  $meetings  The class's meetings, the first first.
+     * @param  list<Person>  $instructors  The people named to teach it now.
+     * @param  array<int, array{0: int, 1: \DateTimeImmutable}>  $checkedIn  Who checked the registration in, and when, by the meeting's row key.
+     * @return array<int, \DateTimeImmutable>
+     */
+    private static function instructorCheckIns(array $meetings, array $instructors, array $checkedIn): array
+    {
+        $teaching = array_map(static fn (Person $person): int => $person->id, $instructors);
+        $moments = [];
+        foreach ($meetings as $index => $meeting) {
+            $found = $checkedIn[$meeting->id] ?? null;
+            if ($found !== null && in_array($found[0], $teaching, true)) {
+                $moments[$index] = $found[1];
+            }
+        }
+
+        return $moments;
     }
 
     /**

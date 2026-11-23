@@ -22,6 +22,7 @@ use App\Services\Documents\DocumentSearchSource;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
 use App\Services\Registrations\CheckIns;
+use App\Support\ActedBy;
 use App\Support\EventGround\CourseFacts;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\PeopleSets\PeopleSets;
@@ -134,7 +135,7 @@ final class DocumentForCourseRegistrantsTest extends RegistrationsTestCase
 
         $this->assertReads($document, $file, $courses, $reads, 'Before the class');
         $this->travelTo(CarbonImmutable::instance($this->firstMeeting($firstClass)->starts_at)->addMinutes(30));
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($firstClass, $cameSeat, $this->firstMeeting($firstClass), false, true));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($firstClass, $cameSeat, $this->firstMeeting($firstClass), false, true, ActedBy::system()));
         $this->assertReads($document, $file, $courses, $reads, 'On its day');
         $this->travelTo($this->today->addDays(40)->setTime(12, 0));
         $this->assertReads($document, $file, $courses, $reads, 'After it');

@@ -157,7 +157,7 @@ final class EventReportsTest extends AttendanceTestCase
         $this->travelTo(CarbonImmutable::instance($meeting->starts_at)->subHour());
         $this->registrations->canceled($left, $this->stored(Person::class)->whereKey($left->person_id)->sole());
         $this->travelTo(CarbonImmutable::instance($meeting->starts_at)->addMinutes(5));
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($event, $came, $meeting, false, true));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($event, $came, $meeting, false, true, ActedBy::system()));
         $this->travelTo(CarbonImmutable::instance($meeting->starts_at)->addHour());
         $canceled = $this->app->make(Registrations::class)->cancel($came, ActedBy::person($this->people->withSignIn()), true, 'Left during the break.');
         $this->assertNotInstanceOf(Refusal::class, $canceled);
@@ -344,7 +344,7 @@ final class EventReportsTest extends AttendanceTestCase
         $this->travelTo(CarbonImmutable::instance($meeting->starts_at)->addMinutes(30));
         $admin = $this->people->withSignIn();
         foreach ($completed as $registration) {
-            $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($event, $registration, $meeting, false, true));
+            $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($event, $registration, $meeting, false, true, ActedBy::system()));
             $this->assertNotInstanceOf(Refusal::class, $this->app->make(Completions::class)->set($registration, null, ActedBy::person($admin), true));
         }
         $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($event, ActedBy::person($admin)));

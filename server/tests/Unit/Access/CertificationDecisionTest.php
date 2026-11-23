@@ -208,6 +208,17 @@ final class CertificationDecisionTest extends TestCase
         $this->assertSame([], $this->certifications->questions, 'A pass reads its registration alone.');
     }
 
+    public function test_a_member_lacking_the_certification_is_told_the_registration_waits(): void
+    {
+        $this->certifications->asked = new PlaceCertifications([$this->sawCertification], []);
+        $this->registrations->confirmed = [new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess([], [11 => true], 900, 900, false), [new MeetingSpan($this->at, $this->at->modify('+2 hours'))], [], [])];
+
+        $answer = $this->badge($this->saw);
+
+        $this->assertSame([AccessReason::InstructorNotPresent, AccessReason::CertificationMissing], $answer->reasons, 'The registration that would let them on waits for the instructor, which is said first.');
+        $this->assertSame(['Not open yet', 'Wait for instructor'], self::lines(AccessWords::of($answer, 'Sam Rivera')));
+    }
+
     public function test_hardware_located_nowhere_asks_nothing_and_no_registration_is_read_when_nothing_lacks(): void
     {
         $this->certifications->asked = new PlaceCertifications([$this->sawCertification], []);
@@ -259,7 +270,7 @@ final class CertificationDecisionTest extends TestCase
      */
     private function registration(): RegistrationAccess
     {
-        return new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess([], [11 => false], 900, 900, false), [new MeetingSpan($this->at, $this->at->modify('+2 hours'))]);
+        return new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess([], [11 => false], 900, 900, false), [new MeetingSpan($this->at, $this->at->modify('+2 hours'))], [], []);
     }
 
     /**

@@ -19,6 +19,9 @@ final class ScriptedAccessPresence implements AccessPresence
     /** @var list<Person> Who was present. */
     public array $present = [];
 
+    /** @var array<int, \DateTimeImmutable> When some of them were last present, by row key; the moment asked for the rest. */
+    public array $lastAt = [];
+
     /** @var list<array{place: Tool|Area, seconds: int, at: \DateTimeImmutable}> Each question, in order. */
     public array $questions = [];
 
@@ -37,6 +40,29 @@ final class ScriptedAccessPresence implements AccessPresence
         $this->questions[] = ['place' => $place, 'seconds' => $seconds, 'at' => $at];
 
         return array_values(array_filter($people, fn (Person $person): bool => in_array($person, $this->present, true)));
+    }
+
+    /**
+     * Those of the people the test named, each last present when the test said, or at the moment asked.
+     *
+     * @param  list<Person>  $people  The people asked about.
+     * @param  Tool|Area  $place  The place, kept.
+     * @param  int  $seconds  The seconds, kept.
+     * @param  \DateTimeImmutable  $at  The moment, kept.
+     * @return array<int, \DateTimeImmutable>
+     */
+    #[\Override]
+    public function lastPresentAmong(array $people, Tool|Area $place, int $seconds, \DateTimeImmutable $at): array
+    {
+        $this->questions[] = ['place' => $place, 'seconds' => $seconds, 'at' => $at];
+        $last = [];
+        foreach ($people as $person) {
+            if (in_array($person, $this->present, true)) {
+                $last[$person->id] = $this->lastAt[$person->id] ?? $at;
+            }
+        }
+
+        return $last;
     }
 
     /**

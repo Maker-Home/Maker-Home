@@ -410,7 +410,7 @@ final class AttendancePermissionsTest extends AttendanceTestCase
         [$first, $second] = array_values($this->stored(Registration::class)->where('event_id', $event->id)->orderBy('id')->get()->all());
         $meeting = $this->meetings($event)[0];
         $checkIns = $this->app->make(CheckIns::class);
-        $checkIn = $checkIns->at($first, $meeting) ?? $checkIns->checkIn($event, $first, $meeting, false, true);
+        $checkIn = $checkIns->at($first, $meeting) ?? $checkIns->checkIn($event, $first, $meeting, false, true, ActedBy::system());
         $this->assertInstanceOf(EventCheckIn::class, $checkIn);
         $noShow = '/api/v1/eventRegistrations/'.$second->public_id.'/noShows/'.$meeting->public_id;
 

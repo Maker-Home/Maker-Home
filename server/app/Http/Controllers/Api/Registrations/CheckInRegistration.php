@@ -11,6 +11,7 @@ use App\Models\Events\Event;
 use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Services\Events\EventBook;
+use App\Services\IntegrationKeys\ActedByCaller;
 use App\Services\Registrations\CheckIns;
 use App\Services\Registrations\CheckInScans;
 use App\Services\Registrations\RegistrationAnswers;
@@ -18,6 +19,7 @@ use App\Services\Registrations\RegistrationReader;
 use App\Services\Registrations\RosterReach;
 use App\Support\Api\AnswerWriter;
 use App\Support\Api\Caller;
+use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 use App\Support\Registrations\ScannedRegistration;
 use Psr\Log\LoggerInterface;
@@ -34,7 +36,8 @@ use Psr\Log\LoggerInterface;
  * person not current in everything the class asks to be signed is marked as arrived, and is checked in the
  * moment they sign; a second check-in of a person waiting checks them in once what is asked no longer holds
  * them, and is otherwise answered `alreadyCheckedIn`. A person marked a no-show at that meeting is checked in all the same, and the mark is cleared.
- * Once attendance is submitted only an admin who manages events checks anyone in.
+ * Once attendance is submitted only an admin who manages events checks anyone in. The check-in records who
+ * made it: the person a token names, or a check-in tablet's key, or any key that calls alone, as the key.
  *
  * A scan is answered as a tap on the person's name is, and the check-in keeps the type of code scanned. A
  * scan takes a badge's code and a class pass and nothing else. It uses a badge's code only where it checks
@@ -58,6 +61,7 @@ final readonly class CheckInRegistration
      * @param  AnswerWriter  $writer  Writes the check-in a refusal carries.
      * @param  CheckInScans  $scans  The registration a scanned code names.
      * @param  LoggerInterface  $log  Where a refused scan is logged.
+     * @param  ActedByCaller  $actors  Who the caller acts as, which the check-in records.
      */
     public function __construct(
         private RegistrationReader $registrations,
@@ -67,6 +71,7 @@ final readonly class CheckInRegistration
         private AnswerWriter $writer,
         private CheckInScans $scans,
         private LoggerInterface $log,
+        private ActedByCaller $actors,
     ) {}
 
     /**
@@ -83,6 +88,10 @@ final readonly class CheckInRegistration
     public function __invoke(CheckInRegistrationRequest $request, Event $eventId): CheckInAnswer|Refusal
     {
         $caller = Caller::of($request);
+        $by = $this->actors->of($caller);
+        if ($by === null) {
+            return StandardRefusals::noCredential();
+        }
         $credential = $request->credential();
         $found = $credential === null ? $this->tapped($request, $caller, $eventId) : null;
         if ($found instanceof Refusal) {
@@ -100,7 +109,7 @@ final readonly class CheckInRegistration
             return $found;
         }
         [$registration, $scanned] = $found instanceof ScannedRegistration ? [$found->registration, $found->type] : [$found, null];
-        $checkIn = $this->checkIns->checkIn($eventId, $registration, $meeting, $request->late(), $this->reach->manages($caller, $eventId), $scanned, $request->allowEarly());
+        $checkIn = $this->checkIns->checkIn($eventId, $registration, $meeting, $request->late(), $this->reach->manages($caller, $eventId), $by, $scanned, $request->allowEarly());
         if ($checkIn instanceof EventCheckIn) {
             return $this->answers->checkIns($eventId, [$checkIn])[0];
         }

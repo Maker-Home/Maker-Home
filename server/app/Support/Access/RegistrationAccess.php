@@ -6,6 +6,7 @@ namespace App\Support\Access;
 
 use App\Contracts\Access\AccessRegistrations;
 use App\Enums\EventGround\RegistrationState;
+use App\Models\People\Person;
 use App\Services\Access\AccessDecision;
 use App\Support\EventGround\EventAccess;
 use App\Support\Events\MeetingSpan;
@@ -13,9 +14,12 @@ use App\Support\Events\MeetingSpan;
 /**
  * One registration as the access decision reads it at a scan (docs/design.md EVT-34, EVT-35, EVT-36, P6):
  * where it stands, whether its class is canceled, whether the address its confirmation went to is
- * proven, whether it is refunded, what its class lets its holder into, and the class's meetings. Every
- * fact is read from the registration's and the event's own moments and from the ledger as they stand at
- * the scan, so a move, a cancel and a refund need no step of their own. It decides nothing:
+ * proven, whether it is refunded, what its class lets its holder into, the class's meetings, who teaches
+ * the class, and when one of them checked the registration in at each meeting. Every fact is read from
+ * the registration's and the event's own moments, its instructors, its check-ins and the ledger as they
+ * stand at the scan, so a move, a cancel, a refund and a change of instructor need no step of their own.
+ * Whether an instructor was let in at a place is not here: the decider asks the access record. It decides
+ * nothing:
  * {@see AccessDecision} does. Read only through {@see AccessRegistrations}.
  */
 final readonly class RegistrationAccess
@@ -32,6 +36,11 @@ final readonly class RegistrationAccess
      *                               a person signed in.
      * @param  EventAccess  $access  The places its class names, and the window around each meeting.
      * @param  list<MeetingSpan>  $meetings  The class's meetings, the first first.
+     * @param  list<Person>  $instructors  The people named to teach the class now.
+     * @param  array<int, \DateTimeImmutable>  $instructorCheckIns  When a person named to teach the class now
+     *                                                              checked the registration in, by the index into
+     *                                                              `$meetings` of the meeting: a check-in made, and
+     *                                                              not one that waits to sign.
      */
     public function __construct(
         public int $registrationKey,
@@ -41,5 +50,7 @@ final readonly class RegistrationAccess
         public bool $addressProven,
         public EventAccess $access,
         public array $meetings,
+        public array $instructors,
+        public array $instructorCheckIns,
     ) {}
 }

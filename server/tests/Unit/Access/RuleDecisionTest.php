@@ -359,7 +359,7 @@ final class RuleDecisionTest extends TestCase
      */
     private function registration(array $areas): RegistrationAccess
     {
-        return new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess($areas, [], 900, 900, false), [new MeetingSpan($this->at, $this->at->modify('+2 hours'))]);
+        return new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess($areas, [], 900, 900, false), [new MeetingSpan($this->at, $this->at->modify('+2 hours'))], [], []);
     }
 
     /**

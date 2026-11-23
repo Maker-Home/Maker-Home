@@ -178,7 +178,7 @@ final class CourseChannelRemovalTest extends ChannelsTestCase
         }
         $this->travelTo(CarbonImmutable::instance($meeting->starts_at)->addMinutes(30));
         foreach ($registrations as $registration) {
-            $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($class, $registration, $meeting, false, true));
+            $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($class, $registration, $meeting, false, true, ActedBy::system()));
             $this->assertNotInstanceOf(Refusal::class, $this->app->make(Completions::class)->set($registration, null, ActedBy::person($admin), true));
         }
         $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($class, ActedBy::person($admin)));

@@ -19,6 +19,8 @@ use App\Models\Registrations\Registration;
 use App\Services\Events\EarlyStarts;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
+use App\Services\IntegrationKeys\KeyColumns;
+use App\Support\ActedBy;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -38,7 +40,9 @@ use Illuminate\Database\Eloquent\Model;
  * marked as arrived, and is checked in the moment the last of them is current, or at a second check-in
  * once what the event asks no longer holds them. Whether they came late or left early is a
  * mark of the check-in, and so is how many of the registration's guests came: a guest is never checked in
- * alone, and a check-in starts with every guest the registration brings. A person not come is marked a no-show at a meeting, and a check-in at that meeting
+ * alone, and a check-in starts with every guest the registration brings. A check-in records who made it, a
+ * person or an integration key that called alone, written by the call that makes the row and by a second
+ * check-in that checks in a person who waited; a check-in their signing completes keeps who made the row. A person not come is marked a no-show at a meeting, and a check-in at that meeting
  * clears the mark, so the two are never both there. Removing a registration's last check-in clears its
  * mark of completion, which needs one for as long as it stands. Every change takes its rows in one order:
  * the event's row for share, then the registration's for update, then the check-in's, so two at once take
@@ -61,6 +65,7 @@ final readonly class CheckIns
      * @param  CheckInGuestsPresentColumn  $guestsPresent  Whether a check-in keeps how many guests came yet.
      * @param  EarlyStarts  $early  How early a check-in is taken.
      * @param  Dispatcher  $jobs  Pushes the settling of a no-show's ladder after attendance is submitted.
+     * @param  KeyColumns  $keyColumns  The pair of columns that keeps who checked a person in.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -73,6 +78,7 @@ final readonly class CheckIns
         private CheckInGuestsPresentColumn $guestsPresent,
         private EarlyStarts $early,
         private Dispatcher $jobs,
+        private KeyColumns $keyColumns,
     ) {}
 
     /**
@@ -81,22 +87,23 @@ final readonly class CheckIns
      * A registration that arrived at that meeting already and waits to sign is judged again: where the person
      * is now current in everything the event asks, because what it asks shrank or they signed, its row is
      * checked in now and announced, its arrival, lateness and guests as recorded, and answered as a first
-     * check-in is.
+     * check-in is, and records this call's actor as who checked them in.
      *
      * @param  Event  $event  The event the path names.
      * @param  Registration  $registration  The registration.
      * @param  EventMeeting  $meeting  The meeting.
      * @param  bool  $late  Whether they came late.
      * @param  bool  $asManager  Whether the caller manages events, and so changes marks after submission.
+     * @param  ActedBy  $by  Who checks them in: a person, or an integration key that called alone.
      * @param  ?AccessCredentialType  $scanned  The type of code scanned to check them in; null for a tap on their name.
      * @param  bool  $allowEarly  Whether a check-in earlier than the organization's minutes before the meeting is taken.
      * @return EventCheckIn|Refusal A refusal: `eventCanceled`; `attendanceSubmitted`; `tooEarly`;
      *                              `registrationNotValid` saying which; `alreadyCheckedIn`, the check-in
      *                              found by {@see at()}, for one checked in already or still waiting to sign.
      */
-    public function checkIn(Event $event, Registration $registration, EventMeeting $meeting, bool $late, bool $asManager, ?AccessCredentialType $scanned = null, bool $allowEarly = false): EventCheckIn|Refusal
+    public function checkIn(Event $event, Registration $registration, EventMeeting $meeting, bool $late, bool $asManager, ActedBy $by, ?AccessCredentialType $scanned = null, bool $allowEarly = false): EventCheckIn|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($event, $registration, $meeting, $late, $asManager, $scanned, $allowEarly): EventCheckIn|Refusal {
+        return $this->connections->connection()->transaction(function () use ($event, $registration, $meeting, $late, $asManager, $by, $scanned, $allowEarly): EventCheckIn|Refusal {
             $event = self::lockedEvent($event->id);
             $locked = $this->locked($registration);
             $meeting = self::meetingNow($meeting);
@@ -105,7 +112,7 @@ final readonly class CheckIns
             }
             $refusal = $this->refusal($event, $locked, $meeting, $asManager, $allowEarly);
             if ($refusal !== null) {
-                return $refusal->code === RefusalCode::AlreadyCheckedIn ? ($this->released($event, $locked, $meeting) ?? $refusal) : $refusal;
+                return $refusal->code === RefusalCode::AlreadyCheckedIn ? ($this->released($event, $locked, $meeting, $by) ?? $refusal) : $refusal;
             }
             $now = $this->days->now();
             $person = Person::query()->whereKey($locked->person_id)->firstOrFail();
@@ -120,6 +127,7 @@ final readonly class CheckIns
                 ...($this->credentialType->isThere() ? ['credential_type' => $scanned] : []),
                 // While the column's migration is pending, every guest is counted as present.
                 ...($this->guestsPresent->isThere() ? ['guests_present' => $locked->guest_count] : []),
+                ...$this->keyColumns->columns($by, 'event_check_ins', 'checked_in'),
             ]);
             $checkIn->save();
             foreach (EventNoShow::query()->where('event_registration_id', $locked->id)->where('event_meeting_id', $meeting->id)->get()->all() as $noShow) {
@@ -140,20 +148,22 @@ final readonly class CheckIns
      * Check in a registration's row at a meeting that waits to sign, where its person is now current in
      * everything the event asks, inside the check-in's transaction: the row is taken for update after the
      * event's row and the registration's, the order every change keeps, and is announced as a signature's
-     * check-in is ({@see followSignature()}).
+     * check-in is ({@see followSignature()}). The second caller is recorded as who checked them in.
      *
      * @param  Event  $event  The event, its row held.
      * @param  Registration  $registration  The registration, locked.
      * @param  EventMeeting  $meeting  The meeting.
+     * @param  ActedBy  $by  Who checks them in now.
      * @return ?EventCheckIn The row checked in; null where none waits or the person is still not current.
      */
-    private function released(Event $event, Registration $registration, EventMeeting $meeting): ?EventCheckIn
+    private function released(Event $event, Registration $registration, EventMeeting $meeting, ActedBy $by): ?EventCheckIn
     {
         $waiting = EventCheckIn::query()->where('event_registration_id', $registration->id)->where('event_meeting_id', $meeting->id)->whereNull('checked_in_at')->lockForUpdate()->first();
         if ($waiting === null || ! $this->checks->signedAll($event, Person::query()->whereKey($registration->person_id)->firstOrFail())) {
             return null;
         }
         $waiting->checked_in_at = CarbonImmutable::instance($this->days->now());
+        $waiting->fill($this->keyColumns->columns($by, 'event_check_ins', 'checked_in'));
         $waiting->save();
         $this->announce($waiting, $registration, $event, $meeting);
         if ($event->attendance_submitted_at !== null) {
@@ -296,7 +306,8 @@ final readonly class CheckIns
 
     /**
      * Check in each of a person's rows that waited on what its event asks to be signed, now that they are
-     * current in every one of it: the agreements part's signing, heard through its hook. A row of an event canceled or whose attendance is
+     * current in every one of it: the agreements part's signing, heard through its hook. Each keeps who made
+     * the row as who checked them in. A row of an event canceled or whose attendance is
      * submitted, and a row of a registration not confirmed, is left as it is. Each is announced. The rows are taken in the order every change keeps: the events
      * for share, then the registrations, then the check-ins, each by its key.
      *

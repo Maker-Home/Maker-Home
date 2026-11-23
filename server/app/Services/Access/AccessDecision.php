@@ -74,12 +74,21 @@ use App\Support\Memberships\PersonStanding;
  * the moment is inside the window of one of the class's meetings, from so long before it starts up to,
  * but not including, so long after it ends, else `passNotValidNow`, with when the next window opens or
  * none; at an area, the address the confirmation went to is proven, else `addressNotConfirmed` (a tool
- * asks nothing of it); and where the place waits for an instructor, an instructor is there, else
+ * asks nothing of it); and where the place waits for an instructor, one is there, else
  * `instructorNotPresent`. A tool waits where the class sets it to; an outside door, the way into the
  * outermost area that has a reader (D285), waits where the class sets its outside doors to (D122).
  * Whether an area is an outside door is asked of {@see AccessDoors} here, and only where the class sets
- * its outside doors to wait, so no asker can leave it out. Who is there is not recorded yet, so a place
- * that waits refuses every pass for now.
+ * its outside doors to wait, so no asker can leave it out. The window that counts for the instructor is
+ * that of the meeting that holds the moment, the one that opened first where two do, from its opening up
+ * to the moment. An instructor is a person the class names to teach it at the scan (EVT-11). An outside
+ * door that waits opens once an instructor was let in inside that window at that area or at an area or a
+ * tool inside it; a tool that waits, once an instructor was let in at that tool inside it, a session
+ * started or extended there, or once an instructor checked the registration in at a meeting whose window
+ * holds the moment, the check-in made inside that window (EVT-9): one made before it opened, an early one
+ * among them, does not count. Let in is an allowed check made to open, as {@see AccessPresence} answers it
+ * from the access record: an ask, a refused check, and one before the window opened never count, and
+ * nothing of it is stored (P6). The presence is asked only where the place waits, and in one statement for
+ * every registration that waits at the place.
  *
  * For any other credential, step 4 asks the membership first: standing at the moment, worked out by
  * {@see MembershipStandings::personAt()} alone, where pending and lapsed each refuse with their own
@@ -98,10 +107,10 @@ use App\Support\Memberships\PersonStanding;
  * Where none allows, a place no plan covers refuses `planNotValidHere`, and one a plan covers, outside the
  * hours, refuses `outsideHours`, saying when it next opens for the person within 7 days, or that it does
  * not. Where the membership does not allow, it asks for the person's confirmed registrations at the same
- * reader (EVT-36): the same steps as a pass's but the address, which a person who holds a badge has
- * proven, and never a plan or an area's hours, since a class's window is its hours. One that holds
- * allows. Otherwise the reason is the membership's, or `instructorNotPresent` where a registration waits
- * on that alone. A suspension is read through the same standing, which answers suspended whatever covers
+ * reader (EVT-36): the same steps as a pass's, the address and the instructor among them, and never a plan
+ * or an area's hours, since a class's window is its hours. One that holds allows. Otherwise the reason is
+ * `addressNotConfirmed` where a registration stopped at the address, else `instructorNotPresent` where one
+ * stopped at the instructor, else the membership's. A suspension is read through the same standing, which answers suspended whatever covers
  * the person, so a suspended person's one reason is the suspension. Confirmed, canceled and the window are read at the moment from the registration's and the class's own
  * moments, and the plans, the areas they grant and the hours as they are set now (P6). The moment may be
  * past or to come, and is answered from what held on its day.
@@ -136,6 +145,8 @@ use App\Support\Memberships\PersonStanding;
  * due one that counted tells the person it expires soon where nothing else is told. It is not taken for a
  * class pass, which reads its registration alone, and is passed where a registration let the person in
  * at step 4, or holds at the place now; the step is taken otherwise, the membership's refusal or not.
+ * Where it finds something lacking and a registration at the place stopped at the address or at the
+ * instructor, that reason is given before what lacks, so the person is told what truly stops them.
  *
  * Step 8, the rules plugins add (INT-10), read through {@see AccessRules}, which the integrations part
  * implements, so nothing here names a plugin (P3). It is asked for any credential once the person is known
@@ -183,7 +194,7 @@ final readonly class AccessDecision
      * @param  AccessAgeLines  $ageLines  The line in force for every band at a place.
      * @param  PersonAges  $ages  A person's band at a moment.
      * @param  Guardianships  $guardians  A person's guardians on record.
-     * @param  AccessPresence  $presence  Who was present at a place.
+     * @param  AccessPresence  $presence  Who was present at a place: a guardian, or an instructor of a class.
      * @param  SettingsReader  $settings  How long a guardian's scan counts as their being present, and from when imported members are asked for agreements.
      * @param  AccessImports  $imports  Whether a person came from the import.
      * @param  MembershipDays  $days  The organization's day of a moment, and its time zone.
@@ -249,8 +260,8 @@ final readonly class AccessDecision
         $entry = $membership->allowed ? $membership : $this->byRegistration($question->person, $question, $membership);
         $agreements = $this->agreements($question->person, $question, $standing);
         $age = $this->aged($question->person, $question);
-        [$shortfalls, $due] = $entry->allowed && ! $membership->allowed ? [[], false] : $this->certified($question->person, $question, $membership->allowed);
-        $answer = self::collected($closed, $entry, $agreements, $age, $shortfalls)->afterRules($this->ruled($question->person, $question));
+        [$shortfalls, $due, $stopped] = $entry->allowed && ! $membership->allowed ? [[], false, null] : $this->certified($question->person, $question, $membership->allowed);
+        $answer = self::collected($closed, $stopped ?? $entry, $agreements, $age, $shortfalls)->afterRules($this->ruled($question->person, $question));
 
         if ($answer->allowed && $answer->notice === null && $due) {
             $soon = AccessAnswer::allowed(AccessNotice::CertificationExpiresSoon);
@@ -362,30 +373,38 @@ final readonly class AccessDecision
      * held. A required one first, the top first, then the tool's own, then each area's. An area whose
      * choices hold a certification already found lacking adds nothing, since that one would let the person
      * in. Where something lacks and the membership allowed, a registration that holds at the place now, as
-     * step 4 reads it, passes the step (EVT-36). No role passes it. Where the hardware is located nowhere it
-     * asks nothing.
+     * step 4 reads it, passes the step (EVT-36); one that stopped at the address or at the instructor is
+     * said, so the person is told what truly stops them, before what lacks. No role passes it. Where the
+     * hardware is located nowhere it asks nothing.
      *
      * @param  Person  $person  The person.
      * @param  AccessQuestion  $question  The question.
      * @param  bool  $membershipAllowed  Whether the membership allowed, so that a registration was not read yet.
-     * @return array{0: list<CertificationShortfall>, 1: bool} What lacks, and whether one that counted is due for renewal.
+     * @return array{0: list<CertificationShortfall>, 1: bool, 2: ?AccessAnswer} What lacks, whether one that
+     *                                                                           counted is due for renewal, and the
+     *                                                                           refusal of a registration that stopped
+     *                                                                           at the address or the instructor.
      */
     private function certified(Person $person, AccessQuestion $question, bool $membershipAllowed): array
     {
         if ($question->place === null) {
-            return [[], false];
+            return [[], false, null];
         }
         $asked = $this->certifications->askedAt($question->place);
         $keys = $asked->keys();
         if ($keys === []) {
-            return [[], false];
+            return [[], false, null];
         }
         [$shortfalls, $due] = self::lacking($asked, $this->certifications->standingsOf($person, $keys, $question->at));
-        if ($shortfalls !== [] && $membershipAllowed && $this->byRegistration($person, $question, AccessAnswer::refused(AccessReason::NoMembership))->allowed) {
-            return [[], false];
+        if ($shortfalls === [] || ! $membershipAllowed) {
+            return [$shortfalls, $due, null];
+        }
+        $registration = $this->byRegistration($person, $question, AccessAnswer::refused(AccessReason::NoMembership));
+        if ($registration->allowed) {
+            return [[], false, null];
         }
 
-        return [$shortfalls, $due];
+        return [$shortfalls, $due, $registration->reasons === [AccessReason::NoMembership] ? null : $registration];
     }
 
     /**
@@ -804,38 +823,68 @@ final readonly class AccessDecision
     }
 
     /**
-     * A class pass's own steps, its registration found.
+     * A class pass's own steps, its registration found, in their order: the registration stands and is not
+     * refunded, the class names the place, the moment is in a window, the address at an area, and the
+     * instructor where the place waits. A member's registration is read by the same steps (EVT-36).
      *
      * @param  RegistrationAccess  $registration  The pass's registration.
      * @param  AccessQuestion  $question  The question.
      */
     private function passSteps(RegistrationAccess $registration, AccessQuestion $question): AccessAnswer
     {
-        if ($registration->eventCanceled || $registration->state !== RegistrationState::Confirmed) {
-            return AccessAnswer::registrationCanceled($registration->eventCanceled);
-        }
-        if ($registration->refunded) {
-            return AccessAnswer::registrationRefunded();
-        }
-        if (! self::names($registration, $question->place)) {
-            return AccessAnswer::refused(AccessReason::PassNotValidHere);
-        }
-        if (! self::inWindow($registration, $question->at)) {
-            return AccessAnswer::passNotValidNow(self::nextOpening($registration, $question->at));
-        }
-        if ($question->place instanceof Area && ! $registration->addressProven) {
-            return AccessAnswer::refused(AccessReason::AddressNotConfirmed);
-        }
-        if ($this->waitsForInstructor($registration, $question)) {
-            return AccessAnswer::refused(AccessReason::InstructorNotPresent);
-        }
-
-        return AccessAnswer::allowed();
+        return $this->registrationSteps([$registration], $question)[0];
     }
 
     /**
-     * Step 4 for any other credential, where the membership does not allow: a confirmed registration of the
-     * person, not refunded, for a class at this place and in its window.
+     * A pass's own steps for each of some registrations at one place and moment, with whether the place is
+     * an outside door asked at most once, and whether an instructor was there read once for all of them
+     * that wait for one ({@see instructorsThere()}).
+     *
+     * @param  list<RegistrationAccess>  $registrations  The registrations.
+     * @param  AccessQuestion  $question  The question.
+     * @return list<AccessAnswer> Each registration's answer, in the order given.
+     */
+    private function registrationSteps(array $registrations, AccessQuestion $question): array
+    {
+        $place = $question->place;
+        $outside = null;
+        $answers = [];
+        $waiting = [];
+        foreach ($registrations as $index => $registration) {
+            $answers[$index] = AccessAnswer::allowed();
+            if ($registration->eventCanceled || $registration->state !== RegistrationState::Confirmed) {
+                $answers[$index] = AccessAnswer::registrationCanceled($registration->eventCanceled);
+            } elseif ($registration->refunded) {
+                $answers[$index] = AccessAnswer::registrationRefunded();
+            } elseif (! self::names($registration, $place)) {
+                $answers[$index] = AccessAnswer::refused(AccessReason::PassNotValidHere);
+            } elseif (($opens = self::windowAt($registration, $question->at)) === null) {
+                $answers[$index] = AccessAnswer::passNotValidNow(self::nextOpening($registration, $question->at));
+            } elseif ($place instanceof Area && ! $registration->addressProven) {
+                $answers[$index] = AccessAnswer::refused(AccessReason::AddressNotConfirmed);
+            } elseif ($place instanceof Tool && ($registration->access->tools[$place->id] ?? false) && ! self::checkedInByInstructor($registration, $question->at)) {
+                $waiting[$index] = $opens;
+            } elseif ($place instanceof Area && $registration->access->instructorFirstAtOutsideDoors && ($outside ??= $this->doors->isOutsideDoor($place, $question->at))) {
+                $waiting[$index] = $opens;
+            }
+        }
+        if ($waiting !== [] && $place !== null) {
+            $there = $this->instructorsThere(array_map(static fn (int $index): RegistrationAccess => $registrations[$index], array_keys($waiting)), array_values($waiting), $place, $question->at);
+            foreach (array_keys($waiting) as $position => $index) {
+                if (! $there[$position]) {
+                    $answers[$index] = AccessAnswer::refused(AccessReason::InstructorNotPresent);
+                }
+            }
+        }
+
+        return array_values($answers);
+    }
+
+    /**
+     * Step 4 for any other credential, where the membership does not allow: a registration of the person
+     * that passes a pass's own steps ({@see registrationSteps()}) lets them in. Where none does, the address
+     * comes before the instructor, and the membership's refusal is given where no registration stopped at
+     * either.
      *
      * @param  Person  $person  The person.
      * @param  AccessQuestion  $question  The question.
@@ -843,22 +892,20 @@ final readonly class AccessDecision
      */
     private function byRegistration(Person $person, AccessQuestion $question, AccessAnswer $membership): AccessAnswer
     {
-        $waits = false;
-        foreach ($this->registrations->confirmedAround($person, $question->at) as $registration) {
-            if ($registration->eventCanceled || $registration->state !== RegistrationState::Confirmed || $registration->refunded
-                || ! self::names($registration, $question->place) || ! self::inWindow($registration, $question->at)) {
-                continue;
+        $stopped = [];
+        foreach ($this->registrationSteps($this->registrations->confirmedAround($person, $question->at), $question) as $answer) {
+            if ($answer->allowed) {
+                return AccessAnswer::allowed();
             }
-            if ($this->waitsForInstructor($registration, $question)) {
-                $waits = true;
-
-                continue;
+            $stopped[] = $answer->reasons[0] ?? null;
+        }
+        foreach ([AccessReason::AddressNotConfirmed, AccessReason::InstructorNotPresent] as $reason) {
+            if (in_array($reason, $stopped, true)) {
+                return AccessAnswer::refused($reason);
             }
-
-            return AccessAnswer::allowed();
         }
 
-        return $waits ? AccessAnswer::refused(AccessReason::InstructorNotPresent) : $membership;
+        return $membership;
     }
 
     /**
@@ -875,24 +922,6 @@ final readonly class AccessDecision
             $place instanceof Area => in_array($place->id, $registration->access->areaKeys, true),
             default => false,
         };
-    }
-
-    /**
-     * Whether a moment is inside the window of one of a registration's meetings: from so long before it
-     * starts up to, but not including, so long after it ends.
-     *
-     * @param  RegistrationAccess  $registration  The registration.
-     * @param  \DateTimeImmutable  $at  The moment.
-     */
-    private static function inWindow(RegistrationAccess $registration, \DateTimeImmutable $at): bool
-    {
-        foreach ($registration->meetings as $meeting) {
-            if (self::opens($registration, $meeting->start) <= $at && $at < $meeting->end->modify('+'.$registration->access->endsAfterSeconds.' seconds')) {
-                return true;
-            }
-        }
-
-        return false;
     }
 
     /**
@@ -927,21 +956,93 @@ final readonly class AccessDecision
     }
 
     /**
-     * Whether the place waits for an instructor before a registration opens it: a tool the class sets so,
-     * or an outside door where the class sets its outside doors so. Whether the area is an outside door is
-     * asked only then.
+     * When the window that counts at a moment opened: of the meetings whose windows hold it, the one that
+     * opened first.
      *
      * @param  RegistrationAccess  $registration  The registration.
-     * @param  AccessQuestion  $question  Where the reader is located, and when.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return ?\DateTimeImmutable Null where no window holds it.
      */
-    private function waitsForInstructor(RegistrationAccess $registration, AccessQuestion $question): bool
+    private static function windowAt(RegistrationAccess $registration, \DateTimeImmutable $at): ?\DateTimeImmutable
     {
-        $place = $question->place;
+        $found = null;
+        foreach ($registration->meetings as $meeting) {
+            $opens = self::opens($registration, $meeting->start);
+            if ($opens <= $at && $at < self::closes($registration, $meeting->end) && ($found === null || $opens < $found)) {
+                $found = $opens;
+            }
+        }
 
-        return match (true) {
-            $place instanceof Tool => $registration->access->tools[$place->id] ?? false,
-            $place instanceof Area => $registration->access->instructorFirstAtOutsideDoors && $this->doors->isOutsideDoor($place, $question->at),
-            default => false,
-        };
+        return $found;
+    }
+
+    /**
+     * When the window of a meeting closes: so long after it ends, that moment not included.
+     *
+     * @param  RegistrationAccess  $registration  The registration.
+     * @param  \DateTimeImmutable  $end  The meeting's end.
+     */
+    private static function closes(RegistrationAccess $registration, \DateTimeImmutable $end): \DateTimeImmutable
+    {
+        return $end->modify('+'.$registration->access->endsAfterSeconds.' seconds');
+    }
+
+    /**
+     * Whether an instructor of the class checked the registration in at a meeting whose window holds the
+     * moment, the check-in made inside that window: from its opening up to the moment. A check-in made
+     * before the window opened, an early one among them, does not count.
+     *
+     * @param  RegistrationAccess  $registration  The registration.
+     * @param  \DateTimeImmutable  $at  The moment.
+     */
+    private static function checkedInByInstructor(RegistrationAccess $registration, \DateTimeImmutable $at): bool
+    {
+        foreach ($registration->instructorCheckIns as $index => $checkedInAt) {
+            $meeting = $registration->meetings[$index] ?? null;
+            if ($meeting === null) {
+                continue;
+            }
+            $opens = self::opens($registration, $meeting->start);
+            if ($opens <= $at && $at < self::closes($registration, $meeting->end) && $opens <= $checkedInAt && $checkedInAt <= $at) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether an instructor of each of some registrations' classes was let in at the place inside its
+     * window, from the window's opening up to the moment: the last moment each of their instructors was
+     * present there is read in one statement, over the span of the window that opened first, and each
+     * registration counts an instructor of its own class whose last moment is at or after its own window
+     * opened. The span is cut to whole seconds, rounding toward the moment, so a check before an opening is
+     * never read.
+     *
+     * @param  list<RegistrationAccess>  $registrations  The registrations that wait.
+     * @param  list<\DateTimeImmutable>  $opens  When each one's window opened, in the same order.
+     * @param  Tool|Area  $place  Where the reader is located.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<bool> For each registration, in the order given.
+     */
+    private function instructorsThere(array $registrations, array $opens, Tool|Area $place, \DateTimeImmutable $at): array
+    {
+        $people = [];
+        foreach ($registrations as $registration) {
+            foreach ($registration->instructors as $instructor) {
+                $people[$instructor->id] = $instructor;
+            }
+        }
+        if ($people === [] || $opens === []) {
+            return array_map(static fn (RegistrationAccess $registration): bool => false, $registrations);
+        }
+        $first = min($opens);
+        $seconds = intdiv((int) $at->format('Uu') - (int) $first->format('Uu'), 1_000_000);
+        $last = $this->presence->lastPresentAmong(array_values($people), $place, $seconds, $at);
+
+        return array_map(static fn (RegistrationAccess $registration, \DateTimeImmutable $opened): bool => array_filter(
+            $registration->instructors,
+            static fn (Person $instructor): bool => isset($last[$instructor->id]) && $last[$instructor->id] >= $opened,
+        ) !== [], $registrations, $opens);
     }
 }

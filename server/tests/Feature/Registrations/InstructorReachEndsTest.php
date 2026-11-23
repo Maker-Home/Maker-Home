@@ -19,6 +19,7 @@ use App\Services\Events\EventDays;
 use App\Services\Events\EventInstructors;
 use App\Services\InstructorPay\PayArrangements;
 use App\Services\Registrations\CheckIns;
+use App\Support\ActedBy;
 use App\Support\Events\EventsSettings;
 use App\Support\InstructorPay\PayTerms;
 use App\Support\Registrations\RegistrationSettings;
@@ -186,7 +187,7 @@ final class InstructorReachEndsTest extends AttendanceTestCase
         $meetings = $this->meetings($event);
         $meeting = $meetings[0];
         $checkIns = $this->app->make(CheckIns::class);
-        $checkIn = $checkIns->at($first, $meeting) ?? $checkIns->checkIn($event, $first, $meeting, false, true);
+        $checkIn = $checkIns->at($first, $meeting) ?? $checkIns->checkIn($event, $first, $meeting, false, true, ActedBy::system());
         $this->assertInstanceOf(EventCheckIn::class, $checkIn);
         $operations = [
             'listEventRegistrations' => [fn (array $as): TestResponse => $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $as), 200],

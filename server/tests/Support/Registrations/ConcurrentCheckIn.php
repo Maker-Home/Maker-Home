@@ -11,6 +11,7 @@ use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\Registrations\Registration;
 use App\Services\Registrations\CheckIns;
+use App\Support\ActedBy;
 use App\Support\Refusal;
 use App\Support\SettingDeclarations;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
@@ -70,7 +71,7 @@ final class ConcurrentCheckIn
             throw new \RuntimeException('The gate did not open.');
         }
         $locks->releaseSession($gate);
-        $answer = $checkIns->checkIn($event, $registration, $meeting, false, false);
+        $answer = $checkIns->checkIn($event, $registration, $meeting, false, false, ActedBy::system());
         fwrite(STDOUT, $answer instanceof Refusal ? $answer->code->value : 'checkedIn');
     }
 }

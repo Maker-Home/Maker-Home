@@ -12,14 +12,17 @@ use App\Support\PublicId;
 /**
  * What the access part reads of registrations for events (docs/design.md EVT-33 to EVT-37, P5): the
  * registration a class pass is for, a person's registrations whose window could hold a moment, and which
- * passes and registrations an event's access record names. The registrations part implements it. It
- * answers facts as they stand and decides nothing: whether a registration lets anyone in is
- * {@see AccessDecision}'s alone. It writes nothing.
+ * passes and registrations an event's access record names. A registration is read with its class's
+ * access and meetings, whether its address is proven, the people named to teach its class as they stand
+ * at the read, and when one of them checked it in at each meeting, so the decider can ask whether a place
+ * that waits for an instructor has one. The registrations part implements it. It answers facts as they
+ * stand and decides nothing: whether a registration lets anyone in is {@see AccessDecision}'s alone. It
+ * writes nothing.
  */
 interface AccessRegistrations
 {
     /**
-     * The registration a class pass is for, whatever state it is in.
+     * The registration a class pass is for, whatever state it is in, in a fixed number of statements.
      *
      * @param  int  $classPassKey  The pass's row key.
      * @return ?RegistrationAccess Null where no pass has that key.

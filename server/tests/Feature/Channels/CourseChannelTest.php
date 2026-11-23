@@ -79,7 +79,7 @@ final class CourseChannelTest extends ChannelsTestCase
         $meeting = (new EventMeeting)->newQuery()->where('event_id', $class->id)->sole();
         $this->assertInstanceOf(EventMeeting::class, $meeting);
         $this->travelTo(CarbonImmutable::instance($meeting->starts_at)->addMinutes(30));
-        $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($class, $registration, $meeting, false, true));
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(CheckIns::class)->checkIn($class, $registration, $meeting, false, true, ActedBy::system()));
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(Completions::class)->set($registration, null, ActedBy::person($admin), true));
         $this->assertInstanceOf(Event::class, $this->app->make(AttendanceSubmissions::class)->submit($class, ActedBy::person($admin)));
     }

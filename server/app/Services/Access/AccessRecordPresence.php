@@ -17,7 +17,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * however deep, is no older than the seconds asked; at a tool, while one at that tool is. A refused check
  * never counts. What is inside an area is read as the areas are nested when asked. Each question is one
  * statement however deep the areas go and however many people are asked about or found, and it writes
- * nothing. Both questions are built from one query ({@see self::presence()}), so they never part.
+ * nothing. Every question is built from one query ({@see self::presence()}), so they never part.
  */
 final readonly class AccessRecordPresence implements AccessPresence
 {
@@ -46,6 +46,26 @@ final readonly class AccessRecordPresence implements AccessPresence
     #[\Override]
     public function presentAmong(array $people, Tool|Area $place, int $seconds, \DateTimeImmutable $at): array
     {
+        $present = $this->lastPresentAmong($people, $place, $seconds, $at);
+
+        return array_values(array_filter($people, static fn (Person $person): bool => isset($present[$person->id])));
+    }
+
+    /**
+     * The last moment each of some people was present at a tool or an area within a number of seconds up to
+     * a moment.
+     *
+     * @param  list<Person>  $people  The people asked about, saved.
+     * @param  Tool|Area  $place  The tool or the area.
+     * @param  int  $seconds  How long before the moment a check still counts, from 0.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return array<int, \DateTimeImmutable> By the person's row key; one not present is left out.
+     *
+     * @throws \InvalidArgumentException For a negative number of seconds.
+     */
+    #[\Override]
+    public function lastPresentAmong(array $people, Tool|Area $place, int $seconds, \DateTimeImmutable $at): array
+    {
         self::checked($seconds);
         if ($people === []) {
             return [];
@@ -54,11 +74,11 @@ final readonly class AccessRecordPresence implements AccessPresence
         [$with, $select, $bindings] = $this->presence($place, $seconds, $at, $keys);
         $present = [];
         foreach ($this->connections->connection()->select($with.$select, $bindings) as $row) {
-            /** @var object{person: int|string} $row */
-            $present[(int) $row->person] = true;
+            /** @var object{person: int|string, last_check_at: string} $row */
+            $present[(int) $row->person] = new \DateTimeImmutable($row->last_check_at);
         }
 
-        return array_values(array_filter($people, static fn (Person $person): bool => isset($present[$person->id])));
+        return $present;
     }
 
     /**

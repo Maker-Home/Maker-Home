@@ -6,13 +6,15 @@ namespace App\Services\Registrations;
 
 use App\Contracts\People\PersonReferenceHolder;
 use App\Enums\Catalogue\RefusalCode;
+use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
 
 /**
  * The registrations' references to people, for a merge (docs/design.md MEM-14): a registration names its
- * person, who registered them and who canceled it, and each moves to the person kept. Two records both
+ * person, who registered them and who canceled it, and a check-in names who checked them in, and each
+ * moves to the person kept. Two records both
  * registered for one event are not merged, since a person holds one registration for an event that is not
  * canceled, and a merge never chooses which seat to let go.
  */
@@ -45,6 +47,11 @@ final readonly class RegistrationsReferenceHolder implements PersonReferenceHold
         foreach (Registration::PERSON_COLUMNS as $column) {
             foreach (Registration::query()->where($column, $merge->from->id)->orderBy('id')->get() as $registration) {
                 $registration->movePerson($column, $merge->from->id, $merge->to->id);
+            }
+        }
+        foreach (EventCheckIn::PERSON_COLUMNS as $column) {
+            foreach (EventCheckIn::query()->where($column, $merge->from->id)->orderBy('id')->get() as $checkIn) {
+                $checkIn->movePerson($column, $merge->from->id, $merge->to->id);
             }
         }
     }

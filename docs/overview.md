@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 300 of 350. Partly built: 16. Not started: 34.
+In the whole section, built: 301 of 350. Partly built: 15. Not started: 34.
 
 ### Members and plans
 Built: 29 of 33.
@@ -216,7 +216,7 @@ Built: 26 of 36.
 | Billing by use: laser time, printer filament | Future | Asked | `design.md` section 22.3 | |
 
 ### Events and classes
-Built: 27 of 33.
+Built: 28 of 33.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -226,7 +226,7 @@ Built: 27 of 33.
 | A course has one picture, shown for every class of it on its page and the calendar and handed to each place it is posted; a general event has its own | Launch | Asked | EVT-1, EVT-38 | ✓ |
 | Member registration at member prices | Launch | WA | EVT-3 | ✓ |
 | One or several instructors recorded on each class, with the right to edit its course's description and picture, add links to the class, see its roster and run its check-in | Launch | Asked | EVT-11 | ✓ |
-| A fixed QR code in the confirmation of a registered person who is not a member, which grants limited access on the day: named doors and tools, inside set times. An outside door waits for an instructor of the class unless the class is set otherwise, and a door opens only once the registration's email address is proven. A registered member is given no such code: their own badge is let through the same doors and tools, in the same times | Launch | Asked | EVT-33 to EVT-37 | Part: the pass is issued with the confirmation, sent again on request and checked at a reader, an event's page sets what it opens and shows who came in, and a whole refund stops it; a place that waits for an instructor refuses every pass |
+| A fixed QR code in the confirmation of a registered person who is not a member, which grants limited access on the day: named doors and tools, inside set times. An outside door waits for an instructor of the class unless the class is set otherwise, and a tool set to wait opens once an instructor of the class has started a session on it or checked the person in; a door opens only once the registration's email address is proven. A registered member is given no such code: their own badge is let through the same doors and tools, in the same times, under the same limits | Launch | Asked | EVT-33 to EVT-37 | ✓ |
 | A door can be set to unlock by itself for a class or an event, for a set time up to a limit that is a setting (8 hours to start). Whoever sets it up chooses which door; a course can carry it as the default for its classes, and a repeat takes it | Launch | Asked | EVT-39 | ✓ |
 | A door set to unlock for a class stays locked until its instructor first badges in at it | Future | Asked | EVT-42, `design.md` section 22.10 | |
 | A person who is not a member registers and pays with a name and an email address, typed twice, with no account to make first. Registering puts them on record, with the agreements they signed, and afterwards they sign in with a link sent to their email address, with no password | Launch | Asked | EVT-4, EVT-5 | ✓ |

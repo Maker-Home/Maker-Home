@@ -210,7 +210,7 @@ final readonly class NoShowSamples implements SampleChapter
 
                     continue;
                 }
-                $done = $this->checkIns->checkIn($class, $registration, $meetings[0], false, true);
+                $done = $this->checkIns->checkIn($class, $registration, $meetings[0], false, true, ActedBy::system());
                 if ($done instanceof Refusal) {
                     throw new \LogicException('A sample check-in was refused: '.$done->devMessage);
                 }

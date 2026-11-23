@@ -9,6 +9,7 @@ use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\Registration;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\Registrations\CheckIns;
+use App\Support\ActedBy;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
 use Illuminate\Support\Facades\DB;
@@ -83,7 +84,7 @@ final class CheckInRacesTest extends AttendanceTestCase
         $event = $this->events->event('Safety class one', [$this->category], EventFixture::area($this->ground->area()), $start, ['courseId' => $this->ground->membersCourse($this->money(0), 10)->id]);
         $registration = $this->registered($event);
         $meeting = $this->meetings($event)[0];
-        $this->assertInstanceOf(EventCheckIn::class, $this->app->make(CheckIns::class)->checkIn($event, $registration, $meeting, false, true));
+        $this->assertInstanceOf(EventCheckIn::class, $this->app->make(CheckIns::class)->checkIn($event, $registration, $meeting, false, true, ActedBy::system()));
         $teacher = $this->people->person();
         $gate = 'test.gate:completion-'.bin2hex(random_bytes(4));
         $submission = $this->connection();

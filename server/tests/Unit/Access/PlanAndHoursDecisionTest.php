@@ -391,7 +391,7 @@ final class PlanAndHoursDecisionTest extends TestCase
      */
     private function registration(RegistrationState $state = RegistrationState::Confirmed): RegistrationAccess
     {
-        return new RegistrationAccess(1, $state, false, false, true, new EventAccess([], [11 => false], 900, 900, false), [new MeetingSpan($this->noon, $this->noon->modify('+2 hours'))]);
+        return new RegistrationAccess(1, $state, false, false, true, new EventAccess([], [11 => false], 900, 900, false), [new MeetingSpan($this->noon, $this->noon->modify('+2 hours'))], [], []);
     }
 
     /**

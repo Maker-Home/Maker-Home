@@ -148,7 +148,7 @@ final readonly class AttendanceSamples implements SampleChapter
             $last = $place === count($confirmed) - 1 && $place > 0;
             $done = $last
                 ? $this->checkIns->markNoShow($registration, $meeting, true)
-                : $this->checkIns->checkIn($class, $registration, $meeting, $place === 0, true);
+                : $this->checkIns->checkIn($class, $registration, $meeting, $place === 0, true, ActedBy::person($teacher));
             if ($done instanceof Refusal) {
                 throw new \LogicException('A sample check-in was refused: '.$done->devMessage);
             }

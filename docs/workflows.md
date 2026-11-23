@@ -837,7 +837,7 @@ A certification that carries permissions, and the guards on it, are built on the
 5. Where people register here, set the cancellation deadline and when registration closes. For a general event, set a member's price, a nonmember's price and any materials fee, and the number of seats as well: a class takes those from its course (step 1). Nothing is free by default: a zero is typed. An event for members has no nonmember's price. The seats count the people who attend, and an instructor never takes one.
 6. To repeat the event, choose Repeat under its times, on the form that makes it or in its Edit: daily, weekly on chosen weekdays, monthly by date or by weekday, or yearly, every so many of them, ending on a date, after a count or never. One save makes the repeats, 366 at most, and each is an event of its own. A recurrence that never ends is kept made a number of days ahead, a setting, by a daily job, and what an admin reads of an event says its recurrence (`design.md` EVT-15).
 7. Name the instructor, or instructors. Each must be certified to teach the course (CERT-11). From now on they can see its roster and check people in (W-95). Those on the course's list of instructors edit the course's description and picture (W-94).
-8. Set how people get in. The instructor opens the room and tools with their own badge (W-92). For a pass with the registration (W-93), choose which doors and tools it opens, how long before the start and after the end it works, and for each tool whether an instructor has to be there first. At an outside door a pass waits until an instructor of the class has badged in at the building, unless the class is set otherwise. For a door, choose whether it stays unlocked by itself, and for how long, up to the organization's limit: nobody is asked anything there meanwhile (`design.md` EVT-39).
+8. Set how people get in. The instructor opens the room and tools with their own badge (W-92). For a pass with the registration (W-93), choose which doors and tools it opens, how long before the start and after the end it works, and for each tool whether an instructor has to be there first. At an outside door a pass waits until an instructor of the class has been let in at the building inside the class's window, unless the class is set otherwise; a member registered for the class waits the same way. For a door, choose whether it stays unlocked by itself, and for how long, up to the organization's limit: nobody is asked anything there meanwhile (`design.md` EVT-39).
 9. The system warns of a save that would clash with another event in the same area, a draft's as much as a published event's, and names that event and its time. The person scheduling may go on, and the event is then saved as it is. Two events clash only where they name the same area. Two meetings that only touch do not clash, and one clash among the repeats is warned of for them all. It warns if an instructor is already teaching then.
 10. Choose where it is posted: the classes channel in Slack, the hackerspace's Google calendar and social media, each starting from the default for this type of event. Slack and Google Calendar are posted to by program; social media gets prepared text. A run of repeats may be prepared as one listing.
 11. Publish. Publishing asks a complete event: a meeting that has not ended, a place and, where people register here, its prices. A class also needs an instructor, and is refused without one (EVT-18). The event appears on the calendar, in the feeds and in each place chosen. Where a place cannot be posted to by program, the text is prepared and the listing waits in the "Listings to post" queue for an admin to post by hand. People who requested this course are told first.
@@ -957,30 +957,30 @@ Canceling from the panel and from the list of a person's registrations is built,
 
 ### W-92 The instructor opens the room and the machine for a class
 **Who:** an instructor of the class. **Starts when:** they arrive to teach.
-1. They badge in at the door, as any member does. From then on a pass for this class opens the outside door, where the class gives one (W-93).
+1. They badge in at the door, as any member does, inside the class's window. From then on a pass for this class, and a member's registration for it, opens the outside door, where the class sets it to wait (W-93). A scan before the window opens does not count, so an instructor who arrived earlier badges in again.
 2. They badge on to each tool the class uses, as any person with access to it does. The session is theirs and runs for the tool's own time (`design.md` ACC-9).
 3. The people in the class use the tool in that session, under the instructor's supervision.
 4. At the end the instructor badges off, or the session ends by itself as any session does.
 
-The other way in, a pass with the registration, is W-93. A session at a tool is built. Whether an instructor has badged in is not yet looked at by a pass (`design.md` EVT-34).
+The other way in, a pass with the registration, is W-93. A session at a tool is built, and so is a pass or a member's registration waiting for the instructor (`design.md` EVT-34, EVT-36).
 
 **Ends with:** the tool used for the class, recorded under the instructor.
 **Goes wrong:** the tool is out of service (the reader says so, and the class's page shows it beforehand); a second instructor needs to take over (they badge on as anyone with access does).
-**Needs:** EVT-11, EVT-34, ACC-9, ACC-12.
+**Needs:** EVT-11, EVT-34, EVT-36, ACC-9, ACC-12.
 
 ### W-93 A nonmember gets in with the code from their confirmation
 **Who:** a nonmember registered for a class that is set to give a pass. **Starts when:** they arrive on the day, with their email address proven, which for most is a press of the button in their confirmation (W-41). The other ways are `design.md` EVT-33.
 1. They hold the QR code from their confirmation to the reader at the front door, on their phone or printed on paper.
-2. The server checks the pass against the class's limits (EVT-34). At an outside door that includes an instructor of the class having badged in at the building, unless the class is set otherwise.
+2. The server checks the pass against the class's limits (EVT-34). At an outside door that includes an instructor of the class having been let in at the building inside the class's window, unless the class is set otherwise.
 3. The door opens.
 4. In the room, the same code checks them in, by the instructor's phone or the tablet (W-45).
-5. At a tool on the class's list, the code enables it, or does so only once an instructor has badged on or checked them in, as that tool is set for the class.
+5. At a tool on the class's list, the code enables it, or does so only once, inside the window, an instructor of the class has started a session on it or checked them in, as that tool is set for the class. A check-in at the tablet does not count for this.
 6. When the window closes after the class, the code opens nothing.
 
 The other way in, the instructor opening the room and the tools, is W-92.
 
 **Ends with:** a person who got to their class, and a record of each door and tool the pass was used at.
-**Goes wrong:** they arrive before any instructor of the class has badged in (refused at the outside door until one has); their email address was never proven (refused at the door); they arrive too early or on the wrong day (refused: "Not valid yet", with the time it starts to work); they try another door (refused: "Not valid here"); the registration was canceled, or everything paid for it was refunded (refused); the class was moved (the window moved with it); their age needs a guardian at that door (refused until the guardian has badged in); the reader cannot reach the server (a pass is refused, W-29).
+**Goes wrong:** they arrive before any instructor of the class has been let in inside the window (refused at the outside door until one has: "Not open yet", "Wait for instructor"); their email address was never proven (refused at the door); they arrive too early or on the wrong day (refused: "Not valid yet", with the time it starts to work); they try another door (refused: "Not valid here"); the registration was canceled, or everything paid for it was refunded (refused); the class was moved (the window moved with it); their age needs a guardian at that door (refused until the guardian has badged in); the reader cannot reach the server (a pass is refused, W-29).
 **Needs:** EVT-4, EVT-33 to EVT-37, ACC-2, ACC-8, AGR-4, AGE-4, SEC-36.
 
 ### W-94 An instructor edits the description and picture of their course
