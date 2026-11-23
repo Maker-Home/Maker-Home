@@ -11,11 +11,13 @@ use App\Enums\Notifications\Audience;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\Timing;
 use App\Models\People\Person;
+use App\Services\Notifications\Receivers\PersonOfHook;
 use App\Services\Payments\PaymentMethods;
 use App\Support\Billing\CardExpiringReason;
 use App\Support\Billing\NoSavedMethodReason;
 use App\Support\Billing\RenewalComingReason;
 use App\Support\Ledger\LedgerAmounts;
+use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationEntry;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\Notifications\Recipient;
@@ -31,7 +33,9 @@ use App\Support\System\SystemSettings;
  * announcer pushes once, and checks its reason when it is sent: a renewal that will not fall on that day
  * after all, a card no longer the saved one, and a payer who saved a method meanwhile, tell nothing. None
  * may be switched off, since each is about the person's own money (NTF-3), and the two about a card go on
- * every channel the payer has, whatever they chose, since missing one costs them their membership (NTF-9).
+ * every channel the payer has, whatever they chose, since missing one costs them their membership (NTF-9),
+ * and so are told as {@see PersonOfHook} tells a person: by email at the address they sign in with as well,
+ * where their messages go to another. The other two go where the payer's messages go.
  */
 final readonly class BillingNotices
 {
@@ -56,6 +60,7 @@ final readonly class BillingNotices
      * @param  MembershipDueItems  $due  When it renews, at what plan, and who pays.
      * @param  PaymentMethods  $methods  The saved card.
      * @param  SettingsReader  $settings  The organization's name and the frontend's address.
+     * @param  PersonOfHook  $person  Tells the payer of a card at each of their addresses.
      */
     public function __construct(
         private Notifier $notifier,
@@ -63,6 +68,7 @@ final readonly class BillingNotices
         private MembershipDueItems $due,
         private PaymentMethods $methods,
         private SettingsReader $settings,
+        private PersonOfHook $person,
     ) {}
 
     /**
@@ -93,6 +99,8 @@ final readonly class BillingNotices
      * @return bool Whether it was handed to the notifier: false for a record gone.
      *
      * @throws \LogicException For a key that is not one of the four, or a transaction open.
+     * @throws MessageNotYetSent When a transport could not take a message to one of the payer's addresses
+     *                           now; the others are sent all the same.
      */
     public function send(string $key, string $subjectId, string $renewsOn): bool
     {
@@ -113,7 +121,20 @@ final readonly class BillingNotices
             'subjectId' => $subjectId,
             ...$parameters,
         ];
-        $this->notifier->send($key, new NotificationTarget(Recipient::person($payer), $parameters), $key.'.'.$subjectId.'.'.$renewsOn);
+        $targets = in_array($key, [self::CARD_EXPIRING, self::CARD_EXPIRED], true)
+            ? $this->person->of($payer, $parameters)
+            : [new NotificationTarget(Recipient::person($payer), $parameters)];
+        $waiting = null;
+        foreach ($targets as $target) {
+            try {
+                $this->notifier->send($key, $target, $key.'.'.$subjectId.'.'.$renewsOn);
+            } catch (MessageNotYetSent $notYet) {
+                $waiting ??= $notYet;
+            }
+        }
+        if ($waiting !== null) {
+            throw $waiting;
+        }
 
         return true;
     }

@@ -8,6 +8,7 @@ use App\Contracts\Notifications\Notifier;
 use App\Enums\Catalogue\RefusalCode;
 use App\Jobs\Recovery\SendRecoveryCaseReminder;
 use App\Models\Recovery\RecoveryCase;
+use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Refusal;
 use Illuminate\Contracts\Bus\Dispatcher;
 use Psr\Log\LoggerInterface;
@@ -67,22 +68,36 @@ final readonly class RecoveryReminders
     }
 
     /**
-     * Send a reminder, once, with a new link, while its case is followed up. Outside any transaction.
+     * Send a reminder, once, with a new link, while its case is followed up, to each of the payer's
+     * addresses (NTF-9). Outside any transaction.
      *
      * @param  string  $caseId  The case's public id.
      * @param  string  $reminderId  The reminder's own id.
      * @return bool Whether it was handed to the notifier: false for a case gone, no longer open or held, or whose link is refused.
+     *
+     * @throws MessageNotYetSent When a transport could not take a message to one of the payer's addresses
+     *                           now; the others are sent all the same.
      */
     public function send(string $caseId, string $reminderId): bool
     {
         $case = $this->reader->find($caseId);
-        $target = $case === null || ! $this->reader->isFollowedUp($case) ? null : $this->targets->payerWithLink($case);
-        if ($target === null) {
+        $targets = $case === null || ! $this->reader->isFollowedUp($case) ? [] : $this->targets->payerEverywhereWithLink($case);
+        if ($targets === []) {
             $this->log->info('A reminder about a recovery case is not sent, the case no longer being followed up', ['recoveryCaseId' => $caseId, 'reminderId' => $reminderId]);
 
             return false;
         }
-        $this->notifier->send(RecoveryNotices::PAYMENT_PROBLEM, $target, self::ORIGIN.$reminderId);
+        $waiting = null;
+        foreach ($targets as $target) {
+            try {
+                $this->notifier->send(RecoveryNotices::PAYMENT_PROBLEM, $target, self::ORIGIN.$reminderId);
+            } catch (MessageNotYetSent $notYet) {
+                $waiting ??= $notYet;
+            }
+        }
+        if ($waiting !== null) {
+            throw $waiting;
+        }
 
         return true;
     }

@@ -6,6 +6,8 @@ namespace Tests\Feature\PaymentReports;
 
 use App\Contracts\Capabilities\PaymentReport;
 use App\Contracts\Capabilities\PaymentSavedMethod;
+use App\Contracts\People\PersonRecords;
+use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\QueueKey;
 use App\Enums\Integrations\PaymentDisputeState;
@@ -15,6 +17,7 @@ use App\Enums\Integrations\PaymentReportType;
 use App\Enums\PaymentReports\PaymentReportsRefundState;
 use App\Enums\Payments\PaymentsChargeState;
 use App\Enums\Payments\PaymentsMethodEnd;
+use App\Enums\People\SignInAddressOutcome;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\Payment;
 use App\Models\Ledger\Refund;
@@ -23,6 +26,7 @@ use App\Models\PaymentReports\DisputeEvent;
 use App\Models\Payments\Charge;
 use App\Models\Payments\MethodRemoval;
 use App\Models\Payments\PaymentMethod;
+use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
 use App\Services\PaymentReports\DisputeNotices;
 use App\Services\PaymentReports\KeptPaymentReports;
@@ -33,11 +37,14 @@ use App\Support\Integrations\InstalledPlugin;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Memberships\Money;
 use App\Support\Notifications\NotificationCatalogue;
+use App\Support\Notifications\NotificationTarget;
 use App\Support\PaymentReports\PaymentReportsSettings;
 use App\Support\Payments\PaymentsSettings;
+use App\Support\People\DetailsChange;
 use App\Support\Permissions\StartingRoles;
 use App\Support\PublicIdGenerator;
 use App\Support\Queues\QueueDeclarations;
+use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 
@@ -48,7 +55,7 @@ use PHPUnit\Framework\Attributes\Group;
  * included; a report that arrives before the worker's commit holds nothing and the charge settles once; a
  * report that matches no charge is kept once, never with a token, and matched by a later run; a dispute is
  * recorded once, announced, queued while it is open, decided by its newest report, and does nothing to the
- * member, whose payer is told the payment's amount and day; a refund made at the company is on the ledger once; and a method the company updated or removed
+ * member, whose payer is told the payment's amount and day, at both their addresses where their messages go to a second; a refund made at the company is on the ledger once; and a method the company updated or removed
  * is brought up to date or ended.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
@@ -221,6 +228,29 @@ final class PaymentReportTakerTest extends PaymentReportsTestCase
         $this->assertCount(1, $targets);
         $this->assertSame($paid['payer']->id, $targets[0]->recipient->person?->id);
         $this->assertSame([LedgerAmounts::words(new Money(1800, self::CURRENCY)), $paid['payment']->received_on], [$targets[0]->parameters['amount'], $targets[0]->parameters['paidOn']]);
+    }
+
+    public function test_the_payer_of_a_disputed_payment_is_told_at_both_addresses_where_their_messages_go_to_a_second(): void
+    {
+        $paid = $this->paid([1800]);
+        $payer = $paid['payer'];
+        $records = $this->app->make(PersonRecords::class);
+        $signIn = (string) $records->email($payer)?->value;
+        $this->assertSame(SignInAddressOutcome::Changed, $this->app->make(SignInAddresses::class)->changeOwn($payer, $signIn));
+        $second = 'second-'.bin2hex(random_bytes(4)).'@example.org';
+        DB::transaction(static fn (): Person|Refusal => $records->changeDetails($payer, new DetailsChange(changesEmail: true, email: $second)));
+        $this->assertTrue($records->confirmEmail($payer, $second));
+        $charge = $paid['charge'];
+        $this->report($paid['plugin'], $this->disputeReport((string) $charge->company_reference, PaymentDisputeState::Opened, '-2 hours'));
+        $dispute = $this->stored(Dispute::class)->where('company_reference', 'fake-dp-'.$charge->public_id)->sole();
+        $entry = $this->app->make(NotificationCatalogue::class)->find(DisputeNotices::PAYMENT_DISPUTED);
+        $this->assertNotNull($entry);
+        $hook = new HookAnnouncement($this->app->make(PublicIdGenerator::class)->next(), HookName::PaymentDisputed, HookAnnouncement::VERSION, new \DateTimeImmutable, ['personId' => $payer->public_id, 'disputeId' => $dispute->public_id], [], [], null, null, null);
+
+        $targets = $this->app->make(PayerOfDisputeHook::class)->targets($entry, $hook);
+
+        $this->assertSame([[$payer->id, null], [$payer->id, $signIn]], array_map(static fn (NotificationTarget $target): array => [$target->recipient->person?->id, $target->recipient->email], $targets), 'Where their messages go, and by email the address they sign in with.');
+        $this->assertSame($targets[0]->parameters, $targets[1]->parameters);
     }
 
     public function test_the_disputes_queue_is_the_treasurers(): void

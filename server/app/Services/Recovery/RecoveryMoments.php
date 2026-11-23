@@ -199,7 +199,7 @@ final readonly class RecoveryMoments
 
     /**
      * Send the final notice of a membership's case where its grace ends within the setting's days: to the
-     * payer with the case's link, and to everyone else on the plan that day without it. While the setting
+     * payer with the case's link, at each of their addresses (NTF-9), and to everyone else on the plan that day without it. While the setting
      * asks for it and the hours are decent, the payer's notice names the text channel too, so it goes by
      * text where the one decider allows. The others on the plan are sent theirs even where the payer's
      * waits for a transport, and the moment is then left unclaimed for the next run. The notifier sends
@@ -215,23 +215,25 @@ final readonly class RecoveryMoments
         if ($membership === null || $endsOn === null) {
             return false;
         }
-        $payer = $this->targets->payerWithLink($case, ['endsOn' => $endsOn]);
-        if ($payer === null) {
+        $payer = $this->targets->payerEverywhereWithLink($case, ['endsOn' => $endsOn]);
+        if ($payer === []) {
             return false;
         }
         $origin = $this->finalNoticeOrigin($case);
         $textOn = $this->settings->boolean(RecoverySettings::FINAL_NOTICE_BY_TEXT);
         $byText = $textOn && $this->textHours->decentNow();
         $waiting = false;
-        try {
-            $toPayer = fn (): null => $this->notifier->send(RecoveryNotices::FINAL_NOTICE, $payer, $origin);
-            if ($byText) {
-                $this->stepChannels->during($origin, [Channel::Email, Channel::ChatDirectMessage, Channel::Text], $toPayer);
-            } else {
-                $toPayer();
+        foreach ($payer as $target) {
+            try {
+                $toPayer = fn (): null => $this->notifier->send(RecoveryNotices::FINAL_NOTICE, $target, $origin);
+                if ($byText) {
+                    $this->stepChannels->during($origin, [Channel::Email, Channel::ChatDirectMessage, Channel::Text], $toPayer);
+                } else {
+                    $toPayer();
+                }
+            } catch (MessageNotYetSent) {
+                $waiting = true;
             }
-        } catch (MessageNotYetSent) {
-            $waiting = true;
         }
         // The others on the plan are told whatever waits for the payer (PAY-28); a run after this one sends
         // each of them nothing twice, the notifier holding to one message for one cause.

@@ -9,6 +9,7 @@ use App\Contracts\SignIn\SinglePurposeLinks;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Models\People\Person;
 use App\Models\Recovery\RecoveryCase;
+use App\Services\Notifications\Receivers\PersonOfHook;
 use App\Support\Ledger\LedgerAmounts;
 use App\Support\Memberships\Money;
 use App\Support\Notifications\NotificationTarget;
@@ -23,7 +24,9 @@ use Psr\Log\LoggerInterface;
  * PAY-29, SEC-32, R42): the payer, with what is owed, for what, what to do, and the case's own link,
  * which is made here, as the message is sent, by the worker that sends it. The link's secret goes into
  * the message's secret parameter and nowhere else: never a job's payload, a hook, the log or the
- * message's record. A case whose link cannot be made is told nothing.
+ * message's record. A case whose link cannot be made is told nothing. A notice to the payer of a payment
+ * being recovered goes, by email, to the address they sign in with as well, where their messages go to
+ * another, as {@see PersonOfHook} tells a person, with the same link (NTF-9).
  */
 final readonly class RecoveryTargets
 {
@@ -32,12 +35,14 @@ final readonly class RecoveryTargets
      * @param  SinglePurposeLinks  $links  Makes the case's link.
      * @param  SettingsReader  $settings  The organization's name and the frontend's address.
      * @param  LoggerInterface  $log  The log.
+     * @param  PersonOfHook  $person  Tells the payer at each of their addresses.
      */
     public function __construct(
         private RecoveryReader $reader,
         private SinglePurposeLinks $links,
         private SettingsReader $settings,
         private LoggerInterface $log,
+        private PersonOfHook $person,
     ) {}
 
     /**
@@ -59,6 +64,26 @@ final readonly class RecoveryTargets
         $address = $this->frontend().RecoveryNotices::LINK_PATH.'?'.http_build_query([RecoveryNotices::LINK_QUERY => $secret]);
 
         return new NotificationTarget(Recipient::person($view->payer), [...$this->values($view, $view->payer), ...$more], ['payLink' => $address]);
+    }
+
+    /**
+     * The payer of a case at each of their addresses, each with the case's link made now: where their
+     * messages go, and by email the address they sign in with where that is another (NTF-9). None where the
+     * link is refused.
+     *
+     * @param  RecoveryCase  $case  The case.
+     * @param  array<string, string>  $more  More plain values.
+     * @return list<NotificationTarget>
+     */
+    public function payerEverywhereWithLink(RecoveryCase $case, array $more = []): array
+    {
+        $payer = $this->payerWithLink($case, $more);
+        $person = $payer?->recipient->person;
+        if ($payer === null || $person === null) {
+            return [];
+        }
+
+        return array_map(static fn (NotificationTarget $target): NotificationTarget => new NotificationTarget($target->recipient, $target->parameters, $payer->secrets), $this->person->of($person, $payer->parameters));
     }
 
     /**
