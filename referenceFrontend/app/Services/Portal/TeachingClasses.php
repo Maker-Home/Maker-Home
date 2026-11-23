@@ -35,7 +35,6 @@ use Psr\Clock\ClockInterface;
  *   A class whose instructors' reach has ended, its attendance never submitted, is kept too, as the
  *   server says by `teachingClosedAt`: its line says so, and that an admin submits it (EVT-11), but
  *   where the person may still take its attendance by a role, whose roster it leads to as any admin's.
- * - **The card on the home** reads only what is to come: one call, made only for a person who teaches.
  * - **Roster in the Utilities card** reads only today: one call, made only for a person who teaches.
  */
 final readonly class TeachingClasses
@@ -65,7 +64,7 @@ final readonly class TeachingClasses
 
     /**
      * Whether the person teaches a class that counts now, as the read of who is calling says, which every
-     * portal page reads: the home draws its Teaching card only then.
+     * portal page reads: Roster in the home's Utilities card reads today's classes only then.
      *
      * @param  PortalPerson  $person  Who is signed in.
      */
@@ -129,27 +128,6 @@ final readonly class TeachingClasses
         }
 
         return $this->ordered(array_values($events), $now);
-    }
-
-    /**
-     * The class on today, or else the next, for the card on the person's home.
-     *
-     * @return TaughtClass|ShownRefusal|null Null where the person teaches nothing to come.
-     */
-    public function next(): TaughtClass|ShownRefusal|null
-    {
-        $token = $this->person->token();
-        if (! $token instanceof CurrentToken) {
-            return null;
-        }
-        $now = $this->now();
-        $today = $now->setTimezone($this->organization->zone());
-        $ahead = $this->api->listEvents($today->format('Y-m-d'), $today->modify('+'.self::DAYS.' days')->format('Y-m-d'), instructorId: $token->personId, coming: true, limit: self::MOST);
-        if ($ahead instanceof Refusal) {
-            return $this->refusals->forPerson($ahead, 'listEvents');
-        }
-
-        return $this->ordered(array_values(array_filter($ahead->items, self::counts(...))), $now)[0] ?? null;
     }
 
     /**

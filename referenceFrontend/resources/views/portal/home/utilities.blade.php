@@ -1,6 +1,6 @@
 {{--
     The card "Utilities" on the member's home (App\Providers\PortalTeachingServiceProvider, POR-22), at the
-    head of the cards added to it, above "Teaching": Orientation and Roster.
+    head of the cards added to it: Orientation and Roster.
 
     - Orientation opens onboarding (MEM-22), for a person who holds any of the permissions its steps act
       with (App\Support\Portal\OnboardingPermissions); else it is drawn disabled with the kit's sentence.

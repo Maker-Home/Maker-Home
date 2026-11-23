@@ -1024,7 +1024,7 @@ The marks, the Submit attendance button and what submitting grants are W-95.
 **Needs:** EVT-10, EVT-11, EVT-24, CERT-3, QUE-3.
 
 ### W-95 An instructor runs a class from their phone
-**Who:** an instructor of the class. **Starts when:** they arrive to teach and open the teacher card on their phone, by Roster in the Utilities card of their home, from the class on their home, or from the Classes page.
+**Who:** an instructor of the class. **Starts when:** they arrive to teach and open the teacher card on their phone, by Roster in the Utilities card of their home, or from the Classes page.
 1. The card shows, from the top, the class's day, times and place on one line, then who is here: how many of the people registered have come, their guests, and how many wait on the waiver. Under that stand Start class where it is offered, Scan a code and Add a walk-in, and then the roster in three groups: Waiting on the waiver, Not here yet and Here.
 2. Where the class's instructors are paid by the hour, they press **Start class** when they begin, and the time they really started is recorded against them. A class paid a flat fee, the default, has no such button.
 3. As people arrive the instructor presses **Scan a code** and scans the code the person shows, which is their ticket to the class: a member's badge, or a nonmember's pass, on their phone or printed on paper. Or they press **Check in** on the person's name. The card answers each scan. For a person registered for this class it says they are checked in, and the person moves under Here with the time they came.

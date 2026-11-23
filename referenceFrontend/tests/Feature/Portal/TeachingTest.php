@@ -334,19 +334,14 @@ final class TeachingTest extends PortalTestCase
         $this->assertSame('sample photo bytes', $photo->getContent());
     }
 
-    public function test_the_home_shows_the_class_taught_today_with_its_counts_and_the_way_to_its_roster(): void
+    public function test_the_homes_roster_opens_the_class_taught_today_and_the_home_holds_no_card_of_it(): void
     {
         $this->signInTeaching();
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([
-            self::taught('nextWeek', 'Laser cutting', $this->now->modify('+6 days')->setTime(18, 0)),
-            $this->tonight(),
-        ]));
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([$this->tonight()]));
 
         $page = $this->get('/portal')->assertOk();
 
-        $page->assertSee('data-testid="teachingCard"', false)
-            ->assertSeeTextInOrder(['Utilities', 'Roster', 'Teaching', 'Woodshop basics', $this->now->format('D j F').', 6:00 pm · Area one', '8 registered, 5 checked in', 'Open the roster'])
-            ->assertSee('href="http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'" data-testid="teachingOpen"', false)
+        $page->assertDontSee('data-testid="teachingCard"', false)
             ->assertSee('<a class="btn btn-sm mh-btn--soft" href="http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'" data-testid="utilitiesRoster">Roster</a>', false);
         self::assertControlDisabled($page, 'utilitiesOrientation');
         $taught = [];
@@ -355,9 +350,8 @@ final class TeachingTest extends PortalTestCase
                 $taught[] = $call['query'];
             }
         }
-        $this->assertCount(2, $taught, 'Each card costs the home one call.');
+        $this->assertCount(1, $taught, 'Roster costs the home one call.');
         $this->assertSame([$this->now->format('Y-m-d'), $this->now->format('Y-m-d')], [$taught[0]['from'], $taught[0]['until']], 'Roster reads today alone.');
-        $this->assertSame('true', $taught[1]['coming'] ?? null);
     }
 
     public function test_roster_asks_which_class_where_the_person_teaches_more_than_one_today_in_the_order_of_the_page_of_classes(): void
@@ -737,15 +731,13 @@ final class TeachingTest extends PortalTestCase
         $this->get(self::card())->assertOk()->assertDontSeeText('guest');
     }
 
-    public function test_the_list_and_the_home_say_the_guests_apart_for_a_class_that_brings_any(): void
+    public function test_the_list_says_the_guests_apart_for_a_class_that_brings_any(): void
     {
         $this->signInTeaching();
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/events', 200, A::list([$this->tonightWithGuests()]));
-        $this->api->answer('GET', '/api/v1/events', 200, A::list([$this->tonightWithGuests()]));
 
         $this->get('/portal/classes')->assertOk()->assertSeeText('8 registered and 4 guests, 5 checked in and 2 guests');
-        $this->get('/portal')->assertOk()->assertSeeText('8 registered and 4 guests, 5 checked in and 2 guests');
     }
 
     public function test_no_guest_button_once_attendance_is_submitted(): void
