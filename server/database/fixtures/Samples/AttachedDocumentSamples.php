@@ -31,7 +31,8 @@ use Illuminate\Database\ConnectionResolverInterface;
  * The sample documents a certification and a course carry (docs/design.md CNT-7), made at the end of a load,
  * once the Shop steward holds their role ({@see IncludedSourceSamples}): the table saw's certification, the wood
  * shop's, carries its procedure, written by the Shop steward from the certification as a steward writes one, for
- * its holders; the woodshop's safety course carries a handout, for members; and the laser cutter's orientation
+ * its holders; the woodshop's safety course carries a handout, for members, and two links after it, the table
+ * saw's manual from its maker and a safety video; and the laser cutter's orientation
  * carries the laser safety rules, an agreement its classes ask to be signed at registering and before check-in,
  * which the first adult registered for one of them has signed and the second has not. Each is made where its
  * record carries none, so a second load makes nothing.
@@ -55,6 +56,12 @@ final readonly class AttachedDocumentSamples
 
     /** The handout: its title and its body. */
     private const array HANDOUT = ['Woodshop safety handout', "# What we cover\n\n- The guards of each machine and what each one does.\n- Where to stand, and how to stop a machine.\n\nBring closed shoes and safety glasses.\n"];
+
+    /** The links the woodshop's safety course carries after its handout: each title and web address. */
+    private const array LINKS = [
+        ['Table saw owner\'s manual', 'https://manuals.example.com/table-saw/owners-manual.pdf'],
+        ['Woodshop safety video', 'https://video.example.com/watch/woodshop-safety'],
+    ];
 
     /**
      * @param  CertificationDocuments  $fromCertification  Makes a document from a certification, as its steward does.
@@ -82,7 +89,7 @@ final readonly class AttachedDocumentSamples
     ) {}
 
     /**
-     * Make the procedure and the handout, each where its record carries none.
+     * Make the procedure, and the handout with its links, each where its record carries none.
      *
      * @param  SampleContext  $context  The load.
      * @return int How many records were made.
@@ -108,8 +115,12 @@ final readonly class AttachedDocumentSamples
         if ($course !== null && ($this->attached->ofCourses([$course->id])[$course->id] ?? []) === []) {
             // Members read it, until a document can be for the people registered for the course.
             $handout = self::accepted($this->documents->create(new DocumentWriting(...self::HANDOUT), new PeopleSetChoice(PeopleSetKey::GoodStanding), false, ActedBy::person($context->admin())));
-            self::accepted($this->attached->setOnCourse($course, [$handout]) ?? $handout);
-            $made++;
+            $carried = [$handout];
+            foreach (self::LINKS as [$title, $address]) {
+                $carried[] = self::accepted($this->documents->create(DocumentWriting::link($title, $address), new PeopleSetChoice(PeopleSetKey::GoodStanding), false, ActedBy::person($context->admin())));
+            }
+            self::accepted($this->attached->setOnCourse($course, $carried) ?? $handout);
+            $made += count($carried);
         }
 
         return $made + $this->agreementMade($context);

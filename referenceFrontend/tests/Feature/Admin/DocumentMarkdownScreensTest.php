@@ -39,7 +39,7 @@ final class DocumentMarkdownScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::MANAGER);
         $this->api->answerWithAValueAdded('GET', '/api/v1/documents/'.A::id('page').'/versions/2', 200, ['etag' => '"r21f852fcdfd6f22a3696313ea7de909f"', 'documentId' => A::id('page'), 'number' => 2,
-            'title' => 'Sample shop rules', 'body' => self::body(), 'bodyFormat' => 'markdown', 'pdf' => null, 'madeByPersonId' => A::id('writer'), 'signAgainBy' => null, 'createdAt' => A::MOMENT,
+            'title' => 'Sample shop rules', 'body' => self::body(), 'bodyFormat' => 'markdown', 'linkAddress' => null, 'pdf' => null, 'madeByPersonId' => A::id('writer'), 'signAgainBy' => null, 'createdAt' => A::MOMENT,
             'files' => [['id' => A::id('mapFile'), 'name' => 'map.png', 'type' => 'png', 'sizeBytes' => 900, 'bytesKept' => true]]]);
 
         $page = $this->get('/admin/documents/'.A::id('page').'/versions/2');
@@ -110,7 +110,7 @@ final class DocumentMarkdownScreensTest extends AdminScreenTestCase
      */
     private static function document(array $fields = []): array
     {
-        return ['id' => A::id('page'), 'etag' => self::TAG, 'title' => 'Sample shop rules', 'body' => self::body(), 'bodyFormat' => 'markdown',
+        return ['id' => A::id('page'), 'etag' => self::TAG, 'title' => 'Sample shop rules', 'body' => self::body(), 'bodyFormat' => 'markdown', 'linkAddress' => null,
             'audience' => ['set' => 'goodStanding', 'recordId' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
             'yours' => ['mayChange' => true], 'audienceInUse' => true,
             'files' => [['id' => A::id('mapFile'), 'name' => 'map.png', 'type' => 'png', 'sizeBytes' => 1500, 'putAt' => A::MOMENT]], ...$fields];

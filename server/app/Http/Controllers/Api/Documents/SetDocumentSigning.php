@@ -38,7 +38,7 @@ final readonly class SetDocumentSigning
      * @param  Document|DocumentForAudience  $documentId  The document the path names.
      * @return DocumentAnswer|Refusal A refusal with code `documentRetired` for a retired document,
      *                                `documentNotSignable` for a document for fewer than everyone or one that
-     *                                holds files, or `unavailable` while the server's update has not
+     *                                holds files, `documentIsLink` for a link, or `unavailable` while the server's update has not
      *                                finished.
      */
     public function __invoke(SetDocumentSigningRequest $request, Document|DocumentForAudience $documentId): DocumentAnswer|Refusal

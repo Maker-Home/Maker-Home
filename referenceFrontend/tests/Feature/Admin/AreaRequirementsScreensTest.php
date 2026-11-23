@@ -159,7 +159,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
     {
         return [
             'type' => 'agreement',
-            'document' => ['id' => A::id($word), 'etag' => '"r9fa68c70f924ee0d49e4c64c74d6a9d7"', 'title' => $title, 'mustBeSigned' => true],
+            'document' => ['id' => A::id($word), 'etag' => '"r9fa68c70f924ee0d49e4c64c74d6a9d7"', 'title' => $title, 'mustBeSigned' => true, 'linkAddress' => null],
             'from' => $fromWord === null ? null : self::areaSummary($fromWord, (string) $fromName),
         ];
     }

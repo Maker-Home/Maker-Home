@@ -8,8 +8,10 @@ use App\Enums\PeopleSets\PeopleSetKey;
 use App\Http\Requests\ApiRequest;
 use App\Services\Documents\DocumentInMenuColumn;
 use App\Support\Documents\DocumentText;
+use App\Support\Documents\DocumentWriting;
 use App\Support\Documents\PlainDocumentText;
 use App\Support\PeopleSets\PeopleSetChoice;
+use App\Support\WebAddress;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
@@ -17,7 +19,8 @@ use Illuminate\Validation\Validator;
  * The rules the documents part's form requests share (docs/design.md CNT-1, CNT-7): a title and a body, which a
  * version holds; an audience, which is an object naming a set of people and, for a set that names one, the
  * plan, role or certification, or null for everyone; and whether the document is listed in the menu. A body may be empty, for a document that is a title and its files, so it is one of
- * the fields whose whole value is the caller's own ({@see OWN_VALUES}).
+ * the fields whose whole value is the caller's own ({@see OWN_VALUES}). A link's version holds a web address in
+ * place of a body, read by {@see WebAddress}.
  */
 final class DocumentFields
 {
@@ -48,6 +51,69 @@ final class DocumentFields
             'title' => ['required', 'string', 'min:1', 'max:'.DocumentText::TITLE_MAX, PlainDocumentText::title()],
             'body' => ['present', 'string', 'max:'.DocumentText::BODY_MAX, PlainDocumentText::body()],
         ];
+    }
+
+    /**
+     * The rule of a link's web address, sent in place of a body.
+     *
+     * @return list<mixed>
+     */
+    public static function linkAddressRules(): array
+    {
+        return ['sometimes', 'string', 'min:1', 'max:'.WebAddress::MAX, new WebAddress];
+    }
+
+    /**
+     * The check the rules cannot state of what a version is given by: exactly one of the fields named is sent,
+     * the body first among them.
+     *
+     * @param  ApiRequest  $request  The request, its input as sent.
+     * @param  array<string, string>  $given  Each field a version may be given by, with what a person gives by it:
+     *                                        `body` first.
+     * @return array<string, \Closure(Validator): void> The check by the body.
+     */
+    public static function givenOnceCheck(ApiRequest $request, array $given): array
+    {
+        $sent = array_values(array_filter(array_keys($given), static fn (string $field): bool => $request->exists($field)));
+
+        return [
+            'body' => static function (Validator $validator) use ($sent, $given): void {
+                if ($sent === []) {
+                    $validator->errors()->add('body', 'Give '.self::either(array_values($given), 'or').'.');
+                } elseif (count($sent) > 1) {
+                    $validator->errors()->add($sent[1], 'Give '.self::either(array_map(static fn (string $field): string => $given[$field], $sent), 'or').', not both.');
+                }
+            },
+        ];
+    }
+
+    /**
+     * The text a version asked for says, as validated: its title, and its body with every line ended by a line
+     * feed; or, for a link, its title and its web address as kept.
+     *
+     * @param  ApiRequest  $request  The request, validated.
+     */
+    public static function writing(ApiRequest $request): DocumentWriting
+    {
+        $title = (string) $request->validated('title');
+        $address = $request->validated('linkAddress');
+
+        return is_string($address)
+            ? DocumentWriting::link($title, WebAddress::read($address) ?? throw new \LogicException('A web address is read before it is taken.'))
+            : new DocumentWriting($title, DocumentText::body((string) $request->validated('body')));
+    }
+
+    /**
+     * Some things joined as a person reads them: `a, b or c`.
+     *
+     * @param  list<string>  $things  The things.
+     * @param  string  $last  The word before the last.
+     */
+    private static function either(array $things, string $last): string
+    {
+        $end = array_pop($things);
+
+        return $things === [] ? (string) $end : implode(', ', $things).' '.$last.' '.$end;
     }
 
     /**

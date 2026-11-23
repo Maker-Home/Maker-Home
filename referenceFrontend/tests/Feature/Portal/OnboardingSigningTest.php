@@ -387,8 +387,8 @@ final class OnboardingSigningTest extends PortalTestCase
     private static function course(): array
     {
         return CourseAnswers::course('course', ['documents' => [
-            ['id' => 'handoutxxxxxxxxxxxxxxx', 'etag' => '"r2651627d33251f3497a575f4bac93c51"', 'title' => 'Handout', 'mustBeSigned' => false],
-            ['id' => 'rulesxxxxxxxxxxxxxxxxx', 'etag' => '"rc7d71373873e210cf4298a8c69712513"', 'title' => 'House rules', 'mustBeSigned' => true],
+            ['id' => 'handoutxxxxxxxxxxxxxxx', 'etag' => '"r2651627d33251f3497a575f4bac93c51"', 'title' => 'Handout', 'mustBeSigned' => false, 'linkAddress' => null],
+            ['id' => 'rulesxxxxxxxxxxxxxxxxx', 'etag' => '"rc7d71373873e210cf4298a8c69712513"', 'title' => 'House rules', 'mustBeSigned' => true, 'linkAddress' => null],
         ]]);
     }
 

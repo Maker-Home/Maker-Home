@@ -27,8 +27,10 @@ final readonly class DocumentVersion
      * @param  DocumentBodyFormat  $bodyFormat  How the body is drawn: `marks`, with the marks of a page, `plain`,
      *                                          exactly as typed, as a version of an agreement from before agreements
      *                                          were documents is, or `pdf`, a version of an agreement given as a PDF,
-     *                                          whose body is empty and whose whole is its PDF. A version is always
-     *                                          drawn as it was published.
+     *                                          whose body is empty and whose whole is its PDF, or `link`, a link,
+     *                                          whose body is empty. A version is always drawn as it was published.
+     * @param  ?string  $linkAddress  The web address a link sends a person to, written in ASCII; null for every
+     *                                other version.
      * @param  ?DocumentVersionPdf  $pdf  The PDF of a version given as one, its size and digest; null for text.
      * @param  list<DocumentVersionFile>  $files  The files the document held as it stood at this version, in the
      *                                            order they were first put, each saying whether its bytes are
@@ -50,6 +52,7 @@ final readonly class DocumentVersion
         public string $title,
         public string $body,
         public DocumentBodyFormat $bodyFormat,
+        public ?string $linkAddress,
         public ?DocumentVersionPdf $pdf,
         public array $files,
         #[ShownWith(Permission::MessagesDocumentViewAll, Permission::MessagesDocumentManage)] public ?PublicId $madeByPersonId,

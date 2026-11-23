@@ -243,7 +243,8 @@ final readonly class CertificationAnswers
         foreach ($lists as $holderKey => $requirements) {
             foreach ($requirements as $requirement) {
                 $agreement = $requirement->document_id === null ? null : $agreements[$requirement->document_id];
-                $answers[$holderKey][$requirement->id] = new RequirementAnswer($requirement->type, $agreement === null ? null : DocumentSummary::of($agreement, $current[$agreement->id]), $requirement->accepts);
+                // A requirement names an agreement, never a link, so there is no address to give.
+                $answers[$holderKey][$requirement->id] = new RequirementAnswer($requirement->type, $agreement === null ? null : DocumentSummary::of($agreement, $current[$agreement->id], false), $requirement->accepts);
             }
         }
 

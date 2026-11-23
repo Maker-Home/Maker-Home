@@ -128,7 +128,8 @@ final readonly class DocumentBook
     ) {}
 
     /**
-     * Make a document with its first version.
+     * Make a document with its first version: a text, or a link where the writing names a web address, which the
+     * document then is in every version.
      *
      * @param  DocumentWriting  $writing  What it says.
      * @param  ?PeopleSetChoice  $audience  Who may read it; null for everyone.
@@ -154,7 +155,7 @@ final readonly class DocumentBook
                 $document->fill(['signing' => false]);
             }
             $document->save();
-            $this->versions->write($document, $writing, 1, $by, [], $audience);
+            $this->versions->write($document, $writing, 1, $by, [], $audience, null, self::formatOf($writing));
 
             return $document;
         });
@@ -162,9 +163,10 @@ final readonly class DocumentBook
 
     /**
      * Publish a new text of a document: the next version, holding the title and the body given and the
-     * document's files as they stand, under the person who wrote it. A text that is the current one again
-     * writes nothing; a document that stands at a version given as a PDF never stands at a text, so any text
-     * after it is a new version. A version of a document that must be signed is announced as
+     * document's files as they stand, under the person who wrote it; or, for a link, the title and the web address
+     * given. A text that is the current one again writes nothing; a document that stands at a version given as a
+     * PDF never stands at a text, so any text after it is a new version. A link stays a link: it takes a title and
+     * an address and nothing else, and no other document takes an address. A version of a document that must be signed is announced as
      * `agreement.versionPublished` once it commits, with its day to sign again by (AGR-1, AGR-3). It is written
      * under the lock on the document that shuts out every signer, so no signature of the version that was current
      * is recorded after it took effect.
@@ -179,16 +181,18 @@ final readonly class DocumentBook
      * @return DocumentVersion|Refusal The version the document stands at after it; the permission function's
      *                                 refusal where the caller may not write the document as it now stands; a
      *                                 refusal with code `documentRetired` for a retired document, or `malformed`
-     *                                 naming `signAgainBy` for a day on a document that need not be signed.
+     *                                 naming `signAgainBy` for a day on a document that need not be signed,
+     *                                 `body` for a text on a link, or `linkAddress` for an address on any other
+     *                                 document.
      */
     public function publish(Document $document, DocumentWriting $writing, ActedBy $by, ?string $signAgainBy, ?Caller $caller): DocumentVersion|Refusal
     {
-        return $this->published($document, $signAgainBy, $caller, false, function (Document $locked, DocumentVersion $current) use ($writing, $by, $signAgainBy): DocumentVersion {
+        return $this->published($document, $signAgainBy, $caller, $writing->linkAddress === null ? 'body' : 'linkAddress', function (Document $locked, DocumentVersion $current) use ($writing, $by, $signAgainBy): DocumentVersion {
             if ($current->body_format !== DocumentBodyFormat::Pdf && $writing->sameAs(DocumentVersions::writingOf($current))) {
                 return $current;
             }
 
-            return $this->versions->write($locked, $writing, $current->number + 1, $by, $this->files->of($locked), $this->versions->audienceOf($locked, $current), $signAgainBy);
+            return $this->versions->write($locked, $writing, $current->number + 1, $by, $this->files->of($locked), $this->versions->audienceOf($locked, $current), $signAgainBy, self::formatOf($writing));
         });
     }
 
@@ -217,7 +221,7 @@ final readonly class DocumentBook
     public function publishPdf(Document $document, string $title, #[\SensitiveParameter] \SplFileObject $pdf, ActedBy $by, ?string $signAgainBy, ?Caller $caller): DocumentVersion|Refusal
     {
         try {
-            return $this->published($document, $signAgainBy, $caller, true, function (Document $locked, DocumentVersion $current) use ($title, $pdf, $by, $signAgainBy): DocumentVersion {
+            return $this->published($document, $signAgainBy, $caller, 'pdfBase64', function (Document $locked, DocumentVersion $current) use ($title, $pdf, $by, $signAgainBy): DocumentVersion {
                 $sha256 = self::sha256Of($pdf);
                 if ($current->body_format === DocumentBodyFormat::Pdf && $current->title === $title && ($this->pdfs->of([$current])[$current->id] ?? null)?->sha256 === $sha256) {
                     return $current;
@@ -239,25 +243,28 @@ final readonly class DocumentBook
     }
 
     /**
-     * The one path a version is published by, as text or as a PDF: in one transaction, the document locked to
-     * write with the permission to manage documents, which on a document that must be signed asks whoever manages
-     * agreements; a retired document refused; a PDF refused on a document that need not be signed; a day to sign
-     * again by refused on one; then the version written, and, where it is new and the document must be signed,
-     * announced.
+     * The one path a version is published by, as text, as a PDF or as a link: in one transaction, the document
+     * locked to write with the permission to manage documents, which on a document that must be signed asks
+     * whoever manages agreements; a retired document refused; a text or a PDF refused on a link, and an address on
+     * any other document, so a link stays a link; a PDF refused on a document that need not be signed; a day to
+     * sign again by refused on one; then the version written, and, where it is new and the document must be
+     * signed, announced.
      *
      * @param  Document  $document  The document.
      * @param  ?string  $signAgainBy  The day to sign again by; null for none.
      * @param  ?Caller  $caller  Who is calling, asked again under the lock; null for the system's own act.
-     * @param  bool  $pdf  Whether the version is given as a PDF, which only a document that must be signed takes.
+     * @param  'body'|'pdfBase64'|'linkAddress'  $given  The field the version is given by: a text, a PDF, which
+     *                                                   only a document that must be signed takes, or a link's
+     *                                                   address, which only a link takes.
      * @param  Closure(Document, DocumentVersion): DocumentVersion  $write  Writes the version, given the document
      *                                                                      locked and the version it stands at,
      *                                                                      and answers it; the one it stands at
      *                                                                      where nothing is written.
      * @return DocumentVersion|Refusal As {@see publish()} and {@see publishPdf()} answer.
      */
-    private function published(Document $document, ?string $signAgainBy, ?Caller $caller, bool $pdf, Closure $write): DocumentVersion|Refusal
+    private function published(Document $document, ?string $signAgainBy, ?Caller $caller, string $given, Closure $write): DocumentVersion|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($document, $signAgainBy, $caller, $pdf, $write): DocumentVersion|Refusal {
+        return $this->connections->connection()->transaction(function () use ($document, $signAgainBy, $caller, $given, $write): DocumentVersion|Refusal {
             $locked = $this->locks->lockToWrite($document, $caller, Permission::MessagesDocumentManage);
             if ($locked instanceof Refusal) {
                 return $locked;
@@ -265,13 +272,18 @@ final readonly class DocumentBook
             if ($locked->retired_at !== null) {
                 return DocumentFiles::retired();
             }
-            if ($pdf && ! $locked->mustBeSigned()) {
+            $current = $this->versions->current($locked);
+            if (($current->body_format === DocumentBodyFormat::Link) !== ($given === 'linkAddress')) {
+                return $given === 'linkAddress'
+                    ? StandardRefusals::malformed(['linkAddress' => 'Only a link takes a web address.'], 'linkAddress is taken only on a document that is a link.')
+                    : StandardRefusals::malformed([$given => 'A link takes a web address, not text or a file.'], 'The document is a link: a version of it takes title and linkAddress.');
+            }
+            if ($given === 'pdfBase64' && ! $locked->mustBeSigned()) {
                 return new Refusal(RefusalCode::DocumentNotAgreement, 'Only an agreement can be a PDF. Require signing first.', 'A version given as a PDF is taken only on a document that must be signed.');
             }
             if ($signAgainBy !== null && ! $locked->mustBeSigned()) {
                 return StandardRefusals::malformed(['signAgainBy' => 'Only an agreement asks people to sign again.'], 'signAgainBy is taken only on a document that must be signed.');
             }
-            $current = $this->versions->current($locked);
             $version = $write($locked, $current);
             if ($version->id !== $current->id && $locked->mustBeSigned()) {
                 $this->hooks->announce(HookName::AgreementVersionPublished, ['documentId' => $locked->public_id, 'versionNumber' => $version->number, 'signAgainBy' => $signAgainBy]);
@@ -279,6 +291,16 @@ final readonly class DocumentBook
 
             return $version;
         });
+    }
+
+    /**
+     * How a version written is drawn: a link where its writing names an address, and with its marks otherwise.
+     *
+     * @param  DocumentWriting  $writing  What it says.
+     */
+    private static function formatOf(DocumentWriting $writing): DocumentBodyFormat
+    {
+        return $writing->linkAddress === null ? DocumentBodyFormat::Marks : DocumentBodyFormat::Link;
     }
 
     /**
@@ -419,7 +441,8 @@ final readonly class DocumentBook
      * @return Document|Refusal The document; the permission function's refusal where the caller may not set it
      *                          now; a refusal with code `documentRetired` for a retired document,
      *                          `documentNotSignable` for a document for fewer than everyone or one that holds
-     *                          files, now or at any version before, or `unavailable` while the migration that keeps signing is pending.
+     *                          files, now or at any version before, `documentIsLink` for a link, or
+     *                          `unavailable` while the migration that keeps signing is pending.
      */
     public function setSigning(Document $document, bool $holdsMemberships, ?int $signatureLifetimeDays, ?Caller $caller): Document|Refusal
     {
@@ -437,6 +460,9 @@ final readonly class DocumentBook
             }
             if ($this->versions->audienceOf($locked, $this->versions->current($locked)) !== null) {
                 return self::notSignable('Only a document that everyone can read can be signed. Change who can read it to everyone first.', 'The document is for a set of people; a document that must be signed is for everyone.');
+            }
+            if ($this->versions->current($locked)->body_format === DocumentBodyFormat::Link) {
+                return new Refusal(RefusalCode::DocumentIsLink, 'A link can\'t be signed.', 'The document is a link, which is never signed.');
             }
             if ($this->files->of($locked) !== []) {
                 return self::notSignable('A document with files can\'t be signed. Remove its files first.', 'The document holds files; a document that must be signed holds none.');

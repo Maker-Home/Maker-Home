@@ -68,7 +68,7 @@ final class RegistrationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
-        $documents = [['id' => A::id('handout'), 'etag' => '"r2651627d33251f3497a575f4bac93c51"', 'title' => 'Laser handout', 'mustBeSigned' => false], ['id' => A::id('laserRules'), 'etag' => '"rc7d71373873e210cf4298a8c69712513"', 'title' => 'Laser safety rules', 'mustBeSigned' => true]];
+        $documents = [['id' => A::id('handout'), 'etag' => '"r2651627d33251f3497a575f4bac93c51"', 'title' => 'Laser handout', 'mustBeSigned' => false, 'linkAddress' => null], ['id' => A::id('laserRules'), 'etag' => '"rc7d71373873e210cf4298a8c69712513"', 'title' => 'Laser safety rules', 'mustBeSigned' => true, 'linkAddress' => null]];
         $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['etag' => '"r0bd3a7035dd1756929184056c6fb6a0a"', 'documents' => $documents, 'priceFor' => 'member', 'waiverAsked' => true, 'started' => false,
             'yours' => ['registration' => C::yoursRegistration(A::id('coming'), mayCancel: false), 'mayRegister' => false, 'missing' => null, 'toSign' => [['documentId' => A::id('waiver'), 'versionNumber' => 4, 'title' => 'Shop liability waiver'], ['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'mayTakeAttendance' => false]])]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
@@ -95,7 +95,7 @@ final class RegistrationsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
-        $documents = [['id' => A::id('laserRules'), 'etag' => '"rc7d71373873e210cf4298a8c69712513"', 'title' => 'Laser safety rules', 'mustBeSigned' => true]];
+        $documents = [['id' => A::id('laserRules'), 'etag' => '"rc7d71373873e210cf4298a8c69712513"', 'title' => 'Laser safety rules', 'mustBeSigned' => true, 'linkAddress' => null]];
         $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['etag' => '"r0bd3a7035dd1756929184056c6fb6a0a"', 'documents' => $documents, 'priceFor' => 'member', 'started' => true,
             'yours' => ['registration' => C::yoursRegistration(A::id('coming'), mayCancel: false), 'mayRegister' => false, 'missing' => null, 'toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'mayTakeAttendance' => false]])]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));

@@ -56,7 +56,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
     {
         return ['id' => A::id('page'), 'etag' => '"rfc7b2ede966456b3d0dbb0385a735411"', 'title' => 'Sample shop rules', 'body' => "# Before you start\nRead *all* of it.\n",
             'audience' => ['set' => 'goodStanding', 'recordId' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
-            'yours' => ['mayChange' => true], 'audienceInUse' => true,
+            'linkAddress' => null, 'yours' => ['mayChange' => true], 'audienceInUse' => true,
             'files' => [self::file('rulesFile', 'rules.pdf', 'pdf'), self::file('mapFile', 'map.png', 'png')], ...$fields];
     }
 
@@ -85,7 +85,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
     private static function heading(string $word, string $title, ?array $audience, array $fields = []): array
     {
         return ['id' => A::id($word), 'etag' => '"r1d190318e149f56aeb7c0ee36f745618"', 'title' => $title, 'audience' => $audience, 'audienceInUse' => true, 'inMenu' => true, 'signing' => null, 'version' => 1, 'changedAt' => A::MOMENT, 'retiredAt' => null,
-            'yours' => ['mayChange' => true], ...$fields];
+            'linkAddress' => null, 'yours' => ['mayChange' => true], ...$fields];
     }
 
     /**
@@ -128,7 +128,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
      */
     private static function version(int $number, array $fields = []): array
     {
-        return ['etag' => '"r9572fed0021ead92f75d748c8cbc6d01"', 'documentId' => A::id('page'), 'number' => $number, 'title' => 'Sample shop rules', 'body' => "Read it.\n", 'bodyFormat' => 'marks', 'pdf' => null,
+        return ['etag' => '"r9572fed0021ead92f75d748c8cbc6d01"', 'documentId' => A::id('page'), 'number' => $number, 'title' => 'Sample shop rules', 'body' => "Read it.\n", 'bodyFormat' => 'marks', 'linkAddress' => null, 'pdf' => null,
             'files' => [], 'madeByPersonId' => A::id('writer'), 'signAgainBy' => null, 'createdAt' => A::MOMENT, ...$fields];
     }
 
@@ -294,7 +294,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
 
         $sent->assertRedirect('/admin/documents/'.A::id('page'));
         $call = $this->api->callsTo('POST', '/api/v1/documents')[0];
-        $this->assertSame(['title' => 'Sample shop rules', 'body' => "# Before you start\nRead it.", 'audience' => ['set' => 'onPlan', 'recordId' => A::id('basicPlan')], 'inMenu' => true], $call['body']);
+        $this->assertSame(['title' => 'Sample shop rules', 'audience' => ['set' => 'onPlan', 'recordId' => A::id('basicPlan')], 'body' => "# Before you start\nRead it.", 'inMenu' => true], $call['body']);
         $this->assertSame(str_repeat('k', 32), $call['headers']['Idempotency-Key']);
         $this->assertSame('The document was created.', session('admin.done'));
     }
@@ -306,7 +306,7 @@ final class DocumentsScreensTest extends AdminScreenTestCase
 
         $this->post('/admin/documents', ['title' => 'Open hours', 'body' => '', 'audience' => 'everyone', 'inMenu' => '0', 'idempotencyKey' => str_repeat('k', 32)]);
 
-        $this->assertSame(['title' => 'Open hours', 'body' => '', 'audience' => null, 'inMenu' => false], $this->api->callsTo('POST', '/api/v1/documents')[0]['body']);
+        $this->assertSame(['title' => 'Open hours', 'audience' => null, 'body' => '', 'inMenu' => false], $this->api->callsTo('POST', '/api/v1/documents')[0]['body']);
     }
 
     public function test_a_certification_chosen_with_none_named_is_not_sent(): void

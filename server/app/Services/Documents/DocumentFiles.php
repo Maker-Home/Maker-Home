@@ -7,6 +7,7 @@ namespace App\Services\Documents;
 use App\Contracts\Documents\DocumentLocks;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Documents\DocumentBodyFormat;
 use App\Enums\Files\StoredFileType;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentFile;
@@ -95,7 +96,8 @@ final readonly class DocumentFiles
      *                                                                   it now stands; a refusal with code `documentRetired` for
      *                                                                   a retired document, `documentSigned` for
      *                                                                   one that must be signed, which takes no
-     *                                                                   file, or `unavailable` when no storage
+     *                                                                   file, `documentIsLink` for a link, which
+     *                                                                   takes none either, or `unavailable` when no storage
      *                                                                   plugin can take it now.
      */
     public function put(Document $document, DocumentFileName $name, \SplFileObject $content, ActedBy $by, ?Caller $caller): array|FileRefused|Refusal
@@ -110,6 +112,9 @@ final readonly class DocumentFiles
             }
             if ($locked->mustBeSigned()) {
                 return self::signed('You can\'t add a file to an agreement.', 'The document must be signed, and takes no file.');
+            }
+            if ($this->versions->current($locked)->body_format === DocumentBodyFormat::Link) {
+                return new Refusal(RefusalCode::DocumentIsLink, 'You can\'t add a file to a link.', 'The document is a link, which holds no file.');
             }
             $kept = $this->files->keep(self::PURPOSE, $locked, $content);
             if (! $kept instanceof StoredFile) {

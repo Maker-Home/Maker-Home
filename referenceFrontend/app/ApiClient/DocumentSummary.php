@@ -18,12 +18,14 @@ final readonly class DocumentSummary
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $title  Its title, at the version it stands at.
      * @param  bool  $mustBeSigned  Whether it must be signed: an agreement.
+     * @param  string|null  $linkAddress  The web address of a document that is a link, written in ASCII, where the caller may read the document; null for every other document, and where the caller may not read it.
      */
     public function __construct(
         public string $id,
         public string $etag,
         public string $title,
         public bool $mustBeSigned,
+        public ?string $linkAddress,
     ) {}
 
     /**
@@ -40,6 +42,7 @@ final readonly class DocumentSummary
             etag: Decode::asString(Decode::field($data, 'etag')),
             title: Decode::asString(Decode::field($data, 'title')),
             mustBeSigned: Decode::asBool(Decode::field($data, 'mustBeSigned')),
+            linkAddress: (Decode::field($data, 'linkAddress')) === null ? null : Decode::asString(Decode::field($data, 'linkAddress')),
         );
     }
 
@@ -55,6 +58,7 @@ final readonly class DocumentSummary
         $fields['etag'] = $this->etag;
         $fields['title'] = $this->title;
         $fields['mustBeSigned'] = $this->mustBeSigned;
+        $fields['linkAddress'] = $this->linkAddress;
 
         return $fields;
     }

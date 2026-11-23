@@ -73,7 +73,7 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
         $base64 = base64_encode($this->pdfBytes(300));
 
         $this->assertSame('Give the text or a PDF, not both.', $this->refusedField($this->publish($path, ['title' => self::TITLE, 'body' => "Text.\n", 'pdfBase64' => $base64], $as), 'pdfBase64'));
-        $this->assertSame('Give the text, or a PDF.', $this->refusedField($this->publish($path, ['title' => self::TITLE], $as), 'body'));
+        $this->assertSame('Give the text, a PDF or a web address.', $this->refusedField($this->publish($path, ['title' => self::TITLE], $as), 'body'));
         foreach (['outside the alphabet' => '%PDF'.substr($base64, 4), 'url-safe alphabet' => strtr($base64, '+/', '-_').'-_-_', 'no padding' => rtrim(base64_encode('%PDF-1.7 x'), '='), 'padding inside' => 'JVBE=Rk0'] as $why => $text) {
             $this->assertSame('This is not a PDF in base64.', $this->refusedField($this->publish($path, ['title' => self::TITLE, 'pdfBase64' => $text], $as), 'pdfBase64'), $why);
         }

@@ -44,7 +44,7 @@ final class CertificationRequirementListTest extends CertificationsTestCase
         $list = [['type' => 'credential', 'accepts' => 'either'], ['type' => 'agreement', 'documentId' => $agreement->public_id], ['type' => 'identityCheck']];
         $expected = [
             ['type' => 'credential', 'document' => null, 'accepts' => 'either'],
-            ['type' => 'agreement', 'document' => ['id' => $agreement->public_id, 'title' => $this->titleOf($agreement), 'mustBeSigned' => true], 'accepts' => null],
+            ['type' => 'agreement', 'document' => ['id' => $agreement->public_id, 'title' => $this->titleOf($agreement), 'mustBeSigned' => true, 'linkAddress' => null], 'accepts' => null],
             ['type' => 'identityCheck', 'document' => null, 'accepts' => null],
         ];
 

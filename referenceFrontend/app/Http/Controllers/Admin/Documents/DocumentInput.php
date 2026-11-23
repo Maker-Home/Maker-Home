@@ -175,9 +175,9 @@ final readonly class DocumentInput
             return $audience;
         }
 
-        return new CreateDocumentRequest($this->title, $this->body,
-            $audience === null ? null : new CreateDocumentRequestAudience(ChangeDocumentRequestAudienceSet::from($audience[0]->value), $audience[1] ?? Omitted::Field),
-            $this->inMenu);
+        return new CreateDocumentRequest(title: $this->title, body: $this->body,
+            audience: $audience === null ? null : new CreateDocumentRequestAudience(ChangeDocumentRequestAudienceSet::from($audience[0]->value), $audience[1] ?? Omitted::Field),
+            inMenu: $this->inMenu);
     }
 
     /**

@@ -13,7 +13,8 @@ use Psr\Clock\ClockInterface;
 
 /**
  * The documents a course and a certification carry, as other records' answers name them (docs/design.md CNT-7):
- * each by its id, its title and whether it must be signed, in the record's order. What a caller is given, by a
+ * each by its id, its title, whether it must be signed and a link's web address where the caller may read it, in
+ * the record's order. What a caller is given, by a
  * course, a certification, a class, a registration, a holding or a notice, is only what they may read, asked once
  * for each audience among them (CNT-2, POR-18); whoever sets a course's or a certification's list is given it whole. Each is read in two statements for a whole page, the lists and the versions
  * the documents stand at, however many records it holds. It asks the versions and the readers directly, never the
@@ -128,7 +129,7 @@ final readonly class AttachedDocumentAnswers
                     continue;
                 }
             }
-            $summaries[] = DocumentSummary::of($document, $current[$document->id]);
+            $summaries[] = DocumentSummary::of($document, $current[$document->id], true);
         }
 
         return $summaries;
@@ -159,6 +160,12 @@ final readonly class AttachedDocumentAnswers
             return [];
         }
         $current = $this->versions->currentOf(array_values($every));
+        // A link given whole to whoever sets the list is asked too, so its address goes only to a caller who may read it.
+        foreach ($every as $id => $document) {
+            if ($current[$id]->link_address !== null) {
+                $asked[$id] = $document;
+            }
+        }
         $readable = [];
         foreach ($this->readable->among($caller, array_values($asked), $current) as $document) {
             $readable[$document->id] = true;
@@ -167,7 +174,7 @@ final readonly class AttachedDocumentAnswers
         foreach ($lists as $key => $documents) {
             foreach ($documents as $document) {
                 if (in_array($key, $wholeTo, true) || isset($readable[$document->id])) {
-                    $summaries[$key][] = DocumentSummary::of($document, $current[$document->id]);
+                    $summaries[$key][] = DocumentSummary::of($document, $current[$document->id], isset($readable[$document->id]));
                 }
             }
         }

@@ -127,14 +127,19 @@ final readonly class DocumentVersions
      *                                      document becomes readable by everyone; null for everyone.
      * @param  ?string  $signAgainBy  The day by which everyone signs an agreement's version again, `Y-m-d`, which
      *                                its operation lets through only once the version keeps it; null for none.
-     * @param  DocumentBodyFormat  $format  How it is drawn: with its marks, as every text published now is, or
+     * @param  DocumentBodyFormat  $format  How it is drawn: with its marks, as every text published now is,
      *                                      given as a PDF, with an empty body and no document files, whose file
-     *                                      the caller keeps in the same transaction.
+     *                                      the caller keeps in the same transaction, or a link, whose writing
+     *                                      names its address.
      *
-     * @throws \LogicException When a day is given while the migration that keeps it is pending.
+     * @throws \LogicException When a day is given while the migration that keeps it is pending, or a writing
+     *                         names an address exactly where the format is not a link.
      */
     public function write(Document $document, DocumentWriting $writing, int $number, ActedBy $by, array $files, ?PeopleSetChoice $audience, ?string $signAgainBy = null, DocumentBodyFormat $format = DocumentBodyFormat::Marks): DocumentVersion
     {
+        if (($format === DocumentBodyFormat::Link) !== ($writing->linkAddress !== null)) {
+            throw new \LogicException('A link names its address, and nothing else does.');
+        }
         $version = new DocumentVersion([
             'document_id' => $document->id,
             'number' => $number,
@@ -142,6 +147,7 @@ final readonly class DocumentVersions
             'body' => $writing->body,
             // Every text published now is drawn with its marks; only a version moved from an agreement is plain.
             'body_format' => $format,
+            'link_address' => $writing->linkAddress,
             ...$this->keyColumns->columns($by, 'document_versions', 'made'),
         ]);
         if ($this->signing->isThere()) {
@@ -197,7 +203,7 @@ final readonly class DocumentVersions
      */
     public static function writingOf(DocumentVersion $version): DocumentWriting
     {
-        return new DocumentWriting($version->title, $version->body);
+        return new DocumentWriting($version->title, $version->body, $version->link_address);
     }
 
     /**

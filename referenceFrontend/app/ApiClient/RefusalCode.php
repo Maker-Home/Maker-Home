@@ -117,6 +117,7 @@ enum RefusalCode: string
     case DocumentSigned = 'documentSigned';
     case DocumentNotAgreement = 'documentNotAgreement';
     case DocumentIsPdf = 'documentIsPdf';
+    case DocumentIsLink = 'documentIsLink';
     case DocumentInUse = 'documentInUse';
     case DocumentHasSignatures = 'documentHasSignatures';
     case ChannelNeeded = 'channelNeeded';

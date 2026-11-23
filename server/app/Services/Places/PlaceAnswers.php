@@ -170,7 +170,8 @@ final readonly class PlaceAnswers
 
             return new AreaRequirementAnswer(
                 $each->requirement->type,
-                $agreement === null ? null : DocumentSummary::of($agreement, $current[$agreement->id]),
+                // A requirement names an agreement, never a link, so there is no address to give.
+                $agreement === null ? null : DocumentSummary::of($agreement, $current[$agreement->id], false),
                 $each->areaKey === $own ? null : AreaSummary::of($byKey[$each->areaKey] ?? null),
             );
         }, $listed);

@@ -403,6 +403,9 @@ enum RefusalCode: string
      */
     case DocumentIsPdf = 'documentIsPdf';
 
+    /** The document is a link, which is never signed and holds no file (CNT-7). */
+    case DocumentIsLink = 'documentIsLink';
+
     /**
      * The document is not retired while something still asks it: it holds memberships, or events ask it as
      * the waiver (CNT-7, MEM-6, AGR-4).
@@ -1146,6 +1149,7 @@ enum RefusalCode: string
             self::DocumentSigned,
             self::DocumentNotAgreement,
             self::DocumentIsPdf,
+            self::DocumentIsLink,
             self::DocumentInUse,
             self::DocumentHasSignatures => RefusalType::Conflict,
             // The notifications part.

@@ -45,7 +45,7 @@ final class AreaRequirementListTest extends AreasTestCase
         $id = $this->area($admin['headers']);
         $agreement = $this->agreement();
         $expected = [
-            ['type' => 'agreement', 'document' => ['id' => $agreement->public_id, 'title' => $this->titleOf($agreement), 'mustBeSigned' => true], 'from' => null],
+            ['type' => 'agreement', 'document' => ['id' => $agreement->public_id, 'title' => $this->titleOf($agreement), 'mustBeSigned' => true, 'linkAddress' => null], 'from' => null],
             ['type' => 'identityCheck', 'document' => null, 'from' => null],
         ];
 

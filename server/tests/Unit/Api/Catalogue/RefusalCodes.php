@@ -118,6 +118,7 @@ final class RefusalCodes
         'documentSigned' => 409,
         'documentNotAgreement' => 409,
         'documentIsPdf' => 409,
+        'documentIsLink' => 409,
         'documentInUse' => 409,
         'documentHasSignatures' => 409,
         'channelNeeded' => 422,

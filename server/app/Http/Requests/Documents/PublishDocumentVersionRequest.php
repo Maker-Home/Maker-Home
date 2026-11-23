@@ -19,14 +19,15 @@ use Illuminate\Validation\Validator;
 /**
  * The input of publishing a version of a document (docs/design.md CNT-4, CNT-7, AGR-1): its whole text, the title
  * and the body; or, for an agreement, the title and the version given as a PDF, its bytes in base64 in place of the
- * body. The version it was written from is the document's version tag the call takes in If-Match (API-26). Who may read the document and
+ * body; or, for a link, the title and its web address. Whether the document is a link is asked under its lock. The version it was written from is the document's version tag the call takes in If-Match (API-26). Who may read the document and
  * whether it is listed are changed by changeDocument, and are refused here as fields this operation does not
  * take. A version of a document that must be signed may require everyone to sign again, by a day after today.
  */
 #[Describes('The whole text of the next version. A text that is the current version\'s again writes nothing, and the version the document stands at is answered.')]
 #[Describes('What the document is called, one line; a document always has a title.', field: 'title', checkedBeyondRules: true)]
-#[Describes('The document\'s text, whole, written with the marks that the body of createDocument defines and held to the same characters; it may be empty. Exactly one of body and pdfBase64 is given.', field: 'body', checkedBeyondRules: true)]
-#[Describes('The version given as a PDF, in place of body: the PDF\'s bytes in base64, the standard alphabet, padded, up to 5,000,000 bytes. Only a document that must be signed takes one. Its type is decided from its bytes. Exactly one of body and pdfBase64 is given.', field: 'pdfBase64', checkedBeyondRules: true)]
+#[Describes('The document\'s text, whole, written with the marks that the body of createDocument defines and held to the same characters; it may be empty. A link refuses it. Exactly one of body, pdfBase64 and linkAddress is given.', field: 'body', checkedBeyondRules: true)]
+#[Describes('The version given as a PDF, in place of body: the PDF\'s bytes in base64, the standard alphabet, padded, up to 5,000,000 bytes. Only a document that must be signed takes one. Its type is decided from its bytes. Exactly one of body, pdfBase64 and linkAddress is given.', field: 'pdfBase64', checkedBeyondRules: true)]
+#[Describes('The web address of a link, in place of body, as createDocument takes it. A link stays a link: a version of it takes title and linkAddress alone, and every other document refuses linkAddress. Exactly one of body, pdfBase64 and linkAddress is given.', field: 'linkAddress')]
 #[Describes('The day by which everyone who signed an earlier version must sign this one, to require everyone to sign again. From that day, in the organization\'s time zone, a signature of an earlier version no longer counts. It is after today in the organization\'s time zone, so that people have time to sign, it is taken only on a document that must be signed, and it is refused while the server\'s update has not finished. Null or left out where earlier signatures still count.', field: 'signAgainBy', checkedBeyondRules: true)]
 #[Example(['title' => 'Workshop rules', 'body' => "# Before you start\n\n- Sign in at the desk.\n- Wear safety glasses."])]
 final class PublishDocumentVersionRequest extends ApiRequest
@@ -47,12 +48,14 @@ final class PublishDocumentVersionRequest extends ApiRequest
             ...DocumentFields::textRules(),
             'body' => ['sometimes', 'string', 'max:'.DocumentText::BODY_MAX, PlainDocumentText::body()],
             'pdfBase64' => ['sometimes', 'string', 'min:1', 'max:'.DocumentVersionPdfs::BASE64_MAX],
+            'linkAddress' => DocumentFields::linkAddressRules(),
             'signAgainBy' => ['sometimes', 'nullable', 'string', AgreementFields::DAY_FORMAT],
         ];
     }
 
     /**
-     * The checks the rules cannot state: a title sent is not empty; exactly one of the body and the PDF is sent;
+     * The checks the rules cannot state: a title sent is not empty; exactly one of the body, the PDF and the
+     * address is sent;
      * the PDF is base64 of the standard alphabet, padded; and a day to sign again by is after today in
      * the organization's days, so that nobody is shut out the moment the version is published, and is refused
      * while the migration that keeps it has not run, since a version is never changed and the day would be lost
@@ -70,18 +73,12 @@ final class PublishDocumentVersionRequest extends ApiRequest
 
         return [
             ...DocumentFields::titleCheck($this),
-            'body' => static function (Validator $validator) use ($hasBody, $hasPdf): void {
-                if (! $hasBody && ! $hasPdf) {
-                    $validator->errors()->add('body', 'Give the text, or a PDF.');
-                }
-            },
+            ...DocumentFields::givenOnceCheck($this, ['body' => 'the text', 'pdfBase64' => 'a PDF', 'linkAddress' => 'a web address']),
             'pdfBase64' => function (Validator $validator) use ($hasBody, $hasPdf): void {
-                if (! $hasPdf || $validator->errors()->has('pdfBase64')) {
+                if (! $hasPdf || $hasBody || $validator->errors()->has('pdfBase64')) {
                     return;
                 }
-                if ($hasBody) {
-                    $validator->errors()->add('pdfBase64', 'Give the text or a PDF, not both.');
-                } elseif (! is_string($this->input('pdfBase64')) || ! self::isBase64($this->input('pdfBase64'))) {
+                if (! is_string($this->input('pdfBase64')) || ! self::isBase64($this->input('pdfBase64'))) {
                     $validator->errors()->add('pdfBase64', 'This is not a PDF in base64.');
                 }
             },
@@ -111,11 +108,11 @@ final class PublishDocumentVersionRequest extends ApiRequest
     }
 
     /**
-     * The text asked for, its body with every line ended by a line feed.
+     * The text asked for, its body with every line ended by a line feed; or the link asked for.
      */
     public function writing(): DocumentWriting
     {
-        return new DocumentWriting((string) $this->validated('title'), DocumentText::body((string) $this->validated('body')));
+        return DocumentFields::writing($this);
     }
 
     /**

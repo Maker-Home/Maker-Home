@@ -43,7 +43,7 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
     {
         return ['id' => A::id('kilnForm'), 'etag' => self::TAG, 'title' => 'Kiln release form', 'body' => "I load the kiln with care.\n", 'bodyFormat' => 'marks', 'pdf' => null,
             'audience' => null, 'inMenu' => false, 'signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null], 'version' => 2, 'changedAt' => A::MOMENT,
-            'retiredAt' => null, 'yours' => ['mayChange' => true], 'audienceInUse' => true, 'files' => [], ...$fields];
+            'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => true], 'audienceInUse' => true, 'files' => [], ...$fields];
     }
 
     /**
@@ -55,7 +55,7 @@ final class DocumentPdfFormTest extends AdminScreenTestCase
      */
     private static function version(int $number, array $fields = []): array
     {
-        return ['etag' => '"r6e1d2f3a4b5c6d7e8f9a0b1c2d3e4f5a"', 'documentId' => A::id('kilnForm'), 'number' => $number, 'title' => 'Kiln release form', 'body' => "I load the kiln with care.\n", 'bodyFormat' => 'marks', 'pdf' => null,
+        return ['etag' => '"r6e1d2f3a4b5c6d7e8f9a0b1c2d3e4f5a"', 'documentId' => A::id('kilnForm'), 'number' => $number, 'title' => 'Kiln release form', 'body' => "I load the kiln with care.\n", 'bodyFormat' => 'marks', 'linkAddress' => null, 'pdf' => null,
             'files' => [], 'madeByPersonId' => A::id('writer'), 'signAgainBy' => null, 'createdAt' => A::MOMENT, ...$fields];
     }
 

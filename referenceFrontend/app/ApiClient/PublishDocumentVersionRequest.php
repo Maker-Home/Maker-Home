@@ -15,14 +15,16 @@ final readonly class PublishDocumentVersionRequest
      * The fields, as the contract names them.
      *
      * @param  string  $title  What the document is called, one line; a document always has a title.
-     * @param  string|Omitted  $body  The document's text, whole, written with the marks that the body of createDocument defines and held to the same characters; it may be empty. Exactly one of body and pdfBase64 is given.
-     * @param  string|Omitted  $pdfBase64  The version given as a PDF, in place of body: the PDF's bytes in base64, the standard alphabet, padded, up to 5,000,000 bytes. Only a document that must be signed takes one. Its type is decided from its bytes. Exactly one of body and pdfBase64 is given.
+     * @param  string|Omitted  $body  The document's text, whole, written with the marks that the body of createDocument defines and held to the same characters; it may be empty. A link refuses it. Exactly one of body, pdfBase64 and linkAddress is given.
+     * @param  string|Omitted  $pdfBase64  The version given as a PDF, in place of body: the PDF's bytes in base64, the standard alphabet, padded, up to 5,000,000 bytes. Only a document that must be signed takes one. Its type is decided from its bytes. Exactly one of body, pdfBase64 and linkAddress is given.
+     * @param  string|Omitted  $linkAddress  The web address of a link, in place of body, as createDocument takes it. A link stays a link: a version of it takes title and linkAddress alone, and every other document refuses linkAddress. Exactly one of body, pdfBase64 and linkAddress is given.
      * @param  string|null|Omitted  $signAgainBy  The day by which everyone who signed an earlier version must sign this one, to require everyone to sign again. From that day, in the organization's time zone, a signature of an earlier version no longer counts. It is after today in the organization's time zone, so that people have time to sign, it is taken only on a document that must be signed, and it is refused while the server's update has not finished. Null or left out where earlier signatures still count.
      */
     public function __construct(
         public string $title,
         public string|Omitted $body = Omitted::Field,
         public string|Omitted $pdfBase64 = Omitted::Field,
+        public string|Omitted $linkAddress = Omitted::Field,
         public string|null|Omitted $signAgainBy = Omitted::Field,
     ) {}
 
@@ -39,6 +41,7 @@ final readonly class PublishDocumentVersionRequest
             title: Decode::asString(Decode::field($data, 'title')),
             body: array_key_exists('body', $data) ? (Decode::asString($data['body'])) : Omitted::Field,
             pdfBase64: array_key_exists('pdfBase64', $data) ? (Decode::asString($data['pdfBase64'])) : Omitted::Field,
+            linkAddress: array_key_exists('linkAddress', $data) ? (Decode::asString($data['linkAddress'])) : Omitted::Field,
             signAgainBy: array_key_exists('signAgainBy', $data) ? (($data['signAgainBy']) === null ? null : Decode::asString($data['signAgainBy'])) : Omitted::Field,
         );
     }
@@ -57,6 +60,9 @@ final readonly class PublishDocumentVersionRequest
         }
         if ($this->pdfBase64 !== Omitted::Field) {
             $fields['pdfBase64'] = $this->pdfBase64;
+        }
+        if ($this->linkAddress !== Omitted::Field) {
+            $fields['linkAddress'] = $this->linkAddress;
         }
         if ($this->signAgainBy !== Omitted::Field) {
             $fields['signAgainBy'] = $this->signAgainBy;

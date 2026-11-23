@@ -101,7 +101,7 @@ Route::put('/documents/{documentId}/fileNames/{documentFileName}', [AddDocumentF
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::DocumentRetired, RefusalCode::DocumentSigned, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::FileRefused, RefusalCode::DocumentRetired, RefusalCode::DocumentSigned, RefusalCode::DocumentIsLink, RefusalCode::Unavailable),
     // A file put at a name the document has replaces what was shown, and takes the document's tag (API-26).
     RequireIfMatch::of('documentFileName'),
 ]);
@@ -119,7 +119,7 @@ Route::put('/documents/{documentId}/signing', [SetDocumentSigning::class, '__inv
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::DocumentRetired, RefusalCode::DocumentNotSignable, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::DocumentRetired, RefusalCode::DocumentNotSignable, RefusalCode::DocumentIsLink, RefusalCode::Unavailable),
     RequireIfMatch::of('documentId'),
 ]);
 Route::delete('/documents/{documentId}/signing', [ClearDocumentSigning::class, '__invoke'])->middleware([

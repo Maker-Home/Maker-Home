@@ -18,7 +18,8 @@ use App\Support\PublicId;
  * A document, as the API gives it (docs/design.md CNT-1, CNT-2, CNT-4, CNT-7): one shape for its read, a row of
  * its list and every write to it. Its title and its version are the version it stands at; who may read it and
  * whether it is listed are the document's own, and so is whether it must be signed. Its body and its files, and the
- * courses and certifications it goes with, are given by the read alone. The body
+ * courses and certifications it goes with, are given by the read alone; a link's web address wherever the
+ * document is given. The body
  * is plain text with marks, exactly as the admin wrote it, markup included: a client draws the marks as markup
  * of its own and shows everything else as the text it is, never as markup (SEC-19). Whether its audience can
  * still be chosen is given only to a caller who holds the permission to read every document or to manage
@@ -44,11 +45,15 @@ final readonly class Document
      *                                retired or a plan no longer on record, so the document is shown to nobody
      *                                until its audience is changed. Given only to a caller who holds the
      *                                permission to read every document or to manage documents.
+     * @param  ?string  $linkAddress  The web address of a document that is a link, at the version it stands at:
+     *                                http or https, written in ASCII; null for every other document. Nothing
+     *                                fetches it.
      * @param  ?string  $body  Its body: plain text with marks, every line ended by a line feed. Given by the read alone.
      * @param  ?DocumentBodyFormat  $bodyFormat  How its body is drawn: `marks`, with the marks of a page, `plain`,
      *                                           exactly as typed, as a version of an agreement from before
      *                                           agreements were documents is, or `pdf`, a version of an agreement
-     *                                           given as a PDF, whose body is empty. Given by the read alone.
+     *                                           given as a PDF, whose body is empty, or `link`, a link, whose body
+     *                                           is empty. Given by the read alone.
      * @param  ?DocumentVersionPdf  $pdf  The PDF of the version it stands at, where that is given as one; null for
      *                                    text. Given by the read alone.
      * @param  ?list<DocumentFile>  $files  Its files, in the order they were first put. Given by the read alone.
@@ -66,9 +71,10 @@ final readonly class Document
         public ?\DateTimeInterface $retiredAt,
         public DocumentYours $yours,
         #[ShownWith(Permission::MessagesDocumentViewAll, Permission::MessagesDocumentManage)] #[MayBeLeftOut] #[Derived] public ?bool $audienceInUse,
+        public ?string $linkAddress,
         /** @var string Its body: plain text with marks, every line ended by a line feed. Given by the read alone. */
         #[ReadAlone] public ?string $body = null,
-        /** @var DocumentBodyFormat How its body is drawn: with the marks of a page, exactly as typed, or `pdf`, given as a PDF with an empty body. Given by the read alone. */
+        /** @var DocumentBodyFormat How its body is drawn: with the marks of a page, exactly as typed, `pdf`, given as a PDF with an empty body, or `link`, a link with an empty body. Given by the read alone. */
         #[ReadAlone] public ?DocumentBodyFormat $bodyFormat = null,
         /** @var ?DocumentVersionPdf The PDF of the version it stands at, its size and digest, where that is given as one; null for text. Given by the read alone. */
         #[ReadAlone] public ?DocumentVersionPdf $pdf = null,

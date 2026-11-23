@@ -315,7 +315,8 @@ final class CalendarTest extends EventsTestCase
 
         $this->assertContains('priceFor', $names);
         $this->assertContains('instructors', $names);
-        foreach (array_diff($names, ['instructors']) as $name) {
+        // A course's document that is a link names its address, `linkAddress`: a document's fact, given to whoever may read it.
+        foreach (array_diff($names, ['instructors', 'linkAddress']) as $name) {
             $this->assertDoesNotMatchRegularExpression('/person|people|online|link|email|instructor/i', (string) $name);
         }
     }
