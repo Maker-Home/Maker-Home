@@ -29,13 +29,15 @@ use App\Support\Reports\ReportRowValues;
 /**
  * The list of recurring items, declared as a report (docs/design.md REP-3, ADM-1, SVC-7), so it can be
  * saved as a view, exported and sent on a schedule: every holding on file by the end of a day, the oldest
- * first, under the filters of the list `listRecurringItems` by the same names. It reads its rows through
+ * first, under the search and the filters of the list `listRecurringItems` by the same names. It reads its rows through
  * the list's own query ({@see RecurringItemReader::listQuery()}), each value checked by the list's own
  * rules, and each holding read whole as the list reads it, so where it stands, what it costs and how far
  * it is paid are as the list works them out now. It needs the permission that lists recurring items, and
  * holds personal data. Every field of a holding is its holder's account, so a row is kept only for a
  * caller who sees that class on its holder, and a filter is refused to a caller who does not see that
- * class for everyone, as the list refuses it (SEC-10).
+ * class for everyone, as the list refuses it (SEC-10). Words are found in the holder's names and email
+ * address, as the list finds them for a caller who sees those of everyone, and the search asks that of
+ * whoever runs it, since a run is worked for no caller.
  */
 final readonly class RecurringItemListReport implements ListReport
 {
@@ -97,7 +99,7 @@ final readonly class RecurringItemListReport implements ListReport
     }
 
     /**
-     * The filters of the list of recurring items, by their names there and in its order.
+     * The search and the filters of the list of recurring items, by their names there and in its order.
      *
      * @return list<ReportParameter>
      */
@@ -105,6 +107,7 @@ final readonly class RecurringItemListReport implements ListReport
     public function parameters(): array
     {
         return [
+            new ReportParameter('search', 'Words each found in the holder\'s display name, legal name or email address, two characters or more.', filters: VisibilityClass::Account, asks: VisibilityClass::Profile->seenWith()),
             new ReportParameter('itemId', 'Only holdings of this service, by its id.', filters: VisibilityClass::Account),
             new ReportParameter('state', 'Only holdings that stand so today.', array_map(static fn (RecurringItemState $state): string => $state->value, RecurringItemState::cases()), filters: VisibilityClass::Account),
             new ReportParameter('expiringBefore', 'Only holdings active or in grace today whose last paid day is before this day, in the organization\'s days.', filters: VisibilityClass::Account),
@@ -280,12 +283,16 @@ final readonly class RecurringItemListReport implements ListReport
         $state = $query->parameter('state');
         $included = $query->parameter('included');
         $billedBy = $query->parameter('billedBy');
+        $search = $query->parameter('search');
+        $words = $search === null ? [] : preg_split('/\s+/u', trim($search), -1, PREG_SPLIT_NO_EMPTY);
         $filter = new RecurringItemFilter(
             itemKey: $itemKey,
             state: $state === null ? null : RecurringItemState::from($state),
             expiringBefore: $query->parameter('expiringBefore'),
             included: $included === null ? null : $included === 'true',
             billedBy: $billedBy === null ? null : MembershipBiller::from($billedBy),
+            words: $words === false ? [] : $words,
+            searchesProfile: true,
         );
         foreach ($this->reader->listQuery($filter)->where('created_at', '<=', $query->atText())->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
             /** @var list<RecurringItem> $batch */

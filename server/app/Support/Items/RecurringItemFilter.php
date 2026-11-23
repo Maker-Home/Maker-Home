@@ -10,7 +10,8 @@ use App\Enums\Memberships\MembershipBiller;
 /**
  * What a list of holdings of extra items keeps to (docs/design.md SVC-7, API-5): one item, one
  * holder, one person who holds or pays, a state today, a last paid day before a day, and whether its
- * latest term was given under an item's included units (SVC-11), and who bills it (MIG-28), each optional.
+ * latest term was given under an item's included units (SVC-11), who bills it (MIG-28), and words found in
+ * its holder's name as the list of people finds them (ADM-1), each optional.
  */
 final readonly class RecurringItemFilter
 {
@@ -24,6 +25,8 @@ final readonly class RecurringItemFilter
      * @param  ?bool  $included  Only holdings that are included where true, only those that are not where
      *                           false; null for both.
      * @param  ?MembershipBiller  $billedBy  Only holdings this system bills, or only those the store bills; null for both.
+     * @param  list<string>  $words  Words each found in the holder's display name, or in their legal name or email address where they may be searched.
+     * @param  bool  $searchesProfile  Whether a word may be found in the holder's legal name and email address.
      */
     public function __construct(
         public ?int $itemKey = null,
@@ -33,6 +36,8 @@ final readonly class RecurringItemFilter
         public ?int $holderOrPayerKey = null,
         public ?bool $included = null,
         public ?MembershipBiller $billedBy = null,
+        public array $words = [],
+        public bool $searchesProfile = false,
     ) {}
 
     /**

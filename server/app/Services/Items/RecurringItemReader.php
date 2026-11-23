@@ -18,12 +18,14 @@ use App\Models\Payments\ChargeLine;
 use App\Models\People\Person;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\MembershipDays;
+use App\Services\People\PersonListing;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Items\RecurringItemFacts;
 use App\Support\Items\RecurringItemFilter;
 use App\Support\Items\RecurringItemView;
+use App\Support\People\PersonFilter;
 use App\Support\Refusal;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -43,12 +45,14 @@ final readonly class RecurringItemReader
      * @param  MembershipDays  $days  Today, for a list by state.
      * @param  IncludedUnitsTable  $includedUnits  Whether spans name included units yet.
      * @param  LedgerReader  $ledger  What the lines of the holdings still owe.
+     * @param  PersonListing  $people  The people a search of holders finds, as the list of people finds them.
      */
     public function __construct(
         private CursorPager $pager,
         private MembershipDays $days,
         private IncludedUnitsTable $includedUnits,
         private LedgerReader $ledger,
+        private PersonListing $people,
     ) {}
 
     /**
@@ -282,7 +286,8 @@ final readonly class RecurringItemReader
     /**
      * The holdings a filter keeps, the oldest first, unpaged: the query the list pages ({@see self::page()}).
      * Where a holding stands is derived, so a filter on it reads the holdings' facts here, today, and
-     * keeps the query to those it keeps.
+     * keeps the query to those it keeps. Words are found in the holder's name by the list of people's own
+     * search ({@see PersonListing::query()}), so the two never part.
      *
      * @param  RecurringItemFilter  $filter  What to keep to.
      * @return Builder<RecurringItem>
@@ -298,6 +303,10 @@ final readonly class RecurringItemReader
         }
         if ($filter->billedBy !== null) {
             $query->where('billed_by', $filter->billedBy->value);
+        }
+        if ($filter->words !== []) {
+            $holders = $this->people->query(new PersonFilter(words: $filter->words, searchesProfile: $filter->searchesProfile))->reorder()->select('id');
+            $query->whereIn('holder_person_id', $holders);
         }
         if ($filter->holderOrPayerKey !== null) {
             $key = $filter->holderOrPayerKey;

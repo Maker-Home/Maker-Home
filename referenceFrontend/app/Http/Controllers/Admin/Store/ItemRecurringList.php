@@ -18,11 +18,11 @@ use App\Support\Admin\Lists\ListQuery;
 
 /**
  * The recurring items of one Store item, as the list on the item's page declares itself (docs/design.md
- * ADM-1, SVC-4, listRecurringItems): the item, by its id in the page's path, the filter of the record set
- * elsewhere; then the status, whether it was given under an item's included units, and who bills it, each
- * shown from the start, with the permission the contract names for their fields. Its report,
- * `recurringItemList`, takes the same filters by the same names, so its Views menu holds the saved views
- * of that report made on this item's page. It has no search, no
+ * ADM-1, SVC-4, listRecurringItems): a search of the holder's name or email address; the item, by its id
+ * in the page's path, the filter of the record set elsewhere; then the status, whether it was given under
+ * an item's included units, and who bills it, each shown from the start, with the permission the contract
+ * names for their fields. Its report, `recurringItemList`, takes the same search and filters by the same
+ * names, so its Views menu holds the saved views of that report made on this item's page. It has no
  * orders, since the operation takes none, no built-in views and no stepping. It asks the API for a page of
  * the list with the query as the list's reader kept it.
  */
@@ -63,6 +63,7 @@ final readonly class ItemRecurringList
             routeName: self::ROUTE,
             operation: 'listRecurringItems',
             report: self::REPORT,
+            search: ListFilter::text('search', 'Name or email', $membership),
             filters: [
                 ListFilter::record(self::PARAMETER, 'Item', null, $membership)->setElsewhere(),
                 ListFilter::choice('state', 'Status', $states, $membership)->shownFromStart(),
@@ -81,6 +82,7 @@ final readonly class ItemRecurringList
     public function page(ListQuery $query): RecurringItemList|Refusal
     {
         return $this->api->listRecurringItems(
+            search: $query->get('search'),
             itemId: $query->get(self::PARAMETER),
             state: RecurringItemState::tryFrom($query->get('state') ?? ''),
             included: $query->bool('included'),

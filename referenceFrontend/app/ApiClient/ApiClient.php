@@ -7998,6 +7998,7 @@ final readonly class ApiClient
      *
      * `GET /api/v1/recurringItems`, permission members.recurringItem.list.
      *
+     * @param  string|null  $search  Words each found in the holder's display name, and in their legal name or email address for a caller who sees those of everyone.
      * @param  string|null  $itemId  Only holdings of this service.
      * @param  RecurringItemState|null  $state  Only holdings that stand so today.
      * @param  string|null  $expiringBefore  Only holdings active or in grace today whose last paid day is before this day, in the organization's days.
@@ -8008,9 +8009,12 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listRecurringItems(?string $itemId = null, ?RecurringItemState $state = null, ?string $expiringBefore = null, ?bool $included = null, ?MembershipBiller $billedBy = null, ?string $cursor = null, ?int $limit = null): RecurringItemList|Refusal
+    public function listRecurringItems(?string $search = null, ?string $itemId = null, ?RecurringItemState $state = null, ?string $expiringBefore = null, ?bool $included = null, ?MembershipBiller $billedBy = null, ?string $cursor = null, ?int $limit = null): RecurringItemList|Refusal
     {
         $query = [];
+        if ($search !== null) {
+            $query['search'] = $search;
+        }
         if ($itemId !== null) {
             $query['itemId'] = $itemId;
         }

@@ -161,7 +161,7 @@ final readonly class ShowItem
         $all = [];
         $cursor = null;
         do {
-            $page = $this->api->listRecurringItems($itemId, cursor: $cursor, limit: self::READ);
+            $page = $this->api->listRecurringItems(itemId: $itemId, cursor: $cursor, limit: self::READ);
             if (! $page instanceof RecurringItemList) {
                 return $this->refusals->forPerson($page, 'listRecurringItems');
             }
