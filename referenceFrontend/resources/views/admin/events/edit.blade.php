@@ -70,14 +70,14 @@
     $mayManage is false, so a person who may set the pay alone opens the form for that and sends nothing
     else.
 
-    $othersSaved says a later call of the save was refused after an earlier one saved: the line that the
-    other changes were saved stands above the fields and the refusal at its field. The fields are drawn as
-    typed where what was typed was not all saved, and otherwise from the event as it now stands
-    (App\Support\Admin\SeveralCallSave). The values each field carries as drawn are the event's as it now
-    stands, but where the form is drawn again from what was sent with its tag
-    (App\Support\Admin\RecordTags::keptFromSending(), nothing saved): there the place and the meetings' ids
-    go back as they were sent, as Access does, so a second press sends only what the person changed. A
-    refusal that kept nothing typed of the form draws the fields from the event ($typedKept).
+    $othersSaved says a later call of the save was refused after an earlier one saved: the line it holds, that
+    the other changes were saved or that some were and the rest is to be sent again, stands above the fields
+    and the refusal at its field. The fields are drawn as typed where what was typed was not all saved, and
+    otherwise from the event as it now stands (App\Support\Admin\SeveralCallSave). The values each field
+    carries as drawn are the event's as it now stands, but where the form is drawn again from what was sent
+    with its tag (App\Support\Admin\RecordTags::keptFromSending(), nothing saved): there the place and the
+    meetings' ids go back as they were sent, as Access does, so a second press sends only what the person
+    changed. A refusal that kept nothing typed of the form draws the fields from the event ($typedKept).
 --}}
 @use('App\ApiClient\Course')
 @use('App\ApiClient\EventRange')
@@ -90,7 +90,6 @@
 @use('App\Http\Controllers\Admin\InstructorPay\PayArrangementWords')
 @use('App\Support\Admin\EventAccessWords')
 @use('App\Support\Admin\Events\EventWords')
-@use('App\Support\Admin\SeveralCallSave')
 @use('App\Support\Kit\NoPermission')
 @use('App\Support\Admin\MoneyAmount')
 @use('App\ApiClient\RefusalCode')
@@ -209,7 +208,7 @@
             @include('admin.events.rangeChoice', ['form' => $form, 'ranges' => $runRanges, 'nothingLeft' => 'Nothing left to change', 'thisEventOpen' => ! $canceled])
         @endif
         @if ($othersSaved)
-            <div class="alert alert-info" role="status" data-testid="othersSaved">{{ SeveralCallSave::OTHERS_SAVED }}</div>
+            <div class="alert alert-info" role="status" data-testid="othersSaved">{{ $othersSaved }}</div>
         @endif
         @foreach ($notices as $notice)
             <div class="alert alert-warning" role="alert" data-testid="savedNotice">{{ $notice }}</div>

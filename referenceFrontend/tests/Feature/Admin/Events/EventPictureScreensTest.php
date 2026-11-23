@@ -7,10 +7,12 @@ namespace Tests\Feature\Admin\Events;
 use App\ApiClient\PermissionKey;
 use App\Enums\PictureField;
 use App\Http\Controllers\Admin\Events\ShowEvent;
+use App\Services\Admin\Reauthentications;
 use App\Support\Admin\Events\EventWords;
 use App\Support\Kit\FileUploads;
 use Dom\HTMLDocument;
 use Illuminate\Http\UploadedFile;
+use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
@@ -227,6 +229,29 @@ final class EventPictureScreensTest extends EventsScreenTestCase
 
         $page = $this->get(self::PAGE.'/edit')->assertOk();
         $page->assertSee(EventWords::OTHERS_SAVED)->assertSee('This file is not a picture that can be used.')->assertSee('name="drawn[note]" value="Bring gloves."', false)->assertDontSee('data-testid="refusal"', false);
+        $this->assertMatchesRegularExpression('/is-invalid" id="eventFacts-picture"/', (string) $page->getContent());
+    }
+
+    public function test_a_picture_chosen_before_the_second_factor_dialog_is_asked_for_again_beside_its_field_once_the_rest_saved(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->scriptChoices();
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general([], ['note' => 'Bring gloves.']));
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 403, self::refused('secondFactorNeeded', 'Give your second factor again.'));
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::general());
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainAnswers', 204, null);
+
+        $this->from(self::PAGE.'/edit')->patch('/admin/events/'.self::EVENT, [...self::unchanged(), 'note' => 'Bring gloves.', 'picture' => self::chosen()])->assertRedirect(self::PAGE.'/edit');
+        $dialog = session(Reauthentications::DIALOG_KEY);
+        $this->assertIsArray($dialog);
+        $this->from(self::PAGE.'/edit')->patch('/admin/events/'.self::EVENT, [Reauthentications::STATE_FIELD => $dialog['state'], Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])
+            ->assertRedirect(self::PAGE.'/edit');
+
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/picture'), 'No picture waits through the dialog, so none is sent.');
+        $this->assertCount(2, $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT));
+        $page = $this->get(self::PAGE.'/edit')->assertOk();
+        $page->assertSee(EventWords::OTHERS_SAVED)->assertSee(EventWords::PICTURE_AGAIN)->assertDontSee('data-testid="refusal"', false);
         $this->assertMatchesRegularExpression('/is-invalid" id="eventFacts-picture"/', (string) $page->getContent());
     }
 

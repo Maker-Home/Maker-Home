@@ -46,8 +46,9 @@ use Illuminate\Http\Request;
  * with ({@see RecordTags}), so a person changed since the form was opened is refused in the server's words
  * and nothing is saved, and each after it with the tag the call before it answered. A refusal with nothing
  * saved yet goes back to the form with the server's words and what was typed, a file chosen asked for again.
- * A refusal after an earlier call saved goes back with the refusal at its field and "The other changes were
- * saved." above it: with what was typed where a call of the fields was refused, and drawn from the person as
+ * A refusal after an earlier call saved goes back with the refusal at its field and, above it, that the other
+ * changes were saved, or that some were and the rest is to be sent again where a call or a file was still to
+ * come: with what was typed where a call of the fields was refused, and drawn from the person as
  * they now stand where a file was refused. Saved, it goes to the person's page.
  */
 final readonly class ChangePerson
@@ -106,7 +107,7 @@ final readonly class ChangePerson
         $change = $input->detailsChange();
         $values = $input->profileFieldsChange();
         $calls = count(array_filter([$name, $birth, $change], static fn (?object $body): bool => $body !== null)) + ($values === [] ? 0 : 1);
-        $save = new SeveralCallSave($etag, $calls);
+        $save = new SeveralCallSave($etag, $calls, count(array_filter($photos, static fn (PersonPhotoInput $photo): bool => $photo->toSend())));
         if ($name !== null) {
             $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setPersonLegalName($personId, $name, $tag)));
             if ($refused !== null) {
@@ -135,7 +136,7 @@ final readonly class ChangePerson
         foreach ($photos as $place => $photo) {
             $sent = $photo->sendChosen($personId, $save->etag(), $this->api, $this->refusals);
             if ($sent instanceof ShownRefusal) {
-                $back = $save->refusedAfterSaving($request, $this->feedback, $sent, self::FORM, $form);
+                $back = $save->fileRefusedAfterSaving($request, $this->feedback, $sent, self::FORM, $form);
                 if ($back === null) {
                     $this->feedback->refused($sent, self::FORM);
                     $request->flashExcept(['_token']);
@@ -144,7 +145,7 @@ final readonly class ChangePerson
                 return $this->backWithFiles($back ?? new RedirectResponse($form, 303), array_slice($photos, $place + 1));
             }
             if ($sent !== null) {
-                $save->savedOutside($sent['etag']);
+                $save->fileSaved($sent['etag']);
                 $done[] = $sent['words'];
             }
         }
@@ -157,7 +158,7 @@ final readonly class ChangePerson
     }
 
     /**
-     * Where a call of the fields is refused: back to the form, with "The other changes were saved." where an
+     * Where a call of the fields is refused: back to the form, with the line of what was saved where an
      * earlier call saved ({@see SeveralCallSave::refusedAfterSaving()}), and otherwise as any refusal; in both
      * with what was typed, and each file chosen asked for again.
      *

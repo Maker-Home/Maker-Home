@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\Http\Middleware\AnswerModal;
+use App\Services\Admin\Reauthentications;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Kit\NoPermission;
@@ -109,28 +110,31 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->changes());
     }
 
-    public function test_without_the_permission_to_manage_the_groups_are_drawn_disabled_and_what_is_posted_of_them_is_never_sent(): void
+    public function test_without_the_permission_to_manage_every_group_and_save_are_drawn_disabled_and_what_is_posted_is_never_sent(): void
     {
         $this->signInHolding(['access.area.view']);
         $this->scriptArea(self::lines(['alone', 'alone', 'alone']) + self::hours([self::period('monday', '09:00', '17:00')]));
-        $this->api->answer('PATCH', '/api/v1/areas/'.self::wood(), 200, ['etag' => self::TAG_ONE] + self::area());
 
-        $html = (string) $this->get('/admin/areas/'.self::wood().'/edit')->assertOk()->getContent();
+        $page = $this->get('/admin/areas/'.self::wood().'/edit')->assertOk();
+        $html = (string) $page->getContent();
 
-        foreach (['placeAgeLinesGroup', 'placeHoursGroup'] as $testid) {
+        foreach (['placeOwnFields', 'placeAgeLinesGroup', 'placeHoursGroup'] as $testid) {
             $group = self::element($html, 'fieldset[data-testid="'.$testid.'"]');
             $this->assertTrue($group->hasAttribute('disabled'), $testid.' is drawn disabled, never left out.');
             $this->assertStringContainsString(NoPermission::WORDS, (string) $group->textContent);
         }
+        self::assertControlDisabled($page, 'modalSave');
+        $this->assertStringNotContainsString('may ask you to confirm it is you', $html, 'The line about the dialog is drawn only where the person may change what asks it.');
         $form = self::fieldsOf($html);
-        $this->assertArrayNotHasKey('drawnAgeLines', $form, 'The browser sends nothing of a disabled group.');
+        $this->assertArrayNotHasKey('name', $form, 'The browser sends nothing of a disabled group.');
+        $this->assertArrayNotHasKey('drawnAgeLines', $form);
         $this->assertArrayNotHasKey('drawnHours', $form);
         $this->assertArrayNotHasKey('hours', $form);
 
-        $this->patch('/admin/areas/'.self::wood(), [...$form, 'name' => 'Renamed', 'drawnAgeLines' => '0:alone 16:alone 18:alone', 'ageLines' => self::chosen(['notAtAll', 'alone', 'alone']),
-            'drawnHours' => 'monday 09:00 17:00', 'hours' => [0 => self::period('monday', '00:00', '24:00')]]);
+        $this->patch('/admin/areas/'.self::wood(), [...$form, 'name' => 'Renamed', 'areaId' => '', 'drawnAgeLines' => '0:alone 16:alone 18:alone', 'ageLines' => self::chosen(['notAtAll', 'alone', 'alone']),
+            'drawnHours' => 'monday 09:00 17:00', 'hours' => [0 => self::period('monday', '00:00', '24:00')]])->assertSessionHas('admin.done', 'Nothing was changed.');
 
-        $this->assertSame(['PATCH /api/v1/areas/'.self::wood()], $this->changes(), 'Only the place\'s own fields go, for the server to decide; the groups never do.');
+        $this->assertSame([], $this->changes(), 'Nothing posted by hand goes.');
     }
 
     public function test_a_form_sent_as_it_was_drawn_calls_nothing_and_rows_in_another_order_are_no_change(): void
@@ -239,7 +243,7 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
 
         $this->assertSame(['PUT /api/v1/areas/'.self::wood().'/ageLines', 'PUT /api/v1/areas/'.self::wood().'/hours'], $this->changes(), 'The name, still to come, is not sent.');
         $html = (string) $this->get('/admin/areas/'.self::wood().'/edit')->assertOk()->getContent();
-        $this->assertInOrder($html, ['A period has to close after it opens.', 'data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED, 'Name']);
+        $this->assertInOrder($html, ['A period has to close after it opens.', 'data-testid="othersSaved">'.SeveralCallSave::SOME_SAVED, 'Name']);
         $this->assertStringContainsString('name="hours[2][closes]" value="07:00"', $html, 'What was typed in the refused group is kept.');
         $this->assertMatchesRegularExpression('#name="hours\[2\]\[closes\]" value="07:00".*?data-testid="hoursRowFault">Give a time after it opens.</div>#s', $html, 'The refusal is drawn beside the row it came from, the third on the form.');
         $this->assertStringContainsString('value="Renamed"', $html, 'The name still to come is kept as typed.');
@@ -380,6 +384,122 @@ final class PlaceEditScreensTest extends AdminScreenTestCase
         $this->assertTrue($log->has('error', RefusalsForPeople::UNTAGGED));
         $html = (string) $this->get('/admin/tools/'.self::saw().'/edit')->assertSeeInOrder(['data-testid="refusal"', 'Open it first, then save.'], false)->getContent();
         $this->assertMatchesRegularExpression('#name="ageLines\[0\]\[line\]" value="notAtAll" checked#', $html, 'What was chosen is put back.');
+    }
+
+    public function test_a_steward_whose_list_lacks_the_area_above_saves_their_own_area_as_drawn_and_nothing_is_sent(): void
+    {
+        $this->signInHolding(['access.area.view', 'access.area.manage']);
+        $this->api->fallback('GET', '/api/v1/areas/'.self::wood(), 200, ['hardware' => []] + PlaceScreensTest::area('wood', 'Wood shop', parent: 'building') + self::lines(['alone', 'alone', 'alone']) + self::hours([]));
+        $this->api->fallback('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('wood', 'Wood shop', parent: 'building')]));
+
+        $html = (string) $this->get('/admin/areas/'.self::wood().'/edit')->assertOk()->getContent();
+        $form = self::fieldsOf($html);
+
+        $this->assertSame(A::id('building'), $form['areaId'], 'The area it is inside, which the list does not hold, is offered first and stays chosen.');
+        $this->assertStringContainsString('<option value="'.A::id('building').'" selected>Building</option>', $html);
+        $this->patch('/admin/areas/'.self::wood(), $form)->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->assertSame([], $this->changes());
+    }
+
+    public function test_a_person_who_may_manage_tools_and_not_see_areas_sets_a_tools_age_rules_with_its_area_in_words_and_never_sent(): void
+    {
+        $this->signInHolding(['access.tool.view', 'access.tool.manage']);
+        $this->api->fallback('GET', '/api/v1/tools/'.self::saw(), 200, PlaceScreensTest::tool('saw', 'Table saw', ['id' => self::wood(), 'etag' => '"ra47cf0e5b40af1b21ea8e9848e598129"', 'name' => 'Wood shop']) + self::lines(['alone', 'alone', 'alone']));
+        $this->api->answer('PUT', '/api/v1/tools/'.self::saw().'/ageLines', 200, ['etag' => self::TAG_ONE] + PlaceScreensTest::tool('saw', 'Table saw') + self::lines(['notAtAll', 'alone', 'alone']));
+        $this->api->answer('PATCH', '/api/v1/tools/'.self::saw(), 200, ['etag' => self::TAG_TWO] + PlaceScreensTest::tool('saw', 'Panel saw'));
+
+        $html = (string) $this->get('/admin/tools/'.self::saw().'/edit')->assertOk()->getContent();
+        $form = self::fieldsOf($html);
+        $group = self::element($html, 'fieldset[data-testid="placeAreaGroup"]');
+        $this->patch('/admin/tools/'.self::saw(), [...$form, 'ageLines' => self::chosen(['notAtAll', 'alone', 'alone'])])->assertRedirect('/admin/tools');
+        $this->patch('/admin/tools/'.self::saw(), [...$form, 'name' => 'Panel saw', 'areaId' => ''])->assertRedirect('/admin/tools');
+
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/areas'), 'No list of areas is read.');
+        $this->assertTrue($group->hasAttribute('disabled'));
+        $this->assertStringContainsString('Wood shop', (string) $group->textContent);
+        $this->assertStringContainsString(NoPermission::WORDS, (string) $group->textContent);
+        $this->assertArrayNotHasKey('areaId', $form);
+        $this->assertSame(['PUT /api/v1/tools/'.self::saw().'/ageLines', 'PATCH /api/v1/tools/'.self::saw()], $this->changes(), 'The age rules alone send no change of the tool.');
+        $this->assertSame(['name' => 'Panel saw', 'sessionMode' => 'onAndOff', 'sessionSeconds' => 14400], $this->api->callsTo('PATCH', '/api/v1/tools/'.self::saw())[0]['body'], 'Its area, posted by hand, is not sent.');
+    }
+
+    public function test_a_tools_age_rules_alone_changed_send_no_change_of_the_tool(): void
+    {
+        $this->signInHolding(['access.tool.view', 'access.tool.manage', 'access.area.view']);
+        $this->scriptTool(self::lines(['alone', 'alone', 'alone']));
+        $this->api->answer('PUT', '/api/v1/tools/'.self::saw().'/ageLines', 200, ['etag' => self::TAG_ONE] + PlaceScreensTest::tool('saw', 'Table saw') + self::lines(['notAtAll', 'alone', 'alone']));
+        $form = self::fieldsOf((string) $this->get('/admin/tools/'.self::saw().'/edit')->assertOk()->getContent());
+
+        $this->patch('/admin/tools/'.self::saw(), [...$form, 'ageLines' => self::chosen(['notAtAll', 'alone', 'alone'])])->assertRedirect('/admin/tools');
+
+        $this->assertSame(['PUT /api/v1/tools/'.self::saw().'/ageLines'], $this->changes());
+    }
+
+    public function test_every_hours_row_removed_sends_no_hours_which_is_every_hour(): void
+    {
+        $this->signInHolding(['access.area.view', 'access.area.manage']);
+        $this->scriptArea(self::lines(['alone', 'alone', 'alone']) + self::hours([self::period('monday', '09:00', '17:00')]));
+        $this->api->answer('PUT', '/api/v1/areas/'.self::wood().'/hours', 200, ['etag' => self::TAG_ONE] + self::area() + self::hours([]));
+        $form = self::fieldsOf((string) $this->get('/admin/areas/'.self::wood().'/edit')->assertOk()->getContent());
+        unset($form['hours']);
+
+        $this->patch('/admin/areas/'.self::wood(), $form)->assertRedirect('/admin/areas');
+
+        $this->assertSame(['PUT /api/v1/areas/'.self::wood().'/hours'], $this->changes());
+        $this->assertSame(['hours' => []], $this->api->callsTo('PUT', '/api/v1/areas/'.self::wood().'/hours')[0]['body']);
+    }
+
+    public function test_after_a_refusal_the_frontend_made_a_second_press_whose_first_call_is_the_hours_goes_with_the_first_tag(): void
+    {
+        $this->signInHolding(['access.area.view', 'access.area.manage']);
+        $this->api->answer('GET', '/api/v1/areas/'.self::wood(), 200, self::area() + self::lines(['alone', 'alone', 'alone']) + self::hours([]));
+        $this->api->answer('GET', '/api/v1/areas/'.self::wood(), 200, ['etag' => self::NEWER] + self::area() + self::lines(['alone', 'alone', 'alone']) + self::hours([self::period('tuesday', '10:00', '12:00')]));
+        $this->api->fallback('GET', '/api/v1/areas', 200, A::list([self::area()]));
+        $this->api->answer('PUT', '/api/v1/areas/'.self::wood().'/hours', 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
+        $form = self::fieldsOf((string) $this->get('/admin/areas/'.self::wood().'/edit')->assertOk()->getContent());
+
+        $this->patch('/admin/areas/'.self::wood(), [...$form, 'hours' => [0 => self::period('someday', '07:00', '09:00')]])->assertRedirect('/admin/areas/'.self::wood().'/edit');
+        $this->assertSame([], $this->changes(), 'The frontend refuses the day before sending anything.');
+        $again = self::fieldsOf((string) $this->get('/admin/areas/'.self::wood().'/edit')->assertOk()->getContent());
+        $this->patch('/admin/areas/'.self::wood(), [...$again, 'hours' => [0 => self::period('monday', '07:00', '09:00')]])->assertRedirect('/admin/areas/'.self::wood().'/edit');
+
+        $this->assertSame(['PUT /api/v1/areas/'.self::wood().'/hours'], $this->changes());
+        $this->assertSame([self::TAG], $this->tags(), 'The hours go first with the tag the form was first drawn with, so the server refuses them.');
+    }
+
+    public function test_age_rules_and_hours_changed_together_ask_one_dialog_and_each_goes_once_after_it(): void
+    {
+        $this->signInHolding(['access.area.view', 'access.area.manage']);
+        $this->scriptArea(self::lines(['alone', 'alone', 'alone']) + self::hours([]));
+        $this->api->answer('PUT', '/api/v1/areas/'.self::wood().'/hours', 200, ['etag' => self::TAG_TWO] + self::area() + self::hours([self::period('monday', '09:00', '17:00')]));
+        $form = self::fieldsOf((string) $this->get('/admin/areas/'.self::wood().'/edit')->assertOk()->getContent());
+
+        $this->sendThroughReauthentication('PUT', '/api/v1/areas/'.self::wood().'/ageLines', 200, ['etag' => self::TAG_ONE] + self::area() + self::lines(['notAtAll', 'alone', 'alone']),
+            '/admin/areas/'.self::wood().'/edit', 'PATCH', '/admin/areas/'.self::wood(), [...$form, 'ageLines' => self::chosen(['notAtAll', 'alone', 'alone']), 'hours' => [0 => self::period('monday', '09:00', '17:00')]],
+            'setAreaAgeLines', ['areaId' => self::wood()])
+            ->assertRedirect('/admin/areas');
+
+        $this->assertSame(['PUT /api/v1/areas/'.self::wood().'/ageLines', 'PUT /api/v1/areas/'.self::wood().'/ageLines', 'PUT /api/v1/areas/'.self::wood().'/hours'], $this->changes(),
+            'The hours wait for the dialog and go once, after the age rules.');
+        $this->assertSame([self::TAG, self::TAG, self::TAG_ONE], $this->tags());
+    }
+
+    public function test_a_dialog_cancelled_sends_nothing(): void
+    {
+        $this->signInHolding(['access.area.view', 'access.area.manage']);
+        $this->scriptArea(self::lines(['alone', 'alone', 'alone']) + self::hours([]));
+        $this->api->answer('PUT', '/api/v1/areas/'.self::wood().'/hours', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $form = self::fieldsOf((string) $this->get('/admin/areas/'.self::wood().'/edit')->assertOk()->getContent());
+
+        $this->from('/admin/areas/'.self::wood().'/edit')->patch('/admin/areas/'.self::wood(), [...$form, 'name' => 'Renamed', 'hours' => [0 => self::period('monday', '09:00', '17:00')]])
+            ->assertRedirect('/admin/areas/'.self::wood().'/edit');
+        $dialog = session(Reauthentications::DIALOG_KEY);
+        $this->assertIsArray($dialog);
+        $this->get('/confirm/cancel?state='.urlencode($dialog['state']))->assertRedirect('/admin/areas/'.self::wood().'/edit');
+
+        $this->assertSame(['PUT /api/v1/areas/'.self::wood().'/hours'], $this->changes(), 'Nothing is sent but the call refused, and the name never.');
+        $this->assertEmpty(session(Reauthentications::SESSION_KEY), 'Nothing waits.');
     }
 
     /**

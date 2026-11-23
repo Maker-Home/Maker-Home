@@ -8,6 +8,8 @@ use App\Http\Controllers\Admin\Hardware\ChangeHardware;
 use App\Http\Controllers\Admin\Hardware\ListHardware;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\Reauthentications;
+use App\Support\Admin\HardwareWords;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Kit\NoPermission;
 use Dom\Element;
@@ -231,6 +233,106 @@ final class HardwareEditScreensTest extends AdminScreenTestCase
         $this->assertSame(self::TAG_ONE, $this->api->callsTo('PATCH', '/api/v1/hardware/'.$id)[1]['headers']['If-Match'] ?? null);
     }
 
+    public function test_a_type_this_page_does_not_know_draws_reads_disabled_and_a_save_keeps_it(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->answerWithAValueAdded('GET', '/api/v1/hardware/'.A::id('front'), 200, ['credentialTypes' => ['badge', 'palmScan']] + self::piece());
+        $this->scriptTreeOfPlaces();
+        $html = (string) $this->get(self::edit())->assertOk()->getContent();
+        $fields = self::fieldsOf($html);
+        $this->api->answer('PATCH', '/api/v1/hardware/'.A::id('front'), 200, ['etag' => self::TAG_ONE, 'name' => 'Front gate'] + self::piece());
+
+        $this->patch(self::page(), ['name' => 'Front gate', 'credentialTypes' => ['accessCard']] + $fields)->assertRedirect('/admin/hardware');
+
+        $reads = self::element($html, 'fieldset[data-testid="hardwareReadsGroup"]');
+        $this->assertTrue($reads->hasAttribute('disabled'));
+        $this->assertStringContainsString(HardwareWords::UNKNOWN_READS, (string) $reads->textContent);
+        $this->assertSame(['PATCH /api/v1/hardware/'.A::id('front')], $this->changes(), 'What it reads is never sent, so the type the page does not know is kept.');
+    }
+
+    public function test_a_location_the_choices_do_not_hold_stays_chosen_and_a_name_alone_sends_no_location(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->scriptForm(self::inTheYard());
+        $fields = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
+        $this->api->answer('PATCH', '/api/v1/hardware/'.A::id('front'), 200, ['etag' => self::TAG_ONE, 'name' => 'Yard gate'] + self::inTheYard());
+
+        $this->patch(self::page(), ['name' => 'Yard gate'] + $fields)->assertRedirect('/admin/hardware');
+
+        $this->assertSame('area:'.A::id('yard'), $fields['location']);
+        $this->assertSame(['PATCH /api/v1/hardware/'.A::id('front')], $this->changes());
+    }
+
+    public function test_none_chosen_over_a_location_the_choices_do_not_hold_is_kept_chosen_after_a_refusal(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $id = A::id('front');
+        $this->scriptForm(self::inTheYard());
+        $fields = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
+        $this->scriptForm(self::inTheYard());
+        $this->api->answer('DELETE', '/api/v1/hardware/'.$id.'/location', 400, A::refusal('malformed', 'Choose where it is.', ['id' => 'Choose where it is.', 'etag' => '"rdf45f40e4ea356fa8aff56debc09d225"']));
+
+        $this->patch(self::page(), ['location' => ''] + $fields)->assertRedirect(self::edit());
+
+        $again = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
+        $this->assertSame('', $again['location'], 'None, as chosen, is drawn chosen, never the place it is now.');
+    }
+
+    public function test_after_a_refusal_with_nothing_saved_a_second_press_goes_with_the_first_tag(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $id = A::id('front');
+        $words = 'Give a shorter name.';
+        $this->scriptForm(self::piece());
+        $fields = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
+        $this->scriptForm(['etag' => self::TAG_THREE, 'credentialTypes' => ['accessCard']] + self::piece());
+        $this->api->answer('PATCH', '/api/v1/hardware/'.$id, 400, A::refusal('malformed', $words, ['name' => $words]));
+        $this->api->answer('PATCH', '/api/v1/hardware/'.$id, 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
+
+        $this->patch(self::page(), ['name' => 'A name far too long'] + $fields)->assertRedirect(self::edit());
+        $again = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
+        $this->patch(self::page(), ['name' => 'Gate'] + $again)->assertRedirect(self::edit());
+
+        $this->assertSame(self::TAG, $again['etag'], 'The form goes on carrying the tag it was sent with.');
+        $this->assertSame(['PATCH /api/v1/hardware/'.$id, 'PATCH /api/v1/hardware/'.$id], $this->changes());
+        $this->assertSame([self::TAG, self::TAG], array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, $this->api->callsTo('PATCH', '/api/v1/hardware/'.$id)),
+            'The second press goes with the first tag, so the server refuses it over the change made meanwhile.');
+    }
+
+    public function test_location_and_reads_changed_together_ask_one_dialog_and_each_goes_once_after_it(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->scriptForm(self::piece());
+        $fields = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
+        $id = A::id('front');
+        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/credentialTypes', 200, ['etag' => self::TAG_TWO] + self::piece());
+
+        $this->sendThroughReauthentication('PUT', '/api/v1/hardware/'.$id.'/location', 200, ['etag' => self::TAG_ONE] + self::piece(), self::edit(), 'PATCH', '/admin/hardware/'.$id,
+            ['location' => 'tool:'.A::id('laser'), 'credentialTypes' => ['accessCard']] + $fields, 'setHardwareLocation', ['hardwareId' => $id])->assertRedirect('/admin/hardware');
+
+        $this->assertSame(['PUT /api/v1/hardware/'.$id.'/location', 'PUT /api/v1/hardware/'.$id.'/location', 'PUT /api/v1/hardware/'.$id.'/credentialTypes'], $this->changes(),
+            'Reads waits for the dialog and goes once, after the location.');
+        $this->assertSame(self::TAG_ONE, $this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/credentialTypes')[0]['headers']['If-Match'] ?? null);
+    }
+
+    public function test_a_dialog_cancelled_sends_nothing(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->scriptForm(self::piece());
+        $fields = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
+        $id = A::id('front');
+        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/credentialTypes', 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+
+        $this->from(self::edit())->patch(self::page(), ['name' => 'Gate', 'credentialTypes' => ['accessCard']] + $fields)->assertRedirect(self::edit());
+        $dialog = session(Reauthentications::DIALOG_KEY);
+        $this->assertIsArray($dialog);
+        $this->get('/confirm/cancel?state='.urlencode($dialog['state']))->assertRedirect(self::edit());
+
+        $this->assertSame(['PUT /api/v1/hardware/'.$id.'/credentialTypes'], $this->changes(), 'Nothing is sent but the call refused, and the name never.');
+        $this->assertEmpty(session(Reauthentications::SESSION_KEY), 'Nothing waits.');
+    }
+
     public function test_without_the_permission_to_manage_hardware_edit_and_every_group_are_drawn_disabled_and_nothing_is_sent(): void
     {
         $this->signInHolding(['access.hardware.view', 'access.tool.view', 'access.area.view']);
@@ -275,6 +377,15 @@ final class HardwareEditScreensTest extends AdminScreenTestCase
     private function scriptForm(array $piece): void
     {
         $this->api->answer('GET', '/api/v1/hardware/'.A::id('front'), 200, $piece);
+        $this->scriptTreeOfPlaces();
+    }
+
+    /**
+     * Script the tools and the areas the form chooses among, a spare saw and a laser cutter in a wood shop
+     * inside the main building.
+     */
+    private function scriptTreeOfPlaces(): void
+    {
         $this->api->answer('GET', '/api/v1/tools', 200, A::list([PlaceScreensTest::tool('spare', 'Spare saw'), PlaceScreensTest::tool('laser', 'Laser cutter', ['id' => A::id('wood'), 'etag' => '"r11f6443dd60a5f9d39b4101c1013c907"', 'name' => 'Wood shop'])]));
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('wood', 'Wood shop', parent: 'main'), PlaceScreensTest::area('main', 'Main building')]));
     }
@@ -292,6 +403,16 @@ final class HardwareEditScreensTest extends AdminScreenTestCase
             'inService' => true, 'outOfServiceReason' => null, 'state' => 'online', 'lastSeenAt' => null, 'software' => null, 'release' => null, 'releaseNotTaken' => null, 'faults' => [], 'faultsReportedAt' => null,
             'screen' => ['layout' => 'welcome', 'values' => ['heading' => 'Hello']], 'demonstration' => null, 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'key' => null, 'addedBy' => null,
         ];
+    }
+
+    /**
+     * The reader, at an area the choices do not hold.
+     *
+     * @return array<string, mixed>
+     */
+    private static function inTheYard(): array
+    {
+        return ['location' => ['type' => 'area', 'id' => A::id('yard'), 'etag' => '"r11f6443dd60a5f9d39b4101c1013c907"', 'name' => 'Yard']] + self::piece();
     }
 
     /**

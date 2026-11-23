@@ -48,8 +48,9 @@ use Illuminate\Http\Request;
  * either. A file that did not arrive, a file with the tick, and an amount or a percent of the pay that cannot
  * be read are refused before anything is sent. A refusal with nothing saved yet comes back to the form in the
  * server's words, with what was typed, the picture's alone too; one after an earlier call saved comes back
- * with the refusal at its field and the line that the other changes were saved, with what was typed where it
- * was not saved, and otherwise drawn from the course as it now stands
+ * with the refusal at its field and the line that the other changes were saved, or that some were and the
+ * rest is to be sent again where a call or the picture was still to come, with what was typed where it was
+ * not saved, and otherwise drawn from the course as it now stands
  * ({@see SeveralCallSave::refusedAfterSaving()}).
  */
 final readonly class ChangeCourse
@@ -104,7 +105,7 @@ final readonly class ChangeCourse
             return $this->unsendable($request, $pay, 'setCoursePayArrangement', $form, $picture);
         }
         $lines = $manages ? $this->taxClasses->toSetOnChange($request) : [];
-        $save = new SeveralCallSave($etag, count($lines) + ($change === null ? 0 : 1) + ($pay === null ? 0 : 1));
+        $save = new SeveralCallSave($etag, count($lines) + ($change === null ? 0 : 1) + ($pay === null ? 0 : 1), $manages && $picture->toSend() ? 1 : 0);
         foreach ($lines as $chosen) {
             $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setCourseTaxClass($courseId, $chosen['line'], $chosen['body'], $tag)));
             if ($refused !== null) {
@@ -124,7 +125,7 @@ final readonly class ChangeCourse
         $savedBefore = $save->saved();
         $sent = $manages ? $picture->sendTagged($courseId, $save->etag(), $this->api, $this->refusals) : null;
         if ($sent instanceof ShownRefusal) {
-            $back = $save->refusedAfterSaving($request, $this->feedback, $sent, CreateCourse::FORM, $form);
+            $back = $save->fileRefusedAfterSaving($request, $this->feedback, $sent, CreateCourse::FORM, $form);
             if ($back === null) {
                 $this->feedback->refused($sent, CreateCourse::FORM);
                 $request->flashExcept(['_token']);
@@ -133,7 +134,7 @@ final readonly class ChangeCourse
             return $back ?? new RedirectResponse($form, 303);
         }
         if ($sent !== null) {
-            $save->savedOutside($sent['etag']);
+            $save->fileSaved($sent['etag']);
         }
         if ($pay !== null) {
             $refused = $save->call(fn (string $tag): Refusal|string => $this->setPay($courseId, $pay, $tag));

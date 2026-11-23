@@ -4,8 +4,9 @@
     script off. $course is the course as readCourse answered it; $currency the organization's currency.
     After the fields, its picture (admin.courses.pictureFields), sent as a file: a refusal of the picture
     alone is drawn beside the field and not above the form. $othersSaved says a later call of the save was
-    refused after an earlier one saved (App\Support\Admin\SeveralCallSave): the line that the other
-    changes were saved stands above the fields, and the refusal at its field.
+    refused after an earlier one saved (App\Support\Admin\SeveralCallSave): the line it holds, that the
+    other changes were saved or that some were and the rest is to be sent again, stands above the fields,
+    and the refusal at its field.
     $taxChoices are the tax classes the lines of every class of it are offered
     (App\Http\Controllers\Admin\Courses\CourseTaxClasses::choices()), chosen as the course has them; $etag
     the course's version tag as this view read it (App\Support\Admin\RecordTags), which the save
@@ -17,7 +18,6 @@
     person who may not set the pay.
 --}}
 @use('App\Http\Controllers\Admin\Events\EventPictureInput')
-@use('App\Support\Admin\SeveralCallSave')
 @use('App\Support\Kit\NoPermission')
 @php
     $ownWhyOff = $mayManage ? null : NoPermission::WORDS;
@@ -37,7 +37,7 @@
                   :refusal="$pictureOnly ? null : $refusal" :etag="$etag">
         <x-slot:line>{{ $course->name }}. What it is, who can attend, the waiver, its prices, its duration and its seats apply to every class of it. A person already registered keeps their seat and what they paid.</x-slot:line>
         @if ($othersSaved)
-            <div class="alert alert-info" role="status" data-testid="othersSaved">{{ SeveralCallSave::OTHERS_SAVED }}</div>
+            <div class="alert alert-info" role="status" data-testid="othersSaved">{{ $othersSaved }}</div>
         @endif
         <fieldset @disabled($ownWhyOff !== null) data-testid="courseOwnFields">
             @if ($ownWhyOff !== null)

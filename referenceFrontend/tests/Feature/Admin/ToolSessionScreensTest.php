@@ -42,7 +42,7 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
 
     public function test_an_edited_tools_form_starts_at_what_it_holds_and_sends_both(): void
     {
-        $this->signInHolding(['access.tool.view', 'access.tool.manage']);
+        $this->signInHolding(['access.tool.view', 'access.tool.manage', 'access.area.view']);
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([]));
         $this->api->answer('GET', self::TOOL, 200, ['sessionMode' => 'onOnly', 'sessionSeconds' => 5400] + P::tool('laser', 'Laser cutter'));
 

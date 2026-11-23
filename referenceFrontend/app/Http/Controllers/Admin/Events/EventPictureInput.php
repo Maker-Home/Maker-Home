@@ -10,6 +10,7 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\ChosenFiles;
 use App\Support\Admin\Events\EventWords;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
@@ -24,7 +25,8 @@ use Illuminate\Http\Request;
  * takes, or too large, in its own words; the frontend keeps nothing of it, and takes the file out of the
  * request, so it is never put back as old input. It is read by the one reader ({@see FileUploads}). A
  * file chosen that did not arrive, and a file chosen with the tick set, are refused before anything is
- * sent.
+ * sent. A file chosen before the dialog that confirms it is you does not come with the form sent again
+ * after it ({@see ChosenFiles}): it is asked for again beside its field, as a refusal of the picture is.
  */
 final readonly class EventPictureInput
 {
@@ -44,11 +46,14 @@ final readonly class EventPictureInput
      * @param  string  $bytes  The file chosen, as it came; empty for none.
      * @param  bool  $remove  Whether the tick that removes the picture was set.
      * @param  ?string  $notArrived  The reader's sentence where a file was chosen and did not arrive; null otherwise.
+     * @param  bool  $lost  Whether a file was chosen before the dialog that confirms it is you and did not come
+     *                      with the form sent again after it.
      */
     private function __construct(
         public string $bytes,
         public bool $remove,
         public ?string $notArrived,
+        public bool $lost = false,
     ) {}
 
     /**
@@ -64,7 +69,17 @@ final readonly class EventPictureInput
         $upload = $uploads->read($request->files->get(self::FILE_FIELD), '');
         $request->files->remove(self::FILE_FIELD);
 
-        return new self($upload->bytes, $removable && FormInput::text($request, self::REMOVE_FIELD) === '1', $upload->chosen ? $upload->fault : null);
+        return new self($upload->bytes, $removable && FormInput::text($request, self::REMOVE_FIELD) === '1', $upload->chosen ? $upload->fault : null,
+            ChosenFiles::note($request, self::FILE_FIELD, $upload->chosen));
+    }
+
+    /**
+     * Whether anything of the picture is to be sent: a file chosen, or the tick set; or a file lost on the
+     * way through the dialog, which is asked for again in its place.
+     */
+    public function toSend(): bool
+    {
+        return $this->bytes !== '' || $this->remove || $this->lost;
     }
 
     /**
@@ -82,7 +97,8 @@ final readonly class EventPictureInput
 
     /**
      * After a refusal of the event's own fields, which was kept for the form's page, say beside the
-     * picture field that the file must be chosen again, where one was.
+     * picture field that the file must be chosen again, where one was, or one was lost on the way through
+     * the dialog.
      *
      * @param  AdminFeedback  $feedback  Where the refusal was kept.
      * @param  string  $form  The form's name on its page.
@@ -90,7 +106,7 @@ final readonly class EventPictureInput
     public function chooseAgain(AdminFeedback $feedback, string $form): void
     {
         $kept = $feedback->refusal();
-        if ($this->bytes === '' || $kept === null) {
+        if (($this->bytes === '' && ! $this->lost) || $kept === null) {
             return;
         }
         $feedback->refused(new ShownRefusal($kept->code, $kept->message, [...$kept->fields, self::FILE_FIELD => EventWords::PICTURE_AGAIN], $kept->permission), $form);
@@ -98,7 +114,8 @@ final readonly class EventPictureInput
 
     /**
      * Send the picture, once the event's own fields are saved: set it where a file was chosen, remove it
-     * where the tick was set, and nothing otherwise.
+     * where the tick was set, and nothing otherwise. A file lost on the way through the dialog is sent
+     * nowhere, and answered as refused, asked for again beside its field.
      *
      * @param  string  $eventId  The event.
      * @param  string  $etag  The event's version tag to send with it: the one the form was drawn with, or the
@@ -110,6 +127,9 @@ final readonly class EventPictureInput
      */
     public function sendPicture(string $eventId, string $etag, ApiClient $api, RefusalsForPeople $refusals): ShownRefusal|string|null
     {
+        if ($this->lost) {
+            return self::chosenAgain();
+        }
         if ($this->bytes !== '') {
             $set = $api->setEventPicture($eventId, $this->bytes, $etag);
 
@@ -156,6 +176,14 @@ final readonly class EventPictureInput
     public static function isOfThePicture(?ShownRefusal $refusal): bool
     {
         return $refusal !== null && ($refusal->fields[self::FILE_FIELD] ?? null) === $refusal->message;
+    }
+
+    /**
+     * The picture lost on the way through the dialog, answered as a refusal of it, beside its field.
+     */
+    public static function chosenAgain(): ShownRefusal
+    {
+        return new ShownRefusal(RefusalCode::Malformed->value, EventWords::PICTURE_AGAIN, [self::FILE_FIELD => EventWords::PICTURE_AGAIN]);
     }
 
     /**

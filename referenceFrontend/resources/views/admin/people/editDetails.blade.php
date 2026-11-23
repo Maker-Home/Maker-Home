@@ -18,11 +18,11 @@
     own with script off. It carries $etag, the version tag of the person it was drawn with
     (App\Support\Admin\RecordTags). A refusal comes back here with the server's words; $othersSaved says a
     later call of the save was refused after an earlier one saved (App\Support\Admin\SeveralCallSave): the
-    line that the other changes were saved stands above the fields.
+    line it holds, that the other changes were saved or that some were and the rest is to be sent again,
+    stands above the fields.
 --}}
 @use('App\Http\Controllers\Admin\People\PersonInput')
 @use('App\Http\Controllers\Admin\People\PersonPhotoInput')
-@use('App\Support\Admin\SeveralCallSave')
 @use('App\Http\Controllers\Admin\People\ShowEditDetails')
 @use('App\Support\PersonNames')
 @php
@@ -48,7 +48,7 @@
                   :refusal="$fileOnly ? null : $refusal" :etag="$etag">
         <x-slot:line>{{ $person->displayName }}</x-slot:line>
         @if ($othersSaved)
-            <div class="alert alert-info" role="status" data-testid="othersSaved">{{ SeveralCallSave::OTHERS_SAVED }}</div>
+            <div class="alert alert-info" role="status" data-testid="othersSaved">{{ $othersSaved }}</div>
         @endif
         @if ($person->legalName !== null)
             @if (! $imported)

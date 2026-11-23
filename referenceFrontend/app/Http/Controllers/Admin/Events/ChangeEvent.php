@@ -73,7 +73,8 @@ use Illuminate\Http\Request;
  * cannot be read, and a file that did not arrive or a file with the tick, are refused before anything is
  * sent. A refusal with nothing saved yet comes back to the form in the server's words, with what was typed;
  * one after an earlier call saved comes back with the refusal at its field and the line that the other
- * changes were saved, with what was typed where it was not saved, and otherwise drawn from the event as it
+ * changes were saved, or that some were and the rest is to be sent again where a call or the picture was
+ * still to come, with what was typed where it was not saved, and otherwise drawn from the event as it
  * now stands ({@see SeveralCallSave::refusedAfterSaving()}); where the times were saved, they are drawn as
  * saved ({@see TIMES_SAVED}), and the form says they were, and, for a published event, that the people
  * registered were told. For an event of a run that is posted, its tax classes and its picture are this
@@ -169,7 +170,7 @@ final readonly class ChangeEvent
             return $this->unsendable($request, $pay, 'setEventPayArrangement', $form, null);
         }
         $lines = $general ? $this->taxClasses->toSetOnChange($request) : [];
-        $save = new SeveralCallSave($etag, count($lines) + count(array_filter([$meetings, $change, $access, $pay, $repeat], static fn (mixed $call): bool => $call !== null)));
+        $save = new SeveralCallSave($etag, count($lines) + count(array_filter([$meetings, $change, $access, $pay, $repeat], static fn (mixed $call): bool => $call !== null)), $general && $picture->toSend() ? 1 : 0);
         foreach ($lines as $chosen) {
             $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setEventTaxClass($eventId, $chosen['line'], $chosen['body'], $tag)));
             if ($refused !== null) {
@@ -215,7 +216,7 @@ final readonly class ChangeEvent
         $sent = $general ? $picture->sendPicture($eventId, $save->etag(), $this->api, $this->refusals) : null;
         if ($sent instanceof ShownRefusal) {
             $this->keepTimesSaved($timesSaved);
-            $back = $save->refusedAfterSaving($request, $this->feedback, $sent, self::FORM, $form);
+            $back = $save->fileRefusedAfterSaving($request, $this->feedback, $sent, self::FORM, $form);
             if ($back === null) {
                 $this->feedback->refused($sent, self::FORM);
                 if ($repeat !== null) {
@@ -226,18 +227,23 @@ final readonly class ChangeEvent
 
             return $back ?? new RedirectResponse($form, 303);
         }
+        if (is_string($sent)) {
+            // The picture's answer carries no tag the save needs: the repeat, which follows it, takes none.
+            $save->fileSaved($save->etag());
+        }
         $repeated = null;
         if ($repeat instanceof RepeatEventRequest) {
-            if (is_string($sent)) {
-                // The picture's answer carries no tag the save needs: the repeat, which follows it, takes none.
-                $save->savedOutside($save->etag());
+            // It takes no tag, so it answers the save the tag it was given; a refusal of it keeps what was typed.
+            $made = null;
+            $refused = $save->call(function (string $tag) use ($eventId, $repeat, $request, &$made): Refusal|string {
+                $made = $this->api->repeatEvent($eventId, $repeat, FormInput::text($request, IdempotencyKeys::FIELD));
+
+                return $made instanceof Refusal ? $made : $tag;
+            });
+            if ($refused !== null) {
+                return $this->refusedLater($request, $save, self::onRepeat($refused), 'repeatEvent', $form, null, $timesSaved);
             }
-            // It takes no tag, so it is made outside the calls that pass one on: counted among them, a refusal of it keeps what was typed.
-            $made = $this->api->repeatEvent($eventId, $repeat, FormInput::text($request, IdempotencyKeys::FIELD));
-            if ($made instanceof Refusal) {
-                return $this->refusedLater($request, $save, self::onRepeat($made), 'repeatEvent', $form, null, $timesSaved);
-            }
-            $repeated = self::repeated($repeat, $made);
+            $repeated = $made instanceof RepeatedEvents ? self::repeated($repeat, $made) : null;
         }
 
         $range = $input->range();

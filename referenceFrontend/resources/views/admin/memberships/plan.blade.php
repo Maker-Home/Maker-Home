@@ -7,7 +7,8 @@
     and the form's fields inside a disabled fieldset with its submit, are drawn disabled, with the kit's
     sentence, for a person who lacks the permission; the group Areas for one who may not see areas.
     $othersSaved says a later call of the save was refused after an earlier one saved
-    (App\Support\Admin\SeveralCallSave): the line that the other changes were saved stands above the fields.
+    (App\Support\Admin\SeveralCallSave): the line it holds, that the other changes were saved or that
+    some were and the rest is to be sent again, stands above the fields.
     Save the plan acts in place (public/assets/parts.js): it redraws the form's card, with a refusal and what
     was typed, the header, which names the plan and its price, the summary and the Areas and Hours cards
     (ShowPlan::PLAN), and says its sentence as the notice. The form carries the plan's version tag as the page
@@ -15,7 +16,6 @@
     and the Hours card (admin.memberships.planHoursCard) say what the plan grants as it stands.
 --}}
 @use('App\Support\Admin\MembershipWords')
-@use('App\Support\Admin\SeveralCallSave')
 @use('App\Support\Kit\NoPermission')
 <x-layouts.admin :title="$plan->name">
     <div id="planHead" data-mh-part>
@@ -34,7 +34,7 @@
         <x-card title="Edit the plan" id="changeTitle" part="planEdit">
             @include('admin.shared.formRefusal', ['form' => 'plan'])
             @if ($othersSaved)
-                <div class="alert alert-info" role="status" data-testid="othersSaved">{{ SeveralCallSave::OTHERS_SAVED }}</div>
+                <div class="alert alert-info" role="status" data-testid="othersSaved">{{ $othersSaved }}</div>
             @endif
             <form method="post" action="{{ route('admin.plans.change', ['planId' => $plan->id]) }}" data-testid="planForm" data-mh-target="{{ \App\Http\Controllers\Admin\Memberships\ShowPlan::PLAN }}">
                 @csrf

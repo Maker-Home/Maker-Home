@@ -47,6 +47,14 @@ final readonly class CoursePictureInput
     }
 
     /**
+     * Whether anything of the picture is to be sent: a file chosen, or the tick set.
+     */
+    public function toSend(): bool
+    {
+        return $this->picture->toSend();
+    }
+
+    /**
      * The refusal of the picture part before anything is sent: a file chosen that did not arrive, or a file
      * chosen with the tick set. Null where the form may be sent.
      */
@@ -101,6 +109,9 @@ final readonly class CoursePictureInput
      */
     public function sendTagged(string $courseId, string $etag, ApiClient $api, RefusalsForPeople $refusals): ShownRefusal|array|null
     {
+        if ($this->picture->lost) {
+            return EventPictureInput::chosenAgain();
+        }
         if ($this->picture->bytes !== '') {
             $set = $api->setCoursePicture($courseId, $this->picture->bytes, $etag);
 

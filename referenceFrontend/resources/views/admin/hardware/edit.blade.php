@@ -14,15 +14,16 @@
     screen are read by whoever stands near. Changing Location or Reads asks the person to confirm it is
     them, and only where it changed.
 
-    Every group is drawn disabled with the kit's sentence where $mayManage is false, and Location also where
-    no $places were read, for want of the permission to manage hardware or to see tools and areas, the place
-    then said in words, so nothing of it is sent. $othersSaved says a later call
-    of the save was refused after an earlier one saved: the line that the other changes were saved stands
-    above the fields and the refusal at its field, with what was typed.
+    Reads is drawn disabled where the piece reads a type this client does not know, saying so, since the types
+    go whole and that one could not go with them; a save then keeps it. Every group is drawn disabled with the
+    kit's sentence where $mayManage is false, and Location also where no $places were read, for want of the
+    permission to manage hardware or to see tools and areas, the place then said in words, so nothing of it is
+    sent. $othersSaved says a later call of the save was refused after an earlier one saved: the line it
+    holds, that the other changes were saved or that some were and the rest is to be sent again, stands above
+    the fields and the refusal at its field, with what was typed.
 --}}
 @use('App\Http\Controllers\Admin\Hardware\ChangeHardware')
 @use('App\Support\Admin\HardwareWords')
-@use('App\Support\Admin\SeveralCallSave')
 @use('App\Support\Kit\NoPermission')
 @php
     $refused = $faults->refusalFor(ChangeHardware::FORM);
@@ -34,6 +35,7 @@
     $names = array_keys($piece->screen->values);
     $texts = array_values($piece->screen->values);
     $whyOff = $mayManage ? null : NoPermission::WORDS;
+    $readsOff = $whyOff ?? (ChangeHardware::unknownReads($reads) === [] ? null : HardwareWords::UNKNOWN_READS);
 @endphp
 <x-layouts.admin title="Edit hardware" width="full">
     <x-modal-page :title="'Edit '.$piece->name" id="changeHardware" testid="hardwareEditForm" save="Save" method="patch" width="full"
@@ -42,7 +44,7 @@
                   :refusal="$refused" :etag="$etag">
         <x-slot:line>Its key does not change. Changing its location or what it reads may ask you to confirm it is you.</x-slot:line>
         @if ($othersSaved)
-            <div class="alert alert-info" role="status" data-testid="othersSaved">{{ SeveralCallSave::OTHERS_SAVED }}</div>
+            <div class="alert alert-info" role="status" data-testid="othersSaved">{{ $othersSaved }}</div>
         @endif
         <input type="hidden" name="{{ ChangeHardware::DRAWN_NAME }}" value="{{ $piece->name }}">
         <input type="hidden" name="{{ ChangeHardware::DRAWN_LOCATION }}" value="{{ $location }}">
@@ -74,10 +76,10 @@
                     <div class="form-hint">{{ NoPermission::WORDS }}</div>
                 @endif
             </fieldset>
-            <fieldset @disabled($whyOff !== null) data-testid="hardwareReadsGroup">
+            <fieldset @disabled($readsOff !== null) data-testid="hardwareReadsGroup">
                 @include('admin.hardware.credentialTypeTicks', ['ticked' => $ticked, 'refused' => $refused, 'idPrefix' => 'hardwareEdit'])
-                @if ($whyOff !== null)
-                    <div class="form-hint mb-3">{{ $whyOff }}</div>
+                @if ($readsOff !== null)
+                    <div class="form-hint mb-3">{{ $readsOff }}</div>
                 @endif
             </fieldset>
         </div>

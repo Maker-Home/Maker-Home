@@ -18,6 +18,9 @@ use App\ApiClient\HardwareType;
  */
 final readonly class HardwareWords
 {
+    /** What Edit says under Reads where the piece reads a type this page does not know, so Reads is not sent. */
+    public const string UNKNOWN_READS = 'It reads a type this page does not know, so what it reads cannot be changed here.';
+
     /** How a time of day reads, as "6:04 PM". */
     private const string TIME = 'g:i A';
 

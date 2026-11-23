@@ -51,10 +51,11 @@ use Illuminate\Http\Request;
  *    group was left as drawn.
  * 3. Its own fields (changeTool or changeArea): the name, a tool's area and its Session and Time limit, an
  *    area's Inside, sent only where it changed, and its address. A tool's area left at None is sent as none,
- *    and so is an area's Inside left at Nothing, and an address left empty.
+ *    and so is an area's Inside left at Nothing, and an address left empty. A tool's area is not sent for a
+ *    person who may not see areas: the form draws it in words.
  *
- * Every group asks the permission to manage tools, or areas: the form draws Age rules and Hours disabled for
- * anyone without it, so nothing of them arrives, and what is posted anyway is not read. A group posted
+ * Every group asks the permission to manage tools, or areas: the form draws every group and Save disabled
+ * for anyone without it, so nothing of them arrives, and what is posted anyway is not read. A group posted
  * without what it was drawn with is not sent, never read as cleared. A time limit that is not a whole
  * number, a band with no line of the three, or a row whose day is none of the seven is refused before
  * anything is sent. A refusal with nothing saved yet comes back to the form in the server's words, with what
@@ -123,11 +124,13 @@ final readonly class ChangePlace
             return $rows;
         }
         $tool = $type === HardwareLocationType::Tool;
-        $minutes = $tool ? FormInput::wholeNumberOf(trim(FormInput::text($request, SavePlace::SESSION_MINUTES))) : null;
-        if ($tool && $minutes === null) {
+        $manages = $this->access->holds($tool ? PermissionKey::AccessToolManage : PermissionKey::AccessAreaManage);
+        $minutes = $manages && $tool ? FormInput::wholeNumberOf(trim(FormInput::text($request, SavePlace::SESSION_MINUTES))) : null;
+        if ($manages && $tool && $minutes === null) {
             return SavePlace::notWholeMinutes($request, $this->feedback, $backTo);
         }
-        $manages = $this->access->holds($tool ? PermissionKey::AccessToolManage : PermissionKey::AccessAreaManage);
+        // A tool's area is chosen only by a person who may see areas; for anyone else it is drawn in words and kept.
+        $areaSent = ! $tool || $this->access->holds(PermissionKey::AccessAreaView);
         $lines = $manages ? self::ageLinesToSet($request) : null;
         if ($lines instanceof ShownRefusal) {
             $this->feedback->refused($lines, self::FORM);
@@ -139,7 +142,7 @@ final readonly class ChangePlace
         if ($hours instanceof Refusal) {
             return $this->outcome->refused($request, $hours, 'setAreaHours', self::FORM, $backTo);
         }
-        $facts = self::facts($request, $type) !== FormInput::text($request, self::DRAWN_FACTS);
+        $facts = $manages && self::facts($request, $type, $areaSent) !== FormInput::text($request, self::DRAWN_FACTS);
         if ($lines === null && $hours === null && ! $facts) {
             return $this->outcome->done($request, $this->urls->route($routes.'index'), 'Nothing was changed.');
         }
@@ -167,7 +170,7 @@ final readonly class ChangePlace
         }
         if ($facts) {
             $areaId = FormInput::filled($request, 'areaId');
-            $changedArea = ! $tool && $areaId === FormInput::filled($request, 'drawnAreaId') ? Omitted::Field : $areaId;
+            $changedArea = ! $areaSent || (! $tool && $areaId === FormInput::filled($request, 'drawnAreaId')) ? Omitted::Field : $areaId;
             $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->places->changePlace($type, $placeId, FormInput::text($request, 'name'), $changedArea,
                 $tool ? null : SavePlace::address($request), $tag, SavePlace::sessionMode($request, $type), $minutes === null ? Omitted::Field : SavePlace::seconds($minutes))));
             if ($refused !== null) {
@@ -184,15 +187,18 @@ final readonly class ChangePlace
      *
      * @param  PlaceShown|Request  $from  The place as read, or the form.
      * @param  HardwareLocationType  $type  A tool or an area.
+     * @param  bool  $areaSent  Whether the form sends the area, as it does where the person may choose it; where
+     *                          not, the area is taken as the form was drawn with it.
      */
-    public static function facts(PlaceShown|Request $from, HardwareLocationType $type): string
+    public static function facts(PlaceShown|Request $from, HardwareLocationType $type, bool $areaSent = true): string
     {
         $tool = $type === HardwareLocationType::Tool;
         if ($from instanceof Request) {
             $address = $tool ? null : SavePlace::address($from);
+            $drawn = json_decode(FormInput::text($from, self::DRAWN_FACTS), true);
             $fields = [
                 'name' => FormInput::text($from, 'name'),
-                'areaId' => FormInput::filled($from, 'areaId') ?? '',
+                'areaId' => $areaSent ? (FormInput::filled($from, 'areaId') ?? '') : (is_array($drawn) && is_string($drawn['areaId'] ?? null) ? $drawn['areaId'] : ''),
                 'address' => $address === null ? null : [...$address->lines, $address->city, $address->region, $address->postalCode, $address->country],
                 'sessionMode' => $tool ? FormInput::text($from, SavePlace::SESSION_MODE) : '',
                 'sessionMinutes' => $tool ? trim(FormInput::text($from, SavePlace::SESSION_MINUTES)) : '',

@@ -6,7 +6,9 @@ namespace App\Http\Controllers\Admin\Memberships;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
+use App\ApiClient\Plan;
 use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
@@ -14,6 +16,7 @@ use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\HoursInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RecordTags;
 use App\Support\Admin\SeveralCallSave;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
@@ -25,12 +28,14 @@ use Illuminate\Http\Request;
  * same save, the areas it grants (setPlanAreas) where any was ticked and the person may see areas, and its
  * hours (setPlanHours) where any row was filled ({@see PlanLimitsInput}), each with the version tag the call
  * before it answered. The form carries the idempotency key its page drew, so a second press, or a press again
- * after an answer whose outcome is not known, makes no second plan (API-4, R64).
+ * after an answer whose outcome is not known, makes no second plan (API-4, R64); where the first press set
+ * the areas and the hours, the second is answered that the plan was created ({@see madeBefore()}).
  *
  * A number, a term or a day that cannot be sent is refused before anything is sent, and a refusal of the
  * plan comes back to this form with what was typed. Where the areas or the hours are refused once the plan
  * was made, the browser goes to the new plan's page, which says that the plan was created, then the refusal
- * at its field and the line that the other changes were saved, its Edit drawn with what was typed and the
+ * at its field and the line that the other changes were saved, or, where the hours were still to come after
+ * refused areas, that some were and the rest is to be sent again, its Edit drawn with what was typed and the
  * plan's tag as it stands ({@see SeveralCallSave::refusedAfterSaving()}).
  */
 final readonly class CreatePlan
@@ -86,16 +91,19 @@ final readonly class CreatePlan
         $page = $this->urls->route('admin.plans.show', ['planId' => $plan->id]);
         $save = new SeveralCallSave($plan->etag, ($areas === null ? 0 : 1) + ($hours === null ? 0 : 1));
         $save->savedOutside($plan->etag);
+        $planId = $plan->id;
         if ($areas !== null) {
             $plan = $this->api->setPlanAreas($plan->id, $areas, $plan->etag);
+            $save->madeOutside(self::tagOf($plan));
             if ($plan instanceof Refusal) {
-                return $this->refusedAfterMaking($request, $save, $plan, 'setPlanAreas', $page);
+                return $this->refusedAfterMaking($request, $save, $plan, 'setPlanAreas', $planId, $page);
             }
         }
         if ($hours !== null) {
             $plan = $this->api->setPlanHours($plan->id, $hours['body'], $plan->etag);
+            $save->madeOutside(self::tagOf($plan));
             if ($plan instanceof Refusal) {
-                return $this->refusedAfterMaking($request, $save, HoursInput::byRow($plan, $hours['rows']), 'setPlanHours', $page);
+                return $this->refusedAfterMaking($request, $save, HoursInput::byRow($plan, $hours['rows']), 'setPlanHours', $planId, $page);
             }
         }
 
@@ -104,20 +112,62 @@ final readonly class CreatePlan
 
     /**
      * Where the areas or the hours are refused once the plan was made: to the new plan's page, which says
-     * first that the plan was created, then the refusal at its field and the line that the other changes
-     * were saved, its Edit holding what was typed.
+     * first that the plan was created, then the refusal at its field and the line of what was saved
+     * ({@see SeveralCallSave::refusedAfterSaving()}), its Edit holding what was typed.
      *
      * @param  Request  $request  The form's request.
      * @param  SeveralCallSave  $save  The save, the plan made counted in it.
      * @param  Refusal  $refused  The refusal.
      * @param  string  $operation  The operation refused.
+     * @param  string  $planId  The new plan.
      * @param  string  $page  The new plan's page.
      */
-    private function refusedAfterMaking(Request $request, SeveralCallSave $save, Refusal $refused, string $operation, string $page): RedirectResponse
+    private function refusedAfterMaking(Request $request, SeveralCallSave $save, Refusal $refused, string $operation, string $planId, string $page): RedirectResponse
     {
+        if (RecordTags::isStale(RefusalCode::tryFrom($refused->error->code)) && $this->madeBefore($request, $planId)) {
+            return $this->outcome->done($request, $page, self::CREATED);
+        }
         $this->feedback->done(self::CREATED);
 
         return $save->refusedAfterSaving($request, $this->feedback, $this->refusals->forPerson($refused, $operation), self::FORM, $page)
             ?? $this->outcome->refused($request, $refused, $operation, self::FORM, $page);
+    }
+
+    /**
+     * Whether the plan already grants the areas and holds the hours typed: the same press sent again with
+     * the same key, after the first made the plan and set them. createPlan then answers the plan as it first
+     * made it, with the tag of before its areas and hours were set, so the setter is refused as stale; the
+     * plan read now shows whether what was typed is in place, and the save says it was created rather than
+     * that someone changed it.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  string  $planId  The plan.
+     */
+    private function madeBefore(Request $request, string $planId): bool
+    {
+        $plan = $this->api->readPlan($planId);
+        if (! $plan instanceof Plan) {
+            return false;
+        }
+        // The form as if drawn from the plan as it now stands: a group the form did not draw stays undrawn.
+        $fields = $request->request->all();
+        foreach ([PlanLimitsInput::DRAWN_AREAS => PlanLimitsInput::drawnAreas($plan), PlanLimitsInput::DRAWN_HOURS => PlanLimitsInput::drawnHours($plan)] as $field => $drawn) {
+            if (is_string($fields[$field] ?? null)) {
+                $fields[$field] = $drawn;
+            }
+        }
+        $now = $request->duplicate(null, $fields);
+
+        return PlanLimitsInput::areasToSet($now) === null && PlanLimitsInput::hoursToSet($now) === null;
+    }
+
+    /**
+     * The version tag an answer carries, or its refusal.
+     *
+     * @param  Plan|Refusal  $answer  The API's answer.
+     */
+    private static function tagOf(Plan|Refusal $answer): Refusal|string
+    {
+        return $answer instanceof Refusal ? $answer : $answer->etag;
     }
 }

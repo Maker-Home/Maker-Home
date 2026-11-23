@@ -10,6 +10,7 @@ use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\ChosenFiles;
 use App\Support\Admin\FormInput;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\FileUploads;
@@ -24,7 +25,9 @@ use Illuminate\Http\Request;
  * from them and refuses a file that is no picture it takes, or too large, in its own words; the frontend keeps
  * nothing of it, and takes the file out of the request, so it is never put back as old input. It is read by
  * the one reader ({@see FileUploads}). A file chosen that did not arrive, and a file chosen with the tick set,
- * are refused before anything is sent. A group the person may not change is not read at all.
+ * are refused before anything is sent. A file chosen before the dialog that confirms it is you does not come
+ * with the form sent again after it ({@see ChosenFiles}): it is asked for again beside its field, as a refusal
+ * of the file is. A group the person may not change is not read at all.
  */
 final readonly class PersonPhotoInput
 {
@@ -54,12 +57,15 @@ final readonly class PersonPhotoInput
      * @param  string  $bytes  The file chosen, as it came; empty for none.
      * @param  bool  $remove  Whether the tick that removes the photo was set.
      * @param  ?string  $notArrived  The reader's sentence where a file was chosen and did not arrive; null otherwise.
+     * @param  bool  $lost  Whether a file was chosen before the dialog that confirms it is you and did not come
+     *                      with the form sent again after it ({@see ChosenFiles}).
      */
     private function __construct(
         public string $field,
         public string $bytes,
         public bool $remove,
         public ?string $notArrived,
+        public bool $lost = false,
     ) {}
 
     /**
@@ -87,11 +93,12 @@ final readonly class PersonPhotoInput
     }
 
     /**
-     * Whether anything of the group is to be sent: a file chosen, or the tick set.
+     * Whether anything of the group is to be sent: a file chosen, or the tick set; or a file lost on the way
+     * through the dialog, which is asked for again in its place.
      */
     public function toSend(): bool
     {
-        return $this->bytes !== '' || $this->remove;
+        return $this->bytes !== '' || $this->remove || $this->lost;
     }
 
     /**
@@ -109,7 +116,7 @@ final readonly class PersonPhotoInput
 
     /**
      * After a refusal of something else, which was kept for the form's page, say beside the field that the file
-     * must be chosen again, where one was.
+     * must be chosen again, where one was, or one was lost on the way through the dialog.
      *
      * @param  AdminFeedback  $feedback  Where the refusal was kept.
      * @param  string  $form  The form's name on its page.
@@ -117,15 +124,15 @@ final readonly class PersonPhotoInput
     public function chooseAgain(AdminFeedback $feedback, string $form): void
     {
         $kept = $feedback->refusal();
-        if ($this->bytes === '' || $kept === null || isset($kept->fields[$this->field])) {
+        if (($this->bytes === '' && ! $this->lost) || $kept === null || isset($kept->fields[$this->field])) {
             return;
         }
-        $again = $this->field === self::PHOTO_FIELD ? self::PHOTO_AGAIN : self::PRIVATE_PHOTO_AGAIN;
-        $feedback->refused(new ShownRefusal($kept->code, $kept->message, [...$kept->fields, $this->field => $again], $kept->permission), $form);
+        $feedback->refused(new ShownRefusal($kept->code, $kept->message, [...$kept->fields, $this->field => $this->again()], $kept->permission), $form);
     }
 
     /**
-     * Send the group: set the file chosen, or remove the photo where the tick was set.
+     * Send the group: set the file chosen, or remove the photo where the tick was set. A file lost on the way
+     * through the dialog is sent nowhere, and answered as refused, asked for again beside its field.
      *
      * @param  string  $personId  The person.
      * @param  string  $etag  The person's version tag to send with it: the one the call before it answered, or
@@ -139,6 +146,9 @@ final readonly class PersonPhotoInput
      */
     public function sendChosen(string $personId, string $etag, ApiClient $api, RefusalsForPeople $refusals): ShownRefusal|array|null
     {
+        if ($this->lost) {
+            return $this->beside(new ShownRefusal(RefusalCode::Malformed->value, $this->again()));
+        }
         if ($this->bytes !== '' && $this->field === self::PRIVATE_PHOTO_FIELD) {
             $set = $api->setPersonPrivatePhoto($personId, $this->bytes, $etag);
 
@@ -179,7 +189,15 @@ final readonly class PersonPhotoInput
         }
         $upload = $uploads->read($file, '');
 
-        return new self($field, $upload->bytes, $remove, $upload->chosen ? $upload->fault : null);
+        return new self($field, $upload->bytes, $remove, $upload->chosen ? $upload->fault : null, ChosenFiles::note($request, $field, $upload->chosen));
+    }
+
+    /**
+     * What is said beside the field where its file is to be chosen again.
+     */
+    private function again(): string
+    {
+        return $this->field === self::PHOTO_FIELD ? self::PHOTO_AGAIN : self::PRIVATE_PHOTO_AGAIN;
     }
 
     /**

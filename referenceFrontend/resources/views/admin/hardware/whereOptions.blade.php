@@ -7,7 +7,7 @@
 --}}
 @use('App\ApiClient\HardwareLocationType')
 @use('App\Support\Admin\LocationChoice')
-<option value="">None</option>
+<option value="" @selected($chosen === '')>None</option>
 @foreach ($places as ['place' => $place, 'depth' => $depth])
     <option value="{{ LocationChoice::value($place->type, $place->id) }}" @selected($chosen === LocationChoice::value($place->type, $place->id))>{{ str_repeat("\u{00A0}\u{00A0}\u{00A0}", $depth) }}{{ $place->name }}{{ $place->type === HardwareLocationType::Tool ? ' (tool)' : '' }}</option>
 @endforeach

@@ -413,7 +413,7 @@ final class PeopleTest extends AdminTestCase
         $this->assertSame([self::PERSON_TAG, self::NAMED, self::BORN, self::PERSON_TAG], $tags, 'The first save goes with the tag the form was drawn with, and each after it with the tag the one before it answered.');
     }
 
-    public function test_the_first_refusal_stops_the_rest_and_comes_back_to_the_form_saying_the_other_changes_were_saved(): void
+    public function test_the_first_refusal_stops_the_rest_and_comes_back_to_the_form_saying_some_changes_were_saved_and_the_rest_is_to_be_sent_again(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate, PermissionKey::MembersPersonCorrect, PermissionKey::MembersPersonViewAge);
         $path = self::PEOPLE.'/'.self::OTHER;
@@ -431,7 +431,7 @@ final class PeopleTest extends AdminTestCase
         $nameRefused = $this->get($form)->assertOk();
 
         $this->assertSame([], $this->api->callsTo('PATCH', $path), 'The contact details are not sent after a refusal.');
-        $again->assertSee('data-testid="othersSaved">The other changes were saved.</div>', false)->assertSee('A date of birth is in the past.')->assertSee('data-mh-modal-refusal', false);
+        $again->assertSee('data-testid="othersSaved">Some changes were saved. Save again to send the rest.</div>', false)->assertSee('A date of birth is in the past.')->assertSee('data-mh-modal-refusal', false);
         $again->assertSee('value="'.self::on('+1 year').'"', false)->assertSee('value="+15555550123"', false)->assertSee('name="drawn[legalName]" value="Right Name"', false);
         $this->assertMatchesRegularExpression('#class="form-control is-invalid" id="details-dateOfBirth"#', (string) $again->getContent());
         $nameRefused->assertSee('The import source is in charge of the name.')->assertDontSee('data-testid="othersSaved"', false);

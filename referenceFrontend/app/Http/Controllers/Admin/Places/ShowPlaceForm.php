@@ -26,7 +26,11 @@ use Illuminate\Http\Response;
  * tool or an area, or a tool's or an area's one Edit (docs/design.md ACC-29, ACC-16, AGE-4, D284, D285): its
  * name, and for a tool the area it belongs to and its Session and Time limit, for an area the area it is
  * inside and its own address. The areas offered are those the person may see that are not retired, drawn
- * as their tree; an area edited is not offered itself, nor any area inside it. An edit also draws the group
+ * as their tree; an area edited is not offered itself, nor any area inside it. The area an edited place is
+ * in now, where the list does not hold it, is offered first, so it stays chosen. A tool's Edit for a person
+ * who may not see areas reads no list and draws its area in words, disabled with the kit's sentence, and
+ * its save sends none ({@see ChangePlace}). An edit's own fields and its Save are drawn disabled with the
+ * kit's sentence for a person who may not manage the tool or the area. An edit also draws the group
  * Age rules, a row for each band the read gave, and, for an area, the group Hours, its rows; each is drawn
  * disabled with the kit's sentence for a person who may not manage the tool or the area, and its save
  * ({@see ChangePlace}) sends it only where it changed. The form carries what each group was drawn with,
@@ -67,7 +71,9 @@ final readonly class ShowPlaceForm
         if ($place instanceof Refusal) {
             return $this->pages->refusedPage($place, Places::operation('read', $type), $title);
         }
-        $areas = $this->places->all(HardwareLocationType::Area);
+        // A tool's Edit for a person who may not see areas draws its area in words, so it reads no list.
+        $areas = $place !== null && $type === HardwareLocationType::Tool && ! $this->access->holds(PermissionKey::AccessAreaView)
+            ? null : $this->places->all(HardwareLocationType::Area);
         if ($areas instanceof Refusal) {
             return $this->pages->refusedPage($areas, 'listAreas', $title);
         }
@@ -79,7 +85,7 @@ final readonly class ShowPlaceForm
             'type' => $type,
             'title' => $title,
             'place' => $place,
-            'areas' => AreaTree::of($areas)->choicesFor($type === HardwareLocationType::Area ? $placeId : null)->rows,
+            'areas' => $areas === null ? null : AreaTree::of($areas)->choicesFor($type === HardwareLocationType::Area ? $placeId : null)->rows,
             'idempotencyKey' => $placeId === null ? $this->keys->forForm($request, SavePlace::FORM) : null,
             'etag' => RecordTags::forForm($request, SavePlace::FORM, $place?->etag),
             'othersSaved' => SeveralCallSave::othersSaved($this->feedback),

@@ -192,7 +192,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
 
     public function test_adding_a_tool_sends_its_name_and_area_and_editing_sends_none_for_none(): void
     {
-        $this->signInHolding(['access.tool.view', 'access.tool.manage']);
+        $this->signInHolding(['access.tool.view', 'access.tool.manage', 'access.area.view']);
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([self::area('room', 'Wood room', parent: 'wood'), self::area('wood', 'Wood shop'), ['retiredAt' => self::moment()] + self::area('old', 'Old shop')]));
 
         $form = $this->get('/admin/tools/new');

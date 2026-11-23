@@ -216,7 +216,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->assertSame(['PUT /api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 'PATCH /api/v1/events/'.self::EVENT], $this->changes(), 'The access is not sent after the facts are refused.');
         $page = $this->get(self::EDIT)->assertOk();
         $html = (string) $page->getContent();
-        $page->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>', 'value="Open evening for everyone"', $words], false);
+        $page->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::SOME_SAVED.'</div>', 'value="Open evening for everyone"', $words], false);
         $this->assertMatchesRegularExpression('#name="access\[areaIds\]\[\]" value="'.A::id('shop').'"\s+data-testid#', $html, 'The door unticked is still unticked.');
         $this->assertStringContainsString('name="etag" value="'.e(self::TAG_ONE).'"', $html, 'The tag is the event\'s as it now stands.');
 
@@ -246,7 +246,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->patch(self::PAGE, $form)->assertRedirect(self::EDIT);
 
         $this->assertSame(['PUT /api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 'PUT /api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass'], $this->changes());
-        $this->get(self::EDIT)->assertOk()->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>', $words, 'Bring gloves.</textarea>'], false);
+        $this->get(self::EDIT)->assertOk()->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::SOME_SAVED.'</div>', $words, 'Bring gloves.</textarea>'], false);
     }
 
     public function test_a_stale_tag_after_an_earlier_call_saved_draws_the_form_from_the_event_with_its_tag_as_it_now_stands(): void
@@ -267,7 +267,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->assertSame(['PUT /api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 'PATCH /api/v1/events/'.self::EVENT], $this->changes());
         $page = $this->get(self::EDIT)->assertOk();
         $html = (string) $page->getContent();
-        $page->assertSeeInOrder([self::CHANGED_SINCE, 'data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>'], false);
+        $page->assertSeeInOrder([self::CHANGED_SINCE, 'data-testid="othersSaved">'.SeveralCallSave::SOME_SAVED_STALE.'</div>'], false);
         $this->assertStringNotContainsString('Bring gloves.', $html, 'What was typed against the old version is not drawn.');
         $this->assertMatchesRegularExpression('#name="access\[areaIds\]\[\]" value="'.A::id('shop').'" checked#', $html);
         $this->assertStringContainsString('name="etag" value="'.e(self::TAG_TWO).'"', $html, 'The form carries the tag of the event as it now stands.');

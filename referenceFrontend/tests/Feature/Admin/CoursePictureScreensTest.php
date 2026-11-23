@@ -6,6 +6,7 @@ namespace Tests\Feature\Admin;
 
 use App\Enums\PictureField;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\Reauthentications;
 use App\Support\Admin\Events\EventWords;
 use Illuminate\Http\UploadedFile;
 use Tests\Feature\Admin\Events\EventsScreenTestCase;
@@ -143,6 +144,28 @@ final class CoursePictureScreensTest extends AdminScreenTestCase
 
         $page = $this->get(self::PAGE.'/edit')->assertOk();
         $page->assertSee(EventWords::OTHERS_SAVED)->assertSee('This file is not a picture that can be used.')->assertDontSee('data-testid="refusal"', false);
+        $this->assertMatchesRegularExpression('/is-invalid" id="course-picture"/', (string) $page->getContent());
+    }
+
+    public function test_a_picture_chosen_before_the_second_factor_dialog_is_asked_for_again_beside_its_field_once_the_rest_saved(): void
+    {
+        $this->signInHolding([self::VIEW, self::MANAGE]);
+        $this->api->answer('PATCH', self::AT_THE_API, 403, A::refusal('secondFactorNeeded', 'Give your second factor again.'));
+        $this->api->answer('PATCH', self::AT_THE_API, 200, C::course('course', ['name' => 'Safety class two']));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainAnswers', 204, null);
+        $this->api->fallback('GET', self::AT_THE_API, 200, C::course('course', ['name' => 'Safety class two']));
+
+        $this->from(self::PAGE.'/edit')->patch(self::PAGE, self::edited(['name' => 'Safety class two', 'picture' => self::chosen()]))->assertRedirect(self::PAGE.'/edit');
+        $dialog = session(Reauthentications::DIALOG_KEY);
+        $this->assertIsArray($dialog);
+        $this->from(self::PAGE.'/edit')->patch(self::PAGE, [Reauthentications::STATE_FIELD => $dialog['state'], Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])
+            ->assertRedirect(self::PAGE.'/edit');
+
+        $this->assertSame(['PATCH '.self::AT_THE_API, 'POST /api/v1/frontendReauthentications/secondFactorAgainSteps', 'POST /api/v1/frontendReauthentications/secondFactorAgainAnswers', 'PATCH '.self::AT_THE_API], $this->changes(),
+            'No picture waits through the dialog, so none is sent.');
+        $page = $this->get(self::PAGE.'/edit')->assertOk();
+        $page->assertSee(EventWords::OTHERS_SAVED)->assertSee(EventWords::PICTURE_AGAIN)->assertDontSee('data-testid="refusal"', false);
         $this->assertMatchesRegularExpression('/is-invalid" id="course-picture"/', (string) $page->getContent());
     }
 

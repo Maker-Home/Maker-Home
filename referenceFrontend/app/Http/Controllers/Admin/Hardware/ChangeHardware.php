@@ -34,6 +34,8 @@ use Illuminate\Http\Request;
  *
  * 1. Location (setHardwareLocation, or clearHardwareLocation for None). It asks a recent reauthentication.
  * 2. Reads (setHardwareCredentialTypes), the types ticked sent whole. It asks a recent reauthentication.
+ *    A piece that reads a type this client does not know draws Reads disabled and never sends it, since the
+ *    types are sent whole and that one could not be sent with them ({@see unknownReads()}).
  *    Both go first, so nothing is saved before the dialog that confirms it is you, drawn over the form,
  *    whose one answer sends the form again whole; neither is sent, and so no dialog is asked, where its
  *    group was left as drawn.
@@ -182,6 +184,18 @@ final readonly class ChangeHardware
     }
 
     /**
+     * The types a piece reads that this client does not know, as their values: a server whose list is ahead
+     * of the client's. Reads is then drawn disabled and never sent, so a save keeps them.
+     *
+     * @param  list<string>  $values  The values of the types it reads ({@see readValues()}).
+     * @return list<string>
+     */
+    public static function unknownReads(array $values): array
+    {
+        return array_values(array_filter($values, static fn (string $value): bool => AccessCredentialType::tryFrom($value) === null));
+    }
+
+    /**
      * The values of the types a piece reads, whatever the client made of each.
      *
      * @param  Hardware  $hardware  The piece.
@@ -214,7 +228,7 @@ final readonly class ChangeHardware
 
     /**
      * What the piece reads: the types ticked, sent whole; null where they are the ones it read as the form was
-     * drawn, in whatever order.
+     * drawn, in whatever order, and where it read a type this client does not know, which could not be sent.
      *
      * @param  Request  $request  The form.
      */
@@ -225,6 +239,9 @@ final readonly class ChangeHardware
         sort($values);
         $drawn = array_values(array_filter(explode(' ', FormInput::text($request, self::DRAWN_READS)), static fn (string $value): bool => $value !== ''));
         sort($drawn);
+        if (self::unknownReads($drawn) !== []) {
+            return null;
+        }
 
         return $values === $drawn ? null : new SetHardwareCredentialTypesRequest($ticked);
     }

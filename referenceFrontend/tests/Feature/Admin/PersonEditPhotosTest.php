@@ -8,10 +8,12 @@ use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\People\PersonPhotoInput;
 use App\Http\Controllers\Admin\People\ShowPerson;
 use App\Http\Middleware\AnswerModal;
+use App\Services\Admin\Reauthentications;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Kit\NoPermission;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Route;
+use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
@@ -264,6 +266,51 @@ final class PersonEditPhotosTest extends AdminTestCase
             ->assertSee('<input type="hidden" name="etag" value="'.e(self::TAGS[1]).'">', false)
             ->assertSee('name="drawn[displayName]" value="Sample Renamed"', false);
         $this->assertSame([self::TAGS[1]], array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, $this->api->callsTo('PUT', self::PERSON.'/privatePhoto')));
+    }
+
+    public function test_a_photo_chosen_before_the_second_factor_dialog_is_asked_for_again_beside_its_field_once_the_rest_saved(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate, PermissionKey::MembersPrivatePhotoSet);
+        $this->api->answer('PATCH', self::PERSON, 403, self::refusal('secondFactorNeeded', 'Give your second factor again.'));
+        $this->api->answer('PATCH', self::PERSON, 200, self::person(self::OTHER, ['etag' => self::TAGS[0], 'displayName' => 'Sample Renamed']));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps', 200, A::secondFactorAgain());
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/secondFactorAgainAnswers', 204, null);
+        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['etag' => self::TAGS[0], 'displayName' => 'Sample Renamed']));
+
+        $this->from(self::FORM)->call('POST', self::SAVE, ['displayName' => 'Sample Renamed', 'drawn' => ['displayName' => 'Sample Person'], 'etag' => self::PERSON_TAG], [], [
+            'photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE),
+            'privatePhoto' => UploadedFile::fake()->createWithContent('private.png', self::PRIVATE_PICTURE),
+        ])->assertRedirect(self::FORM);
+        $dialog = session(Reauthentications::DIALOG_KEY);
+        $this->assertIsArray($dialog);
+        $resumed = $this->from(self::FORM)->post(self::SAVE, [Reauthentications::STATE_FIELD => $dialog['state'], Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456']);
+
+        $resumed->assertRedirect('http://localhost'.self::FORM);
+        $this->assertCount(2, $this->api->callsTo('PATCH', self::PERSON), 'The fields go again once the dialog is answered.');
+        $this->assertSame([], [...$this->api->callsTo('PUT', self::PERSON.'/photo'), ...$this->api->callsTo('PUT', self::PERSON.'/privatePhoto')], 'No file waits through the dialog, so none is sent.');
+        $this->get(self::FORM)->assertOk()
+            ->assertSee('data-testid="othersSaved">'.SeveralCallSave::SOME_SAVED.'</div>', false)
+            ->assertSee('<div class="invalid-feedback" id="details-photo-error">'.PersonPhotoInput::PHOTO_AGAIN.'</div>', false)
+            ->assertSee('<div class="invalid-feedback" id="details-privatePhoto-error">'.PersonPhotoInput::PRIVATE_PHOTO_AGAIN.'</div>', false)
+            ->assertSee('name="drawn[displayName]" value="Sample Renamed"', false);
+    }
+
+    public function test_the_last_call_refused_after_an_earlier_one_saved_with_a_photo_still_to_come_says_some_changes_were_saved(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersPersonUpdate, PermissionKey::MembersPersonCorrect, PermissionKey::MembersPersonViewAge);
+        $this->api->answer('PUT', self::PERSON.'/legalName', 200, self::person(self::OTHER, ['etag' => self::TAGS[0], 'legalName' => 'Right Name']));
+        $this->api->answer('PUT', self::PERSON.'/dateOfBirth', 400, self::refusal('malformed', 'Some of what was entered needs another look.', ['dateOfBirth' => 'A date of birth is in the past.']));
+        $this->api->always('GET', self::PERSON, 200, self::person(self::OTHER, ['etag' => self::TAGS[0], 'legalName' => 'Right Name']));
+        $drawn = ['legalName' => 'Sample Person', 'dateOfBirth' => '2000-01-02'];
+
+        $this->call('POST', self::SAVE, [...$drawn, 'legalName' => 'Right Name', 'dateOfBirth' => self::on('+1 year'), 'drawn' => $drawn, 'etag' => self::PERSON_TAG], [], [
+            'photo' => UploadedFile::fake()->createWithContent('photo.png', self::PICTURE),
+        ])->assertRedirect('http://localhost'.self::FORM);
+
+        $this->assertSame([], $this->api->callsTo('PUT', self::PERSON.'/photo'));
+        $this->get(self::FORM)->assertOk()
+            ->assertSee('data-testid="othersSaved">'.SeveralCallSave::SOME_SAVED.'</div>', false)
+            ->assertSee('<div class="invalid-feedback" id="details-photo-error">'.PersonPhotoInput::PHOTO_AGAIN.'</div>', false);
     }
 
     public function test_the_old_presses_routes_are_gone(): void

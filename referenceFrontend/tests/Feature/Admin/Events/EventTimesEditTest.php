@@ -111,7 +111,53 @@ final class EventTimesEditTest extends EventsScreenTestCase
 
         $this->patch('/admin/events/'.self::EVENT, $form)->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
-        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings')[0]['body']['meetings'] ?? [], 'The meeting whose row was removed is left out, so the server removes it.');
+        $meeting = $event['meetings'][0];
+        $this->assertSame([['startsAt' => $meeting['startsAt'], 'endsAt' => $meeting['endsAt'], 'id' => self::MEETING]], $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings')[0]['body']['meetings'] ?? null,
+            'The meeting whose row was removed is left out, so the server removes it, and the one kept goes as it was, by its id.');
+    }
+
+    public function test_a_fact_changed_with_a_range_chosen_sends_no_times(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->scriptChoices();
+        $event = self::managed([
+            'firstOfRunId' => 'FirstFirstFirstFirst01', 'runEndsOn' => substr(self::at('+60 days'), 0, 10),
+            'ranges' => ['thisEvent' => ['events' => 1, 'people' => 0], 'thisAndFollowing' => ['events' => 3, 'people' => 0], 'allEvents' => ['events' => 5, 'people' => 0]],
+        ]);
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
+
+        $this->patch('/admin/events/'.self::EVENT, [...self::unchangedEdit($event), 'note' => 'Bring gloves.', 'range' => 'allEvents'])->assertSessionHas('admin.done', 'The events were changed.');
+
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings'), 'The range alone moves no times.');
+        $this->assertSame([['note' => 'Bring gloves.', 'range' => 'allEvents']], array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body'));
+    }
+
+    public function test_a_meeting_in_the_hour_the_clocks_repeat_sent_back_as_drawn_is_no_change(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->scriptChoices();
+        $now = new \DateTimeImmutable('now', new \DateTimeZone('UTC'));
+        $back = null;
+        foreach ((new \DateTimeZone(self::ZONE))->getTransitions($now->getTimestamp(), $now->modify('+400 days')->getTimestamp()) as $at => $transition) {
+            if ($at > 0 && ! $transition['isdst']) {
+                $back = $transition['ts'];
+
+                break;
+            }
+        }
+        $this->assertIsInt($back, 'The zone turns its clocks back within the year.');
+        // Half past the hour the second time the clocks show it: the same words as the first time, an hour later.
+        $starts = gmdate('Y-m-d\TH:i:s\Z', $back + 1800);
+        $event = self::managed([], ['meetings' => [['id' => self::MEETING, 'etag' => '"rfdb290a91ce05945ebb714c029ed42ae"', 'startsAt' => $starts, 'endsAt' => gmdate('Y-m-d\TH:i:s\Z', $back + 9000), 'day' => substr($starts, 0, 10)]]]);
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
+
+        $html = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk()->getContent();
+        $this->patch('/admin/events/'.self::EVENT, [...self::editAsDrawn($html), 'note' => 'Bring gloves.'])->assertSessionHas('admin.done', 'The event was changed.');
+
+        $this->assertStringContainsString('value="'.self::typed($starts).'"', $html);
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings'), 'The repeated hour keeps its moment, so the meeting is not moved.');
     }
 
     public function test_times_and_place_as_drawn_are_not_sent_and_neither_is_a_reason_typed_beside_them(): void
@@ -404,7 +450,7 @@ final class EventTimesEditTest extends EventsScreenTestCase
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'Nothing after the times is saved.');
         $this->patch('/admin/events/'.self::EVENT, [...self::editAsDrawn((string) $page->getContent()), 'allowDoubleBooking' => '1'])->assertSessionHas('admin.done', 'The event was changed.');
 
-        $page->assertSee('data-testid="othersSaved">The other changes were saved.</div>', false)->assertSee('data-testid="doubleBooking"', false)->assertSee('data-testid="saveAnyway">Save anyway</button>', false);
+        $page->assertSee('data-testid="othersSaved">Some changes were saved. Save again to send the rest.</div>', false)->assertSee('data-testid="doubleBooking"', false)->assertSee('data-testid="saveAnyway">Save anyway</button>', false);
         $page->assertSee('value="'.self::typed(self::at('+5 days')).'"', false)->assertSee('Bring gloves.');
         $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass'), 'The tax class saved is not sent again.');
         $moves = $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings');
