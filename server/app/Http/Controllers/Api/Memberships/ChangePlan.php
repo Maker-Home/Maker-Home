@@ -12,7 +12,11 @@ use App\Services\Memberships\PlanService;
 use App\Support\Refusal;
 
 /**
- * Change a plan, its price included (docs/design.md MEM-3, PRM-2, D175): only the fields sent change.
+ * Change a plan, its price included (docs/design.md MEM-3, ACC-16, PRM-2, D175): only the fields sent
+ * change. The areas it grants and its hours are two of them, each sent whole, written in the same
+ * transaction as the rest and each kept in the audit trail as a line of its own; one refusal changes
+ * nothing. Only what is sent is judged, so the areas or the hours sent alone are never refused for a fact
+ * stored before.
  */
 final readonly class ChangePlan
 {
@@ -30,13 +34,20 @@ final readonly class ChangePlan
      *
      * @param  ChangePlanRequest  $request  What changes.
      * @param  PlanRecord  $planId  The plan the path named.
-     * @return Plan|Refusal A refusal: `malformed` naming `price` for a price below nothing, or
-     *                      `stillDependedOn` naming `peopleCovered` for fewer people than a household a
-     *                      membership on the plan covers.
+     * @return Plan|Refusal A refusal: `malformed` naming `price` for a price below nothing, the period's
+     *                      field at fault under `hours`, or `areaIds` for more than twenty-five areas or one
+     *                      given twice; `unknownReference` naming `areaIds.<its place>` for an id that is no
+     *                      area, or a retired area the plan does not grant already; or `stillDependedOn`
+     *                      naming `peopleCovered` for fewer people than a household a membership on the plan
+     *                      covers.
      */
     public function __invoke(ChangePlanRequest $request, PlanRecord $planId): Plan|Refusal
     {
-        $plan = $this->plans->change($planId, $request->change());
+        $change = $request->change();
+        if ($change instanceof Refusal) {
+            return $change;
+        }
+        $plan = $this->plans->change($planId, $change);
 
         return $plan instanceof Refusal ? $plan : $this->answers->one($plan);
     }

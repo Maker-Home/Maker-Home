@@ -21,7 +21,6 @@ use App\Services\Access\AccessDecision;
 use App\Services\Areas\AreaHours;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Memberships\MembershipPlanChanges;
-use App\Services\Memberships\PlanAccessLimits;
 use App\Services\Memberships\PlanService;
 use App\Services\Settings\SettingsStore;
 use App\Services\Settings\StoredSettings;
@@ -34,6 +33,7 @@ use App\Support\Hours\WeeklyPeriod;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\NewMembership;
 use App\Support\Memberships\NewPlan;
+use App\Support\Memberships\PlanChange;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
@@ -416,7 +416,7 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
      */
     private function grants(Plan $plan, string ...$areaIds): void
     {
-        $this->assertInstanceOf(Plan::class, $this->app->make(PlanAccessLimits::class)->setAreas($plan, array_values($areaIds)));
+        $this->assertInstanceOf(Plan::class, $this->app->make(PlanService::class)->change($plan, new PlanChange(areaIds: array_values($areaIds))));
     }
 
     /**
@@ -427,7 +427,7 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
      */
     private function hours(Plan $plan, array ...$periods): void
     {
-        $this->app->make(PlanAccessLimits::class)->setHours($plan, self::weekly($periods));
+        $this->assertInstanceOf(Plan::class, $this->app->make(PlanService::class)->change($plan, new PlanChange(hours: self::weekly($periods))));
     }
 
     /**

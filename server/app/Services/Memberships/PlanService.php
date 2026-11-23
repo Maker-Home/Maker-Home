@@ -15,9 +15,11 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
+use App\Support\Hours\WeeklyHours;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\NewPlan;
 use App\Support\Memberships\PlanChange;
+use App\Support\Memberships\PlanRefused;
 use App\Support\Refusal;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -34,6 +36,11 @@ use Illuminate\Database\Eloquent\Model;
  * largest household a membership on it that has not ended covers now, so a family plan is never smaller
  * than a household it covers; the change takes the plan's row for update, and opening a membership
  * reads it under a shared lock, so the two take turns.
+ *
+ * The areas a plan grants and its hours are facts of the plan, each given whole where sent, written by
+ * {@see PlanAccessLimits} in the same transaction and under the same lock as its other facts, each a line
+ * of its own in the audit trail; one refusal of any part writes nothing. A change judges only what it sends:
+ * the facts stored are not judged again.
  */
 final readonly class PlanService
 {
@@ -44,6 +51,7 @@ final readonly class PlanService
      * @param  Households  $households  Who is in a household a plan covers.
      * @param  StandingService  $standings  Which memberships on a plan have ended.
      * @param  MembershipPlans  $plans  Which memberships are on a plan today, or are to move to it.
+     * @param  PlanAccessLimits  $limits  Writes the areas a plan grants and its hours.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -52,22 +60,26 @@ final readonly class PlanService
         private Households $households,
         private StandingService $standings,
         private MembershipPlans $plans,
+        private PlanAccessLimits $limits,
     ) {}
 
     /**
-     * Make a plan, its grace applying from today.
+     * Make a plan, its grace applying from today, with the areas it grants and its hours. The caller has its
+     * actor set.
      *
      * @param  NewPlan  $plan  Its facts.
-     * @return Plan|Refusal A refusal with code `malformed` naming `price` for a price below nothing.
+     * @return Plan|Refusal A refusal with code `malformed` naming `price` for a price below nothing, or as
+     *                      {@see PlanAccessLimits::areasRefused()} and {@see PlanAccessLimits::writeAreas()}
+     *                      give one; no plan is made.
      */
     public function create(NewPlan $plan): Plan|Refusal
     {
-        $refusal = self::priceRefusal($plan->price);
+        $refusal = self::priceRefusal($plan->price) ?? $this->limits->areasRefused($plan->areaIds);
         if ($refusal !== null) {
             return $refusal;
         }
 
-        return $this->connections->connection()->transaction(function () use ($plan): Plan {
+        return $this->refusedInside(fn (): Plan => $this->connections->connection()->transaction(function () use ($plan): Plan {
             $record = new Plan([
                 'name' => $plan->name,
                 'price_amount' => $plan->price->amount,
@@ -81,35 +93,37 @@ final readonly class PlanService
                 'description' => $plan->description,
             ]);
             $record->save();
+            $this->writeLimits($record, $plan->areaIds, $plan->hours);
 
             return $record;
-        });
+        }));
     }
 
     /**
-     * Change a plan: each fact given, and nothing else. A change that changes nothing writes nothing.
+     * Change a plan: each fact given, and nothing else, the areas and the hours among them. A change that
+     * changes nothing writes nothing. The caller has its actor set.
      *
      * @param  Plan  $plan  The plan; it is given the stored values after the change.
      * @param  PlanChange  $change  What changes.
-     * @return Plan|Refusal A refusal: `malformed` naming `price` for a price below nothing, or
+     * @return Plan|Refusal A refusal: `malformed` naming `price` for a price below nothing,
      *                      `stillDependedOn` naming `peopleCovered` for fewer people than a household a
-     *                      membership on it covers.
+     *                      membership on it covers, or as {@see PlanAccessLimits::areasRefused()} and
+     *                      {@see PlanAccessLimits::writeAreas()} give one; nothing is changed.
      */
     public function change(Plan $plan, PlanChange $change): Plan|Refusal
     {
-        if ($change->price !== null) {
-            $refusal = self::priceRefusal($change->price);
-            if ($refusal !== null) {
-                return $refusal;
-            }
+        $refusal = ($change->price === null ? null : self::priceRefusal($change->price))
+            ?? ($change->areaIds === null ? null : $this->limits->areasRefused($change->areaIds));
+        if ($refusal !== null) {
+            return $refusal;
         }
 
-        return $this->connections->connection()->transaction(function () use ($plan, $change): Plan|Refusal {
+        return $this->refusedInside(fn (): Plan => $this->connections->connection()->transaction(function () use ($plan, $change): Plan {
             $stored = Plan::query()->whereKey($plan->id)->lockForUpdate()->firstOrFail();
             if ($change->peopleCovered !== null && $change->peopleCovered < $stored->people_covered) {
                 $largest = $this->largestHouseholdCovered($stored);
                 if ($change->peopleCovered < $largest) {
-                    return new Refusal(RefusalCode::StillDependedOn, "A membership on this plan covers a household of {$largest}, so the plan covers at least {$largest}.", "peopleCovered {$change->peopleCovered} is below the {$largest} people of a household a membership on the plan covers (MEM-2).", ['peopleCovered' => "At least {$largest}."]);
+                    throw new PlanRefused(new Refusal(RefusalCode::StillDependedOn, "A membership on this plan covers a household of {$largest}, so the plan covers at least {$largest}.", "peopleCovered {$change->peopleCovered} is below the {$largest} people of a household a membership on the plan covers (MEM-2).", ['peopleCovered' => "At least {$largest}."]));
                 }
             }
             $values = array_filter([
@@ -135,10 +149,48 @@ final readonly class PlanService
             if ($stored->isDirty()) {
                 $stored->save();
             }
+            $this->writeLimits($stored, $change->areaIds, $change->hours);
             $plan->setRawAttributes($stored->getAttributes(), true);
 
             return $plan;
-        });
+        }));
+    }
+
+    /**
+     * Write the areas a plan grants and its hours, each where given, inside the transaction that holds the
+     * plan's row. A refusal of the areas is thrown, so the transaction undoes what it wrote before.
+     *
+     * @param  Plan  $plan  The plan, its row held.
+     * @param  ?list<string>  $areaIds  The areas' public ids, whole; null to leave them.
+     * @param  ?WeeklyHours  $hours  The hours, whole; null to leave them.
+     *
+     * @throws PlanRefused When an area is refused.
+     */
+    private function writeLimits(Plan $plan, ?array $areaIds, ?WeeklyHours $hours): void
+    {
+        if ($areaIds !== null) {
+            $refused = $this->limits->writeAreas($plan, $areaIds);
+            if ($refused !== null) {
+                throw new PlanRefused($refused);
+            }
+        }
+        if ($hours !== null) {
+            $this->limits->writeHours($plan, $hours);
+        }
+    }
+
+    /**
+     * Run a write whose refusal is thrown from inside its transaction, and answer that refusal.
+     *
+     * @param  \Closure(): Plan  $write  The write, its transaction included.
+     */
+    private function refusedInside(\Closure $write): Plan|Refusal
+    {
+        try {
+            return $write();
+        } catch (PlanRefused $refused) {
+            return $refused->refusal;
+        }
     }
 
     /**

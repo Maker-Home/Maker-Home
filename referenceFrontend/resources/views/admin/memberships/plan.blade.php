@@ -6,9 +6,6 @@
     the areas it offers, and the group Hours (admin.memberships.planHoursFields, ACC-16). People on this plan,
     and the form's fields inside a disabled fieldset with its submit, are drawn disabled, with the kit's
     sentence, for a person who lacks the permission; the group Areas for one who may not see areas.
-    $othersSaved says a later call of the save was refused after an earlier one saved
-    (App\Support\Admin\SeveralCallSave): the line it holds, that the other changes were saved or that
-    some were and the rest is to be sent again, stands above the fields.
     Save the plan acts in place (public/assets/parts.js): it redraws the form's card, with a refusal and what
     was typed, the header, which names the plan and its price, the summary and the Areas and Hours cards
     (ShowPlan::PLAN), and says its sentence as the notice. The form carries the plan's version tag as the page
@@ -33,9 +30,6 @@
         <x-slot:side>@include('admin.memberships.planSummary')</x-slot:side>
         <x-card title="Edit the plan" id="changeTitle" part="planEdit">
             @include('admin.shared.formRefusal', ['form' => 'plan'])
-            @if ($othersSaved)
-                <div class="alert alert-info" role="status" data-testid="othersSaved">{{ $othersSaved }}</div>
-            @endif
             <form method="post" action="{{ route('admin.plans.change', ['planId' => $plan->id]) }}" data-testid="planForm" data-mh-target="{{ \App\Http\Controllers\Admin\Memberships\ShowPlan::PLAN }}">
                 @csrf
                 <x-record-tag :etag="\App\Support\Admin\RecordTags::forForm(request(), 'plan', $plan->etag)" />

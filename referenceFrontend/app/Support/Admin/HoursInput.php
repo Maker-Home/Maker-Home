@@ -16,7 +16,8 @@ use Illuminate\Http\Request;
  * resources/views/admin/shared/hoursRows.blade.php), a plan's and an area's alike: one row for each
  * period, each with its day, when it opens and when it closes as typed, under `hours` by the row's place
  * on the form; a row removed is not sent. Saving sends every row not left blank, whole, as the server
- * takes them (setPlanHours, setAreaHours). The frontend checks no time: what was typed is sent as it is,
+ * takes them (a plan's field `hours`, setAreaHours). The frontend checks no time: what was typed is
+ * sent as it is,
  * and the server's refusal, which names a period by its place in what was sent, is drawn beside the row
  * on the form it came from ({@see self::byRow()}).
  */

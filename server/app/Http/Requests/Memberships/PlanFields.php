@@ -4,12 +4,23 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Memberships;
 
+use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Places\PlaceFields;
+use App\Services\Memberships\PlanAccessLimits;
+
 /**
  * What the input of the memberships operations shares: what a public id, a currency code and a day are,
- * how many people a plan covers at most, and what a plan's description is.
+ * how many people a plan covers at most, what a plan's description is, and the areas a plan grants
+ * (docs/design.md MEM-3), which making a plan and changing one take alike.
  */
 final class PlanFields
 {
+    /** The words of the areas a plan grants. */
+    public const string AREAS_WORDS = 'The areas a membership on the plan lets its people into, at most twenty-five, each once, sent whole; empty for every area. An area granted covers every area inside it and every tool in them, and lets the person through the areas above it on the way in. An id that is no area, or a retired area the plan does not grant already, is refused with unknownReference naming it.';
+
+    /** The words of one area the plan grants. */
+    public const string AREA_ID_WORDS = 'An area\'s id.';
+
     /** A public id. */
     public const string ID_PATTERN = 'regex:/^[A-Za-z0-9]{22,64}$/';
 
@@ -27,4 +38,33 @@ final class PlanFields
 
     /** A plan's description: plain text whose only control characters are a tab and a line's end. */
     public const string DESCRIPTION_PATTERN = 'regex:/^[^\x00-\x08\x0B\x0C\x0E-\x1F\x7F]*$/';
+
+    /**
+     * The rules of the areas a plan grants.
+     *
+     * @param  bool  $optional  Whether they may be left out; otherwise they must be sent.
+     * @return array<string, list<mixed>>
+     */
+    public static function areaRules(bool $optional): array
+    {
+        return [
+            PlanAccessLimits::AREAS_FIELD => [$optional ? 'sometimes' : 'present', 'list', 'max:'.PlanAccessLimits::MOST_AREAS],
+            PlanAccessLimits::AREAS_FIELD.'.*' => ['required', 'string', PlaceFields::ID_PATTERN],
+        ];
+    }
+
+    /**
+     * The areas' ids as sent, in their order; null where they were not sent.
+     *
+     * @param  ApiRequest  $request  The request, validated by {@see areaRules()}.
+     * @return ?list<string>
+     */
+    public static function areaIds(ApiRequest $request): ?array
+    {
+        if (! array_key_exists(PlanAccessLimits::AREAS_FIELD, $request->validated())) {
+            return null;
+        }
+
+        return array_values(array_map(static fn (mixed $id): string => (string) $id, (array) $request->validated(PlanAccessLimits::AREAS_FIELD)));
+    }
 }

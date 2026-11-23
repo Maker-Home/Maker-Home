@@ -105,8 +105,6 @@ final class OperationReauthentications
         'createPlan' => Reauthentication::None,
         'readPlan' => Reauthentication::None,
         'changePlan' => Reauthentication::None,
-        'setPlanAreas' => Reauthentication::None,
-        'setPlanHours' => Reauthentication::None,
         'startMembershipPurchase' => Reauthentication::None,
         'listGivenRoles' => Reauthentication::None,
         'giveRole' => Reauthentication::Recent,

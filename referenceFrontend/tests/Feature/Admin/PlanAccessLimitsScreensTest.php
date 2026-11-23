@@ -7,7 +7,6 @@ namespace Tests\Feature\Admin;
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Memberships\ShowPlan;
 use App\Http\Middleware\AnswerModal;
-use App\Support\Admin\SeveralCallSave;
 use App\Support\Kit\NoPermission;
 use App\Support\Kit\Repeater;
 use Dom\Element;
@@ -18,13 +17,13 @@ use Tests\Support\InPlace;
  * A plan's areas and hours (docs/design.md MEM-3, ACC-16), with the client faked: the groups Areas and
  * Hours of the plan's one Edit and of the new plan's form, and the Areas and Hours cards beside the Edit,
  * which have no press of their own. Areas is a tick for each area as their tree, a retired one the plan
- * grants ticked and marked; Hours a row for each period and one to add. Save sends the plan's fields, then
- * the areas, then the hours, each only where its group changed, each with the tag the call before
- * answered; a group the person may not change is drawn disabled with the kit's sentence and never sent; a
- * call refused after an earlier one saved draws the form with the plan's tag as it stands and what was
- * typed, the refusal at its field and the line that the other changes were saved; a refusal with nothing
- * saved, the frontend's own included, draws the form with the tag and the groups as they were sent, so a
- * press again over a change made meanwhile is refused. The old forms of their own are gone.
+ * grants ticked and marked; Hours a row for each period and one to add. Save sends the plan's fields, its
+ * areas and its hours in one changePlan call, and New plan in one createPlan call, each group only where it
+ * changed, with the tag the form was drawn with; a group the person may not change is drawn disabled with the
+ * kit's sentence and never sent, and a group that did not arrive is not sent as cleared; a refusal changes
+ * nothing and draws the form with what was typed and the refusal at its field; a refusal, the frontend's own
+ * included, draws the form with the tag and the groups as they were sent, so a press again over a change made
+ * meanwhile is refused. The old forms of their own are gone.
  */
 final class PlanAccessLimitsScreensTest extends AdminTestCase
 {
@@ -39,11 +38,8 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
     /** The version tag of a plan as {@see plan()} gives it. */
     private const string PLAN_TAG = '"r0024204e8560936eef9b5d4c5f915194"';
 
-    /** The version tag of the plan after the first call of a save. */
+    /** The version tag of the plan after a save. */
     private const string TAG_ONE = '"r1111111111111111111111111111aaaa"';
-
-    /** The version tag of the plan after the second call of a save. */
-    private const string TAG_TWO = '"r2222222222222222222222222222bbbb"';
 
     public function test_the_areas_card_says_every_area_and_the_hours_card_every_hour_where_the_plan_names_none_and_neither_has_a_press(): void
     {
@@ -114,59 +110,64 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN, ['hours' => [self::period('monday', '09:00', '17:00')]]));
-        $this->api->answer('PUT', self::PATH.'/hours', 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE]));
+        $this->api->answer('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE]));
         $form = self::fieldsOf((string) $this->get(self::PAGE)->assertOk()->getContent());
 
         $this->post(self::PAGE, [...$form, 'hours' => [0 => self::period('monday', '09:00', '17:00'), 2 => self::period('saturday', ' 10:00', '24:00')]])
             ->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'The plan was changed.');
 
-        $this->assertSame(['PUT '.self::PATH.'/hours'], $this->changes());
+        $this->assertSame(['PATCH '.self::PATH], $this->changes());
         $this->assertSame([self::PLAN_TAG], $this->tags());
-        $this->assertSame(['hours' => [self::period('monday', '09:00', '17:00'), self::period('saturday', '10:00', '24:00')]], $this->api->callsTo('PUT', self::PATH.'/hours')[0]['body']);
+        $this->assertSame(['hours' => [self::period('monday', '09:00', '17:00'), self::period('saturday', '10:00', '24:00')]], $this->api->callsTo('PATCH', self::PATH)[0]['body']);
     }
 
-    public function test_a_save_sends_the_plan_then_its_areas_then_its_hours_each_with_the_tag_the_call_before_answered(): void
+    public function test_a_save_sends_the_plans_fields_its_areas_and_its_hours_in_one_call_with_the_tag_the_form_was_drawn_with(): void
     {
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN, ['areas' => [self::summary('wood', 'Wood shop')]]));
         $this->api->answer('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE, 'name' => 'Renamed']));
-        $this->api->answer('PUT', self::PATH.'/areas', 200, self::plan(self::PLAN, ['etag' => self::TAG_TWO, 'name' => 'Renamed']));
-        $this->api->answer('PUT', self::PATH.'/hours', 200, self::plan(self::PLAN, ['etag' => '"r3333333333333333333333333333cccc"', 'name' => 'Renamed']));
         $form = self::fieldsOf((string) $this->get(self::PAGE)->assertOk()->getContent());
 
         $this->post(self::PAGE, [...$form, 'name' => 'Renamed', 'areaIds' => [self::id('laser')], 'hours' => [0 => self::period('sunday', '12:00', '18:00')]])
             ->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'The plan was changed.');
 
-        $this->assertSame(['PATCH '.self::PATH, 'PUT '.self::PATH.'/areas', 'PUT '.self::PATH.'/hours'], $this->changes());
-        $this->assertSame([self::PLAN_TAG, self::TAG_ONE, self::TAG_TWO], $this->tags());
-        $this->assertSame(['name' => 'Renamed'], $this->api->callsTo('PATCH', self::PATH)[0]['body']);
-        $this->assertSame(['areaIds' => [self::id('laser')]], $this->api->callsTo('PUT', self::PATH.'/areas')[0]['body']);
-        $this->assertSame(['hours' => [self::period('sunday', '12:00', '18:00')]], $this->api->callsTo('PUT', self::PATH.'/hours')[0]['body']);
+        $this->assertSame(['PATCH '.self::PATH], $this->changes());
+        $this->assertSame([self::PLAN_TAG], $this->tags());
+        $this->assertSame(['name' => 'Renamed', 'areaIds' => [self::id('laser')], 'hours' => [self::period('sunday', '12:00', '18:00')]], $this->api->callsTo('PATCH', self::PATH)[0]['body']);
     }
 
     public function test_no_area_ticked_where_some_were_granted_sends_an_empty_list(): void
     {
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN, ['areas' => [self::summary('wood', 'Wood shop')]]));
-        $this->api->answer('PUT', self::PATH.'/areas', 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE]));
+        $this->api->answer('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE]));
         $form = self::fieldsOf((string) $this->get(self::PAGE)->assertOk()->getContent());
         unset($form['areaIds']);
 
         $this->post(self::PAGE, $form)->assertRedirect(self::PAGE);
 
-        $this->assertSame(['areaIds' => []], $this->api->callsTo('PUT', self::PATH.'/areas')[0]['body']);
+        $this->assertSame(['areaIds' => []], $this->api->callsTo('PATCH', self::PATH)[0]['body']);
     }
 
-    public function test_hours_refused_after_the_plan_and_its_areas_saved_draw_the_form_from_the_plan_with_the_hours_typed_and_the_refusal_beside_its_row(): void
+    public function test_a_group_that_did_not_arrive_is_not_sent_as_cleared(): void
+    {
+        $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
+        $this->scriptPlan(self::plan(self::PLAN, ['areas' => [self::summary('wood', 'Wood shop')], 'hours' => [self::period('monday', '09:00', '17:00')]]));
+        $this->api->answer('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE, 'name' => 'Renamed']));
+        $form = self::fieldsOf((string) $this->get(self::PAGE)->assertOk()->getContent());
+        unset($form['areaIds'], $form['drawnAreas'], $form['hours'], $form['drawnHours']);
+
+        $this->post(self::PAGE, [...$form, 'name' => 'Renamed'])->assertRedirect(self::PAGE);
+
+        $this->assertSame(['name' => 'Renamed'], $this->api->callsTo('PATCH', self::PATH)[0]['body'], 'Neither the areas nor the hours go.');
+    }
+
+    public function test_hours_refused_change_nothing_and_draw_the_form_with_what_was_typed_and_the_refusal_beside_its_row(): void
     {
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN));
         $form = self::fieldsOf((string) $this->get(self::PAGE)->assertOk()->getContent());
-        $now = self::plan(self::PLAN, ['etag' => self::TAG_TWO, 'name' => 'Renamed', 'areas' => [self::summary('wood', 'Wood shop')]]);
-        $this->api->answer('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE, 'name' => 'Renamed']));
-        $this->api->answer('PUT', self::PATH.'/areas', 200, $now);
-        $this->api->answer('PUT', self::PATH.'/hours', 400, self::refusal('malformed', 'A period has to close after it opens.', ['hours.1.closes' => 'Give a time after it opens.']));
-        $this->api->always('GET', self::PATH, 200, $now);
+        $this->api->answer('PATCH', self::PATH, 400, self::refusal('malformed', 'A period has to close after it opens.', ['hours.1.closes' => 'Give a time after it opens.']));
 
         $this->post(self::PAGE, [...$form, 'name' => 'Renamed', 'areaIds' => [self::id('wood')], 'hours' => [
             0 => self::period('monday', '', ''),
@@ -174,34 +175,33 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
             2 => self::period('friday', '18:00', '07:00'),
         ]])->assertRedirect(self::PAGE);
 
-        $this->assertSame([self::PLAN_TAG, self::TAG_ONE, self::TAG_TWO], $this->tags());
+        $this->assertSame(['PATCH '.self::PATH], $this->changes(), 'One call.');
+        $this->assertSame(['name' => 'Renamed', 'areaIds' => [self::id('wood')], 'hours' => [self::period('monday', '09:00', '17:00'), self::period('friday', '18:00', '07:00')]], $this->api->callsTo('PATCH', self::PATH)[0]['body']);
         $page = $this->get(self::PAGE)->assertOk();
         $html = (string) $page->getContent();
-        $page->assertSeeInOrder(['A period has to close after it opens.', 'data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>', 'value="Renamed"'], false);
-        $this->assertStringContainsString('name="hours[2][closes]" value="07:00"', $html, 'What was typed in the refused group is kept.');
+        $page->assertSeeInOrder(['A period has to close after it opens.', 'value="Renamed"'], false);
+        $page->assertDontSee('data-testid="othersSaved"', false);
+        $this->assertStringContainsString('name="hours[2][closes]" value="07:00"', $html, 'What was typed is kept.');
         $this->assertMatchesRegularExpression('#name="hours\[2\]\[closes\]" value="07:00".*?data-testid="hoursRowFault">Give a time after it opens.</div>#s', $html, 'The refusal is drawn beside the row it came from, the third on the form.');
-        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG_TWO).'">', $html, 'The form carries the tag of the plan as it now stands.');
-        $this->assertStringContainsString('name="drawnAreas" value="'.self::id('wood').'"', $html, 'The areas are drawn as they now stand.');
+        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::PLAN_TAG).'">', $html, 'The form carries the tag it was sent with.');
+        $this->assertMatchesRegularExpression('#value="'.self::id('wood').'" checked#', $html, 'What was ticked is kept.');
     }
 
-    public function test_areas_refused_after_the_plan_saved_keep_what_was_ticked_and_the_hours_still_to_come(): void
+    public function test_areas_refused_keep_what_was_ticked_and_the_hours_typed(): void
     {
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN));
         $form = self::fieldsOf((string) $this->get(self::PAGE)->assertOk()->getContent());
-        $now = self::plan(self::PLAN, ['etag' => self::TAG_ONE, 'name' => 'Renamed']);
-        $this->api->answer('PATCH', self::PATH, 200, $now);
-        $this->api->answer('PUT', self::PATH.'/areas', 422, self::refusal('unknownReference', 'One of the areas is not one you can choose.', ['areaIds.1' => 'This area is not one you can choose.']));
-        $this->api->always('GET', self::PATH, 200, $now);
+        $this->api->answer('PATCH', self::PATH, 422, self::refusal('unknownReference', 'One of the areas is not one you can choose.', ['areaIds.1' => 'This area is not one you can choose.']));
 
         $this->post(self::PAGE, [...$form, 'name' => 'Renamed', 'areaIds' => [self::id('laser'), self::id('wood')], 'hours' => [0 => self::period('sunday', '12:00', '18:00')]])
             ->assertRedirect(self::PAGE);
 
-        $this->assertSame(['PATCH '.self::PATH, 'PUT '.self::PATH.'/areas'], $this->changes(), 'Nothing is sent after the refusal.');
-        $html = (string) $this->get(self::PAGE)->assertOk()->assertSee('data-testid="othersSaved"', false)->getContent();
+        $this->assertSame(['PATCH '.self::PATH], $this->changes());
+        $html = (string) $this->get(self::PAGE)->assertOk()->assertDontSee('data-testid="othersSaved"', false)->getContent();
         $this->assertMatchesRegularExpression('#value="'.self::id('laser').'" checked#', $html, 'What was ticked is kept.');
         $this->assertMatchesRegularExpression('#value="'.self::id('wood').'" checked data-testid="planArea">\s*<span class="form-check-label">Wood shop</span>\s*</label>\s*<div class="invalid-feedback d-block" data-testid="planAreaFault">This area is not one you can choose.</div>#', $html, 'It is drawn beside the tick it names.');
-        $this->assertStringContainsString('name="hours[0][opens]" value="12:00"', $html, 'The hours still to come are kept as typed.');
+        $this->assertStringContainsString('name="hours[0][opens]" value="12:00"', $html, 'The hours are kept as typed.');
     }
 
     public function test_after_a_refusal_the_frontend_made_a_second_press_over_areas_widened_meanwhile_goes_with_the_first_tag_and_strips_nothing(): void
@@ -244,7 +244,8 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $this->assertArrayNotHasKey('drawnAreas', $form, 'The browser sends nothing of a disabled group.');
         $this->assertFalse(self::element($html, 'fieldset[data-testid="planHoursGroup"]')->hasAttribute('disabled'));
         $this->assertStringNotContainsString('/admin/areas/'.self::id('wood'), $html, 'The area\'s name carries no link.');
-        $this->assertSame(['PATCH '.self::PATH], $this->changes(), 'The areas are never sent, even where they arrive.');
+        $this->assertSame(['PATCH '.self::PATH], $this->changes());
+        $this->assertSame(['name' => 'Renamed'], $this->api->callsTo('PATCH', self::PATH)[0]['body'], 'The areas are never sent, even where they arrive.');
     }
 
     public function test_the_whole_form_and_each_group_are_drawn_disabled_for_who_may_not_manage_plans(): void
@@ -268,7 +269,7 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
     {
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
         $after = self::plan(self::PLAN, ['etag' => self::TAG_ONE, 'hours' => [self::period('saturday', '10:00', '24:00')]]);
-        $this->api->answer('PUT', self::PATH.'/hours', 200, $after);
+        $this->api->answer('PATCH', self::PATH, 200, $after);
         $this->scriptPlan($after);
         $form = [...self::drawnForm(), 'hours' => [0 => self::period('saturday', '10:00', '24:00')]];
 
@@ -306,13 +307,11 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $this->assertSame([], $this->changes());
     }
 
-    public function test_a_new_plan_offers_both_groups_and_sends_its_areas_and_hours_after_it_is_made_with_the_tag_each_call_answered(): void
+    public function test_a_new_plan_offers_both_groups_and_is_made_with_its_areas_and_hours_in_one_call(): void
     {
         $this->holding(PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
         $this->scriptAreas();
         $this->api->answer('POST', '/api/v1/plans', 201, self::plan(self::PLAN));
-        $this->api->answer('PUT', self::PATH.'/areas', 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE]));
-        $this->api->answer('PUT', self::PATH.'/hours', 200, self::plan(self::PLAN, ['etag' => self::TAG_TWO]));
 
         $html = (string) $this->get('/admin/plans/new')->assertOk()->getContent();
         $this->assertInOrder($html, ['name="name"', '<legend class="form-label">Areas</legend>', 'Glass shop', '<legend class="form-label">Hours</legend>', '+ Add hours', 'Create the plan']);
@@ -322,12 +321,12 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
             'areaIds' => [self::id('laser')], 'hours' => [0 => self::period('monday', '09:00', '17:00')]])
             ->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'The plan was created.');
 
-        $this->assertSame(['POST /api/v1/plans', 'PUT '.self::PATH.'/areas', 'PUT '.self::PATH.'/hours'], $this->changes());
-        $this->assertSame([null, self::PLAN_TAG, self::TAG_ONE], $this->tags());
-        $this->assertSame(['areaIds' => [self::id('laser')]], $this->api->callsTo('PUT', self::PATH.'/areas')[0]['body']);
+        $this->assertSame(['POST /api/v1/plans'], $this->changes());
+        $body = $this->api->callsTo('POST', '/api/v1/plans')[0]['body'];
+        $this->assertSame([[self::id('laser')], [self::period('monday', '09:00', '17:00')]], [$body['areaIds'] ?? null, $body['hours'] ?? null]);
     }
 
-    public function test_a_new_plan_with_no_area_ticked_and_no_hours_is_made_alone(): void
+    public function test_a_new_plan_with_no_area_ticked_and_no_hours_sends_neither(): void
     {
         $this->holding(PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
         $this->scriptAreas();
@@ -337,73 +336,66 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $this->post('/admin/plans', [...$form, 'name' => 'Plan A', 'price' => ['amount' => '25', 'currency' => 'USD'], 'term' => 'monthly', 'gracePeriodDays' => '14'])->assertRedirect(self::PAGE);
 
         $this->assertSame(['POST /api/v1/plans'], $this->changes());
+        $body = $this->api->callsTo('POST', '/api/v1/plans')[0]['body'];
+        $this->assertIsArray($body);
+        $this->assertArrayNotHasKey('areaIds', $body);
+        $this->assertArrayNotHasKey('hours', $body);
     }
 
-    public function test_hours_refused_once_a_new_plan_was_made_say_it_was_created_and_go_to_the_plans_edit_with_what_was_typed(): void
+    public function test_hours_refused_make_no_plan_and_draw_the_new_plans_form_with_what_was_typed(): void
     {
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
         $this->scriptAreas();
-        $this->api->answer('POST', '/api/v1/plans', 201, self::plan(self::PLAN, ['name' => 'Plan A']));
-        $this->api->answer('PUT', self::PATH.'/hours', 400, self::refusal('malformed', 'A period has to close after it opens.', ['hours.0.closes' => 'Give a time after it opens.']));
-        $this->api->always('GET', self::PATH, 200, self::plan(self::PLAN, ['name' => 'Plan A']));
+        $this->api->answer('POST', '/api/v1/plans', 400, self::refusal('malformed', 'A period has to close after it opens.', ['hours.0.closes' => 'Give a time after it opens.']));
         $form = self::fieldsOf((string) $this->get('/admin/plans/new')->assertOk()->getContent());
 
         $this->post('/admin/plans', [...$form, 'name' => 'Plan A', 'price' => ['amount' => '25', 'currency' => 'USD'], 'term' => 'monthly', 'gracePeriodDays' => '14',
-            'hours' => [0 => self::period('friday', '18:00', '07:00')]])->assertRedirect(self::PAGE);
+            'hours' => [0 => self::period('monday', '', ''), 1 => self::period('friday', '18:00', '07:00')]])->assertRedirect('http://localhost/admin/plans/new');
 
-        $this->assertSame(['POST /api/v1/plans', 'PUT '.self::PATH.'/hours'], $this->changes());
-        $this->assertSame([null, self::PLAN_TAG], $this->tags());
-        $page = $this->get(self::PAGE)->assertOk();
-        $page->assertSeeInOrder(['data-testid="done">The plan was created.</div>', 'A period has to close after it opens.', SeveralCallSave::OTHERS_SAVED, 'value="Plan A"'], false);
-        $this->assertMatchesRegularExpression('#name="hours\[0\]\[closes\]" value="07:00".*?data-testid="hoursRowFault">Give a time after it opens.</div>#s', (string) $page->getContent());
+        $this->assertSame(['POST /api/v1/plans'], $this->changes());
+        $page = $this->get('/admin/plans/new')->assertOk();
+        $page->assertSeeInOrder(['A period has to close after it opens.', 'value="Plan A"'], false)->assertDontSee('The plan was created.');
+        $this->assertMatchesRegularExpression('#name="hours\[1\]\[closes\]" value="07:00".*?data-testid="hoursRowFault">Give a time after it opens.</div>#s', (string) $page->getContent(), 'The refusal is drawn beside the row it came from.');
     }
 
-    public function test_areas_refused_once_a_new_plan_was_made_keep_what_was_typed_and_the_second_press_changes_the_plan_never_makes_another(): void
+    public function test_areas_refused_make_no_plan_keep_what_was_typed_and_the_second_press_makes_it(): void
     {
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
         $this->scriptAreas();
+        $this->api->answer('POST', '/api/v1/plans', 422, self::refusal('unknownReference', 'One of the areas is not one you can choose.', ['areaIds.0' => 'This area is not one you can choose.']));
         $this->api->answer('POST', '/api/v1/plans', 201, self::plan(self::PLAN, ['name' => 'Plan A']));
-        $this->api->answer('PUT', self::PATH.'/areas', 422, self::refusal('unknownReference', 'One of the areas is not one you can choose.', ['areaIds.0' => 'This area is not one you can choose.']));
-        $this->api->answer('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE, 'name' => 'Plan A']));
-        $this->api->answer('PUT', self::PATH.'/areas', 200, self::plan(self::PLAN, ['etag' => self::TAG_TWO, 'name' => 'Plan A']));
-        $this->api->answer('PUT', self::PATH.'/hours', 200, self::plan(self::PLAN, ['etag' => self::TAG_TWO, 'name' => 'Plan A']));
-        $this->api->always('GET', self::PATH, 200, self::plan(self::PLAN, ['name' => 'Plan A']));
         $form = self::fieldsOf((string) $this->get('/admin/plans/new')->assertOk()->getContent());
 
         $this->post('/admin/plans', [...$form, 'name' => 'Plan A', 'price' => ['amount' => '25', 'currency' => 'USD'], 'term' => 'monthly', 'gracePeriodDays' => '14',
-            'areaIds' => [self::id('laser')], 'hours' => [0 => self::period('monday', '09:00', '17:00')]])->assertRedirect(self::PAGE);
-        $page = $this->get(self::PAGE)->assertOk();
+            'areaIds' => [self::id('laser')], 'hours' => [0 => self::period('monday', '09:00', '17:00')]])->assertRedirect('http://localhost/admin/plans/new');
+        $page = $this->get('/admin/plans/new')->assertOk();
         $html = (string) $page->getContent();
-        $page->assertSeeInOrder(['data-testid="done">The plan was created.</div>', 'One of the areas is not one you can choose.', SeveralCallSave::SOME_SAVED], false);
+        $page->assertSee('One of the areas is not one you can choose.')->assertDontSee('The plan was created.');
         $this->assertMatchesRegularExpression('#value="'.self::id('laser').'" checked#', $html, 'What was ticked is kept.');
-        $this->assertStringContainsString('name="hours[0][opens]" value="09:00"', $html, 'The hours still to come are kept as typed.');
-        $before = count($this->changes());
-        $this->post(self::PAGE, [...self::fieldsOf($html), 'areaIds' => [self::id('wood')]])->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'The plan was changed.');
+        $this->assertStringContainsString('name="hours[0][opens]" value="09:00"', $html, 'The hours are kept as typed.');
+        $this->post('/admin/plans', [...self::fieldsOf($html), 'areaIds' => [self::id('wood')]])->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'The plan was created.');
 
-        $this->assertSame(['POST /api/v1/plans', 'PUT '.self::PATH.'/areas'], array_slice($this->changes(), 0, $before));
-        $this->assertNotContains('POST /api/v1/plans', array_slice($this->changes(), $before), 'The second press changes the plan made and never makes another.');
-        $this->assertContains('PUT '.self::PATH.'/areas', array_slice($this->changes(), $before));
-        $this->assertSame(self::PLAN_TAG, array_slice($this->tags(), $before)[0], 'It goes with the plan\'s tag as it stands after the first press.');
+        $this->assertSame(['POST /api/v1/plans', 'POST /api/v1/plans'], $this->changes(), 'Only createPlan is called.');
+        $calls = $this->api->callsTo('POST', '/api/v1/plans');
+        $this->assertSame([self::id('wood')], $calls[1]['body']['areaIds'] ?? null);
     }
 
-    public function test_a_new_plan_pressed_again_with_the_same_key_after_it_saved_whole_says_it_was_created(): void
+    public function test_a_new_plan_pressed_again_with_the_same_key_says_it_was_created(): void
     {
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
         $this->scriptAreas();
-        $made = self::plan(self::PLAN, ['name' => 'Plan A']);
-        $whole = self::plan(self::PLAN, ['etag' => self::TAG_ONE, 'name' => 'Plan A', 'areas' => [self::summary('laser', 'Glass shop')]]);
+        $made = self::plan(self::PLAN, ['name' => 'Plan A', 'areas' => [self::summary('laser', 'Glass shop')]]);
         $this->api->answer('POST', '/api/v1/plans', 201, $made);
-        $this->api->answer('PUT', self::PATH.'/areas', 200, $whole);
         $this->api->answer('POST', '/api/v1/plans', 201, $made);
-        $this->api->answer('PUT', self::PATH.'/areas', 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
-        $this->api->always('GET', self::PATH, 200, $whole);
+        $this->api->always('GET', self::PATH, 200, $made);
         $form = self::fieldsOf((string) $this->get('/admin/plans/new')->assertOk()->getContent());
         $typed = [...$form, 'name' => 'Plan A', 'price' => ['amount' => '25', 'currency' => 'USD'], 'term' => 'monthly', 'gracePeriodDays' => '14', 'areaIds' => [self::id('laser')]];
 
         $this->post('/admin/plans', $typed)->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'The plan was created.');
         $this->post('/admin/plans', $typed)->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'The plan was created.');
 
-        $this->get(self::PAGE)->assertOk()->assertDontSee('Someone changed this since you opened it.')->assertDontSee('data-testid="othersSaved"', false);
+        $this->get(self::PAGE)->assertOk()->assertDontSee('Someone changed this since you opened it.');
+        $this->assertSame(['POST /api/v1/plans', 'POST /api/v1/plans'], $this->changes());
         $keys = array_map(static fn (array $call): ?string => $call['headers']['Idempotency-Key'] ?? null, $this->api->callsTo('POST', '/api/v1/plans'));
         $this->assertSame([$form['idempotencyKey'], $form['idempotencyKey']], $keys, 'Both presses carry the one key, so the server makes one plan.');
     }
@@ -420,26 +412,17 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $this->assertSame([], $this->changes());
     }
 
-    public function test_a_stale_refusal_after_an_earlier_call_saved_draws_the_form_from_the_plan_as_it_now_stands(): void
+    public function test_a_stale_refusal_changes_nothing_and_says_someone_changed_the_plan(): void
     {
         $this->holding(PermissionKey::MembersPlanView, PermissionKey::MoneyPlanManage, PermissionKey::AccessAreaView);
         $this->scriptPlan(self::plan(self::PLAN));
         $form = self::fieldsOf((string) $this->get(self::PAGE)->assertOk()->getContent());
-        $now = self::plan(self::PLAN, ['etag' => self::TAG_TWO, 'name' => 'Renamed', 'areas' => [self::summary('wood', 'Wood shop')]]);
-        $this->api->answer('PATCH', self::PATH, 200, self::plan(self::PLAN, ['etag' => self::TAG_ONE, 'name' => 'Renamed']));
-        $this->api->answer('PUT', self::PATH.'/areas', 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
-        $this->api->always('GET', self::PATH, 200, $now);
+        $this->api->answer('PATCH', self::PATH, 412, self::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
 
         $this->post(self::PAGE, [...$form, 'name' => 'Renamed', 'areaIds' => [self::id('laser')], 'hours' => [0 => self::period('sunday', '12:00', '18:00')]])->assertRedirect(self::PAGE);
 
-        $this->assertSame(['PATCH '.self::PATH, 'PUT '.self::PATH.'/areas'], $this->changes(), 'Nothing is sent after the refusal.');
-        $page = $this->get(self::PAGE)->assertOk();
-        $html = (string) $page->getContent();
-        $page->assertSeeInOrder(['Someone changed this since you opened it.', 'data-testid="othersSaved">'.SeveralCallSave::SOME_SAVED_STALE.'</div>'], false);
-        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG_TWO).'">', $html, 'The form carries the tag of the plan as it now stands.');
-        $this->assertMatchesRegularExpression('#value="'.self::id('wood').'" checked#', $html, 'The areas are drawn as they now stand.');
-        $this->assertDoesNotMatchRegularExpression('#value="'.self::id('laser').'" checked#', $html, 'What was typed against the old version is not drawn.');
-        $this->assertStringNotContainsString('value="12:00"', $html);
+        $this->assertSame(['PATCH '.self::PATH], $this->changes(), 'One call.');
+        $this->get(self::PAGE)->assertOk()->assertSee('Someone changed this since you opened it.')->assertDontSee('data-testid="othersSaved"', false);
     }
 
     public function test_a_new_plans_areas_are_drawn_disabled_for_who_may_not_see_areas_and_never_sent(): void
@@ -456,6 +439,9 @@ final class PlanAccessLimitsScreensTest extends AdminTestCase
         $this->assertTrue($group->hasAttribute('disabled'));
         $this->assertStringContainsString(NoPermission::WORDS, (string) $group->textContent);
         $this->assertSame(['POST /api/v1/plans'], $this->changes());
+        $body = $this->api->callsTo('POST', '/api/v1/plans')[0]['body'];
+        $this->assertIsArray($body);
+        $this->assertArrayNotHasKey('areaIds', $body, 'The areas are never sent, even where they arrive.');
     }
 
     /**

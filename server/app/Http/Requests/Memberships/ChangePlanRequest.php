@@ -6,17 +6,19 @@ namespace App\Http\Requests\Memberships;
 
 use App\Enums\Memberships\PlanTerm;
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Hours\HoursFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;
 use App\Support\Memberships\Money;
 use App\Support\Memberships\PlanChange;
+use App\Support\Refusal;
 use Illuminate\Validation\Rule;
 
 /**
- * The input of changing a plan, its price included (docs/design.md MEM-3, D175): only the fields sent
- * are changed, and a change that sends none is refused. A price sent is a whole price, amount and
- * currency.
+ * The input of changing a plan, its price included (docs/design.md MEM-3, ACC-16, D175): only the fields
+ * sent are changed, and a change that sends none is refused. A price sent is a whole price, amount and
+ * currency; the areas the plan grants and its hours, each sent whole.
  */
 #[MinimumFields(1)]
 #[Describes('Only the properties sent are changed.')]
@@ -24,6 +26,13 @@ use Illuminate\Validation\Rule;
 #[Describes('A count of minor units.', field: 'price.amount')]
 #[Describes('An ISO 4217 currency code.', field: 'price.currency')]
 #[Describes('What the plan is and who it is for, as plain text that the join pages show with its line breaks; null for none.', field: 'description')]
+#[Describes(PlanFields::AREAS_WORDS.' Left out, they are unchanged.', field: 'areaIds')]
+#[Describes(PlanFields::AREA_ID_WORDS, field: 'areaIds.*')]
+#[Describes(HoursFields::WORDS.' Left out, they are unchanged.', field: 'hours')]
+#[Describes(HoursFields::DAY_WORDS, field: 'hours.*.dayOfWeek')]
+#[Describes(HoursFields::OPENS_WORDS, field: 'hours.*.opens')]
+#[Describes(HoursFields::CLOSES_WORDS, field: 'hours.*.closes')]
+#[NamedInput('hours.*', 'hoursPeriodInput')]
 final class ChangePlanRequest extends ApiRequest
 {
     /**
@@ -45,14 +54,22 @@ final class ChangePlanRequest extends ApiRequest
             'needsApproval' => ['sometimes', 'boolean:strict'],
             'publicCanBuy' => ['sometimes', 'boolean:strict'],
             'description' => ['sometimes', 'nullable', 'string', 'max:'.PlanFields::DESCRIPTION_MAX, PlanFields::DESCRIPTION_PATTERN],
+            ...PlanFields::areaRules(true),
+            ...HoursFields::rules(true),
         ];
     }
 
     /**
      * The change asked for.
+     *
+     * @return PlanChange|Refusal The change, or a refusal with code `malformed` from {@see HoursFields::hours()}.
      */
-    public function change(): PlanChange
+    public function change(): PlanChange|Refusal
     {
+        $hours = HoursFields::hours($this);
+        if ($hours instanceof Refusal) {
+            return $hours;
+        }
         $term = $this->validated('term');
         $people = $this->validated('peopleCovered');
         $grace = $this->validated('gracePeriodSeconds');
@@ -70,6 +87,8 @@ final class ChangePlanRequest extends ApiRequest
             publicCanBuy: is_bool($publicCanBuy) ? $publicCanBuy : null,
             changesDescription: array_key_exists('description', $this->validated()),
             description: $this->description(),
+            areaIds: PlanFields::areaIds($this),
+            hours: $hours,
         );
     }
 

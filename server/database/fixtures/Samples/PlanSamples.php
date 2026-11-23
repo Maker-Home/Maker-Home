@@ -28,7 +28,7 @@ final readonly class PlanSamples implements SampleChapter
     /**
      * @param  PlanService  $plans  The plans.
      * @param  SettingsReader  $settings  The organization's currency.
-     * @param  PlanAccessLimits  $limits  The areas a plan grants and its hours.
+     * @param  PlanAccessLimits  $limits  Reads the areas a plan grants and its hours.
      * @param  SampleAreas  $areas  Finds the sample areas a plan grants by name, wherever they now stand.
      */
     public function __construct(
@@ -111,14 +111,17 @@ final readonly class PlanSamples implements SampleChapter
         $names = SampleSetWords::PLAN_AREAS[$key] ?? [];
         if ($names !== [] && ($this->limits->areasOf([$plan])[$plan->id] ?? []) === []) {
             $ids = array_map(fn (string $name): string => $this->areas->named($name)->public_id ?? throw new \LogicException("The sample area {$name} is not there."), $names);
-            $set = $this->limits->setAreas($plan, $ids);
+            $set = $this->plans->change($plan, new PlanChange(areaIds: $ids));
             if ($set instanceof Refusal) {
                 throw new \LogicException("The areas of the sample plan {$plan->name} were refused: {$set->devMessage}");
             }
         }
         $periods = SampleSetWords::PLAN_HOURS[$key] ?? [];
         if ($periods !== [] && ! isset($this->limits->hoursOf([$plan])[$plan->id])) {
-            $this->limits->setHours($plan, SampleHours::of($periods));
+            $set = $this->plans->change($plan, new PlanChange(hours: SampleHours::of($periods)));
+            if ($set instanceof Refusal) {
+                throw new \LogicException("The hours of the sample plan {$plan->name} were refused: {$set->devMessage}");
+            }
         }
     }
 

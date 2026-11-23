@@ -13,19 +13,19 @@ use App\Support\Hours\PeriodRows;
 use App\Support\Hours\WeeklyHours;
 use App\Support\Hours\WeeklyPeriod;
 use App\Support\Refusal;
-use Illuminate\Database\ConnectionResolverInterface;
 
 /**
- * The areas a plan grants and its weekly hours (docs/design.md MEM-3, ACC-16): the one place either is set,
- * and the one reading of them. Who may set them is the permission function's, as for any change of a plan
- * (PRM-2); each change is a change of a record, in the audit trail.
+ * The areas a plan grants and its weekly hours (docs/design.md MEM-3, ACC-16): the one place either is
+ * written, as a fact of the plan that making or changing it gives ({@see PlanService}), and the one reading
+ * of them. Who may set them is the permission function's, as for any change of a plan (PRM-2); each change
+ * is a change of a record, in the audit trail, a line of its own beside the plan's.
  *
  * Both are set whole. A plan with no area grants every area, and a plan with no hours grants every hour, so
  * `[]` clears either. An area granted covers every area inside it and every tool in them. An area granted
  * and retired later stays granted and is read with its name, so a plan whose areas are all retired grants no
- * area, never every area. Setting takes the plan's row for update, so two settings take turns, and changes
- * nothing of the plan's own row. What either means at a moment is the access decision's, which reads them
- * here; nothing is worked out from them and kept (P6).
+ * area, never every area. They are written under the plan's row, which the change holds for update, so two
+ * changes take turns, and writing them changes nothing of the plan's own row. What either means at a moment
+ * is the access decision's, which reads them here; nothing is worked out from them and kept (P6).
  */
 final readonly class PlanAccessLimits
 {
@@ -36,20 +36,13 @@ final readonly class PlanAccessLimits
     public const string AREAS_FIELD = 'areaIds';
 
     /**
-     * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
-     */
-    public function __construct(private ConnectionResolverInterface $connections) {}
-
-    /**
-     * Set the areas a plan grants, whole. The caller has its actor set.
+     * The refusal of areas as sent that no record need be read for, if there is one: more than
+     * {@see MOST_AREAS}, or one given twice. Asked before the change's transaction opens.
      *
-     * @param  Plan  $plan  The plan the path named.
-     * @param  list<string>  $areaIds  The areas' public ids, {@see MOST_AREAS} at most; none for every area.
-     * @return Plan|Refusal The plan, or a refusal with code `malformed` for more than {@see MOST_AREAS} ids or
-     *                      one given twice, or `unknownReference` naming `areaIds.<its place>` for an id that is
-     *                      no area, or a retired area the plan does not grant already.
+     * @param  list<string>  $areaIds  The areas' public ids, as sent.
+     * @return ?Refusal A refusal with code `malformed` naming `areaIds` or `areaIds.<its place>`; null where none.
      */
-    public function setAreas(Plan $plan, array $areaIds): Plan|Refusal
+    public function areasRefused(array $areaIds): ?Refusal
     {
         if (count($areaIds) > self::MOST_AREAS) {
             return new Refusal(RefusalCode::Malformed, 'Choose at most '.self::MOST_AREAS.' areas.', 'More than '.self::MOST_AREAS.' areaIds were sent.', [self::AREAS_FIELD => 'At most '.self::MOST_AREAS.' areas.']);
@@ -60,58 +53,66 @@ final readonly class PlanAccessLimits
             }
         }
 
-        return $this->connections->connection()->transaction(function () use ($plan, $areaIds): Plan|Refusal {
-            $locked = Plan::query()->whereKey($plan->id)->lockForUpdate()->firstOrFail();
-            $rows = PlanArea::query()->where('plan_id', $locked->id)->orderBy('id')->lockForUpdate()->get()->all();
-            $granted = array_map(static fn (PlanArea $row): int => $row->area_id, $rows);
-            $found = [];
-            if ($areaIds !== []) {
-                foreach (Area::query()->whereIn('public_id', $areaIds)->get()->all() as $area) {
-                    $found[$area->public_id] = $area;
-                }
-            }
-            $keys = [];
-            foreach ($areaIds as $place => $id) {
-                $area = $found[$id] ?? null;
-                if ($area === null || ($area->retired_at !== null && ! in_array($area->id, $granted, true))) {
-                    return new Refusal(RefusalCode::UnknownReference, 'One of the areas is not there to choose. Choose another from the list.', "areaIds.{$place} names no area that is in use.", [self::AREAS_FIELD.'.'.$place => 'Choose another area.']);
-                }
-                $keys[$area->id] = true;
-            }
-            foreach ($rows as $row) {
-                if (isset($keys[$row->area_id])) {
-                    unset($keys[$row->area_id]);
-
-                    continue;
-                }
-                $row->delete();
-            }
-            foreach (array_keys($keys) as $areaKey) {
-                (new PlanArea(['plan_id' => $locked->id, 'area_id' => $areaKey]))->save();
-            }
-
-            return $locked;
-        });
+        return null;
     }
 
     /**
-     * Set a plan's weekly hours, whole. The caller has its actor set.
+     * Give a plan the areas it grants, whole: every id is found before anything is written, so a refusal
+     * writes nothing. The caller holds the plan's row for update inside its transaction, has asked
+     * {@see areasRefused()}, and has its actor set.
      *
-     * @param  Plan  $plan  The plan the path named.
+     * @param  Plan  $plan  The plan, its row held.
+     * @param  list<string>  $areaIds  The areas' public ids; none for every area.
+     * @return ?Refusal A refusal with code `unknownReference` naming `areaIds.<its place>` for an id that is no
+     *                  area, or a retired area the plan does not grant already; null where they were written.
+     */
+    public function writeAreas(Plan $plan, array $areaIds): ?Refusal
+    {
+        $rows = PlanArea::query()->where('plan_id', $plan->id)->orderBy('id')->lockForUpdate()->get()->all();
+        $granted = array_map(static fn (PlanArea $row): int => $row->area_id, $rows);
+        $found = [];
+        if ($areaIds !== []) {
+            foreach (Area::query()->whereIn('public_id', $areaIds)->get()->all() as $area) {
+                $found[$area->public_id] = $area;
+            }
+        }
+        $keys = [];
+        foreach ($areaIds as $place => $id) {
+            $area = $found[$id] ?? null;
+            if ($area === null || ($area->retired_at !== null && ! in_array($area->id, $granted, true))) {
+                return new Refusal(RefusalCode::UnknownReference, 'One of the areas is not there to choose. Choose another from the list.', "areaIds.{$place} names no area that is in use.", [self::AREAS_FIELD.'.'.$place => 'Choose another area.']);
+            }
+            $keys[$area->id] = true;
+        }
+        foreach ($rows as $row) {
+            if (isset($keys[$row->area_id])) {
+                unset($keys[$row->area_id]);
+
+                continue;
+            }
+            $row->delete();
+        }
+        foreach (array_keys($keys) as $areaKey) {
+            (new PlanArea(['plan_id' => $plan->id, 'area_id' => $areaKey]))->save();
+        }
+
+        return null;
+    }
+
+    /**
+     * Give a plan its weekly hours, whole; the same hours write nothing. The caller holds the plan's row for
+     * update inside its transaction and has its actor set.
+     *
+     * @param  Plan  $plan  The plan, its row held.
      * @param  WeeklyHours  $hours  The hours, checked; none for every hour.
      */
-    public function setHours(Plan $plan, WeeklyHours $hours): Plan
+    public function writeHours(Plan $plan, WeeklyHours $hours): void
     {
-        return $this->connections->connection()->transaction(function () use ($plan, $hours): Plan {
-            $locked = Plan::query()->whereKey($plan->id)->lockForUpdate()->firstOrFail();
-            PeriodRows::replace(
-                PlanHoursPeriod::query()->where('plan_id', $locked->id)->orderBy('id')->lockForUpdate()->get()->all(),
-                $hours,
-                static fn (WeeklyPeriod $period): PlanHoursPeriod => new PlanHoursPeriod(['plan_id' => $locked->id, 'day_of_week' => $period->dayOfWeek, 'opens_minute' => $period->opensMinute, 'closes_minute' => $period->closesMinute]),
-            );
-
-            return $locked;
-        });
+        PeriodRows::replace(
+            PlanHoursPeriod::query()->where('plan_id', $plan->id)->orderBy('id')->lockForUpdate()->get()->all(),
+            $hours,
+            static fn (WeeklyPeriod $period): PlanHoursPeriod => new PlanHoursPeriod(['plan_id' => $plan->id, 'day_of_week' => $period->dayOfWeek, 'opens_minute' => $period->opensMinute, 'closes_minute' => $period->closesMinute]),
+        );
     }
 
     /**

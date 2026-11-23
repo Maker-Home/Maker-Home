@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Support\Memberships;
 
 use App\Enums\Memberships\PlanTerm;
+use App\Support\Hours\WeeklyHours;
 
 /**
  * A change to a plan (docs/design.md MEM-3): each fact given is changed, and each left null is kept. The
- * description, which may be none, is changed where `changesDescription` says so.
+ * description, which may be none, is changed where `changesDescription` says so. The areas the plan grants
+ * and its hours (ACC-16), where given, are each given whole.
  */
 final readonly class PlanChange
 {
@@ -22,6 +24,8 @@ final readonly class PlanChange
      * @param  ?bool  $publicCanBuy  Whether the public can now buy it.
      * @param  bool  $changesDescription  Whether the description changes, to a text or to none.
      * @param  ?string  $description  The new description, or null for none; read only where it changes.
+     * @param  ?list<string>  $areaIds  The public ids of the areas it now grants, whole; none for every area.
+     * @param  ?WeeklyHours  $hours  Its hours now, whole, checked; none for every hour.
      */
     public function __construct(
         public ?string $name = null,
@@ -33,5 +37,7 @@ final readonly class PlanChange
         public ?bool $publicCanBuy = null,
         public bool $changesDescription = false,
         public ?string $description = null,
+        public ?array $areaIds = null,
+        public ?WeeklyHours $hours = null,
     ) {}
 }

@@ -8,9 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
-use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
-use App\Support\Admin\SeveralCallSave;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
@@ -21,8 +19,7 @@ use Illuminate\Http\Response;
  * group Hours (ACC-16), saved by one Save ({@see ChangePlan}). Areas is drawn disabled with the kit's
  * sentence for a person who may not see areas, whose list it offers, and is then never sent; the whole
  * form for one who may not manage plans. Beside the form, the Areas card and the Hours card say what the
- * plan grants as it stands. After a later call of the save was refused, the form says that the other
- * changes were saved ({@see SeveralCallSave}). The save acts in place ({@see self::PLAN}).
+ * plan grants as it stands. The save, one call, acts in place ({@see self::PLAN}).
  *
  * The page has no other form: its areas and hours are fields of the plan and are set in its Edit.
  */
@@ -41,7 +38,6 @@ final readonly class ShowPlan
      * @param  AdminAnswers  $pages  The page for a refusal.
      * @param  Factory  $views  Blade.
      * @param  PlanAreaChoices  $areaChoices  The areas the group Areas offers.
-     * @param  AdminFeedback  $feedback  Whether the other changes were saved before a later call was refused.
      */
     public function __construct(
         private ApiClient $api,
@@ -49,7 +45,6 @@ final readonly class ShowPlan
         private AdminAnswers $pages,
         private Factory $views,
         private PlanAreaChoices $areaChoices,
-        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -74,7 +69,6 @@ final readonly class ShowPlan
             'mayManage' => $this->access->holds(PermissionKey::MoneyPlanManage),
             'mayViewAreas' => $this->access->holds(PermissionKey::AccessAreaView),
             'areaChoices' => $areaChoices,
-            'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
             'mayListPeople' => $this->access->holds(PermissionKey::MembersPersonList) && $this->access->holds(PermissionKey::MembersMembershipView),
         ])->render());
     }
