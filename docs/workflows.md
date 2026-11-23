@@ -137,7 +137,6 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-115 | Something has gone wrong: the one-step responses | System admin |
 | W-121 | An admin checks how search stands and rebuilds its copy | System admin |
 | W-99 | A request from outside the building | Member, admin |
-| W-100 | A member writes an app against the API (*Later*) | Member, system admin |
 | W-106 | The treasurer sets what is taxed | Treasurer |
 | **Leaving Wild Apricot** | | |
 | W-85 | Taking an inventory of what is in Wild Apricot | System admin |
@@ -838,7 +837,7 @@ A certification that carries permissions, and the guards on it, are built on the
 5. Where people register here, set the cancellation deadline and when registration closes. For a general event, set a member's price, a nonmember's price and any materials fee, and the number of seats as well: a class takes those from its course (step 1). Nothing is free by default: a zero is typed. An event for members has no nonmember's price. The seats count the people who attend, and an instructor never takes one.
 6. To repeat the event, choose Repeat under its times, on the form that makes it or in its Edit: daily, weekly on chosen weekdays, monthly by date or by weekday, or yearly, every so many of them, ending on a date, after a count or never. One save makes the repeats, 366 at most, and each is an event of its own. A recurrence that never ends is kept made a number of days ahead, a setting, by a daily job, and what an admin reads of an event says its recurrence (`design.md` EVT-15).
 7. Name the instructor, or instructors. Each must be certified to teach the course (CERT-11). From now on they can see its roster and check people in (W-95). Those on the course's list of instructors edit the course's description and picture (W-94).
-8. Set how people get in: the instructor opens the room and tools (W-92), a pass with the registration (W-93), or both. For a pass, choose which doors and tools it opens, how long before the start and after the end it works, and for each tool whether an instructor has to be there first. At an outside door a pass waits until an instructor of the class has badged in at the building, unless the class is set otherwise. For a door, choose whether it stays unlocked by itself, and for how long, up to the organization's limit: nobody is asked anything there meanwhile (`design.md` EVT-39).
+8. Set how people get in. The instructor opens the room and tools with their own badge (W-92). For a pass with the registration (W-93), choose which doors and tools it opens, how long before the start and after the end it works, and for each tool whether an instructor has to be there first. At an outside door a pass waits until an instructor of the class has badged in at the building, unless the class is set otherwise. For a door, choose whether it stays unlocked by itself, and for how long, up to the organization's limit: nobody is asked anything there meanwhile (`design.md` EVT-39).
 9. The system warns of a save that would clash with another event in the same area, a draft's as much as a published event's, and names that event and its time. The person scheduling may go on, and the event is then saved as it is. Two events clash only where they name the same area. Two meetings that only touch do not clash, and one clash among the repeats is warned of for them all. It warns if an instructor is already teaching then.
 10. Choose where it is posted: the classes channel in Slack, the hackerspace's Google calendar and social media, each starting from the default for this type of event. Slack and Google Calendar are posted to by program; social media gets prepared text. A run of repeats may be prepared as one listing.
 11. Publish. Publishing asks a complete event: a meeting that has not ended, a place and, where people register here, its prices. A class also needs an instructor, and is refused without one (EVT-18). The event appears on the calendar, in the feeds and in each place chosen. Where a place cannot be posted to by program, the text is prepared and the listing waits in the "Listings to post" queue for an admin to post by hand. People who requested this course are told first.
@@ -846,7 +845,7 @@ A certification that carries permissions, and the guards on it, are built on the
 A private use of an area is W-54. The first slice of events builds steps 1 to 6, 9 and 11 on the server, with the public calendar (`design.md` section 18). An event is held in an area (`design.md` EVT-25). Who teaches a class is recorded, as step 7 says, and publishing a class with no instructor is refused (`design.md` EVT-11, EVT-18). What steps 1 and 5 say of a class's prices, materials fee, length and seats is not built yet (`design.md` EVT-1). A class asks the agreements of its place where its course's `agreementsAsked` is on, and a general event where its own is (EVT-1, ACC-30). The cancellation deadline, the close of registration, registration itself and its money come with the slices that follow. Instructors and the ways in come with the rest of phase 3. The outside listings of step 11 are built, and so is the choice of step 10, with each place's default by type of event, on the server and on the event's form, its page and the events list (`design.md` EVT-38). Slack and Google Calendar are posted to by program. The event's picture is set on its form (`design.md` EVT-1). Step 6 is built, on the server and on the event's forms, with the daily job that keeps a recurrence that never ends made ahead (`design.md` EVT-15). A door kept unlocked by itself in step 8 is built, on the server, in the reference reader and on the event's and the course's forms (`design.md` EVT-39).
 
 **Goes wrong:** a published event should not have been published (it is never taken back to a draft: it is canceled, W-49); an area, a category or a course is no longer wanted (it is retired and never deleted: it stays on the events that name it and is offered to no new one); the area to retire has areas, tools or hardware inside it (retiring asks which area takes them, and they move in the same act: not built yet, ACC-29).
-**Needs:** EVT-1, EVT-2, EVT-3, EVT-5, EVT-6, EVT-11, EVT-12, EVT-13, EVT-14, EVT-15, EVT-17, EVT-18, EVT-25, EVT-28, EVT-29, EVT-32 to EVT-34, EVT-38, EVT-39, ACC-29, ACC-30, SLK-5, QUE-3.
+**Needs:** EVT-1, EVT-2, EVT-3, EVT-5, EVT-6, EVT-11, EVT-12, EVT-13, EVT-14, EVT-15, EVT-17, EVT-18, EVT-25, EVT-28, EVT-29, EVT-33, EVT-34, EVT-38, EVT-39, ACC-29, ACC-30, SLK-5, QUE-3.
 
 ### W-40 A member registers
 1. The member opens the event in the portal. The page shows the event's prices and says which of them they pay: the member's.
@@ -959,15 +958,15 @@ Canceling from the panel and from the list of a person's registrations is built,
 ### W-92 The instructor opens the room and the machine for a class
 **Who:** an instructor of the class. **Starts when:** they arrive to teach.
 1. They badge in at the door, as any member does. From then on a pass for this class opens the outside door, where the class gives one (W-93).
-2. They badge on to each tool the class uses. As an instructor of a class happening now on that tool, their session is the class's and runs for the length of the class.
-3. The people in the class use the tool under the instructor's supervision. None of them has been given any access.
-4. At the end the instructor badges off, or the session ends by itself when the class does.
+2. They badge on to each tool the class uses, as any person with access to it does. The session is theirs and runs for the tool's own time (`design.md` ACC-9).
+3. The people in the class use the tool in that session, under the instructor's supervision.
+4. At the end the instructor badges off, or the session ends by itself as any session does.
 
-The other way in, a pass with the registration, is W-93. A session at a tool is built, and runs for the tool's own time: one that belongs to the class and runs for its length is not built yet (`design.md` ACC-9, EVT-32).
+The other way in, a pass with the registration, is W-93. A session at a tool is built. Whether an instructor has badged in is not yet looked at by a pass (`design.md` EVT-34).
 
-**Ends with:** the tool used for the class, recorded under the instructor and the class.
-**Goes wrong:** the tool is out of service (the reader says so, and the class's page shows it beforehand); a second instructor needs to take over (any instructor of the class can badge on).
-**Needs:** EVT-11, EVT-32, EVT-34, ACC-9, ACC-12.
+**Ends with:** the tool used for the class, recorded under the instructor.
+**Goes wrong:** the tool is out of service (the reader says so, and the class's page shows it beforehand); a second instructor needs to take over (they badge on as anyone with access does).
+**Needs:** EVT-11, EVT-34, ACC-9, ACC-12.
 
 ### W-93 A nonmember gets in with the code from their confirmation
 **Who:** a nonmember registered for a class that is set to give a pass. **Starts when:** they arrive on the day, with their email address proven, which for most is a press of the button in their confirmation (W-41). The other ways are `design.md` EVT-33.
@@ -1338,8 +1337,6 @@ This is also how a person brought over whose address is dead or shared is given 
 4. Everything it does is recorded as done with that token, and it is rate-limited as a source of its own.
 5. The token is listed with the member's sign-in sessions, with its name, what it may do and when it was last used. A system admin sees it too, among every personal token, on the page that lists the apps and their keys. It lasts until its end date or until it is revoked, by the member at any time or by an admin who holds the permission (W-115). A change of password does not end it, and neither does signing out everywhere, nor an admin resetting their second factor, changing their sign-in address or ending their sessions. When it has ended they make a new one. What it can do is never changed: a script that needs more has a new token.
 
-An app that other people use is W-100.
-
 **Ends with:** a script that acts for its author and holds what its author chose for it.
 **Goes wrong:** the member cannot reauthenticate (no token is made); the member chooses what they cannot do themselves (the option is disabled, and the server refuses it); the script tries to change the member's password, sign-in address or second factor, or to make a token or a key (refused: no token does that, PRM-14); it tries something the member may not do (refused, as the member would be), or that was not chosen (refused, with words that name what the token was not given and say to make a new token that includes it); it uses a role's power after the member's role ended or their second factor was reset (refused); the member is suspended (the token does not work meanwhile); the token leaks (the member revokes it, and an admin reads in the audit trail what it did, W-115); the token has reached its end date (the script is refused, and the member makes a new one); a system admin signed everyone out after a breach, or the server's signing keys were replaced (every personal token stops, and the member makes a new one).
 **Needs:** API-9, API-15, API-18, API-24, APP-6, POR-16, PRM-14, SEC-7, SEC-21, SEC-29, SEC-59, AUD-1.
@@ -1439,7 +1436,7 @@ A later client is registered, changed or removed by a signed-in system admin, wi
 3. To test a restore, a system admin runs the command for it on the server. It restores a backup into a scratch database and checks it, and checks that each restored record of a file has its file.
 4. When a backup is needed for real, as after a lost server, a system admin restores it with the command for that, into a new and empty database and never over the live one (proposed, OPS-35).
 
-Getting a copy off the premises is left to how that folder is set up, and a destination off the site is added later (OPS-34). Who watches the backups and who holds the keys is the hackerspace's own procedure (D139). No real restore of stored files has been run on a host yet (OPS-3).
+Getting a copy off the premises is left to how that folder is set up (OPS-34). Who watches the backups and who holds the keys is the hackerspace's own procedure (D139). No real restore of stored files has been run on a host yet (OPS-3).
 
 **Ends with:** a backup in the folder every night, and a restore that is known to work.
 **Goes wrong:** a backup fails, or the last good one is older than the set time (a fault in the system faults queue, W-62); the drive the folder is on is not mounted (the backup is refused and reported, and nothing is written to the server's own disk in its place); one stored file cannot be read (the database still gets its backup; the backup of the stored files is recorded as failed and names the files, and the newest backup that holds every file whole is never rotated out); the backup to be tested was made by an earlier version of the code (the test stops before it reads a row and says so, and that backup is restored and tested with the version that made it; ruled and not yet built, OPS-35).
@@ -1607,20 +1604,6 @@ This is built (`design.md` ADM-15).
 **Ends with:** people doing from anywhere what they are allowed to do.
 **Goes wrong:** the internet or the front is down (people outside wait; inside, requests go straight to the server, so doors, readers and check-in carry on); a key is used from outside its allowed networks, as a hardware's key or the card system's key from outside the building (refused, not slowed; the refusal alerts, and the key is revoked, W-70); the system has to come off the internet (a system admin stops the tunnel's connector, which is one step, and everything inside the building carries on).
 **Needs:** SEC-2, SEC-37, SEC-44, SEC-47, SEC-51 to SEC-60.
-
-### W-100 A member writes an app against the API (*Later*)
-**Who:** a member who writes software, and a system admin. **Starts when:** the hackerspace has switched on apps for members.
-1. The member reads the published documentation and builds against the sandbox, which holds made-up members and nothing real.
-2. They register the app: its name and the addresses it returns people to. For their own use that is all.
-3. When someone uses the app, it sends them to the member system's own sign-in pages, as every client but a first-party frontend does (W-107). There the person is shown what the app is asking for, and agrees or not. The app gets a token limited to that, and never their password.
-4. For other members to use it, a system admin approves the app first.
-5. Everything the app does is recorded as done by that app for that member. If it misbehaves it is slowed or cut off alone. A member can take their agreement back at any time.
-
-Two parts of this exist from launch and are not Later. A member's own script has a personal token (W-111). And the way an app would get a token is already how any client gets one, which is the OAuth 2 standard's way: the person is sent to the server's sign-in pages, a one-time code is exchanged, and the token carries a scope. What is Later is the person's consent for an app, and members registering apps themselves.
-
-**Ends with:** members building on the system without being handed anything they could not already do themselves.
-**Goes wrong:** the app asks for something no app may have, such as an export of personal data (it cannot be granted); the app floods the API (its own limit stops it, and nobody else's).
-**Needs:** APP-1 to APP-10, API-14, API-24, PRM-14, SEC-47 to SEC-51, API-2, API-9.
 
 ### W-106 The treasurer sets what is taxed
 **Who:** the treasurer. **Starts when:** the accountant has confirmed what is taxable, or a rate changes.

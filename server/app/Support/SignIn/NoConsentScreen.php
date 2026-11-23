@@ -10,7 +10,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Passport's consent screen, which does not exist (docs/design.md API-14): a registered client skips
- * it, because a system admin registered it, and asking a person's consent comes with members' apps.
+ * it, because a system admin registered it.
  * Passport's authorization takes one as a parameter, so this stands in, and is never shown.
  */
 final readonly class NoConsentScreen implements AuthorizationViewResponse
