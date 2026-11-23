@@ -19,6 +19,6 @@ final class HardwareTypes
     public const array ROWS = [
         'reader' => ['permissions' => ['access.check.start'], 'locationTypes' => ['tool', 'area'], 'layouts' => null, 'preset' => ['permissions' => ['access.check.start'], 'heartbeatIntervalSeconds' => 30, 'allowedNetworks' => self::BUILDING], 'takesReleases' => true],
         'wallDisplay' => ['permissions' => [], 'locationTypes' => ['tool', 'area'], 'layouts' => ['whosHere', 'upcomingEvents'], 'preset' => ['permissions' => ['access.presence.view'], 'heartbeatIntervalSeconds' => 60, 'allowedNetworks' => self::BUILDING], 'takesReleases' => false],
-        'checkInTablet' => ['permissions' => ['events.checkIn.make'], 'locationTypes' => ['area'], 'layouts' => null, 'preset' => ['permissions' => ['events.checkIn.make'], 'heartbeatIntervalSeconds' => 60, 'allowedNetworks' => self::BUILDING], 'takesReleases' => false],
+        'checkInTablet' => ['permissions' => ['events.checkIn.make', 'events.signatureRequest.make'], 'locationTypes' => ['area'], 'layouts' => null, 'preset' => ['permissions' => ['events.checkIn.make', 'events.signatureRequest.make'], 'heartbeatIntervalSeconds' => 60, 'allowedNetworks' => self::BUILDING], 'takesReleases' => false],
     ];
 }

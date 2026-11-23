@@ -1728,6 +1728,17 @@ enum Permission: string
     case EventsCheckInMake = 'events.checkIn.make';
 
     /**
+     * Make a signature request for the person who shows a badge or a class pass at a check-in tablet, to sign
+     * what the tablet's place requires. A check-in tablet's key holds it for every record, pointed at a class
+     * or not.
+     *
+     * @summary Make signature requests at a check-in tablet
+     *
+     * @see docs/design.md HW-12, AGR-5, ACC-30
+     */
+    case EventsSignatureRequestMake = 'events.signatureRequest.make';
+
+    /**
      * Prove the address a registration's confirmation was sent to, by the button in that email. No role gives
      * it: only the token of that one link, for the registration it was issued for.
      *
@@ -2440,6 +2451,7 @@ enum Permission: string
             self::EventsRegistrationManage,
             self::EventsAttendanceTake,
             self::EventsCheckInMake,
+            self::EventsSignatureRequestMake,
             self::EventsRegistrationConfirmAddress,
             self::EventsWaitlistView,
             self::EventsWaitlistLeave,
@@ -2731,7 +2743,8 @@ enum Permission: string
             self::EventsWaitlistLeave,
             self::EventsWaitlistAccept => Level::Manage,
             self::EventsAttendanceTake,
-            self::EventsCheckInMake => Level::Edit,
+            self::EventsCheckInMake,
+            self::EventsSignatureRequestMake => Level::Edit,
             // The calendar feeds part: a person's own feed alone, which no level gives.
             self::EventsCalendarFeedManage => Level::None,
             // The class requests part: a person asks for themselves through a relationship alone.
@@ -3057,12 +3070,13 @@ enum Permission: string
             self::MembersReferralOwn => false,
             // A course's fields: its holder reads the present value of each field they may set.
             self::MembersCourseFieldSet => true,
-            // The registrations part: a registration names its person, and so does the roster attendance is
-            // taken on.
+            // The registrations part: a registration names its person, and so do the roster attendance is
+            // taken on and a signature request made at a check-in tablet.
             self::EventsRegistrationView,
             self::EventsRegistrationViewAll,
             self::EventsAttendanceTake,
             self::EventsCheckInMake,
+            self::EventsSignatureRequestMake,
             self::EventsRosterView,
             self::EventsWaitlistView => true,
             // The class requests part: a request names its person.

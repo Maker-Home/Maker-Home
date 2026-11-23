@@ -190,6 +190,7 @@ enum PermissionKey: string
     case EventsRegistrationManage = 'events.registration.manage';
     case EventsAttendanceTake = 'events.attendance.take';
     case EventsCheckInMake = 'events.checkIn.make';
+    case EventsSignatureRequestMake = 'events.signatureRequest.make';
     case EventsRegistrationConfirmAddress = 'events.registration.confirmAddress';
     case EventsWaitlistView = 'events.waitlist.view';
     case EventsWaitlistLeave = 'events.waitlist.leave';

@@ -40,6 +40,7 @@ final class EventsPermissions
         'events.registration.manage' => ['level' => 'manage', 'relationships' => [], 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'events.attendance.take' => ['level' => 'edit', 'relationships' => ['instructor'], 'readsPersonalData' => true, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'events.checkIn.make' => ['level' => 'edit', 'relationships' => ['instructor'], 'readsPersonalData' => true, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
+        'events.signatureRequest.make' => ['level' => 'edit', 'relationships' => [], 'readsPersonalData' => true, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'events.registration.confirmAddress' => ['level' => 'none', 'relationships' => ['scopeSubject'], 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'events.waitlist.view' => ['level' => 'view', 'relationships' => ['own', 'scopeSubject'], 'readsPersonalData' => true, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],
         'events.waitlist.leave' => ['level' => 'manage', 'relationships' => ['own', 'scopeSubject'], 'readsPersonalData' => false, 'heldInGoodStanding' => false, 'mayBeLimitedTo' => []],

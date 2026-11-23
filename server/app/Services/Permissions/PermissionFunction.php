@@ -194,9 +194,11 @@ use Psr\Clock\ClockInterface;
  *   person.
  * - A key that calls alone holds what it was given ({@see KeyPermissions}) of the permissions a role can
  *   give, money included: no permission is for a person only (PRM-14). The key of hardware pointed at an
- *   event, a check-in tablet's, holds its shape only at the event its hardware reaches now, its
- *   registrations and their check-ins, as an instructor of that one class reaches them, and for no other record and no path that
- *   names none ({@see pointedAt()}, HW-11); while it reaches none it holds nothing. A key given the global admin
+ *   event, a check-in tablet's, holds each permission an instructor of a class holds over it only at the
+ *   event its hardware reaches now, its registrations and their check-ins, as an instructor of that one
+ *   class reaches them, and for no other record and no path that names none ({@see pointedAt()}, HW-11);
+ *   while it reaches none it holds those nowhere. Every other permission it was given it holds for every
+ *   record, as any key does. A key given the global admin
  *   permission holds every permission a role can give, as its maker does (PRM-3, PRM-12), but those of a
  *   fixed shape's own: it never states a caller's address or passes on a sign-in, which only a frontend's
  *   key does (SEC-54). A permission no role gives no key holds. A key that comes beside a person's token calls for that person, who is asked
@@ -1509,6 +1511,10 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      * person who holds it does (PRM-3).
      * A permission no role gives, held only through a relationship or by being in good standing, no key
      * holds, since no maker holds it for every record (PRM-12).
+     * A key that holds its permissions at one event alone holds one an instructor of a class holds over it
+     * at that event and nowhere else ({@see keyHoldsAtAnEvent()}), and every other one for every record, as
+     * any key does (HW-11): a pointed check-in tablet checks people in to its class alone, and makes a
+     * signature request for anyone.
      *
      * @param  Caller  $caller  A caller with no token.
      * @param  Permission  $permission  The permission.
@@ -1520,8 +1526,9 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             return false;
         }
         $holding = $this->keys->holdingOf($caller->integrationKeyId);
-        // A key that holds its shape at one event alone holds nothing for every record (HW-11).
-        if (! $holding->everyRecord) {
+        // A key that holds its shape at one event alone holds what an instructor holds over a class at that
+        // event alone, and so not for every record (HW-11).
+        if (! $holding->everyRecord && in_array(Relationship::Instructor, $permission->relationships(), true)) {
             return false;
         }
         if (in_array($permission, $holding->held, true)) {

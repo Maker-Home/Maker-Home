@@ -34,9 +34,10 @@ enum HardwareType: string implements CatalogueEntryInPath
     case WallDisplay = 'wallDisplay';
 
     /**
-     * A check-in tablet left at a class's room (HW-11, EVT-9): an instructor points it at their own class,
-     * and until the class's window ends its key checks people in there by a scan or a typed name, and makes
-     * a signature request at check-in. It never reads the roster or takes attendance.
+     * A check-in tablet left at a class's room or at an entrance (HW-11, HW-12, EVT-9): an instructor points
+     * it at their own class, and until the class's window ends its key checks people in there by a scan or a
+     * typed name. Pointed or not, its key makes a signature request for the person who shows a badge or a
+     * class pass. It never reads the roster or takes attendance.
      */
     case CheckInTablet = 'checkInTablet';
 
@@ -51,7 +52,7 @@ enum HardwareType: string implements CatalogueEntryInPath
         return match ($this) {
             self::Reader => [Permission::AccessCheckStart],
             self::WallDisplay => [],
-            self::CheckInTablet => [Permission::EventsCheckInMake],
+            self::CheckInTablet => [Permission::EventsCheckInMake, Permission::EventsSignatureRequestMake],
         };
     }
 
@@ -105,10 +106,11 @@ enum HardwareType: string implements CatalogueEntryInPath
     }
 
     /**
-     * Whether a piece of this type is pointed at one event, and the key tied to it holds what it was given
-     * only there (HW-11): at that event and the records under it, while the pointing stands and the event's
-     * window lasts, and for no other record and no path that names none. A key tied to hardware of any
-     * other type holds what it holds for every record.
+     * Whether a piece of this type is pointed at one event, and the key tied to it holds what an instructor
+     * of a class holds over it only there (HW-11): at that event and the records under it, while the pointing
+     * stands and the event's window lasts, and for no other record and no path that names none. What it was
+     * given that no instructor holds, it holds for every record, as a key tied to hardware of any other type
+     * holds all it holds.
      */
     public function pointsAtAnEvent(): bool
     {

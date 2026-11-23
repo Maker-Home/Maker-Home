@@ -49,7 +49,7 @@ enum HardwareType: string
         return match ($this) {
             self::Reader => ['permissions' => ['access.check.start'], 'heartbeatIntervalSeconds' => 30, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]],
             self::WallDisplay => ['permissions' => ['access.presence.view'], 'heartbeatIntervalSeconds' => 60, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]],
-            self::CheckInTablet => ['permissions' => ['events.checkIn.make'], 'heartbeatIntervalSeconds' => 60, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]],
+            self::CheckInTablet => ['permissions' => ['events.checkIn.make', 'events.signatureRequest.make'], 'heartbeatIntervalSeconds' => 60, 'allowedNetworks' => ['buildingNetwork' => true, 'ranges' => []]],
         };
     }
 }

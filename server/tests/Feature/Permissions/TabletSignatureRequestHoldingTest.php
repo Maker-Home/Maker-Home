@@ -1,0 +1,191 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Permissions;
+
+use App\Contracts\ActorContext;
+use App\Contracts\PermissionAnswer;
+use App\Enums\Catalogue\HardwareType;
+use App\Enums\Catalogue\Permission;
+use App\Enums\CredentialType;
+use App\Models\Events\Event;
+use App\Models\Hardware\Hardware;
+use App\Models\IntegrationKeys\IntegrationKey;
+use App\Models\People\Person;
+use App\Services\Hardware\HardwareService;
+use App\Support\ActedBy;
+use App\Support\Api\Caller;
+use Database\Fixtures\CallerFixture;
+use Illuminate\Support\Once;
+use Tests\Feature\Registrations\CheckInTabletTestCase;
+use Tests\Support\FakeActorContext;
+use Tests\Support\Hardware\DeviceKeys;
+use Tests\Support\IntegrationKeys\KeysAlone;
+
+/**
+ * Who holds `events.signatureRequest.make` (docs/design.md HW-11, HW-12, PRM-12, PRM-15), the clock stopped,
+ * each tablet set up through `makeIntegrationKey` with its type's preset: a tablet's key that is pointed at no
+ * class holds it for every record and holds checking in nowhere; a pointed tablet's key holds it for every
+ * record, and checking in at its class alone, never at another class, once released or once the class's
+ * window has closed; an instructor of a class does not hold it over the class, while a role at the events
+ * area's edit level gives it and one at view does not; a key with no hardware given it holds it for every
+ * record; a reader's key and a wall display's key do not hold it; and a tablet's key given more than its
+ * preset holds the rest for every record, pointed or not, so one given global admin holds every permission
+ * but an instructor's for every record, and an instructor's it was given by name at its class alone.
+ */
+final class TabletSignatureRequestHoldingTest extends CheckInTabletTestCase
+{
+    public function test_an_unpointed_tablet_holds_the_signature_request_for_every_record_and_checks_in_nowhere(): void
+    {
+        $at = $this->classAtItsStart();
+        $tablet = $this->tabletSetUp();
+        $key = $this->keyCaller($tablet);
+
+        $this->assertTrue($this->answer()->holdsForEveryRecord($key, Permission::EventsSignatureRequestMake));
+        $this->assertTrue($this->answer()->forRecord($key, Permission::EventsSignatureRequestMake, $at['event']));
+        $this->assertNotTrue($this->answer()->holdsForEveryRecord($key, Permission::EventsCheckInMake));
+        $this->assertNotTrue($this->answer()->forRecord($key, Permission::EventsCheckInMake, $at['event']), 'An idle tablet checks nobody in.');
+        $this->assertNotTrue($this->answer()->forRecord($key, Permission::EventsCheckInMake, $at['registrations'][0]));
+    }
+
+    public function test_a_pointed_tablet_holds_the_signature_request_everywhere_and_checks_in_at_its_class_alone(): void
+    {
+        [$at, $other] = $this->classesAtTheirStart(2);
+        $tablet = $this->tabletSetUp();
+        $id = $tablet->public_id;
+        $key = $this->keyCaller($tablet);
+        $this->point($at['event'], $id, $at['teacher'])->assertStatus(200);
+
+        $this->assertTrue($this->answer()->holdsForEveryRecord($key, Permission::EventsSignatureRequestMake));
+        $this->assertTrue($this->answer()->forRecord($key, Permission::EventsSignatureRequestMake, $other['event']), 'Pointing does not narrow it.');
+        $this->assertTrue($this->answer()->forRecord($key, Permission::EventsCheckInMake, $at['event']));
+        $this->assertTrue($this->answer()->forRecord($key, Permission::EventsCheckInMake, $at['registrations'][0]));
+        $this->assertNotTrue($this->answer()->forRecord($key, Permission::EventsCheckInMake, $other['event']), 'Another class is not its own.');
+        $this->assertNotTrue($this->answer()->forRecord($key, Permission::EventsCheckInMake, $other['registrations'][0]));
+        $this->assertNotTrue($this->answer()->holdsForEveryRecord($key, Permission::EventsCheckInMake), 'A path that names no class gives it nothing.');
+
+        $this->release($at['event'], $id, $at['teacher'])->assertStatus(204);
+        $this->assertNotTrue($this->answer()->forRecord($key, Permission::EventsCheckInMake, $at['event']), 'Released, it checks nobody in.');
+        $this->assertTrue($this->answer()->holdsForEveryRecord($key, Permission::EventsSignatureRequestMake));
+
+        $this->point($at['event'], $id, $at['teacher'])->assertStatus(200);
+        $this->travelTo($this->meetings($at['event'])[0]->ends_at->addSeconds((int) $this->stored(Event::class)->whereKey($at['event']->id)->value('access_ends_after_seconds')));
+        $this->assertNotTrue($this->answer()->forRecord($key, Permission::EventsCheckInMake, $at['event']), 'Its window closed, it checks nobody in.');
+        $this->assertTrue($this->answer()->holdsForEveryRecord($key, Permission::EventsSignatureRequestMake));
+    }
+
+    public function test_an_instructor_does_not_hold_it_over_their_class_and_a_role_at_events_edit_gives_it_and_one_at_view_does_not(): void
+    {
+        $at = $this->classAtItsStart();
+        $teacher = $this->personCaller($at['teacherPerson']);
+        [$editor] = $this->signedIn([Permission::EventsCheckInMake]);
+        [$viewer] = $this->signedIn([Permission::EventsRosterView]);
+
+        $this->assertTrue($this->answer()->forRecord($teacher, Permission::EventsCheckInMake, $at['event']), 'The instructor checks people in to their class.');
+        $this->assertNotTrue($this->answer()->forRecord($teacher, Permission::EventsSignatureRequestMake, $at['event']));
+        $this->assertNotTrue($this->answer()->holdsForEveryRecord($teacher, Permission::EventsSignatureRequestMake));
+        $this->assertTrue($this->answer()->holdsForEveryRecord($this->personCaller($editor), Permission::EventsSignatureRequestMake), 'A role at events edit gives it.');
+        $this->assertNotTrue($this->answer()->holdsForEveryRecord($this->personCaller($viewer), Permission::EventsSignatureRequestMake), 'A role at events view does not.');
+        $this->assertNotTrue($this->answer()->forRecord($this->personCaller($viewer), Permission::EventsSignatureRequestMake, $at['event']));
+    }
+
+    public function test_a_key_with_no_hardware_given_it_holds_it_for_every_record_and_a_readers_and_a_wall_displays_do_not(): void
+    {
+        $at = $this->classAtItsStart();
+        $made = KeysAlone::make($this->app, $this->people, [Permission::EventsSignatureRequestMake]);
+        $alone = new Caller(CredentialType::IntegrationKey, integrationKeyId: $made->key->publicId());
+
+        $this->assertTrue($this->answer()->holdsForEveryRecord($alone, Permission::EventsSignatureRequestMake));
+        $this->assertTrue($this->answer()->forRecord($alone, Permission::EventsSignatureRequestMake, $at['event']));
+        foreach ([HardwareType::Reader, HardwareType::WallDisplay] as $type) {
+            $piece = $this->hardwareOf($type);
+            $caller = new Caller(CredentialType::IntegrationKey, integrationKeyId: $this->keyOf($piece)->publicId());
+            $this->assertNotTrue($this->answer()->holdsForEveryRecord($caller, Permission::EventsSignatureRequestMake), $type->value);
+            $this->assertNotTrue($this->answer()->forRecord($caller, Permission::EventsSignatureRequestMake, $at['event']), $type->value);
+        }
+    }
+
+    public function test_a_tablet_given_more_than_its_preset_holds_the_rest_for_every_record_pointed_or_not(): void
+    {
+        [$at, $other] = $this->classesAtTheirStart(2);
+        $tablet = $this->tabletSetUp([Permission::SystemJobView]);
+        $key = $this->keyCaller($tablet);
+
+        $this->assertTrue($this->answer()->holdsForEveryRecord($key, Permission::SystemJobView), 'Unpointed.');
+        $this->point($at['event'], $tablet->public_id, $at['teacher'])->assertStatus(200);
+        $this->assertTrue($this->answer()->holdsForEveryRecord($key, Permission::SystemJobView), 'Pointed.');
+        $this->assertNotTrue($this->answer()->forRecord($key, Permission::EventsCheckInMake, $other['event']));
+    }
+
+    public function test_a_tablet_given_global_admin_holds_all_but_an_instructors_permissions_for_every_record(): void
+    {
+        [$at, $other] = $this->classesAtTheirStart(2);
+        $tablet = $this->tabletSetUp([Permission::SystemGlobalAdmin]);
+        $key = $this->keyCaller($tablet);
+        $this->point($at['event'], $tablet->public_id, $at['teacher'])->assertStatus(200);
+
+        $this->assertTrue($this->answer()->holdsForEveryRecord($key, Permission::MembersPersonList));
+        $this->assertTrue($this->answer()->holdsForEveryRecord($key, Permission::EventsSignatureRequestMake));
+        $this->assertNotTrue($this->answer()->holdsForEveryRecord($key, Permission::EventsCheckInMake));
+        $this->assertNotTrue($this->answer()->holdsForEveryRecord($key, Permission::EventsRosterView));
+        $this->assertTrue($this->answer()->forRecord($key, Permission::EventsCheckInMake, $at['event']), 'Given by name, at its class.');
+        $this->assertNotTrue($this->answer()->forRecord($key, Permission::EventsCheckInMake, $other['event']));
+        $this->assertNotTrue($this->answer()->forRecord($key, Permission::EventsRosterView, $at['event']), 'Not given by name, not even at its class.');
+    }
+
+    /**
+     * A check-in tablet added through the hardware's own service and set up through `makeIntegrationKey` with
+     * its type's preset and any more permissions, by an admin who holds them and may give a key that reads
+     * personal data.
+     *
+     * @param  list<Permission>  $more  Permissions given beyond the preset.
+     */
+    private function tabletSetUp(array $more = []): Hardware
+    {
+        $tablet = $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), function (): Hardware {
+            $added = $this->app->make(HardwareService::class)->add('Tablet '.bin2hex(random_bytes(3)), HardwareType::CheckInTablet, ActedBy::person($this->people->person()));
+            $this->assertInstanceOf(Hardware::class, $added);
+
+            return $added;
+        });
+        $given = [...HardwareType::CheckInTablet->preset()->permissions, ...$more];
+        [, $maker] = $this->signedIn([Permission::AccessHardwareManage, Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...$given]);
+        $body = [...DeviceKeys::body($tablet->public_id, HardwareType::CheckInTablet), 'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $given), 'expiresAt' => now()->addDays(30)->utc()->format('Y-m-d\TH:i:s\Z')];
+        $this->callOperation('POST', '/api/v1/integrationKeys', $body, [...$maker, 'Idempotency-Key' => 'set-up-'.bin2hex(random_bytes(6))])->assertStatus(201);
+
+        return $tablet;
+    }
+
+    /**
+     * The caller that is a tablet's working key alone.
+     *
+     * @param  Hardware  $tablet  The tablet.
+     */
+    private function keyCaller(Hardware $tablet): Caller
+    {
+        $key = $this->stored(IntegrationKey::class)->where('hardware_id', $tablet->id)->whereNull('revoked_at')->sole();
+
+        return new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->publicId());
+    }
+
+    /**
+     * A caller that is a person signed in, a second factor just proven.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function personCaller(Person $person): Caller
+    {
+        return $this->app->make(ActorContext::class)->actingAs(FakeActorContext::person(), fn (): Caller => $this->app->make(CallerFixture::class)->caller($person));
+    }
+
+    /**
+     * The permission function, asked afresh, nothing kept from an earlier answer.
+     */
+    private function answer(): PermissionAnswer
+    {
+        Once::flush();
+
+        return $this->app->make(PermissionAnswer::class);
+    }
+}

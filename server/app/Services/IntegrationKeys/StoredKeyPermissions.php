@@ -15,9 +15,10 @@ use App\Support\PublicId;
  * it is revoked or past its end; while it is live, what it was given, whatever becomes of its maker,
  * narrowed by the hardware it is tied to where it is ({@see IntegrationKeyService::heldBy()}). A frontend's
  * key holds `system.callerAddress.state` alone, so it is the one key whose stated address is believed
- * (SEC-54). A key tied to hardware of a type that is pointed at an event holds what it holds only at the
- * event its hardware reaches now ({@see PointedEvents}), read at each call (HW-11), which takes away and
- * never gives; every other key holds what it holds for every record.
+ * (SEC-54). A key tied to hardware of a type that is pointed at an event holds what an instructor of a class
+ * holds over it only at the event its hardware reaches now ({@see PointedEvents}), read at each call (HW-11),
+ * which takes away and never gives, and the rest of what it holds for every record; every other key holds
+ * what it holds for every record.
  */
 final readonly class StoredKeyPermissions implements KeyPermissions
 {
@@ -44,7 +45,8 @@ final readonly class StoredKeyPermissions implements KeyPermissions
 
     /**
      * What a key holds now, and where: the event its hardware reaches now, for a key tied to hardware
-     * pointed at an event, read only where the key holds anything; every record for any other.
+     * pointed at an event, read only where the key holds anything, where the permission function holds what
+     * an instructor holds at that event alone; every record for any other.
      *
      * @param  PublicId  $integrationKeyId  The key's id.
      */

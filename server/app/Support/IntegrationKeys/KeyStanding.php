@@ -33,7 +33,7 @@ use App\Support\Permissions\PersonHoldings;
  * which takes away and never gives (HW-3): where its hardware's type states its layouts, it holds, of
  * what it was given, only the type's own permissions and those of the layout set on its record
  * ({@see HardwareType::shapeShowing()}, HW-9). Nothing else narrows it here: where its type points at an
- * event, the permission function holds it to that event, and the access check answers only about where
+ * event, the permission function holds what an instructor of a class holds over it to that event, and the access check answers only about where
  * its hardware is located.
  *
  * A maker holds a permission by a holding with no limit of a role that gives it, or a certification that
