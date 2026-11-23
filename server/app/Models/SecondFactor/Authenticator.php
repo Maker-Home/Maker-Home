@@ -27,13 +27,15 @@ use Illuminate\Database\Eloquent\Model;
  *
  * The secret is held only encrypted through the keyring, for its own purpose, never in Laravel's
  * encrypted cast (SEC-64), and is secret in the trail: an entry says it was set and never holds it. It is
- * read back only to check a code.
+ * read back only to check a code. When a code of it was last accepted at a check is kept beside it; a
+ * new app has none until then.
  *
  * @property int $id
  * @property string $public_id
  * @property int $person_id
  * @property string $name What the person calls it, such as the phone it is on.
  * @property string $encrypted_secret The shared secret, encrypted for the purpose `authenticatorSecrets`.
+ * @property ?CarbonImmutable $last_used_at
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
@@ -59,6 +61,7 @@ final class Authenticator extends Model implements AuditedRecord
             'person_id' => AuditClass::Ordinary,
             'name' => AuditClass::Sensitive,
             'encrypted_secret' => AuditClass::Secret,
+            'last_used_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -100,6 +103,7 @@ final class Authenticator extends Model implements AuditedRecord
     {
         return [
             'person_id' => 'integer',
+            'last_used_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

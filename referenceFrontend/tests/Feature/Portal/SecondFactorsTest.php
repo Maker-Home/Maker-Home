@@ -232,7 +232,7 @@ final class SecondFactorsTest extends PortalTestCase
      */
     private static function app(string $word, string $name): array
     {
-        return ['id' => A::id($word), 'etag' => '"rd49194037ebb09e029fe817b17449d7f"', 'name' => $name, 'createdAt' => A::MOMENT];
+        return ['id' => A::id($word), 'etag' => '"rd49194037ebb09e029fe817b17449d7f"', 'name' => $name, 'createdAt' => A::MOMENT, 'lastUsedAt' => null];
     }
 
     /**

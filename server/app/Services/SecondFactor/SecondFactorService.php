@@ -552,8 +552,10 @@ final readonly class SecondFactorService implements SecondFactorStates
     }
 
     /**
-     * Check an authenticator code against the person's apps, each code good once. A wrong code is not
-     * counted here: the caller counts it.
+     * Check an authenticator code against the person's apps, each code good once, and record on the app
+     * that accepted it when it was used: the moment of the clock, written under its row's lock after the
+     * code is claimed, in a transaction of its own, and skipped where the app was removed meanwhile. A
+     * wrong code writes nothing and is not counted here: the caller counts it.
      *
      * @param  Person  $person  The person.
      * @param  string  $code  Six digits.
@@ -562,6 +564,15 @@ final readonly class SecondFactorService implements SecondFactorStates
     {
         foreach ($this->authenticatorsOf($person) as $authenticator) {
             if ($this->accepts($this->keyring->decrypt(SecondFactorKeys::authenticatorSecrets(), $authenticator->encrypted_secret), $code)) {
+                $this->connections->connection()->transaction(function () use ($authenticator): void {
+                    $still = Authenticator::query()->whereKey($authenticator->id)->lockForUpdate()->first();
+                    if ($still === null) {
+                        return;
+                    }
+                    $still->last_used_at = CarbonImmutable::instance($this->clock->now())->utc();
+                    $still->save();
+                });
+
                 return true;
             }
         }

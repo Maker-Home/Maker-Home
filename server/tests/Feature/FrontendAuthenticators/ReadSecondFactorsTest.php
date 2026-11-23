@@ -10,6 +10,7 @@ use App\Models\SecondFactor\Authenticator;
 use App\Support\Refusal;
 use App\Support\SecondFactor\FactorSetUp;
 use App\Support\SecondFactor\PasskeyAddress;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
 
@@ -39,6 +40,24 @@ final class ReadSecondFactorsTest extends FrontendAuthenticatorsTestCase
         ], array_map(static fn (array $passkey): array => [$passkey['id'], $passkey['name'], $passkey['origin'], $passkey['worksHere']], (array) $read->json('passkeys')));
         $read->assertJsonPath('unusedRecoveryCodes', 9)->assertJsonPath('setUpDue', false);
         $this->assertStringNotContainsString($atFrontend->recoveryCodes[1], (string) $read->getContent());
+    }
+
+    public function test_each_app_answers_when_a_code_of_it_was_last_accepted_and_null_before(): void
+    {
+        $as = $this->signedIn(secondFactor: false);
+        $person = $as['person'];
+        $secret = $this->factors->newAuthenticator($person)->secret;
+        $this->assertNotInstanceOf(Refusal::class, $this->factors->setUpAuthenticator($person, 'Phone', $secret, $this->codes->getCurrentOtp($secret)));
+
+        $before = $this->as('GET', $this->of($person, 'secondFactors'), $as);
+        $before->assertStatus(200)->assertJsonPath('authenticators.0.lastUsedAt', null);
+        $this->assertArrayHasKey('lastUsedAt', (array) $before->json('authenticators.0'));
+        $this->assertTrue($this->factors->codeMatches($person, $this->codes->oathTotp($secret, (int) $this->codes->getTimestamp() + 1)));
+        $after = $this->as('GET', $this->of($person, 'secondFactors'), $as);
+
+        $after->assertStatus(200);
+        $this->assertSame('no-store', $after->headers->get('Cache-Control'));
+        $this->assertSame(CarbonImmutable::now()->getTimestamp(), CarbonImmutable::parse((string) $after->json('authenticators.0.lastUsedAt'))->getTimestamp());
     }
 
     public function test_a_role_holder_with_no_second_factor_is_due_to_set_one_up(): void

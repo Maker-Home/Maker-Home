@@ -6,12 +6,14 @@ namespace Tests\Feature\SecondFactor;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\SecondFactor\SecondFactorType;
+use App\Models\SecondFactor\Authenticator;
 use App\Models\SecondFactor\Passkey;
 use App\Services\SecondFactor\PasskeyCeremonies;
 use App\Services\SecondFactor\SecondFactorCheckService;
 use App\Support\Refusal;
 use App\Support\SecondFactor\FactorSetUp;
 use App\Support\SecondFactor\SecondFactorSettings;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use ParagonIE\ConstantTime\Base64UrlSafe;
 use Tests\Support\SecondFactor\SoftwareAuthenticator;
@@ -43,6 +45,35 @@ final class SecondFactorChecksTest extends SecondFactorTestCase
         $this->assertNull($this->stored($other)->authenticator_code_proven_at, 'The code used once proves nothing in another session.');
         $this->assertInstanceOf(Refusal::class, $this->checks->checkCode($other, $this->codes->oathTotp($setUp['secret'], $step - 1)), 'The code the app was set up with is used too.');
         $this->assertNowhere([$setUp['secret'], $code]);
+    }
+
+    public function test_an_app_whose_code_is_accepted_records_when_it_was_used_and_the_persons_other_app_and_a_wrong_code_record_nothing(): void
+    {
+        $first = $this->withAuthenticator();
+        $person = $first['person'];
+        $secret = $this->factors->newAuthenticator($person)->secret;
+        $this->assertNotInstanceOf(Refusal::class, $this->factors->setUpAuthenticator($person, 'Tablet', $secret, $this->codes->getCurrentOtp($secret)));
+        [$phone, $tablet] = $this->factors->authenticatorsOf($person);
+        $this->assertNull($phone->last_used_at, 'An app just set up has not been used.');
+        $this->assertNull($tablet->last_used_at);
+        $step = (int) $this->codes->getTimestamp() + 1;
+
+        $this->travel(90)->seconds();
+        $this->freezeTime();
+        $this->assertInstanceOf(Refusal::class, $this->checks->checkCode($person, $this->wrongCode([$first['secret'], $secret], $step)));
+        $this->assertNull($this->usedAt($phone), 'A wrong code records nothing.');
+        $this->assertNull($this->usedAt($tablet));
+        $signedIn = CarbonImmutable::now();
+        $this->assertTrue($this->checks->checkCode($person, $this->codes->oathTotp($first['secret'], $step)));
+        $this->assertSame($signedIn->utc()->format('Y-m-d H:i:s.u'), $this->usedAt($phone)?->format('Y-m-d H:i:s.u'), 'The sign-in step records the moment on the app that answered.');
+        $this->assertNull($this->usedAt($tablet), 'The person\'s other app is left as it was.');
+
+        $this->travel(60)->seconds();
+        $this->freezeTime();
+        $reauthenticated = CarbonImmutable::now();
+        $this->assertTrue($this->checks->checkCode($this->browserSession($person), $this->codes->oathTotp($secret, $step)));
+        $this->assertSame($reauthenticated->utc()->format('Y-m-d H:i:s.u'), $this->usedAt($tablet)?->format('Y-m-d H:i:s.u'), 'A reauthentication answered with a code records it too.');
+        $this->assertSame($signedIn->utc()->format('Y-m-d H:i:s.u'), $this->usedAt($phone)?->format('Y-m-d H:i:s.u'));
     }
 
     public function test_a_recovery_code_works_once_however_it_is_typed(): void
@@ -229,6 +260,38 @@ final class SecondFactorChecksTest extends SecondFactorTestCase
         $this->assertInstanceOf(Refusal::class, $this->checks->checkCode($session, '123456'));
         $this->assertInstanceOf(Refusal::class, $this->checks->checkRecoveryCode($session, 'aaaaa-aaaaa-aaaaa-aaaaa'));
         $this->assertNull($this->stored($session)->authenticator_code_proven_at);
+    }
+
+    /**
+     * When an app was last used, read again from the database.
+     *
+     * @param  Authenticator  $app  The app as the test holds it.
+     */
+    private function usedAt(Authenticator $app): ?CarbonImmutable
+    {
+        return (new Authenticator)->newQuery()->whereKey($app->id)->firstOrFail()->last_used_at;
+    }
+
+    /**
+     * A six-digit code that none of the secrets gives at or around the step.
+     *
+     * @param  list<string>  $secrets  The person's apps' secrets.
+     * @param  int  $step  The time step the test's codes are drawn for.
+     */
+    private function wrongCode(array $secrets, int $step): string
+    {
+        $right = [];
+        foreach ($secrets as $secret) {
+            foreach (range($step - 3, $step + 3) as $near) {
+                $right[] = $this->codes->oathTotp($secret, $near);
+            }
+        }
+        $code = 0;
+        while (in_array(sprintf('%06d', $code), $right, true)) {
+            $code++;
+        }
+
+        return sprintf('%06d', $code);
     }
 
     /**

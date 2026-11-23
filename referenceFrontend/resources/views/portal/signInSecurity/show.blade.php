@@ -105,7 +105,7 @@
                         <td><span class="fw-bold">{{ $app->name }}</span></td>
                         <td>Authenticator app</td>
                         <td>{{ $moments->show($app->createdAt) }}</td>
-                        <td></td>
+                        <td>{{ $moments->show($app->lastUsedAt, 'Never') }}</td>
                         <td>
                             <form method="post" action="{{ route('portal.secondFactors.remove', ['authenticatorId' => $app->id]) }}" data-mh-page>
                                 @csrf
@@ -125,7 +125,7 @@
                         </td>
                         <td>Passkey or security key</td>
                         <td>{{ $moments->show($passkey->createdAt) }}</td>
-                        <td>{{ $moments->show($passkey->lastUsedAt, '') }}</td>
+                        <td>{{ $moments->show($passkey->lastUsedAt, 'Never') }}</td>
                         <td>
                             <form method="post" action="{{ route('portal.security.passkeys.remove', ['passkeyId' => $passkey->id]) }}" data-mh-page>
                                 @csrf

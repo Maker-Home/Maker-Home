@@ -98,11 +98,11 @@ final class SecondFactorChangesTest extends SecondFactorTestCase
         $this->assertSame(['authenticators' => [], 'passkeys' => [], 'recoveryCodes' => 0], ApiTestCase::withoutTags($this->factorIdsOf($merged)));
         $this->assertSame(0, (new Authenticator)->newQuery()->whereIn('public_id', $keptIds['authenticators'])->count(), 'The kept person\'s own factors do not open the sign-in kept.');
         $this->assertSame(0, (new Passkey)->newQuery()->whereIn('public_id', $keptIds['passkeys'])->count());
+        $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $mergedIds['authenticators'][0])->where('action', 'updated')->count(), 'The move is one change of the app; a code of it accepted later is another.');
         $this->assertFalse($this->factors->codeMatches($kept, $this->codes->oathTotp($keptApp, (int) $this->codes->getTimestamp() + 1)));
         $this->assertTrue($this->checks->checkCode($kept, $this->codes->oathTotp($mergedApp, (int) $this->codes->getTimestamp() + 1)));
         $challenge = $this->checks->beginPasskeyCheck($kept);
         $this->assertTrue($this->checks->checkPasskey($kept, $challenge->kept, $mergedDevice->answer($challenge->forBrowser)), 'The merged sign-in\'s key still proves, now for the person kept.');
-        $this->assertSame(1, DB::table('audit_entries')->where('record_public_id', $mergedIds['authenticators'][0])->where('action', 'updated')->count());
     }
 
     public function test_a_merge_keeping_the_kept_sign_in_keeps_its_factors_and_removes_the_merged_persons(): void

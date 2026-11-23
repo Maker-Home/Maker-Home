@@ -88,19 +88,19 @@ final class SignInSecurityTest extends SignInSecurityTestCase
     {
         $this->signInAsMember();
         $this->scriptSecurity();
-        $this->scriptFactors(self::factors([self::app('phoneApp', 'Phone app')], [self::passkey('laptopKey', 'Laptop', true, A::MOMENT), self::passkey('fobKey', 'Fob', true)], 7));
+        $this->scriptFactors(self::factors([self::app('phoneApp', 'Phone app'), self::app('tabletApp', 'Tablet app', A::MOMENT)], [self::passkey('laptopKey', 'Laptop', true, A::MOMENT), self::passkey('fobKey', 'Fob', true)], 7));
 
         $page = $this->get('/portal/security/signIn');
 
         self::assertPortalPage($page);
         $page->assertSeeInOrder(['<th scope="col">Name</th>', '<th scope="col">Type</th>', '<th scope="col">Added</th>', '<th scope="col">Last used</th>'], false);
-        $page->assertSeeInOrder(['Phone app', 'Authenticator app', 'Laptop', 'Passkey or security key', 'Fob', 'Passkey or security key'], false);
+        $page->assertSeeInOrder(['Phone app', 'Authenticator app', 'Tablet app', 'Authenticator app', 'Laptop', 'Passkey or security key', 'Fob', 'Passkey or security key'], false);
         $page->assertSee('action="'.route('portal.secondFactors.remove', ['authenticatorId' => A::id('phoneApp')]).'"', false);
         $page->assertSee('action="http://localhost/portal/security/passkeys/'.A::id('laptopKey').'"', false)->assertSee('action="http://localhost/portal/security/passkeys/'.A::id('fobKey').'"', false);
-        $page->assertSee('Remove<span class="visually-hidden"> Fob</span>', false)->assertDontSee('Never');
+        $page->assertSee('Remove<span class="visually-hidden"> Fob</span>', false);
         $html = (string) $page->getContent();
-        $this->assertSame(2, substr_count($html, '<td data-label="Last used"></td>'), 'The app and the passkey never used show nothing under Last used.');
-        $this->assertSame(1, substr_count($html, '<td data-label="Last used">'.$this->app->make(OrganizationTime::class)->show(new \DateTimeImmutable(A::MOMENT)).'</td>'));
+        $this->assertSame(2, substr_count($html, '<td data-label="Last used">Never</td>'), 'The app and the passkey never used say Never under Last used.');
+        $this->assertSame(2, substr_count($html, '<td data-label="Last used">'.$this->app->make(OrganizationTime::class)->show(new \DateTimeImmutable(A::MOMENT)).'</td>'), 'The app and the passkey used show when.');
         $page->assertSee('You have 7 recovery codes left.')->assertSee('Generate new recovery codes')->assertSee('You may be asked to confirm it is you.');
         $page->assertDontSee('You have no second factor.')->assertDontSee('data-testid="codesNeedAFactor"', false)->assertDontSee('data-testid="noRecoveryCodes"', false);
         $page->assertDontSee('data-testid="setUpDue"', false)->assertDontSee('data-testid="secondFactorsDone"', false)->assertDontSee('data-testid="passkeysNotHere"', false);
@@ -264,11 +264,12 @@ final class SignInSecurityTest extends SignInSecurityTestCase
      *
      * @param  string  $word  Its id's word.
      * @param  string  $name  What the person calls it.
+     * @param  ?string  $lastUsedAt  When a code of it was last accepted; null when none was.
      * @return array<string, mixed>
      */
-    private static function app(string $word, string $name): array
+    private static function app(string $word, string $name, ?string $lastUsedAt = null): array
     {
-        return ['id' => A::id($word), 'etag' => '"rd49194037ebb09e029fe817b17449d7f"', 'name' => $name, 'createdAt' => A::MOMENT];
+        return ['id' => A::id($word), 'etag' => '"rd49194037ebb09e029fe817b17449d7f"', 'name' => $name, 'createdAt' => A::MOMENT, 'lastUsedAt' => $lastUsedAt];
     }
 
     /**
