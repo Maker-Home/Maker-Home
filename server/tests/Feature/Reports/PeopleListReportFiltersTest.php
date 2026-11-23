@@ -173,7 +173,7 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
         $course = $this->app->make(Courses::class)->record($facts->id);
         $this->assertInstanceOf(Course::class, $course);
         DB::transaction(static function () use ($course): void {
-            $course->waiver_asked = false;
+            $course->agreements_asked = false;
             $course->save();
         });
         $certification = $this->app->make(Certifications::class)->create(new CertificationFacts('Report completion '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], $course, null, true));

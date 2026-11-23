@@ -15,6 +15,6 @@ enum EventAskType: string
     /** An age band comes only with a guardian, or not at all. */
     case Age = 'age';
 
-    /** The liability waiver, signed and current. */
-    case Waiver = 'waiver';
+    /** The agreements the event asks to be signed, each current: those its place requires and its course's documents. */
+    case Agreements = 'agreements';
 }

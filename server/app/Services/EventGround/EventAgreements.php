@@ -54,7 +54,7 @@ final readonly class EventAgreements
         $rules = $this->rules->of($events);
         $courseKeys = array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null)));
         $carried = $courseKeys === [] ? [] : $this->attached->ofCourses($courseKeys);
-        $chainOf = $this->chainsOf(array_values(array_filter($events, static fn (Event $event): bool => $rules[$event->id]->waiverAsked)));
+        $chainOf = $this->chainsOf(array_values(array_filter($events, static fn (Event $event): bool => $rules[$event->id]->agreementsAsked)));
         $chains = array_values($chainOf);
         $chainIndex = array_flip(array_keys($chainOf));
         $required = $chains === [] ? [] : $this->requirements->agreementsOfEach($chains);

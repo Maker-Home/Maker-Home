@@ -36,7 +36,7 @@ trait CourseAgreementsAsked
     {
         Assert::assertSame($class->course_id, $course->id);
         $agreement = DB::transaction(function () use ($course, $waiver): Document {
-            $course->forceFill(['waiver_asked' => $waiver])->save();
+            $course->forceFill(['agreements_asked' => $waiver])->save();
             $made = $this->app->make(TestAgreements::class)->create('Laser safety rules', 'Never leave the laser cutter while it runs.', false, null);
             Assert::assertNull($this->app->make(AttachedDocuments::class)->setOnCourse($course, [$made]));
 

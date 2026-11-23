@@ -88,7 +88,7 @@ return new class extends Migration
             $eventKey = (int) $row->event_id;
             if (! array_key_exists($eventKey, $waivers)) {
                 $event = (new Event)->newQuery()->whereKey($eventKey)->first();
-                $waivers[$eventKey] = $event !== null && $waiverId !== null && $events->rulesOf($event)->waiverAsked ? (int) $waiverId : null;
+                $waivers[$eventKey] = $event !== null && $waiverId !== null && $events->rulesOf($event)->agreementsAsked ? (int) $waiverId : null;
             }
             if ($waivers[$eventKey] !== null) {
                 DB::table('signature_requests')->where('id', $row->id)->update(['agreement_id' => $waivers[$eventKey]]);

@@ -36,7 +36,7 @@ final class FakeCourseBook implements CourseBook
      * @param  AgeLines  $ageLines  Its lines; none, so every band reads alone, where left out.
      * @param  bool  $retired  Whether it is retired.
      * @param  EventAudience  $audience  Who every class of it is for.
-     * @param  bool  $waiverAsked  Whether every class of it asks the waiver.
+     * @param  bool  $agreementsAsked  Whether every class of it asks the agreements of its place.
      * @param  list<int>  $categoryKeys  Its categories' row keys.
      * @return CourseFacts The course added.
      */
@@ -51,7 +51,7 @@ final class FakeCourseBook implements CourseBook
         AgeLines $ageLines = new AgeLines([]),
         bool $retired = false,
         EventAudience $audience = EventAudience::Everyone,
-        bool $waiverAsked = true,
+        bool $agreementsAsked = true,
         array $categoryKeys = [],
     ): CourseFacts {
         $course = new CourseFacts(
@@ -65,7 +65,7 @@ final class FakeCourseBook implements CourseBook
             $lengthSeconds,
             $seats,
             new WhoCanCome($audience, $ageLines),
-            $waiverAsked,
+            $agreementsAsked,
             $categoryKeys,
             $retired,
             EventAccess::starting(),

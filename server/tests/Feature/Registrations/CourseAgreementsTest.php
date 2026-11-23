@@ -253,7 +253,7 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
     {
         $this->classAsking();
         $person = $this->people->withSignIn();
-        $general = $this->eventWithAgeLines([], $this->at(4), waiverAsked: true);
+        $general = $this->eventWithAgeLines([], $this->at(4), agreementsAsked: true);
         $this->assertSame([$this->named($this->waiver, 1)], ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/events/'.$general->public_id, headers: $this->signedIn(person: $person)[1])->json('yours.toSign')));
 
         $this->signWaiver($person);
@@ -460,10 +460,10 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $add(8);
         $many = $this->statementsLogged($read);
 
-        // What each class asks to be signed is read once for the page: the courses' documents in one statement (and once more for
-        // the documents each class shows), the person's signatures of them all in one. What still grows with the classes is
+        // What each class asks to be signed is read once for the page: the courses' documents in one statement (once more for
+        // the documents each class shows, and once more for what each event answers it asks), the person's signatures of them all in one. What still grows with the classes is
         // each event's own check of whether the person may register, which reads the waiver again among the rest.
-        $this->assertSame([2, 2], [$this->naming($few, '"course_documents"'), $this->naming($many, '"course_documents"')], 'The courses\' documents are read once for what is to sign.');
+        $this->assertSame([3, 3], [$this->naming($few, '"course_documents"'), $this->naming($many, '"course_documents"')], 'The courses\' documents are read once for what is to sign.');
         $this->assertSame([1, 1], [$this->naming($few, 'from "agreement_signatures"'), $this->naming($many, 'from "agreement_signatures"')], 'The person\'s signatures are read once.');
         $this->assertLessThanOrEqual(8 * self::LIST_STATEMENTS_A_CLASS, count($many) - count($few), 'Eight more classes add no more than each event\'s own check.');
     }

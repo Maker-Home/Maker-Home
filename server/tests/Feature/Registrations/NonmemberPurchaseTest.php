@@ -154,7 +154,7 @@ final class NonmemberPurchaseTest extends EventPurchasesTestCase
 
     public function test_a_parent_registers_a_child_and_signs_the_waiver_for_both_on_one_invoice(): void
     {
-        $event = $this->openClass(seats: 4, nonmember: 3000, waiverAsked: true, lines: [['fromAge' => 0, 'line' => AgeLine::WithGuardian]]);
+        $event = $this->openClass(seats: 4, nonmember: 3000, agreementsAsked: true, lines: [['fromAge' => 0, 'line' => AgeLine::WithGuardian]]);
         $born = $this->app->make(PersonAges::class)->today();
         $body = $this->nonmember([
             'dateOfBirth' => $born->modify('-40 years')->format('Y-m-d'),

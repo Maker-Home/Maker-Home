@@ -44,7 +44,7 @@ final class GuestsTest extends EventPurchasesTestCase
 
         foreach ([
             'prices.member' => $this->input(2, memberPrice: 500),
-            'waiverAsked' => $this->input(2, waiverAsked: true),
+            'agreementsAsked' => $this->input(2, agreementsAsked: true),
             'whoCanCome.ageLines' => $this->input(2, ageLines: [['fromAge' => 0, 'line' => AgeLine::WithGuardian]]),
         ] as $field => $input) {
             $made = $book->create($input, null, EventFixture::area($this->ground->area()), [$this->meeting()]);
@@ -71,12 +71,12 @@ final class GuestsTest extends EventPurchasesTestCase
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['guestLimit' => 3], $as)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('guestLimit', 3);
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['guestLimit' => 9], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['waiverAsked' => true], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['agreementsAsked' => true], $as)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('guestLimit', 0);
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['note' => 'Bring a friend another time.'], $as)->assertStatus(200);
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['guestLimit' => 3], $as)->assertStatus(422)
-            ->assertJsonPath('error.code', 'guestsNotAllowed')->assertJsonPath('error.fields.waiverAsked', 'Guests come only to an event that asks no waiver.');
-        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['waiverAsked' => false], $as)->assertStatus(200);
+            ->assertJsonPath('error.code', 'guestsNotAllowed')->assertJsonPath('error.fields.agreementsAsked', 'Guests come only to an event that does not ask the agreements of its place.');
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['agreementsAsked' => false], $as)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('guestLimit', 3);
     }
 
@@ -108,7 +108,7 @@ final class GuestsTest extends EventPurchasesTestCase
         $asked = $book->change($noted, new EventInput(['guestLimit'], guestLimit: 2));
         $this->assertInstanceOf(Refusal::class, $asked, 'One that asks for guests while the course asks what its place requires is not.');
         $this->assertSame('guestsNotAllowed', $asked->code->value);
-        $this->assertArrayHasKey('waiverAsked', $asked->fields);
+        $this->assertArrayHasKey('agreementsAsked', $asked->fields);
 
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(Courses::class)->change($course, new CourseChange(null, null, false, null, false, null, false, null, false, null, false, null, null, null, false, null)));
         $this->callOperation('GET', '/api/v1/events/'.$class->public_id)->assertJsonPath('guestLimit', 2);
@@ -216,20 +216,20 @@ final class GuestsTest extends EventPurchasesTestCase
      * @param  int  $guestLimit  How many guests one registration may bring.
      * @param  int  $seats  Its seats.
      * @param  int  $memberPrice  A member's price, in minor units.
-     * @param  bool  $waiverAsked  Whether it asks the waiver.
+     * @param  bool  $agreementsAsked  Whether it asks the agreements of its place.
      * @param  list<array{fromAge: int, line: AgeLine}>  $ageLines  Its age lines.
      */
-    private function input(int $guestLimit, int $seats = 10, int $memberPrice = 0, bool $waiverAsked = false, array $ageLines = []): EventInput
+    private function input(int $guestLimit, int $seats = 10, int $memberPrice = 0, bool $agreementsAsked = false, array $ageLines = []): EventInput
     {
         return new EventInput(
-            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'prices.member', 'prices.nonmember', 'waiverAsked', 'guestLimit'],
+            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'prices.member', 'prices.nonmember', 'agreementsAsked', 'guestLimit'],
             title: 'Sample open night',
             categoryIds: [$this->category->id],
             audience: EventAudience::Everyone,
             seats: $seats,
             memberPrice: $this->money($memberPrice),
             nonmemberPrice: $this->money(0),
-            waiverAsked: $waiverAsked,
+            agreementsAsked: $agreementsAsked,
             ageLines: $ageLines,
             guestLimit: $guestLimit,
         );

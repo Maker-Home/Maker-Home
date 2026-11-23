@@ -23,12 +23,13 @@ final readonly class ChangeEventRequest
      * @param  EventRegistration|Omitted  $registration  How a person comes. With none its prices are zero and it has no seat limit; with elsewhere it states none.
      * @param  int|null|Omitted  $seats  How many people may attend a general event; null for no limit. A class is never sent it: that is refused with setOnTheCourse.
      * @param  ChangeEventRequestPrices|Omitted  $prices  A general event's prices sent change, each in the organization's currency; null for none stated. A class is never sent one: that is refused with setOnTheCourse.
-     * @param  bool|Omitted  $waiverAsked  Whether a general event asks the liability waiver. A class is never sent it.
+     * @param  bool|Omitted  $agreementsAsked  Whether a general event asks the agreements the place it is held in requires: its area's and each area's above it; held elsewhere or with no place, what the areas at the top list; online, none. A door asks what its area requires either way. A class is never sent it: it is its course's, and sending it is refused with setOnTheCourse.
+     * @param  bool|Omitted  $waiverAsked  Deprecated: the same as agreementsAsked, which replaces it. It goes. Sent beside agreementsAsked with another value, it is refused.
      * @param  WhoCanComeInput|Omitted  $whoCanCome  Who can come, sent whole: who it is for, and the line for each age band. What it holds from then is what is sent.
      * @param  int|Omitted  $cancelHoursBefore  The hours before its first meeting until which a person who cancels is given back everything they paid.
      * @param  int|Omitted  $refundPercentAfter  The share of what was paid given back to a person who cancels after that and before it starts, in whole percent.
      * @param  \DateTimeImmutable|null|Omitted  $registrationClosesAt  When registration closes, where before the first meeting starts; null for when it starts. A moment after the start is read as the start.
-     * @param  int|Omitted  $guestLimit  How many guests one registration may bring, 0 to 8. Taken only by an event registered for here, with nothing to pay, no waiver and every age alone.
+     * @param  int|Omitted  $guestLimit  How many guests one registration may bring, 0 to 8. Taken only by an event registered for here, with nothing to pay, no agreements asked and every age alone.
      * @param  WaitlistMode|null|Omitted  $waitlistMode  How its waiting list gives out a seat that frees: everyone, where each person waiting is told and whoever signs up first has it, or inTurn, where it is offered to the next in line. Null follows the organization's default. Left out, it stays as it is.
      * @param  list<ChangeEventRequestListingChoices>|Omitted  $listingChoices  Where it is posted when it is published: a choice for each place listEventPublishers lists, each place at most once, sent whole. A place left out follows its default for the type of event. Once the event is published its places are fixed: a place switched off is canceled there, and one switched back on is posted afresh. A place that is no option of the event is refused with unknownReference, and a repeat, which is posted with the first event of its run, is refused with malformed. Left out, the choices stay as they are.
      * @param  EventAccessInput|Omitted  $access  What a registration lets its holder into, sent whole: the areas and tools it opens, the window around each meeting, whether an outside door waits for an instructor, and the doors that stay unlocked by themselves. What it holds from then is what is sent. Left out, it is unchanged.
@@ -44,6 +45,7 @@ final readonly class ChangeEventRequest
         public EventRegistration|Omitted $registration = Omitted::Field,
         public int|null|Omitted $seats = Omitted::Field,
         public ChangeEventRequestPrices|Omitted $prices = Omitted::Field,
+        public bool|Omitted $agreementsAsked = Omitted::Field,
         public bool|Omitted $waiverAsked = Omitted::Field,
         public WhoCanComeInput|Omitted $whoCanCome = Omitted::Field,
         public int|Omitted $cancelHoursBefore = Omitted::Field,
@@ -75,6 +77,7 @@ final readonly class ChangeEventRequest
             registration: array_key_exists('registration', $data) ? (Decode::case(EventRegistration::class, Decode::asString($data['registration']))) : Omitted::Field,
             seats: array_key_exists('seats', $data) ? (($data['seats']) === null ? null : Decode::asInt($data['seats'])) : Omitted::Field,
             prices: array_key_exists('prices', $data) ? (ChangeEventRequestPrices::fromArray(Decode::asObject($data['prices']))) : Omitted::Field,
+            agreementsAsked: array_key_exists('agreementsAsked', $data) ? (Decode::asBool($data['agreementsAsked'])) : Omitted::Field,
             waiverAsked: array_key_exists('waiverAsked', $data) ? (Decode::asBool($data['waiverAsked'])) : Omitted::Field,
             whoCanCome: array_key_exists('whoCanCome', $data) ? (WhoCanComeInput::fromArray(Decode::asObject($data['whoCanCome']))) : Omitted::Field,
             cancelHoursBefore: array_key_exists('cancelHoursBefore', $data) ? (Decode::asInt($data['cancelHoursBefore'])) : Omitted::Field,
@@ -122,6 +125,9 @@ final readonly class ChangeEventRequest
         }
         if ($this->prices !== Omitted::Field) {
             $fields['prices'] = $this->prices->toArray();
+        }
+        if ($this->agreementsAsked !== Omitted::Field) {
+            $fields['agreementsAsked'] = $this->agreementsAsked;
         }
         if ($this->waiverAsked !== Omitted::Field) {
             $fields['waiverAsked'] = $this->waiverAsked;

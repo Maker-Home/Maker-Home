@@ -72,7 +72,7 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
 
     public function test_where_one_record_is_on_file_the_registration_is_its_and_nothing_typed_is_written_into_it(): void
     {
-        $event = $this->openClass(seats: 4, waiverAsked: true, lines: [['fromAge' => 0, 'line' => AgeLine::WithGuardian]]);
+        $event = $this->openClass(seats: 4, agreementsAsked: true, lines: [['fromAge' => 0, 'line' => AgeLine::WithGuardian]]);
         $holder = $this->people->withSignIn();
         $address = (string) $this->app->make(SignInAddresses::class)->of($holder)?->value;
         $born = $this->app->make(PersonAges::class)->today();

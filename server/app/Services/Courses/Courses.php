@@ -150,7 +150,7 @@ final readonly class Courses implements CourseBook
                 'length_seconds' => $course->lengthSeconds,
                 'seats' => $course->seats,
                 'audience' => $course->audience,
-                'waiver_asked' => $course->waiverAsked,
+                'agreements_asked' => $course->agreementsAsked,
                 ...self::accessColumns($access),
                 ...($this->rosterTypeColumn->isThere() ? ['roster_type' => $course->rosterType] : []),
                 ...($this->rosterScopeColumn->isThere() ? ['roster_scope' => $course->rosterScope] : []),
@@ -231,8 +231,8 @@ final readonly class Courses implements CourseBook
             if ($change->audience !== null) {
                 $columns['audience'] = $change->audience;
             }
-            if ($change->waiverAsked !== null) {
-                $columns['waiver_asked'] = $change->waiverAsked;
+            if ($change->agreementsAsked !== null) {
+                $columns['agreements_asked'] = $change->agreementsAsked;
             }
             if ($change->rosterType !== null && $this->rosterTypeColumn->isThere()) {
                 $columns['roster_type'] = $change->rosterType;
@@ -559,7 +559,7 @@ final readonly class Courses implements CourseBook
                 $course->length_seconds,
                 $course->seats,
                 new WhoCanCome($course->audience, $lines[$course->id]),
-                $course->waiver_asked,
+                $course->agreements_asked,
                 $categoryKeys[$course->id],
                 $course->retired_at !== null,
                 $access[$course->id],

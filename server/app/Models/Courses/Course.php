@@ -51,7 +51,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $length_seconds The length of a meeting of every class of it, in seconds; null for none.
  * @property ?int $seats The seats of every class of it; null for no limit.
  * @property EventAudience $audience Who every class of it is for.
- * @property bool $waiver_asked Whether every class of it asks the liability waiver.
+ * @property bool $agreements_asked Whether every class of it asks the agreements the place it is held in requires (the course's own documents are asked either way).
  * @property ?CarbonImmutable $retired_at When it was retired; null while it is offered.
  * @property int $access_starts_before_seconds How long before each meeting starts a class's registrations open its places, as a usual arrangement (EVT-34).
  * @property int $access_ends_after_seconds How long after each meeting ends they stop, as a usual arrangement.
@@ -67,7 +67,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('courses')]
-#[Fillable(['name', 'description', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'seats', 'audience', 'waiver_asked', 'retired_at', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'instructor_certification_id', 'roster_type', 'roster_scope', 'seat_tax_class_key', 'seat_tax_class_advised_by', 'materials_fee_tax_class_key', 'materials_fee_tax_class_advised_by'])]
+#[Fillable(['name', 'description', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'seats', 'audience', 'agreements_asked', 'retired_at', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'instructor_certification_id', 'roster_type', 'roster_scope', 'seat_tax_class_key', 'seat_tax_class_advised_by', 'materials_fee_tax_class_key', 'materials_fee_tax_class_advised_by'])]
 final class Course extends Model implements AuditedRecord, InstructedCourseRecord
 {
     use Audited;
@@ -95,7 +95,7 @@ final class Course extends Model implements AuditedRecord, InstructedCourseRecor
             'length_seconds' => AuditClass::Ordinary,
             'seats' => AuditClass::Ordinary,
             'audience' => AuditClass::Ordinary,
-            'waiver_asked' => AuditClass::Ordinary,
+            'agreements_asked' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
             'access_starts_before_seconds' => AuditClass::Ordinary,
             'access_ends_after_seconds' => AuditClass::Ordinary,
@@ -200,7 +200,7 @@ final class Course extends Model implements AuditedRecord, InstructedCourseRecor
             'seats' => 'integer',
             'audience' => EventAudience::class,
             'roster_scope' => RosterScope::class,
-            'waiver_asked' => 'boolean',
+            'agreements_asked' => 'boolean',
             'retired_at' => 'immutable_datetime',
             'access_starts_before_seconds' => 'integer',
             'access_ends_after_seconds' => 'integer',

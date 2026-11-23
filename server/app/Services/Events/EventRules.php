@@ -65,7 +65,7 @@ final readonly class EventRules
                     self::money($event->materials_fee_amount, $event->materials_fee_currency),
                     $event->seat_limit);
                 // A class's lines are set apart as its course sets them, recorded or not (PAY-66, PAY-67).
-                $rules[$event->id] = new EventRuleSet((string) $event->title, (string) $event->description, $categories[$event->id] ?? [], $whoCanCome, (bool) $event->waiver_asked, $course,
+                $rules[$event->id] = new EventRuleSet((string) $event->title, (string) $event->description, $categories[$event->id] ?? [], $whoCanCome, (bool) $event->agreements_asked, $course,
                     $seats, $member, $nonmember, $materials, $event->length_seconds,
                     $course === null ? $event->seat_tax_class_key : $course->seatTaxClassKey,
                     $course === null ? $event->materials_fee_tax_class_key : $course->materialsFeeTaxClassKey);
@@ -73,7 +73,7 @@ final readonly class EventRules
                 continue;
             }
             [$member, $nonmember, $materials, $seats] = EventFacts::pricesAndSeats($event->registration, $event->private, $course->whoCanCome->audience, $currency, $course->memberPrice, $course->nonmemberPrice, $course->materialsFee, $course->seats);
-            $rules[$event->id] = new EventRuleSet($course->name, $course->description, $course->categoryKeys, $course->whoCanCome, $course->waiverAsked, $course,
+            $rules[$event->id] = new EventRuleSet($course->name, $course->description, $course->categoryKeys, $course->whoCanCome, $course->agreementsAsked, $course,
                 $seats, $member, $nonmember, $materials, $course->lengthSeconds, $course->seatTaxClassKey, $course->materialsFeeTaxClassKey);
         }
 

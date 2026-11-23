@@ -27,7 +27,7 @@ final readonly class EventFacts
      * @param  list<int>  $categoryKeys  A general event's categories' row keys, one to eight; none for a class.
      * @param  ?int  $courseKey  The row key of its course; null for a general event.
      * @param  ?WhoCanCome  $whoCanCome  Who can come to a general event; null for a class.
-     * @param  ?bool  $waiverAsked  Whether a general event asks the liability waiver; null for a class.
+     * @param  ?bool  $agreementsAsked  Whether a general event asks the agreements the place it is held in requires; null for a class.
      * @param  bool  $private  Whether it is a private use of an area.
      * @param  ?string  $note  A word for this one event; null for none.
      * @param  EventRegistration  $registration  How a person comes.
@@ -48,7 +48,7 @@ final readonly class EventFacts
         public array $categoryKeys,
         public ?int $courseKey,
         public ?WhoCanCome $whoCanCome,
-        public ?bool $waiverAsked,
+        public ?bool $agreementsAsked,
         public bool $private,
         public ?string $note,
         public EventRegistration $registration,
@@ -83,7 +83,7 @@ final readonly class EventFacts
             $class ? [] : array_values(array_unique($this->categoryKeys)),
             $this->courseKey,
             $class ? null : $this->whoCanCome,
-            $class ? null : $this->waiverAsked,
+            $class ? null : $this->agreementsAsked,
             $this->private,
             $this->note,
             $this->registration,
@@ -138,6 +138,6 @@ final readonly class EventFacts
      */
     public function closingAt(?\DateTimeImmutable $closesAt): self
     {
-        return new self($this->title, $this->description, $this->categoryKeys, $this->courseKey, $this->whoCanCome, $this->waiverAsked, $this->private, $this->note, $this->registration, $this->seats, $this->memberPrice, $this->nonmemberPrice, $this->materialsFee, $this->lengthSeconds, $this->cancelHoursBefore, $this->refundPercentAfter, $closesAt, $this->guestLimit, $this->waitlistMode);
+        return new self($this->title, $this->description, $this->categoryKeys, $this->courseKey, $this->whoCanCome, $this->agreementsAsked, $this->private, $this->note, $this->registration, $this->seats, $this->memberPrice, $this->nonmemberPrice, $this->materialsFee, $this->lengthSeconds, $this->cancelHoursBefore, $this->refundPercentAfter, $closesAt, $this->guestLimit, $this->waitlistMode);
     }
 }

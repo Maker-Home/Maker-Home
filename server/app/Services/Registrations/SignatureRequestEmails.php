@@ -104,7 +104,7 @@ final readonly class SignatureRequestEmails
      * @param  EventCheckIn  $checkIn  The check-in the path names.
      * @param  ActedBy  $by  The instructor or admin who pressed, or the integration key that called.
      * @param  ?string  $typed  The address the instructor typed in place of the person's own; null for none.
-     * @param  ?string  $documentId  The id of the document the request asks; null for the waiver where it is still to sign, and otherwise the first that is.
+     * @param  ?string  $documentId  The id of the document the request asks; null for the first of what the event asks that is still to sign.
      * @return SignatureRequest|Refusal|RefusalResponse The last request made. A refusal as
      *                                                  {@see SignatureRequests::waitingUnderLock()} gives
      *                                                  one; `emailNeeded`, naming `email`, where no request

@@ -229,7 +229,7 @@ final class EventWalkInPaymentTest extends EventWalkInsTestCase
 
     public function test_the_codes_read_tells_a_signed_in_person_what_it_is_to_them(): void
     {
-        $event = $this->openClass(seats: 1, waiverAsked: true);
+        $event = $this->openClass(seats: 1, agreementsAsked: true);
         $this->registrations->registered($event, $this->member());
         $code = $this->code($event);
         $path = '/api/v1/eventWalkInCodes/'.$code['id'].'?secret='.urlencode($code['secret']);

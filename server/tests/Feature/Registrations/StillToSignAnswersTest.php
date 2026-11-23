@@ -273,7 +273,7 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $event = $this->events->twoPriceClass($this->ground->area(), $this->category, $course, $this->at($days));
         $this->pledge = DB::transaction(function () use ($event): Document {
             $course = $this->courseOf($event);
-            $course->forceFill(['waiver_asked' => true])->save();
+            $course->forceFill(['agreements_asked' => true])->save();
             $made = $this->app->make(TestAgreements::class)->create('Quartz bench pledge', 'Wipe the quartz bench before use.', false, null);
             $this->assertNull($this->app->make(AttachedDocuments::class)->setOnCourse($course, [$made]));
 

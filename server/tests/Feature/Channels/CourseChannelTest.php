@@ -40,7 +40,7 @@ final class CourseChannelTest extends ChannelsTestCase
         $course = $this->app->make(Courses::class)->record($facts->id);
         $this->assertInstanceOf(Course::class, $course);
         DB::transaction(static function () use ($course): void {
-            $course->waiver_asked = false;
+            $course->agreements_asked = false;
             $course->save();
         });
         $class = $events->twoPriceClass($ground->area(), $ground->category(), $facts, CarbonImmutable::now()->addDays(2)->setTime(16, 0)->toDateTimeImmutable());

@@ -100,14 +100,14 @@ return new class extends Migration
             $fallback = $course->nonmember_price_amount === null ? EventAudience::Members : EventAudience::Everyone;
             if ($latest === null) {
                 $course->audience = $fallback;
-                $course->waiver_asked = true;
+                $course->setAttribute('waiver_asked', true);
                 $course->save();
 
                 continue;
             }
             /** @var object{id: int, audience: string, waiver_asked: bool} $latest */
             $course->audience = EventAudience::tryFrom((string) $latest->audience) ?? $fallback;
-            $course->waiver_asked = (bool) $latest->waiver_asked;
+            $course->setAttribute('waiver_asked', (bool) $latest->waiver_asked);
             $course->save();
             foreach (DB::table('event_category_links')->where('event_id', $latest->id)->orderBy('id')->pluck('event_category_id') as $key) {
                 (new CourseCategoryLink(['course_id' => $course->id, 'event_category_id' => (int) $key]))->save();

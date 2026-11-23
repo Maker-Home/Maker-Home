@@ -119,7 +119,7 @@ final readonly class ClassPassBenchFixture
             $start = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone(new \DateTimeZone('UTC'))->modify('+'.self::STARTS_AFTER_MINUTES.' minutes');
             $start = $start->setTime((int) $start->format('H'), (int) $start->format('i'));
             $course = $this->courses->withTwoPrices(0, 0, 0, 8);
-            $event = $this->events->event('Sample class at the bench', [$this->categories->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'At the bench'), $start, ['courseId' => $this->facts($course), 'waiverAsked' => false], self::MINUTES);
+            $event = $this->events->event('Sample class at the bench', [$this->categories->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'At the bench'), $start, ['courseId' => $this->facts($course), 'agreementsAsked' => false], self::MINUTES);
             $set = $this->book->setAccess($event, new EventAccess([$area->id], [], self::OPENS_BEFORE_SECONDS, self::CLOSES_AFTER_SECONDS, false));
             if ($set instanceof Refusal) {
                 throw new \LogicException('The events part refused the bench class\'s access: '.$set->devMessage);

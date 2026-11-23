@@ -27,7 +27,7 @@ final readonly class CourseFacts
      * @param  ?int  $lengthSeconds  The length of a meeting of every class of it, in seconds, or null for none.
      * @param  ?int  $seats  The seats of every class of it, counting the people who attend and never an instructor, or null for no limit.
      * @param  WhoCanCome  $whoCanCome  Who can come to every class of it: who it is for and the line for each age band that has one (AGE-4, R570).
-     * @param  bool  $waiverAsked  Whether every class of it asks the liability waiver.
+     * @param  bool  $agreementsAsked  Whether every class of it asks the agreements the place it is held in requires (the course's own documents are asked either way).
      * @param  list<int>  $categoryKeys  The row keys of its categories, in the order they were named.
      * @param  bool  $retired  Whether the course is retired.
      * @param  EventAccess  $access  What a class's registrations open, a usual arrangement a class takes when it is made (EVT-34, R392).
@@ -46,7 +46,7 @@ final readonly class CourseFacts
         public ?int $lengthSeconds,
         public ?int $seats,
         public WhoCanCome $whoCanCome,
-        public bool $waiverAsked,
+        public bool $agreementsAsked,
         public array $categoryKeys,
         public bool $retired,
         public EventAccess $access,

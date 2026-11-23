@@ -950,7 +950,7 @@ final readonly class EventBook
             $rules->categoryKeys ?? [],
             $event->course_id,
             $rules?->whoCanCome,
-            $general ? $event->waiver_asked : null,
+            $general ? $event->agreements_asked : null,
             $event->private,
             $event->note,
             $event->registration,
@@ -1106,7 +1106,7 @@ final readonly class EventBook
     {
         $facts = $this->factsOf($from);
 
-        return new EventFacts($facts->title, $facts->description, $facts->categoryKeys, $facts->courseKey, $facts->whoCanCome, $facts->waiverAsked, $facts->private, null, $facts->registration, $facts->seats, $facts->memberPrice, $facts->nonmemberPrice, $facts->materialsFee, $facts->lengthSeconds, $facts->cancelHoursBefore, $facts->refundPercentAfter, $facts->registrationClosesAt, $facts->guestLimit);
+        return new EventFacts($facts->title, $facts->description, $facts->categoryKeys, $facts->courseKey, $facts->whoCanCome, $facts->agreementsAsked, $facts->private, null, $facts->registration, $facts->seats, $facts->memberPrice, $facts->nonmemberPrice, $facts->materialsFee, $facts->lengthSeconds, $facts->cancelHoursBefore, $facts->refundPercentAfter, $facts->registrationClosesAt, $facts->guestLimit);
     }
 
     /**
@@ -1223,7 +1223,7 @@ final readonly class EventBook
             $categoryKeys,
             $courseKey,
             $whoCanCome,
-            $input->has('waiverAsked') && $input->waiverAsked !== null ? $input->waiverAsked : ($from === null ? ($base->waiverAsked ?? true) : $from->waiverAsked),
+            $input->has('agreementsAsked') && $input->agreementsAsked !== null ? $input->agreementsAsked : ($from === null ? ($base->agreementsAsked ?? true) : $from->agreementsAsked),
             $input->has('private') && $input->private !== null ? $input->private : $base->private,
             $input->has('note') ? ($input->note === null || trim($input->note) === '' ? null : $input->note) : $base->note,
             $input->has('registration') && $input->registration !== null ? $input->registration : $base->registration,
@@ -1248,12 +1248,12 @@ final readonly class EventBook
             $inTheWay = GuestRule::inTheWay(
                 $settled->registration,
                 ['prices.member' => $member, 'prices.nonmember' => $nonmember, 'prices.materialsFee' => $materials],
-                $course === null ? ($settled->waiverAsked ?? true) : $course->waiverAsked,
+                $course === null ? ($settled->agreementsAsked ?? true) : $course->agreementsAsked,
                 ($course === null ? $whoCanCome : $course->whoCanCome)->ageLines,
                 $course !== null && $this->certifications->requiredOf([$course->key]) !== [],
             );
             if ($inTheWay !== []) {
-                return new Refusal(RefusalCode::GuestsNotAllowed, 'Guests come only to an event registered for here, with nothing to pay, no waiver, no certification required, and open to every age alone.', 'The event as it would stand takes no guests: '.implode(', ', array_keys($inTheWay)).'.', ['guestLimit' => 'Set it to 0, or change what stands in the way.', ...$inTheWay]);
+                return new Refusal(RefusalCode::GuestsNotAllowed, 'Guests come only to an event registered for here, with nothing to pay, no agreements asked, no certification required, and open to every age alone.', 'The event as it would stand takes no guests: '.implode(', ', array_keys($inTheWay)).'.', ['guestLimit' => 'Set it to 0, or change what stands in the way.', ...$inTheWay]);
             }
         }
 
@@ -1411,7 +1411,7 @@ final readonly class EventBook
             'materials_fee_amount' => $facts->materialsFee?->amount,
             'materials_fee_currency' => $facts->materialsFee?->currency,
             'length_seconds' => $facts->lengthSeconds,
-            'waiver_asked' => $facts->waiverAsked,
+            'agreements_asked' => $facts->agreementsAsked,
             'cancel_hours_before' => $facts->cancelHoursBefore,
             'refund_percent_after' => $facts->refundPercentAfter,
             'registration_closes_at' => $facts->registrationClosesAt === null ? null : CarbonImmutable::instance($facts->registrationClosesAt),
@@ -1560,7 +1560,7 @@ final readonly class EventBook
             'registration' => $before->registration !== $after->registration,
             'seats' => $before->seats !== $after->seats,
             'prices' => ! $sameMoney($before->memberPrice, $after->memberPrice) || ! $sameMoney($before->nonmemberPrice, $after->nonmemberPrice) || ! $sameMoney($before->materialsFee, $after->materialsFee),
-            'waiverAsked' => $before->waiverAsked !== $after->waiverAsked,
+            'agreementsAsked' => $before->agreementsAsked !== $after->agreementsAsked,
             'terms' => $before->cancelHoursBefore !== $after->cancelHoursBefore || $before->refundPercentAfter !== $after->refundPercentAfter,
             'registrationClosesAt' => $before->registrationClosesAt?->getTimestamp() !== $after->registrationClosesAt?->getTimestamp(),
             'guestLimit' => $before->guestLimit !== $after->guestLimit,

@@ -53,7 +53,7 @@ final class EventValuesTest extends TestCase
 
         $settled = $class->settled('XXX', EventAudience::Members);
 
-        $this->assertSame([null, null, [], null, null, 7, 'Bring gloves.'], [$settled->title, $settled->description, $settled->categoryKeys, $settled->whoCanCome, $settled->waiverAsked, $settled->courseKey, $settled->note]);
+        $this->assertSame([null, null, [], null, null, 7, 'Bring gloves.'], [$settled->title, $settled->description, $settled->categoryKeys, $settled->whoCanCome, $settled->agreementsAsked, $settled->courseKey, $settled->note]);
         $this->assertSame([null, null, null, null, null], [$settled->seats, $settled->memberPrice, $settled->nonmemberPrice, $settled->materialsFee, $settled->lengthSeconds], 'Its prices, fee, length and seats are its course\'s.');
     }
 

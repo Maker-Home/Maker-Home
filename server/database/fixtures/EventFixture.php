@@ -90,7 +90,7 @@ final readonly class EventFixture
         $audience = ($facts['audience'] ?? null) instanceof EventAudience ? $facts['audience'] : null;
         $sent = ['title', 'categoryIds', ...array_keys($facts)];
         if ($courseId !== null) {
-            $this->courseTakes($courseId, $categories, $audience, is_bool($facts['waiverAsked'] ?? null) ? $facts['waiverAsked'] : null, $facts);
+            $this->courseTakes($courseId, $categories, $audience, is_bool($facts['agreementsAsked'] ?? null) ? $facts['agreementsAsked'] : null, $facts);
             $sent = array_values(array_diff($sent, [...EventInput::COURSE_FACTS, 'audience']));
         } elseif ($audience !== null) {
             $sent = [...array_values(array_diff($sent, ['audience'])), 'whoCanCome'];
@@ -108,7 +108,7 @@ final readonly class EventFixture
             memberPrice: ($facts['prices.member'] ?? null) instanceof Money ? $facts['prices.member'] : null,
             nonmemberPrice: ($facts['prices.nonmember'] ?? null) instanceof Money ? $facts['prices.nonmember'] : null,
             materialsFee: ($facts['prices.materialsFee'] ?? null) instanceof Money ? $facts['prices.materialsFee'] : null,
-            waiverAsked: is_bool($facts['waiverAsked'] ?? null) ? $facts['waiverAsked'] : null,
+            agreementsAsked: is_bool($facts['agreementsAsked'] ?? null) ? $facts['agreementsAsked'] : null,
             description: is_string($facts['description'] ?? null) ? $facts['description'] : null,
         );
         $times = [];
@@ -376,19 +376,19 @@ final readonly class EventFixture
      * @param  string  $courseId  The course.
      * @param  list<EventCategoryFacts>  $categories  The categories.
      * @param  ?EventAudience  $audience  Who it is for; null to leave it.
-     * @param  ?bool  $waiverAsked  Whether it asks the waiver; null to leave it.
+     * @param  ?bool  $agreementsAsked  Whether its classes ask the agreements of their place; null to leave it.
      * @param  array<string, mixed>  $sent  The facts the class is made with: `seats` and `prices.member` and the like, where given, are the course's from now.
      *
      * @throws \LogicException When the course is not on record, or the change is refused.
      */
-    private function courseTakes(string $courseId, array $categories, ?EventAudience $audience, ?bool $waiverAsked, array $sent): void
+    private function courseTakes(string $courseId, array $categories, ?EventAudience $audience, ?bool $agreementsAsked, array $sent): void
     {
         $course = $this->courses->record($courseId) ?? throw new \LogicException('The sample course is not on record.');
         $facts = $this->courses->find($courseId) ?? throw new \LogicException('The sample course is not on record.');
         $wanted = array_values(array_unique([...$facts->categoryKeys, ...array_map(static fn (EventCategoryFacts $category): int => $category->key, $categories)]));
         $money = static fn (string $field): ?Money => ($sent[$field] ?? null) instanceof Money ? $sent[$field] : null;
         $priced = array_intersect(['seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee'], array_keys($sent)) !== [];
-        if (! $priced && $wanted === $facts->categoryKeys && ($audience === null || $audience === $facts->whoCanCome->audience) && ($waiverAsked === null || $waiverAsked === $facts->waiverAsked)) {
+        if (! $priced && $wanted === $facts->categoryKeys && ($audience === null || $audience === $facts->whoCanCome->audience) && ($agreementsAsked === null || $agreementsAsked === $facts->agreementsAsked)) {
             return;
         }
         $ids = array_map(static fn (EventCategoryFacts $category): string => $category->id, $categories);
@@ -399,7 +399,7 @@ final readonly class EventFixture
             array_key_exists('prices.materialsFee', $sent), $money('prices.materialsFee'),
             false, null,
             array_key_exists('seats', $sent), is_int($sent['seats'] ?? null) ? $sent['seats'] : null,
-            $audience === null ? null : $this->linesOf($facts), $audience, $waiverAsked, array_values(array_unique([...$known, ...$ids]))));
+            $audience === null ? null : $this->linesOf($facts), $audience, $agreementsAsked, array_values(array_unique([...$known, ...$ids]))));
         if ($changed instanceof Refusal) {
             throw new \LogicException("The sample course was refused: {$changed->devMessage}");
         }

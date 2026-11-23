@@ -23,7 +23,7 @@ use App\Support\PublicId;
 
 /**
  * A course, as the API gives it (docs/design.md EVT-1, EVT-5, AGE-4, R570): what is taught. Its name, its
- * description and its categories, who can come, whether the waiver is asked, its prices, its materials fee,
+ * description and its categories, who can come, whether the agreements of its place are asked, its prices, its materials fee,
  * the length of a meeting and its seats hold for every class of it, read from here, so a change holds for
  * those on the calendar at once. A price, the fee, the length or the seats are null where the course gives
  * none, and zero where it is free. What a class's registrations open is taken when the class is made.
@@ -69,7 +69,8 @@ final readonly class Course implements ShownForRecord
      * @param  EventAccess  $access  What a class's registrations open: a usual arrangement, which a class takes when it is made; given only to a caller who holds the permission to read or to manage every course.
      * @param  list<CalendarNamed>  $categories  The categories every class of it is listed under, in the order they were named.
      * @param  WhoCanCome  $whoCanCome  Who can come to every class of it.
-     * @param  bool  $waiverAsked  Whether every class of it asks the liability waiver.
+     * @param  bool  $agreementsAsked  Whether every class of it asks the agreements the place it is held in requires: its area's and each area's above it; held elsewhere or with no place, what the areas at the top list; online, none. The course's own documents are asked either way, and a door asks what its area requires either way.
+     * @param  bool  $waiverAsked  Deprecated: the same as agreementsAsked, which replaces it. It goes.
      * @param  string  $rosterType  The key of the roster type its classes' instructors use, as stored, one of those listRosterTypes gives where it is declared.
      * @param  bool  $rosterTypeDeclared  Whether that roster type is declared now; where it is not, its classes use the standard roster.
      * @param  RosterScope  $rosterScope  Whom its classes' instructors see: `registered`, the people registered for the classes they teach; `notCompleted`, with them every member in good standing who has not completed it, for an instructor on its list of instructors. As stored: where the course grants no certification, its instructors see as for `registered`.
@@ -104,6 +105,7 @@ final readonly class Course implements ShownForRecord
         #[ShownWith(Permission::EventsCourseView, Permission::EventsCourseManage)] public EventAccess $access,
         public array $categories,
         public WhoCanCome $whoCanCome,
+        public bool $agreementsAsked,
         public bool $waiverAsked,
         public string $rosterType,
         public bool $rosterTypeDeclared,

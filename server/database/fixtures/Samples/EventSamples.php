@@ -447,8 +447,8 @@ final readonly class EventSamples implements SampleChapter
             $values['seats'] = is_int($facts['seats'] ?? null) ? $facts['seats'] : null;
         }
         if (! is_string($course) && isset($facts['online'])) {
-            $sent[] = 'waiverAsked';
-            $values['waiverAsked'] = false;
+            $sent[] = 'agreementsAsked';
+            $values['agreementsAsked'] = false;
         }
 
         return new EventInput(...[...$values, 'sent' => $sent]);

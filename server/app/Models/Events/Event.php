@@ -65,7 +65,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $materials_fee_currency
  * @property ?WaitlistMode $waitlist_mode How its waiting list works, as it states it; null for the organization's default.
  * @property ?int $length_seconds How long a general event's meeting lasts where its end is not given; null for a class until it is recorded.
- * @property ?bool $waiver_asked Whether a general event asks the liability waiver; null for a class until it is recorded.
+ * @property ?bool $agreements_asked Whether a general event asks the agreements the place it is held in requires; null for a class until it is recorded.
  * @property ?CarbonImmutable $recorded_at When a class's title, text, categories, who can come, the waiver, prices, materials fee, length and seats were recorded on it from its course; null while it follows its course, and for a general event.
  * @property ?CarbonImmutable $published_at
  * @property ?CarbonImmutable $moved_at The last move after it was published.
@@ -89,7 +89,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('events')]
-#[Fillable(['title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'area_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'recurrence', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'attendance_submitted_at', 'seat_tax_class_key', 'seat_tax_class_advised_by', 'materials_fee_tax_class_key', 'materials_fee_tax_class_advised_by'])]
+#[Fillable(['title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'area_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'agreements_asked', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'recurrence', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'attendance_submitted_at', 'seat_tax_class_key', 'seat_tax_class_advised_by', 'materials_fee_tax_class_key', 'materials_fee_tax_class_advised_by'])]
 final class Event extends Model implements AuditedRecord, PointedHardwareRecord
 {
     use Audited;
@@ -105,7 +105,7 @@ final class Event extends Model implements AuditedRecord, PointedHardwareRecord
     public static function auditClasses(): array
     {
         $classes = [];
-        foreach (['public_id', 'title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'area_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'waiver_asked', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'recurrence', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'attendance_submitted_at', 'seat_tax_class_key', 'seat_tax_class_advised_by', 'materials_fee_tax_class_key', 'materials_fee_tax_class_advised_by', 'created_at', 'updated_at'] as $column) {
+        foreach (['public_id', 'title', 'description', 'course_id', 'audience', 'private', 'note', 'place_type', 'area_id', 'online_link', 'place_words', 'registration', 'seat_limit', 'member_price_amount', 'member_price_currency', 'nonmember_price_amount', 'nonmember_price_currency', 'materials_fee_amount', 'materials_fee_currency', 'length_seconds', 'agreements_asked', 'recorded_at', 'published_at', 'moved_at', 'move_reason', 'canceled_at', 'cancel_reason', 'first_of_run_event_id', 'recurrence', 'cancel_hours_before', 'refund_percent_after', 'registration_closes_at', 'guest_limit', 'waitlist_mode', 'access_starts_before_seconds', 'access_ends_after_seconds', 'instructor_first_at_outside_doors', 'attendance_submitted_at', 'seat_tax_class_key', 'seat_tax_class_advised_by', 'materials_fee_tax_class_key', 'materials_fee_tax_class_advised_by', 'created_at', 'updated_at'] as $column) {
             $classes[$column] = AuditClass::Ordinary;
         }
 
@@ -173,7 +173,7 @@ final class Event extends Model implements AuditedRecord, PointedHardwareRecord
             'guest_limit' => 'integer',
             'waitlist_mode' => WaitlistMode::class,
             'length_seconds' => 'integer',
-            'waiver_asked' => 'boolean',
+            'agreements_asked' => 'boolean',
             'recorded_at' => 'immutable_datetime',
             'published_at' => 'immutable_datetime',
             'moved_at' => 'immutable_datetime',

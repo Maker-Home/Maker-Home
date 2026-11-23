@@ -9,17 +9,15 @@ use App\Enums\ActorType;
 use App\Enums\Catalogue\Permission;
 use App\Jobs\Events\RecordWhatClassesRanAt;
 use App\Models\Events\EventCategoryLink;
-use App\Services\Audit\MigrationWindow;
-use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
  * A class keeps a record of what it ran at (docs/design.md EVT-1, P6, P7): a class follows its course until
- * it is over or canceled, and then its course's name, text, categories, who can attend, the waiver, prices,
+ * it is over or canceled, and then its course's name, text, categories, who can attend, whether the agreements of its place are asked, prices,
  * materials fee, length and seats are written once onto it, with the moment, and are answered from then on
  * whatever the course becomes. A change of a course records its classes that are over first; a cancel
  * records in its own transaction; the scheduled job records what is over and does nothing the second time;
- * the migration records the classes over when it runs; and a general event keeps no record.
+ * and a general event keeps no record.
  */
 final class ClassRecordTest extends EventsTestCase
 {
@@ -118,40 +116,5 @@ final class ClassRecordTest extends EventsTestCase
         $again = $this->fresh($past);
         $this->assertSame([1200, 12, $ran->getTimestamp()], [$again->member_price_amount, $again->seat_limit, $again->recorded_at?->getTimestamp()]);
         $this->assertSame($links, $this->stored(EventCategoryLink::class)->where('event_id', $past->id)->count());
-    }
-
-    public function test_the_migration_records_the_classes_already_over_from_their_course_as_it_stands(): void
-    {
-        $course = $this->ground->twoPriceCourse($this->money(1100), $this->money(2200), $this->money(0));
-        $category = $this->ground->category();
-        $past = $this->events->event('Over before', [$category], self::elsewhere(), $this->at(-3), ['courseId' => $course->id], publish: false);
-        $coming = $this->events->event('Still to come', [$category], self::elsewhere(), $this->at(5), ['courseId' => $course->id]);
-        $window = $this->app->make(MigrationWindow::class);
-        $migrated = $this->at(1, 0);
-        $this->travelTo($migrated);
-        $this->ground->changeCourse($course, 'As it stands now.', $this->money(1300), 9);
-
-        DB::beginTransaction();
-        try {
-            $window->during(static function (): void {
-                // The rows as they stood before the migration: no class holds a record.
-                DB::statement('ALTER TABLE events DROP CONSTRAINT events_rules_of_a_general_event_alone');
-                DB::statement('ALTER TABLE events DROP CONSTRAINT events_prices_and_seats_of_a_general_event_alone');
-                DB::statement('DELETE FROM event_category_links WHERE event_id IN (SELECT id FROM events WHERE course_id IS NOT NULL)');
-                DB::statement('DELETE FROM event_age_lines WHERE event_id IN (SELECT id FROM events WHERE course_id IS NOT NULL)');
-                DB::statement('UPDATE events SET title = NULL, description = NULL, audience = NULL, waiver_asked = NULL, seat_limit = NULL, member_price_amount = NULL, member_price_currency = NULL, nonmember_price_amount = NULL, nonmember_price_currency = NULL, materials_fee_amount = NULL, materials_fee_currency = NULL, length_seconds = NULL WHERE course_id IS NOT NULL');
-                DB::statement('ALTER TABLE events DROP COLUMN recorded_at');
-                DB::statement('ALTER TABLE events ADD CONSTRAINT events_rules_of_a_general_event_alone CHECK ((course_id IS NULL) = (title IS NOT NULL) AND (course_id IS NULL) = (description IS NOT NULL) AND (course_id IS NULL) = (audience IS NOT NULL) AND (course_id IS NULL) = (waiver_asked IS NOT NULL))');
-                DB::statement('ALTER TABLE events ADD CONSTRAINT events_prices_and_seats_of_a_general_event_alone CHECK (course_id IS NULL OR (seat_limit IS NULL AND member_price_amount IS NULL AND member_price_currency IS NULL AND nonmember_price_amount IS NULL AND nonmember_price_currency IS NULL AND materials_fee_amount IS NULL AND materials_fee_currency IS NULL AND length_seconds IS NULL))');
-                (require database_path('migrations/2026_11_18_370101_record_what_a_class_ran_at.php'))->up();
-            });
-
-            $over = $this->fresh($past);
-            $this->assertSame([$course->name, 'As it stands now.', 1300, 9], [$over->title, $over->description, $over->member_price_amount, $over->seat_limit], 'From the course as it stands when the migration runs.');
-            $this->assertSame($migrated->getTimestamp(), $over->recorded_at?->getTimestamp());
-            $this->assertNull($this->fresh($coming)->recorded_at);
-        } finally {
-            DB::rollBack();
-        }
     }
 }

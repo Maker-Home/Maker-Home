@@ -56,7 +56,7 @@ final class CalendarPagesTest extends PortalTestCase
     {
         return [
             C::dropIn('openNight', 'Open night', self::at(1, 19)),
-            C::event('twoPrices', 'Make and take one', self::at(2), ['prices' => ['member' => C::money(2000), 'nonmember' => C::money(3500), 'materialsFee' => C::money(1500)], 'seats' => ['limit' => 3, 'left' => 3, 'standing' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], 'asks' => [['type' => 'age', 'words' => 'Ages 16 and up'], ['type' => 'waiver', 'words' => 'You sign the liability waiver first.']]]),
+            C::event('twoPrices', 'Make and take one', self::at(2), ['prices' => ['member' => C::money(2000), 'nonmember' => C::money(3500), 'materialsFee' => C::money(1500)], 'seats' => ['limit' => 3, 'left' => 3, 'standing' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], 'asks' => [['type' => 'age', 'words' => 'Ages 16 and up'], ['type' => 'agreements', 'words' => 'You sign the liability waiver first.']]]),
             C::event('online', 'Online class one', self::at(2, 12), ['place' => ['type' => 'online', 'area' => null, 'address' => null, 'words' => null]]),
             C::dropIn('meetup', 'Meetup one', self::at(3), ['categories' => [C::category('other', 'Another category')]]),
             C::event('fourMeetings', 'Class of four meetings', self::at(4), ['categories' => [C::category('category', 'Sample category'), C::category('other', 'Another category')]], 4),

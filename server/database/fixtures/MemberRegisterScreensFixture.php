@@ -119,12 +119,12 @@ final readonly class MemberRegisterScreensFixture
         $free = $this->facts($this->courses->withTwoPrices(0, 4000, 0, 8));
         $priced = $this->facts($this->courses->withTwoPrices(16000, 22000, 0, 8));
         $one = $this->facts($this->courses->withTwoPrices(0, 0, 0, 1));
-        $full = $this->events->event('Class of one seat', [$category], EventFixture::area($other), $day(3, 18), ['courseId' => $one->id, 'waiverAsked' => false]);
+        $full = $this->events->event('Class of one seat', [$category], EventFixture::area($other), $day(3, 18), ['courseId' => $one->id, 'agreementsAsked' => false]);
         $this->registrations->registered($full, $this->signIns->withoutPassword()['person']);
 
         return [
-            'freeClass' => $this->events->event('Free sample class', [$category], EventFixture::area($area), $day(1, 18), ['courseId' => $free->id, 'waiverAsked' => false]),
-            'pricedClass' => $this->events->event('Priced sample class', [$category], EventFixture::area($other), $day(2, 18), ['courseId' => $priced->id, 'waiverAsked' => true]),
+            'freeClass' => $this->events->event('Free sample class', [$category], EventFixture::area($area), $day(1, 18), ['courseId' => $free->id, 'agreementsAsked' => false]),
+            'pricedClass' => $this->events->event('Priced sample class', [$category], EventFixture::area($other), $day(2, 18), ['courseId' => $priced->id, 'agreementsAsked' => true]),
             'fullClass' => $full,
             'waiver' => $waiver,
         ];
@@ -146,7 +146,7 @@ final readonly class MemberRegisterScreensFixture
         $area = $this->areas->area("{$word} area");
         $category = $this->categories->category("{$word} classes");
         $nothing = $this->events->money(0);
-        $course = $this->courses->course(new NewCourse("{$word} course", 'A sample class.', $nothing, $nothing, null, 7200, 8, [], waiverAsked: false));
+        $course = $this->courses->course(new NewCourse("{$word} course", 'A sample class.', $nothing, $nothing, null, 7200, 8, [], agreementsAsked: false));
         [$agreement, $handout] = $this->database->transaction(function () use ($word, $course): array {
             $agreement = $this->agreementFixture->make("{$word} safety rules", "I will follow the sample safety rules.\n");
             $handout = $this->documents->create(new DocumentWriting("{$word} handout", "# What we cover\n\nThe sample machine and how to stop it.\n"), new PeopleSetChoice(PeopleSetKey::GoodStanding), false, ActedBy::system());
@@ -159,7 +159,7 @@ final readonly class MemberRegisterScreensFixture
         $start = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone(new \DateTimeZone('UTC'))->setTime(18, 0)->modify('+1 days');
 
         return [
-            'event' => $this->events->event("{$word} class", [$category], EventFixture::area($area), $start, ['courseId' => $this->facts($course)->id, 'waiverAsked' => false]),
+            'event' => $this->events->event("{$word} class", [$category], EventFixture::area($area), $start, ['courseId' => $this->facts($course)->id, 'agreementsAsked' => false]),
             'agreement' => $agreement,
             'handout' => $handout,
         ];

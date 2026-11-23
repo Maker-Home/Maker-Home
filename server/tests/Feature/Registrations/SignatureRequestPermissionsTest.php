@@ -74,7 +74,7 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
     public function test_another_classes_instructor_the_attendee_a_personal_token_and_a_key_are_refused(): void
     {
         $at = $this->arrivedWaiting();
-        $other = $this->eventWithAgeLines([], $this->at(3), waiverAsked: true);
+        $other = $this->eventWithAgeLines([], $this->at(3), agreementsAsked: true);
         $otherTeacher = $this->people->withSignIn();
         $this->teach($other, [$otherTeacher]);
         $before = $this->stored(SignatureRequest::class)->count();

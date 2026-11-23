@@ -15,20 +15,21 @@ final readonly class CreateEventRequest
      * @param  string|Omitted  $title  What a general event is called, one line; a general event made with none, and none from a previous event, is refused with malformed. A class is never sent it: that is refused with setOnTheCourse.
      * @param  string|Omitted  $description  What a general event is, as plain text, every line's end kept as a line feed. Left out, it is the previous event's, else empty. A class is never sent it.
      * @param  list<string>|Omitted  $categoryIds  The public ids of a general event's categories, one to eight, each in use. Left out, they are the previous event's; a general event with none is refused. A class is never sent them: it is listed under its course's.
-     * @param  string|null|Omitted  $courseId  The course a class teaches; null for a general event. A class's name, text, categories, who can come, the waiver, prices, materials fee, length of a meeting and seats are read from the course whenever they are asked, so a change on the course holds for the class at once.
+     * @param  string|null|Omitted  $courseId  The course a class teaches; null for a general event. A class's name, text, categories, who can come, whether the agreements of its place are asked, prices, materials fee, length of a meeting and seats are read from the course whenever they are asked, so a change on the course holds for the class at once.
      * @param  bool|Omitted  $private  Whether it is a private use of an area: it holds its area, is seen by admins alone and is never published. Left out, it is not.
      * @param  string|null|Omitted  $note  A word for this one event, as plain text, shown with it; null or left out for none.
      * @param  EventRegistration|Omitted  $registration  How a person comes. With none it is free: its prices are zero and it has no seat limit. With elsewhere it states no price and no limit here. Left out, people register here.
      * @param  int|null|Omitted  $seats  How many people may attend a general event, an instructor never among them; null for no limit. A class is never sent it: its seats are its course's, and sending them is refused with setOnTheCourse.
      * @param  CreateEventRequestPrices|Omitted  $prices  A general event's prices before tax, each in the organization's currency or refused with currencyRefused; null for none stated, and zero for free. An event for members states no nonmember's price. A class is never sent one: its prices are its course's, and sending one is refused with setOnTheCourse.
-     * @param  bool|Omitted  $waiverAsked  Whether a general event asks the liability waiver. Left out, it does. A class is never sent it.
+     * @param  bool|Omitted  $agreementsAsked  Whether a general event asks the agreements the place it is held in requires: its area's and each area's above it; held elsewhere or with no place, what the areas at the top list; online, none. A door asks what its area requires either way. Left out, it does. A class is never sent it: it is its course's, and sending it is refused with setOnTheCourse.
+     * @param  bool|Omitted  $waiverAsked  Deprecated: the same as agreementsAsked, which replaces it. It goes. Sent beside agreementsAsked with another value, it is refused.
      * @param  WhoCanComeInput|Omitted  $whoCanCome  Who can come, sent whole: who it is for, and the line for each age band. What it holds from then is what is sent.
      * @param  int|Omitted  $cancelHoursBefore  The hours before its first meeting until which a person who cancels is given back everything they paid. Left out, it is the previous event's, else the setting eventCancelHoursBefore.
      * @param  int|Omitted  $refundPercentAfter  The share of what was paid given back to a person who cancels after that and before it starts, in whole percent. Left out, it is the previous event's, else the setting eventRefundAfterDeadline.
      * @param  \DateTimeImmutable|null|Omitted  $registrationClosesAt  When registration closes, where before the first meeting starts; null, or left out, for when it starts. A moment after the start is read as the start.
-     * @param  int|Omitted  $guestLimit  How many guests one registration may bring, 0 to 8. Left out, it is the previous event's, or 0. Taken only by an event registered for here, with nothing to pay, no waiver and every age alone.
+     * @param  int|Omitted  $guestLimit  How many guests one registration may bring, 0 to 8. Left out, it is the previous event's, or 0. Taken only by an event registered for here, with nothing to pay, no agreements asked and every age alone.
      * @param  WaitlistMode|null|Omitted  $waitlistMode  How its waiting list gives out a seat that frees: everyone, where each person waiting is told and whoever signs up first has it, or inTurn, where it is offered to the next in line. Null follows the organization's default. Left out, the event follows the organization's default.
-     * @param  string|Omitted  $fromEventId  A previous event to start from: its course, place, terms, how a person comes and whether it is private fill what is left out, and for a general event its title, text, categories, who can come, the waiver, prices, length and seats. Its meetings and its note are not taken.
+     * @param  string|Omitted  $fromEventId  A previous event to start from: its course, place, terms, how a person comes and whether it is private fill what is left out, and for a general event its title, text, categories, who can come, whether the agreements of its place are asked, prices, length and seats. Its meetings and its note are not taken.
      * @param  CreateEventRequestPlace|Omitted  $place  Where it is: an area by its id, online with its link, or elsewhere in words, with that one fact. Left out, it is the previous event's, or none yet.
      * @param  list<CreateEventRequestMeetings>|Omitted  $meetings  Its meetings, none overlapping another; each holds its area, and one at a time the area is held is refused with areaClash, unless allowDoubleBooking is true.
      * @param  bool|Omitted  $allowDoubleBooking  True to save it although a meeting is at a time another event holds the area: the double booking stands. Left out or false, that is answered with areaClash and nothing is saved.
@@ -44,6 +45,7 @@ final readonly class CreateEventRequest
         public EventRegistration|Omitted $registration = Omitted::Field,
         public int|null|Omitted $seats = Omitted::Field,
         public CreateEventRequestPrices|Omitted $prices = Omitted::Field,
+        public bool|Omitted $agreementsAsked = Omitted::Field,
         public bool|Omitted $waiverAsked = Omitted::Field,
         public WhoCanComeInput|Omitted $whoCanCome = Omitted::Field,
         public int|Omitted $cancelHoursBefore = Omitted::Field,
@@ -77,6 +79,7 @@ final readonly class CreateEventRequest
             registration: array_key_exists('registration', $data) ? (Decode::case(EventRegistration::class, Decode::asString($data['registration']))) : Omitted::Field,
             seats: array_key_exists('seats', $data) ? (($data['seats']) === null ? null : Decode::asInt($data['seats'])) : Omitted::Field,
             prices: array_key_exists('prices', $data) ? (CreateEventRequestPrices::fromArray(Decode::asObject($data['prices']))) : Omitted::Field,
+            agreementsAsked: array_key_exists('agreementsAsked', $data) ? (Decode::asBool($data['agreementsAsked'])) : Omitted::Field,
             waiverAsked: array_key_exists('waiverAsked', $data) ? (Decode::asBool($data['waiverAsked'])) : Omitted::Field,
             whoCanCome: array_key_exists('whoCanCome', $data) ? (WhoCanComeInput::fromArray(Decode::asObject($data['whoCanCome']))) : Omitted::Field,
             cancelHoursBefore: array_key_exists('cancelHoursBefore', $data) ? (Decode::asInt($data['cancelHoursBefore'])) : Omitted::Field,
@@ -126,6 +129,9 @@ final readonly class CreateEventRequest
         }
         if ($this->prices !== Omitted::Field) {
             $fields['prices'] = $this->prices->toArray();
+        }
+        if ($this->agreementsAsked !== Omitted::Field) {
+            $fields['agreementsAsked'] = $this->agreementsAsked;
         }
         if ($this->waiverAsked !== Omitted::Field) {
             $fields['waiverAsked'] = $this->waiverAsked;

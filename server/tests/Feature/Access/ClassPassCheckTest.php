@@ -633,7 +633,7 @@ final class ClassPassCheckTest extends AreasTestCase
     {
         $course = $this->app->make(CourseFixture::class)->withTwoPrices($price, $price, 0, 8);
         $courseId = ($this->app->make(Courses::class)->find($course->public_id) ?? throw new \LogicException('The course is on record.'))->id;
-        $event = $this->app->make(EventFixture::class)->event('Sample class', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $start->toDateTimeImmutable(), ['courseId' => $courseId, 'waiverAsked' => false]);
+        $event = $this->app->make(EventFixture::class)->event('Sample class', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $start->toDateTimeImmutable(), ['courseId' => $courseId, 'agreementsAsked' => false]);
         $set = $this->app->make(EventBook::class)->setAccess($event, $access);
         $this->assertInstanceOf(Event::class, $set);
         $people = $this->app->make(PersonFixture::class);

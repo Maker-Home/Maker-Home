@@ -235,7 +235,7 @@ final class CalendarLinesTest extends TestCase
 
     public function test_a_line_carries_the_age_marks_alone_in_the_servers_words(): void
     {
-        $line = self::line(C::event('asks', 'A class', self::at(1), ['asks' => [['type' => 'membersOnly', 'words' => 'For members.'], ['type' => 'age', 'words' => 'Ages 16 and up'], ['type' => 'waiver', 'words' => 'Another sample sentence.'], ['type' => 'age', 'words' => 'Ages 16 and 17 come with a guardian']]]));
+        $line = self::line(C::event('asks', 'A class', self::at(1), ['asks' => [['type' => 'membersOnly', 'words' => 'For members.'], ['type' => 'age', 'words' => 'Ages 16 and up'], ['type' => 'agreements', 'words' => 'Another sample sentence.'], ['type' => 'age', 'words' => 'Ages 16 and 17 come with a guardian']]]));
 
         $this->assertSame(['Ages 16 and up', 'Ages 16 and 17 come with a guardian'], $line->asks, 'The waiver and being for members are said on the event\'s page.');
     }

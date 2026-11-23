@@ -252,7 +252,7 @@ final class SignRemindersTest extends SignatureRequestsTestCase
         $course = $this->courseOf($event);
         $this->ledger = $this->app->make(TestAgreements::class)->create('Bench ledger rules '.bin2hex(random_bytes(3)), 'Read this before the class.', false, null);
         DB::transaction(function () use ($course): void {
-            $course->forceFill(['waiver_asked' => true])->save();
+            $course->forceFill(['agreements_asked' => true])->save();
             $this->assertNull($this->app->make(AttachedDocuments::class)->setOnCourse($course, [$this->ledger]));
         });
 

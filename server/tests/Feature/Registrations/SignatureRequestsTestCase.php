@@ -81,7 +81,7 @@ abstract class SignatureRequestsTestCase extends AttendanceTestCase
      */
     protected function arrivedWaiting(?Person $person = null, array $others = []): array
     {
-        $event = $this->eventWithAgeLines([], $this->at(3), waiverAsked: true);
+        $event = $this->eventWithAgeLines([], $this->at(3), agreementsAsked: true);
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
         $person ??= $this->member(null);

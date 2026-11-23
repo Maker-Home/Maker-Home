@@ -28,7 +28,7 @@ final class EventPurchaseOperationsTest extends EventPurchasesTestCase
 {
     public function test_what_a_caller_may_send_is_held_to_who_they_are_and_what_the_event_asks(): void
     {
-        $event = $this->openClass(waiverAsked: true, lines: [['fromAge' => 0, 'line' => AgeLine::WithGuardian]]);
+        $event = $this->openClass(agreementsAsked: true, lines: [['fromAge' => 0, 'line' => AgeLine::WithGuardian]]);
         $member = $this->member();
         [, $as] = $this->signedIn(person: $member);
 
@@ -96,17 +96,17 @@ final class EventPurchaseOperationsTest extends EventPurchasesTestCase
     public function test_the_event_s_read_says_whether_it_asks_a_date_of_birth_and_asks_no_emergency_contact(): void
     {
         $plain = $this->openClass();
-        $asking = $this->openClass(waiverAsked: true, lines: [['fromAge' => 0, 'line' => AgeLine::NotAtAll]]);
+        $asking = $this->openClass(agreementsAsked: true, lines: [['fromAge' => 0, 'line' => AgeLine::NotAtAll]]);
 
         $this->callOperation('GET', '/api/v1/events/'.$plain->public_id)->assertStatus(200)
             ->assertJsonPath('dateOfBirthAsked', false)->assertJsonMissingPath('emergencyContactAsked');
         $this->callOperation('GET', '/api/v1/events/'.$asking->public_id)->assertStatus(200)
-            ->assertJsonPath('dateOfBirthAsked', true)->assertJsonPath('waiverAsked', true)->assertJsonMissingPath('emergencyContactAsked');
+            ->assertJsonPath('dateOfBirthAsked', true)->assertJsonPath('agreementsAsked', true)->assertJsonMissingPath('emergencyContactAsked');
     }
 
     public function test_an_emergency_contact_is_refused_and_a_class_that_asks_the_waiver_opens_with_a_name_and_an_email_alone(): void
     {
-        $event = $this->openClass(waiverAsked: true);
+        $event = $this->openClass(agreementsAsked: true);
 
         $this->buy($event, $this->nonmember(['emergencyContact' => ['name' => 'Sample Contact', 'phone' => '555-0100']]))
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
@@ -136,7 +136,7 @@ final class EventPurchaseOperationsTest extends EventPurchasesTestCase
 
     public function test_a_buyer_under_18_is_named_the_waiver_a_guardian_signs_is_refused_signing_it_and_registers_all_the_same(): void
     {
-        $event = $this->openClass(waiverAsked: true, lines: [['fromAge' => 0, 'line' => AgeLine::NotAtAll], ['fromAge' => 16, 'line' => AgeLine::Alone]]);
+        $event = $this->openClass(agreementsAsked: true, lines: [['fromAge' => 0, 'line' => AgeLine::NotAtAll], ['fromAge' => 16, 'line' => AgeLine::Alone]]);
         $born = $this->app->make(PersonAges::class)->today()->modify('-16 years')->format('Y-m-d');
         $body = $this->nonmember(['dateOfBirth' => $born]);
 
@@ -156,7 +156,7 @@ final class EventPurchaseOperationsTest extends EventPurchasesTestCase
 
     public function test_an_adult_buyer_s_waiver_is_theirs_to_sign(): void
     {
-        $event = $this->openClass(waiverAsked: true);
+        $event = $this->openClass(agreementsAsked: true);
         $body = $this->nonmember();
 
         $this->buy($event, $body)->assertStatus(201)->assertJsonPath('purchase.agreements.0.attendee', 0)->assertJsonPath('purchase.agreements.0.guardianSigns', false);

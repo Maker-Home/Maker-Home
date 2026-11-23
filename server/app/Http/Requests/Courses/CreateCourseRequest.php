@@ -7,6 +7,7 @@ namespace App\Http\Requests\Courses;
 use App\Enums\Courses\RosterScope;
 use App\Enums\Events\EventAudience;
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Events\AgreementsAskedFields;
 use App\Http\Requests\Events\EventAccessFields;
 use App\Services\Courses\CourseEditableFields;
 use App\Support\Contract\Describes;
@@ -21,7 +22,7 @@ use Illuminate\Validation\Validator;
 
 /**
  * The input of making a course (docs/design.md EVT-1, EVT-5, AGE-4, R570): its name, and any of its
- * description, its categories, who can come, whether the waiver is asked, its three prices, its length
+ * description, its categories, who can come, whether the agreements of its place are asked, its three prices, its length
  * and seats, which every class of it reads, and its roster type. Who can come left out is everyone, with every band alone.
  * A price, the fee, the length or the seats left out or sent as null is none, which is never zero: zero is free. Numbers are taken
  * only as JSON numbers.
@@ -39,9 +40,10 @@ use Illuminate\Validation\Validator;
 #[Describes('An ISO 4217 currency code: the organization\'s own, or the course is refused with currencyRefused.', field: 'materialsFee.currency')]
 #[Describes('The length of a meeting of every class of it, in seconds, which a meeting sent with no end takes. Left out or null, it is not set.', field: 'lengthSeconds')]
 #[Describes('The seats of every class of it, counting the people who attend and never an instructor. Left out or null, there is no limit.', field: 'seats')]
-#[InputDefault('waiverAsked', true)]
+#[InputDefault('agreementsAsked', true)]
 #[Describes('The categories every class of the course is listed under, none to eight. A category not on record, or retired, is refused with unknownReference.', field: 'categoryIds')]
-#[Describes('Whether every class of the course asks the liability waiver.', field: 'waiverAsked')]
+#[Describes(AgreementsAskedFields::COURSE_WORDS.' Left out, they are asked.', field: 'agreementsAsked')]
+#[Describes(AgreementsAskedFields::OLD_WORDS, field: 'waiverAsked', checkedBeyondRules: true)]
 #[Describes(CourseFields::ROSTER_TYPE_WORDS, field: 'rosterType')]
 #[InputDefault('rosterType', RosterTypes::STANDARD)]
 #[Describes(CourseFields::ROSTER_SCOPE_WORDS.' Left out, it starts `registered`.', field: 'rosterScope')]
@@ -70,7 +72,7 @@ use Illuminate\Validation\Validator;
 #[Describes(EventAccessFields::UNLOCK_SECONDS_WORDS, field: 'access.unlockAreas.*.unlockSeconds')]
 #[NamedInput(EventAccessFields::FIELD, EventAccessFields::SCHEMA)]
 #[InputDefault('description', '')]
-#[Example(['name' => 'Safety class one', 'description' => 'How to use the machine safely.', 'memberPrice' => ['amount' => 0, 'currency' => 'USD'], 'lengthSeconds' => 7200, 'seats' => 6, 'waiverAsked' => true, 'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'line' => 'notAtAll'], ['fromAge' => 16, 'line' => 'withGuardian']]]])]
+#[Example(['name' => 'Safety class one', 'description' => 'How to use the machine safely.', 'memberPrice' => ['amount' => 0, 'currency' => 'USD'], 'lengthSeconds' => 7200, 'seats' => 6, 'agreementsAsked' => true, 'whoCanCome' => ['audience' => 'members', 'ageLines' => [['fromAge' => 0, 'line' => 'notAtAll'], ['fromAge' => 16, 'line' => 'withGuardian']]]])]
 final class CreateCourseRequest extends ApiRequest
 {
     /**
@@ -93,7 +95,7 @@ final class CreateCourseRequest extends ApiRequest
      */
     public function after(): array
     {
-        return [WhoCanComeFields::FIELD.'.ageLines' => WhoCanComeFields::after($this), EventAccessFields::FIELD.'.tools' => EventAccessFields::after($this, true), EventAccessFields::FIELD.'.unlockAreas' => EventAccessFields::unlockAfter($this, true), CourseEditableFields::FIELD => CourseFields::editableAfter($this)];
+        return [WhoCanComeFields::FIELD.'.ageLines' => WhoCanComeFields::after($this), EventAccessFields::FIELD.'.tools' => EventAccessFields::after($this, true), EventAccessFields::FIELD.'.unlockAreas' => EventAccessFields::unlockAfter($this, true), CourseEditableFields::FIELD => CourseFields::editableAfter($this), AgreementsAskedFields::OLD_FIELD => AgreementsAskedFields::after($this)];
     }
 
     /**
@@ -111,7 +113,7 @@ final class CreateCourseRequest extends ApiRequest
             seats: CourseFields::number($this, 'seats'),
             ageLines: WhoCanComeFields::ageLines($this) ?? [],
             audience: WhoCanComeFields::audience($this) ?? EventAudience::Everyone,
-            waiverAsked: (bool) $this->validated('waiverAsked', InputDefault::of(self::class, 'waiverAsked')),
+            agreementsAsked: AgreementsAskedFields::of($this->validated()) ?? (bool) InputDefault::of(self::class, 'agreementsAsked'),
             categoryIds: CourseFields::categoryIds($this) ?? [],
             rosterType: (string) $this->validated('rosterType', InputDefault::of(self::class, 'rosterType')),
             rosterScope: CourseFields::rosterScope($this) ?? RosterScope::Registered,

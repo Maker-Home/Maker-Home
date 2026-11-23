@@ -38,8 +38,8 @@ final class CourseOperationsTest extends CoursesTestCase
         $response = $this->callOperationFromRead('POST', '/api/v1/courses', $body, $this->making($as));
 
         $response->assertStatus(201);
-        $this->assertSame(['id', 'etag', 'name', 'description', 'memberPrice', 'nonmemberPrice', 'materialsFee', 'lengthSeconds', 'seats', 'access', 'categories', 'whoCanCome', 'waiverAsked', 'rosterType', 'rosterTypeDeclared', 'rosterScope', 'instructorEditableFields', 'grantedCertifications', 'refreshedCertifications', 'requiredCertifications', 'instructorCertification', 'needsMoreInstructors', 'nextClass', 'yours', 'demand', 'retiredAt', 'createdAt', 'updatedAt', 'documents'], array_keys((array) $response->json()));
-        $response->assertJsonPath('whoCanCome.audience', 'everyone')->assertJsonPath('waiverAsked', true)->assertJsonPath('categories', []);
+        $this->assertSame(['id', 'etag', 'name', 'description', 'memberPrice', 'nonmemberPrice', 'materialsFee', 'lengthSeconds', 'seats', 'access', 'categories', 'whoCanCome', 'agreementsAsked', 'waiverAsked', 'rosterType', 'rosterTypeDeclared', 'rosterScope', 'instructorEditableFields', 'grantedCertifications', 'refreshedCertifications', 'requiredCertifications', 'instructorCertification', 'needsMoreInstructors', 'nextClass', 'yours', 'demand', 'retiredAt', 'createdAt', 'updatedAt', 'documents'], array_keys((array) $response->json()));
+        $response->assertJsonPath('whoCanCome.audience', 'everyone')->assertJsonPath('agreementsAsked', true)->assertJsonPath('categories', []);
         $response->assertJsonPath('name', 'Safety class one')->assertJsonPath('description', "Bring closed shoes.\nAsk at the desk.")
             ->assertJsonPath('memberPrice', self::money(0))->assertJsonPath('nonmemberPrice', self::money(2500))->assertJsonPath('materialsFee', null)
             ->assertJsonPath('lengthSeconds', 7200)->assertJsonPath('seats', 6)->assertJsonPath('retiredAt', null)
@@ -62,14 +62,14 @@ final class CourseOperationsTest extends CoursesTestCase
         $two = $categories->category('Second');
         $retired = $categories->retiredCategory('Gone');
 
-        $made = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Ruled', 'categoryIds' => [$one->id, $two->id], 'waiverAsked' => false, 'whoCanCome' => ['audience' => 'members', 'ageLines' => []]], $this->making($as))->assertStatus(201);
+        $made = $this->callOperationFromRead('POST', '/api/v1/courses', ['name' => 'Ruled', 'categoryIds' => [$one->id, $two->id], 'agreementsAsked' => false, 'whoCanCome' => ['audience' => 'members', 'ageLines' => []]], $this->making($as))->assertStatus(201);
         $made->assertJsonPath('categories', [['id' => $one->id, 'name' => $one->name], ['id' => $two->id, 'name' => $two->name]])
-            ->assertJsonPath('waiverAsked', false)->assertJsonPath('whoCanCome.audience', 'members')->assertJsonPath('whoCanCome.ageLines.0.line', 'alone');
+            ->assertJsonPath('agreementsAsked', false)->assertJsonPath('whoCanCome.audience', 'members')->assertJsonPath('whoCanCome.ageLines.0.line', 'alone');
         $path = '/api/v1/courses/'.$made->json('id');
 
         $this->callOperationFromRead('PATCH', $path, ['categoryIds' => [$two->id], 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 16, 'line' => 'withGuardian']]]], $as)->assertStatus(200)
             ->assertJsonPath('categories', [['id' => $two->id, 'name' => $two->name]])->assertJsonPath('whoCanCome.audience', 'everyone')
-            ->assertJsonPath('whoCanCome.ageLines.1.line', 'withGuardian')->assertJsonPath('waiverAsked', false);
+            ->assertJsonPath('whoCanCome.ageLines.1.line', 'withGuardian')->assertJsonPath('agreementsAsked', false);
         $this->callOperationFromRead('PATCH', $path, ['categoryIds' => [$retired->id]], $as)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['categoryIds']]]);
         $this->callOperationFromRead('PATCH', $path, ['whoCanCome' => ['ageLines' => []]], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['whoCanCome.audience']]]);
         $this->callOperationFromRead('PATCH', $path, ['whoCanCome' => ['audience' => 'private', 'ageLines' => []]], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['whoCanCome.audience']]]);

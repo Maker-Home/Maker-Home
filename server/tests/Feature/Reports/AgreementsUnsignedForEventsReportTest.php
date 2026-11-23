@@ -49,7 +49,7 @@ final class AgreementsUnsignedForEventsReportTest extends AttendanceTestCase
 
     public function test_an_unsigned_registrant_of_an_event_that_asks_its_area_s_agreement_within_the_window_is_listed_and_no_one_else(): void
     {
-        $asking = $this->eventWithAgeLines([], $this->at(3), waiverAsked: true);
+        $asking = $this->eventWithAgeLines([], $this->at(3), agreementsAsked: true);
         $unsigned = $this->unsignedPerson('Unsigned Example');
         $signed = $this->member(null);
         $canceled = $this->unsignedPerson('Canceled Example');
@@ -59,7 +59,7 @@ final class AgreementsUnsignedForEventsReportTest extends AttendanceTestCase
         $this->registered($asking, $signed);
         $this->registrations->canceled($this->registered($asking, $canceled), $canceled);
         $this->registered($this->eventWithAgeLines([], $this->at(4)), $notAsked);
-        $this->registered($this->eventWithAgeLines([], $this->at(20), waiverAsked: true), $later);
+        $this->registered($this->eventWithAgeLines([], $this->at(20), agreementsAsked: true), $later);
         $viewer = $this->viewer();
         $people = [$unsigned, $signed, $canceled, $notAsked, $later];
 
@@ -89,7 +89,7 @@ final class AgreementsUnsignedForEventsReportTest extends AttendanceTestCase
 
     public function test_a_person_under_18_with_the_guardian_s_part_left_is_listed(): void
     {
-        $event = $this->eventWithAgeLines([], $this->at(3), waiverAsked: true);
+        $event = $this->eventWithAgeLines([], $this->at(3), agreementsAsked: true);
         ['minor' => $minor] = $this->people->guardianAndMinor(15);
         $this->registered($event, $minor);
         $this->signWaiver($minor);
@@ -109,7 +109,7 @@ final class AgreementsUnsignedForEventsReportTest extends AttendanceTestCase
 
     public function test_the_registrants_of_a_canceled_event_and_a_registration_not_confirmed_are_not_listed(): void
     {
-        $canceledEvent = $this->eventWithAgeLines([], $this->at(3), waiverAsked: true);
+        $canceledEvent = $this->eventWithAgeLines([], $this->at(3), agreementsAsked: true);
         $ofCanceled = $this->unsignedPerson('Canceled Event Example');
         $this->registered($canceledEvent, $ofCanceled);
         $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($canceledEvent, 'The room is closed.'));
@@ -122,7 +122,7 @@ final class AgreementsUnsignedForEventsReportTest extends AttendanceTestCase
 
     public function test_an_instructor_who_reads_their_own_events_roster_and_a_guardian_are_refused(): void
     {
-        $event = $this->eventWithAgeLines([], $this->at(3), waiverAsked: true);
+        $event = $this->eventWithAgeLines([], $this->at(3), agreementsAsked: true);
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(15);
         $this->registered($event, $minor);
         $instructor = $this->people->withSignIn();
@@ -179,14 +179,14 @@ final class AgreementsUnsignedForEventsReportTest extends AttendanceTestCase
     {
         $book = $this->app->make(EventBook::class);
         $input = new EventInput(
-            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'prices.member', 'prices.nonmember', 'waiverAsked'],
+            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'prices.member', 'prices.nonmember', 'agreementsAsked'],
             title: 'Sample open night',
             categoryIds: [$this->category->id],
             audience: EventAudience::Everyone,
             seats: 3 + self::MORE_REGISTRATIONS,
             memberPrice: $this->money($price),
             nonmemberPrice: $this->money($price),
-            waiverAsked: true,
+            agreementsAsked: true,
         );
         $start = $this->at(3);
         $event = $book->create($input, null, EventFixture::area($this->ground->area()), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);

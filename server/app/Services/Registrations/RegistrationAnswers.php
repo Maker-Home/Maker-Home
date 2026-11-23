@@ -77,7 +77,7 @@ final readonly class RegistrationAnswers
      * @param  OnItsWayAnswers  $onItsWay  What each registration rests on, and what rests on it, as the API gives them.
      * @param  EventWalkInCodeColumns  $walkInColumns  Whether a registration and a purchase name their event walk-in code yet.
      * @param  RegistrationNoShows  $noShows  Where each no-show stands on the ladder and for an appeal.
-     * @param  WaiverAddressHints  $hints  Where the link to sign the waiver would go, in part.
+     * @param  EmailHints  $hints  Where a link to sign what the event asks would go, in part.
      * @param  RefundsNotMade  $refundsNotMade  What is owed back of each registration canceled with its event.
      * @param  CourseStudents  $courseStudents  Who has completed a class's course.
      * @param  PermissionAnswer  $permissions  Whether the caller may view the holdings of what the course grants.
@@ -101,7 +101,7 @@ final readonly class RegistrationAnswers
         private OnItsWayAnswers $onItsWay,
         private EventWalkInCodeColumns $walkInColumns,
         private RegistrationNoShows $noShows,
-        private WaiverAddressHints $hints,
+        private EmailHints $hints,
         private RefundsNotMade $refundsNotMade,
         private CourseStudents $courseStudents,
         private PermissionAnswer $permissions,
@@ -453,6 +453,8 @@ final readonly class RegistrationAnswers
                 $whole ? $onItsWay[$registration->id]['restsOn'] : null,
                 $whole ? $onItsWay[$registration->id]['heldUp'] : null,
                 $walkInBy[$registration->id] ?? null,
+                $hints[$registration->person_id] ?? null,
+                isset($guardianOnRecord[$registration->person_id]),
                 $hints[$registration->person_id] ?? null,
                 isset($guardianOnRecord[$registration->person_id]),
                 new RegistrantMoney(

@@ -24,7 +24,7 @@ final class WaiverStillToSignTest extends SignatureRequestsTestCase
 {
     public function test_the_roster_and_each_check_in_say_which_part_is_still_to_sign(): void
     {
-        $event = $this->eventWithAgeLines([], $this->at(3), waiverAsked: true);
+        $event = $this->eventWithAgeLines([], $this->at(3), agreementsAsked: true);
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
         $this->newWaiver();
@@ -78,8 +78,8 @@ final class WaiverStillToSignTest extends SignatureRequestsTestCase
 
     public function test_the_roster_reads_it_in_the_same_statements_for_one_person_and_for_four(): void
     {
-        $alone = $this->eventWithAgeLines([], $this->at(3), waiverAsked: true);
-        $event = $this->eventWithAgeLines([], $this->at(3), waiverAsked: true);
+        $alone = $this->eventWithAgeLines([], $this->at(3), agreementsAsked: true);
+        $event = $this->eventWithAgeLines([], $this->at(3), agreementsAsked: true);
         $this->newWaiver();
         $one = [$this->registered($alone, $this->noAge())];
         $minor = $this->bornOn(CarbonImmutable::now()->subYears(15)->toDateTimeImmutable());

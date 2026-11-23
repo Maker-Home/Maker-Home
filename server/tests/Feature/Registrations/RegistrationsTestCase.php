@@ -206,20 +206,20 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
      *
      * @param  list<array{fromAge: int, line: AgeLine}>  $lines  Its age lines.
      * @param  \DateTimeImmutable  $start  Its start.
-     * @param  bool  $waiverAsked  Whether it asks the waiver.
+     * @param  bool  $agreementsAsked  Whether it asks the agreements of its place.
      */
-    protected function eventWithAgeLines(array $lines, \DateTimeImmutable $start, bool $waiverAsked = false): Event
+    protected function eventWithAgeLines(array $lines, \DateTimeImmutable $start, bool $agreementsAsked = false): Event
     {
         $book = $this->app->make(EventBook::class);
         $input = new EventInput(
-            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'prices.member', 'prices.nonmember', 'waiverAsked'],
+            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'prices.member', 'prices.nonmember', 'agreementsAsked'],
             title: 'Sample class for ages',
             categoryIds: [$this->category->id],
             audience: EventAudience::Everyone,
             seats: 10,
             memberPrice: $this->money(0),
             nonmemberPrice: $this->money(0),
-            waiverAsked: $waiverAsked,
+            agreementsAsked: $agreementsAsked,
             ageLines: $lines,
         );
         $event = $book->create($input, null, EventFixture::area($this->ground->area()), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);

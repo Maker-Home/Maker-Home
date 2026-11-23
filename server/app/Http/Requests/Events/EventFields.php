@@ -94,7 +94,7 @@ final class EventFields
             'registration' => ['sometimes', Rule::enum(EventRegistration::class)],
             'seats' => ['sometimes', 'nullable', 'integer:strict', 'min:1', 'max:'.self::MOST_SEATS],
             'prices' => ['sometimes', 'array', 'min:1'],
-            'waiverAsked' => ['sometimes', 'boolean:strict'],
+            ...AgreementsAskedFields::rules(),
             ...WhoCanComeFields::rules(false),
             'cancelHoursBefore' => ['sometimes', 'integer:strict', 'min:0', 'max:'.self::MOST_CANCEL_HOURS],
             'refundPercentAfter' => ['sometimes', 'integer:strict', 'min:0', 'max:100'],
@@ -258,6 +258,9 @@ final class EventFields
         if (array_key_exists(WhoCanComeFields::FIELD, $request->rules())) {
             $checks[WhoCanComeFields::FIELD.'.ageLines'] = WhoCanComeFields::after($request);
         }
+        if (array_key_exists(AgreementsAskedFields::OLD_FIELD, $request->rules())) {
+            $checks[AgreementsAskedFields::OLD_FIELD] = AgreementsAskedFields::after($request);
+        }
         if (array_key_exists('listingChoices', $request->rules())) {
             $checks['listingChoices'] = static function (Validator $validator) use ($request): void {
                 $choices = $request->input('listingChoices');
@@ -301,6 +304,9 @@ final class EventFields
         /** @var array<string, mixed> $body */
         $body = $request->validated();
         $sent = array_values(array_intersect(EventInput::FIELDS, array_keys($body)));
+        if (array_key_exists(AgreementsAskedFields::OLD_FIELD, $body) && ! in_array(AgreementsAskedFields::FIELD, $sent, true)) {
+            $sent[] = AgreementsAskedFields::FIELD;
+        }
         $prices = is_array($body['prices'] ?? null) ? $body['prices'] : [];
         foreach (['member', 'nonmember', 'materialsFee'] as $price) {
             if (array_key_exists($price, $prices)) {
@@ -322,7 +328,7 @@ final class EventFields
             memberPrice: self::money($prices['member'] ?? null),
             nonmemberPrice: self::money($prices['nonmember'] ?? null),
             materialsFee: self::money($prices['materialsFee'] ?? null),
-            waiverAsked: is_bool($body['waiverAsked'] ?? null) ? $body['waiverAsked'] : null,
+            agreementsAsked: AgreementsAskedFields::of($body),
             ageLines: WhoCanComeFields::ageLines($request),
             cancelHoursBefore: is_int($body['cancelHoursBefore'] ?? null) ? $body['cancelHoursBefore'] : null,
             refundPercentAfter: is_int($body['refundPercentAfter'] ?? null) ? $body['refundPercentAfter'] : null,

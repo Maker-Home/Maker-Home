@@ -360,7 +360,7 @@ final readonly class RegistrationChecks
      */
     public function waiverVersion(Event $event): DocumentVersion|Refusal|null
     {
-        if (! $this->events->rulesOf($event)->waiverAsked) {
+        if (! $this->events->rulesOf($event)->agreementsAsked) {
             return null;
         }
         $agreement = $this->waiverAgreement();

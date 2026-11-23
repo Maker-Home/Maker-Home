@@ -118,7 +118,7 @@ final class SignatureRequestStatusTest extends SignatureRequestsTestCase
 
     public function test_a_request_is_made_only_on_its_meetings_day_and_ends_with_it(): void
     {
-        $event = $this->events->withoutInstructors($this->events->event('Safety class one', [$this->category], EventFixture::area($this->ground->area()), $this->at(3), ['courseId' => $this->ground->membersCourse($this->money(0), 10)->id, 'audience' => EventAudience::Members, 'waiverAsked' => true], meetings: 2));
+        $event = $this->events->withoutInstructors($this->events->event('Safety class one', [$this->category], EventFixture::area($this->ground->area()), $this->at(3), ['courseId' => $this->ground->membersCourse($this->money(0), 10)->id, 'audience' => EventAudience::Members, 'agreementsAsked' => true], meetings: 2));
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
         $person = $this->member(null);

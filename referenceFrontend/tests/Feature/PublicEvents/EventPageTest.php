@@ -243,7 +243,7 @@ final class EventPageTest extends PortalTestCase
     public function test_what_an_event_asks_is_drawn_in_the_servers_words_and_a_move_as_one_sentence_with_the_sides_kept(): void
     {
         $this->scriptEvent([
-            'asks' => [['type' => 'age', 'words' => 'Ages 16 and up'], ['type' => 'age', 'words' => 'Ages 16 and 17 come with a guardian'], ['type' => 'waiver', 'words' => 'You sign the liability waiver first.']],
+            'asks' => [['type' => 'age', 'words' => 'Ages 16 and up'], ['type' => 'age', 'words' => 'Ages 16 and 17 come with a guardian'], ['type' => 'agreements', 'words' => 'You sign the liability waiver first.']],
             'move' => ['movedAt' => A::MOMENT, 'reason' => 'The room is being painted.'],
         ]);
 
@@ -495,7 +495,7 @@ final class EventPageTest extends PortalTestCase
             'priceFor' => 'nonmember',
             'asks' => [],
             'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']],
-            'waiverAsked' => false,
+            'agreementsAsked' => false, 'waiverAsked' => false,
             'whole' => true,
             'over' => false,
             'move' => null,

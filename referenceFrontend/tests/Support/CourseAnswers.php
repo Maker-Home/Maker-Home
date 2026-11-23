@@ -38,7 +38,7 @@ final class CourseAnswers
             'seats' => 6,
             'categories' => [],
             'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
-            'waiverAsked' => true,
+            'agreementsAsked' => true, 'waiverAsked' => true,
             'rosterType' => 'standard',
             'rosterTypeDeclared' => true,
             'rosterScope' => 'registered',

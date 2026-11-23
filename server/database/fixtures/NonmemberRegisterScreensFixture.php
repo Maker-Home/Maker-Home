@@ -75,7 +75,7 @@ final readonly class NonmemberRegisterScreensFixture
     {
         $start = \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone(new \DateTimeZone('UTC'))->setTime(18, 0)->modify('+3 days');
         $course = $this->facts($this->courses->withTwoPrices(0, 0, 0, 8));
-        $event = $this->events->event('Free class for anyone', [$this->categories->category()], EventFixture::area($this->areas->area()), $start, ['courseId' => $course->id, 'waiverAsked' => false]);
+        $event = $this->events->event('Free class for anyone', [$this->categories->category()], EventFixture::area($this->areas->area()), $start, ['courseId' => $course->id, 'agreementsAsked' => false]);
         $email = 'visitor-'.bin2hex($this->random->bytes(4)).'@example.org';
         $started = $this->purchases->start(new EventPurchaseAsk($event, null, true, [], 'Sample Visitor', $email, null, [], self::CALLER_ADDRESS));
         if ($started instanceof Refusal) {

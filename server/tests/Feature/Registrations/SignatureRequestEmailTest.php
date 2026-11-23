@@ -133,7 +133,7 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
         $made = $this->email($at['checkInId'], $as)->assertStatus(201);
         $this->assertSame($admin->id, $this->stored(SignatureRequest::class)->where('public_id', (string) $made->json('id'))->sole()->made_by_person_id);
 
-        $other = $this->eventWithAgeLines([], $this->at(3), waiverAsked: true);
+        $other = $this->eventWithAgeLines([], $this->at(3), agreementsAsked: true);
         $otherTeacher = $this->people->withSignIn();
         $this->teach($other, [$otherTeacher]);
         $before = $this->stored(SignatureRequest::class)->count();

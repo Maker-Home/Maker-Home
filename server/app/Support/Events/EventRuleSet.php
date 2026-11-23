@@ -25,7 +25,7 @@ final readonly class EventRuleSet
      * @param  string  $description  Plain text.
      * @param  list<int>  $categoryKeys  The row keys of its categories, in the order they were named.
      * @param  WhoCanCome  $whoCanCome  Who can come.
-     * @param  bool  $waiverAsked  Whether it asks the liability waiver.
+     * @param  bool  $agreementsAsked  Whether it asks the agreements the place it is held in requires (its course's documents are asked either way): its course's for a class, its own for a general event.
      * @param  ?CourseFacts  $course  A class's course; null for a general event.
      * @param  ?int  $seats  How many people may attend, an instructor never among them; null for no limit.
      * @param  ?Money  $memberPrice  A member's price; null for none.
@@ -41,7 +41,7 @@ final readonly class EventRuleSet
         public string $description,
         public array $categoryKeys,
         public WhoCanCome $whoCanCome,
-        public bool $waiverAsked,
+        public bool $agreementsAsked,
         public ?CourseFacts $course,
         public ?int $seats,
         public ?Money $memberPrice,

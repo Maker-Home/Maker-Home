@@ -56,8 +56,10 @@ final readonly class Registrant implements ShownForRecord
      * @param  ?list<RegistrationRestsOn>  $restsOn  For each certification its class requires that its person does not hold yet and has on its way, the earlier registration of theirs that gives it (CERT-5); empty where it rests on nothing; left out for an instructor.
      * @param  ?list<HeldUpRegistration>  $heldUp  The later registrations of the same person that rest on it, down the chain (CERT-5); empty where none does; left out for an instructor.
      * @param  ?PersonSummary  $walkInBy  The instructor whose event walk-in code the registration was made with (EVT-40); null for one made without a code.
-     * @param  ?string  $waiverAddressHint  The address the person's own messages go to, in part, as `s•••@g•••.com`, where the link to sign goes (AGR-6); null where `toSign` is empty, or no address is on record. It goes once the screens read `toSign`.
-     * @param  ?bool  $waiverGuardianOnRecord  Whether the person is under 18 with a parent or guardian on record who has an email address, whom the link to sign goes to as well (AGR-8); false where `toSign` is empty. It goes once the screens read `toSign`.
+     * @param  ?string  $waiverAddressHint  Deprecated: the same as emailHint, which replaces it. It goes.
+     * @param  ?bool  $waiverGuardianOnRecord  Deprecated: the same as guardianOnRecord, which replaces it. It goes.
+     * @param  ?string  $emailHint  The address the person's own messages go to, in part, as `s•••@g•••.com`, where the link to sign goes (AGR-6); null where `toSign` is empty, or no address is on record.
+     * @param  ?bool  $guardianOnRecord  Whether the person is under 18 with a parent or guardian on record who has an email address, whom the link to sign goes to as well (AGR-8); false where `toSign` is empty.
      * @param  ?RegistrantMoney  $money  What was paid for it and is not refunded yet, and the payment it is owed on (EVT-8); left out for a caller who may not see the person's money.
      * @param  ?bool  $courseCompleted  Whether the person has completed the class's course: holds, counting now, every certification it grants, so nobody has completed one that grants none (EVT-1). Given to a caller who may view the holdings of every certification it grants, a holding limited to the course counting, and left out for anyone else and for an event of no course or of one that grants nothing.
      * @param  ?Event  $record  The event, which the fields shown with a permission are asked of; never written in the answer.
@@ -84,6 +86,8 @@ final readonly class Registrant implements ShownForRecord
         #[ShownWith(Permission::EventsRegistrationViewAll)] public ?PersonSummary $walkInBy = null,
         #[ShownWith(Permission::EventsRosterView)] public ?string $waiverAddressHint = null,
         #[ShownWith(Permission::EventsRosterView)] public ?bool $waiverGuardianOnRecord = null,
+        #[ShownWith(Permission::EventsRosterView)] public ?string $emailHint = null,
+        #[ShownWith(Permission::EventsRosterView)] public ?bool $guardianOnRecord = null,
         #[MayBeLeftOut] #[Derived] public ?RegistrantMoney $money = null,
         #[MayBeLeftOut] #[Derived] public ?bool $courseCompleted = null,
         private ?Event $record = null,

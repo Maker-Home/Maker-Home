@@ -308,7 +308,7 @@ enum RefusalCode: string
     /** An agreement this needs has not been signed (MEM-4, MEM-12). */
     case AgreementNeeded = 'agreementNeeded';
 
-    /** The event takes no guests, or not that many: only one registered for here, with nothing to pay, no waiver and every age alone, takes them (R569). */
+    /** The event takes no guests, or not that many: only one registered for here, with nothing to pay, no agreements asked, no certification required, and open to every age alone, takes them (R569). */
     case GuestsNotAllowed = 'guestsNotAllowed';
 
     // The services part.

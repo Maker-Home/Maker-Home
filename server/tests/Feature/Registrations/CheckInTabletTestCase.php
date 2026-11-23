@@ -88,7 +88,7 @@ abstract class CheckInTabletTestCase extends SignatureRequestsTestCase
         $start = $this->at(3);
         $made = [];
         foreach (range(1, $count) as $index) {
-            $event = $this->eventWithAgeLines([], $start, waiverAsked: true);
+            $event = $this->eventWithAgeLines([], $start, agreementsAsked: true);
             $teacher = $this->people->withSignIn();
             $this->teach($event, [$teacher]);
             $people = [$this->member(null), $this->people->person(), ...($index === 1 ? $others : [])];

@@ -59,7 +59,7 @@ final class CalendarAnswers
             'priceFor' => 'nonmember',
             'asks' => [],
             'ageLines' => [],
-            'waiverAsked' => false,
+            'agreementsAsked' => false, 'waiverAsked' => false,
             'whole' => true,
             'over' => false,
             'move' => null,
@@ -84,7 +84,7 @@ final class CalendarAnswers
             $event['whoCanCome'] = ['audience' => $event['audience'], 'ageLines' => $lines === [] ? [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']] : $lines];
         }
         unset($event['audience'], $event['ageLines']);
-        foreach (['forWhom', 'description', 'type', 'course', 'categories', 'place', 'registration', 'seats', 'prices', 'priceFor', 'asks', 'ageLines', 'waiverAsked', 'over', 'move', 'cancellation', 'terms', 'yours'] as $field) {
+        foreach (['forWhom', 'description', 'type', 'course', 'categories', 'place', 'registration', 'seats', 'prices', 'priceFor', 'asks', 'ageLines', 'agreementsAsked', 'waiverAsked', 'agreements', 'over', 'move', 'cancellation', 'terms', 'yours'] as $field) {
             if (array_key_exists($field, $event) && $event[$field] === null) {
                 unset($event[$field]);
             }

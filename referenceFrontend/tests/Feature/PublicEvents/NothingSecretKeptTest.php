@@ -137,7 +137,7 @@ final class NothingSecretKeptTest extends TestCase
             'meetings' => [['id' => A::id('meeting'), 'etag' => '"rc7a448e2293c4ed6d15d9c8f55f9ec1f"', 'startsAt' => $starts->format('Y-m-d\TH:i:s\Z'), 'endsAt' => $starts->addHours(3)->format('Y-m-d\TH:i:s\Z'), 'day' => $starts->format('Y-m-d')]],
             'registration' => 'here', 'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'prices' => ['member' => ['amount' => 0, 'currency' => 'USD'], 'nonmember' => ['amount' => 4000, 'currency' => 'USD'], 'materialsFee' => null],
-            'priceFor' => 'nonmember', 'asks' => [], 'ageLines' => [], 'whole' => true, 'waiverAsked' => false, 'over' => false, 'move' => null, 'cancellation' => null,
+            'priceFor' => 'nonmember', 'asks' => [], 'ageLines' => [], 'whole' => true, 'agreementsAsked' => false, 'waiverAsked' => false, 'over' => false, 'move' => null, 'cancellation' => null,
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => null, 'registrationClosesAt' => null], 'yours' => null,
         ]));
         $this->app->instance(ApiTransport::class, $this->api);

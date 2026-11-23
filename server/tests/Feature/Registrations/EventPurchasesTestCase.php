@@ -84,14 +84,14 @@ abstract class EventPurchasesTestCase extends RegistrationsTestCase
      * @param  int  $nonmember  The nonmember's price, in minor units.
      * @param  int  $member  The member's price.
      * @param  ?int  $materials  The materials fee; null for none.
-     * @param  bool  $waiverAsked  Whether it asks the waiver.
+     * @param  bool  $agreementsAsked  Whether it asks the agreements of its place.
      * @param  list<array{fromAge: int, line: AgeLine}>  $lines  Its age lines.
      */
-    protected function openClass(int $seats = 3, int $nonmember = 4000, int $member = 2500, ?int $materials = null, bool $waiverAsked = false, array $lines = []): Event
+    protected function openClass(int $seats = 3, int $nonmember = 4000, int $member = 2500, ?int $materials = null, bool $agreementsAsked = false, array $lines = []): Event
     {
         $start = $this->at(10);
         $input = new EventInput(
-            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee', 'waiverAsked'],
+            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee', 'agreementsAsked'],
             title: 'Sample class for anyone',
             categoryIds: [$this->category->id],
             audience: EventAudience::Everyone,
@@ -99,7 +99,7 @@ abstract class EventPurchasesTestCase extends RegistrationsTestCase
             memberPrice: $this->money($member),
             nonmemberPrice: $this->money($nonmember),
             materialsFee: $materials === null ? null : $this->money($materials),
-            waiverAsked: $waiverAsked,
+            agreementsAsked: $agreementsAsked,
             ageLines: $lines,
         );
         $book = $this->app->make(EventBook::class);

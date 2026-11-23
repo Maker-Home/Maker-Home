@@ -178,14 +178,14 @@ final class SeatsFilledMetricTest extends EventsTestCase
     {
         $book = $this->app->make(EventBook::class);
         $event = $book->create(new EventInput(
-            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'prices.member', 'prices.nonmember', 'waiverAsked', 'guestLimit'],
+            sent: ['title', 'categoryIds', 'whoCanCome', 'seats', 'prices.member', 'prices.nonmember', 'agreementsAsked', 'guestLimit'],
             title: 'Sample open night',
             categoryIds: [$this->ground->category()->id],
             audience: EventAudience::Everyone,
             seats: $seats,
             memberPrice: $this->money(0),
             nonmemberPrice: $this->money(0),
-            waiverAsked: false,
+            agreementsAsked: false,
             ageLines: [],
             guestLimit: 2,
         ), null, self::elsewhere(), [new MeetingInput(null, $start, $start->modify('+2 hours'))]);

@@ -6,6 +6,7 @@ namespace App\Http\Requests\Courses;
 
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Documents\AttachedDocumentFields;
+use App\Http\Requests\Events\AgreementsAskedFields;
 use App\Http\Requests\Events\EventAccessFields;
 use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
@@ -21,7 +22,7 @@ use Illuminate\Validation\Validator;
  * null is taken away, which is never the same as zero. Who can come and the categories, where sent, replace the course's whole.
  */
 #[MinimumFields(1)]
-#[Describes('Only the properties sent are changed. Its name, description, categories, who can come, the waiver, the prices, the materials fee, the length and the seats hold for every class of it from now, those on the calendar included. A person already registered keeps their seat and what they paid, and a purchase already open pays the price it opened with.')]
+#[Describes('Only the properties sent are changed. Its name, description, categories, who can come, whether the agreements of its place are asked, the prices, the materials fee, the length and the seats hold for every class of it from now, those on the calendar included. A person already registered keeps their seat and what they paid, and a purchase already open pays the price it opened with.')]
 #[Describes('What the course is called; a course always has a name.', field: 'name', checkedBeyondRules: true)]
 #[Describes('What every class of the course shares, as plain text, shown as text and never as markup. Empty, or spaces alone, takes the description away.', field: 'description')]
 #[Describes('The price for a member at every class of it, before tax and any discount; null takes it away. Zero is free. Taken away while a published class of it, not over, takes registrations here, it is refused with eventIncomplete.', field: 'memberPrice')]
@@ -36,7 +37,8 @@ use Illuminate\Validation\Validator;
 #[Describes('The length of a meeting of every class of it, in seconds, which a meeting sent with no end takes; null takes it away. A meeting already scheduled keeps its end.', field: 'lengthSeconds')]
 #[Describes('The seats of every class of it, counting the people who attend and never an instructor; null for no limit. Lowered below what a class has taken, that class is full and nobody loses a seat.', field: 'seats')]
 #[Describes('The categories every class of the course is listed under from now, whole, none to eight. A category not on record, or retired, is refused with unknownReference.', field: 'categoryIds')]
-#[Describes('Whether every class of the course asks the liability waiver.', field: 'waiverAsked')]
+#[Describes(AgreementsAskedFields::COURSE_WORDS, field: 'agreementsAsked')]
+#[Describes(AgreementsAskedFields::OLD_WORDS, field: 'waiverAsked', checkedBeyondRules: true)]
 #[Describes(CourseFields::ROSTER_TYPE_WORDS, field: 'rosterType')]
 #[Describes(CourseFields::ROSTER_SCOPE_WORDS, field: 'rosterScope')]
 #[Describes(CourseFields::EDITABLE_WORDS.' Left out, it is unchanged.', field: 'instructorEditableFields', checkedBeyondRules: true)]
@@ -122,7 +124,7 @@ final class ChangeCourseRequest extends ApiRequest
             seats: CourseFields::number($this, 'seats'),
             ageLines: WhoCanComeFields::ageLines($this),
             audience: WhoCanComeFields::audience($this),
-            waiverAsked: is_bool($this->validated('waiverAsked')) ? (bool) $this->validated('waiverAsked') : null,
+            agreementsAsked: AgreementsAskedFields::of($this->validated()),
             categoryIds: CourseFields::categoryIds($this),
             rosterType: is_string($this->validated('rosterType')) ? (string) $this->validated('rosterType') : null,
             rosterScope: CourseFields::rosterScope($this),

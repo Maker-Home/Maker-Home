@@ -54,7 +54,7 @@ final class MemberRegisterScreensFixtureTest extends EventsTestCase
         $this->assertSame(['member', 0], [$free['priceFor'], $free['prices']['member']['amount']]);
         $this->assertSame(['registration' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => false, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false], ApiTestCase::withoutTags($free['yours']));
         $priced = $read($made['pricedClass']);
-        $this->assertSame([16000, 22000, true], [$priced['prices']['member']['amount'], $priced['prices']['nonmember']['amount'], $priced['waiverAsked']]);
+        $this->assertSame([16000, 22000, true], [$priced['prices']['member']['amount'], $priced['prices']['nonmember']['amount'], $priced['agreementsAsked']]);
         $this->assertTrue($priced['yours']['mayRegister'], 'Not having signed the waiver holds nobody back.');
         $this->assertSame([['documentId' => $made['waiver']->public_id, 'versionNumber' => 1, 'title' => $this->app->make(TestAgreements::class)->currentVersions([$made['waiver']])[$made['waiver']->id]->title]], ApiTestCase::withoutTags($priced['yours']['toSign']), 'The server names the waiver to sign, then or later.');
         $full = $read($made['fullClass']);
@@ -99,7 +99,7 @@ final class MemberRegisterScreensFixtureTest extends EventsTestCase
         $this->app->make(RegistrationFixture::class)->registered($made['event'], $member['person']);
         $after = $this->callOperation('GET', $path, headers: $asMember)->assertStatus(200);
 
-        $this->assertFalse($before->json('waiverAsked'));
+        $this->assertFalse($before->json('agreementsAsked'));
         $this->assertSame([$made['agreement']->public_id, $made['handout']->public_id], array_column((array) $before->json('documents'), 'id'));
         $this->assertSame(['Fixturekiln safety rules', 'Fixturekiln handout'], array_column((array) $before->json('documents'), 'title'));
         $this->assertSame([['documentId' => $made['agreement']->public_id, 'versionNumber' => 1, 'title' => 'Fixturekiln safety rules']], ApiTestCase::withoutTags($after->json('yours.toSign')));

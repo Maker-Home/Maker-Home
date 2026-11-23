@@ -108,7 +108,7 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_where_the_server_names_the_waiver_to_sign_the_panel_offers_it_now_or_later_and_the_button_registers_all_the_same(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['waiverAsked' => true, 'yours' => self::yours(true, toSign: ['liabilityWaiverxxxxxxx', 3])]);
+        $this->scriptEvent(['agreementsAsked' => true, 'waiverAsked' => true, 'yours' => self::yours(true, toSign: ['liabilityWaiverxxxxxxx', 3])]);
 
         $side = $this->side();
 
@@ -121,7 +121,7 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_with_two_left_to_sign_the_panel_lists_each_by_the_servers_title_with_sign_it_coming_back_to_the_event(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['waiverAsked' => true, 'documents' => [self::document('laserRules', 'Laser safety rules', true)],
+        $this->scriptEvent(['etag' => '"ra1fbfc1343d0d116306c64eb7fd36e66"', 'agreementsAsked' => true, 'waiverAsked' => true, 'documents' => [self::document('laserRules', 'Laser safety rules', true)],
             'yours' => ['toSign' => [['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'title' => 'Shop liability waiver'], ['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::yours(true)]);
 
         $side = $this->side();
@@ -137,7 +137,7 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_one_agreement_of_the_course_alone_left_to_sign_is_offered_as_the_waiver_is_by_its_title(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['waiverAsked' => true, 'documents' => [self::document('laserRules', 'Laser safety rules', true)],
+        $this->scriptEvent(['etag' => '"ra1fbfc1343d0d116306c64eb7fd36e66"', 'agreementsAsked' => true, 'waiverAsked' => true, 'documents' => [self::document('laserRules', 'Laser safety rules', true)],
             'yours' => ['toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::yours(true)]);
 
         $side = $this->side();
@@ -182,7 +182,7 @@ final class MemberRegisterTest extends PortalTestCase
     {
         $this->signInAsMember();
         $left = ['toSign' => [['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'title' => 'Shop liability waiver']]] + self::yours(false, registered: 'confirmed');
-        $this->scriptEvent(['waiverAsked' => true, 'documents' => [self::document('laserRules', 'Laser safety rules', true)], 'yours' => $left]);
+        $this->scriptEvent(['etag' => '"ra1fbfc1343d0d116306c64eb7fd36e66"', 'agreementsAsked' => true, 'waiverAsked' => true, 'documents' => [self::document('laserRules', 'Laser safety rules', true)], 'yours' => $left]);
 
         $page = (string) $this->get($this->path())->assertOk()->getContent();
 
@@ -248,7 +248,7 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_where_the_server_names_nothing_to_sign_the_panel_says_nothing_of_the_waiver(): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['waiverAsked' => true]);
+        $this->scriptEvent(['agreementsAsked' => true, 'waiverAsked' => true]);
 
         $side = $this->side();
 
@@ -681,7 +681,7 @@ final class MemberRegisterTest extends PortalTestCase
         $call = $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations')[0];
         $this->assertSame(['eventId' => $this->eventId], $call['body'], 'Registering signs nothing, whatever the form sends.');
         $this->assertSame(str_repeat('ab', 16), $call['headers']['Idempotency-Key']);
-        $this->scriptEvent(['waiverAsked' => true, 'yours' => self::yours(false, registered: 'confirmed', toSign: ['liabilityWaiverxxxxxxx', 3])]);
+        $this->scriptEvent(['agreementsAsked' => true, 'waiverAsked' => true, 'yours' => self::yours(false, registered: 'confirmed', toSign: ['liabilityWaiverxxxxxxx', 3])]);
         $this->assertInOrder($this->side(), ['Your registration</h2>', 'data-testid="eventWaiverReminder"', MemberSide::REMINDER_WORDS, 'href="/portal/agreements/liabilityWaiverxxxxxxx/versions/3?event='.$this->eventId.'" data-mh-modal="" data-mh-target="eventYours">Sign it now</a>']);
         $this->assertStringNotContainsString('eventWaiverReminder', $this->side(), 'The reminder is drawn once, with the confirmation.');
     }
@@ -692,7 +692,7 @@ final class MemberRegisterTest extends PortalTestCase
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/eventRegistrations', 201, self::made('confirmed'));
         $this->eventId = A::id('event');
         $this->post($this->path().'/registrations', ['idempotencyKey' => str_repeat('cd', 16)])->assertStatus(303);
-        $this->scriptEvent(['waiverAsked' => true, 'documents' => [self::document('laserRules', 'Laser safety rules', true)],
+        $this->scriptEvent(['etag' => '"ra1fbfc1343d0d116306c64eb7fd36e66"', 'agreementsAsked' => true, 'waiverAsked' => true, 'documents' => [self::document('laserRules', 'Laser safety rules', true)],
             'yours' => ['toSign' => [['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'title' => 'Shop liability waiver'], ['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]] + self::yours(false, registered: 'confirmed')]);
 
         $this->assertInOrder($this->side(), ['Your registration</h2>', 'data-testid="eventToSignReminder"', MemberSide::REMINDER_MANY_WORDS, 'Shop liability waiver', 'Laser safety rules']);

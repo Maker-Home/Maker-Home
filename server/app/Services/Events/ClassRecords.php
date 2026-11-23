@@ -112,7 +112,7 @@ final readonly class ClassRecords
             'title' => $course->name,
             'description' => $course->description,
             'audience' => $course->whoCanCome->audience,
-            'waiver_asked' => $course->waiverAsked,
+            'agreements_asked' => $course->agreementsAsked,
             'member_price_amount' => $course->memberPrice?->amount,
             'member_price_currency' => $course->memberPrice?->currency,
             'nonmember_price_amount' => $course->nonmemberPrice?->amount,

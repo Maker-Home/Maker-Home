@@ -9,6 +9,7 @@ use App\Enums\Courses\RosterScope;
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Directory\ProfileFieldRules;
 use App\Http\Requests\Documents\AttachedDocumentFields;
+use App\Http\Requests\Events\AgreementsAskedFields;
 use App\Http\Requests\Events\EventAccessFields;
 use App\Http\Requests\Memberships\PlanFields;
 use App\Http\Requests\OneLine;
@@ -109,7 +110,7 @@ final class CourseFields
             'seats' => ['sometimes', 'nullable', 'integer:strict', 'min:1', 'max:'.self::MOST_SEATS],
             'categoryIds' => ['sometimes', 'list', 'max:'.self::MOST_CATEGORIES],
             'categoryIds.*' => ['string', self::ID_PATTERN, 'distinct'],
-            'waiverAsked' => ['sometimes', 'boolean:strict'],
+            ...AgreementsAskedFields::rules(),
             'rosterType' => ['sometimes', 'string', 'regex:'.RosterType::KEY_PATTERN],
             'rosterScope' => ['sometimes', 'string', Rule::enum(RosterScope::class)],
             'grantedCertificationIds' => ['sometimes', 'list', 'max:'.CourseCertifications::MOST_GRANTED],
@@ -148,6 +149,7 @@ final class CourseFields
             CourseEditableFields::FIELD => self::editableAfter($request),
             EventAccessFields::FIELD.'.tools' => EventAccessFields::after($request, true),
             EventAccessFields::FIELD.'.unlockAreas' => EventAccessFields::unlockAfter($request, true),
+            AgreementsAskedFields::OLD_FIELD => AgreementsAskedFields::after($request),
         ];
     }
 

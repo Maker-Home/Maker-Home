@@ -312,7 +312,7 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
     private function classAnswer(array $fields = []): array
     {
         return C::event(self::CLASS_WORD, 'Laser basics', $this->now->setTime(18, 0), [
-            'priceFor' => 'member', 'waiverAsked' => true,
+            'priceFor' => 'member', 'agreementsAsked' => true, 'waiverAsked' => true,
             'documents' => [['id' => A::id('handout'), 'etag' => '"ra426f763c68a523455ca4e457d33e03c"', 'title' => 'Laser handout', 'mustBeSigned' => false, 'linkAddress' => null], ['id' => A::id('laserRules'), 'etag' => '"r1cc1cc3c4d100541c74d890c2dd99ac1"', 'title' => 'Laser safety rules', 'mustBeSigned' => true, 'linkAddress' => null]],
             'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false],
             'instructors' => [['id' => $this->personId, 'etag' => '"r7ee0a2efd63f4d629285c97271f219f5"', 'name' => 'Sample Member', 'hasPhoto' => false]],

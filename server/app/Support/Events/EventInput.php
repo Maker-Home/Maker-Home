@@ -19,10 +19,10 @@ use App\Support\Memberships\Money;
 final readonly class EventInput
 {
     /** The facts that can be sent, by the API's names. */
-    public const array FIELDS = ['title', 'description', 'categoryIds', 'courseId', 'whoCanCome', 'private', 'note', 'registration', 'seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee', 'waiverAsked', 'cancelHoursBefore', 'refundPercentAfter', 'registrationClosesAt', 'guestLimit', 'waitlistMode'];
+    public const array FIELDS = ['title', 'description', 'categoryIds', 'courseId', 'whoCanCome', 'private', 'note', 'registration', 'seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee', 'agreementsAsked', 'cancelHoursBefore', 'refundPercentAfter', 'registrationClosesAt', 'guestLimit', 'waitlistMode'];
 
     /** The facts of a general event's own, which a class reads from its course and is never sent. */
-    public const array COURSE_FACTS = ['title', 'description', 'categoryIds', 'whoCanCome', 'waiverAsked', 'seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee'];
+    public const array COURSE_FACTS = ['title', 'description', 'categoryIds', 'whoCanCome', 'agreementsAsked', 'seats', 'prices.member', 'prices.nonmember', 'prices.materialsFee'];
 
     /**
      * @param  list<string>  $sent  The facts sent, each one of {@see FIELDS}.
@@ -36,7 +36,7 @@ final readonly class EventInput
      * @param  ?Money  $memberPrice  A member's price.
      * @param  ?Money  $nonmemberPrice  A nonmember's price.
      * @param  ?Money  $materialsFee  The materials fee.
-     * @param  ?bool  $waiverAsked  Whether it asks the liability waiver.
+     * @param  ?bool  $agreementsAsked  Whether it asks the agreements the place it is held in requires (its course's documents are asked either way).
      * @param  ?list<array{fromAge: int, line: AgeLine}>  $ageLines  A line for each band named, sent in who can come.
      * @param  ?bool  $private  Whether it is a private use of an area.
      * @param  ?string  $note  A word for this one event; null, sent, for none.
@@ -60,7 +60,7 @@ final readonly class EventInput
         public ?Money $memberPrice = null,
         public ?Money $nonmemberPrice = null,
         public ?Money $materialsFee = null,
-        public ?bool $waiverAsked = null,
+        public ?bool $agreementsAsked = null,
         public ?array $ageLines = null,
         public ?int $cancelHoursBefore = null,
         public ?int $refundPercentAfter = null,

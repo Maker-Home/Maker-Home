@@ -72,11 +72,11 @@ final class EventReadersTest extends EventsTestCase
 {
     use LocalStorageInTest;
 
-    /** The statements one page of the list costs a visitor, whatever the events on it number. */
-    private const int VISITOR_STATEMENTS = 20;
+    /** The statements one page of the list costs a visitor, whatever the events on it number: what each event asks to be signed is read for the page at once. */
+    private const int VISITOR_STATEMENTS = 25;
 
     /** The statements one page of the list costs a key that reads every event, likewise. */
-    private const int KEY_STATEMENTS = 86;
+    private const int KEY_STATEMENTS = 91;
 
     /** The statements one page costs a person who reads every event beyond what it costs a member, likewise: fewer, since a member is asked which events they or a child of theirs is registered for or teaches, for the links they are given. */
     private const int HOLDER_OVER_MEMBER = -2;
@@ -331,7 +331,7 @@ final class EventReadersTest extends EventsTestCase
         $course = $this->ground->twoPriceCourse($this->money(1000), $this->money(2000), $this->money(0));
         $events = [
             // Free, and registered for here, so a member can be registered for it.
-            'everyone' => $this->events->event('Online meetup', [$category], new EventPlaceInput(EventPlaceType::Online, onlineLink: 'https://meet.example.org/meetup'), $this->at(2), ['registration' => EventRegistration::Here, 'seats' => 20, 'prices.member' => $this->money(0), 'prices.nonmember' => $this->money(0), 'waiverAsked' => false]),
+            'everyone' => $this->events->event('Online meetup', [$category], new EventPlaceInput(EventPlaceType::Online, onlineLink: 'https://meet.example.org/meetup'), $this->at(2), ['registration' => EventRegistration::Here, 'seats' => 20, 'prices.member' => $this->money(0), 'prices.nonmember' => $this->money(0), 'agreementsAsked' => false]),
             'members' => $this->events->membersSocial($area, $category, $this->at(3)),
             'draft' => $this->events->event('Draft', [$category], $place, $this->at(4), $none, publish: false),
             'private' => $this->events->privateBooking($area, $category, $this->at(5)),

@@ -267,7 +267,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventManage, PermissionKey::MoneyTaxTableManage);
         $from = '/admin/events/'.self::EVENT.'/edit';
         $this->api->fallback('PATCH', '/api/v1/events/'.self::EVENT, 200, self::general());
-        $typed = array_diff_key(self::changeForm(['taxClasses' => ['classSeat' => 'goods', 'materialsFee' => 'supplies']]), ['private' => true, 'registration' => true, 'seats' => true, 'guestLimit' => true, 'waiverAsked' => true, 'note' => true]);
+        $typed = array_diff_key(self::changeForm(['taxClasses' => ['classSeat' => 'goods', 'materialsFee' => 'supplies']]), ['private' => true, 'registration' => true, 'seats' => true, 'guestLimit' => true, 'agreementsAsked' => true, 'waiverAsked' => true, 'note' => true]);
 
         $again = $this->sendThroughReauthentication('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::READ_AGAIN_TAG]), $from, 'PATCH', '/admin/events/'.self::EVENT,
             $typed, 'setEventTaxClass', ['eventId' => self::EVENT, 'lineType' => 'classSeat']);

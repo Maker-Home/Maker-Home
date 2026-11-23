@@ -108,7 +108,7 @@ final class EventPanelTest extends TestCase
 
     public function test_what_it_asks_is_the_servers_words_in_one_line(): void
     {
-        $panel = self::panel(['asks' => [['type' => 'membersOnly', 'words' => 'It is for members only.'], ['type' => 'age', 'words' => 'Ages 16 and up'], ['type' => 'waiver', 'words' => 'You sign the liability waiver first.']]]);
+        $panel = self::panel(['asks' => [['type' => 'membersOnly', 'words' => 'It is for members only.'], ['type' => 'age', 'words' => 'Ages 16 and up'], ['type' => 'agreements', 'words' => 'You sign the liability waiver first.']]]);
 
         $this->assertSame('It is for members only. Ages 16 and up. You sign the liability waiver first.', $panel->asks, 'A mark is made a sentence; a sentence is kept as it is.');
         $this->assertNull(self::panel()->asks);
@@ -190,7 +190,7 @@ final class EventPanelTest extends TestCase
             'meetings' => [self::meeting('2030-01-02T18:00:00Z')],
             'registration' => 'here', 'seats' => ['limit' => 8, 'left' => 8, 'standing' => 'many', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             'prices' => self::prices(0, 4000, null), 'priceFor' => 'nonmember', 'asks' => [], 'ageLines' => [],
-            'whole' => true, 'waiverAsked' => false, 'over' => false, 'move' => null, 'cancellation' => null,
+            'whole' => true, 'agreementsAsked' => false, 'waiverAsked' => false, 'over' => false, 'move' => null, 'cancellation' => null,
             'terms' => ['cancelHoursBefore' => 24, 'refundPercentAfter' => 0, 'fullRefundUntil' => null, 'registrationClosesAt' => null], 'yours' => null,
             ...$fields,
         ]));

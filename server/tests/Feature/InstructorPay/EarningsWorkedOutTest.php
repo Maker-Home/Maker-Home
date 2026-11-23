@@ -405,7 +405,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
 
     public function test_by_the_head_a_person_who_arrived_and_waits_on_the_waiver_is_no_head(): void
     {
-        $event = $this->events->event('Safety class one', [$this->category], EventFixture::area($this->ground->area()), $this->at(3), ['courseId' => $this->ground->membersCourse($this->money(0), 10)->id, 'audience' => EventAudience::Members, 'waiverAsked' => true]);
+        $event = $this->events->event('Safety class one', [$this->category], EventFixture::area($this->ground->area()), $this->at(3), ['courseId' => $this->ground->membersCourse($this->money(0), 10)->id, 'audience' => EventAudience::Members, 'agreementsAsked' => true]);
         $teacher = $this->people->withSignIn();
         $this->teach($event, [$teacher]);
         $this->arrange($event, ['type' => 'perAttendee', 'amount' => $this->amount(800)]);

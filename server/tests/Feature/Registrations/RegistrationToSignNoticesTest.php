@@ -183,7 +183,7 @@ final class RegistrationToSignNoticesTest extends SignatureRequestsTestCase
         $this->quill = $this->agreement('Quill rack handling');
         $this->loft = $this->agreement('Orchard loft rules');
         DB::transaction(function () use ($course): void {
-            $course->forceFill(['waiver_asked' => true])->save();
+            $course->forceFill(['agreements_asked' => true])->save();
             $this->assertNull($this->app->make(AttachedDocuments::class)->setOnCourse($course, [$this->quill, $this->loft]));
         });
 

@@ -101,7 +101,7 @@ final class ClassSchedulingTest extends ClassSchedulingTestCase
         $event = $this->stored(Event::class)->where('public_id', $id)->sole();
         $this->assertSame($course->key, $event->course_id);
         $this->assertSame($area->key, $event->area_id);
-        foreach (['title', 'description', 'audience', 'seat_limit', 'member_price_amount', 'nonmember_price_amount', 'materials_fee_amount', 'length_seconds', 'waiver_asked', 'note', 'registration_closes_at', 'waitlist_mode', 'first_of_run_event_id'] as $column) {
+        foreach (['title', 'description', 'audience', 'seat_limit', 'member_price_amount', 'nonmember_price_amount', 'materials_fee_amount', 'length_seconds', 'agreements_asked', 'note', 'registration_closes_at', 'waitlist_mode', 'first_of_run_event_id'] as $column) {
             $this->assertNull($event->getAttribute($column), $column);
         }
         $this->assertFalse($event->private);

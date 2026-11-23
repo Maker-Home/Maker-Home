@@ -741,7 +741,7 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
     {
         $course = $this->app->make(CourseFixture::class)->withTwoPrices(0, 0, 0, 8);
         $courseId = ($this->app->make(Courses::class)->find($course->public_id) ?? throw new \LogicException('The course is on record.'))->id;
-        $event = $this->app->make(EventFixture::class)->event('Class '.$this->ids->next()->value, [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Bench '.$this->ids->next()->value), $start->toDateTimeImmutable(), ['courseId' => $courseId, 'waiverAsked' => false]);
+        $event = $this->app->make(EventFixture::class)->event('Class '.$this->ids->next()->value, [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Bench '.$this->ids->next()->value), $start->toDateTimeImmutable(), ['courseId' => $courseId, 'agreementsAsked' => false]);
         $areaKey = $this->stored(Place::class)->where('public_id', $areaId)->firstOrFail()->id;
         $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->setAccess($event, new EventAccess([$areaKey], [], 900, 900, false)));
         $this->waivers->current($person);

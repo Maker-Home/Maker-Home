@@ -34,8 +34,10 @@ final readonly class Registrant
      * @param  list<RegistrationRestsOn>|null  $restsOn  For each certification its class requires that its person does not hold yet and has on its way, the earlier registration of theirs that gives it (CERT-5); empty where it rests on nothing; left out for an instructor.
      * @param  list<HeldUpRegistration>|null  $heldUp  The later registrations of the same person that rest on it, down the chain (CERT-5); empty where none does; left out for an instructor.
      * @param  PersonSummary|null  $walkInBy  The instructor whose event walk-in code the registration was made with (EVT-40); null for one made without a code.
-     * @param  string|null  $waiverAddressHint  The address the person's own messages go to, in part, as `s•••@g•••.com`, where the link to sign goes (AGR-6); null where `toSign` is empty, or no address is on record. It goes once the screens read `toSign`.
-     * @param  bool|null  $waiverGuardianOnRecord  Whether the person is under 18 with a parent or guardian on record who has an email address, whom the link to sign goes to as well (AGR-8); false where `toSign` is empty. It goes once the screens read `toSign`.
+     * @param  string|null  $waiverAddressHint  Deprecated: the same as emailHint, which replaces it. It goes.
+     * @param  bool|null  $waiverGuardianOnRecord  Deprecated: the same as guardianOnRecord, which replaces it. It goes.
+     * @param  string|null  $emailHint  The address the person's own messages go to, in part, as `s•••@g•••.com`, where the link to sign goes (AGR-6); null where `toSign` is empty, or no address is on record.
+     * @param  bool|null  $guardianOnRecord  Whether the person is under 18 with a parent or guardian on record who has an email address, whom the link to sign goes to as well (AGR-8); false where `toSign` is empty.
      * @param  RegistrantMoney|null  $money  What was paid for it and is not refunded yet, and the payment it is owed on (EVT-8); left out for a caller who may not see the person's money.
      * @param  bool|null  $courseCompleted  Whether the person has completed the class's course: holds, counting now, every certification it grants, so nobody has completed one that grants none (EVT-1). Given to a caller who may view the holdings of every certification it grants, a holding limited to the course counting, and left out for anyone else and for an event of no course or of one that grants nothing.
      */
@@ -62,6 +64,8 @@ final readonly class Registrant
         public ?PersonSummary $walkInBy,
         public ?string $waiverAddressHint,
         public ?bool $waiverGuardianOnRecord,
+        public ?string $emailHint,
+        public ?bool $guardianOnRecord,
         public ?RegistrantMoney $money,
         public ?bool $courseCompleted,
     ) {}
@@ -98,6 +102,8 @@ final readonly class Registrant
             walkInBy: ($data['walkInBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['walkInBy'] ?? null)),
             waiverAddressHint: ($data['waiverAddressHint'] ?? null) === null ? null : Decode::asString($data['waiverAddressHint'] ?? null),
             waiverGuardianOnRecord: ($data['waiverGuardianOnRecord'] ?? null) === null ? null : Decode::asBool($data['waiverGuardianOnRecord'] ?? null),
+            emailHint: ($data['emailHint'] ?? null) === null ? null : Decode::asString($data['emailHint'] ?? null),
+            guardianOnRecord: ($data['guardianOnRecord'] ?? null) === null ? null : Decode::asBool($data['guardianOnRecord'] ?? null),
             money: ($data['money'] ?? null) === null ? null : RegistrantMoney::fromArray(Decode::asObject($data['money'] ?? null)),
             courseCompleted: ($data['courseCompleted'] ?? null) === null ? null : Decode::asBool($data['courseCompleted'] ?? null),
         );
@@ -133,6 +139,8 @@ final readonly class Registrant
         $fields['walkInBy'] = $this->walkInBy === null ? null : $this->walkInBy->toArray();
         $fields['waiverAddressHint'] = $this->waiverAddressHint;
         $fields['waiverGuardianOnRecord'] = $this->waiverGuardianOnRecord;
+        $fields['emailHint'] = $this->emailHint;
+        $fields['guardianOnRecord'] = $this->guardianOnRecord;
         $fields['money'] = $this->money === null ? null : $this->money->toArray();
         $fields['courseCompleted'] = $this->courseCompleted;
 

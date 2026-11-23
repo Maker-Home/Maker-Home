@@ -163,7 +163,7 @@ final readonly class CourseSamples implements SampleChapter
      *
      * @param  SampleContext  $context  The load, with its categories.
      * @param  string  $key  The course's key.
-     * @return array{audience: EventAudience, waiverAsked: bool, categoryIds: list<string>}
+     * @return array{audience: EventAudience, agreementsAsked: bool, categoryIds: list<string>}
      */
     private static function rulesOf(SampleContext $context, string $key): array
     {
@@ -173,13 +173,13 @@ final readonly class CourseSamples implements SampleChapter
 
                 return [
                     'audience' => EventAudience::from((string) ($row['audience'] ?? 'everyone')),
-                    'waiverAsked' => ! isset($row['online']),
+                    'agreementsAsked' => ! isset($row['online']),
                     'categoryIds' => $category === null ? [] : [$category->id],
                 ];
             }
         }
 
-        return ['audience' => EventAudience::Everyone, 'waiverAsked' => true, 'categoryIds' => []];
+        return ['audience' => EventAudience::Everyone, 'agreementsAsked' => true, 'categoryIds' => []];
     }
 
     /**

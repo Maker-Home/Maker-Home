@@ -12,8 +12,8 @@ use App\Support\Memberships\Money;
 
 /**
  * When an event takes guests (docs/design.md R569): only where a guest can never be billed or held to a
- * rule, so where a person registers here, nothing has a price or a materials fee above zero, no waiver is
- * asked, every age line is alone, and a class's course requires no certification before registering
+ * rule, so where a person registers here, nothing has a price or a materials fee above zero, the agreements
+ * of its place are not asked, every age line is alone, and a class's course requires no certification before registering
  * (CERT-5), since nobody judges a guest's holdings.
  */
 final readonly class GuestRule
@@ -26,8 +26,8 @@ final readonly class GuestRule
 
     /**
      * How many guests one registration may bring at an event now: the number set, or 0 while the event, as
-     * it is read now, does not take guests, as a class whose course came to ask the waiver or to require a
-     * certification.
+     * it is read now, does not take guests, as a class whose course came to ask the agreements of its place
+     * or to require a certification.
      *
      * @param  Event  $event  The event.
      * @param  EventRuleSet  $set  What it is and who can come, as read now.
@@ -41,7 +41,7 @@ final readonly class GuestRule
         $inTheWay = self::inTheWay(
             $event->registration,
             ['prices.member' => $set->memberPrice, 'prices.nonmember' => $set->nonmemberPrice, 'prices.materialsFee' => $set->materialsFee],
-            $set->waiverAsked,
+            $set->agreementsAsked,
             $set->whoCanCome->ageLines,
             $certificationsRequired,
         );
@@ -54,12 +54,12 @@ final readonly class GuestRule
      *
      * @param  EventRegistration  $registration  How a person comes.
      * @param  array<string, ?Money>  $prices  The member's and nonmember's price and the materials fee, by field.
-     * @param  bool  $waiverAsked  Whether the waiver is asked.
+     * @param  bool  $agreementsAsked  Whether the event asks the agreements its place requires.
      * @param  AgeLines  $ageLines  Who can come by age.
      * @param  bool  $certificationsRequired  Whether a class's course requires any certification before registering.
      * @return array<string, string> Empty where it takes guests.
      */
-    public static function inTheWay(EventRegistration $registration, array $prices, bool $waiverAsked, AgeLines $ageLines, bool $certificationsRequired): array
+    public static function inTheWay(EventRegistration $registration, array $prices, bool $agreementsAsked, AgeLines $ageLines, bool $certificationsRequired): array
     {
         $fields = [];
         if ($registration !== EventRegistration::Here) {
@@ -70,8 +70,8 @@ final readonly class GuestRule
                 $fields[$field] = 'Guests come only to an event with nothing to pay.';
             }
         }
-        if ($waiverAsked) {
-            $fields['waiverAsked'] = 'Guests come only to an event that asks no waiver.';
+        if ($agreementsAsked) {
+            $fields['agreementsAsked'] = 'Guests come only to an event that does not ask the agreements of its place.';
         }
         foreach ($ageLines->all() as $line) {
             if ($line !== AgeLine::Alone) {

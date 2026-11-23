@@ -113,7 +113,7 @@ final class AttendanceTest extends AttendanceTestCase
     public function test_a_person_not_current_in_the_waiver_arrives_and_is_checked_in_the_moment_they_sign(): void
     {
         $this->assertContains(CheckInOnceWaiverSigned::class, $this->app->make(HookListeners::class)->of(HookName::AgreementSigned));
-        $event = $this->eventWithAgeLines([], $this->at(3), waiverAsked: true);
+        $event = $this->eventWithAgeLines([], $this->at(3), agreementsAsked: true);
         $person = $this->member(null);
         $registration = $this->registered($event, $person);
         $this->newWaiver();
@@ -138,7 +138,7 @@ final class AttendanceTest extends AttendanceTestCase
 
     public function test_a_registrant_who_signed_the_earlier_waiver_arrives_on_the_day_everyone_must_sign_again_waits_and_is_checked_in_the_moment_they_sign(): void
     {
-        $event = $this->eventWithAgeLines([], $this->at(3), waiverAsked: true);
+        $event = $this->eventWithAgeLines([], $this->at(3), agreementsAsked: true);
         $person = $this->member(null);
         $registration = $this->registered($event, $person);
         [$meeting] = $this->meetings($event);

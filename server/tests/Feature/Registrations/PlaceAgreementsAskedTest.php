@@ -132,7 +132,7 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
         $person = $this->member(null);
 
         $this->assertSame([$this->named($rules)], $this->yoursToSign($event, $person), 'A class: its course\'s documents alone.');
-        $general = $this->eventWithAgeLines([], $this->at(4), waiverAsked: false);
+        $general = $this->eventWithAgeLines([], $this->at(4), agreementsAsked: false);
         $this->assertSame([], $this->yoursToSign($general, $person), 'A general event with its own off asks nothing.');
         $answer = $this->app->make(AccessDecision::class)->decide(new AccessQuestion($person, $this->at(10), true, null, AccessCredentialType::Badge, 1, $shop));
         $this->assertFalse($answer->allowed);
@@ -227,7 +227,7 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
 
     public function test_the_old_fields_of_the_roster_say_what_to_sign_says(): void
     {
-        $general = $this->eventWithAgeLines([], $this->at(4), waiverAsked: false);
+        $general = $this->eventWithAgeLines([], $this->at(4), agreementsAsked: false);
         $teacher = $this->people->withSignIn();
         $this->teach($general, [$teacher]);
         $nobody = $this->people->withSignIn();
@@ -252,6 +252,98 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
         $this->assertSame([true, [], ['person'], []], $this->oldFields($this->rosterRow($event, $done, $as)), 'Nothing left: current, none still to sign, their own parts.');
         $row = $this->rosterRow($event, $minor, $as);
         $this->assertSame([false, ['person'], ['person', 'guardian'], [$shopRules->public_id]], $this->oldFields($row), 'One part left: the first document left\'s.');
+        $this->assertNotNull($row['emailHint']);
+        $this->assertSame([$row['waiverAddressHint'], $row['waiverGuardianOnRecord']], [$row['emailHint'], $row['guardianOnRecord']], 'The new names say what the old say.');
+    }
+
+    public function test_an_event_answers_what_it_asks_to_be_signed_in_order_and_names_it_in_its_asks(): void
+    {
+        $event = $this->twoPriceClass(0, 0, 0);
+        $this->ground->relist();
+        $shopRules = $this->agreement('Shop rules');
+        $this->app->make(WaiverFixture::class)->requireOn($this->areaOf($event), $shopRules);
+        $rules = $this->askCourseAgreement($event, $this->courseOf($event));
+        $online = $this->events->onlineClass($this->category, $this->ground->twoPriceCourse($this->money(0), $this->money(0), $this->money(0)), $this->at(10));
+        $onlineRules = $this->askCourseAgreement($online, $this->courseOf($online));
+        $general = $this->eventWithAgeLines([], $this->at(4), agreementsAsked: false);
+        $as = $this->signedIn(person: $this->people->withSignIn())[1];
+
+        $read = $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200);
+        $this->assertSame([$this->named($shopRules), $this->named($rules)], ApiTestCase::withoutTags($read->json('agreements')), 'The area\'s, then the course\'s.');
+        $this->assertSame([true, true], [$read->json('agreementsAsked'), $read->json('waiverAsked')], 'Its course\'s on/off, under both names.');
+        $this->assertSame(['It asks you to sign '.$this->named($shopRules)['title'].' and '.$this->named($rules)['title'].'. Each is signed once and kept on your profile.'], $this->agreementAsks($read), 'Named in its asks.');
+
+        $read = $this->callOperation('GET', '/api/v1/events/'.$online->public_id, headers: $as)->assertStatus(200);
+        $this->assertSame([$this->named($onlineRules)], ApiTestCase::withoutTags($read->json('agreements')), 'Online: the course\'s alone.');
+
+        $read = $this->callOperation('GET', '/api/v1/events/'.$general->public_id, headers: $as)->assertStatus(200);
+        $this->assertSame([[], false, false], [$read->json('agreements'), $read->json('agreementsAsked'), $read->json('waiverAsked')], 'A general event with its on/off off asks none.');
+        $this->assertSame([], $this->agreementAsks($read), 'And says nothing of it.');
+    }
+
+    public function test_an_online_general_event_with_its_on_off_on_asks_nothing_and_still_takes_no_guests(): void
+    {
+        $general = $this->eventWithAgeLines([], $this->at(4), agreementsAsked: false);
+        $this->byHand($general, ['place_type' => EventPlaceType::Online->value, 'area_id' => null, 'online_link' => 'https://meet.example.org/talk', 'guest_limit' => 2]);
+        $as = $this->signedIn(person: $this->people->withSignIn())[1];
+        $this->callOperation('GET', '/api/v1/events/'.$general->public_id, headers: $as)->assertStatus(200)->assertJsonPath('guestLimit', 2);
+
+        $this->byHand($general, ['agreements_asked' => true]);
+
+        $read = $this->callOperation('GET', '/api/v1/events/'.$general->public_id, headers: $as)->assertStatus(200);
+        $this->assertSame([[], [], true, 0], [$read->json('agreements'), $read->json('yours.toSign') ?? [], $read->json('agreementsAsked'), $read->json('guestLimit')], 'Nothing to sign, and no guests while the on/off is on.');
+    }
+
+    public function test_an_area_s_chain_never_reads_what_the_areas_at_the_top_list(): void
+    {
+        $top = $this->app->make(AreaFixture::class)->area('Top');
+        $topRules = $this->agreement('Site rules');
+        $this->list($top, $topRules);
+        try {
+            $event = $this->twoPriceClass(0, 0, 0);
+            $this->ground->relist();
+            $this->byHand($this->courseOf($event), ['agreements_asked' => true]);
+
+            $this->assertSame([], $this->yoursToSign($event, $this->people->withSignIn()), 'Its area and those above list nothing, and the other tree\'s top is not read.');
+        } finally {
+            $this->app->make(AreaFixture::class)->retire($top);
+        }
+    }
+
+    public function test_an_agreement_whose_signing_was_turned_off_on_a_retired_area_is_asked_by_nobody(): void
+    {
+        $areas = $this->app->make(AreaFixture::class);
+        $room = $areas->area('Old room');
+        $old = $this->agreement('Old room rules');
+        $this->list($room, $old);
+        $course = $this->ground->twoPriceCourse($this->money(0), $this->money(0), $this->money(0));
+        $event = $this->events->twoPriceClass($room, $this->category, $course, $this->at(10));
+        $person = $this->people->withSignIn();
+        $this->assertSame([$this->named($old)], $this->yoursToSign($event, $person));
+
+        $areas->retire($room);
+        $this->byHand($old, ['signing' => false]);
+
+        $this->assertSame([], $this->yoursToSign($event, $person));
+        $this->assertSame([], $this->app->make(AreaRequirements::class)->agreementsAt($this->areaOf($event)->chain()), 'What the door reads is filtered the same.');
+    }
+
+    /**
+     * The words of an event's asks of the agreements it asks to be signed.
+     *
+     * @param  TestResponse<Response>  $read  The event's answer.
+     * @return list<string>
+     */
+    private function agreementAsks(TestResponse $read): array
+    {
+        $words = [];
+        foreach ((array) $read->json('asks') as $ask) {
+            if (is_array($ask) && $ask['type'] === 'agreements') {
+                $words[] = (string) $ask['words'];
+            }
+        }
+
+        return $words;
     }
 
     /**
@@ -271,7 +363,7 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
         if ($carried) {
             $rules = $this->askCourseAgreement($event, $course, $asked);
         } else {
-            $this->byHand($course, ['waiver_asked' => $asked]);
+            $this->byHand($course, ['agreements_asked' => $asked]);
         }
         $shop = $this->areaOf($event);
         $shopRules = $this->agreement('Shop rules');

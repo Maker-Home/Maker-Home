@@ -280,7 +280,7 @@ final class EventPictureTest extends EventsTestCase
     public function test_an_event_walk_in_codes_answer_carries_no_picture(): void
     {
         $teacher = $this->people->withSignIn();
-        $event = $this->events->event('Members class', [$this->category], self::elsewhere(), $this->at(7), ['audience' => EventAudience::Members, 'registration' => EventRegistration::Here, 'waiverAsked' => false, 'prices.member' => $this->money(0), 'prices.nonmember' => $this->money(0)], instructors: [$teacher]);
+        $event = $this->events->event('Members class', [$this->category], self::elsewhere(), $this->at(7), ['audience' => EventAudience::Members, 'registration' => EventRegistration::Here, 'agreementsAsked' => false, 'prices.member' => $this->money(0), 'prices.nonmember' => $this->money(0)], instructors: [$teacher]);
         $this->set($event, self::png(4, 4))->assertStatus(200);
         [, $maker] = $this->signedIn(person: $teacher);
         $made = $this->callOperationFromRead('POST', '/api/v1/events/'.$event->public_id.'/walkInCodes', null, [...$maker, 'Idempotency-Key' => 'walk-in-'.$this->unknownId()->value])->assertStatus(201);
@@ -299,7 +299,7 @@ final class EventPictureTest extends EventsTestCase
 
     public function test_a_change_of_a_published_events_picture_is_announced_as_a_change_and_tells_nobody_registered(): void
     {
-        $event = $this->event('Open night', ['registration' => EventRegistration::Here, 'waiverAsked' => false, 'prices.member' => $this->money(0), 'prices.nonmember' => $this->money(0)]);
+        $event = $this->event('Open night', ['registration' => EventRegistration::Here, 'agreementsAsked' => false, 'prices.member' => $this->money(0), 'prices.nonmember' => $this->money(0)]);
         $draft = $this->event('Draft night', publish: false);
         $this->app->make(RegistrationFixture::class)->registered($event, $this->member());
         $this->hooks->announced = [];

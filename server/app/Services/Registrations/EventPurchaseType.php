@@ -129,8 +129,8 @@ final readonly class EventPurchaseType implements PurchaseType
     }
 
     /**
-     * What the event asks to be signed ({@see RegistrationChecks::askedOf()}): the waiver, where it asks it
-     * and it is set up, then each agreement a class's course asks, for each attendee who would not be current
+     * What the event asks to be signed ({@see RegistrationChecks::askedOf()}): the agreements its place
+     * requires, where it asks them, then each agreement a class's course asks, for each attendee who would not be current
      * in it, attendee by attendee, none of them required: whether it is signed holds nothing back (EVT-12,
      * CNT-7). A buyer under 18 is named, marked that a guardian on record signs it for them, so the purchase
      * takes no signature for it (AGR-8, AGE-8). The buyer signs for each child as their guardian.

@@ -52,7 +52,7 @@ final class ClassesTest extends PortalTestCase
                 'etag' => '"r4ba5ee8ec780dd04a43fcd8ea3ac70dc"',
                 'categories' => [C::category('laserCategory', 'Laser'), C::category('other', 'Another category')],
                 'prices' => ['member' => C::money(2500), 'nonmember' => C::money(3500), 'materialsFee' => null],
-                'asks' => [['type' => 'age', 'words' => 'Ages 16 and up'], ['type' => 'waiver', 'words' => 'You sign the liability waiver first.']],
+                'asks' => [['type' => 'age', 'words' => 'Ages 16 and up'], ['type' => 'agreements', 'words' => 'You sign the liability waiver first.']],
                 'seats' => ['limit' => 6, 'left' => 3, 'standing' => 'few', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
             ]),
             self::classOf('sawOne', 'saw', 'Table saw basics', self::at(3), ['categories' => [C::category('woodCategory', 'Woodworking')]]),

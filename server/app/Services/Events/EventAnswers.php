@@ -52,6 +52,7 @@ use App\Services\EventChangeRequests\ClassSignUps;
 use App\Services\EventChangeRequests\EventChangeRequestReader;
 use App\Services\EventGround\AgeLineCheck;
 use App\Services\EventGround\EventAccessPlaces;
+use App\Services\EventGround\EventAgreements;
 use App\Services\EventGround\EventTermsReader;
 use App\Services\EventGround\WaitlistModes;
 use App\Services\EventListings\EventListingAnswers;
@@ -110,6 +111,7 @@ final readonly class EventAnswers
      * @param  AttachedDocumentAnswers  $documents  The documents each class's course carries, those the caller may read.
      * @param  EventRanges  $ranges  What a cancel or a move of each event would change, for an admin's read.
      * @param  EventLinks  $links  The links each event lists of its own, and who is given them.
+     * @param  EventAgreements  $agreements  What each event asks to be signed.
      */
     public function __construct(
         private EventBook $book,
@@ -139,6 +141,7 @@ final readonly class EventAnswers
         private AttachedDocumentAnswers $documents,
         private EventRanges $ranges,
         private EventLinks $links,
+        private EventAgreements $agreements,
     ) {}
 
     /**
@@ -323,8 +326,10 @@ final readonly class EventAnswers
         // The links each event lists of its own, read for the page at once, and given only to those its rule gives them (EVT-11).
         $linked = $presentedTo === null ? [] : $this->links->givenTo($presentedTo, $events, $everyEvent, $caller);
         $links = $this->links->of($linked);
+        // What each event asks to be signed, read for the page at once by the one function that decides it.
+        $agreements = array_map(static fn (array $asked): array => array_map(static fn (array $one): CalendarToSign => CalendarToSign::of(['documentId' => $one['document']->public_id, 'versionNumber' => $one['version']->number, 'title' => $one['version']->title]), $asked), $this->agreements->ofEach($events));
 
-        return array_map(function (Event $event) use ($meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $messagers, $counts, $submitted, $granted, $pending, $movable, $closed, $pictures, $documents, $presentedTo, $managed, $setters, $linked, $links): CalendarEvent {
+        return array_map(function (Event $event) use ($agreements, $meetings, $rules, $seats, $areas, $courses, $categories, $viewer, $yours, $required, $reserved, $taught, $withPhoto, $takers, $messagers, $counts, $submitted, $granted, $pending, $movable, $closed, $pictures, $documents, $presentedTo, $managed, $setters, $linked, $links): CalendarEvent {
             $own = $meetings[$event->id] ?? [];
             $facts = $managed[$event->id] ?? null;
             $set = $rules[$event->id];
@@ -366,8 +371,10 @@ final readonly class EventAnswers
                 priceFor: $viewer->priceFor(),
                 checkoutUse: $pays ? PaymentPluginUse::forCheckout(false, EventPurchases::SAVES_METHOD, []) : null,
                 savesMethod: $pays ? EventPurchases::SAVES_METHOD : null,
-                asks: $this->asks($set),
-                waiverAsked: $set->waiverAsked,
+                asks: $this->asks($set, $agreements[$event->id] ?? []),
+                agreementsAsked: $set->agreementsAsked,
+                waiverAsked: $set->agreementsAsked,
+                agreements: $agreements[$event->id] ?? [],
                 dateOfBirthAsked: $this->ageLines->asksAge($set->whoCanCome->ageLines),
                 over: $this->book->isOver($own),
                 started: $this->book->hasStarted($own),
@@ -750,12 +757,14 @@ final readonly class EventAnswers
 
     /**
      * What an event asks of a person who comes, in the server's words (decision 19 of the plan): each age
-     * line as a short mark ({@see AgeWords}), and the waiver as one sentence.
+     * line as a short mark ({@see AgeWords}), and the agreements it asks to be signed as one sentence that
+     * names them, left out where it asks none.
      *
      * @param  EventRuleSet  $set  What it is and who can come.
+     * @param  list<CalendarToSign>  $agreements  What it asks to be signed, in order.
      * @return list<CalendarAsk>
      */
-    private function asks(EventRuleSet $set): array
+    private function asks(EventRuleSet $set, array $agreements): array
     {
         $asks = [];
         if ($set->whoCanCome->audience === EventAudience::Members) {
@@ -764,8 +773,11 @@ final readonly class EventAnswers
         foreach (AgeWords::of($this->ageLines->forEveryBand($set->whoCanCome->ageLines)) as $words) {
             $asks[] = new CalendarAsk(EventAskType::Age, $words);
         }
-        if ($set->waiverAsked) {
-            $asks[] = new CalendarAsk(EventAskType::Waiver, 'It asks for the liability waiver, which you sign once and which is kept on your profile.');
+        if ($agreements !== []) {
+            $titles = array_map(static fn (CalendarToSign $one): string => $one->title, $agreements);
+            $last = array_pop($titles);
+            $named = $titles === [] ? $last : implode(', ', $titles).' and '.$last;
+            $asks[] = new CalendarAsk(EventAskType::Agreements, "It asks you to sign {$named}. Each is signed once and kept on your profile.");
         }
 
         return $asks;
