@@ -29,7 +29,7 @@ use Illuminate\Http\Request;
  * nothing more. The types of credential it reads are sent only where the person changed the ticks from
  * those drawn to start ({@see STARTING_TICKS}), so a form left as drawn takes the server's own starting
  * list for its type; once changed, they are sent as ticked, none ticked included, and whether the list
- * will do is the server's to say ({@see SetCredentialTypes::ticked()}).
+ * will do is the server's to say ({@see ChangeHardware::ticked()}).
  */
 final readonly class AddHardware
 {
@@ -94,7 +94,7 @@ final readonly class AddHardware
      */
     private static function changedTicks(Request $request): array|Omitted
     {
-        $ticked = SetCredentialTypes::ticked($request);
+        $ticked = ChangeHardware::ticked($request);
         $values = array_map(static fn (AccessCredentialType $type): string => $type->value, $ticked);
         sort($values);
         $start = self::STARTING_TICKS;

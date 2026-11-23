@@ -42,11 +42,11 @@ final class AdminPlacesServiceProvider extends ServiceProvider
     }
 
     /**
-     * Give the pages of tools, areas and moving hardware what a refused form left.
+     * Give the pages of tools and areas what a refused form left.
      */
     public function boot(): void
     {
-        View::composer(['admin.places.*', 'admin.hardware.move'], static function (BladeView $view): void {
+        View::composer('admin.places.*', static function (BladeView $view): void {
             $view->with('faults', FormFaults::fromSession(app(Session::class)));
         });
     }

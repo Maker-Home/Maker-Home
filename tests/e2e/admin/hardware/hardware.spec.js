@@ -2,8 +2,8 @@
 // modal over the page, which closes for the reauthentication and redraws the list with the new row and its
 // Set up; Set up, an "are you sure" box, whose answer shows the key once on a whole page, as text, with the
 // server's address, and as a QR code; the row then naming its key with its networks, and Revoke key's box
-// redrawing the row revoked with Set up again; Edit screen and Move each saved in the modal and the list
-// redrawn in place, a mark set on the window surviving them; a viewer drawn every change disabled; the page
+// redrawing the row revoked with Set up again; Edit, the name and the screen saved in the modal and the list
+// redrawn in place, a mark set on the window surviving it; a viewer drawn every change disabled; the page
 // at 360 pixels with nothing scrolling sideways; and with script off, the form a page of its own.
 //
 // The specs share one database, so each names what it adds with a word of its own.
@@ -101,9 +101,10 @@ test('Set up shows the key once with the server\'s address and its QR code, and 
     await expect(row.getByTestId('revokeHardwareKey')).toHaveCount(0);
 });
 
-test('Edit screen and Move each save in the modal and redraw the list in place, with no page load', async ({ page, request }) => {
+test('Edit saves the name and the screen in the modal and redraws the list in place, with no page load', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request, AS_KEEPER);
     const name = ownWord('Ab reader ');
+    const renamed = `${name} by the door`;
     const modal = page.getByTestId('modalDialog');
 
     await openAdminPage(page, '/admin/hardware/new');
@@ -116,19 +117,16 @@ test('Edit screen and Move each save in the modal and redraw the list in place, 
         window.mhNotLoaded = true;
     });
 
-    await row.getByTestId('editScreen').click();
+    await row.getByTestId('editHardware').click();
     await expect(modal).toBeVisible();
+    await modal.getByLabel('Name', { exact: true }).fill(renamed);
     await modal.getByLabel('Screen').fill('welcome');
-    await modal.getByRole('button', { name: 'Save screen' }).click();
+    await modal.getByRole('button', { name: 'Save', exact: true }).click();
     await expect(modal).toBeHidden();
-    await expect(row.getByTestId('hardwareScreen')).toHaveText('welcome');
-    await expect(page.locator('[data-mh-notices]')).toContainText(`${name} shows the screen welcome now.`);
-
-    await row.getByTestId('moveHardware').click();
-    await expect(modal).toBeVisible();
-    await modal.getByRole('button', { name: 'Move it' }).click();
-    await expect(modal).toBeHidden();
-    await expect(row.getByTestId('hardwareLocation')).toHaveText('None');
+    const renamedRow = page.getByTestId('hardwareRow').filter({ hasText: renamed });
+    await expect(renamedRow.getByTestId('hardwareScreen')).toHaveText('welcome');
+    await expect(renamedRow.getByTestId('hardwareLocation')).toHaveText('None');
+    await expect(page.locator('[data-mh-notices]')).toContainText(`${renamed} was changed.`);
     await expect(page).toHaveURL(/\/admin\/hardware$/);
     expect(await page.evaluate(() => window.mhNotLoaded === true)).toBe(true);
 });

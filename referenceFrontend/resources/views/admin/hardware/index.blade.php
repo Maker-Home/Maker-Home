@@ -8,9 +8,9 @@
     with its title where the reference reader knows the name and when it ends, and a sentence that it
     lets nobody in until it ends.
 
-    Add hardware leads, a form that opens in a modal, and each piece that is not retired offers Move, Reads,
-    Edit screen and to start or end a demonstration, each a form that opens in a modal, and Delete, an "are
-    you sure" box that carries the piece's version tag as the row read it (App\Support\Admin\RecordTags).
+    Add hardware leads, a form that opens in a modal, and each piece that is not retired offers Edit, its one
+    form of its name, where it is, what it reads and what it shows, and to start or end a demonstration, each
+    a form that opens in a modal, and Delete, an "are you sure" box that carries the piece's version tag as the row read it (App\Support\Admin\RecordTags).
     Each is drawn disabled, with the kit's sentence, where $mayManage says the person lacks the permission
     to manage hardware. A piece that holds no working key, not set up or revoked, offers Set up, an "are you
     sure" box that makes its key; a piece that holds one offers Replace key, another such box, and Revoke
@@ -19,7 +19,7 @@
     keys, and with "Set the building network first" while $buildingNetworkEmpty; Replace key and Revoke key
     with their own words without $mayManageKeys, or where the person may not see the piece's key. Set up's
     and Replace key's answers show the key once, so each is a page of its own (data-mh-page) and never
-    drawn into a part. Move opens the form that locates a piece at a tool or an area. A piece whose
+    drawn into a part. A piece whose
     location is out of service says so, with the reason. An area's steward is shown their own area's
     hardware alone. The card is a part of the page marked to be read again every $readAgain seconds
     (public/assets/parts.js); with script off a person reads the page again. Every other press and every
@@ -179,14 +179,8 @@
                                             </x-permitted-action>
                                         </x-permitted-action>
                                     @endif
-                                    <x-permitted-action :when="$mayManage" label="Move" testid="moveHardware" small>
-                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.move', ['hardwareId' => $piece->id]) }}" data-mh-modal data-mh-target="hardwareList" data-testid="moveHardware">Move</a>
-                                    </x-permitted-action>
-                                    <x-permitted-action :when="$mayManage" label="Reads" testid="setCredentialTypes" small>
-                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.credentialTypes', ['hardwareId' => $piece->id]) }}" data-mh-modal data-mh-target="hardwareList" data-testid="setCredentialTypes">Reads</a>
-                                    </x-permitted-action>
-                                    <x-permitted-action :when="$mayManage" label="Edit screen" testid="editScreen" small>
-                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.screen', ['hardwareId' => $piece->id]) }}" data-mh-modal data-mh-target="hardwareList" data-testid="editScreen">Edit screen</a>
+                                    <x-permitted-action :when="$mayManage" label="Edit" testid="editHardware" small>
+                                        <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.edit', ['hardwareId' => $piece->id]) }}" data-mh-modal data-mh-target="hardwareList" data-testid="editHardware">Edit</a>
                                     </x-permitted-action>
                                     @php($demonstrationLabel = $piece->demonstration === null ? 'Start a demonstration' : 'Edit the demonstration')
                                     <x-permitted-action :when="$mayManage" :label="$demonstrationLabel" testid="startDemonstration" small>

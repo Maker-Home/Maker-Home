@@ -15,13 +15,13 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * The pages of tools and areas, giving a role limited to an area, and moving hardware (docs/design.md
+ * The pages of tools and areas, and giving a role limited to an area (docs/design.md
  * ACC-29, ACC-12, HW-5, D126, D284, D285), with the client faked: the Tools page with each tool's area and
  * status in plain words; a tool's page with its Hardware card and Add hardware here; the Areas page drawn
  * as the tree, with each area's address, stewards and status and the lines for what is taken from above;
  * an area's page with what is inside it; the forms that add, edit and take out of service, each sending
  * what the operation takes; Return to service for a mark of the place's own alone, and Retire; the Shops
- * page gone; the Move form, which asks the reauthentication; and Limited to on giving a role. A viewer is
+ * page gone; and Limited to on giving a role. A viewer is
  * drawn every change disabled, and each page drawn with its view permission alone leaves out no control.
  */
 final class PlaceScreensTest extends AdminScreenTestCase
@@ -380,28 +380,6 @@ final class PlaceScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/people/'.$this->personId, 200, A::person('signedIn', 'Signed In'));
         $this->from('/admin/roles/people/'.$this->personId)->post('/admin/roles/people/'.$this->personId, ['roleId' => A::id('steward'), 'endsAt' => '', 'limit' => 'area:'.A::id('wood')]);
         $this->assertSame(['roleId' => A::id('steward'), 'limit' => ['type' => 'area', 'recordId' => A::id('wood')]], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/givenRoles')[0]['body']);
-    }
-
-    public function test_moving_hardware_offers_each_area_with_its_tools_beneath_it_and_asks_the_reauthentication(): void
-    {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
-        $id = A::id('front');
-        $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, ['location' => ['type' => 'area', 'id' => A::id('door'), 'etag' => '"r15ce9ab954e46e13734079096b387fcc"', 'name' => 'Main building']] + self::piece('front', 'Door reader'));
-        $this->api->answer('GET', '/api/v1/tools', 200, A::list([self::tool('laser', 'Laser cutter', ['id' => A::id('door'), 'etag' => '"r15ce9ab954e46e13734079096b387fcc"', 'name' => 'Main building'])]));
-        $this->api->answer('GET', '/api/v1/areas', 200, A::list([self::area('door', 'Main building')]));
-
-        $form = $this->get('/admin/hardware/'.$id.'/location');
-
-        self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Move Door reader', 'Its key does not change.', '<label class="form-label" for="moveLocation">Location</label>', 'None', 'Main building</option>', "\u{00A0}\u{00A0}\u{00A0}Laser cutter (tool)</option>"], false);
-        $form->assertSee('value="area:'.A::id('door').'" selected', false);
-        $moved = ['location' => ['type' => 'tool', 'id' => A::id('laser'), 'etag' => '"rcbb6527118201ee9c502da65cfe2f546"', 'name' => 'Laser cutter']] + self::piece('front', 'Door reader');
-        $this->sendThroughReauthentication('PUT', '/api/v1/hardware/'.$id.'/location', 200, $moved, '/admin/hardware/'.$id.'/location', 'PUT', '/admin/hardware/'.$id.'/location', ['location' => 'tool:'.A::id('laser'), 'etag' => self::TAG], 'setHardwareLocation', ['hardwareId' => $id])
-            ->assertRedirect('/admin/hardware');
-        $this->assertSame(['type' => 'tool', 'id' => A::id('laser')], $this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/location')[1]['body']);
-        $this->api->answer('DELETE', '/api/v1/hardware/'.$id.'/location', 200, self::piece('front', 'Door reader'));
-        $this->put('/admin/hardware/'.$id.'/location', ['location' => '', 'etag' => self::TAG])->assertRedirect('/admin/hardware');
-        $this->assertCount(1, $this->api->callsTo('DELETE', '/api/v1/hardware/'.$id.'/location'));
     }
 
     public function test_the_hardware_page_says_a_piece_is_out_of_service_with_the_reason(): void

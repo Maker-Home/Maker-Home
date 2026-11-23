@@ -5,13 +5,13 @@
     forms apart. The ticks are sent as credentialTypes[], every one ticked.
 --}}
 @use('App\ApiClient\AccessCredentialType')
-@use('App\Http\Controllers\Admin\Hardware\SetCredentialTypes')
+@use('App\Http\Controllers\Admin\Hardware\ChangeHardware')
 @use('App\Support\Admin\AccessRecordWords')
 <fieldset class="mb-3" aria-describedby="{{ $idPrefix }}ReadsHint{{ $refused?->concerns('credentialTypes') ? ' '.$idPrefix.'ReadsError' : '' }}" data-testid="credentialTypes">
     <legend class="form-label">Reads</legend>
     @foreach (AccessCredentialType::cases() as $type)
         <label class="form-check">
-            <input class="form-check-input" type="checkbox" name="{{ SetCredentialTypes::FIELD }}[]" value="{{ $type->value }}" @checked(in_array($type->value, $ticked, true))>
+            <input class="form-check-input" type="checkbox" name="{{ ChangeHardware::READS }}[]" value="{{ $type->value }}" @checked(in_array($type->value, $ticked, true))>
             <span class="form-check-label">{{ AccessRecordWords::credentialType($type) }}</span>
         </label>
     @endforeach

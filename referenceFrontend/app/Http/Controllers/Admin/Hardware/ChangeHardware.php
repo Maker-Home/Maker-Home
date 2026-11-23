@@ -1,0 +1,292 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Hardware;
+
+use App\ApiClient\AccessCredentialType;
+use App\ApiClient\ApiClient;
+use App\ApiClient\ChangeHardwareRequest;
+use App\ApiClient\Hardware;
+use App\ApiClient\PermissionKey;
+use App\ApiClient\Refusal;
+use App\ApiClient\SetHardwareCredentialTypesRequest;
+use App\ApiClient\SetHardwareLocationRequest;
+use App\ApiClient\SetHardwareScreenRequest;
+use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\FormOutcome;
+use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\LocationChoice;
+use App\Support\Admin\RecordTags;
+use App\Support\Admin\SeveralCallSave;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `PATCH /admin/hardware/{hardwareId}`: save a piece of hardware's one Edit (docs/design.md HW-5, ACC-24,
+ * R519, INT-14), sending each group only where what was typed differs from what the form was drawn with
+ * (the hidden fields {@see DRAWN_NAME}, {@see DRAWN_LOCATION}, {@see DRAWN_READS}, {@see DRAWN_SCREEN}, always
+ * the piece's as it stood); a form sent with nothing changed calls nothing. Its calls go in this one order,
+ * each with the version tag the call before it answered ({@see SeveralCallSave}):
+ *
+ * 1. Location (setHardwareLocation, or clearHardwareLocation for None). It asks a recent reauthentication.
+ * 2. Reads (setHardwareCredentialTypes), the types ticked sent whole. It asks a recent reauthentication.
+ *    Both go first, so nothing is saved before the dialog that confirms it is you, drawn over the form,
+ *    whose one answer sends the form again whole; neither is sent, and so no dialog is asked, where its
+ *    group was left as drawn.
+ * 3. Name (changeHardware).
+ * 4. Screen (setHardwareScreen): the layout and the lines typed, each line whose name or words were typed,
+ *    in their order; a layout left empty with no lines clears it, and the hardware shows its default
+ *    screen. The form of a type that states its layouts sends the layout chosen and no lines.
+ *
+ * Every group asks the permission to manage hardware, and Location also the permissions to see tools and
+ * areas, which its choices are read with: the form draws a group disabled for anyone without them, so
+ * nothing of it arrives, and what is posted anyway is not read. A refusal with nothing saved yet comes
+ * back to the form in the server's words, with what was typed, or, for a reauthentication, as its dialog;
+ * one after an earlier call saved comes back with the refusal at its field and the line that the other
+ * changes were saved, with what was typed ({@see SeveralCallSave::refusedAfterSaving()}). The form is a
+ * page of its own ({@see ShowChangeHardware}) that the Hardware page opens in a modal, whose save redraws
+ * the list in place.
+ *
+ * The rest of a piece's presses stay out of Edit, each for its reason: its key, Set up, Replace key and
+ * Revoke key, is another record, and its value is shown once; Update is an order the piece carries out
+ * later; a demonstration takes a reader out of use until it ends; Delete is an act that ends the piece.
+ */
+final readonly class ChangeHardware
+{
+    /** The form's name on its page. */
+    public const string FORM = 'changeHardware';
+
+    /** The field of the ticks of Reads, one value for each type ticked; Add hardware sends it too. */
+    public const string READS = 'credentialTypes';
+
+    /** The most lines a screen shows. */
+    public const int MOST_LINES = 8;
+
+    /** The hidden field of the name the form was drawn with. */
+    public const string DRAWN_NAME = 'drawnName';
+
+    /** The hidden field of the location the form was drawn with, as {@see LocationChoice} writes it, or empty for none. */
+    public const string DRAWN_LOCATION = 'drawnLocation';
+
+    /** The hidden field of the types the piece read as the form was drawn, their values with a space between. */
+    public const string DRAWN_READS = 'drawnCredentialTypes';
+
+    /** The hidden field of the screen the form was drawn with, as {@see screenDrawn()} writes it. */
+    public const string DRAWN_SCREEN = 'drawnScreen';
+
+    /**
+     * @param  ApiClient  $api  The API.
+     * @param  UrlGenerator  $urls  The Hardware page and the form's.
+     * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  AdminFeedback  $feedback  The refusal of a later call, for the form's page.
+     * @param  RefusalsForPeople  $refusals  A refusal of a later call as a person reads it.
+     * @param  CurrentPerson  $access  Whether the person may manage hardware, and see the places it goes to.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private UrlGenerator $urls,
+        private FormOutcome $outcome,
+        private AdminFeedback $feedback,
+        private RefusalsForPeople $refusals,
+        private CurrentPerson $access,
+    ) {}
+
+    /**
+     * Send it.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  string  $hardwareId  The piece's id, from the path.
+     */
+    public function __invoke(Request $request, string $hardwareId): RedirectResponse
+    {
+        $form = $this->urls->route('admin.hardware.edit', ['hardwareId' => $hardwareId]);
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, 'changeHardware', self::FORM, $form);
+        }
+        $manages = $this->access->holds(PermissionKey::AccessHardwareManage);
+        $location = $manages && self::mayPlace($this->access) ? self::locationToSet($request) : null;
+        $reads = $manages ? self::readsToSet($request) : null;
+        $name = $manages ? self::nameToSet($request) : null;
+        $screen = $manages ? self::screenToSet($request) : null;
+        $save = new SeveralCallSave($etag, count(array_filter([$location, $reads, $name, $screen], static fn (mixed $group): bool => $group !== null)));
+        $for = ['hardwareId' => $hardwareId];
+        if ($location !== null) {
+            $operation = $location === false ? 'clearHardwareLocation' : 'setHardwareLocation';
+            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($location === false ? $this->api->clearHardwareLocation($hardwareId, $tag) : $this->api->setHardwareLocation($hardwareId, $location, $tag)));
+            if ($refused !== null) {
+                return $this->refused($request, $save, $refused, $operation, $form, $for);
+            }
+        }
+        if ($reads !== null) {
+            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setHardwareCredentialTypes($hardwareId, $reads, $tag)));
+            if ($refused !== null) {
+                return $this->refused($request, $save, $refused, 'setHardwareCredentialTypes', $form, $for);
+            }
+        }
+        if ($name !== null) {
+            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->changeHardware($hardwareId, $name, $tag)));
+            if ($refused !== null) {
+                return $this->refused($request, $save, $refused, 'changeHardware', $form, null);
+            }
+        }
+        if ($screen !== null) {
+            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setHardwareScreen($hardwareId, $screen, $tag)));
+            if ($refused !== null) {
+                return $this->refused($request, $save, $refused, 'setHardwareScreen', $form, null);
+            }
+        }
+        $shownName = $name !== null && is_string($name->name) ? $name->name : FormInput::text($request, self::DRAWN_NAME);
+
+        return $this->outcome->done($request, $this->urls->route('admin.hardware.index'), $save->saved() ? $shownName.' was changed.' : 'Nothing was changed.');
+    }
+
+    /**
+     * Whether the person may choose where a piece goes: the tools and the areas it is chosen among are read
+     * with their own permissions.
+     *
+     * @param  CurrentPerson  $access  The person signed in.
+     */
+    public static function mayPlace(CurrentPerson $access): bool
+    {
+        return $access->holds(PermissionKey::AccessToolView) && $access->holds(PermissionKey::AccessAreaView);
+    }
+
+    /**
+     * The types ticked, each once, in the order of the client's list; a value that is no type is left out.
+     *
+     * @param  Request  $request  The form.
+     * @return list<AccessCredentialType>
+     */
+    public static function ticked(Request $request): array
+    {
+        $values = FormInput::values($request, self::READS);
+
+        return array_values(array_filter(AccessCredentialType::cases(), static fn (AccessCredentialType $type): bool => in_array($type->value, $values, true)));
+    }
+
+    /**
+     * The screen as the form carries what it was drawn with: its layout and its lines in their order, written
+     * the one way that what was typed is compared in.
+     *
+     * @param  string  $layout  The layout's name, or empty.
+     * @param  array<string, string>  $values  The lines, each by its name.
+     */
+    public static function screenDrawn(string $layout, array $values): string
+    {
+        return json_encode(['layout' => $layout, 'values' => $values], JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * The values of the types a piece reads, whatever the client made of each.
+     *
+     * @param  Hardware  $hardware  The piece.
+     * @return list<string>
+     */
+    public static function readValues(Hardware $hardware): array
+    {
+        return array_map(static fn (AccessCredentialType|string $type): string => $type instanceof AccessCredentialType ? $type->value : $type, $hardware->credentialTypes);
+    }
+
+    /**
+     * Where the piece goes: false for nowhere; null where the choice is the one the form was drawn with.
+     *
+     * @param  Request  $request  The form.
+     */
+    private static function locationToSet(Request $request): SetHardwareLocationRequest|false|null
+    {
+        // A group drawn disabled posts nothing: a missing field is never read as Nowhere.
+        if (! $request->has('location')) {
+            return null;
+        }
+        $sent = FormInput::text($request, 'location');
+        if ($sent === FormInput::text($request, self::DRAWN_LOCATION)) {
+            return null;
+        }
+        $choice = LocationChoice::parse($sent);
+
+        return $choice === null ? false : new SetHardwareLocationRequest($choice->type, $choice->id);
+    }
+
+    /**
+     * What the piece reads: the types ticked, sent whole; null where they are the ones it read as the form was
+     * drawn, in whatever order.
+     *
+     * @param  Request  $request  The form.
+     */
+    private static function readsToSet(Request $request): ?SetHardwareCredentialTypesRequest
+    {
+        $ticked = self::ticked($request);
+        $values = array_map(static fn (AccessCredentialType $type): string => $type->value, $ticked);
+        sort($values);
+        $drawn = array_values(array_filter(explode(' ', FormInput::text($request, self::DRAWN_READS)), static fn (string $value): bool => $value !== ''));
+        sort($drawn);
+
+        return $values === $drawn ? null : new SetHardwareCredentialTypesRequest($ticked);
+    }
+
+    /**
+     * The piece's new name, as typed; null where it is the one the form was drawn with.
+     *
+     * @param  Request  $request  The form.
+     */
+    private static function nameToSet(Request $request): ?ChangeHardwareRequest
+    {
+        $typed = trim(FormInput::text($request, 'name'));
+
+        return $typed === FormInput::text($request, self::DRAWN_NAME) ? null : new ChangeHardwareRequest($typed);
+    }
+
+    /**
+     * What the piece shows: the layout and each line whose name or words were typed, in their order; null
+     * where it is what the form was drawn with.
+     *
+     * @param  Request  $request  The form: `layout`, and `lineName0` to `lineName7` with `lineText0` to `lineText7`.
+     */
+    private static function screenToSet(Request $request): ?SetHardwareScreenRequest
+    {
+        $values = [];
+        for ($line = 0; $line < self::MOST_LINES; $line++) {
+            $name = trim(FormInput::text($request, 'lineName'.$line));
+            $text = FormInput::text($request, 'lineText'.$line);
+            if ($name !== '' || $text !== '') {
+                $values[$name] = $text;
+            }
+        }
+        $layout = trim(FormInput::text($request, 'layout'));
+
+        return self::screenDrawn($layout, $values) === FormInput::text($request, self::DRAWN_SCREEN) ? null : new SetHardwareScreenRequest($layout, $values);
+    }
+
+    /**
+     * Where a call is refused: back to the form, with the line that the other changes were saved where an
+     * earlier call saved ({@see SeveralCallSave::refusedAfterSaving()}), and otherwise as any refusal, with
+     * what was typed, or the dialog that confirms it is you where the call asks one.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  SeveralCallSave  $save  The calls made so far.
+     * @param  Refusal  $refused  The refusal.
+     * @param  string  $operation  The operation refused.
+     * @param  string  $form  The form's page.
+     * @param  ?array<string, string>  $reauthenticationFor  The piece, for an operation that asks a reauthentication; null for one that never does.
+     */
+    private function refused(Request $request, SeveralCallSave $save, Refusal $refused, string $operation, string $form, ?array $reauthenticationFor): RedirectResponse
+    {
+        return $save->refusedAfterSaving($request, $this->feedback, $this->refusals->forPerson($refused, $operation), self::FORM, $form)
+            ?? $this->outcome->refused($request, $refused, $operation, self::FORM, $form, $reauthenticationFor);
+    }
+
+    /**
+     * The version tag an answer carries, or its refusal.
+     *
+     * @param  Hardware|Refusal  $answer  The API's answer.
+     */
+    private static function tagOf(Hardware|Refusal $answer): Refusal|string
+    {
+        return $answer instanceof Refusal ? $answer : $answer->etag;
+    }
+}

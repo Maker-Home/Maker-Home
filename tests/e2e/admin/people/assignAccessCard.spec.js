@@ -119,8 +119,8 @@ test('an admin sets the sample reader to read access cards, and the list says so
     const row = page.getByTestId('hardwareRow').filter({ hasText: READER }).first();
     const before = await row.getByTestId('hardwareReads').innerText();
 
-    await row.getByTestId('setCredentialTypes').click();
-    await expect(modal.getByRole('heading', { name: `What ${READER} reads` })).toBeVisible();
+    await row.getByTestId('editHardware').click();
+    await expect(modal.getByRole('heading', { name: `Edit ${READER}` })).toBeVisible();
     await checkAccessibility(page);
     const ticks = ['Badge', 'Class pass', 'Access card'];
     const was = {};
@@ -132,7 +132,7 @@ test('an admin sets the sample reader to read access cards, and the list says so
     await expect(row.getByTestId('hardwareReads')).toContainText('Access card');
     await expect(page).toHaveURL(/\/admin\/hardware$/);
 
-    await row.getByTestId('setCredentialTypes').click();
+    await row.getByTestId('editHardware').click();
     for (const tick of ticks) {
         await modal.getByLabel(tick).setChecked(was[tick]);
     }

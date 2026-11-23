@@ -1,0 +1,369 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\Http\Controllers\Admin\Hardware\ChangeHardware;
+use App\Http\Controllers\Admin\Hardware\ListHardware;
+use App\Http\Middleware\AnswerModal;
+use App\Services\Admin\AdminFeedback;
+use App\Support\Admin\SeveralCallSave;
+use App\Support\Kit\NoPermission;
+use Dom\Element;
+use Dom\HTMLDocument;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
+
+/**
+ * A piece of hardware's one Edit on the Hardware page (docs/design.md HW-5, ACC-24, R519, INT-14), with the
+ * client faked: the groups Name, Location (the areas as their tree with each area's tools beneath it),
+ * Reads and Screen, drawn from the piece; each group sent only where it changed, Location and Reads first,
+ * since each asks the reauthentication, and that asked only where its group changed and before anything is
+ * saved; the calls in their order, each with the tag the one before answered; a later call refused after an
+ * earlier one saved; every group disabled and never sent without the permission to manage hardware, and
+ * Location without the permissions to see tools and areas; and the old forms of Move, Reads and Edit screen
+ * gone.
+ */
+final class HardwareEditScreensTest extends AdminScreenTestCase
+{
+    /** The piece's tag as the form is drawn with it. */
+    private const string TAG = '"r20fcd0d208b55b94bdcadd531e3c3dc7"';
+
+    /** The piece's tag as the first call of a save answers it. */
+    private const string TAG_ONE = '"r0b1c2d3e4f5061728394a5b6c7d8e9f0"';
+
+    /** The piece's tag as the second call of a save answers it. */
+    private const string TAG_TWO = '"r1c2d3e4f5061728394a5b6c7d8e9f0a1"';
+
+    /** The piece's tag as the third call of a save answers it. */
+    private const string TAG_THREE = '"r2d3e4f5061728394a5b6c7d8e9f0a1b2"';
+
+    /** Everything a person who runs the hardware holds. */
+    private const array MANAGER = ['access.hardware.view', 'access.hardware.manage', 'access.tool.view', 'access.area.view'];
+
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->api->fallback('GET', '/api/v1/hardwareReleases', 200, A::list([]));
+    }
+
+    public function test_edit_draws_each_group_from_the_piece_with_the_areas_as_their_tree_and_where_it_is_chosen(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->scriptForm(self::piece());
+
+        $page = $this->get(self::edit())->assertOk();
+
+        self::assertAdminPage($page);
+        $html = (string) $page->getContent();
+        $page->assertSee('action="http://localhost/admin/hardware/'.A::id('front').'"', false)->assertSee('name="_method" value="PATCH"', false)->assertSee('data-mh-modal-width', false);
+        $page->assertSeeInOrder(['Edit Front door', 'Name', 'Location', 'Reads', 'Screen', 'Lines'], false);
+        $this->assertSame('Front door', self::element($html, '#hardwareEditName')->getAttribute('value'));
+        $options = array_map(static fn (Element $option): array => [$option->getAttribute('value'), trim((string) $option->textContent, " \u{00A0}"), $option->hasAttribute('selected')],
+            iterator_to_array(self::element($html, '#hardwareEditLocation')->querySelectorAll('option')));
+        $this->assertSame([
+            ['', 'None', false],
+            ['area:'.A::id('main'), 'Main building', false],
+            ['area:'.A::id('wood'), 'Wood shop', true],
+            ['tool:'.A::id('laser'), 'Laser cutter (tool)', false],
+        ], array_values(array_filter($options, static fn (array $option): bool => $option[1] !== 'Spare saw (tool)')), 'Each area under the one it is inside, its tools beneath it, where it is now chosen.');
+        $page->assertSeeInOrder(['value="badge" checked', 'value="classPass" checked'], false)->assertDontSee('value="accessCard" checked', false);
+        $this->assertSame('welcome', self::element($html, '#screenLayout')->getAttribute('value'));
+        $this->assertSame('heading', self::element($html, '#lineName0')->getAttribute('value'));
+        $this->assertSame('Hello', self::element($html, '#lineText0')->getAttribute('value'));
+        $this->assertCount(0, HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelectorAll('form[data-testid="hardwareEditForm"] fieldset[disabled]'), 'Nothing is disabled for a person who may change it all.');
+    }
+
+    public function test_the_screen_of_a_wall_display_is_one_choice_of_its_layouts_and_its_save_sends_no_lines(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $wall = ['type' => 'wallDisplay', 'credentialTypes' => [], 'screen' => ['layout' => 'upcomingEvents', 'values' => new \stdClass]] + self::piece();
+        $this->scriptForm($wall);
+        $html = (string) $this->get(self::edit())->assertOk()->getContent();
+        $select = self::element($html, '#screenLayout');
+        $this->assertSame('SELECT', $select->tagName);
+        $options = array_map(static fn (Element $option): array => [$option->getAttribute('value'), trim((string) $option->textContent), $option->hasAttribute('selected')], iterator_to_array($select->querySelectorAll('option')));
+        $this->assertSame([['', 'None', false], ['whosHere', "Who's here", false], ['upcomingEvents', 'Upcoming events', true]], $options);
+        $this->assertStringNotContainsString('name="lineName0"', $html);
+        $this->api->answer('PUT', '/api/v1/hardware/'.A::id('front').'/screen', 200, ['screen' => ['layout' => 'whosHere', 'values' => new \stdClass]] + $wall);
+
+        $this->patch(self::page(), ['layout' => 'whosHere'] + self::fieldsOf($html))->assertRedirect('/admin/hardware');
+
+        $this->assertSame(['PUT /api/v1/hardware/'.A::id('front').'/screen'], $this->changes());
+        $this->assertSame(['layout' => 'whosHere', 'values' => []], $this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('front').'/screen')[0]['body']);
+    }
+
+    public function test_the_hardware_page_offers_one_edit_in_a_modal_that_redraws_the_list_and_the_old_presses_and_routes_are_gone(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([self::piece()]));
+
+        $page = $this->get('/admin/hardware')->assertOk();
+
+        $page->assertSee('href="http://localhost/admin/hardware/'.A::id('front').'/edit" data-mh-modal="" data-mh-target="'.ListHardware::LIST.'" data-testid="editHardware">Edit</a>', false);
+        foreach (['moveHardware', 'setCredentialTypes', 'editScreen'] as $gone) {
+            $page->assertDontSee('data-testid="'.$gone.'"', false);
+        }
+        foreach (['/location', '/credentialTypes', '/screen'] as $path) {
+            $this->get('/admin/hardware/'.A::id('front').$path)->assertNotFound();
+            $this->assertContains($this->put('/admin/hardware/'.A::id('front').$path, ['etag' => self::TAG])->getStatusCode(), [404, 405], 'No form is taken at '.$path.'.');
+        }
+        $this->assertSame([], $this->changes());
+    }
+
+    public function test_only_the_name_changed_sends_change_hardware_alone_with_no_reauthentication_and_redraws_the_list_in_place(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->scriptForm(self::piece());
+        $fields = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
+        $this->api->answer('PATCH', '/api/v1/hardware/'.A::id('front'), 200, ['etag' => self::TAG_ONE, 'name' => 'Front gate'] + self::piece());
+
+        $this->call('PATCH', self::page(), ['name' => 'Front gate'] + $fields, [], [], InPlace::fromModal('http://localhost/admin/hardware'))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
+
+        $this->assertSame(['PATCH /api/v1/hardware/'.A::id('front')], $this->changes(), 'Nothing but the name is sent, and no reauthentication is begun.');
+        $sent = $this->api->callsTo('PATCH', '/api/v1/hardware/'.A::id('front'))[0];
+        $this->assertSame(['name' => 'Front gate'], $sent['body']);
+        $this->assertSame(self::TAG, $sent['headers']['If-Match'] ?? null);
+        $this->assertSame('Front gate was changed.', session(AdminFeedback::DONE));
+    }
+
+    public function test_a_form_sent_as_it_was_drawn_calls_nothing(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->scriptForm(self::piece());
+        $fields = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
+
+        $this->patch(self::page(), ['credentialTypes' => ['classPass', 'badge']] + $fields)->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
+
+        $this->assertSame([], $this->changes(), 'The same types in another order are no change.');
+    }
+
+    public function test_every_group_changed_goes_location_reads_name_screen_each_with_the_tag_the_one_before_answered(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->scriptForm(self::piece());
+        $fields = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
+        $id = A::id('front');
+        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/location', 200, ['etag' => self::TAG_ONE] + self::piece());
+        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/credentialTypes', 200, ['etag' => self::TAG_TWO] + self::piece());
+        $this->api->answer('PATCH', '/api/v1/hardware/'.$id, 200, ['etag' => self::TAG_THREE, 'name' => 'Laser reader'] + self::piece());
+        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/screen', 200, self::piece());
+
+        $this->patch(self::page(), [
+            'name' => 'Laser reader', 'location' => 'tool:'.A::id('laser'), 'credentialTypes' => ['accessCard'],
+            'layout' => 'welcome', 'lineName0' => 'heading', 'lineText0' => 'Scan here', 'lineName1' => 'note', 'lineText1' => 'Lasers only',
+        ] + $fields)->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Laser reader was changed.');
+
+        $this->assertSame(['PUT /api/v1/hardware/'.$id.'/location', 'PUT /api/v1/hardware/'.$id.'/credentialTypes', 'PATCH /api/v1/hardware/'.$id, 'PUT /api/v1/hardware/'.$id.'/screen'], $this->changes());
+        $calls = [
+            $this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/location')[0],
+            $this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/credentialTypes')[0],
+            $this->api->callsTo('PATCH', '/api/v1/hardware/'.$id)[0],
+            $this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/screen')[0],
+        ];
+        $this->assertSame([self::TAG, self::TAG_ONE, self::TAG_TWO, self::TAG_THREE], array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, $calls));
+        $this->assertSame([
+            ['type' => 'tool', 'id' => A::id('laser')],
+            ['credentialTypes' => ['accessCard']],
+            ['name' => 'Laser reader'],
+            ['layout' => 'welcome', 'values' => ['heading' => 'Scan here', 'note' => 'Lasers only']],
+        ], array_column($calls, 'body'));
+    }
+
+    public function test_a_location_changed_asks_the_reauthentication_before_anything_is_saved_and_none_moves_it_nowhere(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->scriptForm(self::piece());
+        $fields = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
+        $id = A::id('front');
+        $this->api->answer('PATCH', '/api/v1/hardware/'.$id, 200, ['etag' => self::TAG_TWO, 'name' => 'Old door'] + self::piece());
+
+        $this->sendThroughReauthentication('DELETE', '/api/v1/hardware/'.$id.'/location', 200, ['etag' => self::TAG_ONE, 'location' => null] + self::piece(), self::edit(), 'PATCH', '/admin/hardware/'.$id,
+            ['name' => 'Old door', 'location' => ''] + $fields, 'clearHardwareLocation', ['hardwareId' => $id])->assertRedirect('/admin/hardware');
+
+        $this->assertSame(['DELETE /api/v1/hardware/'.$id.'/location', 'DELETE /api/v1/hardware/'.$id.'/location', 'PATCH /api/v1/hardware/'.$id], $this->changes(), 'The name is sent only once the person confirmed it is them.');
+        $this->assertSame(self::TAG_ONE, $this->api->callsTo('PATCH', '/api/v1/hardware/'.$id)[0]['headers']['If-Match'] ?? null);
+    }
+
+    public function test_reads_changed_asks_the_reauthentication_and_sends_the_types_ticked_whole(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->scriptForm(self::piece());
+        $fields = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
+        $id = A::id('front');
+
+        $this->sendThroughReauthentication('PUT', '/api/v1/hardware/'.$id.'/credentialTypes', 200, ['credentialTypes' => ['badge', 'accessCard']] + self::piece(), self::edit(), 'PATCH', '/admin/hardware/'.$id,
+            ['credentialTypes' => ['accessCard', 'badge']] + $fields, 'setHardwareCredentialTypes', ['hardwareId' => $id])->assertRedirect('/admin/hardware');
+
+        $this->assertSame(['credentialTypes' => ['badge', 'accessCard']], $this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/credentialTypes')[1]['body'], 'Sent whole, in the order of the list.');
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/location'));
+    }
+
+    public function test_a_later_call_refused_after_an_earlier_one_saved_says_the_other_changes_were_saved_and_keeps_what_was_typed(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $words = 'Give a shorter name.';
+        $id = A::id('front');
+        $moved = ['etag' => self::TAG_ONE, 'location' => ['type' => 'tool', 'id' => A::id('laser'), 'etag' => '"rcbb6527118201ee9c502da65cfe2f546"', 'name' => 'Laser cutter']] + self::piece();
+        $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, self::piece());
+        $this->scriptForm($moved);
+        $fields = self::fieldsOf((string) $this->get(self::edit())->assertOk()->getContent());
+        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/location', 200, $moved);
+        $this->api->answer('PATCH', '/api/v1/hardware/'.$id, 400, A::refusal('malformed', $words, ['name' => $words]));
+        $this->api->answer('PATCH', '/api/v1/hardware/'.$id, 200, ['name' => 'Laser door'] + $moved);
+
+        $this->patch(self::page(), ['name' => 'A name far too long', 'location' => 'tool:'.A::id('laser')] + $fields)->assertRedirect(self::edit());
+
+        $page = $this->get(self::edit())->assertOk();
+        $html = (string) $page->getContent();
+        $page->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>', 'value="A name far too long"', $words], false);
+        $page->assertSee('class="form-control is-invalid" id="hardwareEditName"', false);
+        $this->assertStringContainsString('name="etag" value="'.e(self::TAG_ONE).'"', $html, 'The tag is the piece\'s as it now stands.');
+        $this->assertStringContainsString('name="'.ChangeHardware::DRAWN_LOCATION.'" value="tool:'.A::id('laser').'"', $html, 'What it was drawn with is the piece as it now stands.');
+
+        $before = count($this->changes());
+        $this->patch(self::page(), ['name' => 'Laser door'] + self::fieldsOf($html))->assertSessionHas(AdminFeedback::DONE, 'Laser door was changed.');
+
+        $this->assertSame(['PATCH /api/v1/hardware/'.$id], array_slice($this->changes(), $before), 'A second press sends only what still differs.');
+        $this->assertSame(self::TAG_ONE, $this->api->callsTo('PATCH', '/api/v1/hardware/'.$id)[1]['headers']['If-Match'] ?? null);
+    }
+
+    public function test_without_the_permission_to_manage_hardware_edit_and_every_group_are_drawn_disabled_and_nothing_is_sent(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.tool.view', 'access.area.view']);
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([self::piece()]));
+        PlaceScreensTest::assertDrawnDisabled($this->get('/admin/hardware')->assertOk(), 'editHardware');
+        $this->api->answer('GET', '/api/v1/hardware/'.A::id('front'), 200, self::piece());
+
+        $html = (string) $this->get(self::edit())->assertOk()->getContent();
+
+        foreach (['hardwareNameGroup', 'hardwareLocationGroup', 'hardwareReadsGroup', 'hardwareScreenGroup'] as $group) {
+            $fieldset = self::element($html, '[data-testid="'.$group.'"]');
+            $this->assertTrue($fieldset->hasAttribute('disabled'), $group.' is disabled.');
+            $this->assertStringContainsString(NoPermission::WORDS, (string) $fieldset->textContent, $group.' says why.');
+        }
+        $this->assertSame('Wood shop', trim((string) self::element($html, '[data-testid="hardwareEditLocationWords"]')->textContent), 'The place is said in words, and the lists are not read.');
+
+        $this->patch(self::page(), ['name' => 'Front gate', 'location' => '', 'credentialTypes' => ['accessCard'], 'layout' => 'other'] + self::fieldsOf($html))
+            ->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
+        $this->assertSame([], $this->changes(), 'What is posted anyway is not read.');
+    }
+
+    public function test_without_the_permissions_to_see_tools_and_areas_location_alone_is_disabled_and_carried_unchanged(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->api->answer('GET', '/api/v1/hardware/'.A::id('front'), 200, self::piece());
+        $html = (string) $this->get(self::edit())->assertOk()->getContent();
+        $this->assertTrue(self::element($html, '[data-testid="hardwareLocationGroup"]')->hasAttribute('disabled'));
+        $this->assertFalse(self::element($html, '[data-testid="hardwareNameGroup"]')->hasAttribute('disabled'));
+        $this->api->answer('PATCH', '/api/v1/hardware/'.A::id('front'), 200, ['name' => 'Front gate'] + self::piece());
+
+        $this->patch(self::page(), ['name' => 'Front gate', 'location' => ''] + self::fieldsOf($html))->assertRedirect('/admin/hardware');
+
+        $this->assertSame(['PATCH /api/v1/hardware/'.A::id('front')], $this->changes());
+    }
+
+    /**
+     * Script the reads the form makes: the piece, then the tools and the areas it chooses among, a spare saw
+     * and a laser cutter in a wood shop inside the main building.
+     *
+     * @param  array<string, mixed>  $piece  The piece as readHardware answers it.
+     */
+    private function scriptForm(array $piece): void
+    {
+        $this->api->answer('GET', '/api/v1/hardware/'.A::id('front'), 200, $piece);
+        $this->api->answer('GET', '/api/v1/tools', 200, A::list([PlaceScreensTest::tool('spare', 'Spare saw'), PlaceScreensTest::tool('laser', 'Laser cutter', ['id' => A::id('wood'), 'etag' => '"r11f6443dd60a5f9d39b4101c1013c907"', 'name' => 'Wood shop'])]));
+        $this->api->answer('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('wood', 'Wood shop', parent: 'main'), PlaceScreensTest::area('main', 'Main building')]));
+    }
+
+    /**
+     * A reader in the wood shop as the API answers it, reading badges and class passes and showing a welcome.
+     *
+     * @return array<string, mixed>
+     */
+    private static function piece(): array
+    {
+        return [
+            'id' => A::id('front'), 'etag' => self::TAG, 'name' => 'Front door', 'createdAt' => PlaceScreensTest::moment(), 'type' => 'reader', 'credentialTypes' => ['badge', 'classPass'],
+            'location' => ['type' => 'area', 'id' => A::id('wood'), 'etag' => '"r11f6443dd60a5f9d39b4101c1013c907"', 'name' => 'Wood shop'], 'area' => null,
+            'inService' => true, 'outOfServiceReason' => null, 'state' => 'online', 'lastSeenAt' => null, 'software' => null, 'release' => null, 'releaseNotTaken' => null, 'faults' => [], 'faultsReportedAt' => null,
+            'screen' => ['layout' => 'welcome', 'values' => ['heading' => 'Hello']], 'demonstration' => null, 'pointedAt' => null, 'session' => null, 'unlockedUntil' => null, 'key' => null, 'addedBy' => null,
+        ];
+    }
+
+    /**
+     * The piece's Edit.
+     */
+    private static function edit(): string
+    {
+        return 'http://localhost/admin/hardware/'.A::id('front').'/edit';
+    }
+
+    /**
+     * The address the Edit is sent to.
+     */
+    private static function page(): string
+    {
+        return 'http://localhost/admin/hardware/'.A::id('front');
+    }
+
+    /**
+     * What the Edit sends as it is drawn: every field it holds that is not disabled, a box only where ticked,
+     * a select's chosen option, read from the page as the browser reads it; the test sends its own method.
+     *
+     * @param  string  $html  The page.
+     * @return array<string, mixed>
+     */
+    private static function fieldsOf(string $html): array
+    {
+        $form = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('form[data-testid="hardwareEditForm"]');
+        self::assertNotNull($form, 'The page draws the form.');
+        $pairs = [];
+        foreach ($form->querySelectorAll('input, select, textarea') as $field) {
+            $type = $field->getAttribute('type') ?? 'text';
+            if (! $field->hasAttribute('name') || $field->hasAttribute('disabled') || $field->closest('fieldset[disabled]') !== null || $type === 'submit'
+                || (in_array($type, ['checkbox', 'radio'], true) && ! $field->hasAttribute('checked'))) {
+                continue;
+            }
+            $value = match ($field->tagName) {
+                'TEXTAREA' => (string) $field->textContent,
+                'SELECT' => (string) (($field->querySelector('option[selected]') ?? $field->querySelector('option'))?->getAttribute('value') ?? ''),
+                default => (string) ($field->getAttribute('value') ?? ''),
+            };
+            $pairs[] = rawurlencode((string) $field->getAttribute('name')).'='.rawurlencode($value);
+        }
+        parse_str(implode('&', $pairs), $fields);
+        unset($fields['_token'], $fields['_method']);
+
+        /** @var array<string, mixed> $fields Each field by its name, nested as PHP reads a form, but the forgery token and the method. */
+        return $fields;
+    }
+
+    /**
+     * The one element of a page that a selector finds.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $selector  The selector.
+     */
+    private static function element(string $html, string $selector): Element
+    {
+        $element = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector($selector);
+        self::assertNotNull($element, 'The page draws '.$selector.'.');
+
+        return $element;
+    }
+
+    /**
+     * The calls that change something, in the order they were sent.
+     *
+     * @return list<string>
+     */
+    private function changes(): array
+    {
+        return array_values(array_map(static fn (array $call): string => $call['method'].' '.$call['path'],
+            array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => $call['method'] !== 'GET' && ! str_contains($call['path'], 'Reauthentications'))));
+    }
+}

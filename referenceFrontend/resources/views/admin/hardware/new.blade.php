@@ -9,14 +9,14 @@
     so a second press adds nothing more.
 --}}
 @use('App\Http\Controllers\Admin\Hardware\AddHardware')
-@use('App\Http\Controllers\Admin\Hardware\SetCredentialTypes')
+@use('App\Http\Controllers\Admin\Hardware\ChangeHardware')
 @use('App\Support\Admin\HardwareWords')
 @use('App\Support\Admin\IdempotencyKeys')
 @php
     $refused = app(\App\Services\Admin\AdminFeedback::class)->refusal();
     $chosen = (string) old('type', $types[0]->value);
     $at = (string) old('location', $location);
-    $sent = old(SetCredentialTypes::FIELD);
+    $sent = old(ChangeHardware::READS);
     $reads = old('name') !== null
         ? (is_array($sent) ? array_values(array_filter($sent, is_string(...))) : [])
         : AddHardware::STARTING_TICKS;

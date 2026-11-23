@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\Hardware\ChangeHardware;
 use App\Http\Controllers\Admin\Hardware\ListHardware;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
@@ -29,8 +30,7 @@ use Tests\Support\InPlace;
  * permission to make keys and while the building network is empty; Replace key showing the new key once;
  * Revoke key's box reading the key for its tag; adding a piece, through the dialog that confirms it is
  * you, redrawing the list with the new row, Add hardware sending the types ticked only where they were
- * changed; Reads, which sets what a piece reads; retiring; the form of its screen; starting a
- * demonstration and ending one; the page marked to be read again; the entry of the Access group; and the
+ * changed; retiring; starting a demonstration and ending one; the page marked to be read again; the entry of the Access group; and the
  * Readers page gone. A system admin and an area's steward each see what the server answers them. A
  * viewer is drawn every change disabled, and the page drawn with its view permission alone leaves out no
  * control. Each press but Set up and Replace key, and each modal of the page, acts in place: its answer
@@ -78,7 +78,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['Name', 'Type', 'Reads', 'Location', 'Status', 'Key', 'Version', 'Screen', 'Demonstration']);
         $page->assertDontSee('Says it is')->assertDontSee('Nothing yet')->assertDontSee('Its own words')->assertDontSee('Heartbeat')->assertDontSee('Where')
             ->assertDontSee('Overdue')->assertDontSee('Cut off')->assertDontSee('heard')->assertDontSee('Change what it shows')->assertDontSee('set-up code');
-        $page->assertSeeInOrder(['Front door', 'Reader', 'Badge, Class pass', 'None', 'Online', 'Last seen 8 seconds ago', 'Front door reader', 'Building network', 'makerhome-reader 1.4.0', 'welcome', 'None', 'Replace key', 'Revoke key', 'Edit screen']);
+        $page->assertSeeInOrder(['Front door', 'Reader', 'Badge, Class pass', 'None', 'Online', 'Last seen 8 seconds ago', 'Front door reader', 'Building network', 'makerhome-reader 1.4.0', 'welcome', 'None', 'Replace key', 'Revoke key', 'Edit']);
         $page->assertSee('href="http://localhost/admin/keys/'.A::id('frontKey').'" data-testid="hardwareKeyName"', false);
         $page->assertSeeInOrder(['Laser 1', 'Offline', 'Last seen 6 minutes ago', 'Set up', 'Unknown', 'In a demonstration', 'Laser cutter, until', 'It lets nobody in until the demonstration ends.']);
         $page->assertSeeInOrder(['Mill', 'Online', 'Never seen', 'Unknown']);
@@ -89,7 +89,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $page->assertSee('href="http://localhost/admin/hardware/new" data-mh-modal data-mh-target="hardwareList"', false);
         $page->assertDontSee('not built yet');
         $html = (string) $page->getContent();
-        $this->assertSame(5, substr_count($html, 'data-testid="moveHardware"'), 'Move is offered for every piece that is not retired.');
+        $this->assertSame(5, substr_count($html, 'data-testid="editHardware"'), 'Edit is offered for every piece that is not retired.');
         $this->assertSame(2, substr_count($html, 'data-testid="setUpHardware"'), 'Set up is offered for the piece not set up and the piece revoked alone.');
         $this->assertSame(3, substr_count($html, 'data-testid="replaceHardwareKey"'), 'Replace key is offered for pieces online or offline alone.');
         $this->assertSame(3, substr_count($html, 'data-testid="revokeHardwareKey"'), 'Revoke key is offered for pieces online or offline alone.');
@@ -107,7 +107,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('Front door')->assertDontSee('Laser 1');
-        foreach (['addHardware', 'moveHardware', 'setCredentialTypes', 'retireHardware', 'editScreen', 'startDemonstration'] as $testid) {
+        foreach (['addHardware', 'editHardware', 'retireHardware', 'startDemonstration'] as $testid) {
             PlaceScreensTest::assertDrawnDisabled($page, $testid);
         }
         self::assertDisabledWith($page, 'replaceHardwareKey', ListHardware::MANAGE_KEYS_NOT_HELD);
@@ -361,71 +361,6 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->from('/admin/hardware')->delete('/admin/hardware/'.$id, ['etag' => self::TAG])->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Front door was deleted. It works no more.');
     }
 
-    public function test_the_screen_form_is_filled_in_and_sends_the_lines_in_their_order(): void
-    {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
-        $id = A::id('front');
-        $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, ['screen' => ['layout' => 'welcome', 'values' => ['heading' => 'Welcome']]] + $this->piece('front', 'Front door'));
-        $form = $this->get('/admin/hardware/'.$id.'/screen');
-        self::assertAdminPage($form);
-        $form->assertSee('Edit screen')->assertSee('Save screen');
-        $form->assertSee('value="welcome"', false)->assertSee('value="heading"', false)->assertSee('name="_method" value="PUT"', false);
-        $form->assertSee('<input type="text" class="form-control" id="screenLayout" name="layout"', false)->assertSee('name="lineName7"', false)->assertDontSee('<select', false);
-        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/screen', 200, ['screen' => ['layout' => 'welcome', 'values' => ['note' => 'Scan here', 'heading' => 'Hello']]] + $this->piece('front', 'Front door'));
-
-        $this->put('/admin/hardware/'.$id.'/screen', ['layout' => 'welcome', 'lineName0' => 'note', 'lineText0' => 'Scan here', 'lineName1' => 'heading', 'lineText1' => 'Hello', 'lineName2' => '', 'lineText2' => '', 'etag' => self::TAG])
-            ->assertRedirect('/admin/hardware')->assertSessionHas(AdminFeedback::DONE, 'Front door shows the screen welcome now.');
-
-        $this->assertSame(['layout' => 'welcome', 'values' => ['note' => 'Scan here', 'heading' => 'Hello']], $this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/screen')[0]['body']);
-    }
-
-    public function test_the_screen_form_of_a_wall_display_is_one_select_of_none_and_each_layout_with_the_present_one_chosen(): void
-    {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
-        $id = A::id('wall');
-        $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, $this->wallDisplay('upcomingEvents'));
-
-        $form = $this->get('/admin/hardware/'.$id.'/screen')->assertOk();
-
-        $select = HTMLDocument::createFromString((string) $form->getContent(), LIBXML_NOERROR)->getElementById('screenLayout');
-        $this->assertNotNull($select);
-        $this->assertSame('SELECT', $select->tagName);
-        $this->assertSame('Screen', trim((string) $select->ownerDocument?->querySelector('label[for="screenLayout"]')?->textContent));
-        $options = array_map(static fn (Element $option): array => [$option->getAttribute('value'), trim((string) $option->textContent), $option->hasAttribute('selected')], iterator_to_array($select->querySelectorAll('option')));
-        $this->assertSame([['', 'None', false], ['whosHere', "Who's here", false], ['upcomingEvents', 'Upcoming events', true]], $options);
-        $form->assertDontSee('name="lineName0"', false)->assertDontSee('name="lineText0"', false);
-    }
-
-    public function test_saving_a_wall_displays_screen_sends_the_layout_chosen_and_no_values(): void
-    {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
-        $id = A::id('wall');
-        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/screen', 200, $this->wallDisplay('whosHere'));
-
-        $this->call('PUT', '/admin/hardware/'.$id.'/screen', ['layout' => 'whosHere', 'etag' => self::TAG], [], [], InPlace::fromModal('http://localhost/admin/hardware'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
-
-        $this->assertSame(['layout' => 'whosHere', 'values' => []], $this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/screen')[0]['body']);
-        $this->assertSame("Wall by the door shows the screen Who's here now.", session(AdminFeedback::DONE));
-    }
-
-    public function test_a_refused_wall_display_screen_is_drawn_by_the_field_in_the_servers_words(): void
-    {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
-        $id = A::id('wall');
-        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/screen', 400, A::refusal('malformed', "Choose one of this type's screens.", ['layout' => "Choose one of this type's screens."]));
-
-        $this->call('PUT', '/admin/hardware/'.$id.'/screen', ['layout' => 'welcome', 'etag' => self::TAG], [], [], InPlace::fromModal('http://localhost/admin/hardware'))
-            ->assertRedirect('http://localhost/admin/hardware/'.$id.'/screen');
-        $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, $this->wallDisplay(''));
-        $form = $this->get('/admin/hardware/'.$id.'/screen')->assertOk();
-
-        $form->assertSee('data-mh-modal-refusal', false);
-        $error = HTMLDocument::createFromString((string) $form->getContent(), LIBXML_NOERROR)->getElementById('screenLayoutError');
-        $this->assertStringContainsString("Choose one of this type's screens.", (string) $error?->textContent);
-        $form->assertSee('class="form-select is-invalid" id="screenLayout"', false);
-    }
-
     public function test_the_screen_column_says_a_wall_displays_layout_in_words_and_none_for_an_empty_one(): void
     {
         $this->signInHolding(['access.hardware.view']);
@@ -593,7 +528,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $id = A::id('front');
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
         $page = (string) $this->get('/admin/hardware')->assertOk()->getContent();
-        foreach (['moveHardware' => '/location', 'setCredentialTypes' => '/credentialTypes', 'editScreen' => '/screen', 'startDemonstration' => '/demonstration'] as $testid => $form) {
+        foreach (['editHardware' => '/edit', 'startDemonstration' => '/demonstration'] as $testid => $form) {
             $this->assertStringContainsString('href="http://localhost/admin/hardware/'.$id.$form.'" data-mh-modal="" data-mh-target="'.ListHardware::LIST.'" data-testid="'.$testid.'"', $page);
         }
         $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="http://localhost/admin/hardware/'.$id.'" data-mh-target="'.ListHardware::LIST.'"\s*>#', $page, 'Delete keeps its "are you sure", and names the list.');
@@ -601,18 +536,15 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('href="http://localhost/admin/hardware/'.$id.'/keys/'.A::id('frontKey').'/revoke" data-mh-modal="" data-mh-target="'.ListHardware::LIST.'" data-testid="revokeHardwareKey"', $page, 'Revoke key opens its box and redraws the list.');
         $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="http://localhost/admin/hardware/'.A::id('new').'/key" data-mh-page(="")?>#', $page, 'Set up shows its key once, on a page, and names no part.');
 
-        $this->api->answer('DELETE', '/api/v1/hardware/'.$id.'/location', 200, $this->piece('front', 'Front door'));
-        $this->call('PUT', '/admin/hardware/'.$id.'/location', ['location' => '', 'etag' => self::TAG], [], [], InPlace::fromModal('http://localhost/admin/hardware'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
         $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/screen', 200, ['screen' => ['layout' => 'welcome', 'values' => new \stdClass]] + $this->piece('front', 'Front door'));
-        $this->call('PUT', '/admin/hardware/'.$id.'/screen', ['layout' => 'welcome', 'etag' => self::TAG], [], [], InPlace::fromModal('http://localhost/admin/hardware'))
+        $this->call('PATCH', '/admin/hardware/'.$id, ['name' => 'Front door', ChangeHardware::DRAWN_NAME => 'Front door', 'layout' => 'welcome', ChangeHardware::DRAWN_SCREEN => ChangeHardware::screenDrawn('', []), 'etag' => self::TAG], [], [], InPlace::fromModal('http://localhost/admin/hardware'))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([['screen' => ['layout' => 'welcome', 'values' => new \stdClass]] + $this->piece('front', 'Front door')]));
 
         $after = $this->get('/admin/hardware', InPlace::read(ListHardware::LIST))->assertOk();
 
         $this->assertStringContainsString('data-testid="hardwareScreen" data-label="Screen">welcome</td>', InPlace::part((string) $after->getContent(), ListHardware::LIST));
-        $after->assertSee('data-mh-notice data-testid="done">Front door shows the screen welcome now.</div>', false);
+        $after->assertSee('data-mh-notice data-testid="done">Front door was changed.</div>', false);
     }
 
     public function test_the_reads_column_says_each_type_the_server_answers_in_words_in_its_order(): void
@@ -626,62 +558,6 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-testid="hardwareReads" data-label="Reads">Access card</td>', $list);
     }
 
-    public function test_reads_ticks_what_the_piece_reads_sends_the_list_ticked_and_redraws_the_list_in_place(): void
-    {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
-        $id = A::id('front');
-        $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, $this->piece('front', 'Front door'));
-        $form = $this->get('/admin/hardware/'.$id.'/credentialTypes')->assertOk();
-        $form->assertSee('What Front door reads')->assertSee('action="http://localhost/admin/hardware/'.$id.'/credentialTypes"', false)->assertSee('name="_method" value="PUT"', false);
-        $form->assertSeeInOrder(['value="badge" checked', 'value="classPass" checked'], false);
-        $form->assertSee('value="accessCard"', false)->assertDontSee('value="accessCard" checked', false)->assertDontSee('name="idempotencyKey"', false);
-        $read = ['credentialTypes' => ['badge', 'accessCard']] + $this->piece('front', 'Front door');
-        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/credentialTypes', 200, $read);
-
-        $this->call('PUT', '/admin/hardware/'.$id.'/credentialTypes', ['credentialTypes' => ['accessCard', 'badge'], 'etag' => self::TAG], [], [], InPlace::fromModal('http://localhost/admin/hardware'))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
-        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$read]));
-        $after = $this->get('/admin/hardware', InPlace::read(ListHardware::LIST))->assertOk();
-
-        $this->assertSame([['credentialTypes' => ['badge', 'accessCard']]], array_column($this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/credentialTypes'), 'body'), 'The ticks are sent whole, in the order of the list.');
-        $this->assertStringContainsString('data-label="Reads">Badge, Access card</td>', InPlace::part((string) $after->getContent(), ListHardware::LIST));
-        $after->assertSee('data-mh-notice data-testid="done">Front door reads Badge, Access card now.</div>', false);
-    }
-
-    public function test_a_refused_reads_is_drawn_in_its_form_in_the_servers_words_with_what_was_ticked(): void
-    {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
-        $id = A::id('front');
-        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/credentialTypes', 400, A::refusal('malformed', 'Choose at least one type.', ['credentialTypes' => 'Choose at least one type.']));
-
-        $this->call('PUT', '/admin/hardware/'.$id.'/credentialTypes', ['credentialTypes' => ['classPass'], 'etag' => self::TAG], [], [], InPlace::fromModal('http://localhost/admin/hardware'))
-            ->assertRedirect('http://localhost/admin/hardware/'.$id.'/credentialTypes');
-        $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, $this->piece('front', 'Front door'));
-        $form = $this->get('/admin/hardware/'.$id.'/credentialTypes')->assertOk();
-
-        $form->assertSee('data-mh-modal-refusal', false)->assertSee('Choose at least one type.');
-        $form->assertSee('value="classPass" checked', false)->assertDontSee('value="badge" checked', false);
-    }
-
-    public function test_reads_sends_the_tag_it_was_drawn_with_and_a_change_since_is_drawn_in_place_from_the_piece_as_it_stands(): void
-    {
-        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
-        $id = A::id('front');
-        $drawn = $this->piece('front', 'Front door')['etag'];
-        $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, $this->piece('front', 'Front door'));
-        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/credentialTypes', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
-        $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, ['etag' => '"r0000000000000000000000000000beef"', 'name' => 'Main door'] + $this->piece('front', 'Front door'));
-
-        $this->get('/admin/hardware/'.$id.'/credentialTypes')->assertOk()->assertSee('<input type="hidden" name="etag" value="'.e($drawn).'">', false);
-        $this->call('PUT', '/admin/hardware/'.$id.'/credentialTypes', ['credentialTypes' => ['classPass'], 'etag' => $drawn], [], [], InPlace::fromModal('http://localhost/admin/hardware'))
-            ->assertRedirect('http://localhost/admin/hardware/'.$id.'/credentialTypes');
-
-        $this->assertSame($drawn, $this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/credentialTypes')[0]['headers']['If-Match'] ?? null);
-        $form = $this->get('/admin/hardware/'.$id.'/credentialTypes')->assertOk();
-        $form->assertSeeInOrder(['What Main door reads', 'data-mh-modal-refusal', 'Someone changed this since you opened it. Open it again and make your change there.'], false);
-        $form->assertSee('value="classPass" checked', false)->assertSee('<input type="hidden" name="etag" value="'.e($drawn).'">', false);
-    }
-
     public function test_a_viewer_is_drawn_each_change_disabled_inside_the_list(): void
     {
         $this->signInHolding(['access.hardware.view']);
@@ -690,7 +566,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $list = InPlace::part((string) $this->get('/admin/hardware', InPlace::read(ListHardware::LIST))->assertOk()->getContent(), ListHardware::LIST);
 
         $part = HTMLDocument::createFromString($list, LIBXML_NOERROR);
-        foreach (['moveHardware', 'setCredentialTypes', 'editScreen', 'retireHardware'] as $testid) {
+        foreach (['editHardware', 'retireHardware'] as $testid) {
             $control = $part->querySelector('[data-testid="'.$testid.'"]');
             $this->assertNotNull($control, $testid.' is drawn in the list.');
             $this->assertSame('BUTTON', $control->tagName);
