@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\Certifications\ShowCertification;
 use App\Http\Controllers\Admin\Certifications\ShowGrantCertification;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\Reauthentications;
 use App\Support\Kit\NoPermission;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -22,8 +23,10 @@ use Tests\Support\InPlace;
  * sending what the operation takes; Delete, and its refusal in the API's words; Grant from the
  * certification's page, which searches the roll, and the form on the person's that grants with a note
  * through the reauthentication, and a grant refused for missing requirements (CERT-15) drawn again with a
- * warning naming each with what asks it and Grant anyway, which sends the override with what was typed, or
- * drawn disabled where the server refused it to the caller; a holder's row saying what a grant was made
+ * warning naming each with what asks it and Grant anyway, which sends the override with what was typed only
+ * where this session drew the warning for that person and certification, once, through the reauthentication
+ * too, is offered again with its key after an unsure answer, and is drawn disabled where the server refused
+ * it to the caller; a holder's row saying what a grant was made
  * without; Revoke with the reason; the Requires card on a tool's and an area's page,
  * with Add through the reauthentication and Remove, an area saying of each whether it is required. Each
  * page drawn with its view permission alone leaves out no control. The Certifications card on a person's
@@ -380,55 +383,156 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->assertSame(['certificationId' => A::id('laser')], $this->api->callsTo('GET', '/api/v1/people/'.$personId.'/requirements')[0]['query']);
         $form->assertSeeInOrder(['data-testid="unmetRequirements"', 'Ada Member doesn&#039;t have everything Laser cutter requires.',
             'Shop rules signed', '(Required by Laser cutter)', 'An ID check', '(Required by the area Wood shop)', 'An access card or a scanned QR badge', '(Required by the area Wood shop)',
-            'Grant anyway grants it without them, and the grant records what was missing.', 'Showed safe start-up.', 'Cancel', 'Grant anyway'], false);
-        $form->assertDontSee('Lathe rules')->assertDontSee('data-testid="refusal"', false)->assertDontSee('>Grant it<', false);
+            'Grant anyway grants it without them, and the grant records what was missing.',
+            'This warning is about Laser cutter alone. Another certification is granted only where Ada Member has what it requires.', 'Showed safe start-up.', 'Cancel', 'Grant anyway'], false);
+        $form->assertDontSee('Lathe rules')->assertDontSee('data-testid="refusal"', false);
         $form->assertSee('name="overrideUnmetRequirements" value="'.A::id('laser').'"', false);
-        $form->assertSee('<button type="submit" class="btn btn-primary">Grant anyway</button>', false);
+        $form->assertSee('data-mh-shown-when="certificationId:'.A::id('laser').'">', false);
+        $form->assertSee('<button type="submit" class="btn btn-primary" data-mh-shown-when="certificationId:'.A::id('laser').'">Grant anyway</button>', false);
+        $form->assertSee('<button type="submit" class="btn btn-primary" hidden data-mh-shown-when="certificationId:'.A::id('lathe').' " data-testid="grantPlain">Grant it</button>', false);
+        $form->assertSee('name="idempotencyKey"', false)->assertDontSee('name="idempotencyKey" value="'.str_repeat('d', 32).'"', false);
     }
 
-    public function test_grant_anyway_sends_the_override_with_what_was_typed_and_says_what_it_was_granted_without(): void
+    public function test_grant_anyway_after_the_warning_sends_the_override_with_what_was_typed_once_and_says_what_it_was_granted_without(): void
     {
         $this->signInHolding(['members.person.view', 'certifications.certification.view', 'certifications.holding.grant']);
         $personId = A::id('ada');
+        $this->drawTheWarning($personId);
         $granted = self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current', ['unmetRequirements' => [self::unmetAgreement(), ['type' => 'identityCheck', 'document' => null, 'accepts' => null]]]);
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, $granted);
+        $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, $granted);
+        $anyway = ['certificationId' => A::id('laser'), 'note' => 'Showed safe start-up.', 'overrideUnmetRequirements' => A::id('laser'), 'fromCertification' => '1', 'idempotencyKey' => str_repeat('e', 32)];
 
-        $this->post('/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('laser'), 'note' => 'Showed safe start-up.', 'overrideUnmetRequirements' => A::id('laser'), 'fromCertification' => '1', 'idempotencyKey' => str_repeat('e', 32)])
+        $this->post('/admin/people/'.$personId.'/certifications', $anyway)
             ->assertRedirect('/admin/certifications/'.A::id('laser'))
             ->assertSessionHas(AdminFeedback::DONE, 'Laser cutter was granted to Ada Member. Granted without: Shop rules signed, an ID check.');
+        $this->post('/admin/people/'.$personId.'/certifications', ['idempotencyKey' => str_repeat('f', 32)] + $anyway);
+
         $sent = $this->api->callsTo('POST', '/api/v1/people/'.$personId.'/certificationHoldings');
-        $this->assertCount(1, $sent);
-        $this->assertSame(['certificationId' => A::id('laser'), 'note' => 'Showed safe start-up.', 'overrideUnmetRequirements' => true], $sent[0]['body']);
-        $this->assertSame(str_repeat('e', 32), $sent[0]['headers']['Idempotency-Key'] ?? null);
+        $this->assertCount(3, $sent);
+        $this->assertSame(['certificationId' => A::id('laser'), 'note' => 'Showed safe start-up.', 'overrideUnmetRequirements' => true], $sent[1]['body']);
+        $this->assertSame(str_repeat('e', 32), $sent[1]['headers']['Idempotency-Key'] ?? null);
+        $this->assertSame(['certificationId' => A::id('laser'), 'note' => 'Showed safe start-up.'], $sent[2]['body'], 'The warning is used once: a second sending is a plain grant.');
+    }
+
+    public function test_a_hand_made_first_press_carrying_the_override_sends_a_plain_grant(): void
+    {
+        $this->signInHolding(['members.person.view', 'certifications.certification.view', 'certifications.holding.grant']);
+        $personId = A::id('ada');
+        $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current'));
+
+        $this->post('/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('laser'), 'note' => 'Checked.', 'overrideUnmetRequirements' => A::id('laser'), 'idempotencyKey' => str_repeat('e', 32)])
+            ->assertRedirect('/admin/people/'.$personId.'/access');
+
+        $this->assertSame(['certificationId' => A::id('laser'), 'note' => 'Checked.'], $this->api->callsTo('POST', '/api/v1/people/'.$personId.'/certificationHoldings')[0]['body']);
+    }
+
+    public function test_a_warning_drawn_for_one_person_sends_no_override_for_another(): void
+    {
+        $this->signInHolding(['members.person.view', 'certifications.certification.view', 'certifications.holding.grant']);
+        $this->drawTheWarning(A::id('ada'));
+        $otherId = A::id('bo');
+        $this->api->answer('POST', '/api/v1/people/'.$otherId.'/certificationHoldings', 200, self::holding('boLaser', 'bo', 'Bo Member', 'laser', 'Laser cutter', 'current'));
+
+        $this->post('/admin/people/'.$otherId.'/certifications', ['certificationId' => A::id('laser'), 'note' => 'Checked.', 'overrideUnmetRequirements' => A::id('laser'), 'idempotencyKey' => str_repeat('e', 32)]);
+
+        $this->assertSame(['certificationId' => A::id('laser'), 'note' => 'Checked.'], $this->api->callsTo('POST', '/api/v1/people/'.$otherId.'/certificationHoldings')[0]['body']);
     }
 
     public function test_grant_anyway_offered_for_one_certification_sends_no_override_once_another_is_chosen(): void
     {
         $this->signInHolding(['members.person.view', 'certifications.certification.view', 'certifications.holding.grant']);
         $personId = A::id('ada');
+        $this->drawTheWarning($personId);
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, self::holding('adaLathe', 'ada', 'Ada Member', 'lathe', 'Wood lathe', 'current'));
 
         $this->post('/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('lathe'), 'note' => 'Checked.', 'overrideUnmetRequirements' => A::id('laser'), 'idempotencyKey' => str_repeat('e', 32)])
             ->assertRedirect('/admin/people/'.$personId.'/access')->assertSessionHas(AdminFeedback::DONE, 'Wood lathe was granted to Ada Member.');
-        $this->assertSame(['certificationId' => A::id('lathe'), 'note' => 'Checked.'], $this->api->callsTo('POST', '/api/v1/people/'.$personId.'/certificationHoldings')[0]['body']);
+        $this->assertSame(['certificationId' => A::id('lathe'), 'note' => 'Checked.'], $this->api->callsTo('POST', '/api/v1/people/'.$personId.'/certificationHoldings')[1]['body']);
+    }
+
+    public function test_grant_anyway_through_the_reauthentication_sends_the_override_both_times(): void
+    {
+        $this->signInHolding(['members.person.view', 'certifications.certification.view', 'certifications.holding.grant']);
+        $personId = A::id('ada');
+        $this->drawTheWarning($personId);
+        $grants = '/api/v1/people/'.$personId.'/certificationHoldings';
+        $this->api->answer('POST', $grants, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
+        $this->api->answer('POST', $grants, 200, self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current', ['unmetRequirements' => [self::unmetAgreement()]]));
+        $this->api->answer('POST', '/api/v1/frontendReauthentications', 200, A::begunReauthentication());
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.A::id('reauthentication').'/answers', 204, null);
+        $formPath = '/admin/people/'.$personId.'/certifications/new';
+        $action = '/admin/people/'.$personId.'/certifications';
+
+        $this->from($formPath)->post($action, ['certificationId' => A::id('laser'), 'note' => 'Showed safe start-up.', 'overrideUnmetRequirements' => A::id('laser'), 'idempotencyKey' => str_repeat('e', 32)])
+            ->assertRedirect($formPath);
+        $state = session(Reauthentications::DIALOG_KEY)['state'] ?? null;
+        $this->assertIsString($state);
+        $this->from($formPath)->post($action, [Reauthentications::STATE_FIELD => $state, Reauthentications::WAY_FIELD => 'authenticatorCode', Reauthentications::ANSWER_FIELD => '123456'])
+            ->assertRedirect('/admin/people/'.$personId.'/access')->assertSessionHas(AdminFeedback::DONE, 'Laser cutter was granted to Ada Member. Granted without: Shop rules signed.');
+
+        $sent = $this->api->callsTo('POST', $grants);
+        $this->assertCount(3, $sent);
+        $this->assertSame(['certificationId' => A::id('laser'), 'note' => 'Showed safe start-up.', 'overrideUnmetRequirements' => true], $sent[1]['body']);
+        $this->assertSame($sent[1]['body'], $sent[2]['body'], 'The kept form is sent again with the override after the reauthentication.');
+    }
+
+    public function test_grant_anyway_whose_answer_is_lost_offers_it_again_with_the_same_key_and_the_same_override(): void
+    {
+        $this->signInHolding(['members.person.view', 'certifications.certification.view', 'certifications.holding.grant']);
+        $personId = A::id('ada');
+        $this->drawTheWarning($personId);
+        $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 503, A::refusal('unavailable', 'The member system is not answering. Try again in a moment.'));
+        $this->scriptTheFormAgain($personId);
+        $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current', ['unmetRequirements' => [self::unmetAgreement()]]));
+        $anyway = ['certificationId' => A::id('laser'), 'note' => 'Showed safe start-up.', 'overrideUnmetRequirements' => A::id('laser'), 'idempotencyKey' => str_repeat('e', 32)];
+
+        $this->post('/admin/people/'.$personId.'/certifications', $anyway)->assertRedirect('/admin/people/'.$personId.'/certifications/new');
+        $form = $this->get('/admin/people/'.$personId.'/certifications/new')->assertOk();
+
+        $form->assertSeeInOrder(['data-testid="refusal"', 'The member system is not answering. Try again in a moment.', 'Ada Member doesn&#039;t have everything Laser cutter requires.', 'Shop rules signed', 'Grant anyway'], false);
+        $form->assertSee('name="overrideUnmetRequirements" value="'.A::id('laser').'"', false)->assertSee('name="idempotencyKey" value="'.str_repeat('e', 32).'"', false);
+        $this->post('/admin/people/'.$personId.'/certifications', $anyway)->assertSessionHas(AdminFeedback::DONE, 'Laser cutter was granted to Ada Member. Granted without: Shop rules signed.');
+        $sent = $this->api->callsTo('POST', '/api/v1/people/'.$personId.'/certificationHoldings');
+        $this->assertCount(3, $sent);
+        $this->assertSame($sent[1]['body'], $sent[2]['body'], 'The press after the lost answer repeats the same sending.');
+        $this->assertSame(str_repeat('e', 32), $sent[2]['headers']['Idempotency-Key'] ?? null);
+        $this->assertTrue($sent[2]['body']['overrideUnmetRequirements'] ?? false);
     }
 
     public function test_grant_anyway_refused_to_a_caller_who_may_not_says_so_and_draws_it_disabled_with_no_way_to_send_it_again(): void
     {
         $this->signInHolding(['members.person.view', 'certifications.certification.view', 'certifications.holding.grant']);
         $personId = A::id('ada');
+        $this->drawTheWarning($personId);
         $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 422, A::refusal('permissionNotHeld', 'You can\'t grant past missing requirements. An admin who grants certifications through their role can.'));
         $this->scriptTheFormAgain($personId);
 
-        $this->post('/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('laser'), 'note' => 'Showed safe start-up.', 'overrideUnmetRequirements' => A::id('laser'), 'idempotencyKey' => str_repeat('d', 32)])
+        $this->post('/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('laser'), 'note' => 'Showed safe start-up.', 'overrideUnmetRequirements' => A::id('laser'), 'idempotencyKey' => str_repeat('e', 32)])
             ->assertRedirect('/admin/people/'.$personId.'/certifications/new')->assertSessionMissing(AdminFeedback::DONE);
         $form = $this->get('/admin/people/'.$personId.'/certifications/new')->assertOk();
 
         $form->assertSeeInOrder(['data-testid="refusal"', 'You can&#039;t grant past missing requirements. An admin who grants certifications through their role can.',
             'Ada Member doesn&#039;t have everything Laser cutter requires.', 'Shop rules signed', 'Cancel'], false);
-        $form->assertSee('<button type="button" class="btn btn-outline-secondary" disabled title="'.e(ShowGrantCertification::NO_OVERRIDE).'" data-testid="modalSave">Grant anyway<span class="visually-hidden">, '.e(ShowGrantCertification::NO_OVERRIDE).'</span></button>', false);
-        $form->assertDontSee('name="overrideUnmetRequirements"', false)->assertDontSee('type="submit" class="btn btn-primary"', false)
+        $form->assertSee('<button type="button" class="btn btn-outline-secondary" data-mh-shown-when="certificationId:'.A::id('laser').'" disabled title="'.e(ShowGrantCertification::NO_OVERRIDE).'" data-testid="modalSave">Grant anyway<span class="visually-hidden">, '.e(ShowGrantCertification::NO_OVERRIDE).'</span></button>', false);
+        $form->assertDontSee('name="overrideUnmetRequirements"', false)->assertDontSee('<button type="submit" class="btn btn-primary" data-mh', false)
             ->assertDontSee('Grant anyway grants it without them');
+    }
+
+    public function test_grant_anyway_refused_for_any_other_reason_comes_back_as_a_plain_grant(): void
+    {
+        $this->signInHolding(['members.person.view', 'certifications.certification.view', 'certifications.holding.grant']);
+        $personId = A::id('ada');
+        $this->drawTheWarning($personId);
+        $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 409, A::refusal('certificationHeld', 'They hold it already, and it is not yet due for renewal.'));
+        $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('ada', 'Ada Member'));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser cutter')]));
+
+        $this->post('/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('laser'), 'note' => 'Again.', 'overrideUnmetRequirements' => A::id('laser'), 'idempotencyKey' => str_repeat('e', 32)]);
+        $form = $this->get('/admin/people/'.$personId.'/certifications/new')->assertOk();
+
+        $form->assertSee('They hold it already, and it is not yet due for renewal.');
+        $form->assertDontSee('name="overrideUnmetRequirements"', false)->assertDontSee('data-testid="unmetRequirements"', false)->assertSee('<button type="submit" class="btn btn-primary">Grant it</button>', false);
     }
 
     public function test_a_grant_refused_for_missing_requirements_that_cannot_be_read_is_shown_in_the_apis_words_with_grant_it(): void
@@ -445,6 +549,39 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->assertBackWithRefusal($answer, '/admin/people/'.$personId.'/certifications/new', 'You can\'t grant Laser cutter until this person has: Shop rules signed, an ID check.');
         $form = $this->get('/admin/people/'.$personId.'/certifications/new');
         $form->assertDontSee('data-testid="unmetRequirements"', false)->assertDontSee('name="overrideUnmetRequirements"', false)->assertSee('<button type="submit" class="btn btn-primary">Grant it</button>', false);
+    }
+
+    public function test_a_grant_refused_for_missing_requirements_that_the_read_finds_met_is_shown_in_the_apis_words_with_grant_it(): void
+    {
+        $this->signInHolding(['members.person.view', 'certifications.certification.view', 'certifications.holding.grant']);
+        $personId = A::id('ada');
+        $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 422, self::requirementsNotMet());
+        $this->scriptTheFormAgain($personId, shopRulesMet: true, areaMet: true);
+
+        $this->post('/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('laser'), 'note' => 'Again.', 'idempotencyKey' => str_repeat('d', 32)]);
+        $form = $this->get('/admin/people/'.$personId.'/certifications/new')->assertOk();
+
+        $form->assertSee('You can&#039;t grant Laser cutter until this person has: Shop rules signed, an ID check.', false);
+        $form->assertDontSee('data-testid="unmetRequirements"', false)->assertDontSee('name="overrideUnmetRequirements"', false)->assertDontSee('Grant anyway')
+            ->assertSee('<button type="submit" class="btn btn-primary">Grant it</button>', false);
+    }
+
+    public function test_a_warning_lists_what_the_read_gives_and_the_grant_says_what_was_in_fact_passed(): void
+    {
+        $this->signInHolding(['members.person.view', 'certifications.certification.view', 'certifications.holding.grant']);
+        $personId = A::id('ada');
+        $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 422, self::requirementsNotMet());
+        $this->scriptTheFormAgain($personId, areaMet: true);
+        $this->post('/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('laser'), 'note' => 'Again.', 'idempotencyKey' => str_repeat('d', 32)]);
+
+        $form = $this->get('/admin/people/'.$personId.'/certifications/new')->assertOk();
+
+        $this->assertSame(1, substr_count((string) $form->getContent(), 'data-testid="unmetRequirement"'));
+        $form->assertSee('Shop rules signed')->assertDontSee('<li data-testid="unmetRequirement">An ID check', false);
+        $this->api->forgetAnswers();
+        $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 200, self::holding('adaLaser', 'ada', 'Ada Member', 'laser', 'Laser cutter', 'current', ['unmetRequirements' => [self::unmetAgreement(), ['type' => 'identityCheck', 'document' => null, 'accepts' => null]]]));
+        $this->post('/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('laser'), 'note' => 'Again.', 'overrideUnmetRequirements' => A::id('laser'), 'idempotencyKey' => str_repeat('e', 32)])
+            ->assertSessionHas(AdminFeedback::DONE, 'Laser cutter was granted to Ada Member. Granted without: Shop rules signed, an ID check.');
     }
 
     public function test_a_holder_granted_past_requirements_says_what_without_and_one_granted_with_them_met_says_nothing(): void
@@ -744,12 +881,31 @@ final class CertificationScreensTest extends AdminScreenTestCase
     }
 
     /**
-     * Script the reads of the grant's form drawn again after its refusal: the person, the certifications,
-     * and what Laser cutter requires of them, two not met and one met, from the certification and an area.
+     * Send a plain grant to Laser cutter that is refused for missing requirements, and draw the form again
+     * with its warning, which offers Grant anyway; then forget what was scripted, so the test scripts the
+     * next answers from the start.
      *
      * @param  string  $personId  The person's id.
      */
-    private function scriptTheFormAgain(string $personId): void
+    private function drawTheWarning(string $personId): void
+    {
+        $this->api->answer('POST', '/api/v1/people/'.$personId.'/certificationHoldings', 422, self::requirementsNotMet());
+        $this->scriptTheFormAgain($personId);
+        $this->post('/admin/people/'.$personId.'/certifications', ['certificationId' => A::id('laser'), 'note' => 'Showed safe start-up.', 'idempotencyKey' => str_repeat('d', 32)]);
+        $this->get('/admin/people/'.$personId.'/certifications/new')->assertOk()->assertSee('name="overrideUnmetRequirements"', false);
+        $this->api->forgetAnswers();
+    }
+
+    /**
+     * Script the reads of the grant's form drawn again after its refusal: the person, the certifications,
+     * and what Laser cutter requires of them, from the certification and an area: Shop rules, the lathe's
+     * rules, which are met, and the area's ID check and card.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  bool  $shopRulesMet  Whether the person has signed the shop rules.
+     * @param  bool  $areaMet  Whether the person has what the area asks.
+     */
+    private function scriptTheFormAgain(string $personId, bool $shopRulesMet = false, bool $areaMet = false): void
     {
         $this->api->answer('GET', '/api/v1/people/'.$personId, 200, A::person('ada', 'Ada Member'));
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('laser', 'Laser cutter'), self::certification('lathe', 'Wood lathe')]));
@@ -759,10 +915,10 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $document = static fn (string $word, string $title): array => ['id' => A::id($word), 'etag' => '"r1b2c3d4e5f60718293a4b5c6d7e8f901"', 'title' => $title, 'mustBeSigned' => true, 'linkAddress' => null];
         $row = static fn (string $type, ?array $doc, ?string $accepts, bool $met, array $from): array => ['etag' => '"r0a1b2c3d4e5f60718293a4b5c6d7e8f9"', 'certification' => $laser, 'type' => $type, 'document' => $doc, 'accepts' => $accepts, 'met' => $met, 'from' => $from];
         $this->api->answer('GET', '/api/v1/people/'.$personId.'/requirements', 200, ['person' => ['id' => $personId, 'etag' => '"r7a6afbb2be356b11be866bf8804c06cd"', 'name' => 'Ada Member'], 'items' => [
-            $row('agreement', $document('rules', 'Shop rules'), null, false, $fromLaser),
+            $row('agreement', $document('rules', 'Shop rules'), null, $shopRulesMet, $fromLaser),
             $row('agreement', $document('latheRules', 'Lathe rules'), null, true, $fromLaser),
-            $row('identityCheck', null, null, false, $fromWood),
-            $row('credential', null, 'either', false, $fromWood),
+            $row('identityCheck', null, null, $areaMet, $fromWood),
+            $row('credential', null, 'either', $areaMet, $fromWood),
         ]]);
     }
 

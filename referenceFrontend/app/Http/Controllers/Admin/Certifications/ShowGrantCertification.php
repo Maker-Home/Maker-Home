@@ -31,11 +31,15 @@ use Illuminate\Http\Response;
  * Drawn again after the grant was refused because the person does not meet every requirement (CERT-15),
  * it reads what that certification requires of them (listPersonRequirements) and warns of each they do
  * not have, with what asks it, in place of the refusal, and its Save is Grant anyway, which sends the
- * same form past them ({@see GrantCertification::OVERRIDE}). Drawn again after Grant anyway was refused
- * because the caller may not grant past them, it shows the refusal in the server's words, still lists what
- * is missing, and draws Grant anyway disabled with a few words. Whether a caller may is never worked out
- * here: the server's answer decides. Where the requirements cannot be read, or the person now has them,
- * the refusal is shown as it came and Save is Grant it.
+ * same form past them ({@see GrantCertification::OVERRIDE}); drawing it leaves the offer in the session
+ * that lets that sending carry the override ({@see GrantCertification::offer()}). Drawn again after
+ * Grant anyway was sent and its outcome is not known, it shows the refusal, warns again of what the read
+ * gives, and offers Grant anyway again, so a press repeats the same sending with the same key. Drawn
+ * again after Grant anyway was refused because the caller may not grant past them, it shows the refusal
+ * in the server's words, still lists what is missing, and draws Grant anyway disabled with a few words.
+ * Whether a caller may is never worked out here: the server's answer decides. Where the requirements
+ * cannot be read, or the person now has them, after a plain grant, the refusal is shown as it came and
+ * Save is Grant it.
  */
 final readonly class ShowGrantCertification
 {
@@ -81,7 +85,10 @@ final readonly class ShowGrantCertification
             return $this->pages->refusedPage($person, 'readPerson', self::TITLE);
         }
         $certifications = $this->api->listCertifications(limit: self::CERTIFICATIONS_READ);
-        [$missing, $overrideRefused] = $this->missing($request, $personId);
+        $warning = $this->warning($request, $personId);
+        if ($warning['anywayFor'] !== null && ! $warning['overrideRefused']) {
+            GrantCertification::offer($this->session, $personId, $warning['anywayFor']);
+        }
 
         return new Response($this->views->make('admin.certifications.grant', [
             'person' => $person,
@@ -90,36 +97,48 @@ final readonly class ShowGrantCertification
             'certificationsRefusal' => $certifications instanceof Refusal ? $this->refusals->forPerson($certifications, 'listCertifications') : null,
             'chosen' => FormInput::query($request, self::CHOSEN),
             'idempotencyKey' => $this->keys->forForm($request, GrantCertification::FORM),
-            'missing' => $missing,
-            'overrideRefused' => $overrideRefused,
-        ])->render());
+        ] + $warning)->render());
     }
 
     /**
-     * What the person does not have of the certification the last sending named, where that sending was
-     * refused for it, or Grant anyway was refused; and whether it was Grant anyway that was refused.
+     * The warning the form is drawn with after its last sending: what the person does not have of the
+     * certification that sending named, and which certification Grant anyway is drawn for. There is one
+     * where a plain grant was refused for missing requirements and the read names some; where Grant anyway
+     * was sent and its outcome is not known, so a press repeats it; and where Grant anyway was refused to
+     * the caller. The override field comes back with the form only where it was sent.
      *
      * @param  Request  $request  The request, with what the last sending of the form left.
      * @param  string  $personId  The person's id, from the path.
-     * @return array{0: ?non-empty-list<PersonRequirement>, 1: bool} Null where there is no warning to draw: the sending was not refused so, or what is missing cannot be read, or nothing is.
+     * @return array{missing: ?non-empty-list<PersonRequirement>, anywayFor: ?string, overrideRefused: bool, refusalReplaced: bool} What is missing, null where nothing is or it cannot be read; the certification Grant anyway is drawn for, null for Grant it; whether the server refused Grant anyway to the caller; and whether the warning stands in place of the refusal.
      */
-    private function missing(Request $request, string $personId): array
+    private function warning(Request $request, string $personId): array
     {
+        $none = ['missing' => null, 'anywayFor' => null, 'overrideRefused' => false, 'refusalReplaced' => false];
         $code = FormFaults::fromSession($this->session)->refusalFor(GrantCertification::FORM)?->knownCode();
         $certificationId = $request->old('certificationId');
-        $sentPast = $request->old(GrantCertification::OVERRIDE);
-        $overrideRefused = $code === RefusalCode::PermissionNotHeld && is_string($sentPast) && $sentPast !== '' && $sentPast === $certificationId;
-        if (($code !== RefusalCode::RequirementsNotMet && ! $overrideRefused) || ! is_string($certificationId) || $certificationId === '') {
-            return [null, false];
+        if (! is_string($certificationId) || $certificationId === '') {
+            return $none;
+        }
+        $sentPast = $request->old(GrantCertification::OVERRIDE) === $certificationId;
+        $overrideRefused = $sentPast && $code === RefusalCode::PermissionNotHeld;
+        $unsure = $sentPast && IdempotencyKeys::keepsKey($code);
+        if ($code !== RefusalCode::RequirementsNotMet && ! $overrideRefused && ! $unsure) {
+            return $none;
         }
         $requirements = $this->api->listPersonRequirements($personId, $certificationId);
+        $missing = null;
         if ($requirements instanceof Refusal) {
             $this->refusals->forPerson($requirements, 'listPersonRequirements');
-
-            return [null, $overrideRefused];
+        } else {
+            $unmet = array_values(array_filter($requirements->items, static fn (PersonRequirement $one): bool => ! $one->met));
+            $missing = $unmet === [] ? null : $unmet;
         }
-        $missing = array_values(array_filter($requirements->items, static fn (PersonRequirement $one): bool => ! $one->met));
 
-        return [$missing === [] ? null : $missing, $overrideRefused];
+        return [
+            'missing' => $missing,
+            'anywayFor' => $missing !== null || $overrideRefused || $unsure ? $certificationId : null,
+            'overrideRefused' => $overrideRefused,
+            'refusalReplaced' => $missing !== null && $code === RefusalCode::RequirementsNotMet,
+        ];
     }
 }
