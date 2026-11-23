@@ -98,6 +98,7 @@ final class PresencesScreenTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.hardware.view']);
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([H::hardware()]));
+        $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([]));
 
         $page = $this->get('/admin/hardware');
 

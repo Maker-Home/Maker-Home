@@ -407,6 +407,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
     public function test_the_hardware_page_says_a_piece_is_out_of_service_with_the_reason(): void
     {
         $this->signInHolding(['access.hardware.view']);
+        $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([['location' => ['type' => 'tool', 'id' => A::id('laser'), 'etag' => '"rcbb6527118201ee9c502da65cfe2f546"', 'name' => 'Laser cutter'], 'inService' => false, 'outOfServiceReason' => 'Lens cracked'] + self::piece('front', 'Laser reader')]));
 
         $page = $this->get('/admin/hardware');

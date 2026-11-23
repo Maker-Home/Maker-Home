@@ -6,18 +6,23 @@ namespace App\Support\Admin;
 
 use App\ApiClient\Hardware;
 use App\ApiClient\HardwareLayout;
+use App\ApiClient\HardwareRelease;
 use App\ApiClient\HardwareState;
 use App\ApiClient\HardwareType;
 
 /**
  * What the Hardware page says of a piece of hardware (docs/design.md D38, INT-14, ACC-24): its type,
- * the types of credential it reads, its location, its status, the tool session its key holds open (ACC-9), when it was last seen, its version and its screen, in plain words. Every word is worked out
- * from what the API answered, and decides nothing.
+ * the types of credential it reads, its location, its status, the tool session its key holds open (ACC-9), when it was last seen, its version and its screen, in plain words;
+ * and of the releases it takes and the faults it reports (HW-15). Every word is worked out from what the
+ * API answered, and decides nothing.
  */
 final readonly class HardwareWords
 {
     /** How a time of day reads, as "6:04 PM". */
     private const string TIME = 'g:i A';
+
+    /** The most characters of a fault's text a row shows; the whole text is its title. */
+    private const int FAULT_SHOWN = 120;
 
     /**
      * A type in words.
@@ -191,5 +196,82 @@ final readonly class HardwareWords
     public static function mayBeSetUp(Hardware $hardware): bool
     {
         return $hardware->state === HardwareState::NotSetUp || $hardware->state === HardwareState::Revoked;
+    }
+
+    /**
+     * Whether a piece's type takes releases, as the catalogue of types marks it; false for a type this
+     * frontend does not know.
+     *
+     * @param  Hardware  $hardware  The piece.
+     */
+    public static function takesReleases(Hardware $hardware): bool
+    {
+        return $hardware->type instanceof HardwareType && $hardware->type->takesReleases();
+    }
+
+    /**
+     * Whether a piece is offered Update: its type takes releases, and it holds a working key.
+     *
+     * @param  Hardware  $hardware  The piece.
+     */
+    public static function mayBeUpdated(Hardware $hardware): bool
+    {
+        return self::takesReleases($hardware) && self::hasWorkingKey($hardware);
+    }
+
+    /**
+     * The types that take releases, in the catalogue's order, which Upload offers.
+     *
+     * @return list<HardwareType>
+     */
+    public static function releaseTypes(): array
+    {
+        return array_values(array_filter(HardwareType::cases(), static fn (HardwareType $type): bool => $type->takesReleases()));
+    }
+
+    /**
+     * A count of pieces of a type, in words: "1 reader", "4 readers".
+     *
+     * @param  HardwareType|string  $type  Their type.
+     * @param  int  $count  How many.
+     */
+    public static function count(HardwareType|string $type, int $count): string
+    {
+        $word = strtolower(self::type($type));
+
+        return $count.' '.($count === 1 ? $word : $word.'s');
+    }
+
+    /**
+     * Who uploaded a release, in words: the person's name, "An API key" where a key did, or Unknown where
+     * the person is gone or the caller may not see their name.
+     *
+     * @param  HardwareRelease  $release  The release.
+     */
+    public static function uploadedBy(HardwareRelease $release): string
+    {
+        return $release->uploadedBy->name ?? ($release->uploadedByIntegrationKeyId !== null ? 'An API key' : 'Unknown');
+    }
+
+    /**
+     * A text a piece sent of itself, as one line a row shows: every run of spaces and line breaks made one
+     * space, and cut short where it is long. The text came from a device, so a view writes it escaped, and
+     * gives the whole of it ({@see oneLine()}) as the cut line's title.
+     *
+     * @param  string  $text  The text.
+     */
+    public static function faultShown(string $text): string
+    {
+        return mb_strimwidth(self::oneLine($text), 0, self::FAULT_SHOWN, '…');
+    }
+
+    /**
+     * A text a piece sent of itself on one line, its spaces, line breaks and control characters made one space.
+     *
+     * @param  string  $text  The text.
+     */
+    public static function oneLine(string $text): string
+    {
+        return trim((string) preg_replace('/[\s\p{Cc}]+/u', ' ', $text));
     }
 }

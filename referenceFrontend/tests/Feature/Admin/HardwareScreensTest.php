@@ -8,12 +8,14 @@ use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Hardware\ListHardware;
 use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\OrganizationTime;
 use App\Services\Admin\Reauthentications;
 use App\Support\Kit\NoPermission;
 use Carbon\CarbonImmutable;
 use Dom\Element;
 use Dom\HTMLDocument;
 use Illuminate\Http\Response;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
@@ -59,6 +61,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         parent::setUp();
         $this->now = CarbonImmutable::now('UTC')->startOfMinute();
         $this->travelTo($this->now);
+        $this->api->fallback('GET', '/api/v1/hardwareReleases', 200, A::list([]));
     }
 
     public function test_a_system_admin_sees_every_piece_as_it_stands_and_is_offered_what_the_server_takes(): void
@@ -82,7 +85,7 @@ final class HardwareScreensTest extends AdminScreenTestCase
         $page->assertSeeInOrder(['New reader', 'Not set up', 'None', 'Set up']);
         $page->assertSeeInOrder(['Old door', 'Revoked', 'Last seen 2 hours ago', 'Unknown', 'Default', 'Set up']);
         $page->assertSeeInOrder(['Gone reader', 'Deleted']);
-        $page->assertSee('<div id="hardwareList" data-mh-part data-mh-read-again="5">', false)->assertDontSee('readAgain.js', false);
+        $page->assertSee('<div id="hardwareList" data-mh-part data-mh-read-again="5" data-mh-target="hardwareHead">', false)->assertDontSee('readAgain.js', false);
         $page->assertSee('href="http://localhost/admin/hardware/new" data-mh-modal data-mh-target="hardwareList"', false);
         $page->assertDontSee('not built yet');
         $html = (string) $page->getContent();
@@ -696,6 +699,267 @@ final class HardwareScreensTest extends AdminScreenTestCase
         }
     }
 
+    public function test_the_releases_card_stands_under_the_list_with_its_upload_form_in_one_row_and_each_release_with_delete(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
+        $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r5', '0.5.0', inUse: true), ['uploadedBy' => null, 'uploadedByIntegrationKeyId' => A::id('uploadKey')] + $this->release('r4', '0.4.0')]));
+
+        $page = (string) $this->get('/admin/hardware')->assertOk()->getContent();
+
+        $this->assertLessThan(strpos($page, 'id="'.ListHardware::RELEASES.'"'), strpos($page, 'id="'.ListHardware::LIST.'"'), 'The card stands under the list.');
+        $card = InPlace::part($page, ListHardware::RELEASES);
+        $this->assertStringNotContainsString('data-mh-read-again', $card, 'No read redraws the card, so a file chosen stays.');
+        $this->assertMatchesRegularExpression('#<form method="post" action="http://localhost/admin/hardware/releases" enctype="multipart/form-data" data-mh-file-not-arrived="[^"]+" data-mh-target="'.ListHardware::RELEASE_PARTS.'" data-testid="uploadRelease">#', $card);
+        $form = HTMLDocument::createFromString($card, LIBXML_NOERROR);
+        $this->assertSame(['reader'], array_map(static fn (Element $option): string => $option->getAttribute('value') ?? '', iterator_to_array($form->querySelectorAll('#releaseType option'))), 'Type offers only the types that take releases.');
+        $this->assertSame('file', $form->querySelector('#releaseFile')?->getAttribute('type'));
+        $this->assertSame('0.4.0', $form->querySelector('#releaseVersion')?->getAttribute('placeholder'));
+        $this->assertStringContainsString('A corrected program takes a new version.', $card);
+        $this->assertSame(['Type', 'File', 'Version', 'Upload'], array_map(static fn (Element $label): string => trim($label->textContent ?? ''), [...iterator_to_array($form->querySelectorAll('form label')), $form->querySelector('[data-testid="uploadReleaseSubmit"]') ?? throw new \LogicException('Upload is drawn.')]));
+        $this->assertSeeInOrderIn($card, ['Version', 'Type', 'Size', 'Uploaded', 'Uploaded by', '0.5.0', 'Installed', 'Reader', '4.2 MB', app(OrganizationTime::class)->show(new \DateTimeImmutable($this->at('-2 days'))), 'Sample Admin', 'Delete release 0.5.0?', '0.4.0', 'Reader', 'An API key', 'Delete release 0.4.0?']);
+        $this->assertSame(1, substr_count($card, 'Installed'), 'Only the release a reader runs is marked.');
+        $this->assertMatchesRegularExpression('#<form class="mh-modal__form" method="post" action="http://localhost/admin/hardware/releases/'.A::id('r4').'" data-mh-target="'.ListHardware::RELEASE_PARTS.'"\s*>#', $card, 'Delete asks its question and redraws the card, the list and the head.');
+    }
+
+    public function test_with_no_release_the_card_says_so_update_all_is_disabled_until_one_reader_runs_one_and_update_until_one_is_uploaded(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
+
+        $page = $this->get('/admin/hardware')->assertOk();
+
+        $this->assertStringContainsString('No releases yet.', InPlace::part((string) $page->getContent(), ListHardware::RELEASES));
+        self::assertDisabledWith($page, 'updateAll', ListHardware::UPDATE_ONE_FIRST);
+        self::assertDisabledWith($page, 'updateHardware', ListHardware::UPLOAD_FIRST);
+        $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r5', '0.5.0')]));
+
+        $uploaded = (string) $this->get('/admin/hardware')->assertOk()->getContent();
+
+        $this->assertStringContainsString('href="http://localhost/admin/hardware/'.A::id('front').'/release" data-mh-modal="" data-mh-target="'.ListHardware::ORDER_PARTS.'" data-testid="updateHardware"', $uploaded, 'Update opens its form once a release of its type is on file.');
+        $this->assertSame(3, substr_count($uploaded, 'data-testid="updateHardware"'), 'Update is offered for each reader that holds a working key.');
+        InPlace::assertDisabledIn(InPlace::part($uploaded, ListHardware::HEAD), 'updateAll', ListHardware::UPDATE_ONE_FIRST);
+    }
+
+    public function test_upload_sends_the_program_as_the_body_at_its_type_and_version_and_redraws_the_card_in_place(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $bytes = "\x7fELF\x02\x01\x01program";
+        $this->api->answer('PUT', '/api/v1/hardwareTypes/reader/releases/0.5.0', 200, $this->release('r5', '0.5.0'));
+
+        $this->call('POST', '/admin/hardware/releases', ['type' => 'reader', 'version' => '0.5.0'], [], ['program' => UploadedFile::fake()->createWithContent('makerhome-reader', $bytes)], InPlace::pressed(ListHardware::RELEASE_PARTS, 'http://localhost/admin/hardware'))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
+
+        $sent = $this->api->callsTo('PUT', '/api/v1/hardwareTypes/reader/releases/0.5.0');
+        $this->assertCount(1, $sent);
+        $this->assertSame($bytes, $sent[0]['body'], 'The program is the body of the call, as it came.');
+        $this->assertSame('application/octet-stream', $sent[0]['headers']['Content-Type'] ?? null);
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
+        $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r5', '0.5.0')]));
+        $after = $this->get('/admin/hardware', InPlace::read(ListHardware::RELEASE_PARTS))->assertOk();
+        $after->assertSee('data-mh-notice data-testid="done">Release 0.5.0 was uploaded.</div>', false);
+        $parts = InPlace::parts((string) $after->getContent(), ListHardware::RELEASE_PARTS);
+        $this->assertStringContainsString('0.5.0', $parts[ListHardware::RELEASES]);
+    }
+
+    public function test_a_refused_upload_is_said_in_the_card_with_its_type_and_version_kept_and_one_with_no_file_sends_nothing(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->api->answer('PUT', '/api/v1/hardwareTypes/reader/releases/0.5.0', 422, A::refusal('fileRefused', 'That file is not a program this hardware runs.'));
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
+
+        $this->call('POST', '/admin/hardware/releases', ['type' => 'reader', 'version' => '0.5.0'], [], ['program' => UploadedFile::fake()->createWithContent('notes.txt', 'not a program')], InPlace::pressed(ListHardware::RELEASE_PARTS, 'http://localhost/admin/hardware'))
+            ->assertRedirect('/admin/hardware');
+        $card = InPlace::part((string) $this->get('/admin/hardware', InPlace::read(ListHardware::RELEASE_PARTS))->assertOk()->getContent(), ListHardware::RELEASES);
+
+        $this->assertStringContainsString('That file is not a program this hardware runs.', $card);
+        $this->assertStringContainsString('value="0.5.0"', $card, 'The version typed is put back.');
+        $this->post('/admin/hardware/releases', ['type' => 'reader', 'version' => '0.6.0'])->assertRedirect('/admin/hardware');
+        $this->assertStringContainsString('Choose the program to upload.', InPlace::part((string) $this->get('/admin/hardware')->getContent(), ListHardware::RELEASES));
+        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/hardwareTypes/reader/releases/0.6.0') + $this->api->callsTo('PUT', '/api/v1/hardwareTypes/reader/releases/0.5.0'), 'Nothing is sent without a file.');
+    }
+
+    public function test_delete_is_sent_behind_its_question_and_a_release_a_reader_runs_is_refused_in_the_card_in_the_servers_words(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $path = '/api/v1/hardwareReleases/'.A::id('r5');
+        $this->api->answer('DELETE', $path, 422, A::refusal('stillInUse', 'A reader runs this release. Update it to another first.'));
+        $this->api->answer('DELETE', $path, 204, null);
+        $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r5', '0.5.0', inUse: true)]));
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
+
+        $this->call('DELETE', '/admin/hardware/releases/'.A::id('r5'), [], [], [], InPlace::pressed(ListHardware::RELEASE_PARTS, 'http://localhost/admin/hardware'))->assertRedirect('/admin/hardware');
+        $card = InPlace::part((string) $this->get('/admin/hardware', InPlace::read(ListHardware::RELEASE_PARTS))->assertOk()->getContent(), ListHardware::RELEASES);
+        $this->assertStringContainsString('A reader runs this release. Update it to another first.', $card);
+
+        $this->call('DELETE', '/admin/hardware/releases/'.A::id('r5'), [], [], [], InPlace::pressed(ListHardware::RELEASE_PARTS, 'http://localhost/admin/hardware'))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
+        $this->assertCount(2, $this->api->callsTo('DELETE', $path));
+        $this->assertSame('The release was deleted.', session(AdminFeedback::DONE));
+    }
+
+    public function test_update_offers_the_releases_of_its_type_the_highest_chosen_marks_going_back_and_sends_the_version_it_showed(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $id = A::id('front');
+        $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, $this->stating('front', 'Front door', '0.5.0'));
+        $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r4', '0.4.0'), $this->release('r6', '0.6.0'), $this->release('r5', '0.5.0', inUse: true)]));
+
+        $form = $this->get('/admin/hardware/'.$id.'/release')->assertOk();
+
+        $this->assertSame(['type' => 'reader', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/hardwareReleases')[0]['query'], 'It reads the releases of its type.');
+        $form->assertSee('Update Front door')->assertSee('It runs 0.5.0 now.')->assertSee('<label class="form-label" for="updateVersion">Version</label>', false);
+        $form->assertSeeInOrder(['<option value="'.A::id('r6').'" selected>0.6.0</option>', '0.5.0 (it runs this now)', '0.4.0 (goes back from 0.5.0)'], false);
+        $form->assertSee('<input type="hidden" name="softwareVersion" value="0.5.0">', false)->assertSee('>Update</button>', false)->assertSee('Cancel');
+        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/release', 200, ['release' => ['version' => '0.6.0', 'orderedAt' => $this->at('-0 seconds')]] + $this->stating('front', 'Front door', '0.5.0'));
+
+        $this->call('PUT', '/admin/hardware/'.$id.'/release', ['releaseId' => A::id('r6'), 'softwareVersion' => '0.5.0', 'etag' => self::TAG], [], [], InPlace::fromModal('http://localhost/admin/hardware'))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
+
+        $sent = $this->api->callsTo('PUT', '/api/v1/hardware/'.$id.'/release');
+        $this->assertSame(['releaseId' => A::id('r6'), 'softwareVersion' => '0.5.0'], $sent[0]['body']);
+        $this->assertSame(self::TAG, $sent[0]['headers']['If-Match'] ?? null);
+        $this->assertSame('Update to 0.6.0 ordered for Front door.', session(AdminFeedback::DONE));
+    }
+
+    public function test_an_update_refused_as_changed_since_is_drawn_again_with_the_version_the_piece_states_now(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $id = A::id('front');
+        $this->api->answer('PUT', '/api/v1/hardware/'.$id.'/release', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->answer('GET', '/api/v1/hardware/'.$id, 200, $this->stating('front', 'Front door', '0.6.0'));
+        $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r6', '0.6.0'), $this->release('r5', '0.5.0')]));
+
+        $this->call('PUT', '/admin/hardware/'.$id.'/release', ['releaseId' => A::id('r5'), 'softwareVersion' => '0.4.0', 'etag' => self::TAG], [], [], InPlace::fromModal('http://localhost/admin/hardware'))
+            ->assertRedirect('http://localhost/admin/hardware/'.$id.'/release');
+        $form = $this->get('/admin/hardware/'.$id.'/release')->assertOk();
+
+        $form->assertSeeInOrder(['Update Front door', 'It runs 0.6.0 now.', 'data-mh-modal-refusal', 'Someone changed this since you opened it.'], false);
+        $form->assertSee('<option value="'.A::id('r5').'" selected>0.5.0 (goes back from 0.6.0)</option>', false)->assertSee('name="softwareVersion" value="0.6.0"', false);
+    }
+
+    public function test_update_all_offers_only_a_release_some_reader_runs_the_highest_chosen(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$this->stating('front', 'Front door', '0.4.0'), ['lastSeenAt' => $this->at('-25 hours')] + $this->stating('stale', 'Shed door', '0.4.0', 'offline')]));
+        $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r6', '0.6.0'), $this->release('r4', '0.4.0', inUse: true), $this->release('r5', '0.5.0', inUse: true)]));
+
+        $page = (string) $this->get('/admin/hardware')->assertOk()->getContent();
+        $this->assertStringContainsString('href="http://localhost/admin/hardware/updates" data-mh-modal="" data-mh-target="'.ListHardware::ORDER_PARTS.'" data-testid="updateAll"', InPlace::part($page, ListHardware::HEAD));
+        $this->assertLessThan(strpos($page, 'data-testid="addHardware"'), strpos($page, 'data-testid="updateAll"'), 'Update all stands beside Add hardware, which stays last.');
+        $form = $this->get('/admin/hardware/updates')->assertOk();
+
+        $form->assertSee('<input type="hidden" name="etag['.A::id('front').']" value="'.e($this->piece('front', 'Front door')['etag']).'">', false);
+        $form->assertSee('<input type="hidden" name="softwareVersion['.A::id('front').']" value="0.4.0">', false);
+        $form->assertDontSee('etag['.A::id('stale').']', false);
+        $form->assertSee('Update all readers')->assertSee('Each one seen in the last 24 hours is updated.')->assertSee('action="http://localhost/admin/hardware/updates"', false);
+        $form->assertSeeInOrder(['<option value="'.A::id('r5').'" selected>0.5.0</option>', '<option value="'.A::id('r4').'" >0.4.0</option>'], false);
+        $form->assertDontSee('0.6.0');
+    }
+
+    public function test_update_all_orders_each_reader_seen_lately_and_leaves_out_one_on_a_higher_version_saying_how_many(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r5', '0.5.0', inUse: true)]));
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([
+            $this->stating('front', 'Front door', '0.4.0'),
+            ['software' => null] + $this->stating('back', 'Back door', null),
+            $this->stating('high', 'Bench reader', '0.6.0'),
+            $this->stating('same', 'Shop door', '0.5'),
+            ['lastSeenAt' => $this->at('-25 hours')] + $this->stating('stale', 'Shed door', '0.4.0', 'offline'),
+            $this->stating('new', 'New reader', null, 'notSetUp'),
+            ['type' => 'wallDisplay'] + $this->stating('wall', 'Lobby screen', '0.4.0'),
+        ]));
+        foreach (['front', 'back'] as $word) {
+            $this->api->answer('PUT', '/api/v1/hardware/'.A::id($word).'/release', 200, $this->stating($word, 'Ordered', '0.4.0'));
+        }
+
+        $drawn = ['front' => '0.4.0', 'back' => null, 'high' => '0.6.0', 'same' => '0.5', 'stale' => '0.4.0', 'wall' => '0.4.0'];
+        $this->call('POST', '/admin/hardware/updates', $this->updateAllForm($drawn), [], [], InPlace::fromModal('http://localhost/admin/hardware'))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/admin/hardware');
+
+        $this->assertSame(['releaseId' => A::id('r5'), 'softwareVersion' => '0.4.0'], $this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('front').'/release')[0]['body']);
+        $this->assertSame(['releaseId' => A::id('r5'), 'softwareVersion' => null], $this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('back').'/release')[0]['body']);
+        $this->assertSame('"rf00000000000000000000000000000f1"', $this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('front').'/release')[0]['headers']['If-Match'] ?? null, 'Each order carries the tag the form was drawn with for its piece.');
+        foreach (['high', 'same', 'stale', 'new', 'wall'] as $word) {
+            $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/hardware/'.A::id($word).'/release'), $word.' is not ordered.');
+        }
+        $this->assertSame('Update ordered for 2 readers. 1 left out: it runs a higher version. Update it on its row to go back. 1 already runs 0.5.0.', session(AdminFeedback::DONE));
+    }
+
+    public function test_update_all_says_how_many_were_refused_with_the_first_refusal_in_the_form_which_stays_open(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r5', '0.5.0', inUse: true)]));
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$this->stating('front', 'Front door', '0.4.0'), $this->stating('back', 'Back door', '0.4.1'), $this->stating('side', 'Side door', '0.4.0')]));
+        $this->api->answer('PUT', '/api/v1/hardware/'.A::id('front').'/release', 200, $this->stating('front', 'Front door', '0.4.0'));
+        $this->api->answer('PUT', '/api/v1/hardware/'.A::id('back').'/release', 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
+        $this->api->answer('PUT', '/api/v1/hardware/'.A::id('side').'/release', 422, A::refusal('unknownReference', 'That release is gone. Choose another.'));
+
+        $this->call('POST', '/admin/hardware/updates', $this->updateAllForm(['front' => '0.4.0', 'back' => '0.4.0', 'side' => '0.4.0']), [], [], InPlace::fromModal('http://localhost/admin/hardware'))
+            ->assertRedirect('http://localhost/admin/hardware/updates');
+
+        $this->assertSame(['releaseId' => A::id('r5'), 'softwareVersion' => '0.4.0'], $this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('back').'/release')[0]['body'], 'The order is held to the version the form showed.');
+        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/hardware/'.A::id('back').'/release'), 'An order changed since is made again from the form opened again.');
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$this->stating('front', 'Front door', '0.4.0')]));
+        $form = $this->get('/admin/hardware/updates')->assertOk();
+        $form->assertSeeInOrder(['data-mh-modal-refusal', 'Update ordered for 1 of 3 readers. 2 refused. Back door: Someone changed this since you opened it.'], false);
+    }
+
+    public function test_the_version_column_says_an_update_pending_or_not_taken_and_the_status_column_each_fault_escaped_on_one_line(): void
+    {
+        $this->signInHolding(['access.hardware.view']);
+        $ordered = $this->at('-10 minutes');
+        $long = str_repeat('The latch did not answer. ', 12);
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([
+            ['release' => ['version' => '0.5.0', 'orderedAt' => $ordered], 'faults' => [['code' => 'latchStuck', 'part' => 'latch', 'text' => 'Latch <b>stuck</b>'], ['code' => 'latchSlow', 'part' => 'latch', 'text' => $long]], 'faultsReportedAt' => $this->at('-1 minute')] + $this->stating('front', 'Front door', '0.4.0'),
+            ['releaseNotTaken' => ['version' => '0.5.0', 'orderedAt' => $this->at('-2 days'), 'fault' => "Signature\ndid not check"]] + $this->stating('back', 'Back door', '0.4.0'),
+            $this->stating('mill', 'Mill', '0.4.0'),
+        ]));
+
+        $page = (string) $this->get('/admin/hardware')->assertOk()->getContent();
+        $list = InPlace::part($page, ListHardware::LIST);
+
+        $this->assertStringContainsString('<span class="badge bg-info-lt">Update pending</span> To 0.5.0, ordered '.app(OrganizationTime::class)->show(new \DateTimeImmutable($ordered)), $list);
+        $this->assertStringContainsString('<span class="badge bg-warning-lt">Update to 0.5.0 not taken</span>', $list);
+        $this->assertStringContainsString('>Signature did not check</div>', $list, 'A fault from a device is drawn on one line.');
+        $this->assertStringContainsString('<span class="badge bg-danger-lt">Fault</span> <span title="Latch <b>stuck</b>">Latch &lt;b&gt;stuck&lt;/b&gt;</span>', $page, 'A fault is drawn as text, escaped: the page is written out as HTML writes an attribute, where a < is text.');
+        $this->assertStringNotContainsString('<b>stuck</b></span>', $page);
+        $this->assertStringContainsString('title="'.trim($long).'">'.mb_strimwidth(trim($long), 0, 120, '…').'</span>', $list, 'A long fault is cut, the whole of it its title.');
+        $this->assertSame(2, substr_count($list, 'data-testid="hardwareFault"'));
+        $this->assertSame(1, substr_count($list, 'Update pending'));
+        $this->assertSame(1, substr_count($list, 'not taken'));
+    }
+
+    public function test_upload_delete_update_and_update_all_are_drawn_disabled_without_the_permission_to_manage_hardware(): void
+    {
+        $this->signInHolding(['access.hardware.view']);
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list($this->pieces()));
+        $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r5', '0.5.0', inUse: true)]));
+
+        $page = $this->get('/admin/hardware')->assertOk();
+
+        foreach (['uploadReleaseSubmit', 'deleteRelease', 'updateHardware', 'updateAll'] as $testid) {
+            self::assertDisabledWith($page, $testid, ListHardware::MANAGE_NOT_HELD);
+        }
+        $page->assertSee('<fieldset disabled>', false);
+    }
+
+    public function test_a_read_of_the_list_redraws_the_version_and_status_columns_and_the_head_with_update_all(): void
+    {
+        $this->signInHolding(['access.hardware.view', 'access.hardware.manage']);
+        $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([$this->release('r5', '0.5.0', inUse: true)]));
+        $this->api->answer('GET', '/api/v1/hardware', 200, A::list([['release' => ['version' => '0.5.0', 'orderedAt' => $this->at('-1 minute')], 'faults' => [['code' => 'updateFailed', 'part' => 'update', 'text' => 'Download cut off']], 'faultsReportedAt' => $this->at('-5 seconds')] + $this->stating('front', 'Front door', '0.4.0')]));
+
+        $read = (string) $this->get('/admin/hardware', InPlace::read(ListHardware::LIST.' '.ListHardware::HEAD))->assertOk()->getContent();
+
+        $parts = InPlace::parts($read, ListHardware::LIST.' '.ListHardware::HEAD);
+        $this->assertStringContainsString('Update pending', $parts[ListHardware::LIST]);
+        $this->assertStringContainsString('Download cut off', $parts[ListHardware::LIST]);
+        $this->assertStringContainsString('href="http://localhost/admin/hardware/updates"', $parts[ListHardware::HEAD], 'Each read redraws Update all as the pieces now stand.');
+        $this->assertStringContainsString('data-mh-read-again="5" data-mh-target="'.ListHardware::HEAD.'"', $parts[ListHardware::LIST], 'The list names the head, so its read redraws both.');
+    }
+
     /**
      * Delete a piece in place where the server first asks the person to confirm it is them: the press
      * sent as the script sends it, the page the script then goes to, which draws the dialog, and the
@@ -842,6 +1106,72 @@ final class HardwareScreensTest extends AdminScreenTestCase
     private static function buildingNetwork(array $ranges): array
     {
         return ['key' => ListHardware::BUILDING_NETWORK, 'etag' => '"r5b4a39281706f5e4d3c2b1a098f7e6d5"', 'secret' => false, 'isSet' => $ranges !== [], 'type' => 'structured', 'keyed' => false, 'value' => $ranges, 'updatedAt' => null, 'default' => []];
+    }
+
+    /**
+     * A release as the API answers one: a reader's program uploaded two days ago by an admin.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  string  $version  Its version.
+     * @param  bool  $inUse  Whether a piece states it runs it.
+     * @return array<string, mixed>
+     */
+    private function release(string $word, string $version, bool $inUse = false): array
+    {
+        return [
+            'id' => A::id($word), 'etag' => '"r3c2b1a0f9e8d7c6b5a49382716051f2e"', 'type' => 'reader', 'version' => $version, 'sizeBytes' => 4_404_019,
+            'sha256' => str_repeat('ab', 32), 'createdAt' => $this->at('-2 days'), 'uploadedBy' => A::personSummary('uploader', 'Sample Admin'), 'inUse' => $inUse,
+        ];
+    }
+
+    /**
+     * A piece with a working key, seen a moment ago, that states the version of the reader's software it runs.
+     *
+     * @param  string  $word  The word its id is made from.
+     * @param  string  $name  Its name.
+     * @param  ?string  $version  The version it states; null for none.
+     * @param  string  $state  Its state.
+     * @return array<string, mixed>
+     */
+    private function stating(string $word, string $name, ?string $version, string $state = 'online'): array
+    {
+        return ['lastSeenAt' => $this->at('-8 seconds'), 'software' => ['name' => 'makerhome-reader', 'version' => $version]] + $this->piece($word, $name, $state);
+    }
+
+    /**
+     * What Update all's form sends: the release 0.5.0 chosen, and for each piece it was drawn with, its tag
+     * and the version it showed it stating.
+     *
+     * @param  array<string, ?string>  $drawn  The version shown for each piece, by the word its id is made from; null for none.
+     * @return array<string, mixed>
+     */
+    private function updateAllForm(array $drawn): array
+    {
+        $form = ['releaseId' => A::id('r5'), 'etag' => [], 'softwareVersion' => []];
+        foreach ($drawn as $word => $version) {
+            $form['etag'][A::id($word)] = '"rf00000000000000000000000000000f1"';
+            if ($version !== null) {
+                $form['softwareVersion'][A::id($word)] = $version;
+            }
+        }
+
+        return $form;
+    }
+
+    /**
+     * Assert that a part of a page holds these strings in this order.
+     *
+     * @param  string  $html  The part.
+     * @param  list<string>  $strings  The strings.
+     */
+    private function assertSeeInOrderIn(string $html, array $strings): void
+    {
+        $at = 0;
+        foreach ($strings as $string) {
+            $found = strpos($html, $string, $at);
+            $this->assertNotFalse($found, $string.' is drawn after what came before it.');
+            $at = $found + strlen($string);
+        }
     }
 
     /**

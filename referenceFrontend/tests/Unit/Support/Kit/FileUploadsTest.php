@@ -20,6 +20,7 @@ final class FileUploadsTest extends TestCase
         'Admin/Documents/AddDocumentFile.php',
         'Admin/Documents/ChangeDocument.php',
         'Admin/Events/EventPictureInput.php',
+        'Admin/Hardware/UploadHardwareRelease.php',
         'Admin/People/AttachScan.php',
         'Admin/People/RecordPaperSignature.php',
         'Admin/People/SetPersonPhoto.php',

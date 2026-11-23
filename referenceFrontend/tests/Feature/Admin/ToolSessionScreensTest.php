@@ -171,6 +171,7 @@ final class ToolSessionScreensTest extends AdminScreenTestCase
         $this->signInHolding(['access.tool.view', 'access.hardware.view'], $zone);
         $this->api->answer('GET', self::TOOL, 200, ['hardware' => [$piece, self::piece('spare', 'Spare reader')]] + P::tool('laser', 'Laser cutter'));
         $this->api->answer('GET', '/api/v1/hardware', 200, A::list([$piece, self::piece('spare', 'Spare reader')]));
+        $this->api->answer('GET', '/api/v1/hardwareReleases', 200, A::list([]));
 
         $tool = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $list = (string) $this->get('/admin/hardware')->assertOk()->getContent();

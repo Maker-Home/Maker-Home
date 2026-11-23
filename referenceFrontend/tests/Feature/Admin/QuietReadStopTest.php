@@ -156,6 +156,7 @@ final class QuietReadStopTest extends SystemScreenTestCase
     {
         $this->signInHolding(PermissionKey::AccessHardwareView);
         $this->answer('GET', '/api/v1/hardware', 200, ['items' => [], 'nextCursor' => null]);
+        $this->answer('GET', '/api/v1/hardwareReleases', 200, ['items' => [], 'nextCursor' => null]);
     }
 
     /**

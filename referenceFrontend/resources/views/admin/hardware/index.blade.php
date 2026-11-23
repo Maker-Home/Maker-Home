@@ -28,10 +28,31 @@
     stays until it is closed, in the server's words with the piece's name in front
     (ListHardware::rowRefusal()), drawn at the top with script off. $more says pieces were left unread. On
     a phone the table's rows stack.
+
+    Releases (HW-15). A piece's Version says, while an order stands, Update pending with the version and
+    when it was ordered, and after an order not taken, that the update was not taken, with the last fault
+    of the update it reported, until the next order. Its Status shows each fault it reports, a danger badge
+    and the fault's text. A text sent by a device is written escaped, on one line and cut short where it is
+    long, with the whole line as its title (HardwareWords::faultShown()). A piece whose type takes releases
+    and that holds a working key offers Update, a form that opens in a modal, drawn disabled with "Upload a
+    release first" where no release of its type is on file. The head of the page is a
+    part (ListHardware::HEAD) that the list names, so each read of the list redraws Update all beside Add
+    hardware: it opens the same form for every piece, and is drawn disabled with "Update one reader first"
+    while $updateAllOffered says no piece states it runs any release on file. The card Releases under the
+    list ($releases, a list of HardwareRelease or the refusal of its read) is a part of its own that no read
+    redraws, so a file chosen in its form stays: the form to upload one in a row, Type offering only the
+    types that take releases, and the table of releases on file, each with Delete behind its "are you
+    sure". Each press in the card redraws the card, the list and the head, and its refusal is drawn in the
+    card. Upload, Delete, Update and Update all are drawn disabled with ListHardware::MANAGE_NOT_HELD
+    without $mayManage.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @use('App\ApiClient\HardwareState')
+@use('App\Http\Controllers\Admin\Hardware\DeleteHardwareRelease')
 @use('App\Http\Controllers\Admin\Hardware\ListHardware')
+@use('App\Http\Controllers\Admin\Hardware\UploadHardwareRelease')
+@use('App\Support\Admin\SystemWords')
+@use('App\Support\Api\ShownRefusal')
 @use('App\Support\Admin\HardwareWords')
 @use('App\Support\Admin\KeyNetworks')
 @use('App\Support\Admin\ReaderDemonstrations')
@@ -39,9 +60,14 @@
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
-    <x-page-header title="Hardware">
+    <x-page-header title="Hardware" part="hardwareHead">
         Everything attached or placed here: readers, tablets, stations and screens.
         <x-slot:actions>
+            <x-permitted-action :when="$mayManage" label="Update all" testid="updateAll" :words="ListHardware::MANAGE_NOT_HELD">
+                <x-permitted-action :when="$updateAllOffered" label="Update all" testid="updateAll" :words="ListHardware::UPDATE_ONE_FIRST">
+                    <a class="btn btn-outline-primary" href="{{ route('admin.hardware.updateAll') }}" data-mh-modal data-mh-target="hardwareList hardwareHead" data-testid="updateAll">Update all</a>
+                </x-permitted-action>
+            </x-permitted-action>
             <x-permitted-action :when="$mayManage" label="Add hardware" testid="addHardware">
                 <a class="btn btn-primary" href="{{ route('admin.hardware.new') }}" data-mh-modal data-mh-target="hardwareList" data-testid="addHardware">Add hardware</a>
             </x-permitted-action>
@@ -49,10 +75,11 @@
     </x-page-header>
     @include('admin.shared.done')
     @php($rowRefused = ListHardware::rowRefusal($faults, $hardware))
+    @php($releasedTypes = $releases instanceof ShownRefusal ? null : array_map(static fn (\App\ApiClient\HardwareRelease $release): \App\ApiClient\HardwareType|string => $release->type, $releases))
     @if ($rowRefused !== null)
         <x-refusal :refusal="$rowRefused" notice />
     @endif
-    <div id="hardwareList" data-mh-part data-mh-read-again="{{ $readAgain }}">
+    <div id="hardwareList" data-mh-part data-mh-read-again="{{ $readAgain }}" data-mh-target="hardwareHead">
         <x-card title="Hardware" id="hardwareTitle" flush testid="hardware">
             @if ($hardware === [])
                 <x-empty testid="noHardware">
@@ -85,6 +112,9 @@
                                 @if ($lastSeen !== null)
                                     <div class="form-hint" data-testid="hardwareLastSeen">{{ $lastSeen }}</div>
                                 @endif
+                                @foreach ($piece->faults as $fault)
+                                    <div data-testid="hardwareFault"><span class="badge bg-danger-lt">Fault</span> <span title="{{ HardwareWords::oneLine($fault->text) }}">{{ HardwareWords::faultShown($fault->text) }}</span></div>
+                                @endforeach
                             </td>
                             <td data-testid="hardwareKey">
                                 @if ($piece->key !== null)
@@ -96,7 +126,13 @@
                                     None
                                 @endif
                             </td>
-                            <td data-testid="hardwareVersion">{{ HardwareWords::version($piece) }}</td>
+                            <td data-testid="hardwareVersion">{{ HardwareWords::version($piece) }}@if ($piece->release !== null)
+                                    <div data-testid="hardwareUpdatePending"><span class="badge bg-info-lt">Update pending</span> To {{ $piece->release->version }}, ordered {{ $moments->show($piece->release->orderedAt) }}</div>
+                                @elseif ($piece->releaseNotTaken !== null)
+                                    <div data-testid="hardwareUpdateNotTaken"><span class="badge bg-warning-lt">Update to {{ $piece->releaseNotTaken->version }} not taken</span>@if ($piece->releaseNotTaken->fault !== null)
+                                        <div class="form-hint" title="{{ HardwareWords::oneLine($piece->releaseNotTaken->fault) }}">{{ HardwareWords::faultShown($piece->releaseNotTaken->fault) }}</div>
+                                    @endif</div>
+                                @endif</td>
                             <td data-testid="hardwareScreen">{{ HardwareWords::screen($piece) }}</td>
                             <td data-testid="hardwareDemonstration">
                                 @if ($piece->demonstration === null)
@@ -135,6 +171,13 @@
                                         {{-- The person may not see the piece's key, so its presses name no key and cannot be pressed. --}}
                                         <x-permitted-action :when="false" label="Replace key" testid="replaceHardwareKey" small :words="ListHardware::MANAGE_KEYS_NOT_HELD" />
                                         <x-permitted-action :when="false" label="Revoke key" testid="revokeHardwareKey" small :words="ListHardware::MANAGE_KEYS_NOT_HELD" />
+                                    @endif
+                                    @if (HardwareWords::mayBeUpdated($piece))
+                                        <x-permitted-action :when="$mayManage" label="Update" testid="updateHardware" small :words="ListHardware::MANAGE_NOT_HELD">
+                                            <x-permitted-action :when="$releasedTypes === null || in_array($piece->type, $releasedTypes, true)" label="Update" testid="updateHardware" small :words="ListHardware::UPLOAD_FIRST">
+                                                <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.update', ['hardwareId' => $piece->id]) }}" data-mh-modal data-mh-target="hardwareList hardwareHead" data-testid="updateHardware">Update</a>
+                                            </x-permitted-action>
+                                        </x-permitted-action>
                                     @endif
                                     <x-permitted-action :when="$mayManage" label="Move" testid="moveHardware" small>
                                         <a class="btn btn-sm btn-outline-primary" href="{{ route('admin.hardware.move', ['hardwareId' => $piece->id]) }}" data-mh-modal data-mh-target="hardwareList" data-testid="moveHardware">Move</a>
@@ -176,4 +219,71 @@
             @endif
         </x-card>
     </div>
+    @php($uploadRefused = $faults->refusalFor(UploadHardwareRelease::FORM))
+    @php($deleteRefused = $faults->refusalFor(DeleteHardwareRelease::FORM))
+    @php($chosenType = $uploadRefused !== null ? (string) old(UploadHardwareRelease::TYPE_FIELD, '') : '')
+    <x-card title="Releases" id="releasesTitle" part="hardwareReleases" flush testid="releases">
+        <div class="card-body">
+            <form method="post" action="{{ route('admin.hardware.upload') }}" enctype="multipart/form-data" data-mh-file-not-arrived="{{ app(\App\Support\Kit\FileUploads::class)->notArrived() }}" data-mh-target="hardwareReleases hardwareList hardwareHead" data-testid="uploadRelease">
+                @csrf
+                @if ($uploadRefused !== null)
+                    <x-refusal :refusal="$uploadRefused" />
+                @endif
+                <fieldset {{ $mayManage ? '' : 'disabled' }}>
+                    <div class="row g-2 align-items-end">
+                        <div class="col-sm-auto">
+                            <label class="form-label" for="releaseType">Type</label>
+                            <select @class(['form-select', 'is-invalid' => $uploadRefused?->concerns(UploadHardwareRelease::TYPE_FIELD)]) id="releaseType" name="{{ UploadHardwareRelease::TYPE_FIELD }}" data-testid="releaseType">
+                                @foreach (HardwareWords::releaseTypes() as $type)
+                                    <option value="{{ $type->value }}" @selected($chosenType === $type->value)>{{ HardwareWords::type($type) }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="col-sm">
+                            <label class="form-label" for="releaseFile">File</label>
+                            <input type="file" @class(['form-control', 'is-invalid' => $uploadRefused?->concerns(UploadHardwareRelease::FILE_FIELD)]) id="releaseFile" name="{{ UploadHardwareRelease::FILE_FIELD }}" required aria-describedby="releaseHint" data-testid="releaseFile">
+                        </div>
+                        <div class="col-sm-auto">
+                            <label class="form-label" for="releaseVersion">Version</label>
+                            <input type="text" @class(['form-control', 'is-invalid' => $uploadRefused?->concerns(UploadHardwareRelease::VERSION_FIELD)]) id="releaseVersion" name="{{ UploadHardwareRelease::VERSION_FIELD }}" value="{{ $uploadRefused !== null ? old(UploadHardwareRelease::VERSION_FIELD, '') : '' }}" placeholder="0.4.0" maxlength="32" required autocomplete="off" data-testid="releaseVersion">
+                        </div>
+                        <div class="col-sm-auto">
+                            <x-permitted-action :when="$mayManage" label="Upload" testid="uploadReleaseSubmit" :words="ListHardware::MANAGE_NOT_HELD">
+                                <button type="submit" class="btn btn-primary" data-testid="uploadReleaseSubmit">Upload</button>
+                            </x-permitted-action>
+                        </div>
+                    </div>
+                    <div class="form-hint" id="releaseHint">A corrected program takes a new version. You may be asked to confirm it is you.</div>
+                </fieldset>
+            </form>
+            @if ($deleteRefused !== null)
+                <div class="mt-3"><x-refusal :refusal="$deleteRefused" /></div>
+            @endif
+        </div>
+        @if ($releases instanceof ShownRefusal)
+            <div class="card-body"><x-refusal :refusal="$releases" /></div>
+        @elseif ($releases === [])
+            <x-empty testid="noReleases">No releases yet. Upload a program to update readers from here.</x-empty>
+        @else
+            <x-table label="Releases" :headings="['Version', 'Type', 'Size', 'Uploaded', 'Uploaded by']" actions>
+                @foreach ($releases as $release)
+                    <tr data-testid="releaseRow">
+                        <td data-testid="releaseVersionShown">{{ $release->version }}@if ($release->inUse) <span class="badge bg-success-lt" title="A reader runs this version now">Installed</span>@endif</td>
+                        <td>{{ HardwareWords::type($release->type) }}</td>
+                        <td>{{ SystemWords::size($release->sizeBytes) }}</td>
+                        <td>{{ $moments->show($release->createdAt) }}</td>
+                        <td>{{ HardwareWords::uploadedBy($release) }}</td>
+                        <td>
+                            <x-permitted-action :when="$mayManage" label="Delete" testid="deleteRelease" small :words="ListHardware::MANAGE_NOT_HELD">
+                                <x-confirm-action :id="'deleteRelease'.$loop->index" testid="deleteRelease" label="Delete" :title="'Delete release '.$release->version.'?'" confirm="Delete it" method="delete" small target="hardwareReleases hardwareList hardwareHead"
+                                                  :action="route('admin.hardware.deleteRelease', ['hardwareReleaseId' => $release->id])">
+                                    <p class="mb-0">Its program is deleted, and an update ordered to it ends. A release a reader runs is kept. You may be asked to confirm it is you.</p>
+                                </x-confirm-action>
+                            </x-permitted-action>
+                        </td>
+                    </tr>
+                @endforeach
+            </x-table>
+        @endif
+    </x-card>
 </x-layouts.admin>

@@ -6,10 +6,13 @@ namespace App\Http\Controllers\Admin\Hardware;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\Hardware;
+use App\ApiClient\HardwareRelease;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\HardwareReads;
+use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\HardwareWords;
 use App\Support\Api\ShownRefusal;
@@ -21,7 +24,7 @@ use Psr\Clock\ClockInterface;
  * `GET /admin/hardware`: the Hardware page (docs/design.md D38, R586, R576, INT-14): everything the
  * organization has attached or placed, by name, each with its type, its location, its status and when
  * it was last seen, its version, its screen and its demonstration. The pieces are read from `listHardware` a page at a
- * time, up to {@see MOST_PAGES} pages; the page says so where more were left unread. While the page is
+ * time, up to {@see HardwareReads::MOST_PAGES} pages; the page says so where more were left unread. While the page is
  * open, public/assets/parts.js reads it again every {@see READ_AGAIN_SECONDS} seconds, through this frontend, and
  * puts the new table in place of the old. For a person who may manage hardware, each piece is given its
  * screen, put in a demonstration and retired here, and a piece is added; each of those acts in place: its
@@ -33,20 +36,42 @@ use Psr\Clock\ClockInterface;
  * is drawn disabled while it is empty; where they may not, Set up is drawn and the server's refusal said. The list reads itself again, which would wipe
  * anything drawn in it a moment later, so a refusal of a press on a piece's row is said as the page's
  * notice, which stays until the person closes it, with the piece's name in front ({@see rowRefusal()}).
+ *
+ * The releases hardware takes (HW-15) are read with the pieces, from `listHardwareReleases`, for the card
+ * Releases under the list ({@see RELEASES}) and for Update all at the head of the page ({@see HEAD}), which
+ * offers only a release some piece states it runs. The head is redrawn by each read of the list, so Update
+ * all follows what the pieces state; the card is not read again, so a file chosen in its form stays, and
+ * each press in it redraws the card and the list. A refusal of the read of the releases is drawn in the
+ * card, and leaves the pieces drawn.
  */
 final readonly class ListHardware
 {
-    /** The most pages of hardware read for one page. */
-    public const int MOST_PAGES = 5;
-
     /** The part of the page that holds the pieces, which reads itself again and which every press on the page redraws. */
     public const string LIST = 'hardwareList';
 
     /** The seconds between two reads of the page while it is open. */
     public const int READ_AGAIN_SECONDS = 5;
 
-    /** The pieces on one page of hardware read. */
-    private const int PAGE_SIZE = 200;
+    /** The head of the page, which holds Update all and which every read of the list redraws. */
+    public const string HEAD = 'hardwareHead';
+
+    /** The card of the releases, which each press in it redraws with the list. */
+    public const string RELEASES = 'hardwareReleases';
+
+    /** The parts a press on a release redraws: the card, the list whose orders a deleted release ends, and the head. */
+    public const string RELEASE_PARTS = self::RELEASES.' '.self::LIST.' '.self::HEAD;
+
+    /** The parts an order of an update redraws: the list and the head. */
+    public const string ORDER_PARTS = self::LIST.' '.self::HEAD;
+
+    /** What Upload, Delete, Update and Update all say, drawn disabled, to a person who may not manage hardware. */
+    public const string MANAGE_NOT_HELD = 'You need permission to manage this hardware';
+
+    /** What Update says, drawn disabled, where no release of the piece's type is on file. */
+    public const string UPLOAD_FIRST = 'Upload a release first';
+
+    /** What Update all says, drawn disabled, where no piece states it runs any release on file. */
+    public const string UPDATE_ONE_FIRST = 'Update one reader first';
 
     /** What Set up says, drawn disabled, to a person who may not make API keys. */
     public const string MAKE_KEYS_NOT_HELD = "Your roles don't let you make API keys";
@@ -62,14 +87,18 @@ final readonly class ListHardware
 
     /**
      * @param  ApiClient  $api  The API.
+     * @param  HardwareReads  $reads  The pieces and the releases.
      * @param  AdminAnswers  $answers  The page when the API refuses.
+     * @param  RefusalsForPeople  $refusals  A refused read of the releases, as the card says it.
      * @param  CurrentPerson  $access  Whether the person may manage hardware, manage API keys and read settings.
      * @param  ClockInterface  $clock  Now, for how long ago each piece was last seen.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
         private ApiClient $api,
+        private HardwareReads $reads,
         private AdminAnswers $answers,
+        private RefusalsForPeople $refusals,
         private CurrentPerson $access,
         private ClockInterface $clock,
         private Factory $views,
@@ -80,22 +109,18 @@ final readonly class ListHardware
      */
     public function __invoke(): Response
     {
-        $hardware = [];
-        $cursor = null;
-        $pages = 0;
-        do {
-            $page = $this->api->listHardware(cursor: $cursor, limit: self::PAGE_SIZE);
-            if ($page instanceof Refusal) {
-                return $this->answers->refusedPage($page, 'listHardware', 'Hardware');
-            }
-            array_push($hardware, ...$page->items);
-            $cursor = $page->nextCursor;
-            $pages++;
-        } while ($cursor !== null && $pages < self::MOST_PAGES);
+        $read = $this->reads->hardware();
+        if ($read instanceof Refusal) {
+            return $this->answers->refusedPage($read, 'listHardware', 'Hardware');
+        }
+        $hardware = $read['items'];
+        $releases = $this->reads->releases();
 
         return new Response($this->views->make('admin.hardware.index', [
             'hardware' => $hardware,
-            'more' => $cursor !== null,
+            'more' => $read['more'],
+            'releases' => $releases instanceof Refusal ? $this->refusals->forPerson($releases, 'listHardwareReleases') : $releases,
+            'updateAllOffered' => ! $releases instanceof Refusal && array_filter($releases, static fn (HardwareRelease $release): bool => $release->inUse) !== [],
             'now' => $this->clock->now(),
             'mayManage' => $this->access->holds(PermissionKey::AccessHardwareManage),
             'mayManageKeys' => $this->access->holds(PermissionKey::SystemIntegrationKeyManage),
