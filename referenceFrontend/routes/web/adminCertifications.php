@@ -14,7 +14,6 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Admin\Certifications\AddRequirement;
-use App\Http\Controllers\Admin\Certifications\ChangeCertificationDocuments;
 use App\Http\Controllers\Admin\Certifications\CreateCertificationDocument;
 use App\Http\Controllers\Admin\Certifications\DeleteCertification;
 use App\Http\Controllers\Admin\Certifications\FindCertificationHolder;
@@ -27,7 +26,6 @@ use App\Http\Controllers\Admin\Certifications\SaveCertification;
 use App\Http\Controllers\Admin\Certifications\SaveCertificationPermissions;
 use App\Http\Controllers\Admin\Certifications\ShowAddRequirement;
 use App\Http\Controllers\Admin\Certifications\ShowCertification;
-use App\Http\Controllers\Admin\Certifications\ShowCertificationDocuments;
 use App\Http\Controllers\Admin\Certifications\ShowCertificationForm;
 use App\Http\Controllers\Admin\Certifications\ShowCertificationPermissions;
 use App\Http\Controllers\Admin\Certifications\ShowCreateCertificationDocument;
@@ -50,8 +48,6 @@ Route::prefix('admin/certifications')->middleware(RequireSignIn::ALIAS)->name('a
     Route::get('/{certificationId}/permissions', ShowCertificationPermissions::class)->where('certificationId', $id)->name('permissions');
     Route::post('/{certificationId}/permissions/review', ReviewCertificationPermissions::class)->where('certificationId', $id)->name('permissions.review');
     Route::put('/{certificationId}/permissions', SaveCertificationPermissions::class)->where('certificationId', $id)->name('permissions.save');
-    Route::get('/{certificationId}/documents', ShowCertificationDocuments::class)->where('certificationId', $id)->name('documents');
-    Route::put('/{certificationId}/documents', ChangeCertificationDocuments::class)->where('certificationId', $id)->name('documents.change');
     Route::get('/{certificationId}/documents/new', ShowCreateCertificationDocument::class)->where('certificationId', $id)->name('documents.create');
     Route::post('/{certificationId}/documents', CreateCertificationDocument::class)->where('certificationId', $id)->name('documents.store');
 });

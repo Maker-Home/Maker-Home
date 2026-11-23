@@ -22,10 +22,8 @@
     "Needs more instructors" where the API says the course does, which a retired course never does. Then
     its documents (#courseDocuments, admin/documents/carriedList.blade.php), in their order, each a link to
     the document's page with "Must be signed" beside each that must be, or, with none, a sentence
-    of what the card is for; Choose documents,
-    on a course not retired, opens the form that ticks them in a modal and redraws the card on its save
-    (ChangeCourseDocuments::PART), drawn disabled where the admin may not manage courses; the page loads
-    public/assets/orderRows.js, which orders the documents ticked in that modal. Then
+    of what the card is for; they are chosen in Edit, and the card draws no press of its own. The page
+    loads public/assets/orderRows.js, which orders the documents ticked in Edit's modal. Then
     its chat channel ($channel, App\Http\Controllers\Admin\Courses\CourseChannelCard): each automatic
     channel of the people who completed it, with Private where it is, Last synced and Status, and Delete,
     the Channels page's confirm, which redraws the card; with none, "No channel." and Add a channel, on a course not
@@ -223,13 +221,6 @@
             <section id="courseDocuments" data-mh-part class="card mt-3" aria-labelledby="courseDocumentsTitle" data-testid="courseDocuments">
                 <div class="card-header">
                     <h2 class="card-title" id="courseDocumentsTitle">Documents</h2>
-                    @if ($course->retiredAt === null)
-                        <div class="card-actions">
-                            <x-permitted-action :when="$mayManage" label="Choose documents" testid="chooseCourseDocuments">
-                                <a class="btn btn-outline-primary" href="{{ route('admin.courses.documents', ['courseId' => $course->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Courses\ChangeCourseDocuments::REDRAWN }}" data-testid="chooseCourseDocuments">Choose documents</a>
-                            </x-permitted-action>
-                        </div>
-                    @endif
                 </div>
                 <div class="card-body">
                     @include('admin.documents.carriedList', ['documents' => $course->documents, 'empty' => 'No documents. Documents people get with this course, such as handouts or a waiver to sign, are listed here.'])

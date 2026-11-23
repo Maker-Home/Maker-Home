@@ -22,7 +22,8 @@ use Illuminate\Http\Request;
  * EVT-1, EVT-5, changeCourse). Only the fields typed otherwise than the page was drawn with are sent, a
  * default emptied is sent as null, which takes it away, and a form with nothing changed calls nothing
  * ({@see CourseInput::toChange()}). No class already made from the course changes: each kept what it took
- * when it was made, as the API says.
+ * when it was made, as the API says. The documents it carries go in the same call, whole, where their ticks
+ * or their order changed (docs/design.md CNT-7, {@see CourseInput::toChange()}).
  *
  * Its picture ({@see CoursePictureInput}) is sent after the fields are saved: a file chosen is set, the
  * tick removes it, and a file that did not arrive, or a file with the tick, is refused before anything is

@@ -13,7 +13,6 @@ declare(strict_types=1);
 
 use App\Http\Controllers\Admin\Courses\AddCourseInstructor;
 use App\Http\Controllers\Admin\Courses\ChangeCourse;
-use App\Http\Controllers\Admin\Courses\ChangeCourseDocuments;
 use App\Http\Controllers\Admin\Courses\ChangeCourseInstructor;
 use App\Http\Controllers\Admin\Courses\CreateCourse;
 use App\Http\Controllers\Admin\Courses\FindCourseInstructor;
@@ -21,7 +20,6 @@ use App\Http\Controllers\Admin\Courses\ListCourses;
 use App\Http\Controllers\Admin\Courses\RemoveCourseInstructor;
 use App\Http\Controllers\Admin\Courses\RetireCourse;
 use App\Http\Controllers\Admin\Courses\ShowCourse;
-use App\Http\Controllers\Admin\Courses\ShowCourseDocuments;
 use App\Http\Controllers\Admin\Courses\ShowCreateCourse;
 use App\Http\Controllers\Admin\Courses\ShowEditCourse;
 use App\Http\Middleware\RequireSignIn;
@@ -41,6 +39,4 @@ Route::prefix('admin/courses')->middleware(RequireSignIn::ALIAS)->name('admin.co
     Route::put('/{courseId}/instructors/{personId}', AddCourseInstructor::class)->where(['courseId' => $id, 'personId' => $id])->name('instructors.add');
     Route::patch('/{courseId}/instructors/{personId}', ChangeCourseInstructor::class)->where(['courseId' => $id, 'personId' => $id])->name('instructors.change');
     Route::delete('/{courseId}/instructors/{personId}', RemoveCourseInstructor::class)->where(['courseId' => $id, 'personId' => $id])->name('instructors.remove');
-    Route::get('/{courseId}/documents', ShowCourseDocuments::class)->where('courseId', $id)->name('documents');
-    Route::put('/{courseId}/documents', ChangeCourseDocuments::class)->where('courseId', $id)->name('documents.change');
 });

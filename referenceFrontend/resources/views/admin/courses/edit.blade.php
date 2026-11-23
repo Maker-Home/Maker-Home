@@ -8,7 +8,9 @@
     $taxChoices are the tax classes the lines of every class of it are offered
     (App\Http\Controllers\Admin\Courses\CourseTaxClasses::choices()), chosen as the course has them; $etag
     the course's version tag as this view read it (App\Support\Admin\RecordTags), which the save
-    sends back.
+    sends back. Before the picture, its documents (admin.documents.carriedFields): $documentRows the ticks
+    and $documentsCarried what it carries as it was read, sent in the same changeCourse only where they
+    changed.
 --}}
 @use('App\Http\Controllers\Admin\Events\EventPictureInput')
 @use('App\Support\Admin\Events\EventWords')
@@ -20,6 +22,7 @@
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
         <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
+        <script src="/assets/orderRows.js?v={{ (int) filemtime(public_path('assets/orderRows.js')) }}" defer></script>
     </x-slot:scripts>
     @include('admin.shared.done')
     <x-modal-page title="Edit the course" id="courseEdit" testid="courseForm" save="Save the course" method="patch" files
@@ -31,6 +34,7 @@
             <div class="alert alert-info" role="status" data-testid="othersSaved">{{ EventWords::OTHERS_SAVED }}</div>
         @endif
         @include('admin.courses.fields', ['course' => $course, 'taxChoices' => $taxChoices])
+        @include('admin.documents.carriedFields', ['rows' => $documentRows, 'carried' => $documentsCarried, 'form' => 'course', 'signedInOrder' => true])
         @include('admin.courses.pictureFields', ['course' => $course, 'form' => 'course', 'pictureAddress' => $course->picture === null ? null : route('admin.courses.picture', ['courseId' => $course->id, 'coursePictureId' => $course->picture->id])])
     </x-modal-page>
 </x-layouts.admin>

@@ -4,12 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
-use App\Http\Controllers\Admin\Certifications\ChangeCertificationDocuments;
 use App\Http\Controllers\Admin\Certifications\ShowCertification;
-use App\Http\Controllers\Admin\Courses\ChangeCourseDocuments;
 use App\Http\Controllers\Admin\Documents\DocumentWords;
 use App\Http\Controllers\Admin\Documents\ShowDocument;
-use App\Http\Middleware\AnswerModal;
 use App\Services\SignIn\SessionSignInStore;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Kit\NoPermission;
@@ -22,9 +19,9 @@ use Tests\Support\InPlace;
 /**
  * The documents a course and a certification carry, on the admin's screens (docs/design.md CNT-7, CNT-1,
  * PRM-5), with the client faked: the card Documents of a course's and of a certification's page, in their
- * order with "Must be signed", and with none; Choose documents, its ticks in order, its save of
- * `documentIds` alone redrawing the card, ordered by the positions sent, and a refusal drawn in the modal
- * with the ticks and positions put back; a
+ * order with "Must be signed", and with none, with no press of its own; the group Documents of each one's
+ * Edit, its ticks in order, sent in the one change only where they changed, ordered by the positions sent,
+ * and a refusal drawn on the form again with the ticks and positions put back; a
  * certification's New document, starting at its holders, sent with its key; a steward's document page,
  * opened where the document says they may change it and refused where it does not, its Edit sending the
  * tag, its Delete and menu's button disabled; "Carried by" on Where it is shown; and the audience of the
@@ -41,211 +38,178 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     /** What a person who manages courses holds. */
     private const array COURSES = ['events.course.view', 'events.course.manage'];
 
+    /** The part of a course's page that lists its documents. */
+    private const string COURSE_PART = 'courseDocuments';
+
+    /** The part of a certification's page that lists its documents. */
+    private const string CERTIFICATION_PART = 'certificationDocuments';
+
     /** What an area's steward holds: no permission over documents at all. */
     private const array STEWARD = ['certifications.certification.view', 'certifications.certification.manage'];
 
-    public function test_a_courses_card_lists_its_documents_in_order_with_those_that_must_be_signed_and_says_none_where_it_carries_none(): void
+    public function test_a_courses_card_lists_its_documents_in_order_and_draws_no_press_of_its_own_and_the_old_form_is_gone(): void
     {
         $this->signInHolding(self::COURSES);
         $this->scriptCourse([self::summary('handout', 'Sample handout', false), self::summary('rules', 'Sample rules', true)]);
         $this->signInHolding(self::COURSES);
         $this->scriptCourse([]);
 
-        $carrying = InPlace::part((string) $this->get($this->coursePage())->assertOk()->getContent(), ChangeCourseDocuments::PART);
-        $none = InPlace::part((string) $this->get($this->coursePage())->assertOk()->getContent(), ChangeCourseDocuments::PART);
+        $carrying = InPlace::part((string) $this->get($this->coursePage())->assertOk()->getContent(), self::COURSE_PART);
+        $none = InPlace::part((string) $this->get($this->coursePage())->assertOk()->getContent(), self::COURSE_PART);
 
         $this->assertMatchesRegularExpression('#href="'.preg_quote(url('/admin/documents/'.A::id('handout')), '#').'">Sample handout</a>\s*</li>.*href="'.preg_quote(url('/admin/documents/'.A::id('rules')), '#').'">Sample rules</a>\s*<span[^>]*data-testid="mustBeSigned">Must be signed</span>#s', $carrying);
         $this->assertSame(1, substr_count($carrying, 'Must be signed'));
-        $this->assertStringContainsString('href="'.url($this->coursePage().'/documents').'" data-mh-modal="" data-mh-target="'.ChangeCourseDocuments::REDRAWN.'" data-testid="chooseCourseDocuments">Choose documents</a>', $carrying);
+        $this->assertStringNotContainsString('<a ', preg_replace('#<li .*?</li>#s', '', $carrying) ?? '', 'The card draws no press of its own.');
+        $this->assertStringNotContainsString('Choose documents', $carrying);
         $this->assertStringContainsString('No documents. Documents people get with this course, such as handouts or a waiver to sign, are listed here.', $none);
+        $this->get($this->coursePage().'/documents')->assertNotFound();
+        $this->put($this->coursePage().'/documents', ['documentIds' => [A::id('handout')]])->assertStatus(405);
     }
 
-    public function test_choose_documents_is_drawn_disabled_for_a_person_who_may_not_manage_courses(): void
-    {
-        $this->signInHolding(['events.course.view']);
-        $this->scriptCourse([]);
-
-        $card = InPlace::part((string) $this->get($this->coursePage())->assertOk()->getContent(), ChangeCourseDocuments::PART);
-
-        InPlace::assertDisabledIn($card, 'chooseCourseDocuments');
-    }
-
-    public function test_the_courses_choice_ticks_those_it_carries_first_in_its_order_and_the_rest_by_title_leaving_out_deleted_ones(): void
+    public function test_the_courses_edit_draws_its_documents_ticked_in_order_and_the_rest_by_title_leaving_out_deleted_ones(): void
     {
         $this->signInHolding(self::COURSES);
+        $this->api->fallback('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
         $this->api->answer('GET', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course', ['documents' => [self::summary('rules', 'Zebra rules', true), self::summary('handout', 'Handout', false)]]));
         $this->api->answer('GET', '/api/v1/documents', 200, A::list([
             self::heading('alpha', 'Alpha notes'), self::heading('handout', 'Handout'), self::heading('gone', 'Gone sheet', ['retiredAt' => A::MOMENT]),
             self::heading('beta', 'Beta notes', ['signing' => ['holdsMembershipsFrom' => null, 'signatureLifetimeDays' => null]]), self::heading('rules', 'Zebra rules'),
         ]));
 
-        $form = $this->get($this->coursePage().'/documents');
+        $form = $this->get($this->coursePage().'/edit');
 
         self::assertAdminPage($form);
-        $form->assertSeeInOrder(['Choose documents', 'Documents people get with Safety class one,', 'Zebra rules', 'Handout', 'Alpha notes', 'Beta notes', 'Must be signed']);
-        $form->assertDontSee('Gone sheet');
         $html = (string) $form->getContent();
-        $this->assertSame(2, substr_count($html, 'checked'));
-        $this->assertMatchesRegularExpression('#value="'.A::id('rules').'" checked>.*value="'.A::id('handout').'" checked>.*value="'.A::id('alpha').'"\s*>.*value="'.A::id('beta').'"\s*>#s', $html);
-        $this->assertStringContainsString('action="'.url($this->coursePage().'/documents').'"', $html);
-        $this->assertStringContainsString('name="_method" value="PUT"', $html);
+        $group = substr($html, (int) strpos($html, 'data-testid="carriedDocumentsField"'));
+        $group = substr($group, 0, (int) strpos($group, '</fieldset>'));
+        $this->assertStringContainsString('<legend class="form-label">Documents</legend>', $group);
+        $this->assertStringContainsString('such as handouts or a waiver. They are shown in this order, up to 20. Those marked Must be signed are signed at check-in, in this order.', $group);
+        $this->assertStringNotContainsString('Gone sheet', $group);
+        $this->assertSame(2, substr_count($group, 'checked'));
+        $this->assertMatchesRegularExpression('#value="'.A::id('rules').'" checked>.*value="'.A::id('handout').'" checked>.*value="'.A::id('alpha').'"\s*>.*value="'.A::id('beta').'"\s*>#s', $group);
+        $this->assertMatchesRegularExpression('#name="documentPositions\['.A::id('rules').'\]" value="1".*name="documentPositions\['.A::id('handout').'\]" value="2".*name="documentPositions\['.A::id('alpha').'\]" value=""#s', $group);
+        $this->assertStringContainsString('name="documentIdsCarried" value="'.A::id('rules').' '.A::id('handout').'"', $group);
+        $this->assertLessThan(strpos($html, 'data-testid="coursePicture'), strpos($html, 'data-testid="carriedDocumentsField"'), 'Documents stand before the picture.');
+        $this->assertStringContainsString('src="/assets/orderRows.js?v=', $html);
+        $this->assertStringContainsString('action="'.url($this->coursePage()).'"', $html);
         $this->assertSame(['limit' => '200'], $this->api->callsTo('GET', '/api/v1/documents')[0]['query']);
     }
 
-    public function test_the_courses_save_sends_the_documents_alone_with_the_courses_tag_and_redraws_the_card_and_the_head_in_place(): void
+    public function test_the_courses_save_sends_its_documents_in_the_one_change_only_where_their_ticks_or_order_changed(): void
     {
         $this->signInHolding(self::COURSES);
-        $page = url($this->coursePage());
         $this->api->answer('PATCH', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course'));
-        $this->scriptCourse([self::summary('beta', 'Beta notes', false), self::summary('alpha', 'Alpha notes', false)]);
+        $this->api->answer('PATCH', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course'));
+        $carried = ['documentIdsDrawn' => '1', 'documentIdsCarried' => A::id('rules').' '.A::id('handout')];
 
-        $this->call('PUT', $this->coursePage().'/documents', ['etag' => CourseAnswers::ETAG, 'documentIdsDrawn' => '1', 'documentIds' => [A::id('beta'), A::id('alpha')]], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
-        $html = (string) $this->get($page, InPlace::read(ChangeCourseDocuments::REDRAWN))->assertOk()->getContent();
+        $this->patch($this->coursePage(), [...self::courseForm(['name' => 'Typed again']), ...$carried,
+            'documentIds' => [A::id('rules'), A::id('handout')], 'documentPositions' => [A::id('rules') => '1', A::id('handout') => '2']])->assertRedirect($this->coursePage());
+        $this->patch($this->coursePage(), [...self::courseForm(), ...$carried,
+            'documentIds' => [A::id('rules'), A::id('handout')], 'documentPositions' => [A::id('rules') => '2', A::id('handout') => '1']])->assertRedirect($this->coursePage());
+        $this->patch($this->coursePage(), [...self::courseForm(), ...$carried,
+            'documentIds' => [A::id('rules'), A::id('handout')], 'documentPositions' => [A::id('rules') => '1', A::id('handout') => '2']])->assertRedirect($this->coursePage());
 
         $sent = $this->api->callsTo('PATCH', '/api/v1/courses/'.A::id('course'));
-        $this->assertSame([['documentIds' => [A::id('beta'), A::id('alpha')]]], array_column($sent, 'body'));
-        $this->assertSame(CourseAnswers::ETAG, $sent[0]['headers']['If-Match'] ?? null);
-        $this->assertStringContainsString('data-testid="retireCourse"', InPlace::part($html, 'courseHead'), 'The head, whose Delete carries the course\'s tag, is drawn again with it.');
-        $this->assertStringContainsString('Beta notes', InPlace::part($html, ChangeCourseDocuments::PART));
-        $this->assertStringContainsString('data-testid="done">The documents were saved.</div>', $html);
-    }
-
-    public function test_a_refused_choice_is_drawn_in_the_modal_in_the_servers_words_with_the_ticks_sent_first(): void
-    {
-        $this->signInHolding(self::COURSES);
-        $this->api->answer('PATCH', '/api/v1/courses/'.A::id('course'), 422, A::refusal('unknownReference', 'One of those documents is not there.', ['documentIds.1' => 'There is no such document.']));
-        $this->api->answer('GET', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course'));
-        $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('alpha', 'Alpha notes'), self::heading('beta', 'Beta notes')]));
-
-        $this->from(url($this->coursePage()))->put($this->coursePage().'/documents', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"', 'documentIdsDrawn' => '1', 'documentIds' => [A::id('beta'), A::id('alpha')]], [AnswerModal::HEADER => '1'])
-            ->assertRedirect($this->coursePage().'/documents');
-        $html = (string) $this->get($this->coursePage().'/documents')->assertOk()->getContent();
-
-        $this->assertStringContainsString('One of those documents is not there.', $html);
-        $this->assertMatchesRegularExpression('#value="'.A::id('beta').'" checked>.*value="'.A::id('alpha').'" checked>\s*<span class="form-check-label">Alpha notes</span>\s*<span class="invalid-feedback d-block">There is no such document\.</span>#s', $html);
-    }
-
-    public function test_the_courses_choice_numbers_the_ticked_ones_in_order_and_says_a_check_in_asks_them_in_this_order(): void
-    {
-        $this->signInHolding(self::COURSES);
-        $this->api->answer('GET', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course', ['documents' => [self::summary('rules', 'Zebra rules', true), self::summary('handout', 'Handout', false)]]));
-        $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('alpha', 'Alpha notes'), self::heading('handout', 'Handout'), self::heading('rules', 'Zebra rules')]));
-
-        $html = (string) $this->get($this->coursePage().'/documents')->assertOk()->getContent();
-
-        $this->assertStringContainsString('such as handouts or a waiver. They are shown in this order, up to 20. Those marked Must be signed are signed at check-in, in this order.', $html);
-        $this->assertMatchesRegularExpression('#name="documentPositions\['.A::id('rules').'\]" value="1".*name="documentPositions\['.A::id('handout').'\]" value="2".*name="documentPositions\['.A::id('alpha').'\]" value=""#s', $html);
-        $this->assertSame(3, substr_count($html, 'data-testid="documentPosition"'));
-        $this->assertStringContainsString('src="/assets/orderRows.js?v=', $html);
+        $this->assertSame([['name' => 'Typed again'], ['documentIds' => [A::id('handout'), A::id('rules')]]], array_column($sent, 'body'), 'Documents left as drawn are not sent, and a form with nothing changed calls nothing.');
+        $this->assertSame(CourseAnswers::ETAG, $sent[1]['headers']['If-Match'] ?? null);
     }
 
     public function test_the_courses_save_sends_the_documents_in_the_order_of_their_positions_a_missing_or_bad_one_last_and_equal_ones_as_drawn(): void
     {
         $this->signInHolding(self::COURSES);
-        $page = url($this->coursePage());
         $this->api->answer('PATCH', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course'));
 
-        $this->call('PUT', $this->coursePage().'/documents', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"',
-            'documentIdsDrawn' => '1',
+        $this->patch($this->coursePage(), [...self::courseForm(), 'documentIdsDrawn' => '1', 'documentIdsCarried' => '',
             'documentIds' => [A::id('alpha'), A::id('beta'), A::id('gamma'), A::id('delta'), A::id('omega')],
             'documentPositions' => [A::id('alpha') => '', A::id('beta') => '3', A::id('gamma') => 'two', A::id('delta') => '1', A::id('omega') => '3', A::id('unticked') => '1'],
-        ], [], [], InPlace::fromModal($page))->assertNoContent();
+        ])->assertRedirect($this->coursePage());
 
         $this->assertSame([['documentIds' => [A::id('delta'), A::id('beta'), A::id('omega'), A::id('alpha'), A::id('gamma')]]], array_column($this->api->callsTo('PATCH', '/api/v1/courses/'.A::id('course')), 'body'));
     }
 
-    public function test_a_refused_choice_draws_back_the_ticks_and_positions_sent_in_the_order_they_set(): void
+    public function test_a_refused_choice_draws_the_edit_again_with_the_ticks_and_positions_sent_and_the_servers_words_beside_the_document(): void
     {
         $this->signInHolding(self::COURSES);
+        $this->api->fallback('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
         $this->api->answer('PATCH', '/api/v1/courses/'.A::id('course'), 422, A::refusal('unknownReference', 'One of those documents is not there.', ['documentIds.0' => 'There is no such document.']));
         $this->api->answer('GET', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course'));
         $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('alpha', 'Alpha notes'), self::heading('beta', 'Beta notes'), self::heading('gamma', 'Gamma notes')]));
 
-        $this->from(url($this->coursePage()))->put($this->coursePage().'/documents', ['etag' => '"r0a0b0c0d0e0f00112233445566778899"',
-            'documentIdsDrawn' => '1', 'documentIds' => [A::id('alpha'), A::id('beta')], 'documentPositions' => [A::id('alpha') => '7', A::id('beta') => '2', A::id('gamma') => ''],
-        ], [AnswerModal::HEADER => '1'])->assertRedirect($this->coursePage().'/documents');
-        $html = (string) $this->get($this->coursePage().'/documents')->assertOk()->getContent();
+        $this->from(url($this->coursePage().'/edit'))->patch($this->coursePage(), [...self::courseForm(), 'documentIdsDrawn' => '1', 'documentIdsCarried' => '',
+            'documentIds' => [A::id('alpha'), A::id('beta')], 'documentPositions' => [A::id('alpha') => '7', A::id('beta') => '2', A::id('gamma') => ''],
+        ])->assertRedirect($this->coursePage().'/edit');
+        $html = (string) $this->get($this->coursePage().'/edit')->assertOk()->getContent();
 
         $this->assertSame([['documentIds' => [A::id('beta'), A::id('alpha')]]], array_column($this->api->callsTo('PATCH', '/api/v1/courses/'.A::id('course')), 'body'));
+        $this->assertStringContainsString('One of those documents is not there.', $html);
         $this->assertMatchesRegularExpression('#value="'.A::id('beta').'" checked>\s*<span class="form-check-label">Beta notes</span>\s*<span class="invalid-feedback d-block">There is no such document\.</span>'
             .'.*name="documentPositions\['.A::id('beta').'\]" value="2".*value="'.A::id('alpha').'" checked>.*name="documentPositions\['.A::id('alpha').'\]" value="7"'
             .'.*value="'.A::id('gamma').'"\s*>.*name="documentPositions\['.A::id('gamma').'\]" value=""#s', $html);
     }
 
-    public function test_a_certifications_choice_numbers_the_ticked_ones_and_its_save_sends_them_in_the_order_of_their_positions(): void
-    {
-        $this->signInHolding(self::STEWARD);
-        $page = url($this->certificationPage());
-        $this->api->answer('GET', '/api/v1/certifications/'.A::id('saw'), 200, self::certification(['documents' => [self::summary('procedure', 'Table saw procedure', false), self::summary('handbook', 'Handbook', false)]]));
-        $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('handbook', 'Handbook'), self::heading('procedure', 'Table saw procedure')]));
-        $this->api->answer('PATCH', '/api/v1/certifications/'.A::id('saw'), 200, self::certification());
-
-        $form = (string) $this->get($this->certificationPage().'/documents')->assertOk()->getContent();
-        $this->call('PUT', $this->certificationPage().'/documents', [
-            'etag' => self::TAG, 'documentIdsDrawn' => '1', 'documentIds' => [A::id('procedure'), A::id('handbook')], 'documentPositions' => [A::id('procedure') => '2', A::id('handbook') => '1'],
-        ], [], [], InPlace::fromModal($page))->assertNoContent();
-
-        $this->assertStringContainsString('such as a tool&#039;s procedure. They are shown in this order, up to 20.', $form);
-        $this->assertStringNotContainsString('signed at check-in', $form);
-        $this->assertMatchesRegularExpression('#name="documentPositions\['.A::id('procedure').'\]" value="1".*name="documentPositions\['.A::id('handbook').'\]" value="2"#s', $form);
-        $this->assertSame([['documentIds' => [A::id('handbook'), A::id('procedure')]]], array_column($this->api->callsTo('PATCH', '/api/v1/certifications/'.A::id('saw')), 'body'));
-    }
-
-    public function test_a_certifications_page_loads_the_script_that_orders_the_documents_in_its_modal(): void
-    {
-        $this->signInHolding(self::STEWARD);
-        $this->api->answer('GET', '/api/v1/certifications/'.A::id('saw'), 200, self::certification());
-
-        $this->assertStringContainsString('src="/assets/orderRows.js?v=', (string) $this->get($this->certificationPage())->assertOk()->getContent());
-    }
-
-    public function test_a_certifications_card_lists_its_documents_and_offers_new_document_and_choose_documents(): void
+    public function test_a_certifications_card_lists_its_documents_offers_new_document_and_no_other_press_and_the_old_form_is_gone(): void
     {
         $this->signInHolding(self::STEWARD);
         $this->api->answer('GET', '/api/v1/certifications/'.A::id('saw'), 200, self::certification(['documents' => [self::summary('procedure', 'Table saw procedure', false)]]));
 
-        $card = InPlace::part((string) $this->get($this->certificationPage())->assertOk()->getContent(), ChangeCertificationDocuments::PART);
+        $html = (string) $this->get($this->certificationPage())->assertOk()->getContent();
+        $card = InPlace::part($html, self::CERTIFICATION_PART);
 
         $this->assertStringContainsString('href="'.url('/admin/documents/'.A::id('procedure')).'">Table saw procedure</a>', $card);
         $this->assertStringContainsString('href="'.url($this->certificationPage().'/documents/new').'" data-mh-modal="" data-mh-page="" data-testid="newCertificationDocument">New document</a>', $card);
-        $this->assertStringContainsString('href="'.url($this->certificationPage().'/documents').'" data-mh-modal="" data-mh-target="'.ShowCertification::DOCUMENTS_SAVED.'" data-testid="chooseCertificationDocuments">Choose documents</a>', $card);
+        $this->assertStringNotContainsString('Choose documents', $card);
+        $this->assertStringContainsString('data-mh-target="'.ShowCertification::EDITED.'"', $html);
+        $this->assertStringContainsString(self::CERTIFICATION_PART, ShowCertification::EDITED, 'Edit\'s save redraws the card.');
+        $this->assertStringContainsString('src="/assets/orderRows.js?v=', $html);
+        $this->get($this->certificationPage().'/documents')->assertNotFound();
+        $this->put($this->certificationPage().'/documents', ['documentIds' => [A::id('procedure')]])->assertStatus(405);
     }
 
-    public function test_new_document_and_choose_documents_are_drawn_disabled_for_a_person_who_may_not_manage_certifications(): void
+    public function test_new_document_is_drawn_disabled_for_a_person_who_may_not_manage_certifications(): void
     {
         $this->signInHolding(['certifications.certification.view']);
         $this->api->answer('GET', '/api/v1/certifications/'.A::id('saw'), 200, self::certification());
 
-        $card = InPlace::part((string) $this->get($this->certificationPage())->assertOk()->getContent(), ChangeCertificationDocuments::PART);
+        $card = InPlace::part((string) $this->get($this->certificationPage())->assertOk()->getContent(), self::CERTIFICATION_PART);
 
         InPlace::assertDisabledIn($card, 'newCertificationDocument');
-        InPlace::assertDisabledIn($card, 'chooseCertificationDocuments');
         $this->assertStringContainsString('No documents. Documents people get with this certification, such as a tool\'s procedure, are listed here.', $card);
     }
 
-    public function test_a_certifications_choice_saved_sends_the_documents_alone_and_a_stewards_refusal_is_drawn_in_the_modal(): void
+    public function test_a_certifications_edit_draws_its_documents_and_sends_them_in_the_one_change_only_where_they_changed(): void
     {
         $this->signInHolding(self::STEWARD);
-        $page = url($this->certificationPage());
-        $this->api->answer('GET', '/api/v1/certifications/'.A::id('saw'), 200, self::certification(['documents' => [self::summary('procedure', 'Table saw procedure', false)]]));
+        $this->api->answer('GET', '/api/v1/certifications/'.A::id('saw'), 200, self::certification(['documents' => [self::summary('procedure', 'Table saw procedure', false), self::summary('handbook', 'Handbook', false)]]));
+        $this->api->answer('GET', '/api/v1/documents', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('handbook', 'Handbook'), self::heading('procedure', 'Table saw procedure')]));
         $this->api->answer('PATCH', '/api/v1/certifications/'.A::id('saw'), 200, self::certification());
-        $this->api->answer('PATCH', '/api/v1/certifications/'.A::id('saw'), 403, A::refusal('permissionMissing', 'You may not choose a document you do not write.', ['documentIds.0' => 'You may not choose this document.'], 'messages.document.manage'));
-        $this->api->answer('GET', '/api/v1/certifications/'.A::id('saw'), 200, self::certification());
+        $this->api->answer('PATCH', '/api/v1/certifications/'.A::id('saw'), 200, self::certification());
+        $carried = ['etag' => self::TAG, 'name' => 'Table saw', 'documentIdsDrawn' => '1', 'documentIdsCarried' => A::id('procedure').' '.A::id('handbook')];
 
-        $form = (string) $this->get($this->certificationPage().'/documents')->assertOk()->getContent();
-        $this->call('PUT', $this->certificationPage().'/documents', ['documentIdsDrawn' => '1', 'documentIds' => [A::id('procedure')], 'etag' => self::TAG], [], [], InPlace::fromModal($page))
-            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
-        $this->from($page)->put($this->certificationPage().'/documents', ['documentIdsDrawn' => '1', 'documentIds' => [A::id('handbook')], 'etag' => self::TAG], [AnswerModal::HEADER => '1'])
-            ->assertRedirect($this->certificationPage().'/documents');
-        $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::heading('handbook', 'Handbook'), self::heading('procedure', 'Table saw procedure')]));
-        $refused = (string) $this->get($this->certificationPage().'/documents')->assertOk()->getContent();
+        $form = (string) $this->get($this->certificationPage().'/edit')->assertOk()->getContent();
+        $this->patch($this->certificationPage(), [...$carried, 'documentIds' => [A::id('procedure'), A::id('handbook')], 'documentPositions' => [A::id('procedure') => '1', A::id('handbook') => '2']])
+            ->assertRedirect($this->certificationPage());
+        $this->patch($this->certificationPage(), [...$carried, 'documentIds' => [A::id('procedure'), A::id('handbook')], 'documentPositions' => [A::id('procedure') => '2', A::id('handbook') => '1']])
+            ->assertRedirect($this->certificationPage());
 
-        $this->assertMatchesRegularExpression('#value="'.A::id('procedure').'" checked>.*value="'.A::id('handbook').'"\s*>#s', $form);
-        $this->assertSame([['documentIds' => [A::id('procedure')]], ['documentIds' => [A::id('handbook')]]], array_column($this->api->callsTo('PATCH', '/api/v1/certifications/'.A::id('saw')), 'body'));
-        $this->assertStringContainsString('You may not choose a document you do not write.', $refused);
-        $this->assertMatchesRegularExpression('#value="'.A::id('handbook').'" checked>.*You may not choose this document\..*value="'.A::id('procedure').'"\s*>#s', $refused);
+        $this->assertMatchesRegularExpression('#data-testid="certificationRequirementsField">.*<legend class="form-label">Requirements</legend>.*<legend class="form-label">Documents</legend>#s', $form);
+        $this->assertStringContainsString('such as a tool&#039;s procedure. They are shown in this order, up to 20.', $form);
+        $this->assertStringNotContainsString('signed at check-in', $form);
+        $this->assertMatchesRegularExpression('#name="documentPositions\['.A::id('procedure').'\]" value="1".*name="documentPositions\['.A::id('handbook').'\]" value="2"#s', $form);
+        $this->assertStringContainsString('src="/assets/orderRows.js?v=', $form);
+        $sent = array_column($this->api->callsTo('PATCH', '/api/v1/certifications/'.A::id('saw')), 'body');
+        $this->assertIsArray($sent[0]);
+        $this->assertArrayNotHasKey('documentIds', $sent[0], 'Documents left as drawn are not sent.');
+        $this->assertIsArray($sent[1]);
+        $this->assertSame([A::id('handbook'), A::id('procedure')], $sent[1]['documentIds']);
+    }
+
+    public function test_a_new_certifications_form_draws_no_documents(): void
+    {
+        $this->signInHolding(self::STEWARD);
+        $this->api->answer('GET', '/api/v1/documents', 200, A::list([]));
+
+        $this->get('/admin/certifications/new')->assertOk()->assertDontSee('data-testid="carriedDocumentsField"', false);
     }
 
     public function test_new_document_starts_for_the_holders_of_the_certification_and_is_sent_with_its_key_and_no_tag_on_to_its_page(): void
@@ -437,6 +401,19 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
     private function certificationPage(): string
     {
         return '/admin/certifications/'.A::id('saw');
+    }
+
+    /**
+     * A course's Edit sent with each field as it was drawn, but those typed otherwise.
+     *
+     * @param  array<string, string>  $typed  The fields typed otherwise than drawn.
+     * @return array<string, mixed>
+     */
+    private static function courseForm(array $typed = []): array
+    {
+        $drawn = ['name' => 'Safety class one', 'description' => 'Sample text.', 'memberPrice' => '20.00', 'nonmemberPrice' => '35.00', 'materialsFee' => '15.00', 'lengthMinutes' => '90', 'seats' => '12'];
+
+        return [...$drawn, 'currency' => 'USD', 'drawn' => $drawn, 'etag' => CourseAnswers::ETAG, ...$typed];
     }
 
     /**

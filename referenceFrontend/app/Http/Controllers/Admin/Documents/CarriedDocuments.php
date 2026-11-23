@@ -13,27 +13,28 @@ use App\Support\Api\ShownRefusal;
 use Illuminate\Http\Request;
 
 /**
- * The documents a course or a certification carries, as its page's card and its Choose documents form
- * draw them (docs/design.md CNT-7, changeCourse, changeCertification): the form ticks every document not
- * deleted that the caller may read (listDocuments), those the record carries first, in its order, and the
- * rest by title, each ticked one with its position (1, 2, …), and sends the ticked ones whole, ordered by
- * the positions sent ({@see sent()}). After a refusal the ticks and positions sent are drawn back, the
+ * The documents a course or a certification carries, as the group Documents of its Edit draws them
+ * (docs/design.md CNT-7, changeCourse, changeCertification): the group ticks every document not deleted
+ * that the caller may read (listDocuments), those the record carries first, in its order, and the rest by
+ * title, each ticked one with its position (1, 2, …). The ticked ones go whole, ordered by the positions
+ * sent ({@see sent()}), as one more field of the record's change, and only where they differ from what the
+ * group was drawn with ({@see toSend()}). After a refusal the ticks and positions sent are drawn back, the
  * ticked ones first in the order they were sent, so a refusal the server gives for one of them, by its
  * place in the list, stands beside it. Who may choose which, and how many, is the server's to answer.
  */
 final readonly class CarriedDocuments
 {
-    /** The form's name on its page, as its refusal names it. */
-    public const string FORM = 'carriedDocuments';
-
     /** The field of the documents ticked, as the operations name it. */
     public const string FIELD = 'documentIds';
 
     /** The group of fields of each document's position, by the document's id. */
     public const string POSITIONS = 'documentPositions';
 
-    /** The hidden field that says the form was drawn, so that a form sent with nothing ticked is told from one never sent. */
+    /** The hidden field that says the group was drawn, so that a form sent with nothing ticked is told from one never sent. */
     public const string DRAWN = 'documentIdsDrawn';
+
+    /** The hidden field that carries the documents the group was drawn with, in their order, each id once, by a space. */
+    public const string CARRIED = 'documentIdsCarried';
 
     /** The most documents a course or a certification carries, which the form says. */
     public const int MOST = 20;
@@ -98,6 +99,34 @@ final readonly class CarriedDocuments
         }
 
         return array_values($rows);
+    }
+
+    /**
+     * The text the group carries of the documents the record carries, in their order ({@see CARRIED}).
+     *
+     * @param  list<DocumentSummary>  $carried  The documents the record carries, in its order.
+     */
+    public static function carried(array $carried): string
+    {
+        return implode(' ', array_map(static fn (DocumentSummary $document): string => $document->id, $carried));
+    }
+
+    /**
+     * The documents to send with the record's change: those ticked, ordered as {@see sent()} says, where the
+     * group was drawn and they are other than it was drawn with, in which or in their order; null where the
+     * group was not drawn, as where the list could not be read, or nothing of it changed.
+     *
+     * @param  Request  $request  The form.
+     * @return ?list<string>
+     */
+    public static function toSend(Request $request): ?array
+    {
+        if (! $request->request->has(self::DRAWN)) {
+            return null;
+        }
+        $sent = self::sent($request);
+
+        return implode(' ', $sent) === FormInput::text($request, self::CARRIED) ? null : $sent;
     }
 
     /**

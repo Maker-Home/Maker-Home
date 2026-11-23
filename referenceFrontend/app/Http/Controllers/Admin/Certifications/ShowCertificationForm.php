@@ -9,6 +9,7 @@ use App\ApiClient\Course;
 use App\ApiClient\HardwareLocationType;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Documents\CarriedDocuments;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Places;
@@ -28,7 +29,9 @@ use Illuminate\Http\Response;
  * choice is not drawn and the form leaves it as it is. Its Requirements offer the agreements: the
  * documents that must be signed and are not retired (listDocuments, `signing`), with any the certification
  * requires already ({@see RequirementRows::choices()}). An edit starts from the certification as
- * readCertification gives it. A new one's form carries an idempotency key ({@see IdempotencyKeys}). The
+ * readCertification gives it, and its group Documents ticks the documents it carries, in their order, among
+ * every document not deleted that the person may read ({@see CarriedDocuments}, CNT-7): a holder finds them
+ * on its card among their certifications, and which of them a steward may choose is the server's to answer. A new one's form carries an idempotency key ({@see IdempotencyKeys}). The
  * list and the certification's page open it in a modal, and it is a page of its own with script off.
  */
 final readonly class ShowCertificationForm
@@ -46,6 +49,7 @@ final readonly class ShowCertificationForm
      * @param  AdminAnswers  $pages  The page when the API refuses.
      * @param  IdempotencyKeys  $keys  A new one's idempotency key.
      * @param  Factory  $views  Blade.
+     * @param  CarriedDocuments  $documents  The documents an edited one may carry, for its group Documents.
      */
     public function __construct(
         private ApiClient $api,
@@ -54,6 +58,7 @@ final readonly class ShowCertificationForm
         private AdminAnswers $pages,
         private IdempotencyKeys $keys,
         private Factory $views,
+        private CarriedDocuments $documents,
     ) {}
 
     /**
@@ -100,6 +105,8 @@ final readonly class ShowCertificationForm
             'areas' => $areas,
             'courses' => $courses,
             'agreements' => RequirementRows::choices($agreements->items, $certification),
+            'documentRows' => $certification === null ? null : $this->documents->rows($certification->documents, $request),
+            'documentsCarried' => $certification === null ? '' : CarriedDocuments::carried($certification->documents),
             'idempotencyKey' => $certificationId === null ? $this->keys->forForm($request, SaveCertification::FORM) : null,
         ])->render());
     }

@@ -18,6 +18,11 @@
     with script off, what was typed. A fault the server names on the whole list is drawn above the rows.
     formFits.js, which this page loads, as do the list and the certification's page that open it in a
     modal, shows each row's field for its type.
+
+    Documents (CNT-7), on an edit alone, under its Requirements: admin.documents.carriedFields, with
+    $documentRows the ticks and $documentsCarried what it carries as it was read, sent in the same
+    changeCertification only where they changed. orderRows.js, which this page loads, as does the
+    certification's page that opens it in a modal, orders the ticked ones.
 --}}
 @use('App\ApiClient\RenewalMethod')
 @use('App\Http\Controllers\Admin\Certifications\RequirementRows')
@@ -45,6 +50,7 @@
 <x-layouts.admin :title="$title" width="full">
     <x-slot:scripts>
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+        <script src="/assets/orderRows.js?v={{ (int) filemtime(public_path('assets/orderRows.js')) }}" defer></script>
     </x-slot:scripts>
     <x-modal-page :title="$title" id="certification" testid="certificationForm" width="full" :save="$certification === null ? 'Define it' : 'Save'" :method="$certification === null ? 'post' : 'patch'"
                   :back="$certification === null ? route('admin.certifications.index') : route('admin.certifications.show', ['certificationId' => $certification->id])"
@@ -145,6 +151,9 @@
                 <x-repeater :name="RequirementRows::FIELD" thing="requirement" :rows="$requirementRows" :blank="RequirementRows::BLANK" row="admin.certifications.requirementRow" testid="requirementRow"
                             :with="['form' => $form, 'faults' => $faults, 'agreements' => $agreements]" />
             </fieldset>
+            @if ($certification !== null)
+                @include('admin.documents.carriedFields', ['rows' => $documentRows, 'carried' => $documentsCarried, 'form' => $form, 'signedInOrder' => false])
+            @endif
         </div>
     </x-modal-page>
 </x-layouts.admin>

@@ -21,6 +21,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\ApiClient\RosterScope;
+use App\Http\Controllers\Admin\Documents\CarriedDocuments;
 use App\Support\Admin\Events\EventAccessFields;
 use App\Support\Admin\Events\WhoCanComeForm;
 use App\Support\Admin\FormInput;
@@ -47,7 +48,8 @@ use Illuminate\Http\Request;
  * in their order, then those added, in the order offered, and it is sent whole, on a new course where it
  * names any, on a change where it is otherwise than the page drew. A list drawn disabled sends nothing. What a class's registrations open ({@see EventAccessFields}) is sent whole as `access`: always on a
  * new course, so one left as it starts opens nothing, 15 minutes either side and outside doors waiting;
- * on a change, only where it differs from what the page drew.
+ * on a change, only where it differs from what the page drew. On a change, the documents it carries are sent
+ * whole, in their order, where the form drew them and they differ from what it drew ({@see CarriedDocuments}).
  *
  * What cannot be sent at all is answered here as the API answers a malformed field, on that field: an
  * amount or a number that cannot be read, a price when the organization's currency could not be read, a
@@ -224,6 +226,7 @@ final readonly class CourseInput
             rosterScope: $rosterScope !== null && $changed(self::ROSTER_SCOPE) ? $rosterScope : Omitted::Field,
             instructorEditableFields: $editable !== null && $editableChanged ? array_map(static fn (array $item): ChangeCourseRequestInstructorEditableFields => new ChangeCourseRequestInstructorEditableFields($item[0], $item[1] ?? Omitted::Field), $editable) : Omitted::Field,
             access: $access,
+            documentIds: CarriedDocuments::toSend($this->request) ?? Omitted::Field,
         );
 
         return $change->toArray() === [] ? null : $change;

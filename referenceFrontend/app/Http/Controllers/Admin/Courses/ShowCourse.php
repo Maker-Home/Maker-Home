@@ -44,6 +44,11 @@ use Psr\Clock\ClockInterface;
  * picture refused ({@see CoursePictureInput::notSaved()}), and another where a tax class of its lines was
  * refused ({@see CourseTaxClasses::notSaved()}).
  * It opens only for a person whose role reads every course ({@see AdminAnswers::unlessRoleGives()}).
+ *
+ * Edit holds every field of the course, its documents among them (CNT-7). The forms that stay apart, and
+ * why: each instructor is a row added and removed one at a time, and an add grants a certification and asks
+ * a reauthentication; the chat channel and a class it schedules are other records; Delete is an act; how its
+ * instructors are paid is saved by its own operation, under its own permission.
  */
 final readonly class ShowCourse
 {

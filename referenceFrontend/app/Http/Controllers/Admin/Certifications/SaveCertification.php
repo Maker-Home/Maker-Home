@@ -12,6 +12,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
 use App\ApiClient\RefusalError;
 use App\ApiClient\RenewalMethod;
+use App\Http\Controllers\Admin\Documents\CarriedDocuments;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
@@ -38,6 +39,11 @@ use Illuminate\Http\Request;
  * refusal of a row is drawn on that row. A press of "+ Add requirement" or a row's Remove sent with script
  * off saves nothing and draws the form again with one row more or one row less
  * ({@see FormOutcome::rowsChanged()}).
+ *
+ * An edit sends the documents it carries in the same call, whole, in the order of the positions sent, where
+ * the form drew them and their ticks or their order changed (docs/design.md CNT-7, {@see CarriedDocuments}).
+ * A steward of its area names only what it carries already and what they write: the server refuses any
+ * other, and the refusal is drawn beside that document.
  */
 final readonly class SaveCertification
 {
@@ -137,6 +143,7 @@ final readonly class SaveCertification
                 $idCheck,
                 $removesFromChannel,
                 $requirements,
+                CarriedDocuments::toSend($request) ?? Omitted::Field,
             ), $etag);
         }
         if ($saved instanceof Refusal) {

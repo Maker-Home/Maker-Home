@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin\Courses;
 use App\ApiClient\ApiClient;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Admin\Documents\CarriedDocuments;
 use App\Http\Controllers\Admin\Events\EventAccessChoices;
 use App\Http\Controllers\Admin\Events\EventPictureInput;
 use App\Services\Admin\AdminAnswers;
@@ -28,7 +29,10 @@ use Illuminate\Http\Response;
  * fields stands its picture ({@see CoursePictureInput}): the one it has, the field that sets another, and
  * the tick that removes it. After its prices it asks the tax class of the seat and of the materials fee
  * of every class of it ({@see CourseTaxClasses}), chosen as the course has them, and it carries the
- * course's version tag as this view read it ({@see RecordTags}), which the save sends back.
+ * course's version tag as this view read it ({@see RecordTags}), which the save sends back. Its group
+ * Documents ticks the documents it carries, in their order, among every document not deleted that the
+ * person may read ({@see CarriedDocuments}, CNT-7, listDocuments): a person finds them on each class of it
+ * and on their registration, and each that must be signed is asked of them at check-in, in this order.
  * It opens only for a person whose role reads every course ({@see AdminAnswers::unlessRoleGives()}).
  */
 final readonly class ShowEditCourse
@@ -44,6 +48,7 @@ final readonly class ShowEditCourse
      * @param  EditableFieldChoices  $editableFields  The fields its instructors can be let edit.
      * @param  AdminFeedback  $feedback  Whether the other changes were saved before the picture was refused.
      * @param  CourseTaxClasses  $taxClasses  The tax classes the lines of every class of it are offered.
+     * @param  CarriedDocuments  $documents  The documents it may carry, for its group Documents.
      */
     public function __construct(
         private ApiClient $api,
@@ -56,6 +61,7 @@ final readonly class ShowEditCourse
         private EditableFieldChoices $editableFields,
         private AdminFeedback $feedback,
         private CourseTaxClasses $taxClasses,
+        private CarriedDocuments $documents,
     ) {}
 
     /**
@@ -87,6 +93,8 @@ final readonly class ShowEditCourse
             'accessChoices' => $this->accessChoices->around($course->access, $course->lengthSeconds),
             'othersSaved' => EventPictureInput::othersSaved($this->feedback),
             'taxChoices' => $this->taxClasses->choices(),
+            'documentRows' => $this->documents->rows($course->documents, $request),
+            'documentsCarried' => CarriedDocuments::carried($course->documents),
             'etag' => RecordTags::forForm($request, CreateCourse::FORM, $course->etag),
         ])->render());
     }

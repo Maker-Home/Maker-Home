@@ -1,16 +1,17 @@
 // Rows of a list ticked and put in order, such as the documents a course or a certification carries
-// (docs/design.md CNT-7; resources/views/admin/documents/choose.blade.php). A list marked data-mh-order
-// holds rows marked data-mh-order-row, each with its tick (data-mh-order-tick), its field of position
-// (inside data-mh-order-position) and its title (data-mh-order-title). The server draws the ticked rows
-// first, each with its place among them, and sends the ticked ones ordered by their positions. This script
-// hides the fields of position and draws on each ticked row two buttons, Move up and Move down, each with
-// the row's title in its accessible name, which move the row among the ticked ones and set every position
-// to match; the first's Move up and the last's Move down are drawn disabled, each saying why. Ticking a row puts it last
-// among the ticked ones, and unticking it clears its position and puts it first among the unticked ones.
-// Nothing is sent until the form is. It is only an enhancement: with script off every field shows and the
-// positions typed set the order. It works on a list drawn in the page and on one a modal shows (each time
-// the dialog shows nodes, mh:modal-shown), loaded by the form's own page and by each page that opens it
-// in a modal: a course's and a certification's. It stores nothing and talks to no address.
+// (docs/design.md CNT-7; resources/views/admin/documents/carriedFields.blade.php, the group Documents of
+// their Edit). A list marked data-mh-order holds rows marked data-mh-order-row, each with its tick
+// (data-mh-order-tick), its field of position (inside data-mh-order-position) and its title
+// (data-mh-order-title). The server draws the ticked rows first, each with its place among them, and sends
+// the ticked ones ordered by their positions. This script hides the fields of position and draws on each
+// ticked row two buttons, Move up and Move down, each with the row's title in its accessible name, which
+// move the row among the ticked ones and set every position to match; the first's Move up and the last's
+// Move down are drawn disabled, each saying why. Ticking a row puts it last among the ticked ones, and
+// unticking it clears its position and puts it first among the unticked ones. Nothing is sent until the
+// form is. It is only an enhancement: with script off every field shows and the positions typed set the
+// order. It works on a list drawn in the page and on one a modal shows (each time the dialog shows nodes,
+// mh:modal-shown), loaded by the Edit's own page and by each page that opens it in a modal: a course's
+// and a certification's. It stores nothing and talks to no address.
 'use strict';
 
 (() => {

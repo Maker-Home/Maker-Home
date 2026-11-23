@@ -91,6 +91,8 @@ abstract class AdminScreenTestCase extends TestCase
         $this->api->fallback('GET', '/api/v1/certifications', 200, A::list([]));
         // The forms that give and change a role offer the courses a holding can be limited to: none, unless a test says otherwise.
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
+        // A course's and a certification's Edit offer the documents they may carry: none, unless a test says otherwise.
+        $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
     }
 
     /**

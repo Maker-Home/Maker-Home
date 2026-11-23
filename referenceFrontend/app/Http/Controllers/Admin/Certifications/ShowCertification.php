@@ -46,6 +46,11 @@ use Illuminate\Http\Response;
  * that card with the head ({@see PERMISSIONS_SAVED}). Delete carries the certification's version tag as the
  * page read it (App\Support\Admin\RecordTags).
  *
+ * Edit holds every field of the certification, its requirements and its documents among them (CNT-7). The
+ * forms that stay apart, and why: Edit permissions is a system admin's alone, reviewed before it saves, and
+ * every system admin is told; New document makes another record; Grant and Revoke change a person's
+ * holding, another record; Delete is an act.
+ *
  * Required by is not drawn from the API: no operation lists the tools and areas that require one
  * certification, and a list of tools or areas carries no requirements, so the card says where to see them.
  */
@@ -58,19 +63,16 @@ final readonly class ShowCertification
     public const string HOLDERS = 'certificationHoldersList';
 
     /**
-     * The parts an edit redraws: the title, the facts, the requirements, and the holders, whose Grant follows
-     * whether it is granted by hand.
+     * The parts an edit redraws: the title, the facts, the requirements, the documents, and the holders, whose
+     * Grant follows whether it is granted by hand.
      */
-    public const string EDITED = 'certificationHead certificationFactsCard certificationRequirementsCard certificationHoldersList';
+    public const string EDITED = 'certificationHead certificationFactsCard certificationRequirementsCard certificationDocuments certificationHoldersList';
 
     /** The part that holds what it gives. */
     public const string GIVES = 'certificationGivesCard';
 
     /** The parts a save of what it carries redraws: that card, and the head, whose Delete carries the certification's version tag, which the save changes. */
     public const string PERMISSIONS_SAVED = 'certificationHead certificationGivesCard';
-
-    /** The parts a save of its documents redraws: their card, and the head, whose Delete carries the certification's version tag, which the save changes. */
-    public const string DOCUMENTS_SAVED = 'certificationHead certificationDocuments';
 
     /** The most channels of the course that grants it that are named. */
     private const int MOST_COURSE_CHANNELS = 10;
