@@ -75,7 +75,7 @@ Route::post('/people/{personId}/eventRegistrations', [RegisterForEvent::class, '
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     // notFound is the charger's, for a payer merged away while the charge was on its way.
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::CertificationRequired, RefusalCode::GuestsNotAllowed, RefusalCode::AgreementNeeded, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::NotFound, RefusalCode::WalkInCodeRefused, RefusalCode::PriceChanged, RefusalCode::CodeRefused, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::CertificationRequired, RefusalCode::GuestsNotAllowed, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NoSavedMethod, RefusalCode::PluginNotOffered, RefusalCode::InChargeElsewhere, RefusalCode::NotFound, RefusalCode::WalkInCodeRefused, RefusalCode::PriceChanged, RefusalCode::CodeRefused, RefusalCode::Unavailable),
     KeepIdempotency::class,
     // A repeat sent without a key would register, and charge for the seats, twice (PAY-16).
     RequireIdempotencyKey::class,
@@ -142,7 +142,7 @@ Route::post('/events/{eventId}/registrations', [RegisterPersonForEvent::class, '
     CheckScope::using(TokenScope::Everything),
     // A person the caller may not see is unknownReference, as one not on file (R129). A key alone is
     // unavailable while the update that keeps it as who registered has not run.
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::GuestsNotAllowed, RefusalCode::AgreementNeeded, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::GuestsNotAllowed, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::NotFound, RefusalCode::Unavailable),
     KeepIdempotency::class,
     // A repeat sent without a key would register the person twice, or leave two invoices (PAY-16).
     RequireIdempotencyKey::class,
@@ -175,7 +175,7 @@ Route::post('/events/{eventId}/purchases', [StartEventPurchase::class, '__invoke
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::UnknownReference, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::EmailRefused, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::CertificationRequired, RefusalCode::GuestsNotAllowed, RefusalCode::AgreementNeeded, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::WalkInCodeRefused),
+    DeclareRefusals::using(RefusalCode::NotFound, RefusalCode::UnknownReference, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::EmailRefused, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::CertificationRequired, RefusalCode::GuestsNotAllowed, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused, RefusalCode::WalkInCodeRefused),
     KeepIdempotency::class,
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
@@ -228,7 +228,7 @@ Route::post('/eventWaitlistEntries/{eventWaitlistEntryId}/purchases', [AcceptWai
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything, TokenScope::WaitlistEntryLink),
-    DeclareRefusals::using(RefusalCode::OfferRanOut, RefusalCode::UnknownReference, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::EmailRefused, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::CertificationRequired, RefusalCode::GuestsNotAllowed, RefusalCode::AgreementNeeded, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused),
+    DeclareRefusals::using(RefusalCode::OfferRanOut, RefusalCode::UnknownReference, RefusalCode::OverLimit, RefusalCode::RegistrationNotHere, RefusalCode::EventCanceled, RefusalCode::EventEnded, RefusalCode::RegistrationClosed, RefusalCode::RegistrationBlocked, RefusalCode::EmailRefused, RefusalCode::AudienceExcludes, RefusalCode::AgeLineExcludes, RefusalCode::GuardianNeeded, RefusalCode::CertificationRequired, RefusalCode::GuestsNotAllowed, RefusalCode::AlreadyRegistered, RefusalCode::EventFull, RefusalCode::PaymentUnderWay, RefusalCode::PriceUnavailable, RefusalCode::CurrencyRefused),
     KeepIdempotency::class,
     AnswerStatus::using(201),
     RequireIfMatch::none(NoIfMatch::MakesRecord),
@@ -372,10 +372,10 @@ Route::post('/eventCheckIns/{eventCheckInId}/signatureRequests', [CreateSignatur
     RateLimit::using(RateLimitClass::CheckIn),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    // registrationNotValid: the registration is not confirmed. agreementNeeded: the event asks the waiver,
-    // and none is set up. overLimit: the address typed, or the person's or the class's number of links.
+    // registrationNotValid: the registration is not confirmed. overLimit: the address typed, or the person's
+    // or the class's number of links.
     // unknownReference: documentId names no document the check-in waits on.
-    DeclareRefusals::using(RefusalCode::NotWaiting, RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid, RefusalCode::AgreementNeeded, RefusalCode::UnknownReference, RefusalCode::EmailNeeded, RefusalCode::OverLimit, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::NotWaiting, RefusalCode::EventCanceled, RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid, RefusalCode::UnknownReference, RefusalCode::EmailNeeded, RefusalCode::OverLimit, RefusalCode::Unavailable),
     // A press sent twice with one key makes one request and sends one link, and the secret the first answer gave stands (API-4).
     KeepIdempotency::class,
     AnswerStatus::using(201),

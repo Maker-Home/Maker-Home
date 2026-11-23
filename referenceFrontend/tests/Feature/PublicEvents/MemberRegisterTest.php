@@ -431,7 +431,6 @@ final class MemberRegisterTest extends PortalTestCase
             'closed' => ['registrationClosed', 'Registration for this event has closed.'],
             'age' => ['ageLineExcludes', 'This event is for ages 16 and up.'],
             'guardian' => ['guardianNeeded', 'At your age this event is attended with a guardian. Your guardian registers you together with themselves.'],
-            'waiver not set up' => ['agreementNeeded', 'This event asks for the waiver, which is not set up yet, so nobody can register for it. Please ask an admin.'],
         ];
     }
 
@@ -439,7 +438,7 @@ final class MemberRegisterTest extends PortalTestCase
     public function test_what_the_server_says_is_missing_stands_in_place_of_the_button_in_its_own_words(string $code, string $words): void
     {
         $this->signInAsMember();
-        $this->scriptEvent(['waiverAsked' => $code === 'agreementNeeded', 'yours' => self::yours(false, $code, $words)]);
+        $this->scriptEvent(['yours' => self::yours(false, $code, $words)]);
 
         $side = $this->side();
 

@@ -7,6 +7,7 @@ namespace Tests\Feature\Registrations;
 use App\Contracts\People\Guardianships;
 use App\Enums\Events\EventPlaceType;
 use App\Jobs\Registrations\RemindToSign;
+use App\Models\Areas\Area;
 use App\Models\Documents\Document;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
@@ -22,6 +23,7 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\Scheduling\SchedulableJobs;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\WaiverFixture;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Agreements\TestAgreements;
@@ -74,6 +76,24 @@ final class SignRemindersTest extends SignatureRequestsTestCase
         $this->assertSame([$person->display_name, 'you'], [$values['name'], $values['person']]);
         $this->assertSame([$this->origin($byAnother, $event)], array_values(array_unique(array_column($this->remindersTo($other), 'origin'))), 'The person another adult registered is reminded themself.');
         $this->assertSame([], array_values(array_filter($sent, fn (array $one): bool => $one['origin'] === $this->origin($byAnother, $event))), 'The registrant of another adult is told nothing of it.');
+    }
+
+    public function test_a_class_in_a_shop_reminds_of_the_shop_s_agreement_then_the_building_s_then_the_course_s(): void
+    {
+        $event = $this->classAsking();
+        $shop = $this->stored(Area::class)->whereKey($event->area_id)->sole();
+        $this->assertInstanceOf(Area::class, $shop);
+        $rules = $this->app->make(TestAgreements::class)->create('Shop rules '.bin2hex(random_bytes(3)), 'Sweep up after yourself.', false, null);
+        $this->app->make(WaiverFixture::class)->requireOn($shop, $rules, $this->waiver);
+        $person = $this->people->person();
+        $registration = $this->registrations->registered($event, $person)->registrations[0];
+
+        $this->travelTo($this->firstStart($event)->subHours(3));
+        $this->remind();
+
+        $sent = $this->remindersTo($person);
+        $this->assertSame([$this->origin($registration, $event)], array_values(array_unique(array_column($sent, 'origin'))));
+        $this->assertSame($this->lines([$rules, $this->waiver, $this->ledger], fn (Document $document): string => $this->ownLink($document, $event)), $sent[0]['target']->parameters[RegistrationNotices::TO_SIGN], 'The shop\'s, the building\'s, then the course\'s, the waiver the shop lists too named once.');
     }
 
     public function test_none_outside_the_window_once_started_canceled_or_of_a_canceled_event(): void

@@ -14,9 +14,9 @@ use App\Models\Memberships\Membership;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
 use App\Services\Courses\Courses;
+use App\Services\Registrations\RegistrationChecks;
 use App\Support\Courses\CourseChange;
 use App\Support\Refusal;
-use App\Support\Registrations\RegistrationSettings;
 use App\Support\Registrations\RegistrationsMade;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
@@ -105,16 +105,18 @@ final class RegistrationChecksTest extends RegistrationsTestCase
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $member->id)->count(), 'Registering signs nothing.');
     }
 
-    public function test_an_event_that_asks_a_waiver_nobody_named_takes_no_registration(): void
+    public function test_an_event_whose_place_lists_no_agreement_asks_none_and_takes_the_registration(): void
     {
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, '');
-        $member = $this->member();
+        $this->ground->relist();
+        $member = $this->people->withSignIn();
+        $this->fixture->inGoodStanding(holder: $member);
+        $this->savedFake($member, $this->plugin, 'succeeded');
+        $event = $this->membersClass();
 
-        $refused = $this->registrations->attempt($this->membersClass(), $member);
+        $made = $this->registrations->attempt($event, $member);
 
-        $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertSame('agreementNeeded', $refused->code->value);
-        $this->assertStringContainsString('not set up yet', $refused->message);
+        $this->assertNotInstanceOf(Refusal::class, $made, 'Nothing is refused for an agreement nobody listed.');
+        $this->assertSame([], $this->app->make(RegistrationChecks::class)->toSign($event, $member));
     }
 
     public function test_a_member_in_grace_pays_the_members_price_and_a_lapsed_one_is_answered_as_the_audience_rules(): void

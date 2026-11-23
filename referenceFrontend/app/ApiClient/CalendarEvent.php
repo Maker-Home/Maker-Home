@@ -34,7 +34,7 @@ final readonly class CalendarEvent
      * @param  PaymentPluginUse|string|null  $checkoutUse  What the checkout of a purchase of seats at this event is for, the use listPaymentPlugins is asked with: singlePayments, since a purchase of seats saves no card; the purchase of seats opened answers the same. The same for every caller: given where registration is here and a seat at it can cost anything, its member's price, its nonmember's price or its materials fee above zero; left out otherwise, and of the short answer.
      * @param  bool|null  $savesMethod  Whether that purchase saves the card entered, so only a plugin that saves one is offered: false, since a seat is paid once. Given where checkoutUse is.
      * @param  list<CalendarAsk>|null  $asks  What it asks of a person who comes, in the server's words; left out of the short answer.
-     * @param  bool|null  $waiverAsked  Whether it asks the liability waiver; left out of the short answer.
+     * @param  bool|null  $waiverAsked  Whether it asks the agreements its place requires: its course's on/off for a class, its own for a general event; left out of the short answer. It goes once the screens read `toSign`.
      * @param  bool|null  $dateOfBirthAsked  Whether a person who registers without signing in is asked their date of birth: true where some age band's line is not alone; left out of the short answer.
      * @param  bool|null  $over  Whether its last meeting has ended; left out of the short answer.
      * @param  bool|null  $started  Whether its first meeting has started, read at the moment of the answer: true from that meeting's start on, and false for an event with no meeting yet; left out of the short answer.

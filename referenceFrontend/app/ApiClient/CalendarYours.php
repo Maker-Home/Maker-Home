@@ -17,7 +17,7 @@ final readonly class CalendarYours
      * @param  Registration|null  $registration  Their registration that is not canceled, as its own read gives it to them, with the read's tag; null for none.
      * @param  bool  $mayRegister  Whether registering for themselves now would pass every check before the payment.
      * @param  CalendarMissing|null  $missing  What keeps them from registering now; null where they may, or are registered.
-     * @param  list<CalendarToSign>  $toSign  What the event asks the caller to sign that they have not: the waiver where it asks it, then each agreement its course asks, each by its document, its current version and that version's title. Empty where nothing is left to sign.
+     * @param  list<CalendarToSign>  $toSign  What the event asks the caller to sign that they have not: the agreements its place requires where it asks them, then each agreement its course asks, each by its document, its current version and that version's title. Empty where nothing is left to sign.
      * @param  bool  $paymentUnderWay  Whether a purchase of seats at this event that they started has a charge not settled; while it has, they may not register.
      * @param  WaitlistEntry|null  $waitlistEntry  Their place on the event's waitlist that has not ended; null for none.
      * @param  bool  $mayTakeAttendance  Whether they may take its attendance now: as one of its instructors, with their roles' powers live and a token that carries their roles, or by a role that takes every event's.

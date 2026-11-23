@@ -26,7 +26,7 @@ use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Courses\CourseCertifications;
-use App\Services\Documents\AttachedDocuments;
+use App\Services\EventGround\EventAgreements;
 use App\Services\EventGround\EventTermsReader;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventDays;
@@ -50,7 +50,7 @@ use App\Support\Registrations\TypedAttendee;
  * registering, each person judged by their own holdings and registrations, a certification on its way
  * counting as held (CERT-5), and at a class of a refresher course the certifications it refreshes, each
  * held in a state that can still be renewed (CERT-7), neither of which an admin's registration is asked;
- * that the waiver an event asks is set up; that nobody is registered twice; and the seats.
+ * that nobody is registered twice; and the seats.
  *
  * Right after the event's own check comes the block from registering for missed classes (EVT-21): each
  * person who would hold a seat is refused while an approved block of theirs holds, whatever a walk-in code
@@ -65,10 +65,11 @@ use App\Support\Registrations\TypedAttendee;
  * registration that has closed, an event that has started or ended, a full event or a seat open for the
  * waiting list alone, a certification the course requires, and an event for members. It lifts nothing
  * else: a canceled event, a draft, a private one and one not registered for here, the age line, a
- * guardian and a date of birth, the waiver set up, and a person registered already are asked as ever.
+ * guardian and a date of birth, and a person registered already are asked as ever.
  *
- * Whether a person has signed what the event asks holds no registration back (EVT-12, AGR-5, CNT-7): the
- * waiver, and each agreement a class's course carries ({@see self::askedOf()}). A person who has not signed
+ * Whether a person has signed what the event asks holds no registration back (EVT-12, AGR-4, AGR-5, CNT-7):
+ * the agreements its place requires, and each a class's course carries ({@see self::askedOf()}). Nothing is
+ * refused because a place lists none: then none is asked. A person who has not signed
  * registers, and each is named as still to sign ({@see self::toSign()}), to be signed on a page of its own
  * then or later and checked when they arrive.
  *
@@ -88,8 +89,8 @@ final readonly class RegistrationChecks
      * @param  PeopleSets  $sets  Who is a member in good standing or in grace.
      * @param  PersonAges  $ages  A person's age on a day, and the bands.
      * @param  Guardianships  $guardians  A person's guardians on record.
-     * @param  AgreementDocuments  $agreementBook  The waiver and its current version.
-     * @param  SettingsReader  $settings  Which agreement is the waiver.
+     * @param  AgreementDocuments  $agreementBook  The agreement the setting names, for the reports and the import alone.
+     * @param  SettingsReader  $settings  Which agreement the setting names, for the reports and the import alone.
      * @param  MembershipDays  $days  The moment now.
      * @param  WaitlistReader  $waitlist  The seats a place on the waitlist with an offer may take.
      * @param  CourseCertifications  $certifications  What a class's course requires, and what a person lacks of it.
@@ -98,7 +99,7 @@ final readonly class RegistrationChecks
      * @param  AddressOnFile  $onFile  The records an address typed is on file for.
      * @param  EventDays  $eventDays  The organization's day a block ends on.
      * @param  CertificationHoldings  $holdings  Which certifications a person holds that can still be renewed, for a refresher.
-     * @param  AttachedDocuments  $attached  The documents a class's course carries.
+     * @param  EventAgreements  $asked  What an event asks to be signed.
      * @param  AgreementSignatures  $signatures  Whether a person is current in each of some agreements, asked once.
      */
     public function __construct(
@@ -119,7 +120,7 @@ final readonly class RegistrationChecks
         private AddressOnFile $onFile,
         private EventDays $eventDays,
         private CertificationHoldings $holdings,
-        private AttachedDocuments $attached,
+        private EventAgreements $asked,
         private AgreementSignatures $signatures,
     ) {}
 
@@ -138,7 +139,6 @@ final readonly class RegistrationChecks
      * @return ?Refusal `registrationNotHere`, `eventCanceled`, `eventEnded` or `registrationClosed` for
      *                  the event; `registrationBlocked`, `audienceExcludes`, `ageLineExcludes`, `guardianNeeded` or
      *                  `certificationRequired` naming the person; `guestsNotAllowed` naming `guestCount` for more guests than it takes;
-     *                  `agreementNeeded` where the event asks a waiver that is not set up;
      *                  `alreadyRegistered`; `eventFull` for the people and the guests together.
      */
     public function firstRefusal(Event $event, array $people, ?Person $registrar, int $guestCount = 0, bool $certificationsAsked = true, bool $lock = false, bool $walkIn = false, bool $offerOfPerson = false): ?Refusal
@@ -171,10 +171,6 @@ final readonly class RegistrationChecks
         if ($refusal !== null) {
             return $refusal;
         }
-        $version = $this->waiverVersion($event);
-        if ($version instanceof Refusal) {
-            return $version;
-        }
 
         $waiting = $offerOfPerson ? ($people[0] ?? null) : $registrar;
 
@@ -184,7 +180,7 @@ final readonly class RegistrationChecks
     /**
      * The first check that refuses seats bought by a buyer not on record, asked of the people as typed, in
      * the same order: the event; the audience, which nobody typed is in; each one's age line by the day of
-     * birth typed, a child coming with a guardian where the buyer attends, as their guardian; the waiver;
+     * birth typed, a child coming with a guardian where the buyer attends, as their guardian;
      * and the seats. Nobody typed is registered already, so that check is not asked.
      *
      * @param  Event  $event  The event.
@@ -232,10 +228,6 @@ final readonly class RegistrationChecks
         $refusal = $this->guestsRefusal($event, $guestCount);
         if ($refusal !== null) {
             return $refusal;
-        }
-        $version = $this->waiverVersion($event);
-        if ($version instanceof Refusal) {
-            return $version;
         }
 
         return $walkIn ? null : $this->full($event, count($attendees) + $guestCount, $offer);
@@ -345,9 +337,10 @@ final readonly class RegistrationChecks
     }
 
     /**
-     * The agreement that is the waiver: the document that must be signed that the setting
-     * {@see RegistrationSettings::WAIVER_AGREEMENT} names by its id, which events and the access decision both
-     * ask (AGR-4); null where it names none that must be signed and is not retired.
+     * The agreement the setting {@see RegistrationSettings::WAIVER_AGREEMENT} names by its id; null where it
+     * names none that must be signed and is not retired. No event asks it: what an event asks is
+     * {@see askedOfEach()}. Read only by the reports and the import's job until they read what the areas list,
+     * and then deleted with the setting.
      */
     public function waiverAgreement(): ?Document
     {
@@ -357,11 +350,13 @@ final readonly class RegistrationChecks
     }
 
     /**
-     * The current version of the waiver an event asks; null where it asks none.
+     * The current version of the agreement the setting names, where an event's on/off is on; null where it is
+     * off. No registration, check-in, answer or signature request calls it: it is read only by the reports
+     * until they read what the areas list, and then deleted with the setting.
      *
      * @param  Event  $event  The event.
-     * @return DocumentVersion|Refusal|null A refusal with code `agreementNeeded` where the event asks the
-     *                                      waiver and no agreement is named as the waiver.
+     * @return DocumentVersion|Refusal|null A refusal with code `agreementNeeded` where the on/off is on and the
+     *                                      setting names no agreement.
      */
     public function waiverVersion(Event $event): DocumentVersion|Refusal|null
     {
@@ -388,51 +383,20 @@ final readonly class RegistrationChecks
     }
 
     /**
-     * What each of some events asks to be signed, decided here alone (docs/design.md CNT-7, AGR-4, AGR-5):
-     * the waiver, where the event asks it and it is set up; then each document its course carries that must
-     * be signed and is not retired, in the course's order; each document once, with the version it stands at.
-     * A general event asks the waiver alone. Who is current in each is the one rule of the agreements part, a
-     * person under 18's two parts included. A door and a tool ask the waiver alone, and never this. Read in
-     * a fixed number of statements however many events and documents, their rules among them.
+     * What each of some events asks to be signed (docs/design.md ACC-30, CNT-7, AGR-4, AGR-5), as
+     * {@see EventAgreements::ofEach()} alone decides it: where the event's on/off is on, the agreements its place
+     * requires (its area's and each area's above, nearest first; held elsewhere or with no place yet, what the
+     * areas at the top list; held online, none); then, whatever the on/off says, each document a class's course
+     * carries that must be signed and is not retired, in the course's order; each document once, with the version
+     * it stands at. Who is current in each is the one rule of the agreements part, a person under 18's two parts
+     * included. Read in a fixed number of statements however many events and documents.
      *
      * @param  list<Event>  $events  The events.
      * @return array<int, list<array{document: Document, version: DocumentVersion}>> By the events' row keys, each in that order.
      */
     public function askedOfEach(array $events): array
     {
-        $courseKeys = array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null)));
-        $carried = $courseKeys === [] ? [] : $this->attached->ofCourses($courseKeys);
-        $rules = $events === [] ? [] : $this->events->rulesOfEach($events);
-        $waiver = null;
-        $waiverRead = false;
-        $documentsOf = [];
-        $all = [];
-        foreach ($events as $event) {
-            $documents = [];
-            if ($rules[$event->id]->waiverAsked) {
-                if (! $waiverRead) {
-                    $waiver = $this->waiverAgreement();
-                    $waiverRead = true;
-                }
-                if ($waiver !== null) {
-                    $documents[$waiver->id] = $waiver;
-                }
-            }
-            foreach ($event->course_id === null ? [] : ($carried[$event->course_id] ?? []) as $document) {
-                if ($document->mustBeSigned() && $document->retired_at === null) {
-                    $documents[$document->id] ??= $document;
-                }
-            }
-            $documentsOf[$event->id] = $documents;
-            $all += $documents;
-        }
-        $current = $all === [] ? [] : $this->agreementBook->currentVersions(array_values($all));
-        $asked = [];
-        foreach ($documentsOf as $eventKey => $documents) {
-            $asked[$eventKey] = array_values(array_map(static fn (Document $document): array => ['document' => $document, 'version' => $current[$document->id]], $documents));
-        }
-
-        return $asked;
+        return $this->asked->ofEach($events);
     }
 
     /**
@@ -455,17 +419,13 @@ final readonly class RegistrationChecks
 
     /**
      * Whether a person is current in everything an event asks to be signed now, so a check-in of theirs
-     * waits on nothing: false where the event asks the waiver and none is set up, so nobody is current in it.
+     * waits on nothing: true where the event asks nothing.
      *
      * @param  Event  $event  The event.
      * @param  Person  $person  The person.
      */
     public function signedAll(Event $event, Person $person): bool
     {
-        if ($this->waiverVersion($event) instanceof Refusal) {
-            return false;
-        }
-
         return $this->notCurrentIn($this->askedOf($event), $person) === [];
     }
 

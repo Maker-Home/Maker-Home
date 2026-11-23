@@ -300,7 +300,7 @@ final class EventAccessTest extends EventsTestCase
         $this->assertSame(1, DB::table('audit_entries')->where('operation_id', 'changeEvent')->where('actor_integration_key_id', $made->key->public_id)->where('action', 'created')->count());
     }
 
-    public function test_a_class_whose_stored_facts_its_course_now_refuses_takes_the_access_alone_for_one_event_and_a_range_and_refuses_a_fact_beside_it(): void
+    public function test_a_class_whose_stored_facts_its_course_now_refuses_takes_the_access_alone_for_one_event_and_a_range_and_refuses_a_guest_limit_beside_it(): void
     {
         [, $as] = $this->seeingAdmin();
         $course = $this->app->make(Courses::class)->create(new NewCourse('Guest course '.$this->unknownId()->value, 'Text.', $this->money(0), $this->money(0), null, 7200, 10, [], EventAudience::Everyone, false, [$this->ground->category()->id]));
@@ -316,9 +316,8 @@ final class EventAccessTest extends EventsTestCase
         $path = '/api/v1/events/'.$run[0]->public_id;
         $windows = fn (): array => array_map(fn (Event $one): int => $this->fresh($one)->access_starts_before_seconds, $run);
 
-        $this->callOperationFromRead('PATCH', $path, ['note' => 'Bring goggles.', 'access' => self::body([], [], 600, 900, true)], $as)->assertStatus(422)->assertJsonPath('error.code', 'guestsNotAllowed');
-        $this->assertSame([900, 900, 900], $windows(), 'A fact sent beside it is judged, and its refusal changes neither.');
-        $this->assertNull($this->fresh($run[0])->note);
+        $this->callOperationFromRead('PATCH', $path, ['guestLimit' => 2, 'access' => self::body([], [], 600, 900, true)], $as)->assertStatus(422)->assertJsonPath('error.code', 'guestsNotAllowed');
+        $this->assertSame([900, 900, 900], $windows(), 'A guest limit sent beside it is judged, and its refusal changes neither.');
 
         $this->callOperationFromRead('PATCH', $path, ['access' => self::body([], [], 600, 900, true)], $as)->assertStatus(200)->assertJsonPath('access.startsBeforeSeconds', 600);
         $this->assertSame([600, 900, 900], $windows());

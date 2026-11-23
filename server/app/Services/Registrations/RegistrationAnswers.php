@@ -29,7 +29,6 @@ use App\Http\Resources\Registrations\RegistrationCancellation;
 use App\Http\Resources\Registrations\RegistrationsMade as RegistrationsMadeAnswer;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Certifications\Certification;
-use App\Models\Documents\DocumentVersion;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\IntegrationKeys\IntegrationKey;
@@ -53,7 +52,6 @@ use App\Support\Certifications\ClassCertification;
 use App\Support\Events\EventRuleSet;
 use App\Support\Memberships\Money as MoneyValue;
 use App\Support\PublicId;
-use App\Support\Refusal;
 use App\Support\Registrations\RegistrationCanceled;
 use App\Support\Registrations\RegistrationsMade;
 
@@ -410,11 +408,8 @@ final readonly class RegistrationAnswers
     public function registrants(Event $event, array $registrations, bool $whole = true, ?Caller $caller = null): array
     {
         $people = $this->people($registrations);
-        $version = $this->checks->waiverVersion($event);
-        ['waiver' => $waiverParts, 'toSign' => $toSign] = $this->signingOf($event, $version, array_values(array_intersect_key($people, array_flip(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations)))));
-        $stillToSign = $waiverParts === null ? null : array_map(static fn (array $parts): array => $parts['stillToSign'], $waiverParts);
-        $notCurrent = $version instanceof DocumentVersion ? array_keys(array_filter($stillToSign ?? [], static fn (array $missing): bool => $missing !== [])) : [];
-        $asked = $version instanceof DocumentVersion || $version instanceof Refusal;
+        ['waiver' => $waiverParts, 'toSign' => $toSign] = $this->signingOf($event, array_values(array_intersect_key($people, array_flip(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations)))));
+        $notCurrent = array_keys($toSign);
         $confirmed = array_values(array_filter($registrations, static fn (Registration $registration): bool => $registration->state() === RegistrationState::Confirmed));
         $withPhoto = $this->photos->rosterHolders(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $confirmed))));
 
@@ -429,12 +424,12 @@ final readonly class RegistrationAnswers
         $walkInBy = $whole && $this->walkInColumns->areThere() ? self::walkInBy($registrations) : [];
         $registered = array_values(array_filter(array_map(static fn (Registration $registration): ?Person => $people[$registration->person_id] ?? null, $registrations)));
         $hints = $this->hints->hintsOf(array_values(array_filter($registered, static fn (Person $person): bool => in_array($person->id, $notCurrent, true))));
-        $guardianOnRecord = $this->hints->guardianOnRecord($registered);
+        $guardianOnRecord = $this->hints->guardianOnRecord(array_values(array_filter($registered, static fn (Person $person): bool => in_array($person->id, $notCurrent, true))));
         $owed = $this->refundsNotMade->owedWithPaymentOfEach($registrations);
         $passes = $this->passes->issuedAtOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
         $completed = $this->completedOf($event, array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))), $caller);
 
-        return array_map(static function (Registration $registration) use ($event, $people, $notCurrent, $stillToSign, $waiverParts, $toSign, $asked, $version, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $walkInBy, $hints, $guardianOnRecord, $owed, $completed, $passes): Registrant {
+        return array_map(static function (Registration $registration) use ($event, $people, $notCurrent, $waiverParts, $toSign, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $walkInBy, $hints, $guardianOnRecord, $owed, $completed, $passes): Registrant {
             $person = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
             $standing = $attended[$registration->id];
 
@@ -442,9 +437,9 @@ final readonly class RegistrationAnswers
                 $registration->publicId(),
                 AttendeeSummary::of($person, $registration),
                 $registration->state(),
-                $asked ? ($version instanceof DocumentVersion && ! in_array($person->id, $notCurrent, true)) : null,
-                $asked ? ($stillToSign[$person->id] ?? []) : null,
-                $asked ? ($waiverParts[$person->id]['signers'] ?? []) : null,
+                $waiverParts === null ? null : ! in_array($person->id, $notCurrent, true),
+                $waiverParts === null ? null : ($waiverParts[$person->id]['stillToSign'] ?? []),
+                $waiverParts === null ? null : ($waiverParts[$person->id]['signers'] ?? []),
                 $toSign[$person->id] ?? [],
                 $whole ? $registration->created_at : null,
                 $registration->guest_count,
@@ -554,12 +549,9 @@ final readonly class RegistrationAnswers
         foreach ($registrations as $registration) {
             $registered[$registration->person_id] = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
         }
-        // The waiver is asked once for the page, as the roster asks it: null for an event that asks none,
-        // false for everyone where the one it asks is not set up.
-        $version = $this->checks->waiverVersion($event);
-        ['waiver' => $waiverParts, 'toSign' => $toSign] = $this->signingOf($event, $version, array_values($registered));
+        ['waiver' => $waiverParts, 'toSign' => $toSign] = $this->signingOf($event, array_values($registered));
 
-        return array_map(static function (EventCheckIn $checkIn) use ($registrations, $registered, $meetings, $version, $waiverParts, $toSign): CheckInAnswer {
+        return array_map(static function (EventCheckIn $checkIn) use ($registrations, $registered, $meetings, $waiverParts, $toSign): CheckInAnswer {
             $registration = $registrations[$checkIn->event_registration_id] ?? throw new \LogicException('A check-in names a registration on file.');
             $person = $registered[$registration->person_id];
 
@@ -572,7 +564,7 @@ final readonly class RegistrationAnswers
                 self::guestsPresent($checkIn, $registration),
                 $checkIn->arrived_at,
                 $checkIn->checked_in_at,
-                $version === null ? null : ($version instanceof DocumentVersion && ($waiverParts[$person->id]['stillToSign'] ?? []) === []),
+                $waiverParts === null ? null : ! isset($toSign[$person->id]),
                 $waiverParts === null ? null : ($waiverParts[$person->id]['stillToSign'] ?? []),
                 $waiverParts === null ? null : ($waiverParts[$person->id]['signers'] ?? []),
                 $toSign[$person->id] ?? [],
@@ -585,23 +577,25 @@ final readonly class RegistrationAnswers
 
     /**
      * What an event asks to be signed, for each of some people, read for them all in the one reading of their
-     * signatures, whatever the number of people and documents: the parts the waiver takes for each now and who
-     * of them still signs, as `waiverStillToSign` and `waiverSigners` say it, null where the event asks none,
-     * and every part still to sign for everyone where it asks one that is not set up; and each document it asks
-     * that each is not current in, in its order ({@see RegistrationChecks::askedOf()}), with who still signs it.
+     * signatures, whatever the number of people and documents: each document it asks that each is not current
+     * in, in its order ({@see RegistrationChecks::askedOf()}), with who still signs it; and, for the old fields
+     * `waiverStillToSign` and `waiverSigners` until the screens read `toSign` alone, those of the first document
+     * left for each, or for a person with nothing left none still to sign and the parts a document takes for
+     * them; null where the event asks nothing to be signed.
      *
      * @param  Event  $event  The event.
-     * @param  DocumentVersion|Refusal|null  $version  The waiver's current version, as the event asks it.
      * @param  list<Person>  $people  The people.
-     * @return array{waiver: ?array<int, array{signers: list<AgreementSigner>, stillToSign: list<AgreementSigner>}>, toSign: array<int, list<CheckInToSign>>} Each by the people's row keys.
+     * @return array{waiver: ?array<int, array{signers: list<AgreementSigner>, stillToSign: list<AgreementSigner>}>, toSign: array<int, list<CheckInToSign>>} Each by the people's row keys; a person with nothing left is not in `toSign`.
      */
-    private function signingOf(Event $event, DocumentVersion|Refusal|null $version, array $people): array
+    private function signingOf(Event $event, array $people): array
     {
         if ($people === []) {
-            return ['waiver' => $version === null ? null : [], 'toSign' => []];
+            return ['waiver' => null, 'toSign' => []];
         }
-        $now = $this->days->now();
         $documents = $this->checks->askedOf($event);
+        if ($documents === []) {
+            return ['waiver' => null, 'toSign' => []];
+        }
         $asked = [];
         $of = [];
         foreach ($people as $person) {
@@ -610,20 +604,19 @@ final readonly class RegistrationAnswers
                 $asked[] = [$person, $one['document']];
             }
         }
-        $parts = $this->signatures->partsOfEach($asked, $now);
-        $waiver = $version === null ? null : [];
+        $parts = $this->signatures->partsOfEach($asked, $this->days->now());
+        $waiver = [];
         $toSign = [];
         foreach ($of as $key => [$personKey, $place]) {
             $one = $documents[$place];
-            if ($version instanceof DocumentVersion && $one['document']->id === $version->document_id) {
-                $waiver[$personKey] = $parts[$key];
-            }
             if ($parts[$key]['stillToSign'] !== []) {
                 $toSign[$personKey][] = new CheckInToSign($one['document']->publicId(), $one['version']->title, $parts[$key]['stillToSign'], $parts[$key]['signers']);
+                if (($waiver[$personKey]['stillToSign'] ?? []) === []) {
+                    $waiver[$personKey] = $parts[$key];
+                }
+            } else {
+                $waiver[$personKey] ??= ['signers' => $parts[$key]['signers'], 'stillToSign' => []];
             }
-        }
-        if ($version instanceof Refusal) {
-            $waiver = array_map(static fn (array $signers): array => ['signers' => $signers, 'stillToSign' => $signers], $this->signatures->signersOfEach($people, $now));
         }
 
         return ['waiver' => $waiver, 'toSign' => $toSign];

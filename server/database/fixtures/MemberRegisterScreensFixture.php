@@ -11,6 +11,7 @@ use App\Contracts\Capabilities\PaymentCheckoutStart;
 use App\Enums\Integrations\Capability;
 use App\Enums\Integrations\PluginState;
 use App\Enums\PeopleSets\PeopleSetKey;
+use App\Models\Areas\Area;
 use App\Models\Courses\Course;
 use App\Models\Documents\Document;
 use App\Models\Events\Event;
@@ -62,7 +63,7 @@ final readonly class MemberRegisterScreensFixture
      * @param  MembershipFixture  $memberships  A membership in good standing.
      * @param  RegistrationFixture  $registrations  The one who takes the full class's seat.
      * @param  AgreementFixture  $agreementFixture  Makes the waiver.
-     * @param  SettingFixture  $settings  Names it as the waiver events ask.
+     * @param  SettingFixture  $settings  Names it in the setting the reports still read.
      * @param  PluginRegistry  $registry  The plugins on this machine.
      * @param  PluginAdministration  $administration  Puts the development payment plugin in use.
      * @param  PaymentMethods  $methods  Saves the member's card.
@@ -71,6 +72,7 @@ final readonly class MemberRegisterScreensFixture
      * @param  PaymentPluginUsesFixture  $uses  Gives the plugin a yes in every column of the payment settings.
      * @param  DocumentBook  $documents  Makes the handout of the class whose course carries an agreement.
      * @param  AttachedDocuments  $attached  Sets that course's list of documents.
+     * @param  WaiverFixture  $waivers  Lists the waiver on the area of the class that asks it.
      */
     public function __construct(
         private AreaFixture $areas,
@@ -91,6 +93,7 @@ final readonly class MemberRegisterScreensFixture
         private PaymentPluginUsesFixture $uses,
         private DocumentBook $documents,
         private AttachedDocuments $attached,
+        private WaiverFixture $waivers,
     ) {}
 
     /**
@@ -111,6 +114,8 @@ final readonly class MemberRegisterScreensFixture
             ->setTimezone(new \DateTimeZone('UTC'))->setTime($hour, 0)->modify("+{$days} days");
         $waiver = $this->database->transaction(fn (): Document => $this->agreementFixture->make('Liability waiver', "A sample waiver.\nYou take part at your own risk."));
         $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $waiver->public_id);
+        // The area of the class that asks the waiver lists it, so the class asks it (ACC-30, AGR-4).
+        $this->waivers->requireOn((new Area)->newQuery()->whereKey($other->key)->firstOrFail(), $waiver);
         $free = $this->facts($this->courses->withTwoPrices(0, 4000, 0, 8));
         $priced = $this->facts($this->courses->withTwoPrices(16000, 22000, 0, 8));
         $one = $this->facts($this->courses->withTwoPrices(0, 0, 0, 1));

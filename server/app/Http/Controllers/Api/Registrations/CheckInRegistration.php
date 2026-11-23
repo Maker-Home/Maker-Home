@@ -31,8 +31,9 @@ use Psr\Log\LoggerInterface;
  * a word from the organization's minutes before the meeting starts; one earlier is answered `tooEarly`,
  * with the meeting's time, and taken once it is sent again with `allowEarly`, or, where the organization
  * refuses an early one outright, `registrationNotValid` saying when it can be taken (EVT-9). A
- * person not current in the waiver the class asks is marked as arrived, and is checked in the moment they
- * sign. A person marked a no-show at that meeting is checked in all the same, and the mark is cleared.
+ * person not current in everything the class asks to be signed is marked as arrived, and is checked in the
+ * moment they sign; a second check-in of a person waiting checks them in once what is asked no longer holds
+ * them, and is otherwise answered `alreadyCheckedIn`. A person marked a no-show at that meeting is checked in all the same, and the mark is cleared.
  * Once attendance is submitted only an admin who manages events checks anyone in.
  *
  * A scan is answered as a tap on the person's name is, and the check-in keeps the type of code scanned. A

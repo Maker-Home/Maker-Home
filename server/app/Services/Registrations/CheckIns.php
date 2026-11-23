@@ -34,8 +34,9 @@ use Illuminate\Database\Eloquent\Model;
  * writer of {@see EventCheckIn} and {@see EventNoShow} rows. A registration confirmed for the event is
  * checked in at a meeting once, from the organization's minutes before it starts, or earlier where the
  * caller confirms it ({@see EarlyStarts}); a person not current in everything the event asks to be signed,
- * the waiver and each agreement its course asks ({@see RegistrationChecks::askedOf()}), is marked as
- * arrived, and is checked in the moment the last of them is current. Whether they came late or left early is a
+ * the agreements its place requires and each its course asks ({@see RegistrationChecks::askedOf()}), is
+ * marked as arrived, and is checked in the moment the last of them is current, or at a second check-in
+ * once what the event asks no longer holds them. Whether they came late or left early is a
  * mark of the check-in, and so is how many of the registration's guests came: a guest is never checked in
  * alone, and a check-in starts with every guest the registration brings. A person not come is marked a no-show at a meeting, and a check-in at that meeting
  * clears the mark, so the two are never both there. Removing a registration's last check-in clears its
@@ -77,6 +78,11 @@ final readonly class CheckIns
     /**
      * Check a registration in at a meeting.
      *
+     * A registration that arrived at that meeting already and waits to sign is judged again: where the person
+     * is now current in everything the event asks, because what it asks shrank or they signed, its row is
+     * checked in now and announced, its arrival, lateness and guests as recorded, and answered as a first
+     * check-in is.
+     *
      * @param  Event  $event  The event the path names.
      * @param  Registration  $registration  The registration.
      * @param  EventMeeting  $meeting  The meeting.
@@ -86,7 +92,7 @@ final readonly class CheckIns
      * @param  bool  $allowEarly  Whether a check-in earlier than the organization's minutes before the meeting is taken.
      * @return EventCheckIn|Refusal A refusal: `eventCanceled`; `attendanceSubmitted`; `tooEarly`;
      *                              `registrationNotValid` saying which; `alreadyCheckedIn`, the check-in
-     *                              found by {@see at()}.
+     *                              found by {@see at()}, for one checked in already or still waiting to sign.
      */
     public function checkIn(Event $event, Registration $registration, EventMeeting $meeting, bool $late, bool $asManager, ?AccessCredentialType $scanned = null, bool $allowEarly = false): EventCheckIn|Refusal
     {
@@ -94,9 +100,12 @@ final readonly class CheckIns
             $event = self::lockedEvent($event->id);
             $locked = $this->locked($registration);
             $meeting = self::meetingNow($meeting);
-            $refusal = $meeting instanceof Refusal ? $meeting : $this->refusal($event, $locked, $meeting, $asManager, $allowEarly);
+            if ($meeting instanceof Refusal) {
+                return $meeting;
+            }
+            $refusal = $this->refusal($event, $locked, $meeting, $asManager, $allowEarly);
             if ($refusal !== null) {
-                return $refusal;
+                return $refusal->code === RefusalCode::AlreadyCheckedIn ? ($this->released($event, $locked, $meeting) ?? $refusal) : $refusal;
             }
             $now = $this->days->now();
             $person = Person::query()->whereKey($locked->person_id)->firstOrFail();
@@ -125,6 +134,33 @@ final readonly class CheckIns
 
             return $checkIn;
         });
+    }
+
+    /**
+     * Check in a registration's row at a meeting that waits to sign, where its person is now current in
+     * everything the event asks, inside the check-in's transaction: the row is taken for update after the
+     * event's row and the registration's, the order every change keeps, and is announced as a signature's
+     * check-in is ({@see followSignature()}).
+     *
+     * @param  Event  $event  The event, its row held.
+     * @param  Registration  $registration  The registration, locked.
+     * @param  EventMeeting  $meeting  The meeting.
+     * @return ?EventCheckIn The row checked in; null where none waits or the person is still not current.
+     */
+    private function released(Event $event, Registration $registration, EventMeeting $meeting): ?EventCheckIn
+    {
+        $waiting = EventCheckIn::query()->where('event_registration_id', $registration->id)->where('event_meeting_id', $meeting->id)->whereNull('checked_in_at')->lockForUpdate()->first();
+        if ($waiting === null || ! $this->checks->signedAll($event, Person::query()->whereKey($registration->person_id)->firstOrFail())) {
+            return null;
+        }
+        $waiting->checked_in_at = CarbonImmutable::instance($this->days->now());
+        $waiting->save();
+        $this->announce($waiting, $registration, $event, $meeting);
+        if ($event->attendance_submitted_at !== null) {
+            $this->jobs->dispatch(new SettleNoShows($event->public_id, $registration->public_id));
+        }
+
+        return $waiting;
     }
 
     /**
@@ -292,7 +328,7 @@ final readonly class CheckIns
     }
 
     /**
-     * One page of an event's check-ins, newest first, waiting on the waiver or not, of the registrations
+     * One page of an event's check-ins, newest first, waiting to sign or not, of the registrations
      * the caller is given: the others are left out before the page is cut, so neither a count nor an empty
      * page tells of them.
      *
@@ -355,7 +391,7 @@ final readonly class CheckIns
     }
 
     /**
-     * The check-in of a registration at a meeting, waiting on the waiver or not.
+     * The check-in of a registration at a meeting, waiting to sign or not.
      *
      * @param  Registration  $registration  The registration.
      * @param  EventMeeting  $meeting  The meeting.

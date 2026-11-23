@@ -63,7 +63,7 @@ use Psr\Log\LoggerInterface;
  *
  * An instructor's press, an admin's who checks people in to any class, or a key's that holds the class's
  * check-in, a check-in tablet's among them, makes a request for one person who waits at a class's check-in,
- * asking one document they still sign: the waiver, or an agreement the class's course asks (CNT-7). At onboarding, an admin who records paper signatures by a
+ * asking one document they still sign: an agreement its place requires, or one the class's course asks (CNT-7). At onboarding, an admin who records paper signatures by a
  * role makes one for a person to sign one agreement, with no check-in: a request made for a person, signed
  * at the place `onboarding`. A code's secret, 256 random bits, is shown once, in the
  * answer of the press alone, and kept only as a fingerprint, as an event walk-in code's is: its id alone
@@ -197,7 +197,7 @@ final readonly class SignatureRequests
      *
      * @param  EventCheckIn  $checkIn  The check-in the path names.
      * @param  ActedBy  $by  The instructor or admin who pressed, or the integration key that called.
-     * @param  ?string  $documentId  The id of the document the request asks, one still to sign; null for the waiver where it is still to sign, and otherwise the first that is.
+     * @param  ?string  $documentId  The id of the document the request asks, one still to sign; null for the first that is.
      * @return MadeSignatureRequest|Refusal A refusal as {@see waitingUnderLock()} gives one.
      */
     public function makeCode(EventCheckIn $checkIn, ActedBy $by, ?string $documentId = null): MadeSignatureRequest|Refusal
@@ -233,16 +233,16 @@ final readonly class SignatureRequests
      * key to hold the class's check-in as its permissions and its maker give it now, and the
      * class to be neither canceled nor submitted, the registration to be confirmed, today to be the day of
      * the check-in's meeting, and the person to wait still. A request asks one document (CNT-7): the one named,
-     * which must be one the check-in waits on; where none is named, the waiver where it waits on it, and
-     * otherwise the first it waits on, in the class's order. Called inside the transaction the request is made in.
+     * which must be one the check-in waits on; where none is named, the first it waits on, in the class's
+     * order. Called inside the transaction the request is made in.
      *
      * @param  EventCheckIn  $checkIn  The check-in the path names.
      * @param  ActedBy  $by  The instructor or admin who pressed, or the integration key that called.
-     * @param  ?string  $documentId  The id of the document the request asks; null to take the waiver or the first.
+     * @param  ?string  $documentId  The id of the document the request asks; null to take the first the check-in waits on.
      * @return WaitingCheckIn|Refusal A refusal: `notFound` for a maker who no longer may, as the permission
      *                                step answers one; `eventCanceled`; `attendanceSubmitted`;
      *                                `registrationNotValid` for a registration not confirmed;
-     *                                `agreementNeeded` for a waiver not set up; `notWaiting` for a person
+     *                                `notWaiting` for a person
      *                                checked in, a meeting on another day than today, or a person current
      *                                in everything the class asks; `unknownReference` naming `documentId`
      *                                for a document the check-in does not wait on.
@@ -266,22 +266,15 @@ final readonly class SignatureRequests
             return $unconfirmed;
         }
         $person = Person::query()->whereKey($registration->person_id)->firstOrFail();
-        $version = $this->checks->waiverVersion($event);
-        if ($version instanceof Refusal) {
-            return $version;
-        }
         $meeting = EventMeeting::query()->whereKey($stored->event_meeting_id)->firstOrFail();
         $left = $stored->checked_in_at !== null || ! $this->onTheMeetingsDay($meeting) ? [] : $this->checks->notCurrentIn($this->checks->askedOf($event), $person);
         if ($left === []) {
             return new Refusal(RefusalCode::NotWaiting, "{$person->display_name} isn't waiting to sign anything.", 'The check-in waits on nothing: it is checked in, or its person is current in everything the event asks.');
         }
-        $chosen = null;
-        foreach ($left as $one) {
-            $chosen ??= $documentId === null
-                ? ($version instanceof DocumentVersion && $one['document']->id === $version->document_id ? $one : null)
-                : ($one['document']->public_id === $documentId ? $one : null);
+        $chosen = $documentId === null ? $left[0] : null;
+        foreach ($documentId === null ? [] : $left as $one) {
+            $chosen ??= $one['document']->public_id === $documentId ? $one : null;
         }
-        $chosen ??= $documentId === null ? $left[0] : null;
         if ($chosen === null) {
             return new Refusal(RefusalCode::UnknownReference, "{$person->display_name} has nothing left to sign there.", 'documentId names no document the check-in waits on: read the check-in\'s toSign.', ['documentId' => 'Not a document still to sign.']);
         }

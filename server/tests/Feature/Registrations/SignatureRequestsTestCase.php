@@ -99,13 +99,14 @@ abstract class SignatureRequestsTestCase extends AttendanceTestCase
     }
 
     /**
-     * Name a new waiver in the setting, which nobody has signed yet.
+     * A new waiver, which nobody has signed yet, that every area of the test asks in place of the one before.
      */
     protected function newWaiver(): void
     {
         $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability waiver', 'The new text.', false, null));
         $this->assertInstanceOf(Document::class, $made);
         $this->waiver = $made;
+        $this->ground->relist($made);
         $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $made->public_id);
     }
 

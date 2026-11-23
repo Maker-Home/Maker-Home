@@ -55,9 +55,12 @@ final class GuestsTest extends EventPurchasesTestCase
         }
         $event = $this->guestEvent(2);
         $priced = $book->change($event, new EventInput(['prices.member'], memberPrice: $this->money(500)));
-        $this->assertInstanceOf(Refusal::class, $priced);
-        $this->assertSame('guestsNotAllowed', $priced->code->value);
-        $this->assertArrayHasKey('prices.member', $priced->fields);
+        $this->assertInstanceOf(Event::class, $priced, 'A change that does not send the guest limit is not judged for guests.');
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('guestLimit', 0);
+        $asked = $book->change($priced, new EventInput(['guestLimit'], guestLimit: 2));
+        $this->assertInstanceOf(Refusal::class, $asked);
+        $this->assertSame('guestsNotAllowed', $asked->code->value);
+        $this->assertArrayHasKey('prices.member', $asked->fields);
     }
 
     public function test_the_operations_take_and_refuse_a_guest_limit_and_the_event_reads_it(): void
@@ -68,8 +71,13 @@ final class GuestsTest extends EventPurchasesTestCase
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['guestLimit' => 3], $as)->assertStatus(200);
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('guestLimit', 3);
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['guestLimit' => 9], $as)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
-        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['waiverAsked' => true], $as)->assertStatus(422)
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['waiverAsked' => true], $as)->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('guestLimit', 0);
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['note' => 'Bring a friend another time.'], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['guestLimit' => 3], $as)->assertStatus(422)
             ->assertJsonPath('error.code', 'guestsNotAllowed')->assertJsonPath('error.fields.waiverAsked', 'Guests come only to an event that asks no waiver.');
+        $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id, ['waiverAsked' => false], $as)->assertStatus(200);
+        $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('guestLimit', 3);
     }
 
     public function test_a_class_whose_course_later_asks_the_waiver_reads_no_guests_and_its_guests_registered_stay(): void
@@ -94,6 +102,16 @@ final class GuestsTest extends EventPurchasesTestCase
         $other = $this->member();
         [, $asOther] = $this->signedIn(person: $other);
         $this->register($other, $class, ['guestCount' => 1], $asOther)->assertStatus(422)->assertJsonPath('error.code', 'guestsNotAllowed');
+        $book = $this->app->make(EventBook::class);
+        $noted = $book->change($published, new EventInput(['note'], note: 'Bring closed shoes.'));
+        $this->assertInstanceOf(Event::class, $noted, 'A change of the class that does not send the guest limit is taken.');
+        $asked = $book->change($noted, new EventInput(['guestLimit'], guestLimit: 2));
+        $this->assertInstanceOf(Refusal::class, $asked, 'One that asks for guests while the course asks what its place requires is not.');
+        $this->assertSame('guestsNotAllowed', $asked->code->value);
+        $this->assertArrayHasKey('waiverAsked', $asked->fields);
+
+        $this->assertNotInstanceOf(Refusal::class, $this->app->make(Courses::class)->change($course, new CourseChange(null, null, false, null, false, null, false, null, false, null, false, null, null, null, false, null)));
+        $this->callOperation('GET', '/api/v1/events/'.$class->public_id)->assertJsonPath('guestLimit', 2);
     }
 
     public function test_a_member_with_two_guests_takes_three_seats_on_one_registration_with_no_invoice_and_a_cancel_frees_three(): void

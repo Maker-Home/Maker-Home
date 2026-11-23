@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Tests\Support\Events;
 
+use App\Models\Areas\Area;
 use App\Models\Courses\Course;
+use App\Models\Documents\Document;
 use App\Services\Courses\Courses;
 use App\Support\Courses\CourseChange;
 use App\Support\EventGround\AreaFacts;
@@ -15,12 +17,21 @@ use App\Support\Refusal;
 use Database\Fixtures\AreaFixture;
 use Database\Fixtures\CourseFixture;
 use Database\Fixtures\EventCategoryFixture;
+use Database\Fixtures\WaiverFixture;
 
 /**
  * The one way the events part's tests make the areas, categories and courses events name (section 3.3 of
  * the events plan): those are other parts' records, so this stands between the tests and those parts, and
  * makes each through that part's own fixture and service, as an operation would. Every name has a random
  * tail, so a test reads a name from the facts it was given and never types one.
+ *
+ * A test whose events ask agreements takes a copy that lists them ({@see listing()}): every area it makes sits
+ * inside an area of the copy's own that lists them, so an event held there asks them (docs/design.md ACC-30,
+ * AGR-4), and {@see relist()} changes what they all ask at once. That area sits inside one at the top that
+ * lists nothing, so what the areas at the top list, which an event held elsewhere asks, does not grow with them.
+ * A plain copy is made of nothing of the agreements part, which is handed in only to {@see listing()}: making
+ * one builds none of the services a test swaps out after its base's setUp (the store of files reads the
+ * plugins, and keeps those of the folders read when it was made).
  */
 final readonly class SetUpForEvents
 {
@@ -29,23 +40,62 @@ final readonly class SetUpForEvents
      * @param  EventCategoryFixture  $categories  The categories.
      * @param  CourseFixture  $courseFixture  The courses' shapes.
      * @param  Courses  $courses  The courses part, which answers a course's facts and changes one.
+     * @param  ?WaiverFixture  $waivers  Lists agreements on an area; null for a plain copy.
+     * @param  ?AreaFacts  $inside  The area that lists the agreements, which every area made sits inside; null for a plain copy.
      */
     public function __construct(
         private AreaFixture $areas,
         private EventCategoryFixture $categories,
         private CourseFixture $courseFixture,
         private Courses $courses,
+        private ?WaiverFixture $waivers = null,
+        private ?AreaFacts $inside = null,
     ) {}
 
     /**
-     * An area.
+     * A copy every area of which asks some agreements, in order: each is made inside one area that lists them,
+     * which sits inside one at the top that lists nothing.
+     *
+     * @param  WaiverFixture  $waivers  Lists the agreements on the area.
+     * @param  Document  ...$agreements  The agreements, each signed and not retired.
+     */
+    public function listing(WaiverFixture $waivers, Document ...$agreements): self
+    {
+        $copy = new self($this->areas, $this->categories, $this->courseFixture, $this->courses, $waivers, $this->areas->area('Building', $this->areas->area('Site')));
+        $copy->relist(...$agreements);
+
+        return $copy;
+    }
+
+    /**
+     * Change what every area of a copy that lists agreements asks from now on, in order, in place of what it
+     * asked.
+     *
+     * @param  Document  ...$agreements  The agreements, each signed and not retired; none to ask none.
+     *
+     * @throws \LogicException For a plain copy.
+     */
+    public function relist(Document ...$agreements): void
+    {
+        $inside = $this->inside ?? throw new \LogicException('A plain copy lists no agreements.');
+        $waivers = $this->waivers ?? throw new \LogicException('A plain copy lists no agreements.');
+        $waivers->requireOn((new Area)->newQuery()->whereKey($inside->key)->firstOrFail(), ...$agreements);
+    }
+
+    /**
+     * An area, inside the area that lists the agreements of a copy that lists some.
      *
      * @param  string  $name  The start of its name.
      * @param  bool  $retired  Whether it is retired.
      */
     public function area(string $name = 'Area one', bool $retired = false): AreaFacts
     {
-        return $retired ? $this->areas->retiredArea($name) : $this->areas->area($name);
+        if ($this->inside === null) {
+            return $retired ? $this->areas->retiredArea($name) : $this->areas->area($name);
+        }
+        $area = $this->areas->area($name, $this->inside);
+
+        return $retired ? $this->areas->retire($area) : $area;
     }
 
     /**

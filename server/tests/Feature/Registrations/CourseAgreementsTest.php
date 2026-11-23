@@ -73,7 +73,7 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
     private const int LIST_STATEMENTS_A_CLASS = 42;
 
     /** How many statements a class's check-in list costs, however many check-ins it holds. */
-    private const int CHECK_IN_LIST_STATEMENTS = 49;
+    private const int CHECK_IN_LIST_STATEMENTS = 44;
 
     /** What checking people in at any class asks. */
     private const array CHECKING_IN = [Permission::EventsCheckInMake, Permission::EventsRosterView, Permission::MembersPersonView];
@@ -243,7 +243,8 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $event = $this->classAsking(waiver: false);
         $at = $this->arrive($event, $this->people->withSignIn());
         $this->assertSame([[$this->rules->public_id, ['person'], ['person']]], $this->toSignOf($at['checkIn']));
-        $this->assertNull($at['checkIn']->json('waiverCurrent'), 'The waiver is not asked.');
+        $this->assertFalse($at['checkIn']->json('waiverCurrent'), 'The old field says whether anything is left to sign.');
+        $this->assertSame(['person'], $at['checkIn']->json('waiverStillToSign'), 'And who still signs the first document left.');
 
         $this->press((string) $at['checkIn']->json('id'), $at['as'])->assertStatus(201)->assertJsonPath('agreement.documentId', $this->rules->public_id);
     }

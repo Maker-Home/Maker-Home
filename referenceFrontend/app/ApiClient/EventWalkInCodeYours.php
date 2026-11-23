@@ -16,7 +16,7 @@ final readonly class EventWalkInCodeYours
      *
      * @param  bool  $mayRegister  Whether registering for themselves with the code now would pass every check before the payment.
      * @param  CalendarMissing|null  $missing  What keeps them from registering with it now: `walkInCodeRefused` where the code no longer lets them in, or the first check it does not lift that refuses; null where they may.
-     * @param  list<CalendarToSign>  $toSign  What the event asks the caller to sign that they have not: the waiver where it asks it, then each agreement its course asks, each by its document, its current version and that version's title. Empty where nothing is left to sign.
+     * @param  list<CalendarToSign>  $toSign  What the event asks the caller to sign that they have not: the agreements its place requires where it asks them, then each agreement its course asks, each by its document, its current version and that version's title. Empty where nothing is left to sign.
      */
     public function __construct(
         public bool $mayRegister,

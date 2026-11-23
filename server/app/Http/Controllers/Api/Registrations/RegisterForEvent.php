@@ -32,13 +32,13 @@ use App\Support\Registrations\RegistrationAsk;
  * each taking a seat. The checks run in this order, and the first that refuses says what is missing and how
  * to get it: that people register for the event here and registration is open; that each person is in the
  * audience of an event for members; each person's age line on the day the event starts, a child whose age
- * comes with a guardian coming with one registered in this call; that the waiver the event asks is set up;
- * that nobody is registered already; and the seats. A seat is priced at the member's price for a member in
+ * comes with a guardian coming with one registered in this call; that nobody is registered already; and the seats. A seat is priced at the member's price for a member in
  * good standing or in grace, and at the nonmember's price otherwise.
  *
- * Whether anyone registered has signed the waiver holds nothing back (AGR-5): it is signed on its own, by
- * the operation that signs an agreement, before or after registering, and the event's answer about the
- * caller names it as still to sign until they have.
+ * Whether anyone registered has signed what the event asks holds nothing back (AGR-4, AGR-5): the agreements
+ * its place requires and those its course asks are signed on their own, by the operation that signs an
+ * agreement, before or after registering, and the event's answer about the caller names each as still to
+ * sign until they have. Where the place lists none, none is asked, and nobody is refused for it.
  *
  * Where there is something to pay, one invoice is raised to the caller, with a line for each seat and each
  * materials fee, and its charge to the caller's own saved method is ordered at once: the answer is the
@@ -108,8 +108,8 @@ final readonly class RegisterForEvent
      *                                   published, or `childIds` for a child the caller may not register;
      *                                   `registrationNotHere`, `eventCanceled`, `eventEnded`,
      *                                   `registrationClosed`, `audienceExcludes`, `ageLineExcludes`,
-     *                                   `guardianNeeded`, `certificationRequired`, `agreementNeeded` for a waiver that is not set
-     *                                   up, `alreadyRegistered` and `eventFull`, each in its own words;
+     *                                   `guardianNeeded`, `certificationRequired`,
+     *                                   `alreadyRegistered` and `eventFull`, each in its own words;
      *                                   `walkInCodeRefused` for an event walk-in code that does not let
      *                                   the person in, and `malformed` for one sent with a child or a
      *                                   guest, or without `expectedTotal`, and for a call without it

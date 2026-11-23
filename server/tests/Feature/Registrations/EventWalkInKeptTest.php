@@ -26,7 +26,7 @@ use Tests\Support\RateLimits\GuessesCountedOnce;
  * What an event walk-in code never lifts, and when it does not let a person in (docs/design.md EVT-40,
  * EVT-12, AGE-8, AGR-6, SEC-13). With a code, a canceled event, a draft, a private one and one not
  * registered for here are refused as ever, and so are the age line, a guardian's part, a date of birth,
- * the waiver not set up, a person registered already and a suspension. A code seats one person: a child or
+ * a person registered already and a suspension. A code seats one person: a child or
  * a guest with it is malformed. A code that is wrong, of another event, run out, used, being paid for,
  * replaced, or whose maker no longer teaches the class or whose attendance is submitted, is one refusal in
  * the same words and status, and a wrong one is written as a refused credential and counted once, as a
@@ -87,13 +87,8 @@ final class EventWalkInKeptTest extends EventWalkInsTestCase
         $this->assertArrayHasKey('dateOfBirth', (array) $typed->json('error.fields'));
     }
 
-    public function test_the_waiver_not_set_up_a_person_registered_already_and_a_suspension_are_refused_with_a_code(): void
+    public function test_a_person_registered_already_and_a_suspension_are_refused_with_a_code(): void
     {
-        $asksWaiver = $this->membersClass();
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, '');
-        $this->assertSame('agreementNeeded', $this->registerWith($this->member(), $asksWaiver, $this->code($asksWaiver))->json('error.code'));
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $this->waiver->public_id);
-
         $event = $this->openClass(seats: 1);
         $member = $this->member();
         $this->registrations->registered($event, $member);

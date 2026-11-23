@@ -25,7 +25,7 @@ use App\Support\Refusal;
 /**
  * Show code to sign, or Email the link: make a signature request for a person who waits at a class's check-in
  * on what it asks to be signed (docs/design.md AGR-6, AGR-8, CNT-7), asking one document: the one named, one
- * of the check-in's `toSign`, or where none is named the waiver where it is among them, and otherwise the first. A code is shown on the card for the person to scan with
+ * of the check-in's `toSign`, or where none is named the first of them. A code is shown on the card for the person to scan with
  * their own phone, and its answer carries the code's secret, this once; a new code for the same person ends
  * the one before it. The link is sent by email to the person's address, or to one the instructor typed for
  * this one message, and for a person under 18 to each parent or guardian on record as well; the answer is
@@ -60,7 +60,7 @@ final readonly class CreateSignatureRequest
      * Make it.
      *
      * @param  CreateSignatureRequestRequest  $request  How it reaches the person, and an address typed for the link.
-     * @param  EventCheckIn  $eventCheckInId  The check-in the path names, which waits on the waiver.
+     * @param  EventCheckIn  $eventCheckInId  The check-in the path names, which waits to sign.
      * @return SignatureRequestAnswer|Refusal|RefusalResponse A refusal: `malformed` for an address sent with
      *                                                        a code; `notWaiting` for a person checked in,
      *                                                        or one current in everything the class asks;
@@ -68,7 +68,7 @@ final readonly class CreateSignatureRequest
      *                                                        document the check-in does not wait on;
      *                                                        `eventCanceled`; `attendanceSubmitted`;
      *                                                        `registrationNotValid` for a registration
-     *                                                        not confirmed; `agreementNeeded` for a waiver not set up;
+     *                                                        not confirmed;
      *                                                        `emailNeeded` where the link has no address
      *                                                        to go to; `overLimit` past the count of the
      *                                                        address typed, or the person's or the

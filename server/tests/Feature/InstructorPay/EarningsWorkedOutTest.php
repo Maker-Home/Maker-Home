@@ -9,6 +9,7 @@ use App\Contracts\HasDeferredSteps;
 use App\Contracts\Pricing\PriceQuotes;
 use App\Enums\Events\EventAudience;
 use App\Enums\Ledger\InvoiceLineType;
+use App\Models\Areas\Area;
 use App\Models\Courses\Course;
 use App\Models\Documents\Document;
 use App\Models\Events\Event;
@@ -34,11 +35,11 @@ use App\Support\EventGround\ClassEndings;
 use App\Support\Events\EventInput;
 use App\Support\Events\MeetingInput;
 use App\Support\Refusal;
-use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
 use Database\Fixtures\PricingFixture;
 use Database\Fixtures\RegistrationFixture;
+use Database\Fixtures\WaiverFixture;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -413,7 +414,8 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         $this->checkedIn($event, $signed, $this->meetings($event)[0]);
         $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability waiver', 'The new text.', false, null));
         $this->assertInstanceOf(Document::class, $made);
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $made->public_id);
+        // The class's area lists a new waiver nobody has signed, so the class asks it (ACC-30, AGR-4).
+        $this->app->make(WaiverFixture::class)->requireOn($this->stored(Area::class)->whereKey($event->area_id)->sole(), $made);
         $arrived = $this->checkedIn($event, $waits, $this->meetings($event)[0]);
         $this->assertNull($this->stored(EventCheckIn::class)->where('public_id', $arrived)->sole()->checked_in_at, 'They arrived and wait on the waiver.');
 

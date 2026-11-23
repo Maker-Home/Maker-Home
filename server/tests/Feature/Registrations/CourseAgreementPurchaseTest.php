@@ -7,6 +7,7 @@ namespace Tests\Feature\Registrations;
 use App\Contracts\Agreements\Agreements;
 use App\Contracts\People\PersonAges;
 use App\Models\Agreements\AgreementSignature;
+use App\Models\Areas\Area;
 use App\Models\Courses\Course;
 use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
@@ -14,11 +15,13 @@ use App\Models\Registrations\Registration;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Registrations\RegistrationChecks;
 use App\Support\System\SystemSettings;
+use Database\Fixtures\WaiverFixture;
+use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Registrations\CourseAgreementsAsked;
 
 /**
  * What a class asks to be signed, in a purchase of seats (docs/design.md CNT-7, PAY-24, AGR-8, EVT-12), in an
- * organization whose time zone is not UTC: the purchase asks the waiver and the course's agreement of each
+ * organization whose time zone is not UTC: the purchase asks what the class's place requires and the course's agreement of each
  * attendee, none of them required; the buyer signs each for themselves and for their child as the guardian, and
  * each signature kept with the purchase is recorded when it completes. The child still signs their own part of
  * each at the door.
@@ -60,6 +63,19 @@ final class CourseAgreementPurchaseTest extends EventPurchasesTestCase
         $this->assertTrue($agreements->isCurrent($parent, $rules, $now) && $agreements->isCurrent($parent, $this->waiver, $now), 'The buyer is current in both.');
         $this->assertSame([min($this->waiver->id, $rules->id), max($this->waiver->id, $rules->id)], $this->documentsSigned($child, $parent), 'The buyer signed both for the child as the guardian.');
         $this->assertSame([[$this->waiver->public_id, 1], [$rules->public_id, 1]], array_map(static fn (array $one): array => [$one['documentId'], $one['versionNumber']], $this->app->make(RegistrationChecks::class)->toSign($event, $child)), 'The child still signs their own part of each.');
+    }
+
+    public function test_a_visitor_buying_a_seat_in_a_shop_is_asked_the_shop_s_agreement_then_the_building_s_then_the_course_s(): void
+    {
+        $event = $this->twoPriceClass(0, 0, 0);
+        $rules = $this->askCourseAgreement($event, $this->stored(Course::class)->whereKey($event->course_id)->firstOrFail());
+        $shopRules = $this->app->make(TestAgreements::class)->create('Shop rules '.bin2hex(random_bytes(3)), 'Sweep up after yourself.', false, null);
+        $this->app->make(WaiverFixture::class)->requireOn($this->stored(Area::class)->whereKey($event->area_id)->firstOrFail(), $shopRules, $this->waiver);
+
+        $started = $this->buy($event, $this->nonmember())->assertStatus(201);
+
+        $asked = array_map(static fn (mixed $one): array => is_array($one) ? [$one['attendee'], $one['documentId'], $one['required']] : [], (array) $started->json('purchase.agreements'));
+        $this->assertSame([[0, $shopRules->public_id, false], [0, $this->waiver->public_id, false], [0, $rules->public_id, false]], $asked, 'Each once, in the place\'s order then the course\'s, none required.');
     }
 
     /**

@@ -186,7 +186,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
     public function test_a_refused_registering_goes_back_to_the_form_with_the_servers_words(): void
     {
         $this->holding(PermissionKey::EventsRegistrationManage);
-        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/registrations', 422, A::refusal('agreementNeeded', 'This event asks for the Liability waiver, and Found Person has not signed it.'));
+        $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/registrations', 422, A::refusal('ageLineExcludes', 'This event is for ages 16 and up, and Found Person is younger.'));
 
         $this->post('/admin/events/'.self::EVENT.'/registrations/'.A::id('found'), ['reason' => 'Why not.', 'idempotencyKey' => str_repeat('cd', 16)])
             ->assertStatus(303)->assertRedirect('http://localhost/admin/events/'.self::EVENT.'/registrations/new/'.A::id('found'));
@@ -195,7 +195,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $this->assertTrue(is_array($body) && $body['withoutCharge'] === true, 'At no charge where nothing else is chosen.');
         $this->api->answer('GET', '/api/v1/people/'.A::id('found'), 200, A::person('found', 'Found Person'));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, CalendarAnswers::given(CalendarAnswers::event('event', 'Open night', new \DateTimeImmutable('+10 days'))));
-        $this->get('/admin/events/'.self::EVENT.'/registrations/new/'.A::id('found'))->assertOk()->assertSee('Found Person has not signed it.')->assertSee('Why not.');
+        $this->get('/admin/events/'.self::EVENT.'/registrations/new/'.A::id('found'))->assertOk()->assertSee('Found Person is younger.')->assertSee('Why not.');
     }
 
     public function test_an_admin_cancels_with_a_reason_and_is_told_what_was_given_back(): void

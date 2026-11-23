@@ -77,26 +77,46 @@ final readonly class AreaRequirements
     }
 
     /**
-     * The agreements a place asks (ACC-30, ACC-2 step 5), as {@see ofChains()} orders them: for a chain with
-     * areas, those its areas list, the nearest area first, each area's in its order; for an empty chain, those
-     * every area at the top that is not retired lists, by the area's row key. Each agreement once. Only the
-     * rows of the type agreement are read: never the ID check, which no reader asks. One statement, the
-     * documents read joined to the rows.
+     * The agreements a place asks (ACC-30, ACC-2 step 5), as {@see agreementsOfEach()} answers them for one
+     * chain, so the door and the events read one list with one filter.
      *
      * @param  AreaChain  $chain  The place's chain, nearest first; empty for a place in no area.
      * @return list<Document> Empty where the place asks none.
      */
     public function agreementsAt(AreaChain $chain): array
     {
+        return $this->agreementsOfEach([$chain])[0];
+    }
+
+    /**
+     * The agreements each of some places asks (ACC-30, ACC-2 step 5, AGR-4), by its chain, as {@see ofChains()}
+     * orders them: for a chain with areas, those its areas list, the nearest area first, each area's in its
+     * order; for an empty chain, those every area at the top that is not retired lists, by the area's row key.
+     * Each agreement once in a chain's answer. Only the rows of the type agreement are read, never the ID check,
+     * and only a document that must be signed and is not retired is answered: a retired area keeps its list, and
+     * nothing that can no longer be signed is asked from it. One statement however many chains, the documents
+     * read joined to the rows.
+     *
+     * @param  list<AreaChain>  $chains  The chains, each nearest first; an empty one for a place in no area.
+     * @return array<int, list<Document>> By the chain's index in the list given; empty for a place that asks none.
+     */
+    public function agreementsOfEach(array $chains): array
+    {
         $query = Document::query()->select('documents.*')
             ->join('requirements', 'requirements.document_id', '=', 'documents.id')
             ->where('requirements.type', RequirementType::Agreement->value);
-        $agreements = [];
-        foreach ($this->rowsOfChains([$chain], $query)[0] as [$document]) {
-            $agreements[$document->id] ??= $document;
+        $answers = [];
+        foreach ($this->rowsOfChains($chains, $query) as $index => $rows) {
+            $agreements = [];
+            foreach ($rows as [$document]) {
+                if ($document->mustBeSigned() && $document->retired_at === null) {
+                    $agreements[$document->id] ??= $document;
+                }
+            }
+            $answers[$index] = array_values($agreements);
         }
 
-        return array_values($agreements);
+        return $answers;
     }
 
     /**

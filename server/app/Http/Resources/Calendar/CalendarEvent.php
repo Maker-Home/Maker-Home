@@ -37,7 +37,7 @@ use App\Support\PublicId;
  * names no person but those who teach it, and never carries an online event's link. A list, a week and a month are this one answer drawn three ways.
  *
  * Every event is answered in this one shape whatever its type (R570): a class's title, text, categories,
- * who can come and the waiver are its course's, read at the moment of the answer, and its course is named.
+ * who can come and whether it asks what its place requires are its course's, read at the moment of the answer, and its course is named.
  *
  * To a caller outside the audience of an event for members, the same answer is short (docs/design.md
  * EVT-2, R402, SEC-6): its id, its title, who can come, its meetings, its canceling where it is canceled
@@ -82,7 +82,7 @@ final readonly class CalendarEvent
      * @param  ?PaymentPluginUse  $checkoutUse  What the checkout of a purchase of seats at this event is for, the use listPaymentPlugins is asked with: singlePayments, since a purchase of seats saves no card; the purchase of seats opened answers the same. The same for every caller: given where registration is here and a seat at it can cost anything, its member's price, its nonmember's price or its materials fee above zero; left out otherwise, and of the short answer.
      * @param  ?bool  $savesMethod  Whether that purchase saves the card entered, so only a plugin that saves one is offered: false, since a seat is paid once. Given where checkoutUse is.
      * @param  ?list<CalendarAsk>  $asks  What it asks of a person who comes, in the server's words; left out of the short answer.
-     * @param  ?bool  $waiverAsked  Whether it asks the liability waiver; left out of the short answer.
+     * @param  ?bool  $waiverAsked  Whether it asks the agreements its place requires: its course's on/off for a class, its own for a general event; left out of the short answer. It goes once the screens read `toSign`.
      * @param  ?bool  $dateOfBirthAsked  Whether a person who registers without signing in is asked their date of birth: true where some age band's line is not alone; left out of the short answer.
      * @param  ?bool  $over  Whether its last meeting has ended; left out of the short answer.
      * @param  ?bool  $started  Whether its first meeting has started, read at the moment of the answer: true from that meeting's start on, and false for an event with no meeting yet; left out of the short answer.

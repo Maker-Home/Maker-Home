@@ -38,6 +38,7 @@ use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
 use Database\Fixtures\RegistrationFixture;
+use Database\Fixtures\WaiverFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -106,13 +107,16 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
         foreach ([Registrations::class, RegistrationFixture::class] as $holdsCharger) {
             $this->app->forgetInstance($holdsCharger);
         }
-        $this->ground = $this->app->make(SetUpForEvents::class);
         $this->events = $this->app->make(EventFixture::class);
         $this->registrations = $this->app->make(RegistrationFixture::class);
         $this->plugin = $this->fakePlugin();
         $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability waiver', 'The first text.', false, null));
         $this->assertInstanceOf(Document::class, $made);
         $this->waiver = $made;
+        // Every area the test makes lists the waiver, so an event held there asks it (ACC-30, AGR-4). The
+        // setting names it too, for what still reads the setting: the reports, and the fixture that makes a
+        // person current in it.
+        $this->ground = $this->app->make(SetUpForEvents::class)->listing($this->app->make(WaiverFixture::class), $made);
         $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $made->public_id);
         $this->category = $this->ground->category();
     }
