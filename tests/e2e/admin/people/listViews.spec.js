@@ -61,17 +61,16 @@ test.describe('with script', () => {
         await signInAsAdmin(page, request, AS_ADMIN);
         const name = ownWord('Not applied');
 
-        await openPage(page, '/admin/people?hasChatAccount=yes');
+        await openPage(page, '/admin/people?hasComingRegistration=yes');
         const bar = page.getByTestId('listBar');
-        await bar.getByRole('link', { name: /Filters/ }).click();
-        const chat = bar.getByTestId('pill-hasChatAccount');
+        const chat = bar.getByTestId('pill-hasComingRegistration');
         await chat.locator('summary').click();
         await chat.getByText('Remove filter').click();
-        await expect(bar.getByTestId('pill-hasChatAccount')).toHaveCount(0);
-        await expect(page).toHaveURL(/hasChatAccount=yes$/);
+        await expect(bar.getByTestId('pill-hasComingRegistration')).toHaveCount(0);
+        await expect(page).toHaveURL(/hasComingRegistration=yes$/);
         await bar.getByTestId('addFilter').locator('summary').click();
-        await bar.getByTestId('addFilter').getByRole('button', { name: 'Has a chat account' }).click();
-        await expect(bar.locator('details[data-field="hasChatAccount"]')).toHaveAttribute('open', '');
+        await bar.getByTestId('addFilter').getByRole('button', { name: 'Registered for a coming class' }).click();
+        await expect(bar.locator('details[data-field="hasComingRegistration"]')).toHaveAttribute('open', '');
 
         const standing = bar.getByTestId('pill-standing');
         await standing.locator('summary').click();

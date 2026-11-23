@@ -54,7 +54,8 @@ test('with the network cut the portal opens with the stored name and standing an
     await signInAsPortalMember(page, request);
     await openPortalPage(page, '/portal');
     await waitForTheWorker(page);
-    const greeting = (await page.getByTestId('greeting').textContent()).replace('Hello, ', '').trim();
+    const name = await page.getByTestId('standing').getAttribute('data-name');
+    expect(name).not.toBe('');
     await expect(page.getByTestId('standingWords')).toHaveText('Your membership is in good standing.');
 
     await context.setOffline(true);
@@ -62,7 +63,7 @@ test('with the network cut the portal opens with the stored name and standing an
 
     await expect(page.getByTestId('offlineBanner')).toBeVisible();
     const shell = page.getByTestId('offlineShell');
-    await expect(shell.locator('[data-field="name"]')).toHaveText(greeting);
+    await expect(shell.locator('[data-field="name"]')).toHaveText(name);
     await expect(shell.locator('[data-field="standing"]')).toHaveText('Your membership is in good standing.');
     await expect(shell.locator('[data-field="checked"]')).toHaveText(/just now|minute/);
     await expect(page.getByRole('link', { name: 'Profile' })).toHaveCount(0);
@@ -74,7 +75,8 @@ test('the worker keeps the offline page and its files and no answer to a signed-
     await openPortalPage(page, '/portal');
     await waitForTheWorker(page);
     await openPortalPage(page, '/portal/profile');
-    const email = await page.getByLabel('Email for messages').inputValue();
+    const email = (await page.getByTestId('detailsEmail').innerText()).match(/\S+@\S+/)?.[0];
+    expect(email, 'the profile shows the member\'s email').toBeDefined();
 
     const kept = await page.evaluate(async () => {
         const found = [];

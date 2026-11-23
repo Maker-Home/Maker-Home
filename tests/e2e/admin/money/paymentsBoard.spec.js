@@ -35,9 +35,6 @@ for (const width of [null, NARROWEST]) {
         await expect(page.getByTestId('views').locator('summary')).toHaveText('View: Waiting on member');
 
         // Nothing set on the bar is sent until Apply.
-        if (width !== null) {
-            await page.getByTestId('filtersOpen').click();
-        }
         await page.getByTestId('pill-from').locator('summary').click();
         await page.getByTestId('pill-from').getByLabel('Until').fill('2030-01-31');
         await expect(page).not.toHaveURL(/until=/);

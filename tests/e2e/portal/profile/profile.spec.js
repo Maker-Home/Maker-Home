@@ -36,11 +36,12 @@ test('a refused change is drawn again in the modal with the server\'s words', as
     await openPortalPage(page, '/portal/profile');
     await page.getByRole('link', { name: 'Edit your details' }).click();
     const modal = page.getByTestId('modalDialog');
-    await modal.getByLabel('Email for messages').fill('not an address');
+    const tooLong = '5'.repeat(41);
+    await modal.getByTestId('detailsForm').getByLabel('Phone', { exact: true }).fill(tooLong);
     await modal.getByRole('button', { name: 'Save the details' }).click();
 
     await expect(modal.getByTestId('refusal')).toBeVisible();
-    await expect(modal.getByLabel('Email for messages')).toHaveValue('not an address');
+    await expect(modal.getByTestId('detailsForm').getByLabel('Phone', { exact: true })).toHaveValue(tooLong);
     await expect(page).toHaveURL(/\/portal\/profile$/);
 });
 

@@ -1,5 +1,5 @@
 // The bar over the list of people and stepping from a person's page (docs/design.md ADM-1), at 360
-// pixels: the filters fold under Filters and open from it, showing the four shown from the start, not
+// pixels: the four filters shown from the start are drawn, not
 // set; a built-in view opens in two presses and names itself on the Views button; a standing and an
 // order picked send nothing until the bar's one Apply, which sends both, with script in one request
 // with no redirect, a pick changing the pill's look with its words; a built-in view keeps its name after
@@ -39,13 +39,11 @@ for (const javaScriptEnabled of [true, false]) {
     test.describe(javaScriptEnabled ? 'with script' : 'with script off', () => {
         test.use({ javaScriptEnabled, viewport: { width: NARROWEST, height: 740 } });
 
-        test('the filters fold under Filters, and a built-in view opens in two presses', async ({ page, request }) => {
+        test('the filters shown from the start are drawn, and a built-in view opens in two presses', async ({ page, request }) => {
             await signInAsAdmin(page, request, AS_ADMIN);
 
             await openPage(page, '/admin/people');
             const bar = page.getByTestId('listBar');
-            await expect(bar.getByTestId('pill-standing')).toBeHidden();
-            await bar.getByRole('link', { name: 'Filters' }).click();
             for (const label of ['Standing', 'Plan', 'Suspended', 'Can sign in']) {
                 await expect(bar.locator('summary.mh-pill', { hasText: label }).first()).toBeVisible();
             }
@@ -71,7 +69,6 @@ for (const javaScriptEnabled of [true, false]) {
 
             await openPage(page, '/admin/people');
             const bar = page.getByTestId('listBar');
-            await bar.getByRole('link', { name: 'Filters' }).click();
             const standing = bar.getByTestId('pill-standing');
             await standing.locator('summary').click();
             await standing.getByLabel('Lapsed').check();
@@ -111,7 +108,6 @@ for (const javaScriptEnabled of [true, false]) {
             await page.getByTestId('views').locator('summary').click();
             await page.getByTestId('views').getByRole('link', { name: 'Lapsed' }).click();
             const bar = page.getByTestId('listBar');
-            await bar.getByRole('link', { name: 'Filters' }).click();
             await bar.getByTestId('sort').locator('summary').click();
             await bar.getByTestId('sort').getByLabel('Name, A to Z').check();
             await bar.getByTestId('apply').click();
@@ -157,26 +153,6 @@ for (const javaScriptEnabled of [true, false]) {
         });
     });
 }
-
-test('a view and Back redraw the list and Export in place, so Export never keeps another entry\'s filters', async ({ page, request }) => {
-    await signInAsAdmin(page, request, AS_ADMIN);
-    await openPage(page, '/admin/people');
-    await page.evaluate(() => {
-        window.mhNotLoaded = true;
-    });
-    const exported = page.getByTestId('exportForm').locator('input[name="parameters[standing]"]');
-    await expect(exported).toHaveCount(0);
-
-    await page.getByTestId('views').locator('summary').click();
-    await page.getByTestId('views').getByRole('link', { name: 'Lapsed' }).click();
-    await expect(page).toHaveURL(/\/admin\/people\?standing=lapsed&view=built-in-lapsed$/);
-    await expect(exported).toHaveValue('lapsed');
-
-    await page.goBack();
-    await expect(page).toHaveURL(/\/admin\/people$/);
-    await expect(exported).toHaveCount(0);
-    expect(await page.evaluate(() => window.mhNotLoaded === true)).toBe(true);
-});
 
 test('a range of days set to Last 30 days is sent alone by Apply, in place, and its pill reads it', async ({ page, request }) => {
     await signInAsAdmin(page, request, AS_ADMIN);

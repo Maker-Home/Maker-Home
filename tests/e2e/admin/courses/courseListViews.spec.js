@@ -1,8 +1,7 @@
 // A view of the list of courses (docs/design.md ADM-1, REP-3), at 360 pixels, with script: the courses
 // that need more instructors, saved from the Views menu by Save as new view… in its modal; the list then
 // drawn at the same address with the Views button naming the view; and the view opened again from the
-// menu, from the list with no filter. Export stands in the page's header. The page never scrolls sideways
-// and passes the accessibility check.
+// menu, from the list with no filter. The page never scrolls sideways and passes the accessibility check.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { checkNoSidewaysScroll, NARROWEST, openPage } from '../../helpers/pages.js';
@@ -20,7 +19,6 @@ test.describe('with script', () => {
         const name = ownWord('Needs instructors');
 
         await openPage(page, '/admin/courses?needsMoreInstructors=yes');
-        await expect(page.getByTestId('exportForm')).toBeVisible();
         const views = page.getByTestId('views');
         await views.locator('summary').click();
         await views.getByRole('link', { name: 'Save as new view…' }).click();

@@ -1,8 +1,7 @@
 // The guided tour of the bar over the list of people (docs/design.md POR-21, ADM-1): it starts by
 // itself the first time the browser opens the list, and not again; the "?" button starts it. A step
-// whose control is not displayed is left out: on a wide screen there is no Filters step, and at 360
-// pixels, while the filters are folded under Filters, Filters and Sort are shown and A filter and Add
-// filter are not. Clear all is not drawn while nothing is set, so its step is left out too. The last step,
+// whose control is not displayed is left out: Clear all is not drawn while nothing is set, so its step is
+// left out. At 360 pixels the steps are those of a wide screen, since the filters are drawn at every width. The last step,
 // Save view, lights Views, since the tour opens no menu. The watch fails any breach of the content
 // security policy.
 
@@ -70,7 +69,7 @@ test('the tour starts by itself once, and the "?" button starts it again', async
     await expect(popover(page)).toContainText('1 of 7');
 });
 
-test('on a wide screen there is no Filters step, and the last step lights Views', async ({ page, request }) => {
+test('on a wide screen the last step lights Views', async ({ page, request }) => {
     await page.setViewportSize(WIDE);
     await signInAsAdmin(page, request, AS_ADMIN);
     await page.goto(PEOPLE);
@@ -89,17 +88,17 @@ test('on a wide screen there is no Filters step, and the last step lights Views'
     expect(await titles(page)).toEqual(['Views', 'Search', 'A filter', 'Add filter', 'Apply', 'Sort', 'Save view']);
 });
 
-test('at 360 pixels Filters is shown and the steps folded under it are not', async ({ page, request }) => {
+test('at 360 pixels the steps are those of a wide screen', async ({ page, request }) => {
     await page.setViewportSize({ width: NARROWEST, height: 740 });
     await signInAsAdmin(page, request, AS_ADMIN);
     await page.goto(PEOPLE);
-    await expect(popover(page)).toContainText('1 of 6');
+    await expect(popover(page)).toContainText('1 of 7');
 
-    expect(await titles(page)).toEqual(['Views', 'Search', 'Filters', 'Apply', 'Sort', 'Save view']);
+    expect(await titles(page)).toEqual(['Views', 'Search', 'A filter', 'Add filter', 'Apply', 'Sort', 'Save view']);
 
     await page.getByTestId('listBar').getByTestId('tourStart').click();
     const open = popover(page);
-    for (let step = 1; step < 6; step += 1) {
+    for (let step = 1; step < 7; step += 1) {
         await open.getByRole('button', { name: 'Next' }).click();
     }
     await expect(open).toContainText('Save view');

@@ -97,7 +97,7 @@ test('past the free wrong guesses the next one waits, and the right password goe
         }
         await expect(page).toHaveURL(frontendAddress('/portal'), { timeout: 1_000 });
     }).toPass({ intervals: [500], timeout: 8_000 });
-    await expect(page.getByTestId('greeting')).toHaveText(/^Hello, /);
+    await expect(page.getByTestId('pageTitle')).toHaveText('Home');
 });
 
 test('signing out signs the browser out on the frontend, and the next page asks to sign in again', async ({ page, context, request }) => {

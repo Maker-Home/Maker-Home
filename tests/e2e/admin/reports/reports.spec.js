@@ -1,14 +1,14 @@
 // The admin's Reports screens (docs/design.md REP-1 to REP-9, ADM-1), on a desktop and at 360 pixels: the
 // people report found in the catalogue and run for today, its rows and definitions read back; a view of it
-// saved in the modal and opened again with its filters; its run exported as a file once the admin has
-// confirmed it is them, since it holds personal data; and a schedule made for it, to a role, which that
-// confirmation still covers, so it is not asked again, then deleted from behind the box that asks first.
+// saved in the modal and opened again with its filters, its run drawn with no Export, since only the voting
+// roll and the accounting export are given as a file; and a schedule made for it, to a role, once the admin
+// has confirmed it is them, then deleted from behind the box that asks first.
 
 import { openPage } from '../../helpers/pages.js';
 import { expect, test } from '../../helpers/watch.js';
-import { fillSecondFactor, menuLink, ownWord, signInAsAdmin } from '../adminSession.js';
+import { answerReauthentication, menuLink, ownWord, signInAsAdmin } from '../adminSession.js';
 
-test('a report is run, saved as a view, exported and scheduled', async ({ page, request }) => {
+test('a report is run, saved as a view and scheduled', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request);
     const viewName = ownWord('View');
 
@@ -38,13 +38,8 @@ test('a report is run, saved as a view, exported and scheduled', async ({ page, 
 
     await page.getByTestId('runReport').click();
     await expect(page).toHaveURL(/\/savedViews\/[A-Za-z0-9]+\/runs\/[A-Za-z0-9]+$/);
-    await page.getByTestId('exportForm').getByRole('button', { name: 'Export' }).click();
-    const dialog = page.getByTestId('confirmDialog');
-    await expect(dialog).toBeVisible();
-    const region = await fillSecondFactor(dialog, admin);
-    const download = page.waitForEvent('download');
-    await region.getByRole('button', { name: 'Confirm' }).click();
-    expect((await download).suggestedFilename()).not.toBe('');
+    await expect(page.getByTestId('reportResult')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Export' })).toHaveCount(0);
 
     await openPage(page, '/admin/reportSchedules');
     await page.getByTestId('newSchedule').click();
@@ -54,8 +49,9 @@ test('a report is run, saved as a view, exported and scheduled', async ({ page, 
     await modal.getByText('Weekly', { exact: true }).click();
     await modal.getByLabel('Role', { exact: true }).selectOption({ index: 1 });
     await modal.getByRole('button', { name: 'Create the schedule' }).click();
+    await expect(page.getByTestId('confirmDialog')).toBeVisible();
+    await answerReauthentication(page, admin);
     await expect(page.getByTestId('notice')).toHaveText('The schedule was created.');
-    await expect(page.getByTestId('confirmDialog')).toHaveCount(0);
     const row = page.getByTestId('schedule').filter({ hasText: viewName });
     await expect(row).toContainText('Weekly');
     await expect(row).toContainText('You');

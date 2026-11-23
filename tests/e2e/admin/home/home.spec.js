@@ -25,13 +25,13 @@ test('a young person without a guardian is counted on the home\'s card for that 
     await expect(await menuLink(page, 'Memberships')).toBeVisible();
 });
 
-test('the menu is in groups, the home\'s group open, and the switch and the account menu are in the header', async ({ page, request }) => {
+test('the menu is in groups, each closed on the home, the page\'s group open elsewhere, and the switch and the account menu are in the header', async ({ page, request }) => {
     await signInAsAdmin(page, request, AS_ADMIN);
     await openPage(page, '/admin');
     const menu = page.getByTestId('adminNavigation');
 
     await expect(menu.getByRole('link', { name: 'Home', exact: true })).toHaveAttribute('aria-current', 'page');
-    await expect(menu.getByTestId('menuGroup-people')).toHaveAttribute('open', '');
+    await expect(menu.getByTestId('menuGroup-money')).not.toHaveAttribute('open');
     await expect(menu.getByTestId('menuGroup-setUp')).not.toHaveAttribute('open');
     await expect(menu.getByRole('link', { name: 'Plans', exact: true })).toBeHidden();
     expect(await menuOffers(page, 'Plans')).toBe(1);
@@ -40,7 +40,7 @@ test('the menu is in groups, the home\'s group open, and the switch and the acco
     await (await menuLink(page, 'Roles')).click();
     await expect(page).toHaveURL(/\/admin\/roles$/);
     await expect(page.getByTestId('adminNavigation').getByTestId('menuGroup-setUp')).toHaveAttribute('open', '');
-    await expect(page.getByTestId('adminNavigation').getByTestId('menuGroup-people')).not.toHaveAttribute('open');
+    await expect(page.getByTestId('adminNavigation').getByTestId('menuGroup-money')).not.toHaveAttribute('open');
 
     const areaSwitch = page.getByTestId('areaSwitch');
     await expect(areaSwitch.getByRole('link', { name: 'Admin' })).toHaveAttribute('aria-current', 'true');

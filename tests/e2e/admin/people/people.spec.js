@@ -1,7 +1,7 @@
 // The people screens (docs/design.md ADM-1, ADM-2, MEM-14, AGE-8), on a desktop: finding a person on
 // the list, changing their name and phone in the one form Edit details opens in a modal, making a new
 // person in a modal over the list, adding a guardian found on Add guardian, and merging two lookalikes
-// found on Merge records; and on a phone, the list's rows stacked and its filters folded. Suspending asks a reauthentication each time, in the dialog over the page;
+// found on Merge records; and on a phone, the list's rows stacked and its filters drawn in the bar. Suspending asks a reauthentication each time, in the dialog over the page;
 // suspension.spec.js gives it.
 
 import { runFixture } from '../../helpers/fixtures.js';
@@ -86,15 +86,13 @@ test.describe('with script off', () => {
 test.describe('on a phone', () => {
     test.use({ viewport: { width: 360, height: 740 } });
 
-    test('the list\'s rows stack, the search stays in view and the filters fold under one link', async ({ page, request }) => {
+    test('the list\'s rows stack, the search stays in view and the filters stand in the bar', async ({ page, request }) => {
         await signInAsAdmin(page, request, AS_ADMIN);
         const name = ownWord('Stacked');
         await runFixture(request, 'adminScreens', 'personNamed', { name });
 
         await openPage(page, `/admin/people?search=${name}`);
         await expect(page.getByLabel('Name or email')).toBeVisible();
-        await expect(page.getByTestId('pill-standing')).toBeHidden();
-        await page.getByRole('link', { name: 'Filters' }).click();
         await expect(page.getByTestId('pill-standing')).toBeVisible();
         await expect(page.getByTestId('people').locator('thead')).toBeHidden();
         await expect(page.getByTestId('people').getByRole('link', { name })).toBeVisible();

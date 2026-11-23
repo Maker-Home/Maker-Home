@@ -7,7 +7,7 @@
 // or two by two; the member's panel of one side; and the panel opened in the modal over the component
 // page, as wide as what it holds, and closed by its round close. With script off the panel is the box at
 // the top of its own page, and its close is a link back to the home. On a phone the member's home has the
-// badge button in its header and the badge tile first under the greeting, with no membership card; on a
+// badge button in its header and the badge tile first, with no membership card; on a
 // wide screen neither the button nor the tile, and the membership card beside the calendar. The badge
 // page has no menu, Close, and the code's panel as wide as a phone allows with its lines under it on the
 // screen.
@@ -199,7 +199,6 @@ test('on a phone the member\'s home has the badge button and the badge tile firs
     const button = page.getByRole('banner').getByRole('link', { name: 'Show my membership QR code' });
     await expect(button).toBeVisible();
     await expect(button).toHaveAttribute('href', '/components/sketches/badge');
-    const greeting = await page.getByTestId('greeting').boundingBox();
     const tile = page.getByTestId('badgeTile');
     await expect(tile).toBeVisible();
     await expect(tile).toContainText('Show my membership QR code');
@@ -208,7 +207,6 @@ test('on a phone the member\'s home has the badge button and the badge tile firs
     const toFinish = await page.getByTestId('sketchToFinish').boundingBox();
     const calendar = await page.getByTestId('sketchHomeCalendar').getByRole('heading', { name: 'Upcoming' }).boundingBox();
     const balance = await page.getByTestId('sketchBalance').boundingBox();
-    expect(tileBox.y, 'the tile is under the greeting').toBeGreaterThanOrEqual(greeting.y + greeting.height);
     expect(toFinish.y, 'what is left to finish is under the tile').toBeGreaterThanOrEqual(tileBox.y + tileBox.height);
     expect(calendar.y, 'the calendar is under what is left to finish').toBeGreaterThanOrEqual(toFinish.y + toFinish.height);
     expect(balance.y, 'the other cards are under the calendar').toBeGreaterThan(calendar.y);
