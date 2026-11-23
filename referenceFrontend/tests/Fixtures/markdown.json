@@ -1,0 +1,569 @@
+{
+    "about": "The Markdown a document holds, as one list of cases that the frontend's reader and the editor's browser spec both read. Each case is a Markdown text; subset says whether its construct is On or Off in a document; roundTrip is the text the editor gives back after the rich text and the Markdown are switched twice, or null where the editor's spec does not compare it; tree is the reader's tree of the text, which the reader's package writes. Files are the document's own, which a picture or a file link may name.",
+    "files": [
+        "sampleFloorPlan",
+        "sampleShopRules"
+    ],
+    "cases": [
+        {
+            "name": "Paragraphs, a blank line between",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "One paragraph.\n\nAnother paragraph.",
+            "roundTrip": "One paragraph.\n\nAnother paragraph.",
+            "tree": null
+        },
+        {
+            "name": "A line end inside a paragraph",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "A line\nand the next line.",
+            "roundTrip": "A line\nand the next line.",
+            "tree": null
+        },
+        {
+            "name": "A line break by two spaces",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "First line  \nsecond line.",
+            "roundTrip": "First line  \nsecond line.",
+            "tree": null
+        },
+        {
+            "name": "A line break by a backslash",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "First line\\\nsecond line.",
+            "roundTrip": "First line\\\nsecond line.",
+            "tree": null
+        },
+        {
+            "name": "Heading 1",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "# Heading one",
+            "roundTrip": "# Heading one",
+            "tree": null
+        },
+        {
+            "name": "Heading 2",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "## Heading two",
+            "roundTrip": "## Heading two",
+            "tree": null
+        },
+        {
+            "name": "Heading 3",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "### Heading three",
+            "roundTrip": "### Heading three",
+            "tree": null
+        },
+        {
+            "name": "Heading 4",
+            "group": "subset",
+            "subset": "Off",
+            "markdown": "#### Heading four",
+            "roundTrip": "#### Heading four",
+            "tree": null
+        },
+        {
+            "name": "Heading 6",
+            "group": "subset",
+            "subset": "Off",
+            "markdown": "###### Heading six",
+            "roundTrip": "###### Heading six",
+            "tree": null
+        },
+        {
+            "name": "Heading underlined with =",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "Heading one\n===========",
+            "roundTrip": "Heading one\n=",
+            "tree": null
+        },
+        {
+            "name": "Heading underlined with -",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "Heading two\n-----------",
+            "roundTrip": "Heading two\n-",
+            "tree": null
+        },
+        {
+            "name": "Bullet list with -",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "- One\n- Two\n- Three",
+            "roundTrip": "- One\n- Two\n- Three",
+            "tree": null
+        },
+        {
+            "name": "Bullet list with *",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "* One\n* Two",
+            "roundTrip": "* One\n* Two",
+            "tree": null
+        },
+        {
+            "name": "Bullet list with +",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "+ One\n+ Two",
+            "roundTrip": "+ One\n+ Two",
+            "tree": null
+        },
+        {
+            "name": "Numbered list with .",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "1. One\n2. Two\n3. Three",
+            "roundTrip": "1. One\n2. Two\n3. Three",
+            "tree": null
+        },
+        {
+            "name": "Numbered list with )",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "1) One\n2) Two",
+            "roundTrip": "1) One\n2) Two",
+            "tree": null
+        },
+        {
+            "name": "Emphasis with *",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "Some *emphasis* here.",
+            "roundTrip": "Some *emphasis* here.",
+            "tree": null
+        },
+        {
+            "name": "Emphasis with _",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "Some _emphasis_ here.",
+            "roundTrip": "Some _emphasis_ here.",
+            "tree": null
+        },
+        {
+            "name": "Strong with **",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "Some **strong** text.",
+            "roundTrip": "Some **strong** text.",
+            "tree": null
+        },
+        {
+            "name": "Strong with __",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "Some __strong__ text.",
+            "roundTrip": "Some __strong__ text.",
+            "tree": null
+        },
+        {
+            "name": "Emphasis holding a link",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "*See [the manual](https://example.org/manual) first*",
+            "roundTrip": "*See [the manual](https://example.org/manual) first*",
+            "tree": null
+        },
+        {
+            "name": "Link with a title",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "A [link](https://example.org/page \"Page title\") here.",
+            "roundTrip": "A [link](https://example.org/page \"Page title\") here.",
+            "tree": null
+        },
+        {
+            "name": "Link to an email address",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "Write to [the desk](mailto:desk@example.org).",
+            "roundTrip": "Write to [the desk](mailto:desk@example.org).",
+            "tree": null
+        },
+        {
+            "name": "Link by reference",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "A [reference][docs] link.\n\n[docs]: https://example.org/docs",
+            "roundTrip": "A [reference][docs] link.\n\n[DOCS]: https://example.org/docs",
+            "tree": null
+        },
+        {
+            "name": "Address in angle brackets",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "<https://example.org/page>",
+            "roundTrip": "<https://example.org/page>",
+            "tree": null
+        },
+        {
+            "name": "Email address in angle brackets",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "<desk@example.org>",
+            "roundTrip": "[desk@example.org](mailto:desk@example.org)",
+            "tree": null
+        },
+        {
+            "name": "Picture of the document's own",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "![Floor plan](file:sampleFloorPlan)",
+            "roundTrip": "![Floor plan](file:sampleFloorPlan)",
+            "tree": null
+        },
+        {
+            "name": "Link to a file of the document's own",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "The [shop rules](file:sampleShopRules) are attached.",
+            "roundTrip": "The [shop rules](file:sampleShopRules) are attached.",
+            "tree": null
+        },
+        {
+            "name": "Backslash escape",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "Not \\*emphasis\\* at all.",
+            "roundTrip": "Not \\*emphasis\\* at all.",
+            "tree": null
+        },
+        {
+            "name": "Entities decoded to text",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "Fish &amp; chips &#35;1",
+            "roundTrip": "Fish & chips #1",
+            "tree": null
+        },
+        {
+            "name": "Block quote",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "> A fire can start in seconds.",
+            "roundTrip": "> A fire can start in seconds.",
+            "tree": null
+        },
+        {
+            "name": "Rule of dashes",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "Above.\n\n---\n\nBelow.",
+            "roundTrip": "Above.\n\n---\n\nBelow.",
+            "tree": null
+        },
+        {
+            "name": "Rule of stars",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "Above.\n\n***\n\nBelow.",
+            "roundTrip": "Above.\n\n***\n\nBelow.",
+            "tree": null
+        },
+        {
+            "name": "Inline code",
+            "group": "subset",
+            "subset": "Off",
+            "markdown": "Use `npm` here.",
+            "roundTrip": "Use \\`npm\\` here.",
+            "tree": null
+        },
+        {
+            "name": "Fenced code",
+            "group": "subset",
+            "subset": "Off",
+            "markdown": "```\ncode\n```",
+            "roundTrip": "\\`\\`\\`\ncode\n\\`\\`\\`",
+            "tree": null
+        },
+        {
+            "name": "Strikethrough",
+            "group": "subset",
+            "subset": "Off",
+            "markdown": "~~gone~~",
+            "roundTrip": "\\~\\~gone\\~\\~",
+            "tree": null
+        },
+        {
+            "name": "Table",
+            "group": "subset",
+            "subset": "Off",
+            "markdown": "| a | b |\n| - | - |\n| 1 | 2 |",
+            "roundTrip": "| a | b |\n| - | - |\n| 1 | 2 |",
+            "tree": null
+        },
+        {
+            "name": "Inline HTML",
+            "group": "subset",
+            "subset": "Off",
+            "markdown": "<b>bold</b> text",
+            "roundTrip": "\\<b\\>bold\\</b\\> text",
+            "tree": null
+        },
+        {
+            "name": "Spoiler",
+            "group": "subset",
+            "subset": "Off",
+            "markdown": ">! hidden",
+            "roundTrip": null,
+            "tree": null
+        },
+        {
+            "name": "Tag link",
+            "group": "subset",
+            "subset": "Off",
+            "markdown": "[tag:laser]",
+            "roundTrip": "\\[tag:laser\\]",
+            "tree": null
+        },
+        {
+            "name": "Keyboard, subscript and superscript tags",
+            "group": "subset",
+            "subset": "Off",
+            "markdown": "Press <kbd>Ctrl</kbd>, H<sub>2</sub>O, x<sup>2</sup>",
+            "roundTrip": "Press \\<kbd\\>Ctrl\\</kbd\\>, H\\<sub\\>2\\</sub\\>O, x\\<sup\\>2\\</sup\\>",
+            "tree": null
+        },
+        {
+            "name": "Script element",
+            "group": "security",
+            "subset": "Off",
+            "markdown": "<script>alert(1)</script>",
+            "roundTrip": null,
+            "tree": null
+        },
+        {
+            "name": "Picture with onerror",
+            "group": "security",
+            "subset": "Off",
+            "markdown": "<img src=x onerror=alert(1)>",
+            "roundTrip": null,
+            "tree": null
+        },
+        {
+            "name": "Style element",
+            "group": "security",
+            "subset": "Off",
+            "markdown": "<style>body{display:none}</style>",
+            "roundTrip": null,
+            "tree": null
+        },
+        {
+            "name": "HTML comment",
+            "group": "security",
+            "subset": "Off",
+            "markdown": "<!-- a comment -->",
+            "roundTrip": null,
+            "tree": null
+        },
+        {
+            "name": "Link to javascript:",
+            "group": "security",
+            "subset": "Off",
+            "markdown": "[x](javascript:alert(1))",
+            "roundTrip": null,
+            "tree": null
+        },
+        {
+            "name": "Link to javascript: in mixed case",
+            "group": "security",
+            "subset": "Off",
+            "markdown": "[x](JaVaScRiPt:alert(1))",
+            "roundTrip": null,
+            "tree": null
+        },
+        {
+            "name": "Link to javascript: with an entity in the scheme",
+            "group": "security",
+            "subset": "Off",
+            "markdown": "[x](jav&#x61;script:alert(1))",
+            "roundTrip": null,
+            "tree": null
+        },
+        {
+            "name": "Link to javascript: with a tab in the scheme",
+            "group": "security",
+            "subset": "Off",
+            "markdown": "[x](java\tscript:alert(1))",
+            "roundTrip": null,
+            "tree": null
+        },
+        {
+            "name": "Address in angle brackets to javascript:",
+            "group": "security",
+            "subset": "Off",
+            "markdown": "<javascript:alert(1)>",
+            "roundTrip": null,
+            "tree": null
+        },
+        {
+            "name": "Link to data:",
+            "group": "security",
+            "subset": "Off",
+            "markdown": "[x](data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==)",
+            "roundTrip": null,
+            "tree": null
+        },
+        {
+            "name": "Link to vbscript:",
+            "group": "security",
+            "subset": "Off",
+            "markdown": "[x](vbscript:msgbox(1))",
+            "roundTrip": null,
+            "tree": null
+        },
+        {
+            "name": "Link by reference to javascript:",
+            "group": "security",
+            "subset": "Off",
+            "markdown": "[x][evil]\n\n[evil]: javascript:alert(1)",
+            "roundTrip": null,
+            "tree": null
+        },
+        {
+            "name": "Link title that closes its quote",
+            "group": "security",
+            "subset": "On",
+            "markdown": "[x](https://example.org \"\\\" onmouseover=\\\"alert(1)\")",
+            "roundTrip": null,
+            "tree": null
+        },
+        {
+            "name": "Picture from another address",
+            "group": "security",
+            "subset": "Off",
+            "markdown": "![x](https://elsewhere.example/picture.png)",
+            "roundTrip": null,
+            "tree": null
+        },
+        {
+            "name": "Picture of a file not the document's",
+            "group": "security",
+            "subset": "Off",
+            "markdown": "![x](file:notMine)",
+            "roundTrip": null,
+            "tree": null
+        },
+        {
+            "name": "200 nested block quotes",
+            "group": "security",
+            "subset": "Off",
+            "markdown": "> > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > deep",
+            "roundTrip": null,
+            "tree": null
+        },
+        {
+            "name": "200 nested bullet lists",
+            "group": "security",
+            "subset": "Off",
+            "markdown": "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - deep",
+            "roundTrip": null,
+            "tree": null
+        },
+        {
+            "name": "Tight list",
+            "group": "agreement",
+            "subset": "On",
+            "markdown": "- One\n- Two",
+            "roundTrip": "- One\n- Two",
+            "tree": null
+        },
+        {
+            "name": "Loose list",
+            "group": "agreement",
+            "subset": "On",
+            "markdown": "- One\n\n- Two",
+            "roundTrip": "- One\n\n- Two",
+            "tree": null
+        },
+        {
+            "name": "Nested list",
+            "group": "agreement",
+            "subset": "On",
+            "markdown": "- One\n  - Inner\n- Two",
+            "roundTrip": "- One\n  - Inner\n- Two",
+            "tree": null
+        },
+        {
+            "name": "Numbered list starting at 3",
+            "group": "agreement",
+            "subset": "On",
+            "markdown": "3. Three\n4. Four",
+            "roundTrip": "3. Three\n4. Four",
+            "tree": null
+        },
+        {
+            "name": "Rule of spaced dashes",
+            "group": "agreement",
+            "subset": "On",
+            "markdown": "Above.\n\n- - -\n\nBelow.",
+            "roundTrip": "Above.\n\n---\n\nBelow.",
+            "tree": null
+        },
+        {
+            "name": "A line indented four spaces after a blank line",
+            "group": "agreement",
+            "subset": "Off",
+            "markdown": "Text.\n\n    indented line",
+            "roundTrip": "Text.\n\nindented line",
+            "tree": null
+        },
+        {
+            "name": "Bare address in a sentence",
+            "group": "agreement",
+            "subset": "On",
+            "markdown": "See https://example.org/page for more.",
+            "roundTrip": "See https://example.org/page for more.",
+            "tree": null
+        },
+        {
+            "name": "Bare address before a full stop",
+            "group": "agreement",
+            "subset": "On",
+            "markdown": "Read https://example.org/page.",
+            "roundTrip": "Read https://example.org/page.",
+            "tree": null
+        },
+        {
+            "name": "Bare address in brackets",
+            "group": "agreement",
+            "subset": "On",
+            "markdown": "(see https://example.org/page)",
+            "roundTrip": "(see https://example.org/page)",
+            "tree": null
+        },
+        {
+            "name": "www. with no scheme",
+            "group": "agreement",
+            "subset": "Off",
+            "markdown": "Visit www.example.org today.",
+            "roundTrip": "Visit www.example.org today.",
+            "tree": null
+        },
+        {
+            "name": "Picture description with an escape",
+            "group": "agreement",
+            "subset": "On",
+            "markdown": "![C\\# logo](file:sampleFloorPlan)",
+            "roundTrip": "![C# logo](file:sampleFloorPlan)",
+            "tree": null
+        },
+        {
+            "name": "A definition no link uses",
+            "group": "agreement",
+            "subset": "On",
+            "markdown": "Text.\n\n[unused]: https://example.org/unused",
+            "roundTrip": "Text.",
+            "tree": null
+        }
+    ]
+}

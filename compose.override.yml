@@ -225,3 +225,4 @@ services:
         working_dir: /srv/makerhome/tests/e2e
         volumes:
             - ./tests/e2e:/srv/makerhome/tests/e2e
+            - ./referenceFrontend/tests/Fixtures:/srv/makerhome/referenceFrontend/tests/Fixtures:ro
