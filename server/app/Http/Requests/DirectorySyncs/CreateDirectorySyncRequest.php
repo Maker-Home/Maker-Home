@@ -22,11 +22,11 @@ use Illuminate\Validation\Validator;
 #[Describes('The set of people the channel follows. A set that is no part\'s, or a plan or role not on record, is refused with unknownReference.', field: 'peopleSet', checkedBeyondRules: true)]
 #[Describes('The set of people.', field: 'peopleSet.set')]
 #[Describes('The id of the plan, role, certification or event in use the set names, sent exactly for a set that names one: its type is the set\'s recordType.', field: 'peopleSet.recordId')]
-#[Describes('A channel that exists at the chat plugin, by the chat service\'s own id for it, as the list of chat channels gives it. Sent for an existing channel, and then name and private are not.', field: 'place', checkedBeyondRules: true)]
-#[Describes('The name of a channel the chat plugin makes, not blank. Sent for a new channel, and then place is not.', field: 'name', checkedBeyondRules: true)]
-#[Describes('Whether a channel made is private: only its members see it. Sent only with name.', field: 'private', checkedBeyondRules: true)]
-#[InputDefault('private', false)]
-#[Example(['pluginId' => 'h4Tq9ZsLw2RxK7nVb5McJp', 'peopleSet' => ['set' => 'goodStandingOrGrace'], 'name' => 'members', 'private' => true])]
+#[Describes('A channel that exists at the chat plugin, by the chat service\'s own id for it, as the list of chat channels gives it. Sent for an existing channel, and then channelName and channelPrivate are not.', field: 'place', checkedBeyondRules: true)]
+#[Describes('The name of a channel the chat plugin makes, not blank. Sent for a new channel, and then place is not.', field: 'channelName', checkedBeyondRules: true)]
+#[Describes('Whether a channel made is private: only its members see it. Sent only with channelName.', field: 'channelPrivate', checkedBeyondRules: true)]
+#[InputDefault('channelPrivate', false)]
+#[Example(['pluginId' => 'h4Tq9ZsLw2RxK7nVb5McJp', 'peopleSet' => ['set' => 'goodStandingOrGrace'], 'channelName' => 'members', 'channelPrivate' => true])]
 final class CreateDirectorySyncRequest extends ApiRequest
 {
     /**
@@ -43,8 +43,8 @@ final class CreateDirectorySyncRequest extends ApiRequest
             'peopleSet.set' => ['required', Rule::enum(PeopleSetKey::class)->except(PeopleSetKey::documentsAlone())],
             'peopleSet.recordId' => ['sometimes', 'string', DirectorySyncFields::ID_PATTERN],
             'place' => ['sometimes', 'string', DirectorySyncFields::PLACE_PATTERN],
-            'name' => ['sometimes', 'string', 'min:1', 'max:'.DirectorySyncFields::NAME_MAX, DirectorySyncFields::LINE_PATTERN],
-            'private' => ['sometimes', 'boolean:strict'],
+            'channelName' => ['sometimes', 'string', 'min:1', 'max:'.DirectorySyncFields::NAME_MAX, DirectorySyncFields::LINE_PATTERN],
+            'channelPrivate' => ['sometimes', 'boolean:strict'],
         ];
     }
 
@@ -59,9 +59,9 @@ final class CreateDirectorySyncRequest extends ApiRequest
     {
         $set = $this->input('peopleSet');
         $hasPlace = $this->has('place');
-        $hasName = $this->has('name');
-        $hasPrivate = $this->has('private');
-        $name = $this->input('name');
+        $hasName = $this->has('channelName');
+        $hasPrivate = $this->has('channelPrivate');
+        $name = $this->input('channelName');
 
         return [
             'peopleSet' => static function (Validator $validator) use ($set): void {
@@ -72,17 +72,17 @@ final class CreateDirectorySyncRequest extends ApiRequest
             },
             'place' => static function (Validator $validator) use ($hasPlace, $hasName): void {
                 if ($hasPlace === $hasName) {
-                    $validator->errors()->add('place', 'Name a channel that exists by place, or a channel to make by name: one and not both.');
+                    $validator->errors()->add('place', 'Name a channel that exists by place, or a channel to make by channelName: one and not both.');
                 }
             },
-            'name' => static function (Validator $validator) use ($name): void {
+            'channelName' => static function (Validator $validator) use ($name): void {
                 if (is_string($name) && trim($name) === '') {
-                    $validator->errors()->add('name', 'A channel\'s name is not blank.');
+                    $validator->errors()->add('channelName', 'A channel\'s name is not blank.');
                 }
             },
-            'private' => static function (Validator $validator) use ($hasPrivate, $hasName): void {
+            'channelPrivate' => static function (Validator $validator) use ($hasPrivate, $hasName): void {
                 if ($hasPrivate && ! $hasName) {
-                    $validator->errors()->add('private', 'Only a channel made here is made private: send private with name.');
+                    $validator->errors()->add('channelPrivate', 'Only a channel made here is made private: send channelPrivate with channelName.');
                 }
             },
         ];
@@ -96,14 +96,14 @@ final class CreateDirectorySyncRequest extends ApiRequest
         $set = (array) $this->validated('peopleSet');
         $recordId = $set['recordId'] ?? null;
         $place = $this->validated('place');
-        $name = $this->validated('name');
+        $name = $this->validated('channelName');
 
         return new DirectorySyncWriting(
             (string) $this->validated('pluginId'),
             new PeopleSetChoice(PeopleSetKey::from((string) $set['set']), is_string($recordId) ? $recordId : null),
             is_string($place) ? $place : null,
             is_string($name) ? $name : null,
-            $this->validated('private', InputDefault::of(self::class, 'private')) === true,
+            $this->validated('channelPrivate', InputDefault::of(self::class, 'channelPrivate')) === true,
         );
     }
 }

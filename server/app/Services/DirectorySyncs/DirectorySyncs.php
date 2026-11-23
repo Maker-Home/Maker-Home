@@ -82,7 +82,7 @@ final readonly class DirectorySyncs
     }
 
     /**
-     * One page of the directory syncs, by name.
+     * One page of the directory syncs, by their channels' names.
      *
      * @param  PageRequest  $page  The page.
      * @param  ?PeopleSetKey  $set  Only those that follow this set; null for any.
@@ -99,7 +99,7 @@ final readonly class DirectorySyncs
             $query->where('people_set_record', $recordId);
         }
         /** @var Builder<Model> $ordered The pager takes any model's query. */
-        $ordered = $query->orderBy('name')->orderBy('id');
+        $ordered = $query->orderBy('channel_name')->orderBy('id');
 
         /** @var Page<DirectorySync>|Refusal */
         return $this->pager->page($ordered, $page);
@@ -178,11 +178,12 @@ final readonly class DirectorySyncs
      * @return DirectorySync|Refusal A refusal with code `unknownReference` naming `pluginId` for a
      *                               transport that is not an installed chat transport, or `peopleSet` for
      *                               a set that cannot be chosen; `chatTransportOff` for one that
-     *                               is off; `noWorkingChannel` for one that does not keep its
+     *                               is off; `channelNotSyncable` for one that does not keep its
      *                               channels' members, a channel it does not list, or one it may not
      *                               join; `channelAlreadySynced` for a channel that is synced
-     *                               already; `channelNameTaken` for a name a channel there has;
-     *                               `unavailable` when it cannot be asked now.
+     *                               already; `channelNameTaken` for a name a channel there has, or
+     *                               one it would not make a channel with; `unavailable` when it
+     *                               cannot be asked now.
      */
     public function create(DirectorySyncWriting $writing): DirectorySync|Refusal
     {
@@ -191,7 +192,7 @@ final readonly class DirectorySyncs
             return self::unknownReference('pluginId', 'No chat plugin has that id.');
         }
         if ($plugin->state !== PluginState::InUse) {
-            return new Refusal(RefusalCode::ChatTransportOff, "The {$plugin->name()} plugin is off, so it takes no new directory sync.", 'A plugin that is off is handed nothing (INT-15), and a directory sync is new work.');
+            return new Refusal(RefusalCode::ChatTransportOff, "You can't sync a {$plugin->name()} channel while the {$plugin->name()} plugin is disabled.", 'A plugin that is off is handed nothing (INT-15), and a directory sync is new work.');
         }
         if (! $this->sets->choosable($writing->peopleSet)) {
             return self::unknownReference('peopleSet', 'That set of people, or the plan or role it names, is not on record.');
@@ -201,7 +202,7 @@ final readonly class DirectorySyncs
             return self::unavailable($plugin);
         }
         if (! $transport->keepsPlaceMembers()) {
-            return new Refusal(RefusalCode::NoWorkingChannel, "The {$plugin->name()} plugin does not add or remove people in channels.", 'The plugin does not declare keepsPlaceMembers (SLK-1).');
+            return new Refusal(RefusalCode::ChannelNotSyncable, "You can't sync a {$plugin->name()} channel: the {$plugin->name()} plugin does not add or remove people in channels.", 'The plugin does not declare keepsPlaceMembers (SLK-1).');
         }
         if (! $this->locks->takeForTransaction('directorySyncs.at.'.$plugin->recordId, self::LOCK_WAIT_SECONDS)) {
             return self::unavailable($plugin);
@@ -209,7 +210,7 @@ final readonly class DirectorySyncs
         if ($writing->place !== null && $this->isSynced($plugin->recordId, $writing->place)) {
             return self::alreadySynced();
         }
-        $place = $writing->place === null ? $this->make($plugin, $transport, (string) $writing->name, $writing->private) : $this->join($plugin, $transport, $writing->place);
+        $place = $writing->place === null ? $this->make($plugin, $transport, (string) $writing->channelName, $writing->channelPrivate) : $this->join($plugin, $transport, $writing->place);
         if ($place instanceof Refusal) {
             return $place;
         }
@@ -219,8 +220,8 @@ final readonly class DirectorySyncs
         $channel = new DirectorySync;
         $channel->plugin_id = $plugin->recordId;
         $channel->place = $place->place;
-        $channel->name = $place->name;
-        $channel->private = $place->private;
+        $channel->channel_name = $place->name;
+        $channel->channel_private = $place->private;
         $channel->people_set = $writing->peopleSet->key;
         $channel->people_set_record = $writing->peopleSet->recordId;
         $channel->save();
@@ -279,7 +280,7 @@ final readonly class DirectorySyncs
      */
     private static function alreadySynced(): Refusal
     {
-        return new Refusal(RefusalCode::ChannelAlreadySynced, 'That channel already adds and removes people by itself. Delete that directory sync first to have it follow other people.', 'A directory sync exists for this channel at the plugin.', ['place' => 'Synced already.']);
+        return new Refusal(RefusalCode::ChannelAlreadySynced, 'You can\'t sync a channel twice. Stop syncing it first to sync it with another part of the directory.', 'A directory sync exists for this channel at the plugin.', ['place' => 'Synced already.']);
     }
 
     /**
@@ -309,14 +310,14 @@ final readonly class DirectorySyncs
             }
         }
         if ($found === null) {
-            return new Refusal(RefusalCode::NoWorkingChannel, "The {$plugin->name()} plugin does not keep that channel. Choose one of the channels it lists.", 'The place is not among those the plugin lists as able to be kept.', ['place' => 'Not a channel the plugin keeps.']);
+            return new Refusal(RefusalCode::ChannelNotSyncable, "You can't sync that channel: {$plugin->name()} does not list it. Choose one of the channels it lists.", 'The place is not among those the plugin lists as able to be kept.', ['place' => 'Not a channel the plugin keeps.']);
         }
         $joined = $transport->joinPlace($found->place);
         if ($joined instanceof Refusal) {
             return self::unavailable($plugin);
         }
         if ($joined === PlaceMemberChange::NotAllowed) {
-            return new Refusal(RefusalCode::NoWorkingChannel, "The {$plugin->name()} app may not join that channel. Add the app to the channel in {$plugin->name()}, then try again.", 'The plugin answered that its own account may not join the place.', ['place' => 'The app may not join it.']);
+            return new Refusal(RefusalCode::ChannelNotSyncable, "You can't sync that channel until the {$plugin->name()} app is in it. Add the app to the channel in {$plugin->name()}, then try again.", 'The plugin answered that its own account may not join the place.', ['place' => 'The app may not join it.']);
         }
 
         return $found;
@@ -336,8 +337,8 @@ final readonly class DirectorySyncs
 
         return match (true) {
             $made instanceof MessagePlace => $made,
-            $made === PlaceNotCreated::NameTaken => new Refusal(RefusalCode::ChannelNameTaken, "A channel in {$plugin->name()} already has that name. Choose that channel, or another name.", 'The plugin answered that a place has the name.', ['name' => 'Taken.']),
-            $made === PlaceNotCreated::NotAllowed => new Refusal(RefusalCode::NoWorkingChannel, "{$plugin->name()} did not allow a channel to be made with that name. Try another name, or make the channel there and choose it.", 'The plugin answered that the name is not taken or a place may not be made.', ['name' => 'Not allowed.']),
+            $made === PlaceNotCreated::NameTaken => new Refusal(RefusalCode::ChannelNameTaken, "A channel in {$plugin->name()} already has that name. Choose that channel, or another name.", 'The plugin answered that a place has the name.', ['channelName' => 'Taken.']),
+            $made === PlaceNotCreated::NotAllowed => new Refusal(RefusalCode::ChannelNameTaken, "{$plugin->name()} did not allow a channel to be made with that name. Try another name, or make the channel in {$plugin->name()} and choose it.", 'The plugin answered that the name is not taken or a place may not be made.', ['channelName' => 'Not allowed.']),
             default => self::unavailable($plugin),
         };
     }

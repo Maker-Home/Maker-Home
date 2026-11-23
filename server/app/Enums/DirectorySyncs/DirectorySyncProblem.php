@@ -19,19 +19,21 @@ enum DirectorySyncProblem: string
     /** The chat service would not let the channel be read: it was deleted or archived, or the app is not in it. */
     case ChannelUnreadable = 'channelUnreadable';
 
-    /** More people no longer qualify than one run removes, so the rest wait for the next runs. */
+    /** More people left the set than one run removes, so the rest wait for the next runs. */
     case RemovalsLeftOver = 'removalsLeftOver';
 
     /**
-     * The problem in a sentence an admin reads.
+     * The problem in a sentence an admin reads, naming the chat service.
+     *
+     * @param  string  $service  The chat service's name, as its plugin gives it.
      */
-    public function sentence(): string
+    public function sentence(string $service): string
     {
         return match ($this) {
-            self::Unavailable => 'The chat service could not be reached. Nothing was changed, and the next run tries again.',
-            self::NotKept => 'The chat plugin does not add or remove people now. Check that it is enabled and up to date.',
-            self::ChannelUnreadable => 'The channel could not be read. Check that it still exists and that the app is in it.',
-            self::RemovalsLeftOver => 'More people no longer qualify than one run removes. The rest are removed by the next runs.',
+            self::Unavailable => "{$service} could not be reached. Nothing was changed, and the next sync tries again.",
+            self::NotKept => "The {$service} plugin is not adding or removing people. Check that it is enabled and up to date.",
+            self::ChannelUnreadable => "The channel could not be read. Check that it still exists and that the {$service} app is in it.",
+            self::RemovalsLeftOver => 'More people left this part of the directory than one sync removes. The rest are removed by the next syncs.',
         };
     }
 }

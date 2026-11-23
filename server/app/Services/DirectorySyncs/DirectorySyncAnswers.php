@@ -49,11 +49,11 @@ final readonly class DirectorySyncAnswers
     {
         $keys = array_map(static fn (DirectorySyncRecord $channel): int => $channel->id, $channels);
         $syncs = $this->syncs->of($keys);
-        $pluginIds = [];
+        $plugins = [];
         $pluginKeys = array_values(array_unique(array_map(static fn (DirectorySyncRecord $channel): int => $channel->plugin_id, $channels)));
         if ($pluginKeys !== []) {
-            foreach (PluginRecord::query()->whereIn('id', $pluginKeys)->get(['id', 'public_id']) as $plugin) {
-                $pluginIds[$plugin->id] = $plugin->publicId();
+            foreach (PluginRecord::query()->whereIn('id', $pluginKeys)->get(['id', 'public_id', 'name']) as $plugin) {
+                $plugins[$plugin->id] = $plugin;
             }
         }
 
@@ -61,23 +61,25 @@ final readonly class DirectorySyncAnswers
         $names = $this->sets->recordNames($choices);
         $growing = $this->sets->onlyGrowing($choices);
 
-        return array_map(static function (DirectorySyncRecord $channel) use ($syncs, $pluginIds, $names, $growing): DirectorySync {
+        return array_map(static function (DirectorySyncRecord $channel) use ($syncs, $plugins, $names, $growing): DirectorySync {
             $set = $channel->peopleSet();
             $sync = $syncs[$channel->id] ?? null;
+            $plugin = $plugins[$channel->plugin_id] ?? throw new \LogicException('A directory sync is at a plugin on record.');
 
             return new DirectorySync(
                 $channel->publicId(),
-                $pluginIds[$channel->plugin_id] ?? throw new \LogicException('A directory sync is at a plugin on record.'),
+                $plugin->publicId(),
+                $plugin->name,
                 $channel->place,
-                $channel->name,
-                $channel->private,
+                $channel->channel_name,
+                $channel->channel_private,
                 new DirectorySyncPeopleSet(
                     $set->key,
                     PeopleSetRecord::of($set, $names),
                 ),
                 ! ($growing[PeopleSets::recordKey($set)] ?? $set->key->onlyGrows()),
                 $sync?->syncedAt,
-                $sync?->problem?->sentence(),
+                $sync?->problem?->sentence($plugin->name),
                 $channel->created_at,
             );
         }, $channels);

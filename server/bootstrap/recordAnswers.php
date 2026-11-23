@@ -60,6 +60,7 @@ return [
     'App\\Http\\Resources\\Courses\\RosterTypeList' => null,
     'App\\Http\\Resources\\DirectorySyncs\\ChatChannel' => null,
     'App\\Http\\Resources\\DirectorySyncs\\DirectorySync' => null,
+    'App\\Http\\Resources\\DirectorySyncs\\DirectorySyncTransport' => null,
     'App\\Http\\Resources\\Documents\\Document' => null,
     'App\\Http\\Resources\\Documents\\DocumentVersion' => null,
     'App\\Http\\Resources\\Documents\\DocumentVersionList' => null,

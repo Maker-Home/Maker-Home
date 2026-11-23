@@ -121,7 +121,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
             'course' => ['id' => A::id('basics'), 'etag' => '"r9655c4ed73af4eb60d53ba3688e9493b"', 'name' => 'Laser basics'], 'removesFromCourseChannel' => true,
         ]));
         $this->api->answer('GET', '/api/v1/directorySyncs', 200, A::list([[
-            'id' => A::id('basicsChannel'), 'etag' => '"rffbeb1a2f010a2c7e38f588ae201048d"', 'pluginId' => A::id('chatPlugin'), 'place' => 'C0BASICS', 'name' => 'laser-basics', 'private' => false,
+            'id' => A::id('basicsChannel'), 'etag' => '"rffbeb1a2f010a2c7e38f588ae201048d"', 'pluginId' => A::id('chatPlugin'), 'pluginName' => 'Chat', 'place' => 'C0BASICS', 'channelName' => 'laser-basics', 'channelPrivate' => false,
             'peopleSet' => ['set' => 'completedCourse', 'record' => ['id' => A::id('basics'), 'etag' => '"r9655c4ed73af4eb60d53ba3688e9493b"', 'name' => 'Laser basics']],
             'removesPeople' => true, 'syncedAt' => null, 'problem' => null, 'createdAt' => A::MOMENT,
         ]]));

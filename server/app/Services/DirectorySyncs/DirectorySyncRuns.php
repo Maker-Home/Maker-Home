@@ -308,7 +308,8 @@ final readonly class DirectorySyncRuns
             $this->marks->forgetAdditions($channel->id, [$personKey]);
             $this->marks->forgetRefusals($channel->id, DirectorySyncChange::Remove, [$personKey]);
             $this->tell($channel, DirectorySyncNotices::REMOVED, $personKey, [
-                'channelName' => $channel->name,
+                'channelName' => $channel->channel_name,
+                'chatService' => $plugin->name(),
                 'people' => $this->channels->peopleWords($channel->peopleSet()),
             ], 'directorySync.'.$channel->public_id.'.removed.'.$personKey.'.'.$this->clock->now()->format('U.u'));
         }
@@ -334,7 +335,7 @@ final readonly class DirectorySyncRuns
             $channel,
             $change === DirectorySyncChange::Add ? DirectorySyncNotices::NOT_ADDED : DirectorySyncNotices::NOT_REMOVED,
             $personKey,
-            ['channelName' => $channel->name, 'chatService' => $plugin->name()],
+            ['channelName' => $channel->channel_name, 'chatService' => $plugin->name()],
             'directorySync.'.$channel->public_id.'.'.$change->value.'Refused.'.$personKey.'.'.($since?->format('U.u') ?? '0'),
         );
     }

@@ -6,8 +6,9 @@
  * whose name says so takes the new name: the tables `automatic_channels`, `automatic_channel_additions`,
  * `automatic_channel_refusals`, `channel_sync_marks` and `directory_listings`, the column
  * `automatic_channel_id` wherever it is, and the columns `in_directory` and `shown_in_directory`. They are
- * found in the database's own catalogue, so nothing named so is missed. No row of a renamed table is added,
- * removed or changed.
+ * found in the database's own catalogue, so nothing named so is missed. A directory sync's columns `name` and
+ * `private` become `channel_name` and `channel_private`, since they are its channel's. No row of a renamed
+ * table is added, removed or changed.
  *
  * What holds an old name is deleted, and no row is rewritten: the answers kept for a repeat of an old
  * operation or that hold an old field, a job waiting or failed that names an old class, Laravel's cache; a
@@ -70,6 +71,8 @@ return new class extends Migration
     public function up(): void
     {
         $this->renameSchema();
+        DB::statement('ALTER TABLE directory_syncs RENAME COLUMN name TO channel_name');
+        DB::statement('ALTER TABLE directory_syncs RENAME COLUMN private TO channel_private');
 
         $in = static fn (array $values): string => implode(', ', array_fill(0, count($values), '?'));
 

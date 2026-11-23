@@ -35,7 +35,7 @@ final class DirectorySyncTagsTest extends DirectorySyncsTestCase
             'record' => fn (): string => '/api/v1/directorySyncs/'.$this->synced($chat, $this->place([]), $role)->public_id,
             'write' => fn (string $read, array $headers): TestResponse => $this->callOperation('DELETE', $read, headers: $headers),
             'meanwhile' => function (string $read): void {
-                $this->actors->actingAs(FakeActorContext::job('directorySyncs.run'), static fn (): mixed => DB::transaction(static fn (): bool => (new DirectorySync)->newQuery()->where('public_id', basename($read))->sole()->update(['name' => 'renamed-'.bin2hex(random_bytes(3))])));
+                $this->actors->actingAs(FakeActorContext::job('directorySyncs.run'), static fn (): mixed => DB::transaction(static fn (): bool => (new DirectorySync)->newQuery()->where('public_id', basename($read))->sole()->update(['channel_name' => 'renamed-'.bin2hex(random_bytes(3))])));
             },
             'stored' => static fn (string $read): array => (array) DB::table('directory_syncs')->where('public_id', basename($read))->first(),
         ]];

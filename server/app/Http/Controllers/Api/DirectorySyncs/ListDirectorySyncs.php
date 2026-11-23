@@ -13,7 +13,7 @@ use App\Support\Refusal;
 
 /**
  * List the directory syncs (docs/design.md SLK-4): the Channels page reads it, and a course's page
- * reads those of its set. By name, each with the set it follows and how its last run went.
+ * reads those of its set. By the channel's name, each with the set it follows and how its last run went.
  */
 final readonly class ListDirectorySyncs
 {

@@ -45,7 +45,7 @@ final class DirectorySyncNotices
      */
     public static function entries(): array
     {
-        $removed = 'You are no longer in {channelName}, which is for {people}. You are added again when that is you.';
+        $removed = 'You were removed from the {chatService} channel {channelName}, which is for {people}. You are added again when that is you.';
 
         return [
             new NotificationEntry(
@@ -57,8 +57,8 @@ final class DirectorySyncNotices
                 canBeTurnedOff: false,
                 everywhere: false,
                 timing: Timing::AtOnce,
-                defaults: [Wording::long('You are no longer in {channelName}', $removed), Wording::short($removed)],
-                samples: ['channelName' => self::SAMPLES['channelName'], 'people' => 'members'],
+                defaults: [Wording::long('You were removed from {channelName}', $removed), Wording::short($removed)],
+                samples: [...self::SAMPLES, 'people' => 'members'],
             ),
             self::toRole(
                 self::NOT_REMOVED,

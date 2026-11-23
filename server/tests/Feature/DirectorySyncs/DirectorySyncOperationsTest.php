@@ -14,10 +14,11 @@ use Tests\ApiTestCase;
 use Tests\Support\Integrations\FakeMessageTransportPlugin;
 
 /**
- * The operations of directory syncs (docs/design.md SLK-4, D288, SEC-59, API-4, SEC-10, SEC-17): the
- * channels a chat plugin can keep are listed page by page with whether each is synced; a channel is
- * made a directory sync once, for an existing channel the app joins or one it makes, under a recent
- * reauthentication and one idempotency key, and refused plainly otherwise; it is read and listed with
+ * The operations of directory syncs (docs/design.md SLK-4, D288, SEC-59, API-4, SEC-10, SEC-17): the chat
+ * plugins a directory sync can be made at are listed by name, and the channels a chat plugin can keep page
+ * by page with whether each is synced, each naming its chat service; a channel is made a directory sync
+ * once, for an existing channel the app joins or one it makes, under a recent reauthentication and one
+ * idempotency key, and refused in words that name the chat service otherwise; it is read and listed with
  * its set named and how its last run went; and deleting it leaves the channel and its people as they are.
  */
 final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
@@ -35,15 +36,17 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
         $second = $this->callOperation('POST', '/api/v1/directorySyncs', $body, $headers)->assertStatus(201);
 
         $this->assertSame($first->json('id'), $second->json('id'));
-        $this->assertSame(['id', 'etag', 'pluginId', 'place', 'name', 'private', 'peopleSet', 'removesPeople', 'syncedAt', 'problem', 'createdAt'], array_keys((array) $first->json()));
-        $first->assertJsonPath('pluginId', $chat->id->value)->assertJsonPath('place', $place)->assertJsonPath('name', $this->fake->places[$place]['name'])
+        $this->assertSame(['id', 'etag', 'pluginId', 'pluginName', 'place', 'channelName', 'channelPrivate', 'peopleSet', 'removesPeople', 'syncedAt', 'problem', 'createdAt'], array_keys((array) $first->json()));
+        $first->assertJsonPath('pluginId', $chat->id->value)->assertJsonPath('pluginName', $chat->name())->assertJsonPath('place', $place)
+            ->assertJsonPath('channelName', $this->fake->places[$place]['name'])->assertJsonPath('channelPrivate', false)
             ->assertJsonPath('peopleSet', ['set' => 'roleHolders', 'record' => ['id' => $role->public_id, 'name' => $role->name]])
             ->assertJsonPath('removesPeople', true)->assertJsonPath('syncedAt', null)->assertJsonPath('problem', null);
         $this->assertSame('no-store', $first->headers->get('Cache-Control'));
         $this->assertSame(1, DB::table('directory_syncs')->where('place', $place)->count());
         $this->assertSame([FakeMessageTransportPlugin::OWN_ACCOUNT], $this->fake->places[$place]['members'], 'The app joins the channel.');
 
-        $this->made($as, $body)->assertStatus(409)->assertJsonPath('error.code', 'channelAlreadySynced');
+        $this->made($as, $body)->assertStatus(409)->assertJsonPath('error.code', 'channelAlreadySynced')
+            ->assertJsonPath('error.message', 'You can\'t sync a channel twice. Stop syncing it first to sync it with another part of the directory.');
     }
 
     public function test_a_channel_follows_the_instructors_a_set_chosen_with_no_record(): void
@@ -57,18 +60,23 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
     }
 
-    public function test_a_channel_the_app_makes_is_made_private_and_a_name_taken_is_refused(): void
+    public function test_a_channel_the_app_makes_is_made_private_and_a_name_taken_or_not_allowed_is_refused(): void
     {
         [, $as] = $this->signedIn([Permission::MessagesDirectorySyncManage]);
         $chat = $this->keeper();
         $name = 'members-'.strtolower($this->unknownId()->value);
-        $body = ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'goodStandingOrGrace'], 'name' => $name, 'private' => true];
+        $body = ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'goodStandingOrGrace'], 'channelName' => $name, 'channelPrivate' => true];
 
-        $made = $this->made($as, $body)->assertStatus(201)->assertJsonPath('name', $name)->assertJsonPath('private', true)
+        $made = $this->made($as, $body)->assertStatus(201)->assertJsonPath('channelName', $name)->assertJsonPath('channelPrivate', true)
             ->assertJsonPath('peopleSet', ['set' => 'goodStandingOrGrace', 'record' => null]);
 
         $this->assertSame(['name' => $name, 'private' => true, 'members' => [FakeMessageTransportPlugin::OWN_ACCOUNT]], ApiTestCase::withoutTags($this->fake->places[(string) $made->json('place')]));
-        $this->made($as, $body)->assertStatus(409)->assertJsonPath('error.code', 'channelNameTaken');
+        $this->made($as, $body)->assertStatus(409)->assertJsonPath('error.code', 'channelNameTaken')
+            ->assertJsonPath('error.message', "A channel in {$chat->name()} already has that name. Choose that channel, or another name.")
+            ->assertJsonStructure(['error' => ['fields' => ['channelName']]]);
+        $this->fake->namesNotAllowed = ['general'];
+        $this->made($as, [...$body, 'channelName' => 'general'])->assertStatus(409)->assertJsonPath('error.code', 'channelNameTaken')
+            ->assertJsonPath('error.message', "{$chat->name()} did not allow a channel to be made with that name. Try another name, or make the channel in {$chat->name()} and choose it.");
     }
 
     public function test_making_one_asks_the_permission_a_recent_reauthentication_and_a_full_token(): void
@@ -97,17 +105,25 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
 
         $this->made($as, ['pluginId' => $this->unknownId()->value, 'peopleSet' => $set, 'place' => $place])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'roleHolders', 'recordId' => $this->unknownId()->value], 'place' => $place])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
-        $this->made($as, ['pluginId' => $poster->id->value, 'peopleSet' => $set, 'place' => $place])->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
-        $this->made($as, ['pluginId' => $off->id->value, 'peopleSet' => $set, 'place' => $place])->assertStatus(422)->assertJsonPath('error.code', 'chatTransportOff');
-        $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => $set, 'place' => 'Cnotlisted'])->assertStatus(422)->assertJsonPath('error.code', 'noWorkingChannel');
+        $this->made($as, ['pluginId' => $poster->id->value, 'peopleSet' => $set, 'place' => $place])->assertStatus(422)->assertJsonPath('error.code', 'channelNotSyncable')
+            ->assertJsonPath('error.message', "You can't sync a {$poster->name()} channel: the {$poster->name()} plugin does not add or remove people in channels.");
+        $this->made($as, ['pluginId' => $off->id->value, 'peopleSet' => $set, 'place' => $place])->assertStatus(422)->assertJsonPath('error.code', 'chatTransportOff')
+            ->assertJsonPath('error.message', "You can't sync a {$off->name()} channel while the {$off->name()} plugin is disabled.");
+        $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => $set, 'place' => 'Cnotlisted'])->assertStatus(422)->assertJsonPath('error.code', 'channelNotSyncable')
+            ->assertJsonPath('error.message', "You can't sync that channel: {$chat->name()} does not list it. Choose one of the channels it lists.");
+        $this->fake->notAllowed = [FakeMessageTransportPlugin::OWN_ACCOUNT];
+        $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => $set, 'place' => $place])->assertStatus(422)->assertJsonPath('error.code', 'channelNotSyncable')
+            ->assertJsonPath('error.message', "You can't sync that channel until the {$chat->name()} app is in it. Add the app to the channel in {$chat->name()}, then try again.");
+        $this->fake->notAllowed = [];
         $this->fake->down = true;
-        $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => $set, 'place' => $place])->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
+        $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => $set, 'place' => $place])->assertStatus(503)->assertJsonPath('error.code', 'unavailable')
+            ->assertJsonPath('error.message', "The {$chat->name()} plugin cannot be reached now. Try again shortly.");
         $this->fake->down = false;
 
-        $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => $set, 'place' => $place, 'name' => 'both'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['place']]]);
+        $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => $set, 'place' => $place, 'channelName' => 'both'])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['place']]]);
         $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => $set])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['place']]]);
-        $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => $set, 'place' => $place, 'private' => true])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['private']]]);
-        $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => $set, 'name' => '   '])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['name']]]);
+        $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => $set, 'place' => $place, 'channelPrivate' => true])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['channelPrivate']]]);
+        $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => $set, 'channelName' => '   '])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['channelName']]]);
         $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'goodStanding', 'recordId' => $chat->id->value], 'place' => $place])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['peopleSet']]]);
         $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => ['set' => 'courseRegistrants'], 'place' => $place])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['peopleSet.set']]]);
         $this->made($as, ['pluginId' => $chat->id->value, 'peopleSet' => $set, 'place' => $place, 'removesPeople' => false])->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['removesPeople']]]);
@@ -131,17 +147,17 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
         $this->assertNotNull($read->json('syncedAt'));
         $this->assertSame('no-store', $read->headers->get('Cache-Control'));
         $this->callOperation('GET', '/api/v1/directorySyncs/'.$other->public_id, headers: $as)->assertStatus(200)
-            ->assertJsonPath('problem', 'The channel could not be read. Check that it still exists and that the app is in it.');
+            ->assertJsonPath('problem', "The channel could not be read. Check that it still exists and that the {$chat->name()} app is in it.");
         $this->callOperation('GET', '/api/v1/directorySyncs/'.$this->unknownId()->value, headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
         $this->callOperation('GET', '/api/v1/directorySyncs/'.$channel->public_id, headers: $nobody)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
 
         $listed = $this->callOperation('GET', '/api/v1/directorySyncs?set=roleHolders&recordId='.$role->public_id, headers: $as)->assertStatus(200);
         $this->assertSame([$channel->public_id], array_column((array) $listed->json('items'), 'id'));
         $this->assertNull($listed->json('nextCursor'));
-        $names = array_column((array) $this->callOperation('GET', '/api/v1/directorySyncs?set=roleHolders&limit=200', headers: $as)->json('items'), 'name');
+        $names = array_column((array) $this->callOperation('GET', '/api/v1/directorySyncs?set=roleHolders&limit=200', headers: $as)->json('items'), 'channelName');
         $sorted = $names;
         sort($sorted, SORT_STRING);
-        $this->assertSame($sorted, $names, 'By name.');
+        $this->assertSame($sorted, $names, 'By the channel\'s name.');
         $this->callOperation('GET', '/api/v1/directorySyncs?sort=roleHolders', headers: $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['sort']]]);
         $this->callOperation('GET', '/api/v1/directorySyncs', headers: $nobody)->assertStatus(403);
     }
@@ -187,7 +203,8 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
             foreach ((array) $page->json('items') as $item) {
                 $this->assertIsArray($item);
                 $seen[$item['place']] = $item['directorySyncId'];
-                $this->assertSame(['etag', 'pluginId', 'place', 'name', 'private', 'directorySyncId'], array_keys($item));
+                $this->assertSame(['etag', 'pluginId', 'pluginName', 'place', 'name', 'private', 'directorySyncId'], array_keys($item));
+                $this->assertSame($chat->name(), $item['pluginName']);
             }
             $cursor = $page->json('nextCursor');
             if ($cursor === null) {
@@ -206,6 +223,31 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
         $this->callOperation('GET', '/api/v1/chatChannels?pluginId='.$chat->id->value, headers: $as)->assertStatus(503)->assertJsonPath('error.code', 'unavailable');
     }
 
+    public function test_the_chat_plugins_a_directory_sync_can_be_made_at_are_listed_by_name_page_by_page(): void
+    {
+        [, $viewer] = $this->signedIn([Permission::MessagesDirectorySyncView]);
+        [, $nobody] = $this->signedIn();
+        $before = $this->transportsListed($viewer, 200);
+        $poster = $this->keeper(['carriesChat', 'toSharedPlace']);
+        $off = $this->keeper(state: PluginState::Off);
+
+        $this->assertSame($before, $this->transportsListed($viewer, 200), 'A plugin that is off, or adds and removes nobody in channels, is not listed.');
+        $one = $this->keeper();
+        $this->assertSame([$one->id->value => $one->name()], array_diff_key($this->transportsListed($viewer, 200), $before));
+        $two = $this->keeper();
+
+        $listed = array_diff_key($this->transportsListed($viewer, 1), $before);
+        $expected = [$one->id->value => $one->name(), $two->id->value => $two->name()];
+        asort($expected, SORT_STRING);
+        $this->assertSame($expected, $listed, 'By name, every one once across pages of one.');
+        $this->assertArrayNotHasKey($poster->id->value, $listed);
+        $this->assertArrayNotHasKey($off->id->value, $listed);
+
+        $this->callOperation('GET', '/api/v1/directorySyncTransports?cursor=notACursor', headers: $viewer)->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->callOperation('GET', '/api/v1/directorySyncTransports', headers: $nobody)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')
+            ->assertJsonPath('error.permission', 'messages.directorySync.view');
+    }
+
     /**
      * Make a directory sync by the operation, under a new key.
      *
@@ -216,5 +258,33 @@ final class DirectorySyncOperationsTest extends DirectorySyncsTestCase
     private function made(array $as, array $body): TestResponse
     {
         return $this->callOperation('POST', '/api/v1/directorySyncs', $body, [...$as, 'Idempotency-Key' => 'channel-'.$this->unknownId()->value]);
+    }
+
+    /**
+     * Every chat plugin the list of the ones a directory sync can be made at gives, walked page by page.
+     *
+     * @param  array<string, string>  $as  Who calls.
+     * @param  int  $limit  The page's size.
+     * @return array<string, string> Each one's name, by its id, in the list's order.
+     */
+    private function transportsListed(array $as, int $limit): array
+    {
+        $listed = [];
+        $cursor = null;
+        for ($pages = 0; $pages < 50; $pages++) {
+            $page = $this->callOperation('GET', '/api/v1/directorySyncTransports?limit='.$limit.($cursor === null ? '' : '&cursor='.urlencode((string) $cursor)), headers: $as)->assertStatus(200);
+            foreach ((array) $page->json('items') as $item) {
+                $this->assertIsArray($item);
+                $this->assertSame(['etag', 'pluginId', 'name'], array_keys($item));
+                $listed[(string) $item['pluginId']] = (string) $item['name'];
+            }
+            $cursor = $page->json('nextCursor');
+            if ($cursor === null) {
+                break;
+            }
+        }
+        $this->assertNull($cursor);
+
+        return $listed;
     }
 }

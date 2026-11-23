@@ -145,7 +145,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
             ->assertRedirect('/admin/directorySyncs');
 
         $sent = $this->api->callsTo('POST', self::CHANNELS)[0];
-        $this->assertSame(['pluginId' => A::id('chatPlugin'), 'peopleSet' => ['set' => 'goodStandingOrGrace'], 'name' => 'laser-people', 'private' => true], $sent['body']);
+        $this->assertSame(['pluginId' => A::id('chatPlugin'), 'peopleSet' => ['set' => 'goodStandingOrGrace'], 'channelName' => 'laser-people', 'channelPrivate' => true], $sent['body']);
         $this->assertSame(self::KEY, $sent['headers']['Idempotency-Key']);
         $this->assertSame('The channel is synced now.', session(AdminFeedback::DONE));
     }
@@ -185,7 +185,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
             [409, 'channelNameTaken', 'A channel by that name is there already. Choose another name.'],
             [422, 'unknownReference', 'That plan is not on record.'],
             [422, 'chatTransportOff', 'The chat service is being taken out of use. Choose a channel at another.'],
-            [422, 'noWorkingChannel', 'The chat service cannot add people to that channel now. Try again later.'],
+            [422, 'channelNotSyncable', 'You can\'t sync that channel: Chat does not list it. Choose one of the channels it lists.'],
             [503, 'unavailable', 'The member system is busy. Try again in a moment.'],
         ];
         $fields = ['channel' => 'existing', 'place' => A::id('chatPlugin').':C0TALK', 'set' => 'goodStandingOrGrace', IdempotencyKeys::FIELD => self::KEY];
@@ -332,7 +332,7 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
     {
         return [
             'id' => A::id($word),
-            'etag' => '"r69637227f3e16dffeec4aed172e7ba4d"', 'pluginId' => A::id('chatPlugin'), 'place' => 'C0'.strtoupper($word), 'name' => $name, 'private' => $private, 'peopleSet' => $peopleSet,
+            'etag' => '"r69637227f3e16dffeec4aed172e7ba4d"', 'pluginId' => A::id('chatPlugin'), 'pluginName' => 'Chat', 'place' => 'C0'.strtoupper($word), 'channelName' => $name, 'channelPrivate' => $private, 'peopleSet' => $peopleSet,
             'removesPeople' => $removesPeople, 'syncedAt' => $syncedAt, 'problem' => $problem, 'createdAt' => A::MOMENT,
         ];
     }
@@ -349,6 +349,6 @@ final class DirectorySyncsScreensTest extends AdminScreenTestCase
      */
     private static function chat(string $place, string $name, ?string $directorySyncId = null, bool $private = false, string $plugin = 'chatPlugin'): array
     {
-        return ['etag' => '"r402f38ad07a4f44709ed2760d1dae640"', 'pluginId' => A::id($plugin), 'place' => $place, 'name' => $name, 'private' => $private, 'directorySyncId' => $directorySyncId];
+        return ['etag' => '"r402f38ad07a4f44709ed2760d1dae640"', 'pluginId' => A::id($plugin), 'pluginName' => 'Chat', 'place' => $place, 'name' => $name, 'private' => $private, 'directorySyncId' => $directorySyncId];
     }
 }

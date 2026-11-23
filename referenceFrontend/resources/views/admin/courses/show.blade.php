@@ -255,7 +255,7 @@
                     <x-table label="{{ DirectorySyncWords::COURSE_TITLE }}" :headings="['Channel', 'Last synced', 'Status', 'Actions']" :actions="true">
                         @foreach ($channel['list']->items as $row)
                             <tr data-testid="courseChannelRow">
-                                <td>{{ $row->name }}@if ($row->private) <span class="badge bg-secondary-lt ms-1" data-testid="courseChannelPrivate">Private</span>@endif</td>
+                                <td>{{ $row->channelName }}@if ($row->channelPrivate) <span class="badge bg-secondary-lt ms-1" data-testid="courseChannelPrivate">Private</span>@endif</td>
                                 <td data-testid="courseChannelSynced">@if ($row->syncedAt !== null)<x-moment :at="$row->syncedAt" />@else {{ DirectorySyncWords::NOT_YET }} @endif</td>
                                 <td data-testid="courseChannelStatus">{{ DirectorySyncWords::status($row) }}</td>
                                 <td>

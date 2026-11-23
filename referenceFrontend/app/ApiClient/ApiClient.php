@@ -9626,6 +9626,33 @@ final readonly class ApiClient
     }
 
     /**
+     * List the chat transports a directory sync can be made at.
+     *
+     * `GET /api/v1/directorySyncTransports`, permission messages.directorySync.view.
+     *
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listDirectorySyncTransports(?string $cursor = null, ?int $limit = null): DirectorySyncTransportList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/directorySyncTransports', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return DirectorySyncTransportList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the directory syncs.
      *
      * `GET /api/v1/directorySyncs`, permission messages.directorySync.view.

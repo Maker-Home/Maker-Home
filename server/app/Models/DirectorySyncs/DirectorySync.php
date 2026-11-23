@@ -30,15 +30,15 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $public_id
  * @property int $plugin_id The chat transport.
  * @property string $place The transport's own id for the channel.
- * @property string $name The channel's name, as the transport last gave it.
- * @property bool $private Whether only its members see it, as the transport last gave it.
+ * @property string $channel_name The channel's name, as the transport last gave it.
+ * @property bool $channel_private Whether only its members see it, as the transport last gave it.
  * @property PeopleSetKey $people_set The set of people it follows.
  * @property ?string $people_set_record The public id of the plan or role the set names; null for none.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('directory_syncs')]
-#[Fillable(['plugin_id', 'place', 'name', 'private', 'people_set', 'people_set_record'])]
+#[Fillable(['plugin_id', 'place', 'channel_name', 'channel_private', 'people_set', 'people_set_record'])]
 final class DirectorySync extends Model implements AuditedRecord
 {
     use Audited;
@@ -57,8 +57,8 @@ final class DirectorySync extends Model implements AuditedRecord
             'public_id' => AuditClass::Ordinary,
             'plugin_id' => AuditClass::Ordinary,
             'place' => AuditClass::Ordinary,
-            'name' => AuditClass::Ordinary,
-            'private' => AuditClass::Ordinary,
+            'channel_name' => AuditClass::Ordinary,
+            'channel_private' => AuditClass::Ordinary,
             'people_set' => AuditClass::Ordinary,
             'people_set_record' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
@@ -97,7 +97,7 @@ final class DirectorySync extends Model implements AuditedRecord
     {
         return [
             'plugin_id' => 'integer',
-            'private' => 'boolean',
+            'channel_private' => 'boolean',
             'people_set' => PeopleSetKey::class,
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

@@ -81,7 +81,7 @@ final readonly class ChatChannelListing
             $taken = array_slice($places, 0, $page->limit - count($items));
             $synced = $this->channels->atPlaces((int) $plugin->recordId, array_map(static fn (MessagePlace $place): string => $place->place, $taken));
             foreach ($taken as $place) {
-                $items[] = new ChatChannel($plugin->id, $place->place, $place->name, $place->private, isset($synced[$place->place]) ? self::id($synced[$place->place]) : null);
+                $items[] = new ChatChannel($plugin->id, $plugin->name(), $place->place, $place->name, $place->private, isset($synced[$place->place]) ? self::id($synced[$place->place]) : null);
             }
             if (count($taken) < count($places)) {
                 $skip += count($taken);

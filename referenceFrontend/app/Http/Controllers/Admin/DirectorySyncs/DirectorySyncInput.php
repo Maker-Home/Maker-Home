@@ -108,7 +108,7 @@ final readonly class DirectorySyncInput
                 return self::malformed(self::CHANNEL, 'Choose an existing channel.');
             }
 
-            return new CreateDirectorySyncRequest($pluginId, $peopleSet, name: FormInput::text($request, self::NAME), private: FormInput::ticked($request, self::PRIVATE));
+            return new CreateDirectorySyncRequest($pluginId, $peopleSet, channelName: FormInput::text($request, self::NAME), channelPrivate: FormInput::ticked($request, self::PRIVATE));
         }
         $chosen = explode(self::BETWEEN, FormInput::text($request, self::PLACE), 2);
         if (count($chosen) !== 2 || $chosen[0] === '' || $chosen[1] === '') {

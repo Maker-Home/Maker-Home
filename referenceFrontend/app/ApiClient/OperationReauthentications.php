@@ -413,6 +413,7 @@ final class OperationReauthentications
         'changeAnnouncement' => Reauthentication::Recent,
         'retireAnnouncement' => Reauthentication::None,
         'listChatChannels' => Reauthentication::None,
+        'listDirectorySyncTransports' => Reauthentication::None,
         'listDirectorySyncs' => Reauthentication::None,
         'createDirectorySync' => Reauthentication::Recent,
         'readDirectorySync' => Reauthentication::None,

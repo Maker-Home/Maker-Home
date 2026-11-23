@@ -35,10 +35,11 @@ final readonly class CreateDirectorySync
      * @param  CreateDirectorySyncRequest  $request  The channel.
      * @return DirectorySync|Refusal A refusal with code `unknownReference` for a plugin, a set or a plan or
      *                               role not on record; `chatTransportOff` for a plugin not in
-     *                               use; `noWorkingChannel` for a plugin that does not keep channels'
-     *                               members, or a channel it does not keep or may not join, or a name
-     *                               it may not make; `channelAlreadySynced`; `channelNameTaken`;
-     *                               `unavailable` when the chat service cannot be asked now.
+     *                               use; `channelNotSyncable` for a plugin that does not keep channels'
+     *                               members, or a channel it does not list or may not join;
+     *                               `channelAlreadySynced`; `channelNameTaken` for a name a channel
+     *                               there has or one it would not make a channel with; `unavailable`
+     *                               when the chat service cannot be asked now.
      */
     public function __invoke(CreateDirectorySyncRequest $request): DirectorySync|Refusal
     {

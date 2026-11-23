@@ -32,7 +32,7 @@ use Psr\Clock\ClockInterface;
  * address the test refuses is refused as the outside system would refuse it. It finds the accounts the
  * test names by their email address, and none for an address the test gives two accounts. It keeps the
  * members of the places a test gives it, or that it is asked to create, all on one page; it refuses the
- * accounts a test names as not allowed, and answers every call about places as unavailable while a test
+ * accounts a test names as not allowed, and the names of places a test names as not allowed, and answers every call about places as unavailable while a test
  * says it is down. A post may go to each place it keeps, the first {@see SharedPlacePoster::MOST} of them.
  * It keeps an announcement in the persistent part of each place a test gives it a text for, which holds
  * {@see PERSISTENT_MOST} characters: a listed place with one carries that most, a write stores the text
@@ -55,6 +55,9 @@ final class FakeMessageTransportPlugin implements MessageTransportInterface, Per
 
     /** @var list<string> The accounts it is not allowed to add or remove. */
     public array $notAllowed = [];
+
+    /** @var list<string> The names it is not allowed to create a place with. */
+    public array $namesNotAllowed = [];
 
     /** Whether every call about places is answered as unavailable. */
     public bool $down = false;
@@ -214,7 +217,7 @@ final class FakeMessageTransportPlugin implements MessageTransportInterface, Per
     }
 
     /**
-     * Create a place with its own account in it; a name a place has is taken.
+     * Create a place with its own account in it; a name a place has is taken, and a name the test names is not allowed.
      *
      * @param  string  $name  Its name.
      * @param  bool  $private  Whether it is private.
@@ -227,6 +230,9 @@ final class FakeMessageTransportPlugin implements MessageTransportInterface, Per
         }
         if (in_array($name, array_column($this->places, 'name'), true)) {
             return PlaceNotCreated::NameTaken;
+        }
+        if (in_array($name, $this->namesNotAllowed, true)) {
+            return PlaceNotCreated::NotAllowed;
         }
         $id = 'fake-place-'.(count($this->places) + 1);
         $this->places[$id] = ['name' => $name, 'private' => $private, 'members' => [self::OWN_ACCOUNT]];

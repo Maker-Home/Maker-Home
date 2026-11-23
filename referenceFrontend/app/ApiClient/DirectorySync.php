@@ -17,9 +17,10 @@ final readonly class DirectorySync
      * @param  string  $id  The directory sync's id.
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  string  $pluginId  The chat transport's id.
+     * @param  string  $pluginName  The chat service's name, as its plugin gives it, so a client names the service without another call.
      * @param  string  $place  The chat service's own id for the channel.
-     * @param  string  $name  The channel's name, as the chat service gave it.
-     * @param  bool  $private  Whether only its members see it, as the chat service gave it.
+     * @param  string  $channelName  The channel's name, as the chat service gave it.
+     * @param  bool  $channelPrivate  Whether only its members see it, as the chat service gave it.
      * @param  DirectorySyncPeopleSet  $peopleSet  The set of people it follows.
      * @param  bool  $removesPeople  Whether a person who leaves the set is removed from the channel: false for a set that only grows.
      * @param  \DateTimeImmutable|null  $syncedAt  When its last run finished; null before the first. Derived.
@@ -30,9 +31,10 @@ final readonly class DirectorySync
         public string $id,
         public string $etag,
         public string $pluginId,
+        public string $pluginName,
         public string $place,
-        public string $name,
-        public bool $private,
+        public string $channelName,
+        public bool $channelPrivate,
         public DirectorySyncPeopleSet $peopleSet,
         public bool $removesPeople,
         public ?\DateTimeImmutable $syncedAt,
@@ -53,9 +55,10 @@ final readonly class DirectorySync
             id: Decode::asString(Decode::field($data, 'id')),
             etag: Decode::asString(Decode::field($data, 'etag')),
             pluginId: Decode::asString(Decode::field($data, 'pluginId')),
+            pluginName: Decode::asString(Decode::field($data, 'pluginName')),
             place: Decode::asString(Decode::field($data, 'place')),
-            name: Decode::asString(Decode::field($data, 'name')),
-            private: Decode::asBool(Decode::field($data, 'private')),
+            channelName: Decode::asString(Decode::field($data, 'channelName')),
+            channelPrivate: Decode::asBool(Decode::field($data, 'channelPrivate')),
             peopleSet: DirectorySyncPeopleSet::fromArray(Decode::asObject(Decode::field($data, 'peopleSet'))),
             removesPeople: Decode::asBool(Decode::field($data, 'removesPeople')),
             syncedAt: (Decode::field($data, 'syncedAt')) === null ? null : Decode::asMoment(Decode::field($data, 'syncedAt')),
@@ -75,9 +78,10 @@ final readonly class DirectorySync
         $fields['id'] = $this->id;
         $fields['etag'] = $this->etag;
         $fields['pluginId'] = $this->pluginId;
+        $fields['pluginName'] = $this->pluginName;
         $fields['place'] = $this->place;
-        $fields['name'] = $this->name;
-        $fields['private'] = $this->private;
+        $fields['channelName'] = $this->channelName;
+        $fields['channelPrivate'] = $this->channelPrivate;
         $fields['peopleSet'] = $this->peopleSet->toArray();
         $fields['removesPeople'] = $this->removesPeople;
         $fields['syncedAt'] = $this->syncedAt === null ? null : Decode::moment($this->syncedAt);

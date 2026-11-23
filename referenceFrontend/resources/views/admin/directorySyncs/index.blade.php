@@ -33,7 +33,7 @@
             <x-table label="Directory syncs" :headings="['Channel', 'People', 'Removes people', 'Last synced', 'Status', 'Actions']" :actions="true">
                 @foreach ($channels->items as $channel)
                     <tr data-testid="channelRow">
-                        <td>{{ $channel->name }}@if ($channel->private) <span class="badge bg-secondary-lt ms-1" data-testid="channelPrivate">Private</span>@endif</td>
+                        <td>{{ $channel->channelName }}@if ($channel->channelPrivate) <span class="badge bg-secondary-lt ms-1" data-testid="channelPrivate">Private</span>@endif</td>
                         <td data-testid="channelPeople">{{ DirectorySyncWords::people($channel, $sets) }}</td>
                         <td data-testid="channelRemoves">{{ DirectorySyncWords::removesPeople($channel) }}</td>
                         <td data-testid="channelSynced">@if ($channel->syncedAt !== null)<x-moment :at="$channel->syncedAt" />@else Not yet @endif</td>

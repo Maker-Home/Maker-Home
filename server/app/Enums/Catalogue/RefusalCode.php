@@ -995,8 +995,11 @@ enum RefusalCode: string
     /** The channel is synced already, so it is not made a directory sync again: stop syncing that one first to follow another set of people (SLK-4). */
     case ChannelAlreadySynced = 'channelAlreadySynced';
 
-    /** A channel at the chat service already has that name, so none is made: choose that channel, or another name (SLK-4). */
+    /** No channel is made with that name: a channel at the chat service already has it, or the chat service would not make a channel with it. Choose an existing channel, or another name (SLK-4). */
     case ChannelNameTaken = 'channelNameTaken';
+
+    /** The channel cannot be synced: the chat plugin does not add or remove people in channels, the chat service does not list the channel, or its app may not join it (SLK-4). */
+    case ChannelNotSyncable = 'channelNotSyncable';
 
     // The legal name part.
 
@@ -1301,6 +1304,7 @@ enum RefusalCode: string
             // The channels part.
             self::ChannelAlreadySynced,
             self::ChannelNameTaken => RefusalType::Conflict,
+            self::ChannelNotSyncable => RefusalType::Rule,
             // The legal name part.
             self::LegalNameLocked => RefusalType::Rule,
             self::LegalNameConflict => RefusalType::Conflict,

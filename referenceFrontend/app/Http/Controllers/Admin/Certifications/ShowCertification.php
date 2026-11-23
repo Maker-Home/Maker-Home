@@ -139,7 +139,7 @@ final readonly class ShowCertification
         $courseChannels = [];
         if ($certification->course !== null && $this->access->holds(PermissionKey::MessagesDirectorySyncView)) {
             $channels = $this->api->listDirectorySyncs(PeopleSetKey::CompletedCourse, $certification->course->id, limit: self::MOST_COURSE_CHANNELS);
-            $courseChannels = $channels instanceof Refusal ? [] : array_map(static fn (DirectorySync $channel): string => $channel->name, $channels->items);
+            $courseChannels = $channels instanceof Refusal ? [] : array_map(static fn (DirectorySync $channel): string => $channel->channelName, $channels->items);
         }
 
         return new Response($this->views->make('admin.certifications.show', [

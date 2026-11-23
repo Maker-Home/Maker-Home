@@ -235,6 +235,7 @@ enum RefusalCode: string
     case PaidAfterEnd = 'paidAfterEnd';
     case ChannelAlreadySynced = 'channelAlreadySynced';
     case ChannelNameTaken = 'channelNameTaken';
+    case ChannelNotSyncable = 'channelNotSyncable';
     case LegalNameLocked = 'legalNameLocked';
     case LegalNameConflict = 'legalNameConflict';
     case EarningNotPayable = 'earningNotPayable';

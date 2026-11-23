@@ -16,9 +16,10 @@ final readonly class DirectorySync
     /**
      * @param  PublicId  $id  The directory sync's id.
      * @param  PublicId  $pluginId  The chat transport's id.
+     * @param  string  $pluginName  The chat service's name, as its plugin gives it, so a client names the service without another call.
      * @param  string  $place  The chat service's own id for the channel.
-     * @param  string  $name  The channel's name, as the chat service gave it.
-     * @param  bool  $private  Whether only its members see it, as the chat service gave it.
+     * @param  string  $channelName  The channel's name, as the chat service gave it.
+     * @param  bool  $channelPrivate  Whether only its members see it, as the chat service gave it.
      * @param  DirectorySyncPeopleSet  $peopleSet  The set of people it follows.
      * @param  bool  $removesPeople  Whether a person who leaves the set is removed from the channel: false for a set that only grows.
      * @param  ?\DateTimeInterface  $syncedAt  When its last run finished; null before the first. Derived.
@@ -28,9 +29,10 @@ final readonly class DirectorySync
     public function __construct(
         public PublicId $id,
         public PublicId $pluginId,
+        public string $pluginName,
         public string $place,
-        public string $name,
-        public bool $private,
+        public string $channelName,
+        public bool $channelPrivate,
         public DirectorySyncPeopleSet $peopleSet,
         public bool $removesPeople,
         #[Derived] public ?\DateTimeInterface $syncedAt,

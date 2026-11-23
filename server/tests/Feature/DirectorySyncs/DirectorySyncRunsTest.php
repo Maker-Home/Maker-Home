@@ -105,7 +105,7 @@ final class DirectorySyncRunsTest extends DirectorySyncsTestCase
         $this->assertSame([DirectorySyncNotices::REMOVED], array_map(static fn (SendDirectorySyncNotice $job): string => $job->key, $jobs));
         $told = $this->outbox->to($this->emailOf($person));
         $this->assertCount(1, $told);
-        $this->assertStringContainsString('You are no longer in '.$channel->name.', which is for the holders of the role '.$role->name.'.', $told[0]->text);
+        $this->assertStringContainsString('You were removed from the '.$chat->name().' channel '.$channel->channel_name.', which is for the holders of the role '.$role->name.'.', $told[0]->text);
         $this->assertFalse($this->app->make(NotificationCatalogue::class)->find(DirectorySyncNotices::REMOVED)?->canBeTurnedOff);
         foreach ($this->fake->carried as $carried) {
             $this->assertNull($carried['message']->to->place, 'Nothing is posted in a channel.');
@@ -156,8 +156,8 @@ final class DirectorySyncRunsTest extends DirectorySyncsTestCase
         $texts = array_map(static fn (OutgoingMessage $message): string => $message->text, $this->outbox->to($this->emailOf($admin)));
         sort($texts);
         $this->assertSame([
-            $chat->name().' did not allow Sample Kept In to be removed from '.$channel->name.'. Remove them by hand.',
-            $chat->name().' did not allow Sample Kept Out to be added to '.$channel->name.'. Add them by hand.',
+            $chat->name().' did not allow Sample Kept In to be removed from '.$channel->channel_name.'. Remove them by hand.',
+            $chat->name().' did not allow Sample Kept Out to be added to '.$channel->channel_name.'. Add them by hand.',
         ], $texts, 'With no frontend address set, the notice carries no link.');
         $this->assertSame([], $this->outbox->to($this->emailOf($kept)), 'Nobody but the role hears of a removal refused.');
 
