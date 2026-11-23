@@ -350,7 +350,7 @@
             "tree": [{"type":"paragraph","children":["<b>bold</b> text"]}]
         },
         {
-            "name": "Spoiler",
+            "name": "A spoiler's >! read as a block quote whose text begins with !",
             "group": "subset",
             "subset": "Off",
             "markdown": ">! hidden",
@@ -438,6 +438,30 @@
             "tree": [{"type":"paragraph","children":["[x](java\tscript:alert(1))"]}]
         },
         {
+            "name": "Link to javascript: with a tab in the scheme, in angle brackets",
+            "group": "security",
+            "subset": "Off",
+            "markdown": "[x](<java\tscript:alert(1)>)",
+            "roundTrip": null,
+            "tree": [{"type":"paragraph","children":["[x](java%09script:alert(1))"]}]
+        },
+        {
+            "name": "Link to javascript: with a tab entity in the scheme",
+            "group": "security",
+            "subset": "Off",
+            "markdown": "[x](java&Tab;script:alert(1))",
+            "roundTrip": null,
+            "tree": [{"type":"paragraph","children":["[x](java%09script:alert(1))"]}]
+        },
+        {
+            "name": "Link to javascript: after a space in angle brackets",
+            "group": "security",
+            "subset": "Off",
+            "markdown": "[x](< javascript:alert(1)>)",
+            "roundTrip": null,
+            "tree": [{"type":"paragraph","children":["[x](%20javascript:alert(1))"]}]
+        },
+        {
             "name": "Address in angle brackets to javascript:",
             "group": "security",
             "subset": "Off",
@@ -476,6 +500,14 @@
             "markdown": "[x](https://example.org \"\\\" onmouseover=\\\"alert(1)\")",
             "roundTrip": null,
             "tree": [{"type":"paragraph","children":[{"type":"link","address":"https://example.org","title":"\" onmouseover=\"alert(1)","children":["x"]}]}]
+        },
+        {
+            "name": "Picture whose description and title hold quotes",
+            "group": "security",
+            "subset": "On",
+            "markdown": "![Say \"hi\" & 'bye'](file:sampleFloorPlan \"The \\\"plan\\\" 'here'\")",
+            "roundTrip": null,
+            "tree": [{"type":"paragraph","children":[{"type":"picture","fileId":"sampleFloorPlan","text":"Say \"hi\" & 'bye'","title":"The \"plan\" 'here'"}]}]
         },
         {
             "name": "Picture from another address",

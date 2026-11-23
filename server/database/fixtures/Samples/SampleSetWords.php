@@ -336,14 +336,14 @@ final class SampleSetWords
     public const array PAGES = [
         'welcome' => ['Welcome', "# Welcome\n\nWe are a community workshop where people learn a tool, build a thing and meet the people who make. Come to Open Make Night any Tuesday evening for a tour.\n", 'everyone', false],
         'shopRules' => ['Shop rules', "# Shop rules\n\n- Use only the tools you are signed off on.\n- Wear closed shoes in the shops.\n- Clean up before you leave.\n- Ask when you are unsure.\n", 'everyone', false],
-        'noShowPolicy' => ['Class no-show policy', "# Class no-show policy\n\nCancel at least 24 hours ahead. A late arrival counts as a no-show unless the instructor accepts it. The first no-show is a warning, which you acknowledge. Each repeat can block you from registering for classes for a while, and the block grows longer with each one. An admin decides every block, and the classes you are already registered for stay yours. There is no fee. Appeals go to the board within 7 days.\n", 'everyone', false],
+        'noShowPolicy' => ['Class no-show policy', "# Class no-show policy\n\nCancel at least 24 hours ahead. A late arrival counts as a no-show unless the instructor accepts it. The first no-show is a warning, which you acknowledge. Each repeat can block you from registering for classes for a while, and the block grows longer with each one. An admin decides every block, and the classes you are already registered for stay yours. **There is no fee.** Appeals go to the board within 7 days.\n", 'everyone', false],
         'handbook' => ['Member handbook', "# Member handbook\n\nYour card opens the doors at any hour. Sign off on a tool before you use it, label your project bin, and bring guests only when you can stay with them.\n", 'members', false],
         'treasurerNotes' => ['Treasurer notes', "# Treasurer notes\n\nDeposits are made each Monday. Cash and checks go in the locked box in the office.\n", 'treasurer', false],
         'oldParking' => ['Parking during the repaving', "# Parking during the repaving\n\nPark across the street while the lot is repaved.\n", 'everyone', true],
     ];
 
-    /** The second version of the shop rules. */
-    public const string SHOP_RULES_SECOND = "# Shop rules\n\n- Use only the tools you are signed off on.\n- Wear closed shoes and safety glasses in the shops.\n- Clean up before you leave, and put tools back.\n- Ask when you are unsure.\n";
+    /** The second version of the shop rules, in Markdown: numbered, with strong emphasis and a block quote. */
+    public const string SHOP_RULES_SECOND = "# Shop rules\n\n1. Use only the tools you are signed off on.\n2. Wear closed shoes and **safety glasses** in the shops.\n3. Clean up before you leave, and put tools back.\n4. Ask when you are unsure.\n\n> Stop the machine first, then ask.\n";
 
     /** The discount codes: the live one, the one for an amount, the one that ended. */
     public const array DISCOUNT_CODES = [

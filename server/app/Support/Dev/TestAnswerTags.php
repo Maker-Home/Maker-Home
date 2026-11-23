@@ -104,6 +104,8 @@ final class TestAnswerTags
         // The fields of a hook's body, which carries no tag, and of a file, which carries none either.
         'server/tests/Unit/Hooks/HookDeliveryContractTest.php' => ["['id', 'name', 'version', 'happenedAt', 'ids', 'changedFields', 'facts']"],
         'server/tests/Unit/Api/RecordTagTest.php' => ["['id', 'type']"],
+        // What a refusal names of a certification and a document, which carries no tag.
+        'referenceFrontend/tests/Feature/Admin/CertificationScreensTest.php' => ['\'id\' => $refusedCertification', '\'id\' => $refusedDocument'],
         // A walk-in code as the frontend keeps it in the session and sends it back.
         'referenceFrontend/tests/Feature/PublicEvents/WalkInSecretTest.php' => ['\'id\' => $this->codeId'],
         'referenceFrontend/tests/Feature/PublicEvents/WalkInTest.php' => ['\'id\' => $this->codeId'],

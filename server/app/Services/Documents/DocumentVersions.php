@@ -99,8 +99,8 @@ final readonly class DocumentVersions
     }
 
     /**
-     * Write the version after a document's newest, saying what that one says, for a change to the document's
-     * files alone.
+     * Write the version after a document's newest, saying what that one says in the format it says it in, for
+     * a change to the document's files alone.
      *
      * @param  Document  $document  The document, locked in this transaction.
      * @param  ActedBy  $by  Who makes the change: a person, an integration key, or the system.
@@ -110,7 +110,7 @@ final readonly class DocumentVersions
     {
         $current = $this->current($document);
 
-        return $this->write($document, self::writingOf($current), $current->number + 1, $by, $files, $this->audienceOf($document, $current));
+        return $this->write($document, self::writingOf($current), $current->number + 1, $by, $files, $this->audienceOf($document, $current), null, $current->body_format);
     }
 
     /**
@@ -127,7 +127,7 @@ final readonly class DocumentVersions
      *                                      document becomes readable by everyone; null for everyone.
      * @param  ?string  $signAgainBy  The day by which everyone signs an agreement's version again, `Y-m-d`, which
      *                                its operation lets through only once the version keeps it; null for none.
-     * @param  DocumentBodyFormat  $format  How it is drawn: with its marks, as every text published now is,
+     * @param  DocumentBodyFormat  $format  How it is drawn: as Markdown, as every text published now is,
      *                                      given as a PDF, with an empty body and no document files, whose file
      *                                      the caller keeps in the same transaction, or a link, whose writing
      *                                      names its address.
@@ -135,7 +135,7 @@ final readonly class DocumentVersions
      * @throws \LogicException When a day is given while the migration that keeps it is pending, or a writing
      *                         names an address exactly where the format is not a link.
      */
-    public function write(Document $document, DocumentWriting $writing, int $number, ActedBy $by, array $files, ?PeopleSetChoice $audience, ?string $signAgainBy = null, DocumentBodyFormat $format = DocumentBodyFormat::Marks): DocumentVersion
+    public function write(Document $document, DocumentWriting $writing, int $number, ActedBy $by, array $files, ?PeopleSetChoice $audience, ?string $signAgainBy = null, DocumentBodyFormat $format = DocumentBodyFormat::Markdown): DocumentVersion
     {
         if (($format === DocumentBodyFormat::Link) !== ($writing->linkAddress !== null)) {
             throw new \LogicException('A link names its address, and nothing else does.');
@@ -145,7 +145,7 @@ final readonly class DocumentVersions
             'number' => $number,
             'title' => $writing->title,
             'body' => $writing->body,
-            // Every text published now is drawn with its marks; only a version moved from an agreement is plain.
+            // Every text published now is Markdown; an older one keeps its marks, and one moved from an agreement is plain.
             'body_format' => $format,
             'link_address' => $writing->linkAddress,
             ...$this->keyColumns->columns($by, 'document_versions', 'made'),

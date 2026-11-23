@@ -23,9 +23,9 @@ final readonly class SignatureRequestAgreement
      * @param  int  $versionNumber  The version to sign.
      * @param  string  $title  The version's title.
      * @param  string  $body  The version's text, exactly as published.
-     * @param  DocumentBodyFormat  $bodyFormat  How the text is drawn: `marks`, with the marks of a page,
-     *                                          `plain`, exactly as typed, or `pdf`, a version given as a PDF,
-     *                                          whose text is empty.
+     * @param  DocumentBodyFormat  $bodyFormat  How the text is drawn: `markdown`, as Markdown, `marks`, with the
+     *                                          marks of a page, `plain`, exactly as typed, or `pdf`, a version
+     *                                          given as a PDF, whose text is empty.
      * @param  ?DocumentVersionPdf  $pdf  The PDF of a version given as one, its size and digest; null for text.
      *                                    The file is fetched by readDocumentVersionPdf.
      */

@@ -19,7 +19,7 @@ use Illuminate\Validation\Validator;
  * address, who it is for and whether it is listed in the menu.
  */
 #[Describes('What the document is called, one line.', field: 'title', checkedBeyondRules: true)]
-#[Describes(DocumentText::MARKS.' Exactly one of body and linkAddress is given.', field: 'body', checkedBeyondRules: true)]
+#[Describes(DocumentText::MARKDOWN.' Exactly one of body and linkAddress is given.', field: 'body', checkedBeyondRules: true)]
 #[Describes('The web address of a document that is a link, in place of body: http or https, with a host and no user name or password, read as a browser reads it, and kept and answered as the browser writes it in ASCII. The document is then a link in every version: never signed, holding no file. Nothing fetches it. Exactly one of body and linkAddress is given.', field: 'linkAddress')]
 #[Describes('Who may read the document: a set of people, or null for everyone, signed in or not. It belongs to the document, so changing it writes no version.', field: 'audience', checkedBeyondRules: true)]
 #[Describes('The set of people. A set that is no part\'s is refused with unknownReference.', field: 'audience.set')]

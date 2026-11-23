@@ -280,7 +280,7 @@ final class SampleSetTest extends ApiTestCase
 
         $this->assertSame($steward, DB::table('document_versions')->where('document_id', $procedure->id)->where('number', 1)->value('made_by_person_id'), 'The Shop steward wrote it.');
         $this->assertSame(['certificationHolders', false, false], [$procedure->audience_set, $procedure->in_menu, $procedure->signing]);
-        $this->assertSame(['marks', 'link', 'link'], $carried, 'The woodshop safety course carries a handout, then two links.');
+        $this->assertSame(['markdown', 'link', 'link'], $carried, 'The woodshop safety course carries a handout, then two links.');
     }
 
     public function test_the_orientation_course_shows_its_instructors_the_members_not_completed_lists_their_fields_and_a_member_with_no_role_guides_it(): void

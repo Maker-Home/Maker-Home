@@ -227,7 +227,7 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
         $this->publishPdf($agreement, self::TITLE, $this->pdfBytes(1200), $as)->assertStatus(201)->assertJsonPath('version', 3);
         $this->publishPdf($agreement, 'Quarry rope release, second', $this->pdfBytes(1200), $as)->assertStatus(201)->assertJsonPath('version', 4);
         $this->publish(self::pathOf($agreement), ['title' => 'Quarry rope release, second', 'body' => ''], $as)->assertStatus(201)
-            ->assertJsonPath('version', 5)->assertJsonPath('bodyFormat', 'marks')->assertJsonPath('pdf', null);
+            ->assertJsonPath('version', 5)->assertJsonPath('bodyFormat', 'markdown')->assertJsonPath('pdf', null);
     }
 
     public function test_neither_the_bytes_nor_their_base64_are_kept_anywhere_but_the_stored_file_after_a_publish_or_a_refusal(): void
@@ -273,10 +273,10 @@ final class DocumentVersionPdfTest extends SignedDocumentsTestCase
         $this->publishPdf($many, self::TITLE, $this->pdfBytes(900), $as)->assertStatus(201)->assertJsonPath('version', 10);
 
         $this->callOperation('GET', self::pathOf($few))->assertStatus(200)->assertJsonPath('bodyFormat', 'pdf')->assertJsonPath('pdf', ['sizeBytes' => 600, 'sha256' => hash('sha256', $first)]);
-        $this->callOperation('GET', self::pathOf($few).'/versions/1')->assertStatus(200)->assertJsonPath('bodyFormat', 'marks')->assertJsonPath('pdf', null);
+        $this->callOperation('GET', self::pathOf($few).'/versions/1')->assertStatus(200)->assertJsonPath('bodyFormat', 'markdown')->assertJsonPath('pdf', null);
         $this->callOperation('GET', self::pathOf($few).'/versions/2')->assertStatus(200)->assertJsonPath('bodyFormat', 'pdf')->assertJsonPath('pdf.sha256', hash('sha256', $first));
         $listed = (array) $this->callOperation('GET', self::pathOf($many).'/versions?limit=100')->assertStatus(200)->json('items');
-        $this->assertSame(['marks', 'pdf', 'marks', 'pdf', 'marks', 'pdf', 'marks', 'pdf', 'marks', 'pdf'], array_column($listed, 'bodyFormat'));
+        $this->assertSame(['markdown', 'pdf', 'markdown', 'pdf', 'markdown', 'pdf', 'markdown', 'pdf', 'markdown', 'pdf'], array_column($listed, 'bodyFormat'));
         $this->assertSame([null, 601, null, 602, null, 603, null, 604, null, 900], array_map(static fn (array $row): ?int => is_array($row['pdf']) ? $row['pdf']['sizeBytes'] : null, $listed));
         $this->callOperation('GET', '/api/v1/documents?limit=100')->assertStatus(200)->assertJsonMissingPath('items.0.pdf');
 

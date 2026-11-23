@@ -48,12 +48,10 @@ final readonly class DocumentForm
 
     /**
      * The format the server keeps a new version of a document's text in, the API's `bodyFormat`, which
-     * Preview draws the text in, so that it shows what will be saved: the marks, until the server keeps a
-     * new version in Markdown, `markdown` ({@see VersionBody::MARKDOWN}). A document whose version stands
-     * in Markdown is previewed in Markdown whatever this says, since the server never keeps a version of
-     * it in the marks again.
+     * Preview draws the text in, so that it shows what will be saved: Markdown, whatever format the
+     * document's version stands in now.
      */
-    public const DocumentBodyFormat|string SAVED_FORMAT = DocumentBodyFormat::Marks;
+    public const DocumentBodyFormat SAVED_FORMAT = DocumentBodyFormat::Markdown;
 
     /** The audience form's name on its page, as its refusal names it. */
     public const string AUDIENCE_FORM = 'documentAudience';
@@ -91,25 +89,12 @@ final readonly class DocumentForm
             'certification' => $certification,
             'input' => $input,
             'choices' => $document === null ? $this->audiences->choices() : null,
-            'preview' => $preview && $input->bodyType === DocumentInput::TEXT ? VersionBody::of($input->body, self::previewFormat($document), $fileIds) : null,
+            'preview' => $preview && $input->bodyType === DocumentInput::TEXT ? VersionBody::of($input->body, self::SAVED_FORMAT, $fileIds) : null,
             'files' => array_column(array_map(static fn (DocumentFile $file): array => ['id' => $file->id, 'file' => $file], $files), 'file', 'id'),
             'idempotencyKey' => $idempotencyKey,
             'etag' => $etag,
             'tomorrow' => \DateTimeImmutable::createFromInterface($this->clock->now())->setTimezone($this->time->zone())->modify('+1 day')->format('Y-m-d'),
         ])->render());
-    }
-
-    /**
-     * The format Preview draws the text in: Markdown where the document's version already stands in it,
-     * and otherwise the format the server keeps a new version in.
-     *
-     * @param  ?Document  $document  The document edited, as it stands; null for a new one.
-     */
-    private static function previewFormat(?Document $document): DocumentBodyFormat|string
-    {
-        $format = $document?->bodyFormat;
-
-        return ($format instanceof DocumentBodyFormat ? $format->value : $format) === VersionBody::MARKDOWN ? VersionBody::MARKDOWN : self::SAVED_FORMAT;
     }
 
     /**

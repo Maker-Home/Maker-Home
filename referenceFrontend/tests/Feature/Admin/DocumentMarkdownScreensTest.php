@@ -7,14 +7,12 @@ namespace Tests\Feature\Admin;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * A document's text written in Markdown on the admin's screens (docs/design.md CNT-7, SEC-19), with the
- * client's answers scripted with the format added to the contract's list, since the server keeps no
- * version in Markdown yet: the document's page, a
- * version's page and the form's Preview each draw it through the one component that draws every format,
- * strong, a numbered list, a quote and a rule among it, a script typed into it as text, a link to another
- * scheme as typed, and the document's own picture from the admin's address for it. Preview draws an edit
- * of a document whose version stands in Markdown as Markdown, and a new document in the marks the server
- * keeps it in.
+ * A document's text written in Markdown on the admin's screens (docs/design.md CNT-7, SEC-19): the
+ * document's page, a version's page and the form's Preview each draw it through the one component that
+ * draws every format, strong, a numbered list, a quote and a rule among it, a script typed into it as text,
+ * a link to another scheme as typed, and the document's own picture from the admin's address for it.
+ * Preview draws the text as Markdown, the format the server keeps a new version in, whatever format the
+ * document's version stands in now.
  */
 final class DocumentMarkdownScreensTest extends AdminScreenTestCase
 {
@@ -27,7 +25,7 @@ final class DocumentMarkdownScreensTest extends AdminScreenTestCase
     public function test_the_document_page_draws_a_text_in_markdown_through_the_one_component(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answerWithAValueAdded('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
 
         $page = $this->get('/admin/documents/'.A::id('page'));
 
@@ -38,7 +36,7 @@ final class DocumentMarkdownScreensTest extends AdminScreenTestCase
     public function test_a_version_page_draws_a_text_in_markdown_through_the_one_component(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answerWithAValueAdded('GET', '/api/v1/documents/'.A::id('page').'/versions/2', 200, ['etag' => '"r21f852fcdfd6f22a3696313ea7de909f"', 'documentId' => A::id('page'), 'number' => 2,
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page').'/versions/2', 200, ['etag' => '"r21f852fcdfd6f22a3696313ea7de909f"', 'documentId' => A::id('page'), 'number' => 2,
             'title' => 'Sample shop rules', 'body' => self::body(), 'bodyFormat' => 'markdown', 'linkAddress' => null, 'pdf' => null, 'madeByPersonId' => A::id('writer'), 'signAgainBy' => null, 'createdAt' => A::MOMENT,
             'files' => [['id' => A::id('mapFile'), 'name' => 'map.png', 'type' => 'png', 'sizeBytes' => 900, 'bytesKept' => true]]]);
 
@@ -51,7 +49,7 @@ final class DocumentMarkdownScreensTest extends AdminScreenTestCase
     public function test_preview_of_an_edit_of_a_document_in_markdown_draws_it_as_markdown(): void
     {
         $this->signInHolding(self::MANAGER);
-        $this->api->answerWithAValueAdded('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
 
         $page = $this->patch('/admin/documents/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => self::body(), 'etag' => self::TAG, 'preview' => '1']);
 
@@ -62,17 +60,15 @@ final class DocumentMarkdownScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'));
     }
 
-    public function test_preview_of_a_document_in_the_marks_draws_it_in_the_marks_the_server_keeps_it_in(): void
+    public function test_preview_of_a_document_in_the_marks_draws_it_as_the_markdown_the_server_keeps(): void
     {
         $this->signInHolding(self::MANAGER);
         $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['bodyFormat' => 'marks']));
 
-        $page = $this->patch('/admin/documents/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => "**Bold** and *this*\n> no quote\n", 'etag' => self::TAG, 'preview' => '1']);
+        $page = $this->patch('/admin/documents/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => "**Bold** and *this*\nin one paragraph\n", 'etag' => self::TAG, 'preview' => '1']);
 
         $html = (string) $page->assertOk()->getContent();
-        $this->assertStringContainsString('<em>Bold</em>', $html, 'The marks read one * pair as emphasis.');
-        $this->assertStringNotContainsString('<blockquote', $html);
-        $this->assertStringNotContainsString('<strong>', $html);
+        $this->assertMatchesRegularExpression('~<p><strong>Bold</strong> and <em>this</em>\s+in one paragraph</p>~', $html, 'Markdown reads ** as strong, and a line end inside a paragraph joins it.');
     }
 
     /**

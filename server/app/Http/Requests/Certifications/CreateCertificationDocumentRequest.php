@@ -20,7 +20,7 @@ use Illuminate\Validation\Validator;
  * documents, or agreements, sets.
  */
 #[Describes('What the document is called, one line.', field: 'title', checkedBeyondRules: true)]
-#[Describes(DocumentText::MARKS, field: 'body')]
+#[Describes(DocumentText::MARKDOWN, field: 'body')]
 #[Describes('Who may read the document: a set of people, or null for everyone, signed in or not. Left out, it is for the holders of the certification, who read it while it is current, due for renewal, or expired and still renewable. It belongs to the document, so changing it writes no version.', field: 'audience', checkedBeyondRules: true)]
 #[Describes('The set of people. A set that is no part\'s is refused with unknownReference.', field: 'audience.set')]
 #[Describes('The id of the plan, role or certification in use the set names, sent exactly for a set that names one; one not on record is refused with unknownReference.', field: 'audience.recordId')]

@@ -24,7 +24,8 @@ final readonly class DocumentVersion
      * @param  int  $number  Its number, from 1, one more than the version before.
      * @param  string  $title  The title it gave the document.
      * @param  string  $body  The body it gave the document, exactly as written; empty for a version given as a PDF.
-     * @param  DocumentBodyFormat  $bodyFormat  How the body is drawn: `marks`, with the marks of a page, `plain`,
+     * @param  DocumentBodyFormat  $bodyFormat  How the body is drawn: `markdown`, as Markdown, which every text
+     *                                          published now is, `marks`, with the marks of a page, `plain`,
      *                                          exactly as typed, as a version of an agreement from before agreements
      *                                          were documents is, or `pdf`, a version of an agreement given as a PDF,
      *                                          whose body is empty and whose whole is its PDF, or `link`, a link,

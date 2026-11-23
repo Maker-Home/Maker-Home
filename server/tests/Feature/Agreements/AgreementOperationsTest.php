@@ -65,11 +65,11 @@ final class AgreementOperationsTest extends AgreementsTestCase
             $this->assertSame([1, 2], array_column((array) $list->json('items'), 'number'));
             $this->assertArrayNotHasKey('madeByPersonId', (array) $list->json('items.0'), 'Who made a version is not given to the public.');
             $first = $this->callOperation('GET', "/api/v1/documents/{$agreement->public_id}/versions/1", headers: $headers)->assertStatus(200);
-            $first->assertJsonPath('body', 'The first text.')->assertJsonPath('bodyFormat', 'marks')->assertJsonPath('documentId', $agreement->public_id);
+            $first->assertJsonPath('body', 'The first text.')->assertJsonPath('bodyFormat', 'markdown')->assertJsonPath('documentId', $agreement->public_id);
         }
 
         $this->callOperation('GET', "/api/v1/documents/{$other->public_id}/versions", headers: $viewAll)->assertStatus(200);
-        $this->callOperation('GET', "/api/v1/documents/{$other->public_id}/versions/1", headers: $viewAll)->assertStatus(200)->assertJsonPath('bodyFormat', 'marks');
+        $this->callOperation('GET', "/api/v1/documents/{$other->public_id}/versions/1", headers: $viewAll)->assertStatus(200)->assertJsonPath('bodyFormat', 'markdown');
         foreach ([$member, []] as $headers) {
             $this->callOperation('GET', "/api/v1/documents/{$other->public_id}/versions", headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'messages.document.viewAll');
             $this->callOperation('GET', "/api/v1/documents/{$other->public_id}/versions/1", headers: $headers)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'messages.document.viewAll');
@@ -81,7 +81,7 @@ final class AgreementOperationsTest extends AgreementsTestCase
         }
         $this->callOperation('GET', "/api/v1/documents/{$agreement->public_id}/versions/3", headers: $viewAll)->assertStatus(200)->assertJsonPath('madeByPersonId', $author->public_id);
         $this->callOperation('GET', "/api/v1/documents/{$agreement->public_id}/versions/4")->assertStatus(404)->assertJsonPath('error.code', 'notFound');
-        $this->callOperation('GET', "/api/v1/documents/{$agreement->public_id}")->assertStatus(200)->assertJsonPath('bodyFormat', 'marks')->assertJsonPath('body', 'The third text.');
+        $this->callOperation('GET', "/api/v1/documents/{$agreement->public_id}")->assertStatus(200)->assertJsonPath('bodyFormat', 'markdown')->assertJsonPath('body', 'The third text.');
     }
 
     public function test_a_new_version_takes_the_next_number_leaves_the_earlier_untouched_and_earlier_signers_current(): void

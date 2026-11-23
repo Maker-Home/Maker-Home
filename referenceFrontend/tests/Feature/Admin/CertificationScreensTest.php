@@ -774,8 +774,11 @@ final class CertificationScreensTest extends AdminScreenTestCase
     private static function requirementsNotMet(): array
     {
         $refusal = A::refusal('requirementsNotMet', 'You can\'t grant Laser cutter until this person has: Shop rules signed, an ID check.');
-        $refusal['error']['certifications'] = [['id' => A::id('laser'), 'name' => 'Laser cutter', 'unmetRequirements' => [
-            ['type' => 'agreement', 'document' => ['id' => A::id('rules'), 'title' => 'Shop rules', 'mustBeSigned' => true], 'accepts' => null],
+        // A refusal names the certification and the document with no version tag.
+        $refusedCertification = A::id('laser');
+        $refusedDocument = A::id('rules');
+        $refusal['error']['certifications'] = [['id' => $refusedCertification, 'name' => 'Laser cutter', 'unmetRequirements' => [
+            ['type' => 'agreement', 'document' => ['id' => $refusedDocument, 'title' => 'Shop rules', 'mustBeSigned' => true], 'accepts' => null],
             ['type' => 'identityCheck', 'document' => null, 'accepts' => null],
         ]]];
 

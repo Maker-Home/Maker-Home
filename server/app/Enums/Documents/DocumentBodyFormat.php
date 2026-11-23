@@ -12,7 +12,16 @@ namespace App\Enums\Documents;
  */
 enum DocumentBodyFormat: string
 {
-    /** Drawn with the marks of a page: headings, lists, emphasis and links. Every version published now is. */
+    /**
+     * Written in Markdown, the subset the body of createDocument defines, read as CommonMark. Every version of a
+     * document's text published now is.
+     */
+    case Markdown = 'markdown';
+
+    /**
+     * Drawn with the marks of a page: headings, lists, emphasis and links. A version of a document's text
+     * published before its text was written in Markdown is, and is drawn so still.
+     */
     case Marks = 'marks';
 
     /** Drawn exactly as typed, with no mark drawn: an agreement's versions from before agreements were documents. */

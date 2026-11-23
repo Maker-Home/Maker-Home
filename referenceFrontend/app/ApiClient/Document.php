@@ -26,8 +26,8 @@ final readonly class Document
      * @param  DocumentYours  $yours  What the document is to the caller.
      * @param  bool|null  $audienceInUse  Whether its audience can still be chosen: false where it names a role since retired or a plan no longer on record, so the document is shown to nobody until its audience is changed. Given only to a caller who holds the permission to read every document or to manage documents.
      * @param  string|null  $linkAddress  The web address of a document that is a link, at the version it stands at: http or https, written in ASCII; null for every other document. Nothing fetches it.
-     * @param  string|null  $body  Its body: plain text with marks, every line ended by a line feed. Given by the read alone.
-     * @param  DocumentBodyFormat|string|null  $bodyFormat  How its body is drawn: with the marks of a page, exactly as typed, `pdf`, given as a PDF with an empty body, or `link`, a link with an empty body. Given by the read alone.
+     * @param  string|null  $body  Its body, in its format, every line ended by a line feed. Given by the read alone.
+     * @param  DocumentBodyFormat|string|null  $bodyFormat  How its body is drawn: as Markdown, with the marks of a page, exactly as typed, `pdf`, given as a PDF with an empty body, or `link`, a link with an empty body. Given by the read alone.
      * @param  DocumentVersionPdf|null  $pdf  The PDF of the version it stands at, its size and digest, where that is given as one; null for text. Given by the read alone.
      * @param  list<DocumentFile>|null  $files  Its files, in the order they were first put. Given by the read alone.
      * @param  list<CourseSummary>|null  $courses  The courses it goes with, by name: a handout of a class goes with its course. Given by the read alone.

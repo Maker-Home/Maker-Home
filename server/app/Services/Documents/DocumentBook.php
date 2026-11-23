@@ -294,13 +294,13 @@ final readonly class DocumentBook
     }
 
     /**
-     * How a version written is drawn: a link where its writing names an address, and with its marks otherwise.
+     * How a version written is drawn: a link where its writing names an address, and as Markdown otherwise.
      *
      * @param  DocumentWriting  $writing  What it says.
      */
     private static function formatOf(DocumentWriting $writing): DocumentBodyFormat
     {
-        return $writing->linkAddress === null ? DocumentBodyFormat::Marks : DocumentBodyFormat::Link;
+        return $writing->linkAddress === null ? DocumentBodyFormat::Markdown : DocumentBodyFormat::Link;
     }
 
     /**

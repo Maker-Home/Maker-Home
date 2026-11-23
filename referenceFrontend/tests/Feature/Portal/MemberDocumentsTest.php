@@ -80,7 +80,7 @@ final class MemberDocumentsTest extends PortalTestCase
         $this->signInAsMember();
         $body = "# Before you start\n\nRead **all** of it.\n\n2. Wear [glasses](https://example.org/glasses)\n3. Ask\n\n> Fire can start in seconds.\n\n---\n\n"
             ."<script>alert('typed')</script> [this](javascript:alert(1))\n\n![the map](file:".A::id('mapFile').")\n";
-        $this->api->answerWithAValueAdded('GET', '/api/v1/documents/'.A::id('page'), 200, ['etag' => '"r02a1af81bbaeee927bbf17ba46163165"', 'bodyFormat' => 'markdown', ...self::document($body)]);
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, ['etag' => '"r02a1af81bbaeee927bbf17ba46163165"', 'bodyFormat' => 'markdown', ...self::document($body)]);
 
         $page = $this->get('/portal/documents/'.A::id('page'));
 
