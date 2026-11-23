@@ -8,7 +8,7 @@ use App\Contracts\RateLimits\RefusedPermissions;
 use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\Catalogue\Permission;
 use App\Models\Announcements\Announcement;
-use App\Models\Blasts\Blast;
+use App\Models\Broadcasts\Broadcast;
 use App\Services\Announcements\AnnouncementBook;
 use App\Support\ActedBy;
 use App\Support\Announcements\AnnouncementWriting;
@@ -19,7 +19,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
  * Who reads which announcement (docs/design.md MSG-12, SEC-10, SEC-28): a visitor a current one shown to
- * everyone; anyone signed in, a person or an integration key, every current one; a reader of every blast
+ * everyone; anyone signed in, a person or an integration key, every current one; a reader of every broadcast
  * every one, scheduled and ended among them. Any other is not found by the read and left off the list, the
  * scheduled or the ended ones alone are refused as a missing permission and counted as one, the If-Match
  * answer of a change agrees with the read, and the list is ordered by start, each filter agreeing with the
@@ -44,7 +44,7 @@ final class AnnouncementReadersTest extends AnnouncementsTestCase
         [, $member] = $this->signedIn();
         $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MessagesListView]));
         [, $token] = $this->signedInWithPersonalToken();
-        [$readerPerson, $reader] = $this->signedIn([Permission::MessagesBlastView]);
+        [$readerPerson, $reader] = $this->signedIn([Permission::MessagesBroadcastView]);
         // The reader's own personal token, which does whatever the reader may.
         [, $readerToken] = $this->signedInWithPersonalToken([], $readerPerson);
         $reads = [
@@ -69,19 +69,19 @@ final class AnnouncementReadersTest extends AnnouncementsTestCase
         }
     }
 
-    public function test_the_scheduled_or_the_ended_ones_alone_are_refused_to_anyone_but_a_blast_reader_and_counted(): void
+    public function test_the_scheduled_or_the_ended_ones_alone_are_refused_to_anyone_but_a_broadcast_reader_and_counted(): void
     {
         [, $admin] = $this->signedIn(self::ADMIN);
         $made = $this->fiveAnnouncements($admin);
         [, $member] = $this->signedIn();
         $key = KeysAlone::headers(KeysAlone::make($this->app, $this->people, [Permission::MessagesListView]));
-        [, $reader] = $this->signedIn([Permission::MessagesBlastView]);
+        [, $reader] = $this->signedIn([Permission::MessagesBroadcastView]);
 
         foreach (['scheduled', 'ended'] as $status) {
             foreach ([[], $member, $key, $this->signedInWithPersonalToken()[1]] as $headers) {
                 $counted = count($this->refused->counted);
                 $this->callOperation('GET', '/api/v1/announcements?status='.$status, headers: $headers)->assertStatus(403)
-                    ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'messages.blast.view');
+                    ->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'messages.broadcast.view');
                 $this->assertCount($counted + 1, $this->refused->counted, 'The refusal is counted as a security event.');
             }
         }
@@ -98,7 +98,7 @@ final class AnnouncementReadersTest extends AnnouncementsTestCase
     {
         [, $admin] = $this->signedIn(self::ADMIN);
         $made = $this->fiveAnnouncements($admin);
-        [, $reader] = $this->signedIn([Permission::MessagesBlastView]);
+        [, $reader] = $this->signedIn([Permission::MessagesBroadcastView]);
 
         $listed = $this->listed($reader, '', $made);
 
@@ -167,7 +167,7 @@ final class AnnouncementReadersTest extends AnnouncementsTestCase
         $ended = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => $book->post(
             new AnnouncementWriting('Notice ended', 'It ran last week.', $now->subDays(9), $now->subDays(2), AnnouncementWebsiteVisibility::Everyone, [], []),
             ActedBy::system(),
-            static fn (Blast $blast): ?Refusal => null,
+            static fn (Broadcast $broadcast): ?Refusal => null,
         ));
         $this->assertInstanceOf(Announcement::class, $ended);
         $made = [

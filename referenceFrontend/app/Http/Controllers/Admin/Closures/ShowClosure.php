@@ -71,7 +71,7 @@ final readonly class ShowClosure
             },
             'liftable' => $closure->state !== ClosureState::Lifted,
             'liftRefused' => $this->permission->refused(),
-            'mayReadAnnouncements' => $this->person->holds(PermissionKey::MessagesBlastView),
+            'mayReadAnnouncements' => $this->person->holds(PermissionKey::MessagesBroadcastView),
         ])->render());
     }
 }

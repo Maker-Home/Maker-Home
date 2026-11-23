@@ -11,7 +11,7 @@ use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\MessageState;
 use App\Http\Resources\Messages\MessageRecord;
 use App\Http\Resources\People\Person as PersonAnswer;
-use App\Models\Blasts\Blast;
+use App\Models\Broadcasts\Broadcast;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\Integrations\PluginRecord;
@@ -55,12 +55,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $parameters The plain parameters, as a JSON object.
  * @property string $dedupe_key
  * @property bool $test Whether it was a test an admin sent themselves (NTF-1, R81).
- * @property ?int $blast_id The blast it is a message of (MSG-4); null for a notification.
+ * @property ?int $broadcast_id The broadcast it is a message of (MSG-4); null for a notification.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('messages')]
-#[Fillable(['person_id', 'notification_key', 'channel', 'address', 'place', 'plugin_id', 'outside_message_ref', 'state', 'state_changed_at', 'sent_at', 'parameters', 'dedupe_key', 'test', 'blast_id'])]
+#[Fillable(['person_id', 'notification_key', 'channel', 'address', 'place', 'plugin_id', 'outside_message_ref', 'state', 'state_changed_at', 'sent_at', 'parameters', 'dedupe_key', 'test', 'broadcast_id'])]
 final class Message extends Model implements AuditedRecord, RecordOfPerson
 {
     use Audited;
@@ -90,7 +90,7 @@ final class Message extends Model implements AuditedRecord, RecordOfPerson
             'parameters' => AuditClass::Sensitive,
             'dedupe_key' => AuditClass::Ordinary,
             'test' => AuditClass::Ordinary,
-            'blast_id' => AuditClass::Ordinary,
+            'broadcast_id' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -107,7 +107,7 @@ final class Message extends Model implements AuditedRecord, RecordOfPerson
         return [
             'person_id' => AuditReference::toRecord(Person::class),
             'plugin_id' => AuditReference::toRecord(PluginRecord::class),
-            'blast_id' => AuditReference::toRecord(Blast::class),
+            'broadcast_id' => AuditReference::toRecord(Broadcast::class),
         ];
     }
 
@@ -161,7 +161,7 @@ final class Message extends Model implements AuditedRecord, RecordOfPerson
         return [
             'person_id' => 'integer',
             'plugin_id' => 'integer',
-            'blast_id' => 'integer',
+            'broadcast_id' => 'integer',
             'channel' => Channel::class,
             'state' => MessageState::class,
             'test' => 'boolean',

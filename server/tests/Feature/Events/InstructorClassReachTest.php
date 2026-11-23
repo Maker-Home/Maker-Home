@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Events;
 
 use App\Enums\Catalogue\Permission;
-use App\Models\Blasts\Blast;
+use App\Models\Broadcasts\Broadcast;
 use App\Models\Events\Event;
 use App\Models\Events\EventPicture;
 use App\Services\Events\EventBook;
@@ -129,7 +129,7 @@ final class InstructorClassReachTest extends InstructorClassActsTestCase
 
         $this->allThree($event, $token, 'a personal token');
         $this->allThree($event, KeysAlone::headers($key), 'a key');
-        $byKey = $this->stored(Blast::class)->where('made_by_integration_key_id', $key->key->id)->sole();
+        $byKey = $this->stored(Broadcast::class)->where('made_by_integration_key_id', $key->key->id)->sole();
         $this->assertSame([null, $key->key->id], [$byKey->ordered_by_person_id, $byKey->ordered_by_integration_key_id], 'The key is who made and ordered it.');
     }
 
@@ -182,21 +182,21 @@ final class InstructorClassReachTest extends InstructorClassActsTestCase
     {
         $this->assertSame(0, $this->stored(EventPicture::class)->where('event_id', $event->id)->count(), 'No picture.');
         $this->assertSame((string) $event->description, (string) $this->stored(Event::class)->whereKey($event->id)->sole()->description, 'The text stands.');
-        $this->assertSame([], $this->blastsOf($event), 'Nothing sent.');
+        $this->assertSame([], $this->broadcastsOf($event), 'Nothing sent.');
     }
 
     /**
-     * The row keys of the blasts to an event's list of registrants.
+     * The row keys of the broadcasts to an event's list of registrants.
      *
      * @param  Event  $event  The event.
      * @return list<int>
      */
-    private function blastsOf(Event $event): array
+    private function broadcastsOf(Event $event): array
     {
-        return array_values(array_map(intval(...), $this->stored(Blast::class)
-            ->join('blast_lists', 'blast_lists.blast_id', '=', 'blasts.id')
-            ->join('mailing_lists', 'mailing_lists.id', '=', 'blast_lists.mailing_list_id')
+        return array_values(array_map(intval(...), $this->stored(Broadcast::class)
+            ->join('broadcast_lists', 'broadcast_lists.broadcast_id', '=', 'broadcasts.id')
+            ->join('mailing_lists', 'mailing_lists.id', '=', 'broadcast_lists.mailing_list_id')
             ->where('mailing_lists.people_set_record', $event->public_id)
-            ->pluck('blasts.id')->all()));
+            ->pluck('broadcasts.id')->all()));
     }
 }

@@ -6,7 +6,7 @@ namespace Tests\Feature\Notifications;
 
 use App\Contracts\People\PersonMerger;
 use App\Enums\Activity\ActivityType;
-use App\Enums\Blasts\BlastChannel;
+use App\Enums\Broadcasts\BroadcastChannel;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\CredentialType;
@@ -14,7 +14,7 @@ use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\MessageActivity;
 use App\Enums\Notifications\MessageState;
 use App\Http\Requests\Activity\ListPersonActivityRequest;
-use App\Models\Blasts\Blast;
+use App\Models\Broadcasts\Broadcast;
 use App\Models\Notifications\Message;
 use App\Models\People\Person;
 use App\Services\Activity\ActivitySources;
@@ -22,7 +22,7 @@ use App\Services\Notifications\MessageActivitySource;
 use App\Support\Activity\ActivityBound;
 use App\Support\Activity\ActivityLine;
 use App\Support\Api\Caller;
-use Database\Fixtures\BlastFixture;
+use Database\Fixtures\BroadcastFixture;
 use Database\Fixtures\MailingListFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -33,7 +33,7 @@ use Tests\Feature\Memberships\MembershipsTestCase;
 /**
  * The message lines of a person's activity (docs/design.md ADM-2, R525, MSG-8, MEM-14), through the real
  * permission function: each message sent to the person, newest first, with its notification, channel,
- * status, test mark and, to a caller who may read blasts, its blast; never its address or a parameter;
+ * status, test mark and, to a caller who may read broadcasts, its broadcast; never its address or a parameter;
  * two pages neither repeat nor skip; a caller without the permission to see messages is given no line
  * and the type is not offered; a merged record's messages are under the person kept; and the lines are
  * read in a fixed number of statements, whatever the limit.
@@ -67,32 +67,32 @@ final class MessageActivityTest extends MembershipsTestCase
         return $response;
     }
 
-    public function test_each_message_comes_newest_first_with_its_facts_and_the_blast_to_a_caller_who_may_read_blasts(): void
+    public function test_each_message_comes_newest_first_with_its_facts_and_the_broadcast_to_a_caller_who_may_read_broadcasts(): void
     {
-        [, $as] = $this->signedIn([...self::READER, Permission::MessagesBlastView]);
+        [, $as] = $this->signedIn([...self::READER, Permission::MessagesBroadcastView]);
         $person = $this->people->person();
-        $blast = $this->blast();
+        $broadcast = $this->broadcast();
         $notice = $this->message($person, now()->subHours(3));
         $test = $this->message($person, now()->subHours(2), test: true, state: MessageState::Delivered);
-        $ofBlast = $this->message($person, now()->subHour(), blast: $blast, channel: Channel::Text);
+        $ofBroadcast = $this->message($person, now()->subHour(), broadcast: $broadcast, channel: Channel::Text);
 
         $response = $this->callOperation('GET', $this->activityOf($person).'?types=message', headers: $as);
 
         $response->assertStatus(200);
-        $this->assertSame([$ofBlast->public_id, $test->public_id, $notice->public_id], $response->json('items.*.recordId'));
+        $this->assertSame([$ofBroadcast->public_id, $test->public_id, $notice->public_id], $response->json('items.*.recordId'));
         $this->assertSame(['sent', 'sent', 'sent'], $response->json('items.*.what'));
-        $this->assertSame(['channel' => 'text', 'status' => 'sent', 'blastId' => $blast->public_id], ApiTestCase::withoutTags($response->json('items.0.facts')));
+        $this->assertSame(['channel' => 'text', 'status' => 'sent', 'broadcastId' => $broadcast->public_id], ApiTestCase::withoutTags($response->json('items.0.facts')));
         $this->assertSame(['notificationKey' => 'security.passwordChanged', 'channel' => 'email', 'status' => 'delivered', 'test' => 'true'], ApiTestCase::withoutTags($response->json('items.1.facts')));
         $this->assertSame(['notificationKey' => 'security.passwordChanged', 'channel' => 'email', 'status' => 'sent'], ApiTestCase::withoutTags($response->json('items.2.facts')));
         $this->assertStringNotContainsString(self::ADDRESS, (string) $response->getContent(), 'No line carries the address.');
         $this->assertStringNotContainsString(self::PARAMETER, (string) $response->getContent(), 'No line carries a parameter.');
     }
 
-    public function test_the_blast_is_held_back_from_a_caller_who_may_not_read_blasts(): void
+    public function test_the_broadcast_is_held_back_from_a_caller_who_may_not_read_broadcasts(): void
     {
         $as = $this->key(self::READER);
         $person = $this->people->person();
-        $this->message($person, now()->subHour(), blast: $this->blast());
+        $this->message($person, now()->subHour(), broadcast: $this->broadcast());
 
         $response = $this->callOperation('GET', $this->activityOf($person).'?types=message', headers: $as);
 
@@ -146,11 +146,11 @@ final class MessageActivityTest extends MembershipsTestCase
     {
         $person = $this->people->person();
         $made = $this->callers->signedIn();
-        $this->give($made['person'], [...self::READER, Permission::MessagesBlastView]);
+        $this->give($made['person'], [...self::READER, Permission::MessagesBroadcastView]);
         $caller = new Caller(CredentialType::Token, $made['person']->publicId(), $made['session']->publicId(), [TokenScope::Everything]);
         $source = $this->app->make(MessageActivitySource::class, ['caller' => static fn (): Caller => $caller]);
         foreach (range(1, 6) as $hours) {
-            $this->message($person, now()->subHours($hours), blast: $this->blast());
+            $this->message($person, now()->subHours($hours), broadcast: $this->broadcast());
         }
 
         $count = 0;
@@ -165,7 +165,7 @@ final class MessageActivityTest extends MembershipsTestCase
             $lines = $source->lines($person, ActivityBound::newest(), $limit);
             $statements[] = $count - $before;
             $this->assertCount($limit, $lines);
-            $this->assertArrayHasKey('blastId', $lines[$limit - 1]->facts);
+            $this->assertArrayHasKey('broadcastId', $lines[$limit - 1]->facts);
         }
 
         $this->assertSame($statements[0], $statements[1]);
@@ -179,15 +179,15 @@ final class MessageActivityTest extends MembershipsTestCase
      * @param  \DateTimeInterface  $at  When it was made.
      * @param  bool  $test  Whether it was a test an admin sent themselves.
      * @param  MessageState  $state  How its delivery stands.
-     * @param  ?Blast  $blast  The blast it was of; null for a notification.
+     * @param  ?Broadcast  $broadcast  The broadcast it was of; null for a notification.
      * @param  Channel  $channel  Its channel.
      */
-    private function message(Person $person, \DateTimeInterface $at, bool $test = false, MessageState $state = MessageState::Sent, ?Blast $blast = null, Channel $channel = Channel::Email): Message
+    private function message(Person $person, \DateTimeInterface $at, bool $test = false, MessageState $state = MessageState::Sent, ?Broadcast $broadcast = null, Channel $channel = Channel::Email): Message
     {
         $this->travelTo($at);
         $message = new Message([
             'person_id' => $person->id,
-            'notification_key' => $blast === null ? 'security.passwordChanged' : null,
+            'notification_key' => $broadcast === null ? 'security.passwordChanged' : null,
             'channel' => $channel,
             'address' => self::ADDRESS,
             'state' => $state,
@@ -196,7 +196,7 @@ final class MessageActivityTest extends MembershipsTestCase
             'parameters' => (string) json_encode(['sample' => self::PARAMETER], JSON_THROW_ON_ERROR),
             'dedupe_key' => $this->ids->next()->value,
             'test' => $test,
-            'blast_id' => $blast?->id,
+            'broadcast_id' => $broadcast?->id,
         ]);
         DB::transaction(static fn (): bool => $message->save());
         $this->travelBack();
@@ -205,11 +205,11 @@ final class MessageActivityTest extends MembershipsTestCase
     }
 
     /**
-     * A blast drafted to a list of its own.
+     * A broadcast drafted to a list of its own.
      */
-    private function blast(): Blast
+    private function broadcast(): Broadcast
     {
-        return $this->app->make(BlastFixture::class)->draft([$this->app->make(MailingListFixture::class)->subscribed()], [BlastChannel::Email]);
+        return $this->app->make(BroadcastFixture::class)->draft([$this->app->make(MailingListFixture::class)->subscribed()], [BroadcastChannel::Email]);
     }
 
     /**
@@ -220,7 +220,7 @@ final class MessageActivityTest extends MembershipsTestCase
      */
     private function key(array $permissions): array
     {
-        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...self::READER, Permission::MessagesBlastView]);
+        [, $admin] = $this->signedIn([Permission::SystemIntegrationKeyManage, Permission::ReportsPersonalDataExport, ...self::READER, Permission::MessagesBroadcastView]);
         $made = $this->callOperation('POST', '/api/v1/integrationKeys', [
             'name' => 'Key '.$this->ids->next()->value,
             'permissions' => array_map(static fn (Permission $permission): string => $permission->value, $permissions),

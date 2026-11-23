@@ -255,7 +255,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_the_list_is_a_table_newest_first_with_declare_a_closure_for_who_may_declare(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBlastSend);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBroadcastSend);
         $this->api->answer('GET', self::CLOSURES, 200, A::list([
             self::closure('declared', ['reason' => 'Sample reason new']),
             self::closure('lifted', ['id' => A::id('older'), 'etag' => '"r0007bd8a3023a91113bd25f407632b0c"', 'reason' => 'Sample reason old']),
@@ -297,7 +297,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_the_period_page_asks_from_until_and_reason_and_no_announcement(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBlastSend);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBroadcastSend);
 
         $page = $this->get('/admin/closures/new');
 
@@ -402,7 +402,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_the_check_counts_the_choices_says_where_the_announcement_goes_and_carries_everything_with_a_key(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::EventsEventViewAll, PermissionKey::MessagesBlastSend);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::EventsEventViewAll, PermissionKey::MessagesBroadcastSend);
         $this->scriptPeriodEvents();
 
         $page = $this->post('/admin/closures/new/review', self::chosen());
@@ -428,7 +428,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_declaring_sends_the_period_the_announcement_with_its_ticks_and_each_event_not_kept_with_the_key_and_the_page_says_so_once(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBlastSend);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBroadcastSend);
         $this->scriptPeriodEvents();
         $this->api->answer('POST', self::CLOSURES, 201, self::closure());
         $this->api->fallback('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure());
@@ -452,7 +452,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_declaring_leads_to_the_reauthentication_and_its_answer_sends_the_declaration_once(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBlastSend);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBroadcastSend);
         $this->scriptPeriodEvents();
         $this->api->answer('POST', self::CLOSURES, 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->scriptReauthentication();
@@ -473,7 +473,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_the_check_keeps_the_key_it_sent_after_the_key_was_used_already_with_other_details(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::EventsEventViewAll, PermissionKey::MessagesBlastSend);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::EventsEventViewAll, PermissionKey::MessagesBroadcastSend);
         $this->scriptPeriodEvents();
         $this->api->answer('POST', self::CLOSURES, 409, A::refusal('idempotencyKeyReused', 'That was already sent with different details.'));
 
@@ -485,7 +485,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_a_refusal_of_the_period_is_drawn_on_the_period_page_on_its_field_with_what_was_typed(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBlastSend);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBroadcastSend);
         $this->scriptPeriodEvents();
         $this->api->answer('POST', self::CLOSURES, 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['endsAt' => 'A closure lasts at most 366 days.']));
 
@@ -501,7 +501,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_a_refusal_of_an_event_is_drawn_on_the_events_page_naming_the_event_by_its_title(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::EventsEventViewAll, PermissionKey::MessagesBlastSend);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::EventsEventViewAll, PermissionKey::MessagesBroadcastSend);
         $this->scriptPeriodEvents();
         $this->scriptTransports();
         $this->api->answer('POST', self::CLOSURES, 422, A::refusal('unknownReference', 'One of the events cannot be closed.', ['events.1.eventId' => 'That event has no meeting in the period.']));
@@ -516,7 +516,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_a_refusal_of_the_announcement_is_drawn_on_the_events_page_on_its_field_with_what_was_typed(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::EventsEventViewAll, PermissionKey::MessagesBlastSend);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::EventsEventViewAll, PermissionKey::MessagesBroadcastSend);
         $this->scriptPeriodEvents();
         $this->scriptTransports();
         $this->api->answer('POST', self::CLOSURES, 400, A::refusal('malformed', 'Some of what was entered needs another look.', [
@@ -546,7 +546,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
     public static function declarers(): array
     {
         return [
-            'both' => [[PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBlastSend], null],
+            'both' => [[PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBroadcastSend], null],
             'the closure\'s alone' => [[PermissionKey::EventsClosureDeclare], ClosureWords::NEEDS_ANNOUNCEMENTS],
             'neither' => [[], NoPermission::WORDS],
         ];
@@ -582,7 +582,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_a_declared_closure_shows_its_facts_its_announcement_its_events_as_they_stand_and_lift_the_closure(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::EventsEventViewAll, PermissionKey::MessagesBlastSend, PermissionKey::MessagesBlastView);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::EventsEventViewAll, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesBroadcastView);
         $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure());
         $this->api->answer('GET', self::EVENTS, 200, A::list([
             self::event(self::FIRST, 'Sample event one', '+2 days', 3, true, 'canceled'),
@@ -670,7 +670,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_a_lifted_closure_shows_when_by_whom_and_its_reopening_announcement_and_no_lift(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::EventsEventViewAll, PermissionKey::MessagesBlastSend, PermissionKey::MessagesBlastView);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::EventsEventViewAll, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesBroadcastView);
         $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure('lifted', [
             'liftedAt' => self::at('-10 minutes'),
             'liftedBy' => A::personSummary('chair', 'Sample Chair'),
@@ -688,7 +688,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_the_lift_form_asks_the_reopening_announcement_with_ends_alone_filled_open_again_for_everyone_with_a_key_and_the_tag(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBlastSend);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBroadcastSend);
         $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure());
         $this->scriptTransports();
 
@@ -710,7 +710,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_the_lift_form_of_a_closure_lifted_already_goes_to_its_page(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBlastSend);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBroadcastSend);
         $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure('lifted', ['liftedAt' => self::at('-1 minute'), 'reopeningAnnouncementId' => A::id('reopening')]));
 
         $this->get(self::page().'/reopening/new')->assertRedirect(self::page());
@@ -718,7 +718,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_an_empty_ends_is_drawn_on_the_lift_form_with_what_was_typed_and_no_confirm(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBlastSend);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBroadcastSend);
         $this->api->fallback('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure());
         $this->scriptTransports();
 
@@ -735,7 +735,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_the_lift_confirm_names_the_title_until_when_and_each_tick_and_carries_the_form_its_key_and_the_tag(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBlastSend);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBroadcastSend);
         $calls = count($this->api->calls);
 
         $page = $this->post(self::page().'/reopening/review', self::lifting(), InPlace::fromModal(self::page()))->assertOk();
@@ -752,7 +752,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_lifting_sends_the_reopening_announcement_with_ends_the_key_and_the_tag_and_redraws_the_page_lifted(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBlastSend, PermissionKey::MessagesBlastView);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBroadcastSend, PermissionKey::MessagesBroadcastView);
         $lifted = self::closure('lifted', ['liftedAt' => self::at('+0 minutes'), 'liftedBy' => A::personSummary('chair', 'Sample Chair'), 'reopeningAnnouncementId' => A::id('reopening')]);
         $this->api->answer('POST', self::liftPath(), 200, $lifted);
         $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, $lifted);
@@ -775,7 +775,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_back_from_the_lift_confirm_lifts_nothing_and_draws_the_form_with_what_was_typed_the_same_key_and_the_tag(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBlastSend);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBroadcastSend);
         $this->api->answer('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure('declared', ['etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"']));
         $this->scriptTransports();
 
@@ -790,7 +790,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_a_refusal_of_the_reopening_announcement_is_drawn_on_its_field_in_the_lift_form_with_what_was_typed(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBlastSend);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBroadcastSend);
         $this->api->fallback('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure());
         $this->scriptTransports();
         $this->api->answer('POST', self::liftPath(), 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['announcement.endsAt' => 'The end must come after now.']));
@@ -806,7 +806,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_a_lift_over_a_change_made_since_is_drawn_in_the_form_keeping_the_tag_it_was_sent_with(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBlastSend);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBroadcastSend);
         $this->api->fallback('GET', self::CLOSURES.'/'.A::id('closure'), 200, self::closure('declared', ['etag' => '"r3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d3d"']));
         $this->scriptTransports();
         $this->api->answer('POST', self::liftPath(), 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
@@ -821,7 +821,7 @@ final class ClosureScreensTest extends EventsScreenTestCase
 
     public function test_lifting_leads_to_the_reauthentication_for_that_closure_and_its_answer_lifts_once_with_the_same_key(): void
     {
-        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBlastSend);
+        $this->holding(PermissionKey::EventsClosureView, PermissionKey::EventsClosureDeclare, PermissionKey::MessagesBroadcastSend);
         $this->api->answer('POST', self::liftPath(), 403, A::refusal('reauthenticationNeeded', 'Prove it is you first.'));
         $this->scriptReauthentication();
         $this->api->answer('POST', self::liftPath(), 200, self::closure('lifted', ['liftedAt' => self::at('+0 minutes'), 'reopeningAnnouncementId' => A::id('reopening')]));

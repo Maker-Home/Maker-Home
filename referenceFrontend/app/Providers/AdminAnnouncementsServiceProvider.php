@@ -19,13 +19,13 @@ use Illuminate\View\View as BladeView;
 /**
  * The admin screens of announcements (docs/design.md MSG-12): the list, an announcement's page, the form
  * of a new one with its confirm, and the form that changes one, in routes/web/adminAnnouncements.php. The
- * menu offers the Announcements page in the Communications group, after Blasts, to a person who may read
- * blasts, which is what shows where an announcement went; the list registers its declaration
+ * menu offers the Announcements page in the Communications group, after Broadcasts, to a person who may read
+ * broadcasts, which is what shows where an announcement went; the list registers its declaration
  * ({@see AnnouncementList}).
  */
 final class AdminAnnouncementsServiceProvider extends ServiceProvider
 {
-    /** Where the Announcements page stands in its group: after Blasts, before Channels. */
+    /** Where the Announcements page stands in its group: after Broadcasts, before Channels. */
     public const int POSITION = 85;
 
     /**
@@ -35,7 +35,7 @@ final class AdminAnnouncementsServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->callAfterResolving(AdminMenu::class, static function (AdminMenu $menu): void {
-            $menu->add((new AdminMenuEntry('Announcements', AnnouncementList::ROUTE, self::POSITION, PermissionKey::MessagesBlastView))->in(AdminMenuGroup::Communications));
+            $menu->add((new AdminMenuEntry('Announcements', AnnouncementList::ROUTE, self::POSITION, PermissionKey::MessagesBroadcastView))->in(AdminMenuGroup::Communications));
         });
         $this->callAfterResolving(ListRegistry::class, static function (ListRegistry $lists): void {
             $lists->add(AnnouncementList::declaration());

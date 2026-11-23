@@ -441,20 +441,20 @@ enum RefusalCode: string
     /** No code stands for the number on record: none was asked, it ran out, it had five wrong answers, it was used, or the number changed since it was sent. Ask for a new one (SEC-14). */
     case PhoneCodeRanOut = 'phoneCodeRanOut';
 
-    // The blasts part.
+    // The broadcasts part.
 
     /**
-     * The blast's send was set, started or finished, so it is no longer changed (MSG-4): cancel a send that
-     * has not started to change the blast again. A blast with a message on record, a test among them, is
+     * The broadcast's send was set, started or finished, so it is no longer changed (MSG-4): cancel a send that
+     * has not started to change the broadcast again. A broadcast with a message on record, a test among them, is
      * kept, and one whose send finished has nothing left to cancel.
      */
     case AlreadySent = 'alreadySent';
 
     /**
-     * The blast sends an announcement, so it is written, sent and canceled only through the announcement:
+     * The broadcast sends an announcement, so it is written, sent and canceled only through the announcement:
      * change or retire the announcement instead (MSG-12).
      */
-    case BlastOfAnnouncement = 'blastOfAnnouncement';
+    case BroadcastOfAnnouncement = 'broadcastOfAnnouncement';
 
     // The permissions part.
 
@@ -847,7 +847,7 @@ enum RefusalCode: string
     /**
      * A setting that is needed is not set: one the plugin's manifest marks as needed, so the plugin cannot
      * be put in use (INT-6), or one of the system's own, such as the organization's postal address that a
-     * blast by email ends with (MSG-5). Set each one fields names first.
+     * broadcast by email ends with (MSG-5). Set each one fields names first.
      */
     case SettingsNeeded = 'settingsNeeded';
 
@@ -1160,9 +1160,9 @@ enum RefusalCode: string
             self::PhoneCodeWrong => RefusalType::Rule,
             self::ConsentWordingChanged,
             self::PhoneCodeRanOut => RefusalType::Conflict,
-            // The blasts part.
+            // The broadcasts part.
             self::AlreadySent,
-            self::BlastOfAnnouncement => RefusalType::Conflict,
+            self::BroadcastOfAnnouncement => RefusalType::Conflict,
             // The permissions part.
             self::LimitNotAllowed,
             self::RoleHasAllPermissions,

@@ -4,31 +4,31 @@ declare(strict_types=1);
 
 namespace Database\Fixtures\Samples;
 
-use App\Enums\Blasts\BlastChannel;
+use App\Enums\Broadcasts\BroadcastChannel;
 use App\Enums\MailingLists\MailingListType;
 use App\Enums\PeopleSets\PeopleSetKey;
-use App\Models\Blasts\Blast;
+use App\Models\Broadcasts\Broadcast;
 use App\Models\Certifications\Certification;
 use App\Models\MailingLists\MailingList;
-use App\Services\Blasts\BlastBook;
+use App\Services\Broadcasts\BroadcastBook;
 use App\Services\MailingLists\ListSubscriptions;
 use App\Services\MailingLists\MailingListBook;
 use App\Support\ActedBy;
-use App\Support\Blasts\BlastLongVersion;
-use App\Support\Blasts\BlastWriting;
+use App\Support\Broadcasts\BroadcastLongVersion;
+use App\Support\Broadcasts\BroadcastWriting;
 use App\Support\MailingLists\MailingListChange;
 use App\Support\MailingLists\MailingListWriting;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Refusal;
 
 /**
- * A chapter of the sample set: mailing lists and blasts to look at (docs/design.md MSG-3, MSG-4). Four
+ * A chapter of the sample set: mailing lists and broadcasts to look at (docs/design.md MSG-3, MSG-4). Four
  * computed lists, the members, the holders of the laser cutter, the instructors and the holders of the
  * front desk's role; two subscribed lists open to the public, each with a dozen addresses that confirmed
  * their sign-up; one list retired; one still in the import source's charge, as the import brings a list
- * kept in the old system; and three blasts, every one a draft. The samples have no chat transport, so no
- * blast posts to a chat channel. No send is ordered and no sign-up's email is sent, so loading the
- * samples sends nothing, now or later. Each list and each blast is found by its name, so a second load
+ * kept in the old system; and three broadcasts, every one a draft. The samples have no chat transport, so no
+ * broadcast posts to a chat channel. No send is ordered and no sign-up's email is sent, so loading the
+ * samples sends nothing, now or later. Each list and each broadcast is found by its name, so a second load
  * makes nothing.
  */
 final readonly class MailingListSamples implements SampleChapter
@@ -64,12 +64,12 @@ final readonly class MailingListSamples implements SampleChapter
     /**
      * @param  MailingListBook  $lists  Makes and retires the lists.
      * @param  ListSubscriptions  $subscriptions  Records each address's sign-up and confirms it.
-     * @param  BlastBook  $blasts  Makes the drafts.
+     * @param  BroadcastBook  $broadcasts  Makes the drafts.
      */
     public function __construct(
         private MailingListBook $lists,
         private ListSubscriptions $subscriptions,
-        private BlastBook $blasts,
+        private BroadcastBook $broadcasts,
     ) {}
 
     /**
@@ -87,7 +87,7 @@ final readonly class MailingListSamples implements SampleChapter
     #[\Override]
     public function words(): string
     {
-        return 'mailing lists of both types and blasts, every one a draft';
+        return 'mailing lists of both types and broadcasts, every one a draft';
     }
 
     /**
@@ -114,7 +114,7 @@ final readonly class MailingListSamples implements SampleChapter
     }
 
     /**
-     * Make each list and each blast that is not there, and confirm the sign-ups of the subscribed lists
+     * Make each list and each broadcast that is not there, and confirm the sign-ups of the subscribed lists
      * made now.
      *
      * @param  SampleContext  $context  The load.
@@ -153,7 +153,7 @@ final readonly class MailingListSamples implements SampleChapter
         [, $new] = $this->list(new MailingListWriting(self::IMPORTED, 'Brought from the old system and still kept there.', MailingListType::Subscribed, null, true), true);
         $made += $new;
 
-        return $made + $this->blastsMade($context, $lists);
+        return $made + $this->broadcastsMade($context, $lists);
     }
 
     /**
@@ -164,7 +164,7 @@ final readonly class MailingListSamples implements SampleChapter
      * @param  SampleContext  $context  The load, whose admin makes them.
      * @param  array<string, MailingList>  $lists  The lists, by name.
      */
-    private function blastsMade(SampleContext $context, array $lists): int
+    private function broadcastsMade(SampleContext $context, array $lists): int
     {
         $members = $lists['Members'] ?? null;
         $newsletter = $lists['Newsletter'] ?? null;
@@ -173,17 +173,17 @@ final readonly class MailingListSamples implements SampleChapter
             return 0;
         }
         $drafts = [
-            'Monthly newsletter' => [new BlastLongVersion('This month at the space', "Open nights are every Tuesday and Thursday.\n\nThe wood shop has a new dust collector."), null, [BlastChannel::Email], [$newsletter]],
-            'Workshop closed Saturday' => [new BlastLongVersion('The workshop is closed on Saturday', 'The workshop is closed all day Saturday for the floor to be sealed. It opens again on Sunday morning.'), 'The workshop is closed Saturday for floor work. Open again Sunday.', [BlastChannel::Email, BlastChannel::Text], [$members]],
-            'New classes on the calendar' => [new BlastLongVersion('New classes on the calendar', 'Welding, the lathe and the laser cutter all have new classes. Register on the calendar.'), 'New classes are on the calendar.', [BlastChannel::Email], [$classes]],
+            'Monthly newsletter' => [new BroadcastLongVersion('This month at the space', "Open nights are every Tuesday and Thursday.\n\nThe wood shop has a new dust collector."), null, [BroadcastChannel::Email], [$newsletter]],
+            'Workshop closed Saturday' => [new BroadcastLongVersion('The workshop is closed on Saturday', 'The workshop is closed all day Saturday for the floor to be sealed. It opens again on Sunday morning.'), 'The workshop is closed Saturday for floor work. Open again Sunday.', [BroadcastChannel::Email, BroadcastChannel::Text], [$members]],
+            'New classes on the calendar' => [new BroadcastLongVersion('New classes on the calendar', 'Welding, the lathe and the laser cutter all have new classes. Register on the calendar.'), 'New classes are on the calendar.', [BroadcastChannel::Email], [$classes]],
         ];
-        $there = array_flip(array_map(strval(...), (new Blast)->newQuery()->whereIn('name', array_keys($drafts))->pluck('name')->all()));
+        $there = array_flip(array_map(strval(...), (new Broadcast)->newQuery()->whereIn('name', array_keys($drafts))->pluck('name')->all()));
         $made = 0;
         foreach ($drafts as $name => [$long, $short, $channels, $to]) {
             if (isset($there[$name])) {
                 continue;
             }
-            self::accepted($this->blasts->create(new BlastWriting($name, $long, $short, $channels, array_map(static fn (MailingList $list): string => $list->public_id, $to), []), ActedBy::person($context->admin())));
+            self::accepted($this->broadcasts->create(new BroadcastWriting($name, $long, $short, $channels, array_map(static fn (MailingList $list): string => $list->public_id, $to), []), ActedBy::person($context->admin())));
             $made++;
         }
 

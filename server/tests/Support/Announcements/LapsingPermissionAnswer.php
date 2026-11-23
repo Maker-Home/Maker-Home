@@ -13,8 +13,8 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 
 /**
- * The real permission function, but that the permission to send a blast to every list lapses after a set
- * number of times it is asked: for the test that a change of an announcement asks it again of the blast
+ * The real permission function, but that the permission to send a broadcast to every list lapses after a set
+ * number of times it is asked: for the test that a change of an announcement asks it again of the broadcast
  * locked, after the layer has asked it of the call, which no role on file can be made to lose between the
  * two. It counts each time that permission is asked. Every other question is the real function's answer.
  */
@@ -65,7 +65,7 @@ final class LapsingPermissionAnswer implements PermissionAnswer
     #[\Override]
     public function holdsForEveryRecord(Caller $caller, Permission $permission): true|Refusal
     {
-        if ($permission === Permission::MessagesBlastSend) {
+        if ($permission === Permission::MessagesBroadcastSend) {
             $this->asked++;
             if ($this->lapsesAfter !== null && $this->asked > $this->lapsesAfter) {
                 return StandardRefusals::permissionMissing($permission);

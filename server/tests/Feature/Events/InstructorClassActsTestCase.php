@@ -10,16 +10,16 @@ use App\Http\Requests\Events\ChangeEventTextRequest;
 use App\Http\Requests\Events\SendEventMessageRequest;
 use App\Http\Requests\Events\SetEventLinksRequest;
 use App\Http\Requests\Events\SetEventPictureRequest;
-use App\Models\Blasts\Blast;
+use App\Models\Broadcasts\Broadcast;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
 use App\Models\Notifications\Message;
 use App\Models\People\Person;
-use App\Services\Blasts\BlastSending;
+use App\Services\Broadcasts\BroadcastSending;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Notifications\MessageTransports;
-use App\Support\Blasts\BlastSendRun;
+use App\Support\Broadcasts\BroadcastSendRun;
 use App\Support\System\SystemSettings;
 use Illuminate\Support\Once;
 use Illuminate\Testing\TestResponse;
@@ -36,7 +36,7 @@ use Tests\Support\Notifications\TransportOutbox;
  * EVT-11, EVT-38, MSG-4): change a general event's text and its picture, set an event's links, change a course's description and
  * picture, and message the people registered for an event, each through the API. One message transport of the test's own carries email and keeps what it carried in an
  * outbox, so nothing leaves the machine; the organization's postal address and the frontend's address are
- * set, as an email of a blast needs them. Pictures are kept on a local disk store of the test's own.
+ * set, as an email of a broadcast needs them. Pictures are kept on a local disk store of the test's own.
  */
 abstract class InstructorClassActsTestCase extends AttendanceTestCase
 {
@@ -242,36 +242,36 @@ abstract class InstructorClassActsTestCase extends AttendanceTestCase
      * Run the pace of the sends once, as the scheduler's tick does, as the system: each send due starts,
      * and its recipients are worked out and their messages recorded.
      */
-    protected function tick(): BlastSendRun
+    protected function tick(): BroadcastSendRun
     {
-        $run = $this->actors->actingAs(FakeActorContext::job('scheduledJob:blasts.sendDue'), fn (): mixed => $this->app->make(BlastSending::class)->run());
-        $this->assertInstanceOf(BlastSendRun::class, $run);
+        $run = $this->actors->actingAs(FakeActorContext::job('scheduledJob:broadcasts.sendDue'), fn (): mixed => $this->app->make(BroadcastSending::class)->run());
+        $this->assertInstanceOf(BroadcastSendRun::class, $run);
 
         return $run;
     }
 
     /**
-     * Whom a blast's send reached, by the people its messages were recorded for, in row key order.
+     * Whom a broadcast's send reached, by the people its messages were recorded for, in row key order.
      *
-     * @param  Blast  $blast  The blast.
+     * @param  Broadcast  $broadcast  The broadcast.
      * @return list<int> The people's row keys.
      */
-    protected function reached(Blast $blast): array
+    protected function reached(Broadcast $broadcast): array
     {
-        $people = array_values(array_map(intval(...), (new Message)->newQuery()->where('blast_id', $blast->id)->where('test', false)->pluck('person_id')->all()));
+        $people = array_values(array_map(intval(...), (new Message)->newQuery()->where('broadcast_id', $broadcast->id)->where('test', false)->pluck('person_id')->all()));
         sort($people);
 
         return $people;
     }
 
     /**
-     * A stored blast by its public id.
+     * A stored broadcast by its public id.
      *
      * @param  string  $id  Its public id.
      */
-    protected function blast(string $id): Blast
+    protected function broadcast(string $id): Broadcast
     {
-        return $this->stored(Blast::class)->where('public_id', $id)->sole();
+        return $this->stored(Broadcast::class)->where('public_id', $id)->sole();
     }
 
     /**

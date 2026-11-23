@@ -15,10 +15,10 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * Two calls of the announcements at once (docs/design.md MSG-12, API-4). One press of Post sent twice at once
  * posts one announcement and orders one send: the two calls carry the form's one key, so one runs and the
  * other answers its result or is told the key is still in flight, and never a second announcement, a second
- * blast or a second send. A change of a scheduled one beside the send of the blasts due at its start either
- * moves the blast, with the new words, to the new start before the send reaches it, or comes after the send
+ * broadcast or a second send. A change of a scheduled one beside the send of the broadcasts due at its start either
+ * moves the broadcast, with the new words, to the new start before the send reaches it, or comes after the send
  * started and leaves it whole: never a send canceled half done. A retire beside that send either cancels
- * the blast before it starts, so nothing is sent then or after, or comes after the send started and leaves
+ * the broadcast before it starts, so nothing is sent then or after, or comes after the send started and leaves
  * it whole.
  */
 #[Group('races')]
@@ -29,7 +29,7 @@ final class AnnouncementRacesTest extends AnnouncementsTestCase
         // A key stands for its own reauthentication, which a process of its own cannot be given by the test's double.
         $as = KeysAlone::headers(KeysAlone::make($this->app, $this->people, self::ADMIN));
         $title = 'Notice '.$this->unknownId()->value;
-        $blasts = DB::table('blasts')->count();
+        $broadcasts = DB::table('broadcasts')->count();
         $call = [
             'body' => ['title' => $title, 'body' => 'Open late.', 'endsAt' => $this->moment($this->now()->addDay()), 'websiteVisibility' => 'everyone', 'channels' => ['email']],
             'headers' => [...$as, 'Idempotency-Key' => 'announcement-'.$this->unknownId()->value],
@@ -44,8 +44,8 @@ final class AnnouncementRacesTest extends AnnouncementsTestCase
             $this->keep($announcement);
         }
         $this->assertCount(1, $made, 'One announcement, whatever the timing.');
-        $this->assertSame($blasts + 1, DB::table('blasts')->count(), 'One blast.');
-        $this->assertNotNull($this->blastOf($made[0]->public_id)->send_at, 'Its send is ordered once.');
+        $this->assertSame($broadcasts + 1, DB::table('broadcasts')->count(), 'One broadcast.');
+        $this->assertNotNull($this->broadcastOf($made[0]->public_id)->send_at, 'Its send is ordered once.');
         $posted = 0;
         foreach ($answers as [$status, $answer]) {
             if ($status === 201) {
@@ -59,7 +59,7 @@ final class AnnouncementRacesTest extends AnnouncementsTestCase
         $this->assertGreaterThanOrEqual(1, $posted);
     }
 
-    public function test_a_change_beside_the_send_at_the_start_moves_the_blast_or_leaves_the_send_whole(): void
+    public function test_a_change_beside_the_send_at_the_start_moves_the_broadcast_or_leaves_the_send_whole(): void
     {
         $this->knownMember();
         $as = KeysAlone::headers(KeysAlone::make($this->app, $this->people, self::ADMIN));
@@ -78,17 +78,17 @@ final class AnnouncementRacesTest extends AnnouncementsTestCase
             [...$common, 'sendDue' => true, 'at' => $this->moment($startsAt)],
         ]);
 
-        $blast = $this->blastOf($id);
-        $this->assertNull($blast->canceled_at, 'No send is canceled.');
+        $broadcast = $this->broadcastOf($id);
+        $this->assertNull($broadcast->canceled_at, 'No send is canceled.');
         if ($changed === 200) {
-            $this->assertNull($blast->started_at, 'The change came first, so the send waits for the new start.');
-            $this->assertSame([$movedTo->format('Uu'), 'Notice moved'], [$blast->send_at?->format('Uu'), $blast->subject]);
+            $this->assertNull($broadcast->started_at, 'The change came first, so the send waits for the new start.');
+            $this->assertSame([$movedTo->format('Uu'), 'Notice moved'], [$broadcast->send_at?->format('Uu'), $broadcast->subject]);
             $this->assertSame('Notice moved', $this->announcement($id)->title);
         } else {
             $this->assertSame(400, $changed, 'The send started first, so the start is no longer changed.');
             $this->assertArrayHasKey('startsAt', $answer['error']['fields'] ?? []);
-            $this->assertNotNull($blast->started_at);
-            $this->assertSame(['Notice first', 'Notice first'], [$blast->subject, $this->announcement($id)->title], 'The send goes on whole with what it started with.');
+            $this->assertNotNull($broadcast->started_at);
+            $this->assertSame(['Notice first', 'Notice first'], [$broadcast->subject, $this->announcement($id)->title], 'The send goes on whole with what it started with.');
         }
     }
 
@@ -113,15 +113,15 @@ final class AnnouncementRacesTest extends AnnouncementsTestCase
 
         $this->assertSame(200, $retired);
         $this->assertNotNull($this->announcement($id)->retired_at);
-        $blast = $this->blastOf($id);
-        $this->assertNull($blast->canceled_at, 'No send is canceled half done.');
-        if ($blast->started_at === null) {
-            $this->assertNull($blast->send_at, 'The retire came first: the blast is a draft, and nothing is sent.');
+        $broadcast = $this->broadcastOf($id);
+        $this->assertNull($broadcast->canceled_at, 'No send is canceled half done.');
+        if ($broadcast->started_at === null) {
+            $this->assertNull($broadcast->send_at, 'The retire came first: the broadcast is a draft, and nothing is sent.');
             $this->travelTo($startsAt);
             $this->tick();
-            $this->assertNull($blast->refresh()->started_at, 'Nor is it sent after.');
+            $this->assertNull($broadcast->refresh()->started_at, 'Nor is it sent after.');
         } else {
-            $this->assertTrue(DB::table('blast_recipients')->where('blast_id', $blast->id)->exists(), 'The send came first and goes on whole.');
+            $this->assertTrue(DB::table('broadcast_recipients')->where('broadcast_id', $broadcast->id)->exists(), 'The send came first and goes on whole.');
         }
     }
 

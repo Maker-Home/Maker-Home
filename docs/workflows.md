@@ -101,7 +101,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-54 | Booking an area for a private event | Events |
 | W-55 | Declaring a closure | Board |
 | **Messages** | | |
-| W-56 | Sending a blast | Communications |
+| W-56 | Sending a broadcast | Communications |
 | W-57 | Joining and leaving a mailing list | Anyone |
 | W-58 | An email bounces | System, admins |
 | W-59 | Choosing how to be notified | Member |
@@ -1190,21 +1190,21 @@ That is built, on the server and on the closure's form and page (EVT-27).
 
 ## Messages
 
-### W-56 Sending a blast
-1. Communications opens Blasts, under Set up, presses New blast, writes the message, a long version and a short one, and picks the lists: computed ones (all members in good standing, holders of a certification, the people registered for an event) or subscribed ones (the newsletter).
-2. On the blast's page they preview it and send themselves a test.
-3. They choose how it goes: by email, to a Slack channel, or by text. A text goes only to the people on the list who agreed to texts, at a number that is confirmed (W-118). A channel reaches whoever is in it, so a sender whose permission is limited to lists sends no blast there (MSG-7).
+### W-56 Sending a broadcast
+1. Communications opens Broadcasts, under Set up, presses New broadcast, writes the message, a long version and a short one, and picks the lists: computed ones (all members in good standing, holders of a certification, the people registered for an event) or subscribed ones (the newsletter).
+2. On the broadcast's page they preview it and send themselves a test.
+3. They choose how it goes: by email, to a Slack channel, or by text. A text goes only to the people on the list who agreed to texts, at a number that is confirmed (W-118). A channel reaches whoever is in it, so a sender whose permission is limited to lists sends no broadcast there (MSG-7).
 4. They press Send. Before anything is sent, the window says how many each channel reaches, after duplicates and opt-outs are removed, and they send now or schedule it. A scheduled send is moved or canceled until it starts. While it sends and afterwards they see sent, delivered, bounced, complained, failed and unsubscribed.
 
 Texts leave through a plugin, as email does, and only to a confirmed number of a person who agreed (MSG-9). An edit that another admin makes while the Send window is open is sent as edited: Send does not yet take the version the window showed (`design.md` MSG-4).
 
-**Goes wrong:** a channel has no working transport (refused); a list is still kept by the import (no blast goes to it until an admin takes it over, MIG-25); the sender's permission is limited to other lists (refused, MSG-7).
+**Goes wrong:** a channel has no working transport (refused); a list is still kept by the import (no broadcast goes to it until an admin takes it over, MIG-25); the sender's permission is limited to other lists (refused, MSG-7).
 
 **Needs:** MSG-3, MSG-4, MSG-5, MSG-7, MSG-9. **Open:** question 35.
 
 ### W-57 Joining and leaving a mailing list
 1. Anyone enters their email on the card under "Members pay less" on the visitor's home, or on the page Mailing lists, `/lists/join`, choosing a list where several are open to the public. The answer is the same for any address. They are added only after confirming from an email: its link opens a page, and a press there adds the address. The link is used up by that press and never by an opening (SEC-32).
-2. Every blast has a one-click unsubscribe that needs no sign-in.
+2. Every broadcast has a one-click unsubscribe that needs no sign-in.
 
 **Needs:** MSG-3, MSG-5, SEC-14, SEC-32.
 

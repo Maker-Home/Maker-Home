@@ -16,9 +16,9 @@ use App\Support\PublicId;
  * An announcement, as the API gives it (docs/design.md MSG-12): one shape for its read, a row of its list
  * and every write to it. Its title and body are an admin's, the body with the documents' marks, which a
  * client draws as its own markup. It is shown from its start to its end, and where it stands is worked out
- * from them at each read. Who posted it, the blast that sent it beyond the homes, when it was retired and the
+ * from them at each read. Who posted it, the broadcast that sent it beyond the homes, when it was retired and the
  * persistent places it is kept in, each with where it stands there, are given only to a caller who reads
- * every blast; where its blast went, and how each place a post went to stands, are that blast's read.
+ * every broadcast; where its broadcast went, and how each place a post went to stands, are that broadcast's read.
  */
 final readonly class Announcement
 {
@@ -33,7 +33,7 @@ final readonly class Announcement
      * @param  \DateTimeInterface  $postedAt  When it was posted.
      * @param  ?PersonSummary  $postedBy  Who posted it; null where the caller may not see their name, or where an integration key posted it.
      * @param  ?PublicId  $postedByIntegrationKeyId  The integration key that posted it, where a key did; null where a person did. Given only to a caller who may see integration keys.
-     * @param  ?PublicId  $blastId  The blast that sent it by email, by text or to shared places, which tells where it went and how each place stands; null where it went to the homes alone.
+     * @param  ?PublicId  $broadcastId  The broadcast that sent it by email, by text or to shared places, which tells where it went and how each place stands; null where it went to the homes alone.
      * @param  ?\DateTimeInterface  $retiredAt  When it was retired, which ended it at once; null where it was not.
      * @param  list<AnnouncementPersistentPlace>  $persistentPlaces  The persistent places it is kept in from its start to its end, such as a channel's description, in the order they were chosen, each with where it stands there; none where none was chosen.
      */
@@ -46,11 +46,11 @@ final readonly class Announcement
         public \DateTimeInterface $endsAt,
         public AnnouncementWebsiteVisibility $websiteVisibility,
         public \DateTimeInterface $postedAt,
-        #[ShownWith(Permission::MessagesBlastView)] public ?PersonSummary $postedBy,
+        #[ShownWith(Permission::MessagesBroadcastView)] public ?PersonSummary $postedBy,
         #[ShownWith(Permission::SystemIntegrationKeyView)] public ?PublicId $postedByIntegrationKeyId,
-        #[ShownWith(Permission::MessagesBlastView)] public ?PublicId $blastId,
-        #[ShownWith(Permission::MessagesBlastView)] public ?\DateTimeInterface $retiredAt,
+        #[ShownWith(Permission::MessagesBroadcastView)] public ?PublicId $broadcastId,
+        #[ShownWith(Permission::MessagesBroadcastView)] public ?\DateTimeInterface $retiredAt,
         /** @var list<AnnouncementPersistentPlace> The persistent places it is kept in from its start to its end, each with where it stands there. */
-        #[ShownWith(Permission::MessagesBlastView)] public array $persistentPlaces = [],
+        #[ShownWith(Permission::MessagesBroadcastView)] public array $persistentPlaces = [],
     ) {}
 }

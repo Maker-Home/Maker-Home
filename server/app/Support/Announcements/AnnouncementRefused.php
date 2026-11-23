@@ -8,7 +8,7 @@ use App\Support\Refusal;
 
 /**
  * Thrown inside the transaction that posts an announcement when any step of it is refused, so the
- * announcement, its list and its blast made before it are rolled back, and caught outside it to answer the
+ * announcement, its list and its broadcast made before it are rolled back, and caught outside it to answer the
  * refusal (docs/design.md MSG-12, MSG-4).
  */
 final class AnnouncementRefused extends \RuntimeException

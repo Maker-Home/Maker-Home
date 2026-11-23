@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Announcements;
 
 use App\Http\Requests\ApiRequest;
-use App\Http\Requests\Blasts\BlastFields;
+use App\Http\Requests\Broadcasts\BroadcastFields;
 use App\Support\Announcements\AnnouncementText;
 use App\Support\Announcements\AnnouncementWriting;
 use App\Support\Contract\Describes;
@@ -20,7 +20,7 @@ use Psr\Clock\ClockInterface;
  * sees it on the website, and the ticks of where else it goes: email and text to the members in good
  * standing and each shared place a post goes to, at its start, and each persistent place it is kept in from
  * its start to its end. A text and a post carry the title and the body together, so where either is ticked
- * the two must fit in one blast's short version. A persistent place is named once.
+ * the two must fit in one broadcast's short version. A persistent place is named once.
  */
 #[NamedInput('sharedPlaces.*', 'sharedPlaceInput')]
 #[NamedInput('persistentPlaces.*', 'persistentPlaceInput')]
@@ -40,7 +40,7 @@ use Psr\Clock\ClockInterface;
 final class PostAnnouncementRequest extends ApiRequest
 {
     use AnnouncementFields;
-    use BlastFields;
+    use BroadcastFields;
 
     /** What an announcement's title is. */
     public const string TITLE = 'What the announcement says in one line: the subject of its email, and the first line of a text or a post.';

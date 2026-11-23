@@ -33,6 +33,6 @@ final readonly class ClosurePermission
             return NoPermission::WORDS;
         }
 
-        return $this->person->holds(PermissionKey::MessagesBlastSend) ? null : ClosureWords::NEEDS_ANNOUNCEMENTS;
+        return $this->person->holds(PermissionKey::MessagesBroadcastSend) ? null : ClosureWords::NEEDS_ANNOUNCEMENTS;
     }
 }

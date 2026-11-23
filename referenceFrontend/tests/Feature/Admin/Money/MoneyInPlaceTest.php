@@ -635,6 +635,6 @@ final class MoneyInPlaceTest extends AdminScreenTestCase
      */
     private static function message(): array
     {
-        return ['id' => A::id('message'), 'etag' => '"r00fa115761ef91eef9b169f8e6189cf6"', 'notificationKey' => 'payment.problem', 'channel' => 'email', 'sentAt' => A::MOMENT, 'state' => 'delivered', 'test' => false, 'blast' => null];
+        return ['id' => A::id('message'), 'etag' => '"r00fa115761ef91eef9b169f8e6189cf6"', 'notificationKey' => 'payment.problem', 'channel' => 'email', 'sentAt' => A::MOMENT, 'state' => 'delivered', 'test' => false, 'broadcast' => null];
     }
 }

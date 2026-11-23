@@ -110,12 +110,12 @@ final class OperationDeclarationsTest extends TestCase
         $rest = [RateLimit::using(RateLimitClass::SignedInMember), CheckReauthentication::using(Reauthentication::None), CheckScope::using(TokenScope::Everything)];
         $operations = new OperationDeclarations;
 
-        $plain = $operations->read($this->route([CheckPermission::using(Permission::MessagesBlastSend), ...$rest]));
-        $each = $operations->read($this->route([CheckPermission::eachRecord(Permission::MessagesBlastSend), ...$rest]));
+        $plain = $operations->read($this->route([CheckPermission::using(Permission::MessagesBroadcastSend), ...$rest]));
+        $each = $operations->read($this->route([CheckPermission::eachRecord(Permission::MessagesBroadcastSend), ...$rest]));
 
-        $this->assertTrue($plain->asksForEveryRecord(), 'No relationship gives messages.blast.send, and a limited holding would pass the step for the operation.');
-        $this->assertSame([Permission::MessagesBlastSend, true, false, false], [$each->permission, $each->asksEachRecord, $each->ownRecordsOnly, $each->asksForEveryRecord()]);
-        $this->assertSame([], array_values(array_filter($this->problems([CheckPermission::eachRecord(Permission::MessagesBlastSend), ...$rest]), static fn (string $problem): bool => str_contains($problem, 'permission') || str_contains($problem, 'record'))));
+        $this->assertTrue($plain->asksForEveryRecord(), 'No relationship gives messages.broadcast.send, and a limited holding would pass the step for the operation.');
+        $this->assertSame([Permission::MessagesBroadcastSend, true, false, false], [$each->permission, $each->asksEachRecord, $each->ownRecordsOnly, $each->asksForEveryRecord()]);
+        $this->assertSame([], array_values(array_filter($this->problems([CheckPermission::eachRecord(Permission::MessagesBroadcastSend), ...$rest]), static fn (string $problem): bool => str_contains($problem, 'permission') || str_contains($problem, 'record'))));
         $this->assertContains('declares that its own code asks each record of system.job.view, which no holding may be limited for', $this->problems([CheckPermission::eachRecord(Permission::SystemJobView), ...$rest]));
     }
 

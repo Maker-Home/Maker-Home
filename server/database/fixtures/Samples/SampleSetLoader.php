@@ -64,7 +64,7 @@ final readonly class SampleSetLoader
      * @param  DoorSamples  $doors  The doors that take the access card, and the machine shop's certification.
      * @param  QueueSamples  $queues  The items left in the queues of work an admin opens.
      * @param  ReportedPaymentSamples  $reportedPayments  The disputes and the payment held, as the development payment plugin reports them.
-     * @param  MailingListSamples  $mailingLists  The mailing lists and the blasts, every one a draft.
+     * @param  MailingListSamples  $mailingLists  The mailing lists and the broadcasts, every one a draft.
      * @param  AnnouncementSamples  $announcements  The announcements on the homes, none sent anywhere else.
      * @param  ReferralSamples  $referrals  The referral codes of three members, and referrals in each standing.
      * @param  SearchSamples  $search  The search engine of a development site, given its copy.

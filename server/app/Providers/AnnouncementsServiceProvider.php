@@ -25,7 +25,7 @@ use Illuminate\Support\ServiceProvider;
 
 /**
  * The announcements part (docs/design.md MSG-12): a title and a body shown on the homes from its start to its
- * end, sent once beyond them at its start by one blast where that is ticked.
+ * end, sent once beyond them at its start by one broadcast where that is ticked.
  *
  * It resolves the path parameter `announcementId`, and answers an announcement as its read gives it for the
  * check of a write's `If-Match`, by the read's one rule of who reads which, to a caller signed in, which

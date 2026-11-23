@@ -17,11 +17,11 @@ use Illuminate\View\View as BladeView;
 /**
  * The admin screen of automatic channels (docs/design.md SLK-4): the Channels page and the form that makes
  * a channel automatic, in routes/web/adminChannels.php. The menu offers the Channels page in the Communications
- * group, after the blasts, to a person who may view automatic channels.
+ * group, after the broadcasts, to a person who may view automatic channels.
  */
 final class AdminChannelsServiceProvider extends ServiceProvider
 {
-    /** Where the Channels page stands in its group: after the blasts. */
+    /** Where the Channels page stands in its group: after the broadcasts. */
     public const int POSITION = 86;
 
     /**

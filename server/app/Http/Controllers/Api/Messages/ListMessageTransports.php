@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api\Messages;
 
-use App\Enums\Blasts\BlastChannel;
+use App\Enums\Broadcasts\BroadcastChannel;
 use App\Enums\Integrations\Capability;
 use App\Enums\Notifications\Channel;
 use App\Http\Requests\PagedListRequest;
@@ -20,8 +20,8 @@ use App\Support\Refusal;
 use Illuminate\Pagination\Cursor;
 
 /**
- * List the message transports a blast or an announcement can go by (docs/design.md MSG-4, MSG-12, INT-13):
- * for a holder of the permission to write a blast, who need not be able to see plugins. Each message
+ * List the message transports a broadcast or an announcement can go by (docs/design.md MSG-4, MSG-12, INT-13):
+ * for a holder of the permission to write a broadcast, who need not be able to see plugins. Each message
  * transport that is on and fits, in name order, with the channels it carries now, as a send would choose
  * it. Nothing is asked of any outside system: the places a transport posts to are its own list,
  * `listSharedPlaces`. Paged by the name it stopped at, sealed as every cursor is.
@@ -73,7 +73,7 @@ final readonly class ListMessageTransports
         return new Page(array_map(static fn (InstalledPlugin $plugin): MessageTransport => new MessageTransport(
             $plugin->id,
             $plugin->name(),
-            array_values(array_filter(BlastChannel::cases(), static fn (BlastChannel $channel): bool => array_key_exists($channel->channel()->value, $byOne)
+            array_values(array_filter(BroadcastChannel::cases(), static fn (BroadcastChannel $channel): bool => array_key_exists($channel->channel()->value, $byOne)
                 ? $byOne[$channel->channel()->value] === $plugin->recordId
                 : MessageTransports::carries($plugin, $channel->channel()))),
         ), $items), $nextCursor);

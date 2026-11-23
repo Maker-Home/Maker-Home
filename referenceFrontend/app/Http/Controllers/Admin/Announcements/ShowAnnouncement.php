@@ -6,8 +6,8 @@ namespace App\Http\Controllers\Admin\Announcements;
 
 use App\ApiClient\AnnouncementStatus;
 use App\ApiClient\ApiClient;
-use App\ApiClient\Blast;
-use App\ApiClient\BlastStatus;
+use App\ApiClient\Broadcast;
+use App\ApiClient\BroadcastStatus;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\SharedPlaceState;
@@ -22,8 +22,8 @@ use Illuminate\Http\Response;
  * `GET /admin/announcements/{announcementId}`: one announcement (docs/design.md MSG-12, readAnnouncement):
  * its title with its status, its text drawn with its marks as a document's text is drawn, when and by whom
  * it was posted, and Where it went: its start, its end and who sees it on the website; where it was sent,
- * the blast that sent it (`readBlast`), with each channel's figures and each shared place's state as the
- * server works them out; and each persistent place with where it stands there. While the blast is not done,
+ * the broadcast that sent it (`readBroadcast`), with each channel's figures and each shared place's state as the
+ * server works them out; and each persistent place with where it stands there. While the broadcast is not done,
  * or a persistent place waits for the next run, Where it went reads itself again every
  * {@see self::READ_AGAIN_SECONDS} seconds. A scheduled or current one offers Edit, which opens its form in a
  * modal, and Retire, behind a confirm; each is drawn disabled for a person who may not post announcements.
@@ -37,14 +37,14 @@ final readonly class ShowAnnouncement
     /** The parts Edit's save and Retire redraw: the head, the text and the actions. */
     public const string CHANGE = 'announcementHead announcementText announcementActions';
 
-    /** How often Where it went is read again while its blast is not done or a persistent place waits for the next run, in seconds. */
+    /** How often Where it went is read again while its broadcast is not done or a persistent place waits for the next run, in seconds. */
     public const int READ_AGAIN_SECONDS = 15;
 
     /**
      * @param  ApiClient  $api  The API.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  AdminAnswers  $pages  The page when the API refuses.
-     * @param  RefusalsForPeople  $refusals  The blast's refusal, as the card shows it.
+     * @param  RefusalsForPeople  $refusals  The broadcast's refusal, as the card shows it.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -66,31 +66,31 @@ final readonly class ShowAnnouncement
         if ($announcement instanceof Refusal) {
             return $this->pages->refusedPage($announcement, 'readAnnouncement', self::TITLE);
         }
-        $blast = $announcement->blastId === null ? null : $this->api->readBlast($announcement->blastId);
+        $broadcast = $announcement->broadcastId === null ? null : $this->api->readBroadcast($announcement->broadcastId);
         $persistentWaits = array_filter($announcement->persistentPlaces ?? [], AnnouncementWords::waitsForNextRun(...)) !== [];
 
         return new Response($this->views->make('admin.announcements.show', [
             'announcement' => $announcement,
             'text' => VersionBody::of($announcement->body, null),
             'current' => $announcement->status !== AnnouncementStatus::Ended,
-            'blast' => $blast instanceof Blast ? $blast : null,
-            'blastRefused' => $blast instanceof Refusal ? $this->refusals->forPerson($blast, 'readBlast') : null,
-            'readAgain' => ($blast instanceof Blast && self::notDone($blast)) || $persistentWaits,
-            'mayPost' => $this->access->holds(PermissionKey::MessagesBlastSend),
+            'broadcast' => $broadcast instanceof Broadcast ? $broadcast : null,
+            'broadcastRefused' => $broadcast instanceof Refusal ? $this->refusals->forPerson($broadcast, 'readBroadcast') : null,
+            'readAgain' => ($broadcast instanceof Broadcast && self::notDone($broadcast)) || $persistentWaits,
+            'mayPost' => $this->access->holds(PermissionKey::MessagesBroadcastSend),
         ])->render());
     }
 
     /**
-     * Whether a blast is still sending: its send not finished or stopped, or a shared place still waiting.
+     * Whether a broadcast is still sending: its send not finished or stopped, or a shared place still waiting.
      *
-     * @param  Blast  $blast  The blast.
+     * @param  Broadcast  $broadcast  The broadcast.
      */
-    private static function notDone(Blast $blast): bool
+    private static function notDone(Broadcast $broadcast): bool
     {
-        if (in_array($blast->status, [BlastStatus::Scheduled, BlastStatus::Sending], true)) {
+        if (in_array($broadcast->status, [BroadcastStatus::Scheduled, BroadcastStatus::Sending], true)) {
             return true;
         }
-        foreach ($blast->sharedPlaces ?? [] as $place) {
+        foreach ($broadcast->sharedPlaces ?? [] as $place) {
             if ($place->state === SharedPlaceState::Waiting) {
                 return true;
             }

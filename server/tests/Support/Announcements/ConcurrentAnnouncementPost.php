@@ -6,7 +6,7 @@ namespace Tests\Support\Announcements;
 
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
-use App\Jobs\Blasts\SendDueBlasts;
+use App\Jobs\Broadcasts\SendDueBroadcasts;
 use App\Services\Integrations\PluginFolders;
 use App\Support\SettingDeclarations;
 use Carbon\CarbonImmutable;
@@ -25,7 +25,7 @@ use Tests\Support\StaticSettings;
  * says `ready` on a line of its own and waits at the gate, a session lock the test holds. Then it sends the
  * call through the HTTP kernel with the caller's real credential and the headers it is given, a post where
  * the test names no method and path, and prints the status it was answered with, a space, and the answer's
- * body; or, where the test asks for the send of the blasts due, runs that job as the scheduler does, and
+ * body; or, where the test asks for the send of the broadcasts due, runs that job as the scheduler does, and
  * prints `0 {}`.
  */
 final class ConcurrentAnnouncementPost
@@ -33,7 +33,7 @@ final class ConcurrentAnnouncementPost
     /**
      * The `php -r` code that starts one.
      *
-     * @param  array{body?: array<string, mixed>, headers?: array<string, string>, method?: string, path?: string, sendDue?: bool, at?: string, settings: array<string, string>, pluginFolder: string, address: string, gate: string}  $call  The call or the send of the blasts due, the clock, the settings and the plugin folder, and the gate.
+     * @param  array{body?: array<string, mixed>, headers?: array<string, string>, method?: string, path?: string, sendDue?: bool, at?: string, settings: array<string, string>, pluginFolder: string, address: string, gate: string}  $call  The call or the send of the broadcasts due, the clock, the settings and the plugin folder, and the gate.
      */
     public static function command(array $call): string
     {
@@ -41,7 +41,7 @@ final class ConcurrentAnnouncementPost
     }
 
     /**
-     * Boot the application, wait at the gate and send the call, or run the send of the blasts due.
+     * Boot the application, wait at the gate and send the call, or run the send of the broadcasts due.
      *
      * @param  string  $call  The call, as JSON.
      *
@@ -92,7 +92,7 @@ final class ConcurrentAnnouncementPost
         }
         $locks->releaseSession($given['gate']);
         if ($sendDue) {
-            $app->call([new SendDueBlasts, 'handle']);
+            $app->call([new SendDueBroadcasts, 'handle']);
             fwrite(STDOUT, '0 {}');
 
             return;

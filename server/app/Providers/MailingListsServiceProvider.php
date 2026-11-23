@@ -39,7 +39,7 @@ use Illuminate\Support\ServiceProvider;
  * subscriptions is for, each going to its address alone, and answers whether each still stands; answers
  * which records a holding may be limited to as a mailing list; and declares its notice, the email that
  * asks for a sign-up to be confirmed. Its operations are in `routes/api/mailingLists.php`; the recipients a
- * blast goes to are answered by `MailingListRecipients`.
+ * broadcast goes to are answered by `MailingListRecipients`.
  */
 final class MailingListsServiceProvider extends ServiceProvider
 {

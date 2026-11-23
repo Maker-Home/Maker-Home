@@ -2,10 +2,10 @@
     One announcement (App\Http\Controllers\Admin\Announcements\ShowAnnouncement, MSG-12). The head names it
     with its status. The main column shows its text, drawn with its marks as a document's text is drawn
     (<x-version-body>, $text), so nothing in it runs or loads from elsewhere, with when and by whom it was
-    posted. The side column shows Where it went: Starts, Ends and Website; where it was sent ($blast, the
-    blast that sent it, or $blastRefused, the server's words where it could not be read), each channel with
-    its figures as the server gives them and each shared place with its state, and a link to the blast's
-    page; then each persistent place with where it stands there. While the blast is not done, or a
+    posted. The side column shows Where it went: Starts, Ends and Website; where it was sent ($broadcast, the
+    broadcast that sent it, or $broadcastRefused, the server's words where it could not be read), each channel with
+    its figures as the server gives them and each shared place with its state, and a link to the broadcast's
+    page; then each persistent place with where it stands there. While the broadcast is not done, or a
     persistent place waits for the next run ($readAgain), Where it went reads itself again every
     ShowAnnouncement::READ_AGAIN_SECONDS seconds. Then the actions of one not ended ($current): Edit, which
     opens its form in a modal, and Retire, behind a confirm; each drawn disabled where the person may not
@@ -16,7 +16,7 @@
 @use('App\Http\Controllers\Admin\Announcements\AnnouncementWords')
 @use('App\Http\Controllers\Admin\Announcements\RetireAnnouncement')
 @use('App\Http\Controllers\Admin\Announcements\ShowAnnouncement')
-@use('App\Http\Controllers\Admin\Blasts\BlastWords')
+@use('App\Http\Controllers\Admin\Broadcasts\BroadcastWords')
 @php
     $count = static fn (?int $figure): string => $figure === null ? '—' : number_format($figure);
 @endphp
@@ -38,14 +38,14 @@
                         <dd class="col-6" data-testid="whereEnds"><x-moment :at="$announcement->endsAt" /></dd>
                         <dt class="col-6">Website</dt>
                         <dd class="col-6" data-testid="whereWebsite">{{ AnnouncementWords::website($announcement->websiteVisibility) }}</dd>
-                        @if ($blast !== null)
-                            @foreach ($blast->results as $row)
-                                <dt class="col-6">{{ BlastWords::channel($row->channel) }}</dt>
+                        @if ($broadcast !== null)
+                            @foreach ($broadcast->results as $row)
+                                <dt class="col-6">{{ BroadcastWords::channel($row->channel) }}</dt>
                                 <dd class="col-6" data-testid="whereChannel">{{ $count($row->sent) }} of {{ $count($row->recipients) }} sent{{ $row->failed > 0 ? ', '.$count($row->failed).' failed' : '' }}</dd>
                             @endforeach
-                            @foreach ($blast->sharedPlaces ?? [] as $place)
+                            @foreach ($broadcast->sharedPlaces ?? [] as $place)
                                 <dt class="col-6">{{ $place->name ?? $place->place }}</dt>
-                                <dd class="col-6"><span class="{{ BlastWords::placeBadge($place->state) }}" data-testid="wherePlace">{{ BlastWords::placeState($place->state) }}</span></dd>
+                                <dd class="col-6"><span class="{{ BroadcastWords::placeBadge($place->state) }}" data-testid="wherePlace">{{ BroadcastWords::placeState($place->state) }}</span></dd>
                             @endforeach
                         @endif
                         @foreach ($announcement->persistentPlaces ?? [] as $persistent)
@@ -53,10 +53,10 @@
                             <dd class="col-6"><span class="{{ AnnouncementWords::persistentPlaceBadge($persistent) }}" data-testid="wherePersistent">{{ AnnouncementWords::persistentPlaceState($persistent) }}</span></dd>
                         @endforeach
                     </dl>
-                    @if ($blast !== null)
-                        <p class="mt-3 mb-0" data-testid="whereBlast">{{ BlastWords::status($blast->status) }}. <a href="{{ route('admin.blasts.show', ['blastId' => $blast->id]) }}">Open the blast</a></p>
-                    @elseif ($blastRefused !== null)
-                        <div class="mt-3"><x-refusal :refusal="$blastRefused" /></div>
+                    @if ($broadcast !== null)
+                        <p class="mt-3 mb-0" data-testid="whereBroadcast">{{ BroadcastWords::status($broadcast->status) }}. <a href="{{ route('admin.broadcasts.show', ['broadcastId' => $broadcast->id]) }}">Open the broadcast</a></p>
+                    @elseif ($broadcastRefused !== null)
+                        <div class="mt-3"><x-refusal :refusal="$broadcastRefused" /></div>
                     @endif
                 </x-card>
             </div>

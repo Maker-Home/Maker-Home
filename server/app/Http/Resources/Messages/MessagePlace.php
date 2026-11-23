@@ -9,7 +9,7 @@ use App\Support\Contract\Example;
 
 /**
  * A shared place a post may go to, as its message transport names it now (docs/design.md MSG-12): its
- * id, the `place` of a blast's shared place, its name, and the most characters its persistent part
+ * id, the `place` of a broadcast's shared place, its name, and the most characters its persistent part
  * holds where the transport keeps an announcement there.
  */
 #[Example(['place' => 'C0123456789', 'name' => 'announcements', 'persistentMost' => 250])]

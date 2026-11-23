@@ -19,7 +19,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * Who a message to mailing lists goes to now (docs/design.md MSG-3, MSG-4, MSG-5, MSG-6; decision 48 of the
- * plan): the service a blast asks for its recipients, and what a list's size and members are.
+ * plan): the service a broadcast asks for its recipients, and what a list's size and members are.
  *
  * Worked out when asked, never kept (P6). A subscribed list gives the addresses subscribed to it now; a
  * computed list gives, for each person in its set now, the email address known to be theirs: the one their
@@ -64,7 +64,7 @@ final readonly class MailingListRecipients
 
     /**
      * The people on record a message to some lists is for now, each once, in the order the lists give
-     * them, as a blast by text asks (MSG-4, D206): of a computed list, each person in its set whose address
+     * them, as a broadcast by text asks (MSG-4, D206): of a computed list, each person in its set whose address
      * is not unsubscribed from it; of a subscribed list, each person on record whose known address is
      * subscribed to it. The do-not-send list holds email addresses, and is not asked.
      *

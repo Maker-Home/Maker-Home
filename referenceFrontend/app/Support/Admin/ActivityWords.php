@@ -230,7 +230,7 @@ final readonly class ActivityWords
     }
 
     /**
-     * A message's sentence: its notification, or "Blast" where it names none, its channel and its status,
+     * A message's sentence: its notification, or "Broadcast" where it names none, its channel and its status,
      * and "Test." after it for a test.
      *
      * @param  string  $what  What happened.
@@ -244,7 +244,7 @@ final readonly class ActivityWords
         $key = self::fact($facts, 'notificationKey');
         $channel = self::fact($facts, 'channel');
         $status = self::fact($facts, 'status');
-        $sentence = ($key === null ? 'Blast' : NoticeWords::name($key))
+        $sentence = ($key === null ? 'Broadcast' : NoticeWords::name($key))
             .($channel === null ? '' : ', by '.lcfirst(self::CHANNELS[$channel] ?? Words::of($channel)))
             .($status === null ? '' : ': '.(self::STATUSES[$status] ?? Words::of($status)))
             .'.';

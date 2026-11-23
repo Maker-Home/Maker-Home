@@ -25,7 +25,7 @@ final class ClosurePermissionsTest extends ClosuresTestCase
     public function test_a_role_at_the_highest_level_of_events_declares_and_lifts_with_a_fresh_reauthentication(): void
     {
         $event = $this->aClass(3);
-        [$admin, $as] = $this->signedIn([Permission::EventsClosureDeclare, Permission::MessagesBlastSend]);
+        [$admin, $as] = $this->signedIn([Permission::EventsClosureDeclare, Permission::MessagesBroadcastSend]);
         $this->assertSame('manage', Permission::EventsClosureDeclare->level()?->value);
 
         $declared = $this->answered($this->declareClosure($this->closureBody([[$event, 'cancel']]), $as), 201, 'declaring')

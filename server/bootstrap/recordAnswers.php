@@ -33,7 +33,7 @@ return [
     'App\\Http\\Resources\\Billing\\BillingRunEntry' => null,
     'App\\Http\\Resources\\Billing\\BillingUpcomingRenewal' => null,
     'App\\Http\\Resources\\Billing\\BillingUpcomingRenewalList' => null,
-    'App\\Http\\Resources\\Blasts\\Blast' => null,
+    'App\\Http\\Resources\\Broadcasts\\Broadcast' => null,
     'App\\Http\\Resources\\Calendar\\AreaBusyTime' => null,
     'App\\Http\\Resources\\Calendar\\AreaBusyTimeList' => null,
     'App\\Http\\Resources\\Calendar\\CalendarEvent' => null,

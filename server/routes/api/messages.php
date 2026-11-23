@@ -4,7 +4,7 @@
  * The operations of the messages tag (docs/design.md section 14, NTF-1, NTF-3, MSG-8, MSG-9, SLK-2): the
  * catalogue of notifications with its wording, previews and test sends, the record of a person's
  * messages, a person's chat accounts, what a person chose for each notification, their consent to
- * texts, confirming their phone number by a texted code (SEC-14), and the message transports a blast or
+ * texts, confirming their phone number by a texted code (SEC-14), and the message transports a broadcast or
  * an announcement can go by with the shared places a post may go to (MSG-12). Loaded under /api/v1 in
  * the api group.
  */
@@ -98,16 +98,16 @@ Route::get('/chatTransports', [ListChatTransports::class, '__invoke'])->middlewa
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
-// The transports a blast or an announcement can go by, and the places a post may go to at one. The first
+// The transports a broadcast or an announcement can go by, and the places a post may go to at one. The first
 // asks nothing of any outside system; the second asks the transport now, through the plugin guard.
 Route::get('/messageTransports', [ListMessageTransports::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesBlastWrite),
+    CheckPermission::using(Permission::MessagesBroadcastWrite),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
 ]);
 Route::get('/messageTransports/{pluginId}/sharedPlaces', [ListSharedPlaces::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesBlastWrite),
+    CheckPermission::using(Permission::MessagesBroadcastWrite),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),

@@ -6,12 +6,12 @@ namespace App\Http\Requests\Announcements;
 
 use App\Enums\Announcements\AnnouncementChannel;
 use App\Enums\Announcements\AnnouncementWebsiteVisibility;
-use App\Enums\Blasts\BlastChannel;
-use App\Http\Requests\Blasts\BlastFields;
+use App\Enums\Broadcasts\BroadcastChannel;
+use App\Http\Requests\Broadcasts\BroadcastFields;
 use App\Http\Requests\MailingLists\MailingListFields;
 use App\Support\Announcements\AnnouncementText;
 use App\Support\Announcements\AnnouncementWriting;
-use App\Support\Blasts\BlastWriting;
+use App\Support\Broadcasts\BroadcastWriting;
 use App\Support\Documents\DocumentText;
 use App\Support\Documents\PlainDocumentText;
 use App\Support\Notifications\SharedPlace;
@@ -25,8 +25,8 @@ use Illuminate\Validation\Validator;
  * What the requests that write an announcement share (docs/design.md MSG-12, EVT-27): how its start and end
  * are written, and its website choice, each read from the request as a typed value; and, under a prefix
  * (`''` for posting one, `'announcement.'` for a closure's), the fields an announcement is posted with, their
- * checks beyond the rules, and the announcement they write. Every class that uses it uses the blasts'
- * fields too ({@see BlastFields}), whose most shared places it takes.
+ * checks beyond the rules, and the announcement they write. Every class that uses it uses the broadcasts'
+ * fields too ({@see BroadcastFields}), whose most shared places it takes.
  */
 trait AnnouncementFields
 {
@@ -155,13 +155,13 @@ trait AnnouncementFields
         $channels = $this->input($prefix.'channels');
         $channels = is_array($channels) ? $channels : [];
         $places = $this->input($prefix.'sharedPlaces');
-        $short = in_array(BlastChannel::Text->value, $channels, true) || (is_array($places) && $places !== []);
+        $short = in_array(BroadcastChannel::Text->value, $channels, true) || (is_array($places) && $places !== []);
         $persistent = $this->input($prefix.'persistentPlaces');
         $persistent = is_array($persistent) ? $persistent : [];
 
         return [
             $prefix.'body' => static function (Validator $validator) use ($prefix, $title, $body, $short): void {
-                if ($short && is_string($title) && is_string($body) && mb_strlen(AnnouncementText::short($title, DocumentText::body($body))) > BlastWriting::SHORT_MAX) {
+                if ($short && is_string($title) && is_string($body) && mb_strlen(AnnouncementText::short($title, DocumentText::body($body))) > BroadcastWriting::SHORT_MAX) {
                     $validator->errors()->add($prefix.'body', AnnouncementText::SHORT_TOO_LONG);
                 }
             },
@@ -202,7 +202,7 @@ trait AnnouncementFields
             $startsAt,
             $endsAt,
             is_string($visibility) ? AnnouncementWebsiteVisibility::from($visibility) : throw new \LogicException('The website choice is read once the input has been checked.'),
-            array_values(array_filter(BlastChannel::cases(), static fn (BlastChannel $channel): bool => in_array($channel->value, $named, true))),
+            array_values(array_filter(BroadcastChannel::cases(), static fn (BroadcastChannel $channel): bool => in_array($channel->value, $named, true))),
             $this->announcementPlaces($prefix.'sharedPlaces'),
             $this->announcementPlaces($prefix.'persistentPlaces'),
         );

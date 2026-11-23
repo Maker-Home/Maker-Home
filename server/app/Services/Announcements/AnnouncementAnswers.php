@@ -11,7 +11,7 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Announcements\Announcement as AnnouncementAnswer;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Announcements\Announcement;
-use App\Models\Blasts\Blast;
+use App\Models\Broadcasts\Broadcast;
 use App\Models\People\Person;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Queues\NamesShown;
@@ -22,15 +22,15 @@ use Psr\Clock\ClockInterface;
 /**
  * The answer for an announcement (docs/design.md MSG-12), and who may read which. A visitor reads a current
  * announcement shown to everyone on the website; anyone signed in, a person or an integration key, reads
- * every current one; a caller who reads every blast reads every one, scheduled and ended among them, and is
- * given who posted it, its blast, when it was retired and its persistent places, each with where it stands
+ * every current one; a caller who reads every broadcast reads every one, scheduled and ended among them, and is
+ * given who posted it, its broadcast, when it was retired and its persistent places, each with where it stands
  * there. A page is answered in a fixed number of statements however many it holds, and for a caller who is
  * given none of those, in none.
  */
 final readonly class AnnouncementAnswers
 {
     /**
-     * @param  PermissionAnswer  $permissions  Whether the caller reads every blast.
+     * @param  PermissionAnswer  $permissions  Whether the caller reads every broadcast.
      * @param  NamesShown  $names  Whose names the caller may see.
      * @param  IntegrationKeyService  $keys  The id of the integration key that posted one.
      * @param  ClockInterface  $clock  The time now, at which each stands.
@@ -45,17 +45,17 @@ final readonly class AnnouncementAnswers
     ) {}
 
     /**
-     * Whether a caller reads every announcement, scheduled and ended among them, and what a blast reader is given of each.
+     * Whether a caller reads every announcement, scheduled and ended among them, and what a broadcast reader is given of each.
      *
      * @param  Caller  $caller  Who is calling.
      */
     public function readsAll(Caller $caller): bool
     {
-        return ! $caller->isNobody() && $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBlastView) === true;
+        return ! $caller->isNobody() && $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBroadcastView) === true;
     }
 
     /**
-     * Whether a caller reads an announcement now: a reader of every blast every one; anyone else a current
+     * Whether a caller reads an announcement now: a reader of every broadcast every one; anyone else a current
      * one alone, and a visitor only one shown to everyone. The one rule of the read, the list's filter and
      * the check of a write's If-Match.
      *
@@ -85,14 +85,14 @@ final readonly class AnnouncementAnswers
      *
      * @param  list<Announcement>  $announcements  The announcements.
      * @param  Caller  $caller  Who is asking.
-     * @param  bool  $readsAll  Whether the caller reads every blast, and so is given who posted each and its persistent places.
+     * @param  bool  $readsAll  Whether the caller reads every broadcast, and so is given who posted each and its persistent places.
      * @return list<AnnouncementAnswer>
      */
     public function of(array $announcements, Caller $caller, bool $readsAll): array
     {
         $posters = [];
         $postingKeys = [];
-        $blasts = [];
+        $broadcasts = [];
         $shown = static fn (Person $person): bool => false;
         $now = $this->now();
         $persistent = [];
@@ -100,15 +100,15 @@ final readonly class AnnouncementAnswers
             $keys = array_values(array_unique(array_filter(array_map(static fn (Announcement $one): ?int => $one->posted_by_person_id, $announcements))));
             $posters = $keys === [] ? [] : Person::query()->whereIn('id', $keys)->get()->keyBy('id')->all();
             $postingKeys = $this->keys->publicIdsOf(array_map(static fn (Announcement $one): ?int => $one->posted_by_integration_key_id, $announcements));
-            $blastKeys = array_values(array_filter(array_map(static fn (Announcement $one): ?int => $one->blast_id, $announcements)));
-            $blasts = $blastKeys === [] ? [] : Blast::query()->whereIn('id', $blastKeys)->get(['id', 'public_id'])->keyBy('id')->all();
+            $broadcastKeys = array_values(array_filter(array_map(static fn (Announcement $one): ?int => $one->broadcast_id, $announcements)));
+            $broadcasts = $broadcastKeys === [] ? [] : Broadcast::query()->whereIn('id', $broadcastKeys)->get(['id', 'public_id'])->keyBy('id')->all();
             $shown = $this->names->for($caller);
             $persistent = $this->persistentPlaces->of($announcements, $now);
         }
         $answers = [];
         foreach ($announcements as $announcement) {
             $poster = $announcement->posted_by_person_id === null ? null : ($posters[$announcement->posted_by_person_id] ?? null);
-            $blast = $announcement->blast_id === null ? null : ($blasts[$announcement->blast_id] ?? null);
+            $broadcast = $announcement->broadcast_id === null ? null : ($broadcasts[$announcement->broadcast_id] ?? null);
             $answers[] = new AnnouncementAnswer(
                 $announcement->publicId(),
                 $announcement->title,
@@ -120,7 +120,7 @@ final readonly class AnnouncementAnswers
                 $announcement->created_at,
                 $poster instanceof Person && $shown($poster) ? PersonSummary::of($poster) : null,
                 $postingKeys[$announcement->posted_by_integration_key_id ?? 0] ?? null,
-                $blast instanceof Blast ? $blast->publicId() : null,
+                $broadcast instanceof Broadcast ? $broadcast->publicId() : null,
                 $announcement->retired_at,
                 $persistent[$announcement->id] ?? [],
             );

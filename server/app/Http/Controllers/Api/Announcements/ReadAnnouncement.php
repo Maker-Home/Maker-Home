@@ -16,8 +16,8 @@ use Illuminate\Http\Request;
 /**
  * Read an announcement (docs/design.md MSG-12): the admin's page of one, and its own address from a home.
  * Anyone may call it. A visitor reads a current announcement shown to everyone on the website; anyone signed
- * in reads any current one; a caller who reads every blast reads every one, scheduled and ended among them,
- * and is given who posted it, its blast and when it was retired. Any other is not found.
+ * in reads any current one; a caller who reads every broadcast reads every one, scheduled and ended among them,
+ * and is given who posted it, its broadcast and when it was retired. Any other is not found.
  */
 final readonly class ReadAnnouncement
 {

@@ -9,6 +9,6 @@ namespace App\Enums\Notifications;
  */
 enum MessageActivity: string
 {
-    /** A message was sent to the person: a notification, a blast or a test, with how its delivery stands. */
+    /** A message was sent to the person: a notification, a broadcast or a test, with how its delivery stands. */
     case Sent = 'sent';
 }

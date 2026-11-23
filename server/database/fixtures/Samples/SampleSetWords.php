@@ -25,7 +25,7 @@ final class SampleSetWords
         'currency' => 'USD',
     ];
 
-    /** The postal address every blast by email ends with, as it is written on an envelope. */
+    /** The postal address every broadcast by email ends with, as it is written on an envelope. */
     public const string POSTAL_ADDRESS = "4931 W. Nassau St.\nTampa, FL 33607";
 
     /** The two lines of the public pages, by the names of the settings that hold them, each set only where the server declares it. */

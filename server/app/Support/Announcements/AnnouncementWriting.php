@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Announcements;
 
 use App\Enums\Announcements\AnnouncementWebsiteVisibility;
-use App\Enums\Blasts\BlastChannel;
+use App\Enums\Broadcasts\BroadcastChannel;
 use App\Support\Notifications\SharedPlace;
 use Carbon\CarbonImmutable;
 
@@ -23,7 +23,7 @@ final readonly class AnnouncementWriting
      * @param  ?CarbonImmutable  $startsAt  When it is first shown and sent; null for the moment it is posted.
      * @param  CarbonImmutable  $endsAt  When it is no longer shown.
      * @param  AnnouncementWebsiteVisibility  $websiteVisibility  Who sees it on the website.
-     * @param  list<BlastChannel>  $channels  Email or text or both, each once, in their fixed order; never a post, which its places say.
+     * @param  list<BroadcastChannel>  $channels  Email or text or both, each once, in their fixed order; never a post, which its places say.
      * @param  list<SharedPlace>  $places  The shared places a post goes to.
      * @param  list<SharedPlace>  $persistentPlaces  The persistent places it is kept in from its start to its end, each once.
      */
@@ -39,8 +39,8 @@ final readonly class AnnouncementWriting
     ) {}
 
     /**
-     * Whether it is sent anywhere beyond the homes and the website, so a blast carries it. A persistent place
-     * is kept by a job of its own, and no blast carries it.
+     * Whether it is sent anywhere beyond the homes and the website, so a broadcast carries it. A persistent place
+     * is kept by a job of its own, and no broadcast carries it.
      */
     public function sends(): bool
     {

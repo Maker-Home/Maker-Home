@@ -85,8 +85,8 @@ enum WorkingTable: string
     // The read-in part.
     case ReadInMarks = 'read_in_marks';
 
-    // The blasts part.
-    case BlastRecipients = 'blast_recipients';
+    // The broadcasts part.
+    case BroadcastRecipients = 'broadcast_recipients';
 
     // The channels part.
     case ChannelSyncMarks = 'channel_sync_marks';
@@ -202,8 +202,8 @@ enum WorkingTable: string
             self::LegacyShadowRows => 'What a legacy subscription\'s notification would have recorded while the source bills, for the comparison (MIG-37).',
             // The read-in part.
             self::ReadInMarks => 'How far each read of a payment company\'s reports has come, so the next read goes on from there (SEC-45).',
-            // The blasts part.
-            self::BlastRecipients => 'A blast\'s recipients as worked out for a send, so each is worked out once; what was handed over is on each message\'s record (MSG-4, MSG-8).',
+            // The broadcasts part.
+            self::BroadcastRecipients => 'A broadcast\'s recipients as worked out for a send, so each is worked out once; what was handed over is on each message\'s record (MSG-4, MSG-8).',
             // The channels part.
             self::ChannelSyncMarks => 'When each automatic channel was last checked against its set of people (SLK-4).',
             self::AutomaticChannelAdditions => 'Which qualifying people an automatic channel\'s run found in it or added, so a person who leaves by choice is not put back; deleted when they stop qualifying (SLK-4).',

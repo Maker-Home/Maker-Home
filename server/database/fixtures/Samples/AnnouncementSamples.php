@@ -6,7 +6,7 @@ namespace Database\Fixtures\Samples;
 
 use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Models\Announcements\Announcement;
-use App\Models\Blasts\Blast;
+use App\Models\Broadcasts\Broadcast;
 use App\Services\Announcements\AnnouncementBook;
 use App\Support\ActedBy;
 use App\Support\Announcements\AnnouncementWriting;
@@ -17,7 +17,7 @@ use Carbon\CarbonImmutable;
  * A chapter of the sample set: announcements on the homes (docs/design.md MSG-12), each with a period set
  * from the moment the load began. One ended by its end, one retired, two current, one shown to everyone and
  * one to those signed in only, and one scheduled to start in five days. None is ticked for email, text or a
- * shared place, so none makes a blast and loading the samples sends nothing. Each is found by its title, so
+ * shared place, so none makes a broadcast and loading the samples sends nothing. Each is found by its title, so
  * a second load makes nothing.
  */
 final readonly class AnnouncementSamples implements SampleChapter
@@ -99,7 +99,7 @@ final readonly class AnnouncementSamples implements SampleChapter
                 continue;
             }
             $writing = new AnnouncementWriting($title, $body, $now->addDays($starts), $now->addDays($ends), $visibility, [], []);
-            $posted = $this->announcements->post($writing, ActedBy::person($context->admin()), static fn (Blast $blast): ?Refusal => null);
+            $posted = $this->announcements->post($writing, ActedBy::person($context->admin()), static fn (Broadcast $broadcast): ?Refusal => null);
             if ($posted instanceof Refusal) {
                 throw new \LogicException("A sample was refused: {$posted->devMessage}");
             }

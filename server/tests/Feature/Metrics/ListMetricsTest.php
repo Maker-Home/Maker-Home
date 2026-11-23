@@ -31,11 +31,11 @@ final class ListMetricsTest extends MetricsTestCase
 
     public function test_a_metric_is_given_only_to_a_holder_of_its_own_permission_for_every_record(): void
     {
-        $this->addSource(self::source('sampleSends', Permission::MessagesBlastSend));
-        [, $both] = $this->signedIn([Permission::ReportsMetricView, Permission::MembersMembershipList, Permission::MessagesBlastSend]);
+        $this->addSource(self::source('sampleSends', Permission::MessagesBroadcastSend));
+        [, $both] = $this->signedIn([Permission::ReportsMetricView, Permission::MembersMembershipList, Permission::MessagesBroadcastSend]);
         [, $metricsOnly] = $this->signedIn([Permission::ReportsMetricView]);
         [$limitedPerson, $limited] = $this->signedIn([Permission::ReportsMetricView]);
-        $this->giveLimited($limitedPerson, [Permission::MessagesBlastSend]);
+        $this->giveLimited($limitedPerson, [Permission::MessagesBroadcastSend]);
 
         $given = $this->metricsOf($both);
         $this->assertArrayHasKey(MembershipMetrics::GOOD, $given);

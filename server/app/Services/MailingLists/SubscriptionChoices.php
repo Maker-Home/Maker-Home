@@ -80,18 +80,18 @@ final readonly class SubscriptionChoices
      * @param  ListSubscriptionWay  $chose  How a list is chosen.
      * @param  ListUnsubscribeWay  $left  How a list is left.
      * @param  ?list<Person>  $people  The people the address is for; null to find them by the address.
-     * @param  ?int  $blastId  The row key of the blast whose email carried the link the choice is made from (MSG-4), which each list left names; null for none.
+     * @param  ?int  $broadcastId  The row key of the broadcast whose email carried the link the choice is made from (MSG-4), which each list left names; null for none.
      * @return list<MailingListChoice>|Refusal The lists as shown after; a refusal with code
      *                                         `unknownReference` naming `subscribed` for a list that is not
      *                                         shown to the address, and `inChargeElsewhere` for a change of a
      *                                         list the import source is in charge of.
      */
-    public function choose(MessageAddress $address, array $subscribed, bool $everyListLeft, ListSubscriptionWay $chose, ListUnsubscribeWay $left, ?array $people = null, ?int $blastId = null): array|Refusal
+    public function choose(MessageAddress $address, array $subscribed, bool $everyListLeft, ListSubscriptionWay $chose, ListUnsubscribeWay $left, ?array $people = null, ?int $broadcastId = null): array|Refusal
     {
         $people ??= $this->recipients->peopleAt($address);
-        $refused = $this->connections->connection()->transaction(function () use ($address, $subscribed, $everyListLeft, $chose, $left, $people, $blastId): ?Refusal {
+        $refused = $this->connections->connection()->transaction(function () use ($address, $subscribed, $everyListLeft, $chose, $left, $people, $broadcastId): ?Refusal {
             if ($everyListLeft) {
-                $this->subscriptions->unsubscribe($address, null, $left, false, $blastId);
+                $this->subscriptions->unsubscribe($address, null, $left, false, $broadcastId);
 
                 return null;
             }
@@ -110,7 +110,7 @@ final readonly class SubscriptionChoices
                 }
             }
             foreach ($shown as $listId => $choice) {
-                $this->apply($address, $choice, in_array($listId, $subscribed, true), $chose, $left, $people, $blastId);
+                $this->apply($address, $choice, in_array($listId, $subscribed, true), $chose, $left, $people, $broadcastId);
             }
 
             return null;
@@ -160,10 +160,10 @@ final readonly class SubscriptionChoices
      * @param  ListSubscriptionWay  $chose  How a list is chosen.
      * @param  ListUnsubscribeWay  $left  How a list is left.
      * @param  list<Person>  $people  The people the address is for.
-     * @param  ?int  $blastId  The row key of the blast a list left names; null for none.
+     * @param  ?int  $broadcastId  The row key of the broadcast a list left names; null for none.
      * @return ?Refusal A refusal with code `inChargeElsewhere` for a change of a list the source is in charge of.
      */
-    private function apply(MessageAddress $address, MailingListChoice $choice, bool $wanted, ListSubscriptionWay $chose, ListUnsubscribeWay $left, array $people, ?int $blastId = null): ?Refusal
+    private function apply(MessageAddress $address, MailingListChoice $choice, bool $wanted, ListSubscriptionWay $chose, ListUnsubscribeWay $left, array $people, ?int $broadcastId = null): ?Refusal
     {
         if ($choice->subscribed === $wanted) {
             return null;
@@ -174,7 +174,7 @@ final readonly class SubscriptionChoices
         $inSet = $choice->list->type === MailingListType::Computed && $this->recipients->anyInSet($choice->list, $people);
         $wanted
             ? $this->subscriptions->subscribe($choice->list, $address, $chose, $inSet)
-            : $this->subscriptions->unsubscribe($address, $choice->list, $left, $inSet, $blastId);
+            : $this->subscriptions->unsubscribe($address, $choice->list, $left, $inSet, $broadcastId);
 
         return null;
     }

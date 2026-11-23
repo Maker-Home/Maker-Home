@@ -192,7 +192,7 @@ final class SampleSetTest extends ApiTestCase
         $standings = [];
         foreach ($made as $announcement) {
             // Where each stood when the load made it, so a load of another test, its clock moved, changes nothing here.
-            $standings[$announcement->title] = [$announcement->status($announcement->created_at)->value, $announcement->retired_at !== null, $announcement->website_visibility->value, $announcement->blast_id];
+            $standings[$announcement->title] = [$announcement->status($announcement->created_at)->value, $announcement->retired_at !== null, $announcement->website_visibility->value, $announcement->broadcast_id];
         }
         ksort($standings);
 
@@ -205,7 +205,7 @@ final class SampleSetTest extends ApiTestCase
         ], $standings, 'One of each, each once, and none sent.');
     }
 
-    public function test_the_mailing_lists_of_both_types_are_there_and_every_blast_is_a_draft_whose_send_nobody_ordered(): void
+    public function test_the_mailing_lists_of_both_types_are_there_and_every_broadcast_is_a_draft_whose_send_nobody_ordered(): void
     {
         $lists = DB::table('mailing_lists')->whereIn('name', ['Members', 'Laser cutter holders', 'Instructors', 'Front desk', 'Newsletter', 'Class announcements', 'Old announcements', 'Imported announcements'])
             ->get(['id', 'name', 'type', 'people_set', 'open_to_public', 'in_charge', 'retired_at'])->keyBy('name')->all();
@@ -219,12 +219,12 @@ final class SampleSetTest extends ApiTestCase
         }
         $this->assertNotNull($lists['Old announcements']->retired_at);
         $this->assertSame('source', $lists['Imported announcements']->in_charge);
-        $blasts = DB::table('blasts')->whereIn('name', ['Monthly newsletter', 'Workshop closed Saturday', 'New classes on the calendar'])->get(['id', 'send_at', 'started_at', 'by_text', 'short_body'])->all();
-        $this->assertCount(3, $blasts);
-        $this->assertSame([], array_filter($blasts, static fn (object $blast): bool => $blast->send_at !== null || $blast->started_at !== null), 'No send is ordered.');
-        $this->assertSame(0, DB::table('messages')->whereIn('blast_id', array_column($blasts, 'id'))->count(), 'Nothing is sent, a test included.');
-        $this->assertSame(1, count(array_filter($blasts, static fn (object $blast): bool => (bool) $blast->by_text)), 'One goes by text as well.');
-        $this->assertSame(1, count(array_filter($blasts, static fn (object $blast): bool => $blast->short_body === null)), 'One has only its long version.');
+        $broadcasts = DB::table('broadcasts')->whereIn('name', ['Monthly newsletter', 'Workshop closed Saturday', 'New classes on the calendar'])->get(['id', 'send_at', 'started_at', 'by_text', 'short_body'])->all();
+        $this->assertCount(3, $broadcasts);
+        $this->assertSame([], array_filter($broadcasts, static fn (object $broadcast): bool => $broadcast->send_at !== null || $broadcast->started_at !== null), 'No send is ordered.');
+        $this->assertSame(0, DB::table('messages')->whereIn('broadcast_id', array_column($broadcasts, 'id'))->count(), 'Nothing is sent, a test included.');
+        $this->assertSame(1, count(array_filter($broadcasts, static fn (object $broadcast): bool => (bool) $broadcast->by_text)), 'One goes by text as well.');
+        $this->assertSame(1, count(array_filter($broadcasts, static fn (object $broadcast): bool => $broadcast->short_body === null)), 'One has only its long version.');
     }
 
     public function test_shadow_billing_beside_the_import_source_shows_each_difference_a_development_site_can_show(): void

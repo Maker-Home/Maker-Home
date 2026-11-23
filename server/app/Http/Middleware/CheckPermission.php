@@ -37,11 +37,11 @@ use Symfony\Component\HttpFoundation\Response;
  * the list of people, which gives an instructor their students. The operation's
  * own code then asks the permission function of each record it lists or its body names.
  *
- * A permission a holding may be limited for (PRM-5), such as sending a blast, is held by a limited holder
+ * A permission a holding may be limited for (PRM-5), such as sending a broadcast, is held by a limited holder
  * only on records under the limit, so an operation whose path names no record is asked for every record
  * as well, and a limited holder is refused it. One whose own code asks the permission function of each
- * record its body names, such as a blast naming its lists, says so instead:
- * `CheckPermission::eachRecord(Permission::MessagesBlastSend)`, and only for such a permission. Such an
+ * record its body names, such as a broadcast naming its lists, says so instead:
+ * `CheckPermission::eachRecord(Permission::MessagesBroadcastSend)`, and only for such a permission. Such an
  * operation's path may name a person, as granting a person a certification does: it is then about that
  * person, who is asked only that the caller sees their name (R129).
  *

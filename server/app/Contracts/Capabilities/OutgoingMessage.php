@@ -12,7 +12,7 @@ use App\Enums\Integrations\MessageChannel;
  * text, with nothing escaped for any product: the transport escapes what its product reads as markup or
  * as a mention, so every character shows as written. The HTML form, where there is one, is HTML.
  *
- * An email of a blast names its one-click unsubscribe address (MSG-5, RFC 8058): an email transport writes
+ * An email of a broadcast names its one-click unsubscribe address (MSG-5, RFC 8058): an email transport writes
  * it as the two headers mail applications read, `List-Unsubscribe` with the address in angle brackets, and
  * `List-Unsubscribe-Post: List-Unsubscribe=One-Click`. A transport of another channel leaves it.
  */

@@ -8,7 +8,7 @@ use App\Enums\Closures\ClosureEventAction;
 use App\Http\Requests\Announcements\AnnouncementFields;
 use App\Http\Requests\Announcements\PostAnnouncementRequest;
 use App\Http\Requests\ApiRequest;
-use App\Http\Requests\Blasts\BlastFields;
+use App\Http\Requests\Broadcasts\BroadcastFields;
 use App\Http\Requests\Events\EventFields;
 use App\Http\Requests\MailingLists\MailingListFields;
 use App\Support\Announcements\AnnouncementText;
@@ -52,7 +52,7 @@ use Psr\Clock\ClockInterface;
 final class DeclareClosureRequest extends ApiRequest
 {
     use AnnouncementFields;
-    use BlastFields;
+    use BroadcastFields;
 
     /** The most characters of a reason. */
     public const int REASON_MAX = 500;

@@ -119,8 +119,8 @@ final class SystemSettings
     public const string ORGANIZATION_INTRODUCTION = 'organizationIntroduction';
 
     /**
-     * The organization's postal address, which every blast by email ends with (MSG-5): its lines as they
-     * are written on an envelope; empty while none is set, and no blast goes by email until it is.
+     * The organization's postal address, which every broadcast by email ends with (MSG-5): its lines as they
+     * are written on an envelope; empty while none is set, and no broadcast goes by email until it is.
      */
     public const string ORGANIZATION_POSTAL_ADDRESS = 'organizationPostalAddress';
 

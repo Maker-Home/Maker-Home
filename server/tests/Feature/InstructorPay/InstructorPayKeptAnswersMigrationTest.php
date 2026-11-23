@@ -27,13 +27,13 @@ final class InstructorPayKeptAnswersMigrationTest extends TestCase
             $migration = require base_path(self::MIGRATION);
             $this->app->make(MigrationWindow::class)->during(static function () use ($migration, $tag, $now): void {
                 // The kept answers are written as the working store keeps them, inside the window the migrator opens.
-                foreach (['correctInstructorEarning', 'addQueueItemNote', 'recordInstructorPayment', 'createBlast'] as $operation) {
+                foreach (['correctInstructorEarning', 'addQueueItemNote', 'recordInstructorPayment', 'createBroadcast'] as $operation) {
                     DB::table('idempotency_keys')->insert(['caller' => 'person:'.$tag, 'operation_id' => $operation, 'key' => "kept-{$operation}-{$tag}", 'request_fingerprint' => str_repeat('d', 64), 'status' => 201, 'body' => '{}', 'created_at' => $now]);
                 }
                 $migration->up();
             });
 
-            $this->assertSame(['createBlast', 'recordInstructorPayment'], DB::table('idempotency_keys')->where('caller', 'person:'.$tag)->orderBy('operation_id')->pluck('operation_id')->all());
+            $this->assertSame(['createBroadcast', 'recordInstructorPayment'], DB::table('idempotency_keys')->where('caller', 'person:'.$tag)->orderBy('operation_id')->pluck('operation_id')->all());
         } finally {
             DB::rollBack();
         }

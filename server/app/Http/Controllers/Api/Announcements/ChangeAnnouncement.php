@@ -9,7 +9,7 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Announcements\ChangeAnnouncementRequest;
 use App\Http\Resources\Announcements\Announcement as AnnouncementAnswer;
 use App\Models\Announcements\Announcement;
-use App\Models\Blasts\Blast;
+use App\Models\Broadcasts\Broadcast;
 use App\Services\Announcements\AnnouncementAnswers;
 use App\Services\Announcements\AnnouncementBook;
 use App\Services\IntegrationKeys\ActedByCaller;
@@ -19,10 +19,10 @@ use App\Support\Refusal;
 
 /**
  * Change an announcement (docs/design.md MSG-12): its page's Edit. Its title, body, website choice and end
- * change on the homes, and, while it is scheduled and its blast has not started, its start. A change while
- * its blast's send has not started is carried into the blast not yet sent: a new title, body or start
- * rewrites the blast and orders its send again for the start, by the caller, who must still hold the
- * permission to send to every list and have confirmed it is them a little while ago, as a blast's send
+ * change on the homes, and, while it is scheduled and its broadcast has not started, its start. A change while
+ * its broadcast's send has not started is carried into the broadcast not yet sent: a new title, body or start
+ * rewrites the broadcast and orders its send again for the start, by the caller, who must still hold the
+ * permission to send to every list and have confirmed it is them a little while ago, as a broadcast's send
  * asks. What was sent by email, by text or to a shared place stays as it was sent, and nothing is sent again.
  * Where it goes was fixed at posting. An announcement that has ended is changed no more. It takes the version
  * tag the form was drawn from, and answers the announcement with its new tag.
@@ -33,7 +33,7 @@ final readonly class ChangeAnnouncement
      * @param  AnnouncementBook  $announcements  The announcements.
      * @param  AnnouncementAnswers  $answers  The answer.
      * @param  ActedByCaller  $actors  Who changes it: the caller's person, or an integration key.
-     * @param  PermissionAnswer  $permissions  Whether the caller may still send the blast, asked of it locked.
+     * @param  PermissionAnswer  $permissions  Whether the caller may still send the broadcast, asked of it locked.
      */
     public function __construct(
         private AnnouncementBook $announcements,
@@ -49,8 +49,8 @@ final readonly class ChangeAnnouncement
      * @param  Announcement  $announcementId  The announcement the path names.
      * @return AnnouncementAnswer|Refusal A refusal with code `announcementEnded` once it has ended; `malformed`
      *                                    for a start that may not change, an end not after the start or not
-     *                                    after now, or a title and body too long for a text the blast still
-     *                                    carries; and, for a blast ordered again, `settingsNeeded` naming each
+     *                                    after now, or a title and body too long for a text the broadcast still
+     *                                    carries; and, for a broadcast ordered again, `settingsNeeded` naming each
      *                                    setting an email needs that is empty, `noWorkingChannel` for a channel
      *                                    no transport in use carries now, and `permissionMissing` where the
      *                                    caller may no longer send to every list.
@@ -62,8 +62,8 @@ final readonly class ChangeAnnouncement
         if ($changer === null) {
             return StandardRefusals::noCredential();
         }
-        $changed = $this->announcements->change($announcementId, $request->change(), $changer, function (Blast $blast) use ($caller): ?Refusal {
-            $allowed = $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBlastSend);
+        $changed = $this->announcements->change($announcementId, $request->change(), $changer, function (Broadcast $broadcast) use ($caller): ?Refusal {
+            $allowed = $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBroadcastSend);
 
             return $allowed instanceof Refusal ? $allowed : null;
         });

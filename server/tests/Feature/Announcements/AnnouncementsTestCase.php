@@ -9,28 +9,28 @@ use App\Http\Requests\Announcements\ChangeAnnouncementRequest;
 use App\Http\Requests\Announcements\ListAnnouncementsRequest;
 use App\Http\Requests\Announcements\PostAnnouncementRequest;
 use App\Models\Announcements\Announcement;
-use App\Models\Blasts\Blast;
+use App\Models\Broadcasts\Broadcast;
 use App\Services\Announcements\AnnouncementBook;
 use App\Services\Announcements\PersistentPlaceKeeping;
-use App\Services\Blasts\BlastBook;
+use App\Services\Broadcasts\BroadcastBook;
 use App\Support\Announcements\PersistentPlaceRun;
 use App\Support\Integrations\InstalledPlugin;
 use Carbon\CarbonImmutable;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
-use Tests\Feature\Blasts\BlastsTestCase;
+use Tests\Feature\Broadcasts\BroadcastsTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * The base of the announcements part's tests, on the blasts part's base: real callers, the real permission
- * function over real roles, the blasts part's own sending, and one message transport of the test's own that
+ * The base of the announcements part's tests, on the broadcasts part's base: real callers, the real permission
+ * function over real roles, the broadcasts part's own sending, and one message transport of the test's own that
  * carries email, text and posts, and lists the places a test names for it, so nothing leaves the machine.
  *
  * The run's tests share one database and every home lists the newest announcements, so each announcement a
- * test posts is retired when the test ends, and the send of its blast canceled where it is not finished, so
+ * test posts is retired when the test ends, and the send of its broadcast canceled where it is not finished, so
  * no other test's tick starts it.
  */
-abstract class AnnouncementsTestCase extends BlastsTestCase
+abstract class AnnouncementsTestCase extends BroadcastsTestCase
 {
     /** The form requests an operation of the tag binds, forgotten after each call. */
     private const array FORM_REQUESTS = [PostAnnouncementRequest::class, ChangeAnnouncementRequest::class, ListAnnouncementsRequest::class];
@@ -51,13 +51,13 @@ abstract class AnnouncementsTestCase extends BlastsTestCase
             $this->travelBack();
             $this->travelTo(CarbonImmutable::now('UTC')->setTime(12, 0));
             $book = $this->app->make(AnnouncementBook::class);
-            $blasts = $this->app->make(BlastBook::class);
-            $this->actors->actingAs(FakeActorContext::job('test:retireAnnouncements'), static function () use ($book, $blasts, $ids): bool {
+            $broadcasts = $this->app->make(BroadcastBook::class);
+            $this->actors->actingAs(FakeActorContext::job('test:retireAnnouncements'), static function () use ($book, $broadcasts, $ids): bool {
                 foreach ((new Announcement)->newQuery()->whereIn('public_id', $ids)->get() as $announcement) {
                     // A send left ordered or under way would go to every member at another test's tick.
-                    $blast = $announcement->blast_id === null ? null : $blasts->findByKey($announcement->blast_id);
-                    if ($blast !== null) {
-                        $blasts->cancelSend($blast);
+                    $broadcast = $announcement->broadcast_id === null ? null : $broadcasts->findByKey($announcement->broadcast_id);
+                    if ($broadcast !== null) {
+                        $broadcasts->cancelSend($broadcast);
                     }
                     if ($announcement->retired_at === null) {
                         $book->retire($announcement);
@@ -230,15 +230,15 @@ abstract class AnnouncementsTestCase extends BlastsTestCase
     }
 
     /**
-     * The blast an announcement made, as stored.
+     * The broadcast an announcement made, as stored.
      *
      * @param  string  $publicId  The announcement's id.
      */
-    protected function blastOf(string $publicId): Blast
+    protected function broadcastOf(string $publicId): Broadcast
     {
-        $blast = (new Blast)->newQuery()->whereKey($this->announcement($publicId)->blast_id)->first();
-        $this->assertInstanceOf(Blast::class, $blast);
+        $broadcast = (new Broadcast)->newQuery()->whereKey($this->announcement($publicId)->broadcast_id)->first();
+        $this->assertInstanceOf(Broadcast::class, $broadcast);
 
-        return $blast;
+        return $broadcast;
     }
 }

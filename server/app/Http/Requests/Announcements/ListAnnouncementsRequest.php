@@ -13,9 +13,9 @@ use Illuminate\Validation\Rule;
 
 /**
  * The input of listing the announcements (docs/design.md MSG-12): only those that stand one way, if wanted,
- * the scheduled or the ended ones only to a caller who reads every blast, and the page.
+ * the scheduled or the ended ones only to a caller who reads every broadcast, and the page.
  */
-#[Describes('Only announcements that stand so now: `scheduled` before its start, `current` from its start until its end, `ended` at its end or once retired. `current` is taken from anyone; `scheduled` and `ended` only from a caller who reads every blast, and from anyone else are refused with permissionMissing. Left out, every announcement to a caller who reads every blast; the current ones to anyone else, and to a visitor only those shown to everyone on the website. Each list is ordered by its start, the newest first.', field: 'status')]
+#[Describes('Only announcements that stand so now: `scheduled` before its start, `current` from its start until its end, `ended` at its end or once retired. `current` is taken from anyone; `scheduled` and `ended` only from a caller who reads every broadcast, and from anyone else are refused with permissionMissing. Left out, every announcement to a caller who reads every broadcast; the current ones to anyone else, and to a visitor only those shown to everyone on the website. Each list is ordered by its start, the newest first.', field: 'status')]
 #[Filter('status')]
 final class ListAnnouncementsRequest extends ApiRequest
 {

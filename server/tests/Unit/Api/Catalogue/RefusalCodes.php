@@ -129,7 +129,7 @@ final class RefusalCodes
         'phoneCodeWrong' => 422,
         'phoneCodeRanOut' => 409,
         'alreadySent' => 409,
-        'blastOfAnnouncement' => 409,
+        'broadcastOfAnnouncement' => 409,
         'limitNotAllowed' => 422,
         'roleHasAllPermissions' => 422,
         'globalAdminOnCertification' => 422,

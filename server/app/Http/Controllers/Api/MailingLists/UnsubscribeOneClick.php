@@ -10,7 +10,7 @@ use App\Enums\MailingLists\ListUnsubscribeWay;
 use App\Enums\SignIn\SinglePurposeLinkType;
 use App\Http\Requests\MailingLists\UnsubscribeOneClickRequest;
 use App\Http\Resources\MailingLists\MailingListOneClickUnsubscribed;
-use App\Services\Blasts\BlastRecipients;
+use App\Services\Broadcasts\BroadcastRecipients;
 use App\Services\MailingLists\ListSubscriptions;
 use App\Services\SignIn\SinglePurposeLinkService;
 use App\Support\Api\AddressFacts;
@@ -26,7 +26,7 @@ use App\Support\Refusal;
  * the link to manage the address's subscriptions the message carried, in the query of the address it
  * named, which the web server's log never writes. It is proven by the links part without an exchange: a
  * link of that type whose secret it is, and that works now, names the address, and nothing is made but
- * the unsubscribe, which names the blast whose email carried the link, where one did. The secret is in
+ * the unsubscribe, which names the broadcast whose email carried the link, where one did. The secret is in
  * no log, no audit entry and no kept answer: no idempotency key is taken, since a mail application sends
  * none, and a second request changes nothing. Any secret that does
  * not work is one answer, `linkRefused`, written as a refused credential against the caller's address and
@@ -39,13 +39,13 @@ final readonly class UnsubscribeOneClick
      * @param  SinglePurposeLinkService  $links  Proves the secret.
      * @param  ListSubscriptions  $subscriptions  The address and its unsubscribe.
      * @param  FailureLimit  $failures  Records a secret that does not work.
-     * @param  BlastRecipients  $recipients  The blast whose email carried the link, which the unsubscribe names (MSG-4).
+     * @param  BroadcastRecipients  $recipients  The broadcast whose email carried the link, which the unsubscribe names (MSG-4).
      */
     public function __construct(
         private SinglePurposeLinkService $links,
         private ListSubscriptions $subscriptions,
         private FailureLimit $failures,
-        private BlastRecipients $recipients,
+        private BroadcastRecipients $recipients,
     ) {}
 
     /**
@@ -65,8 +65,8 @@ final readonly class UnsubscribeOneClick
             return new Refusal(RefusalCode::LinkRefused, 'This link does not work. It may have expired.', 'The secret names no link that works now.');
         }
         $linkId = $this->links->linkIdOfSecret(SinglePurposeLinkType::ManageSubscriptions, $request->secret());
-        $blastId = $linkId === null ? null : $this->recipients->blastOfLink($linkId->value);
-        $this->subscriptions->unsubscribe($address, null, ListUnsubscribeWay::OneClick, false, $blastId);
+        $broadcastId = $linkId === null ? null : $this->recipients->broadcastOfLink($linkId->value);
+        $this->subscriptions->unsubscribe($address, null, ListUnsubscribeWay::OneClick, false, $broadcastId);
 
         return new MailingListOneClickUnsubscribed(true);
     }

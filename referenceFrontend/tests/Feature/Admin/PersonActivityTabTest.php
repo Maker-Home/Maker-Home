@@ -122,7 +122,7 @@ final class PersonActivityTabTest extends AdminTestCase
             'Turned away at a reader: Unknown credential.',
             'Ended a session at Laser cutter (1 h 12 min).',
             'Events: reminder, by email: Delivered.',
-            'Blast, by text message: Failed. Test.',
+            'Broadcast, by text message: Failed. Test.',
             'Invoice INV-1001 raised for $50.00.',
             'Payment PAY-2001 of $25.00 received by cash.',
             'Refund of $10.00 on payment PAY-2001.',

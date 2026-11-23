@@ -86,14 +86,14 @@ final class ClassMessageTest extends PortalTestCase
     }
 
     /**
-     * The blast the server answers a message sent with, naming nobody.
+     * The broadcast the server answers a message sent with, naming nobody.
      *
      * @return array<string, mixed>
      */
-    private static function blast(): array
+    private static function broadcast(): array
     {
         return [
-            'id' => A::id('blast'), 'etag' => '"r943c7bdb5fd4a29432336e66989c2918"', 'name' => 'Woodshop basics', 'status' => 'scheduled', 'channels' => ['email'],
+            'id' => A::id('broadcast'), 'etag' => '"r943c7bdb5fd4a29432336e66989c2918"', 'name' => 'Woodshop basics', 'status' => 'scheduled', 'channels' => ['email'],
             'longVersion' => ['subject' => 'Bring safety glasses', 'body' => 'See you tomorrow.'], 'shortVersion' => null,
             'sendAt' => A::MOMENT, 'sendOrderedBy' => A::personSummary('signedIn', 'Sample Member'), 'startedAt' => null, 'finishedAt' => null, 'canceledAt' => null,
             'results' => [], 'createdAt' => A::MOMENT, 'announcementId' => null,
@@ -180,7 +180,7 @@ final class ClassMessageTest extends PortalTestCase
     {
         $this->signInTeaching();
         $meetingCard = self::card('/meetings/'.A::id(self::CLASS_WORD.'m0'));
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/messages', 201, self::blast());
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/messages', 201, self::broadcast());
 
         $this->call('POST', self::card('/message'), ['idempotencyKey' => str_repeat('a', 32), 'subject' => 'Bring safety glasses', 'body' => "See you tomorrow.\nWear closed shoes."], [], [], InPlace::fromModal($meetingCard))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $meetingCard);

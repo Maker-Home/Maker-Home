@@ -7,7 +7,7 @@ namespace Tests\Feature\Events;
 use App\Enums\Catalogue\Permission;
 use App\Enums\MailingLists\MailingListType;
 use App\Enums\PeopleSets\PeopleSetKey;
-use App\Models\Blasts\Blast;
+use App\Models\Broadcasts\Broadcast;
 use App\Models\Events\Event;
 use App\Models\MailingLists\MailingList;
 use App\Models\People\ContactPoint;
@@ -20,16 +20,16 @@ use Illuminate\Support\Facades\DB;
 use Tests\Support\FakeActorContext;
 
 /**
- * A message to the people registered for an event (docs/design.md EVT-11, MSG-3, MSG-4, MSG-8): one blast,
+ * A message to the people registered for an event (docs/design.md EVT-11, MSG-3, MSG-4, MSG-8): one broadcast,
  * its send ordered at once, to the computed list of the event's registrants, found and not made again by
  * the next message. A repeat with the same key sends once. The send reaches each person registered and the
  * guardians of one under 18, and nobody once the event is canceled. What an event is to the caller says they may
  * message its people exactly where the send accepts their message. The answer counts whom it reaches and
- * names nobody registered, and the blast is listed among the admins' blasts with its maker.
+ * names nobody registered, and the broadcast is listed among the admins' broadcasts with its maker.
  */
 final class SendEventMessageTest extends InstructorClassActsTestCase
 {
-    public function test_a_message_is_one_blast_to_the_events_computed_list_found_and_not_made_again(): void
+    public function test_a_message_is_one_broadcast_to_the_events_computed_list_found_and_not_made_again(): void
     {
         [$event, $teacher] = $this->taughtEvent();
         $this->registered($event);
@@ -46,13 +46,13 @@ final class SendEventMessageTest extends InstructorClassActsTestCase
         $this->assertCount(1, $lists, 'The list is made once for the event.');
         $this->assertSame([MailingListType::Computed, 'Sample class for ages: registrants'], [$lists[0]->type, $lists[0]->name]);
         foreach ([$first, $second] as $answer) {
-            $blast = $this->blast((string) $answer->json('id'));
-            $this->assertSame([$teacher->id, $teacher->id], [$blast->made_by_person_id, $blast->ordered_by_person_id]);
+            $broadcast = $this->broadcast((string) $answer->json('id'));
+            $this->assertSame([$teacher->id, $teacher->id], [$broadcast->made_by_person_id, $broadcast->ordered_by_person_id]);
             $this->assertSame([$lists[0]->public_id], array_map(static fn (array $list): string => (string) $list['id'], (array) $answer->json('lists')));
         }
-        [, $admin] = $this->signedIn([Permission::MessagesBlastView]);
-        $listed = array_map(static fn (array $row): string => (string) $row['id'], (array) $this->callOperation('GET', '/api/v1/blasts', headers: $admin)->assertStatus(200)->json('items'));
-        $this->assertContains($first->json('id'), $listed, 'It is listed among the admins\' blasts.');
+        [, $admin] = $this->signedIn([Permission::MessagesBroadcastView]);
+        $listed = array_map(static fn (array $row): string => (string) $row['id'], (array) $this->callOperation('GET', '/api/v1/broadcasts', headers: $admin)->assertStatus(200)->json('items'));
+        $this->assertContains($first->json('id'), $listed, 'It is listed among the admins\' broadcasts.');
     }
 
     public function test_a_repeat_with_the_same_key_sends_once(): void
@@ -60,14 +60,14 @@ final class SendEventMessageTest extends InstructorClassActsTestCase
         [$event, $teacher] = $this->taughtEvent();
         $this->registered($event);
         [, $as] = $this->signedIn(person: $teacher);
-        $before = $this->stored(Blast::class)->count();
+        $before = $this->stored(Broadcast::class)->count();
 
         $key = 'message-'.$this->unknownId()->value;
         $first = $this->message($event, $as, $key)->assertStatus(201);
         $again = $this->message($event, $as, $key)->assertStatus(201);
 
         $this->assertSame($first->json('id'), $again->json('id'));
-        $this->assertSame($before + 1, $this->stored(Blast::class)->count());
+        $this->assertSame($before + 1, $this->stored(Broadcast::class)->count());
     }
 
     public function test_the_send_reaches_each_registrant_and_the_guardian_of_one_under_18_and_not_the_instructor(): void
@@ -86,7 +86,7 @@ final class SendEventMessageTest extends InstructorClassActsTestCase
 
         $expected = [$adult->id, $child->id, $guardian->id];
         sort($expected);
-        $this->assertSame($expected, $this->reached($this->blast((string) $sent->json('id'))));
+        $this->assertSame($expected, $this->reached($this->broadcast((string) $sent->json('id'))));
     }
 
     public function test_a_canceled_event_reaches_nobody_and_takes_no_new_message(): void
@@ -96,13 +96,13 @@ final class SendEventMessageTest extends InstructorClassActsTestCase
         [, $admin] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll]);
         $sent = $this->message($event, $admin)->assertStatus(201);
         $this->assertNotInstanceOf(Refusal::class, $this->app->make(EventBook::class)->cancel($event, 'The room flooded.'));
-        $before = $this->stored(Blast::class)->count();
+        $before = $this->stored(Broadcast::class)->count();
 
         $this->tick();
         $this->message($event, $admin)->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
 
-        $this->assertSame([], $this->reached($this->blast((string) $sent->json('id'))), 'Canceled before its send started, it reached nobody.');
-        $this->assertSame($before, $this->stored(Blast::class)->count(), 'Nothing new was made.');
+        $this->assertSame([], $this->reached($this->broadcast((string) $sent->json('id'))), 'Canceled before its send started, it reached nobody.');
+        $this->assertSame($before, $this->stored(Broadcast::class)->count(), 'Nothing new was made.');
     }
 
     public function test_may_message_on_the_event_s_answer_is_what_the_send_answers_the_same_caller(): void

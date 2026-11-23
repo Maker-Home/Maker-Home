@@ -84,7 +84,7 @@ final class WhoIsCallingTest extends IntegrationKeysTestCase
 
         $this->assertSame(array_column((array) $listed, 'permission'), $held);
         $this->assertContains(Permission::MembersPersonList->value, $held);
-        $this->assertContains(Permission::MessagesBlastSend->value, $held, 'A key held only within a limit is held.');
+        $this->assertContains(Permission::MessagesBroadcastSend->value, $held, 'A key held only within a limit is held.');
         $this->assertNotContains(Permission::SystemGlobalAdmin->value, $held, 'A limited holding gives nothing of its role that may not be limited.');
         $this->assertNotContains(Permission::MembersSignInOwn->value, $held, 'What a relationship to one record gives is not listed.');
         $order = array_map(static fn (Permission $permission): string => $permission->value, Permission::cases());

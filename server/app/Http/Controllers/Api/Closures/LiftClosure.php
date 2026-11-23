@@ -8,7 +8,7 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Closures\LiftClosureRequest;
 use App\Http\Resources\Closures\Closure;
-use App\Models\Blasts\Blast;
+use App\Models\Broadcasts\Broadcast;
 use App\Models\Closures\Closure as ClosureRecord;
 use App\Services\Closures\ClosureAnswers;
 use App\Services\Closures\ClosureBook;
@@ -35,7 +35,7 @@ final readonly class LiftClosure
      * @param  ClosureAnswers  $answers  The answer.
      * @param  ActedByCaller  $actors  Who lifts it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the records it writes keep the key yet.
-     * @param  PermissionAnswer  $permissions  Whether the caller may post the announcement, and may still send its blast, asked of it locked.
+     * @param  PermissionAnswer  $permissions  Whether the caller may post the announcement, and may still send its broadcast, asked of it locked.
      */
     public function __construct(
         private ClosureBook $closures,
@@ -60,7 +60,7 @@ final readonly class LiftClosure
     public function __invoke(LiftClosureRequest $request, ClosureRecord $closureId): Closure|Refusal
     {
         $caller = Caller::of($request);
-        $mayPost = $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBlastSend);
+        $mayPost = $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBroadcastSend);
         if ($mayPost instanceof Refusal) {
             return $mayPost;
         }
@@ -73,8 +73,8 @@ final readonly class LiftClosure
             return $pending;
         }
 
-        $lifted = $this->closures->lift($closureId, $by, $request->reopening(), function (Blast $blast) use ($caller): ?Refusal {
-            $allowed = $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBlastSend);
+        $lifted = $this->closures->lift($closureId, $by, $request->reopening(), function (Broadcast $broadcast) use ($caller): ?Refusal {
+            $allowed = $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBroadcastSend);
 
             return $allowed instanceof Refusal ? $allowed : null;
         });

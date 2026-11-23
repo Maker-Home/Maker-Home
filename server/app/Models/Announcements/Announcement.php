@@ -8,7 +8,7 @@ use App\Contracts\AuditedRecord;
 use App\Enums\Announcements\AnnouncementStatus;
 use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\AuditClass;
-use App\Models\Blasts\Blast;
+use App\Models\Broadcasts\Broadcast;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Models\IntegrationKeys\IntegrationKey;
@@ -24,27 +24,27 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * An announcement (docs/design.md MSG-12): a title and a body shown on the homes from its start to its end,
- * who sees it on the website, who posted it, and the one blast that sent it to its other places at its
+ * who sees it on the website, who posted it, and the one broadcast that sent it to its other places at its
  * start, where any was ticked. When it was posted is when it was made. Retired, it ends at once and stays on
- * record with its blast. Whether it is scheduled, current or ended is {@see status()}, never kept. Made,
+ * record with its broadcast. Whether it is scheduled, current or ended is {@see status()}, never kept. Made,
  * changed and retired only through {@see AnnouncementBook}.
  *
  * @property int $id
  * @property string $public_id
  * @property string $title
  * @property string $body The admin's text with the documents' marks.
- * @property CarbonImmutable $starts_at When it is first shown, and its blast sent.
+ * @property CarbonImmutable $starts_at When it is first shown, and its broadcast sent.
  * @property CarbonImmutable $ends_at When it is no longer shown; always after its start.
  * @property AnnouncementWebsiteVisibility $website_visibility
  * @property ?int $posted_by_person_id Who posted it; null for a caller who is no person.
  * @property ?int $posted_by_integration_key_id The integration key that posted it, where a key called alone; null otherwise.
- * @property ?int $blast_id The blast that sent it beyond the homes; null where nothing was sent.
+ * @property ?int $broadcast_id The broadcast that sent it beyond the homes; null where nothing was sent.
  * @property ?CarbonImmutable $retired_at
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('announcements')]
-#[Fillable(['title', 'body', 'starts_at', 'ends_at', 'website_visibility', 'posted_by_person_id', 'posted_by_integration_key_id', 'blast_id', 'retired_at'])]
+#[Fillable(['title', 'body', 'starts_at', 'ends_at', 'website_visibility', 'posted_by_person_id', 'posted_by_integration_key_id', 'broadcast_id', 'retired_at'])]
 final class Announcement extends Model implements AuditedRecord
 {
     use Audited;
@@ -68,7 +68,7 @@ final class Announcement extends Model implements AuditedRecord
             'website_visibility' => AuditClass::Ordinary,
             'posted_by_person_id' => AuditClass::Ordinary,
             'posted_by_integration_key_id' => AuditClass::Ordinary,
-            'blast_id' => AuditClass::Ordinary,
+            'broadcast_id' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -112,7 +112,7 @@ final class Announcement extends Model implements AuditedRecord
         return [
             'posted_by_person_id' => AuditReference::toRecord(Person::class),
             'posted_by_integration_key_id' => AuditReference::toRecord(IntegrationKey::class),
-            'blast_id' => AuditReference::toRecord(Blast::class),
+            'broadcast_id' => AuditReference::toRecord(Broadcast::class),
         ];
     }
 
@@ -130,7 +130,7 @@ final class Announcement extends Model implements AuditedRecord
             'website_visibility' => AnnouncementWebsiteVisibility::class,
             'posted_by_person_id' => 'integer',
             'posted_by_integration_key_id' => 'integer',
-            'blast_id' => 'integer',
+            'broadcast_id' => 'integer',
             'retired_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

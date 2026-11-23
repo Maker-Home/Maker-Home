@@ -325,7 +325,7 @@ final class PersistentPlacesTest extends AnnouncementsTestCase
         $this->assertSame($ticks, (new AnnouncementPersistentPlace)->newQuery()->count());
     }
 
-    public function test_the_places_are_left_out_of_the_answer_for_a_caller_who_does_not_read_every_blast(): void
+    public function test_the_places_are_left_out_of_the_answer_for_a_caller_who_does_not_read_every_broadcast(): void
     {
         [, $as] = $this->signedIn(self::ADMIN);
         [, $member] = $this->signedIn();

@@ -13,7 +13,7 @@ use App\Enums\People\PersonInclude;
 use App\Http\Resources\Messages\MessageRecord;
 use App\Models\Notifications\Message;
 use App\Models\People\Person;
-use App\Services\Blasts\BlastBook;
+use App\Services\Broadcasts\BroadcastBook;
 use App\Support\Api\Caller;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
@@ -31,18 +31,18 @@ final readonly class PersonMessagesInclude implements RecordInclude
 
     /**
      * @param  MessageRecords  $records  The messages.
-     * @param  BlastBook  $blasts  The blasts the page's messages were of.
-     * @param  PermissionAnswer  $permissions  Whether the caller may read blasts, and so which blast a message was of.
+     * @param  BroadcastBook  $broadcasts  The broadcasts the page's messages were of.
+     * @param  PermissionAnswer  $permissions  Whether the caller may read broadcasts, and so which broadcast a message was of.
      */
     public function __construct(
         private MessageRecords $records,
-        private BlastBook $blasts,
+        private BroadcastBook $broadcasts,
         private PermissionAnswer $permissions,
     ) {}
 
     /**
-     * One page of the person's messages, newest first. Which blast a message was of, whose name is the
-     * admins' own, is told only to a caller who may read blasts; to anyone else, the person themselves
+     * One page of the person's messages, newest first. Which broadcast a message was of, whose name is the
+     * admins' own, is told only to a caller who may read broadcasts; to anyone else, the person themselves
      * among them, it is null.
      *
      * @param  Person  $person  The person.
@@ -57,11 +57,11 @@ final readonly class PersonMessagesInclude implements RecordInclude
             return $messages;
         }
         $owner = $person->publicId();
-        $blastKeys = array_values(array_filter(array_map(static fn (Message $message): ?int => $message->blast_id, $messages->items)));
-        $seesBlasts = $blastKeys !== [] && $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBlastView) === true;
-        $blasts = $seesBlasts ? $this->blasts->findManyByKey($blastKeys) : [];
+        $broadcastKeys = array_values(array_filter(array_map(static fn (Message $message): ?int => $message->broadcast_id, $messages->items)));
+        $seesBroadcasts = $broadcastKeys !== [] && $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBroadcastView) === true;
+        $broadcasts = $seesBroadcasts ? $this->broadcasts->findManyByKey($broadcastKeys) : [];
 
-        return new Page(array_map(static fn (Message $message): MessageRecord => MessageRecord::of($message, $owner, $message->blast_id === null ? null : ($blasts[$message->blast_id] ?? null)), $messages->items), $messages->nextCursor);
+        return new Page(array_map(static fn (Message $message): MessageRecord => MessageRecord::of($message, $owner, $message->broadcast_id === null ? null : ($broadcasts[$message->broadcast_id] ?? null)), $messages->items), $messages->nextCursor);
     }
 
     /**
@@ -103,8 +103,8 @@ final readonly class PersonMessagesInclude implements RecordInclude
     }
 
     /**
-     * One statement reads the page, the messages, one more than the size; and, where any was of a blast,
-     * one may note the caller's use of the permission to read blasts and one reads the blasts.
+     * One statement reads the page, the messages, one more than the size; and, where any was of a broadcast,
+     * one may note the caller's use of the permission to read broadcasts and one reads the broadcasts.
      */
     #[\Override]
     public function statements(): int

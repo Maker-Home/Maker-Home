@@ -7,7 +7,7 @@ namespace App\Http\Requests\Closures;
 use App\Http\Requests\Announcements\AnnouncementFields;
 use App\Http\Requests\Announcements\PostAnnouncementRequest;
 use App\Http\Requests\ApiRequest;
-use App\Http\Requests\Blasts\BlastFields;
+use App\Http\Requests\Broadcasts\BroadcastFields;
 use App\Support\Announcements\AnnouncementText;
 use App\Support\Announcements\AnnouncementWriting;
 use App\Support\Contract\Describes;
@@ -41,7 +41,7 @@ use Psr\Clock\ClockInterface;
 final class LiftClosureRequest extends ApiRequest
 {
     use AnnouncementFields;
-    use BlastFields;
+    use BroadcastFields;
 
     /** What a person is told of an end that is not after now. */
     private const string END_PASSED = 'The end must be in the future.';

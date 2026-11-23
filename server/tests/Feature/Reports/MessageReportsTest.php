@@ -9,11 +9,11 @@ use App\Enums\MailingLists\ListUnsubscribeWay;
 use App\Enums\Notifications\Channel;
 use App\Enums\Notifications\MessageState;
 use App\Http\Requests\Reports\RunReportRequest;
-use App\Models\Blasts\Blast;
+use App\Models\Broadcasts\Broadcast;
 use App\Models\MailingLists\MailingList;
 use App\Models\Notifications\Message;
 use App\Models\People\Person;
-use App\Services\Blasts\BlastResults;
+use App\Services\Broadcasts\BroadcastResults;
 use App\Services\MailingLists\ListSubscriptions;
 use App\Services\MailingLists\MailingListBook;
 use App\Services\Memberships\MembershipDays;
@@ -28,20 +28,20 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
-use Tests\Feature\Blasts\BlastsTestCase;
+use Tests\Feature\Broadcasts\BroadcastsTestCase;
 use Tests\Support\FakeActorContext;
 
 /**
- * The three reports of messages (docs/design.md REP-4, MSG-3, MSG-4, MSG-8): the blasts sent lately with
- * each channel's counts as the blast's own results give them; the notifications whose messages bounced
- * or failed in a period, a test and a blast's message left out; and each subscribed list's size at the
+ * The three reports of messages (docs/design.md REP-4, MSG-3, MSG-4, MSG-8): the broadcasts sent lately with
+ * each channel's counts as the broadcast's own results give them; the notifications whose messages bounced
+ * or failed in a period, a test and a broadcast's message left out; and each subscribed list's size at the
  * end of each month, with who subscribed and unsubscribed in it, a list retired before the period's end
  * left out.
  *
  * The clock is set to a moment of this test's own, far from where other tests count, and every row is
  * looked for by the name of what this test made.
  */
-final class MessageReportsTest extends BlastsTestCase
+final class MessageReportsTest extends BroadcastsTestCase
 {
     private MembershipDays $days;
 
@@ -53,7 +53,7 @@ final class MessageReportsTest extends BlastsTestCase
         $this->travelTo(CarbonImmutable::now('UTC')->addYears(2)->addDays(random_int(1, 1500))->startOfMonth()->addDays(9)->setTime(12, 0));
     }
 
-    public function test_blast_results_agree_with_each_blast_s_own_and_leave_out_a_send_started_before_the_days_asked(): void
+    public function test_broadcast_results_agree_with_each_broadcast_s_own_and_leave_out_a_send_started_before_the_days_asked(): void
     {
         $list = $this->lists->subscribed();
         $this->lists->subscribedTo($list);
@@ -63,13 +63,13 @@ final class MessageReportsTest extends BlastsTestCase
         $new = $this->sent($list);
         $bounced = $this->messagesOf($new)[0];
         $this->actors->actingAs(FakeActorContext::job('queuedJob:workIncomingWebhooks'), fn (): mixed => DB::transaction(fn (): bool => $this->reported($bounced, MessageState::Bounced)));
-        [, $as] = $this->signedIn([Permission::ReportsReportRun, Permission::MessagesBlastView]);
+        [, $as] = $this->signedIn([Permission::ReportsReportRun, Permission::MessagesBroadcastView]);
 
-        $rows = $this->rows($this->runReport('blastResults', ['parameters' => ['days' => '2']], $as));
+        $rows = $this->rows($this->runReport('broadcastResults', ['parameters' => ['days' => '2']], $as));
 
-        $results = $this->app->make(BlastResults::class)->of([$new])[$new->id][0];
+        $results = $this->app->make(BroadcastResults::class)->of([$new])[$new->id][0];
         $this->assertSame([[
-            'blast' => $new->name,
+            'broadcast' => $new->name,
             'started' => $this->days->today(),
             'channel' => 'Email',
             'recipients' => $results->recipients,
@@ -80,22 +80,22 @@ final class MessageReportsTest extends BlastsTestCase
             'complained' => $results->complained,
             'failed' => $results->failed,
             'unsubscribed' => $results->unsubscribed,
-        ]], array_values(array_filter($rows, static fn (array $row): bool => in_array($row['blast'], [$old->name, $new->name], true))), 'A send started before the days asked is left out.');
-        $this->assertSame([2, 2, 1], [$results->recipients, $results->sent, $results->bounced], 'The counts are the blast\'s own.');
+        ]], array_values(array_filter($rows, static fn (array $row): bool => in_array($row['broadcast'], [$old->name, $new->name], true))), 'A send started before the days asked is left out.');
+        $this->assertSame([2, 2, 1], [$results->recipients, $results->sent, $results->bounced], 'The counts are the broadcast\'s own.');
     }
 
-    public function test_notifications_not_delivered_count_a_bounced_and_a_failed_message_and_not_a_test_a_blast_s_or_a_delivered_one(): void
+    public function test_notifications_not_delivered_count_a_bounced_and_a_failed_message_and_not_a_test_a_broadcast_s_or_a_delivered_one(): void
     {
         $key = 'sample.undelivered'.mb_strtolower(str_replace(['0', '1', '2', '3', '4', '5', '6', '7', '8', '9', '-', '_'], '', $this->ids->next()->value));
         $first = $this->people->person();
         $second = $this->people->person();
-        $blast = $this->blasts->draft([$this->lists->subscribed()]);
+        $broadcast = $this->broadcasts->draft([$this->lists->subscribed()]);
         $records = $this->app->make(MessageRecords::class);
-        $this->actors->actingAs(FakeActorContext::job('queuedJob:sendNotification'), fn (): bool => DB::transaction(function () use ($records, $key, $first, $second, $blast): bool {
+        $this->actors->actingAs(FakeActorContext::job('queuedJob:sendNotification'), fn (): bool => DB::transaction(function () use ($records, $key, $first, $second, $broadcast): bool {
             $this->reported($this->message($key, $first), MessageState::Bounced);
             $records->markFailed($this->message($key, $second), null);
             $records->markFailed($this->message($key, $first, test: true), null);
-            $records->markFailed($this->message($key, $first, blastId: $blast->id), null);
+            $records->markFailed($this->message($key, $first, broadcastId: $broadcast->id), null);
             $this->reported($this->message($key, $second), MessageState::Delivered);
 
             return true;
@@ -194,17 +194,17 @@ final class MessageReportsTest extends BlastsTestCase
     }
 
     /**
-     * A blast to a list, sent now and handed over.
+     * A broadcast to a list, sent now and handed over.
      *
      * @param  MailingList  $list  The list.
      */
-    private function sent(MailingList $list): Blast
+    private function sent(MailingList $list): Broadcast
     {
-        $blast = $this->blasts->ordered($this->blasts->draft([$list]), CarbonImmutable::now());
+        $broadcast = $this->broadcasts->ordered($this->broadcasts->draft([$list]), CarbonImmutable::now());
         $this->tick();
-        $this->work($blast);
+        $this->work($broadcast);
 
-        return $blast;
+        return $broadcast;
     }
 
     /**
@@ -213,11 +213,11 @@ final class MessageReportsTest extends BlastsTestCase
      * @param  ?string  $key  The notification; null for a message of none.
      * @param  Person  $person  Who it is for.
      * @param  bool  $test  Whether it is a test.
-     * @param  ?int  $blastId  The blast it is a message of, or null.
+     * @param  ?int  $broadcastId  The broadcast it is a message of, or null.
      */
-    private function message(?string $key, Person $person, bool $test = false, ?int $blastId = null): Message
+    private function message(?string $key, Person $person, bool $test = false, ?int $broadcastId = null): Message
     {
-        return $this->app->make(MessageRecords::class)->record($key, Recipient::person($person), Channel::Email, new Destination('undelivered-'.$this->ids->next()->value.'@example.org', null, null), [], 'dedupe-'.$this->ids->next()->value, $test, $blastId);
+        return $this->app->make(MessageRecords::class)->record($key, Recipient::person($person), Channel::Email, new Destination('undelivered-'.$this->ids->next()->value.'@example.org', null, null), [], 'dedupe-'.$this->ids->next()->value, $test, $broadcastId);
     }
 
     /**

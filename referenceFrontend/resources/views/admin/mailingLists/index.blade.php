@@ -11,7 +11,7 @@
         <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header title="Mailing lists">
-        Who a blast can go to. A computed list follows the roll by itself; people join and leave a subscribed list.
+        Who a broadcast can go to. A computed list follows the roll by itself; people join and leave a subscribed list.
         <x-slot:actions>
             <x-permitted-action :when="$mayManage" label="New mailing list" testid="newMailingList">
                 <a class="btn btn-primary" href="{{ route('admin.mailingLists.new') }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\MailingLists\ListMailingLists::PART }}" data-testid="newMailingList">New mailing list</a>

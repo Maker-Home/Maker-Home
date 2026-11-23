@@ -47,21 +47,21 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     /** The moment the tests stop the clock on as Starts is filled with it. */
     private const string NOW_TYPED = '2030-01-15T09:30';
 
-    private const array ALL = ['messages.blast.view', 'messages.blast.write', 'messages.blast.send'];
+    private const array ALL = ['messages.broadcast.view', 'messages.broadcast.write', 'messages.broadcast.send'];
 
-    public function test_the_menu_offers_announcements_after_blasts_to_a_person_who_may_read_blasts(): void
+    public function test_the_menu_offers_announcements_after_broadcasts_to_a_person_who_may_read_broadcasts(): void
     {
-        $this->signInHolding(['messages.blast.view', 'messages.channel.view']);
+        $this->signInHolding(['messages.broadcast.view', 'messages.channel.view']);
         $this->api->answer('GET', '/api/v1/announcements', 200, A::list([]));
 
         $offered = $this->get('/admin/announcements')->assertOk();
 
         self::assertMenuOffers($offered, 'Announcements');
-        $offered->assertSeeInOrder(['<span class="nav-link-title">Blasts</span>', '<span class="nav-link-title">Announcements</span>', '<span class="nav-link-title">Channels</span>'], false);
+        $offered->assertSeeInOrder(['<span class="nav-link-title">Broadcasts</span>', '<span class="nav-link-title">Announcements</span>', '<span class="nav-link-title">Channels</span>'], false);
         self::assertMenuEntryIn($offered, 'Announcements', 'Communications');
     }
 
-    public function test_the_menu_draws_announcements_disabled_for_a_person_who_may_not_read_blasts(): void
+    public function test_the_menu_draws_announcements_disabled_for_a_person_who_may_not_read_broadcasts(): void
     {
         $this->signInHolding(['messages.list.view']);
         $this->api->answer('GET', '/api/v1/announcements', 200, A::list([]));
@@ -74,7 +74,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::ALL);
         $this->api->answer('GET', '/api/v1/announcements', 200, A::list([
             self::announcement(['id' => A::id('soon'), 'title' => 'Open house', 'status' => 'scheduled', 'startsAt' => '2030-01-20T18:00:00Z', 'endsAt' => '2030-01-27T18:00:00Z']),
-            self::announcement(['id' => A::id('sent'), 'title' => 'Shop closed Saturday', 'websiteVisibility' => 'everyone', 'blastId' => A::id('blast')]),
+            self::announcement(['id' => A::id('sent'), 'title' => 'Shop closed Saturday', 'websiteVisibility' => 'everyone', 'broadcastId' => A::id('broadcast')]),
             self::announcement(['id' => A::id('old'), 'title' => 'Old news', 'status' => 'ended', 'retiredAt' => A::MOMENT]),
         ], 'nextAnnouncements'));
         $this->api->answer('GET', '/api/v1/announcements', 200, A::list([]));
@@ -96,7 +96,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
 
     public function test_new_announcement_is_drawn_disabled_for_a_person_who_may_not_post_them(): void
     {
-        $this->signInHolding(['messages.blast.view']);
+        $this->signInHolding(['messages.broadcast.view']);
         $this->api->answer('GET', '/api/v1/announcements', 200, A::list([]));
 
         self::assertControlDisabled($this->get('/admin/announcements')->assertOk(), 'newAnnouncement');
@@ -141,8 +141,8 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
 
     public function test_where_the_transports_cannot_be_read_the_form_says_so_and_still_asks_the_rest(): void
     {
-        $this->signInHolding(['messages.blast.view', 'messages.blast.send']);
-        $this->api->answer('GET', '/api/v1/messageTransports', 403, A::refusal('permissionMissing', 'You can\'t see the message transports.', permission: 'messages.blast.write'));
+        $this->signInHolding(['messages.broadcast.view', 'messages.broadcast.send']);
+        $this->api->answer('GET', '/api/v1/messageTransports', 403, A::refusal('permissionMissing', 'You can\'t see the message transports.', permission: 'messages.broadcast.write'));
 
         $page = $this->get('/admin/announcements/new')->assertOk();
 
@@ -199,8 +199,8 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->signInHolding(self::ALL);
         $this->travelTo(new \DateTimeImmutable(A::MOMENT));
         $list = url('/admin/announcements');
-        $this->api->answer('POST', '/api/v1/announcements', 201, self::announcement(['websiteVisibility' => 'everyone', 'blastId' => A::id('blast')]));
-        $this->api->answer('POST', '/api/v1/announcements', 201, self::announcement(['websiteVisibility' => 'everyone', 'blastId' => A::id('blast')]));
+        $this->api->answer('POST', '/api/v1/announcements', 201, self::announcement(['websiteVisibility' => 'everyone', 'broadcastId' => A::id('broadcast')]));
+        $this->api->answer('POST', '/api/v1/announcements', 201, self::announcement(['websiteVisibility' => 'everyone', 'broadcastId' => A::id('broadcast')]));
 
         $this->call('POST', '/admin/announcements', self::typed(), [], [], InPlace::fromModal($list))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url(self::PAGE));
         $this->travelTo(new \DateTimeImmutable('2030-01-15T21:10:07Z'));
@@ -301,10 +301,10 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     public function test_the_page_shows_the_text_drawn_with_its_marks_and_where_it_went_with_its_period_each_place_and_state_read_again_while_sending(): void
     {
         $this->signInHolding(self::ALL);
-        $this->api->answer('GET', self::API, 200, self::announcement(['websiteVisibility' => 'everyone', 'blastId' => A::id('blast'),
+        $this->api->answer('GET', self::API, 200, self::announcement(['websiteVisibility' => 'everyone', 'broadcastId' => A::id('broadcast'),
             'body' => "# Clean-up\nThe shop is closed for a *clean-up*.\n<script>alert(1)</script> [Details](https://example.org/news) [Bad](javascript:alert(1))",
             'persistentPlaces' => [self::persistent('C0001', '#general', 'shown')]]));
-        $this->api->answer('GET', '/api/v1/blasts/'.A::id('blast'), 200, self::blast());
+        $this->api->answer('GET', '/api/v1/broadcasts/'.A::id('broadcast'), 200, self::broadcast());
 
         $page = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
@@ -319,7 +319,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->assertMatchesRegularExpression('#Starts.*15 Jan 2030, 09:30.*Ends.*22 Jan 2030, 09:30.*Website.*Everyone.*Email.*300 of 412 sent, 3 failed.*\#general.*Sent.*C0002.*Waiting.*\#general description.*badge bg-success-lt[^>]*>Shown<.*Sending#s', $where);
         $this->assertStringNotContainsString('Homepage', $where);
         $this->assertStringNotContainsString('C0001', $where, 'A place with a name shows its name, not its id.');
-        $this->assertStringContainsString('href="http://localhost/admin/blasts/'.A::id('blast').'"', $where);
+        $this->assertStringContainsString('href="http://localhost/admin/broadcasts/'.A::id('broadcast').'"', $where);
         $this->assertStringContainsString('Retire Shop closed Saturday?', InPlace::part($page, 'announcementActions'));
         $this->assertStringContainsString('What was sent stays sent.', InPlace::part($page, 'announcementActions'));
     }
@@ -349,20 +349,20 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('data-mh-read-again', $changed);
     }
 
-    public function test_where_nothing_was_sent_the_page_reads_no_blast_and_is_not_read_again(): void
+    public function test_where_nothing_was_sent_the_page_reads_no_broadcast_and_is_not_read_again(): void
     {
         $this->signInHolding(self::ALL);
         $this->api->answer('GET', self::API, 200, self::announcement());
 
         $page = $this->get(self::PAGE)->assertOk();
 
-        $page->assertSee('Signed in only')->assertDontSee('data-mh-read-again', false)->assertDontSee('Open the blast');
-        $this->assertSame([], array_filter($this->api->calls, static fn (array $call): bool => str_starts_with($call['path'], '/api/v1/blasts')));
+        $page->assertSee('Signed in only')->assertDontSee('data-mh-read-again', false)->assertDontSee('Open the broadcast');
+        $this->assertSame([], array_filter($this->api->calls, static fn (array $call): bool => str_starts_with($call['path'], '/api/v1/broadcasts')));
     }
 
     public function test_edit_and_retire_are_drawn_disabled_for_a_person_who_may_not_post_and_for_an_ended_one_with_when_it_ended(): void
     {
-        $this->signInHolding(['messages.blast.view']);
+        $this->signInHolding(['messages.broadcast.view']);
         $this->api->answer('GET', self::API, 200, self::announcement());
         $this->api->answer('GET', self::API, 200, self::announcement(['status' => 'ended', 'retiredAt' => '2030-01-18T12:00:00Z']));
         $this->api->answer('GET', self::API, 200, self::announcement(['status' => 'ended']));
@@ -379,7 +379,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         }
         $this->assertMatchesRegularExpression('#Retired <time datetime="2030-01-18T12:00:00Z">18 Jan 2030, 12:00 UTC</time>\s*\.#', $retired);
         $this->assertMatchesRegularExpression('#Ended <time datetime="2030-01-22T09:30:00Z">22 Jan 2030, 09:30 UTC</time>\s*\.#', $ended);
-        $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MessagesBlastView], function (): void {
+        $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MessagesBroadcastView], function (): void {
             $this->api->answer('GET', self::API, 200, self::announcement());
         });
     }
@@ -501,7 +501,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     }
 
     /**
-     * An announcement as its reads answer it, for a reader of blasts: current, posted by a person, shown on
+     * An announcement as its reads answer it, for a reader of broadcasts: current, posted by a person, shown on
      * the homes alone.
      *
      * @param  array<string, mixed>  $fields  Fields to change.
@@ -512,7 +512,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         return [
             'id' => self::NOTICE, 'etag' => self::TAG, 'title' => 'Shop closed Saturday', 'body' => 'The shop is closed for a *clean-up*.', 'status' => 'current',
             'startsAt' => A::MOMENT, 'endsAt' => self::ENDS_AT, 'websiteVisibility' => 'signedIn', 'postedAt' => A::MOMENT, 'postedBy' => A::personSummary('poster', 'Sample Poster'), 'postedByIntegrationKeyId' => null,
-            'blastId' => null, 'retiredAt' => null, 'persistentPlaces' => [],
+            'broadcastId' => null, 'retiredAt' => null, 'persistentPlaces' => [],
             ...$fields,
         ];
     }
@@ -560,15 +560,15 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
     }
 
     /**
-     * The blast that sent an announcement, as readBlast answers it: sending by email, its two shared
+     * The broadcast that sent an announcement, as readBroadcast answers it: sending by email, its two shared
      * places one sent and one waiting.
      *
      * @return array<string, mixed>
      */
-    private static function blast(): array
+    private static function broadcast(): array
     {
         return [
-            'id' => A::id('blast'), 'etag' => '"r943c7bdb5fd4a29432336e66989c2918"', 'name' => 'Shop closed Saturday', 'status' => 'sending', 'channels' => ['email', 'chatChannel'],
+            'id' => A::id('broadcast'), 'etag' => '"r943c7bdb5fd4a29432336e66989c2918"', 'name' => 'Shop closed Saturday', 'status' => 'sending', 'channels' => ['email', 'chatChannel'],
             'longVersion' => ['subject' => 'Shop closed Saturday', 'body' => 'The shop is closed for a *clean-up*.'], 'shortVersion' => ['body' => "Shop closed Saturday\n\nThe shop is closed."],
             'lists' => [['id' => A::id('everyone'), 'etag' => '"r470e8e2fa7f2d88e2b7dfebafcb2011d"', 'name' => 'Members in good standing']],
             'sharedPlaces' => [['pluginId' => A::id('chat'), 'place' => 'C0001', 'name' => '#general', 'state' => 'sent'], ['pluginId' => A::id('chat'), 'place' => 'C0002', 'name' => null, 'state' => 'waiting']],

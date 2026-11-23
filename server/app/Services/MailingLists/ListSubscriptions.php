@@ -319,19 +319,19 @@ final readonly class ListSubscriptions
      * @param  ?MailingList  $list  The list; null for every list.
      * @param  ListUnsubscribeWay  $way  How.
      * @param  bool  $inSet  For a computed list, whether a person the address is for is in its set now.
-     * @param  ?int  $blastId  The row key of the blast whose email carried the link it is made from (MSG-4); null for none.
+     * @param  ?int  $broadcastId  The row key of the broadcast whose email carried the link it is made from (MSG-4); null for none.
      * @return bool Whether anything was written: an unsubscribe from one list where the address is sent it
      *              now, and from every list unless that is the address's last act already.
      */
-    public function unsubscribe(MessageAddress $address, ?MailingList $list, ListUnsubscribeWay $way, bool $inSet = false, ?int $blastId = null): bool
+    public function unsubscribe(MessageAddress $address, ?MailingList $list, ListUnsubscribeWay $way, bool $inSet = false, ?int $broadcastId = null): bool
     {
-        return $this->connections->connection()->transaction(function () use ($address, $list, $way, $inSet, $blastId): bool {
+        return $this->connections->connection()->transaction(function () use ($address, $list, $way, $inSet, $broadcastId): bool {
             $this->lock($address);
             $changes = $list === null ? ! $this->unsubscribedFromEveryList($address) : $this->isOn($list, $address, $inSet);
             if (! $changes) {
                 return false;
             }
-            $unsubscribe = new ListUnsubscribe(['message_address_id' => $address->id, 'mailing_list_id' => $list?->id, 'way' => $way, 'blast_id' => $blastId]);
+            $unsubscribe = new ListUnsubscribe(['message_address_id' => $address->id, 'mailing_list_id' => $list?->id, 'way' => $way, 'broadcast_id' => $broadcastId]);
             $unsubscribe->save();
             $this->hooks->announce(HookName::MailingListUnsubscribed, ['mailingListId' => $list?->public_id, 'messageAddressId' => $address->public_id, 'listUnsubscribeId' => $unsubscribe->public_id]);
 

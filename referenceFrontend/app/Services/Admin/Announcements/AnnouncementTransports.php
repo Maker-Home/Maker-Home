@@ -6,7 +6,7 @@ namespace App\Services\Admin\Announcements;
 
 use App\ApiClient\AnnouncementChannel;
 use App\ApiClient\ApiClient;
-use App\ApiClient\BlastChannel;
+use App\ApiClient\BroadcastChannel;
 use App\ApiClient\MessageTransport;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Announcements\AnnouncementPlace;
@@ -64,7 +64,7 @@ final readonly class AnnouncementTransports
         foreach ($listed as $transport) {
             $channels = [];
             foreach (AnnouncementChannel::cases() as $channel) {
-                if (in_array(BlastChannel::from($channel->value), $transport->channels, true) && ! in_array($channel, $offered, true)) {
+                if (in_array(BroadcastChannel::from($channel->value), $transport->channels, true) && ! in_array($channel, $offered, true)) {
                     $channels[] = $channel;
                     $offered[] = $channel;
                 }
@@ -72,7 +72,7 @@ final readonly class AnnouncementTransports
             $places = null;
             $refused = null;
             $persistent = [];
-            if (in_array(BlastChannel::ChatChannel, $transport->channels, true)) {
+            if (in_array(BroadcastChannel::ChatChannel, $transport->channels, true)) {
                 $listedPlaces = $this->api->listSharedPlaces($transport->pluginId);
                 if ($listedPlaces instanceof Refusal) {
                     $refused = $this->refusals->forPerson($listedPlaces, 'listSharedPlaces');

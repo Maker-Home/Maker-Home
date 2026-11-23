@@ -115,7 +115,7 @@ Route::put('/events/{eventId}/links', [SetEventLinks::class, '__invoke'])->middl
     // attendance (EVT-15).
     RequireIfMatch::of('eventId'),
 ]);
-// A message to the people registered for an event: one blast to the computed list of its registrants, sent
+// A message to the people registered for an event: one broadcast to the computed list of its registrants, sent
 // now, by whoever manages events and by an instructor of the class (EVT-11, MSG-4).
 Route::post('/events/{eventId}/messages', [SendEventMessage::class, '__invoke'])->middleware([
     CheckPermission::using(Permission::EventsRegistrantMessageSend),

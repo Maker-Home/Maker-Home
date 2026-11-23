@@ -2722,9 +2722,9 @@ final readonly class ApiClient
     }
 
     /**
-     * List the message transports a blast or an announcement can go by.
+     * List the message transports a broadcast or an announcement can go by.
      *
-     * `GET /api/v1/messageTransports`, permission messages.blast.write.
+     * `GET /api/v1/messageTransports`, permission messages.broadcast.write.
      *
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -2751,7 +2751,7 @@ final readonly class ApiClient
     /**
      * List the shared places a post may go to at one message transport.
      *
-     * `GET /api/v1/messageTransports/{pluginId}/sharedPlaces`, permission messages.blast.write.
+     * `GET /api/v1/messageTransports/{pluginId}/sharedPlaces`, permission messages.broadcast.write.
      *
      * @param  string  $pluginId  The plugin's id.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
@@ -9268,17 +9268,17 @@ final readonly class ApiClient
     }
 
     /**
-     * List the blasts, the newest first, of one status where one is asked.
+     * List the broadcasts, the newest first, of one status where one is asked.
      *
-     * `GET /api/v1/blasts`, permission messages.blast.view.
+     * `GET /api/v1/broadcasts`, permission messages.broadcast.view.
      *
-     * @param  BlastStatus|null  $status  Only blasts that stand so.
+     * @param  BroadcastStatus|null  $status  Only broadcasts that stand so.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listBlasts(?BlastStatus $status = null, ?string $cursor = null, ?int $limit = null): BlastList|Refusal
+    public function listBroadcasts(?BroadcastStatus $status = null, ?string $cursor = null, ?int $limit = null): BroadcastList|Refusal
     {
         $query = [];
         if ($status !== null) {
@@ -9290,93 +9290,93 @@ final readonly class ApiClient
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
-        $response = $this->transport->send('GET', '/api/v1/blasts', $query, null, []);
+        $response = $this->transport->send('GET', '/api/v1/broadcasts', $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return BlastList::fromArray(Decode::asObject($response->object()));
+        return BroadcastList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Make a blast.
+     * Make a broadcast.
      *
-     * `POST /api/v1/blasts`, permission messages.blast.write.
+     * `POST /api/v1/broadcasts`, permission messages.broadcast.write.
      *
-     * @param  CreateBlastRequest  $body  What the operation takes.
+     * @param  CreateBroadcastRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function createBlast(CreateBlastRequest $body, string $idempotencyKey): Blast|Refusal
+    public function createBroadcast(CreateBroadcastRequest $body, string $idempotencyKey): Broadcast|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', '/api/v1/blasts', [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', '/api/v1/broadcasts', [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return Blast::fromArray(Decode::asObject($response->object()));
+        return Broadcast::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Read one blast, whole.
+     * Read one broadcast, whole.
      *
-     * `GET /api/v1/blasts/{blastId}`, permission messages.blast.view.
+     * `GET /api/v1/broadcasts/{broadcastId}`, permission messages.broadcast.view.
      *
-     * @param  string  $blastId  The blast's id.
+     * @param  string  $broadcastId  The broadcast's id.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readBlast(string $blastId): Blast|Refusal
+    public function readBroadcast(string $broadcastId): Broadcast|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/blasts/{blastId}', ['{blastId}' => rawurlencode((string) $blastId)]), [], null, []);
+        $response = $this->transport->send('GET', strtr('/api/v1/broadcasts/{broadcastId}', ['{broadcastId}' => rawurlencode((string) $broadcastId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return Blast::fromArray(Decode::asObject($response->object()));
+        return Broadcast::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Change a draft blast.
+     * Change a draft broadcast.
      *
-     * `PATCH /api/v1/blasts/{blastId}`, permission messages.blast.write.
+     * `PATCH /api/v1/broadcasts/{broadcastId}`, permission messages.broadcast.write.
      *
-     * @param  string  $blastId  The blast's id.
-     * @param  ChangeBlastRequest  $body  What the operation takes.
+     * @param  string  $broadcastId  The broadcast's id.
+     * @param  ChangeBroadcastRequest  $body  What the operation takes.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function changeBlast(string $blastId, ChangeBlastRequest $body, string $ifMatch): Blast|Refusal
+    public function changeBroadcast(string $broadcastId, ChangeBroadcastRequest $body, string $ifMatch): Broadcast|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PATCH', strtr('/api/v1/blasts/{blastId}', ['{blastId}' => rawurlencode((string) $blastId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('PATCH', strtr('/api/v1/broadcasts/{broadcastId}', ['{broadcastId}' => rawurlencode((string) $broadcastId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return Blast::fromArray(Decode::asObject($response->object()));
+        return Broadcast::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Remove a blast that was never sent.
+     * Remove a broadcast that was never sent.
      *
-     * `DELETE /api/v1/blasts/{blastId}`, permission messages.blast.write.
+     * `DELETE /api/v1/broadcasts/{broadcastId}`, permission messages.broadcast.write.
      *
-     * @param  string  $blastId  The blast's id.
+     * @param  string  $broadcastId  The broadcast's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function removeBlast(string $blastId, string $ifMatch): true|Refusal
+    public function removeBroadcast(string $broadcastId, string $ifMatch): true|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('DELETE', strtr('/api/v1/blasts/{blastId}', ['{blastId}' => rawurlencode((string) $blastId)]), [], null, $headers);
+        $response = $this->transport->send('DELETE', strtr('/api/v1/broadcasts/{broadcastId}', ['{broadcastId}' => rawurlencode((string) $broadcastId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -9385,88 +9385,88 @@ final readonly class ApiClient
     }
 
     /**
-     * Preview a blast as its recipients will get it.
+     * Preview a broadcast as its recipients will get it.
      *
-     * `POST /api/v1/blasts/{blastId}/previews`, permission messages.blast.write.
+     * `POST /api/v1/broadcasts/{broadcastId}/previews`, permission messages.broadcast.write.
      *
-     * @param  string  $blastId  The blast's id.
-     * @param  PreviewBlastRequest  $body  What the operation takes.
+     * @param  string  $broadcastId  The broadcast's id.
+     * @param  PreviewBroadcastRequest  $body  What the operation takes.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function previewBlast(string $blastId, PreviewBlastRequest $body): BlastPreview|Refusal
+    public function previewBroadcast(string $broadcastId, PreviewBroadcastRequest $body): BroadcastPreview|Refusal
     {
-        $response = $this->transport->send('POST', strtr('/api/v1/blasts/{blastId}/previews', ['{blastId}' => rawurlencode((string) $blastId)]), [], $body->toArray(), []);
+        $response = $this->transport->send('POST', strtr('/api/v1/broadcasts/{broadcastId}/previews', ['{broadcastId}' => rawurlencode((string) $broadcastId)]), [], $body->toArray(), []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return BlastPreview::fromArray(Decode::asObject($response->object()));
+        return BroadcastPreview::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Set a blast's send, now or at a set time, or move it until it starts.
+     * Set a broadcast's send, now or at a set time, or move it until it starts.
      *
-     * `PUT /api/v1/blasts/{blastId}/send`, permission messages.blast.send.
+     * `PUT /api/v1/broadcasts/{broadcastId}/send`, permission messages.broadcast.send.
      *
-     * @param  string  $blastId  The blast's id.
-     * @param  SendBlastRequest  $body  What the operation takes.
+     * @param  string  $broadcastId  The broadcast's id.
+     * @param  SendBroadcastRequest  $body  What the operation takes.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function sendBlast(string $blastId, SendBlastRequest $body, string $ifMatch): Blast|Refusal
+    public function sendBroadcast(string $broadcastId, SendBroadcastRequest $body, string $ifMatch): Broadcast|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/blasts/{blastId}/send', ['{blastId}' => rawurlencode((string) $blastId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('PUT', strtr('/api/v1/broadcasts/{broadcastId}/send', ['{broadcastId}' => rawurlencode((string) $broadcastId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return Blast::fromArray(Decode::asObject($response->object()));
+        return Broadcast::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Cancel a blast's send.
+     * Cancel a broadcast's send.
      *
-     * `DELETE /api/v1/blasts/{blastId}/send`, permission messages.blast.send.
+     * `DELETE /api/v1/broadcasts/{broadcastId}/send`, permission messages.broadcast.send.
      *
-     * @param  string  $blastId  The blast's id.
+     * @param  string  $broadcastId  The broadcast's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function cancelBlastSend(string $blastId, string $ifMatch): Blast|Refusal
+    public function cancelBroadcastSend(string $broadcastId, string $ifMatch): Broadcast|Refusal
     {
         $headers = [];
         $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('DELETE', strtr('/api/v1/blasts/{blastId}/send', ['{blastId}' => rawurlencode((string) $blastId)]), [], null, $headers);
+        $response = $this->transport->send('DELETE', strtr('/api/v1/broadcasts/{broadcastId}/send', ['{broadcastId}' => rawurlencode((string) $broadcastId)]), [], null, $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return Blast::fromArray(Decode::asObject($response->object()));
+        return Broadcast::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Send one version of a blast to the caller, and to nobody else, as its recipients will get it.
+     * Send one version of a broadcast to the caller, and to nobody else, as its recipients will get it.
      *
-     * `POST /api/v1/blasts/{blastId}/tests`, permission messages.blast.write.
+     * `POST /api/v1/broadcasts/{broadcastId}/tests`, permission messages.broadcast.write.
      *
-     * @param  string  $blastId  The blast's id.
-     * @param  SendBlastTestRequest  $body  What the operation takes.
+     * @param  string  $broadcastId  The broadcast's id.
+     * @param  SendBroadcastTestRequest  $body  What the operation takes.
      * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function sendBlastTest(string $blastId, SendBlastTestRequest $body, ?string $idempotencyKey = null): true|Refusal
+    public function sendBroadcastTest(string $broadcastId, SendBroadcastTestRequest $body, ?string $idempotencyKey = null): true|Refusal
     {
         $headers = [];
         if ($idempotencyKey !== null) {
             $headers['Idempotency-Key'] = $idempotencyKey;
         }
-        $response = $this->transport->send('POST', strtr('/api/v1/blasts/{blastId}/tests', ['{blastId}' => rawurlencode((string) $blastId)]), [], $body->toArray(), $headers);
+        $response = $this->transport->send('POST', strtr('/api/v1/broadcasts/{broadcastId}/tests', ['{broadcastId}' => rawurlencode((string) $broadcastId)]), [], $body->toArray(), $headers);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
@@ -9479,7 +9479,7 @@ final readonly class ApiClient
      *
      * `GET /api/v1/announcements`, public.
      *
-     * @param  AnnouncementStatus|null  $status  Only announcements that stand so now: `scheduled` before its start, `current` from its start until its end, `ended` at its end or once retired. `current` is taken from anyone; `scheduled` and `ended` only from a caller who reads every blast, and from anyone else are refused with permissionMissing. Left out, every announcement to a caller who reads every blast; the current ones to anyone else, and to a visitor only those shown to everyone on the website. Each list is ordered by its start, the newest first.
+     * @param  AnnouncementStatus|null  $status  Only announcements that stand so now: `scheduled` before its start, `current` from its start until its end, `ended` at its end or once retired. `current` is taken from anyone; `scheduled` and `ended` only from a caller who reads every broadcast, and from anyone else are refused with permissionMissing. Left out, every announcement to a caller who reads every broadcast; the current ones to anyone else, and to a visitor only those shown to everyone on the website. Each list is ordered by its start, the newest first.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
@@ -9508,7 +9508,7 @@ final readonly class ApiClient
     /**
      * Post an announcement.
      *
-     * `POST /api/v1/announcements`, permission messages.blast.send.
+     * `POST /api/v1/announcements`, permission messages.broadcast.send.
      *
      * @param  PostAnnouncementRequest  $body  What the operation takes.
      * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
@@ -9549,7 +9549,7 @@ final readonly class ApiClient
     /**
      * Change an announcement.
      *
-     * `PATCH /api/v1/announcements/{announcementId}`, permission messages.blast.send.
+     * `PATCH /api/v1/announcements/{announcementId}`, permission messages.broadcast.send.
      *
      * @param  string  $announcementId  The announcement's id.
      * @param  ChangeAnnouncementRequest  $body  What the operation takes.
@@ -9572,7 +9572,7 @@ final readonly class ApiClient
     /**
      * Retire an announcement.
      *
-     * `DELETE /api/v1/announcements/{announcementId}`, permission messages.blast.send.
+     * `DELETE /api/v1/announcements/{announcementId}`, permission messages.broadcast.send.
      *
      * @param  string  $announcementId  The announcement's id.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
@@ -11910,7 +11910,7 @@ final readonly class ApiClient
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function sendEventMessage(string $eventId, SendEventMessageRequest $body, string $idempotencyKey): Blast|Refusal
+    public function sendEventMessage(string $eventId, SendEventMessageRequest $body, string $idempotencyKey): Broadcast|Refusal
     {
         $headers = [];
         $headers['Idempotency-Key'] = $idempotencyKey;
@@ -11919,7 +11919,7 @@ final readonly class ApiClient
             return $this->refusal($response);
         }
 
-        return Blast::fromArray(Decode::asObject($response->object()));
+        return Broadcast::fromArray(Decode::asObject($response->object()));
     }
 
     /**

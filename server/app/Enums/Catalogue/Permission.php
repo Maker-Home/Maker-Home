@@ -1206,34 +1206,34 @@ enum Permission: string
      */
     case MessagesListManage = 'messages.list.manage';
 
-    // The blasts part.
+    // The broadcasts part.
 
     /**
-     * Read the blasts, written and sent.
+     * Read the broadcasts, written and sent.
      *
-     * @summary View the blasts, drafts and sent
+     * @summary View the broadcasts, drafts and sent
      *
      * @see docs/design.md MSG-4
      */
-    case MessagesBlastView = 'messages.blast.view';
+    case MessagesBroadcastView = 'messages.broadcast.view';
 
     /**
-     * Write a blast, preview it and send it to oneself as a test.
+     * Write a broadcast, preview it and send it to oneself as a test.
      *
-     * @summary Write and test a blast
+     * @summary Write and test a broadcast
      *
      * @see docs/design.md MSG-4
      */
-    case MessagesBlastWrite = 'messages.blast.write';
+    case MessagesBroadcastWrite = 'messages.broadcast.write';
 
     /**
-     * Send a blast. A role's holding of it can be limited to one mailing list.
+     * Send a broadcast. A role's holding of it can be limited to one mailing list.
      *
-     * @summary Send a blast to a mailing list
+     * @summary Send a broadcast to a mailing list
      *
      * @see docs/design.md MSG-4, MSG-7, PRM-5
      */
-    case MessagesBlastSend = 'messages.blast.send';
+    case MessagesBroadcastSend = 'messages.broadcast.send';
 
     // The channels part.
 
@@ -1626,7 +1626,7 @@ enum Permission: string
     case EventsCourseTextEdit = 'events.courseText.edit';
 
     /**
-     * Send a message to the people registered for an event, by email: one blast to the computed list of its
+     * Send a message to the people registered for an event, by email: one broadcast to the computed list of its
      * registrants. An instructor of the class holds it for that class alone.
      *
      * @summary Email the people registered for an event
@@ -2378,10 +2378,10 @@ enum Permission: string
             self::MessagesListView,
             self::MessagesListViewMembers,
             self::MessagesListManage => Area::Messages,
-            // The blasts part.
-            self::MessagesBlastView,
-            self::MessagesBlastWrite,
-            self::MessagesBlastSend => Area::Messages,
+            // The broadcasts part.
+            self::MessagesBroadcastView,
+            self::MessagesBroadcastWrite,
+            self::MessagesBroadcastSend => Area::Messages,
             // The channels part.
             self::MessagesChannelView,
             self::MessagesChannelManage => Area::Messages,
@@ -2658,10 +2658,10 @@ enum Permission: string
             self::MessagesListView => Level::View,
             self::MessagesListViewMembers => Level::Edit,
             self::MessagesListManage => Level::Manage,
-            // The blasts part.
-            self::MessagesBlastView => Level::View,
-            self::MessagesBlastWrite,
-            self::MessagesBlastSend => Level::Edit,
+            // The broadcasts part.
+            self::MessagesBroadcastView => Level::View,
+            self::MessagesBroadcastWrite,
+            self::MessagesBroadcastSend => Level::Edit,
             // The channels part.
             self::MessagesChannelView => Level::View,
             self::MessagesChannelManage => Level::Manage,
@@ -3167,7 +3167,7 @@ enum Permission: string
     public function mayBeLimitedTo(): array
     {
         return match ($this) {
-            self::MessagesBlastSend => [HoldingLimitType::MailingList],
+            self::MessagesBroadcastSend => [HoldingLimitType::MailingList],
             // The access part.
             self::AccessCheckStart => [],
             // The badges part.

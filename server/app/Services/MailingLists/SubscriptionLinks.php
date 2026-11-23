@@ -66,7 +66,7 @@ final readonly class SubscriptionLinks
     /**
      * A link that manages an address's subscriptions, made now: the secret, which a mail application's
      * one-click unsubscribe sends in the query of {@see ONE_CLICK_PATH}, and the address of the page it
-     * opens. A blast puts both in each email it sends (MSG-5).
+     * opens. A broadcast puts both in each email it sends (MSG-5).
      *
      * @param  string  $address  The address the message goes to.
      * @return ?array{secret: string, page: string} Null where no frontend's address is set.

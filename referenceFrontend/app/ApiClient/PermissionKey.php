@@ -139,9 +139,9 @@ enum PermissionKey: string
     case MessagesListView = 'messages.list.view';
     case MessagesListViewMembers = 'messages.list.viewMembers';
     case MessagesListManage = 'messages.list.manage';
-    case MessagesBlastView = 'messages.blast.view';
-    case MessagesBlastWrite = 'messages.blast.write';
-    case MessagesBlastSend = 'messages.blast.send';
+    case MessagesBroadcastView = 'messages.broadcast.view';
+    case MessagesBroadcastWrite = 'messages.broadcast.write';
+    case MessagesBroadcastSend = 'messages.broadcast.send';
     case MessagesChannelView = 'messages.channel.view';
     case MessagesChannelManage = 'messages.channel.manage';
     case MessagesDocumentRead = 'messages.document.read';

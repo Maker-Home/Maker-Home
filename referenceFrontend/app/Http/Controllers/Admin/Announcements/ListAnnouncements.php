@@ -77,7 +77,7 @@ final readonly class ListAnnouncements
             'bar' => $bar,
             'cursor' => $query->get(ListDeclaration::CURSOR),
             'kept' => $query->withoutPage(),
-            'mayPost' => $this->access->holds(PermissionKey::MessagesBlastSend),
+            'mayPost' => $this->access->holds(PermissionKey::MessagesBroadcastSend),
         ])->render());
     }
 }

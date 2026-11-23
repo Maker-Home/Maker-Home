@@ -2,11 +2,11 @@
 
 /*
  * The operations of the announcements tag (docs/design.md MSG-12): a title and a body shown on the homes from
- * its start to its end, and sent once beyond them at its start, where that is ticked, by one blast. Anyone may read and
+ * its start to its end, and sent once beyond them at its start, where that is ticked, by one broadcast. Anyone may read and
  * list them, and is given what they may read. Posting, changing and retiring ask the permission to send a
- * blast held with no limit to a mailing list, which the layer asks for every record of an operation whose
+ * broadcast held with no limit to a mailing list, which the layer asks for every record of an operation whose
  * path names none, so a holding limited to one list posts nothing. Posting and changing ask a recent
- * reauthentication, as a blast's send does, since each may order the send; posting an idempotency key, so a repeat sends nothing twice; a change and a retire
+ * reauthentication, as a broadcast's send does, since each may order the send; posting an idempotency key, so a repeat sends nothing twice; a change and a retire
  * take the announcement's version tag in If-Match (API-26). Loaded under /api/v1 in the api group.
  */
 
@@ -41,7 +41,7 @@ $read = [
     CheckScope::none(),
 ];
 $write = [
-    CheckPermission::using(Permission::MessagesBlastSend),
+    CheckPermission::using(Permission::MessagesBroadcastSend),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
@@ -49,11 +49,11 @@ $write = [
 
 Route::get('/announcements', [ListAnnouncements::class, '__invoke'])->middleware([
     ...$read,
-    // The scheduled or the ended ones alone are taken only from a caller who reads every blast.
+    // The scheduled or the ended ones alone are taken only from a caller who reads every broadcast.
     DeclareRefusals::using(RefusalCode::PermissionMissing),
 ]);
 Route::post('/announcements', [PostAnnouncement::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesBlastSend),
+    CheckPermission::using(Permission::MessagesBroadcastSend),
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
@@ -66,12 +66,12 @@ Route::post('/announcements', [PostAnnouncement::class, '__invoke'])->middleware
 ]);
 Route::get('/announcements/{announcementId}', [ReadAnnouncement::class, '__invoke'])->middleware($read);
 Route::patch('/announcements/{announcementId}', [ChangeAnnouncement::class, '__invoke'])->middleware([
-    CheckPermission::using(Permission::MessagesBlastSend),
+    CheckPermission::using(Permission::MessagesBroadcastSend),
     RateLimit::using(RateLimitClass::Admin),
-    // A change may write the blast again and order its send, so it asks what a blast's send asks.
+    // A change may write the broadcast again and order its send, so it asks what a broadcast's send asks.
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    // A change while it is scheduled orders its blast's send again, which the blasts part may refuse.
+    // A change while it is scheduled orders its broadcast's send again, which the broadcasts part may refuse.
     DeclareRefusals::using(RefusalCode::AnnouncementEnded, RefusalCode::NoWorkingChannel, RefusalCode::SettingsNeeded, RefusalCode::PermissionMissing),
     RequireIfMatch::of('announcementId'),
 ]);

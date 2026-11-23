@@ -9,7 +9,7 @@ use App\Enums\MailingLists\ListSubscriptionWay;
 use App\Enums\MailingLists\ListUnsubscribeWay;
 use App\Http\Requests\MailingLists\ChangeAddressSubscriptionsRequest;
 use App\Http\Resources\MailingLists\MailingListAddressSubscriptions;
-use App\Services\Blasts\BlastRecipients;
+use App\Services\Broadcasts\BroadcastRecipients;
 use App\Services\MailingLists\SubscriptionAnswers;
 use App\Services\MailingLists\SubscriptionChoices;
 use App\Support\Api\Caller;
@@ -22,7 +22,7 @@ use App\Support\Refusal;
  * person. The lists named are chosen and every other list shown is left, or the address leaves every list,
  * a computed list's included. Each choice is the address's owner's own act, kept for ever; one that would
  * change nothing writes nothing. A list the import source is in charge of is not changed here. Where the
- * link came in a blast's email, each list it leaves names that blast, so the blast's results count it.
+ * link came in a broadcast's email, each list it leaves names that broadcast, so the broadcast's results count it.
  */
 final readonly class ChangeAddressSubscriptions
 {
@@ -30,13 +30,13 @@ final readonly class ChangeAddressSubscriptions
      * @param  SubscriptionAnswers  $answers  The address and its lists.
      * @param  SubscriptionChoices  $choices  Makes the choices.
      * @param  SinglePurposeLinks  $links  The link the token was exchanged from.
-     * @param  BlastRecipients  $recipients  The blast whose email carried that link, which each list left names (MSG-4).
+     * @param  BroadcastRecipients  $recipients  The broadcast whose email carried that link, which each list left names (MSG-4).
      */
     public function __construct(
         private SubscriptionAnswers $answers,
         private SubscriptionChoices $choices,
         private SinglePurposeLinks $links,
-        private BlastRecipients $recipients,
+        private BroadcastRecipients $recipients,
     ) {}
 
     /**
@@ -57,8 +57,8 @@ final readonly class ChangeAddressSubscriptions
         }
         $caller = Caller::of($request);
         $linkId = $caller->signInSessionId === null ? null : $this->links->linkIdOf($caller->signInSessionId);
-        $blastId = $linkId === null ? null : $this->recipients->blastOfLink($linkId->value);
-        $choices = $this->choices->choose($address, $request->subscribed(), $request->everyListLeft(), ListSubscriptionWay::Link, ListUnsubscribeWay::Link, null, $blastId);
+        $broadcastId = $linkId === null ? null : $this->recipients->broadcastOfLink($linkId->value);
+        $choices = $this->choices->choose($address, $request->subscribed(), $request->everyListLeft(), ListSubscriptionWay::Link, ListUnsubscribeWay::Link, null, $broadcastId);
 
         return $choices instanceof Refusal ? $choices : $this->answers->forAddress($address, $choices);
     }

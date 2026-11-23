@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace App\Enums\Announcements;
 
-use App\Enums\Blasts\BlastChannel;
+use App\Enums\Broadcasts\BroadcastChannel;
 
 /**
  * A channel an announcement is sent by to the members in good standing, at its start (docs/design.md
- * MSG-12): the channels of a blast that go to people, each the blast's own ({@see BlastChannel}).
+ * MSG-12): the channels of a broadcast that go to people, each the broadcast's own ({@see BroadcastChannel}).
  */
 enum AnnouncementChannel: string
 {

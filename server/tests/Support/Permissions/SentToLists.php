@@ -9,7 +9,7 @@ use App\Enums\Catalogue\HoldingLimitType;
 use App\Support\Permissions\HoldingLimit;
 
 /**
- * A record sent to some mailing lists, as a blast is: under some lists' limits only when every list it
+ * A record sent to some mailing lists, as a broadcast is: under some lists' limits only when every list it
  * goes to is one of them.
  */
 final readonly class SentToLists implements LimitedRecord

@@ -81,15 +81,15 @@ final readonly class MessageRecords
      * @param  array<string, string>  $parameters  The plain parameters, never a secret one.
      * @param  string  $dedupeKey  The fingerprint of what it is.
      * @param  bool  $test  Whether it is a test an admin sends themselves.
-     * @param  ?int  $blastId  The row key of the blast it is a message of (MSG-4); null for a notification.
+     * @param  ?int  $broadcastId  The row key of the broadcast it is a message of (MSG-4); null for a notification.
      *
      * @throws \JsonException When a parameter cannot be written as JSON.
      * @throws \LogicException When the same message was recorded and cannot be read back.
      */
-    public function record(?string $notificationKey, Recipient $recipient, Channel $channel, Destination $destination, array $parameters, string $dedupeKey, bool $test = false, ?int $blastId = null): Message
+    public function record(?string $notificationKey, Recipient $recipient, Channel $channel, Destination $destination, array $parameters, string $dedupeKey, bool $test = false, ?int $broadcastId = null): Message
     {
         try {
-            return $this->connections->connection()->transaction(function () use ($notificationKey, $recipient, $channel, $destination, $parameters, $dedupeKey, $test, $blastId): Message {
+            return $this->connections->connection()->transaction(function () use ($notificationKey, $recipient, $channel, $destination, $parameters, $dedupeKey, $test, $broadcastId): Message {
                 $message = new Message([
                     'person_id' => $recipient->person?->id,
                     'notification_key' => $notificationKey,
@@ -104,7 +104,7 @@ final readonly class MessageRecords
                     'parameters' => self::parametersText($parameters),
                     'dedupe_key' => $dedupeKey,
                     'test' => $test,
-                    'blast_id' => $blastId,
+                    'broadcast_id' => $broadcastId,
                 ]);
                 $message->save();
 

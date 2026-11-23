@@ -8,19 +8,19 @@ use App\Contracts\Capabilities\MessagePlace;
 use App\Contracts\NamedLock;
 use App\Enums\Announcements\AnnouncementStatus;
 use App\Enums\Announcements\AnnouncementWebsiteVisibility;
-use App\Enums\Blasts\BlastChannel;
-use App\Enums\Blasts\BlastStatus;
+use App\Enums\Broadcasts\BroadcastChannel;
+use App\Enums\Broadcasts\BroadcastStatus;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\MailingLists\MailingListCharge;
 use App\Enums\MailingLists\MailingListType;
 use App\Enums\PeopleSets\PeopleSetKey;
 use App\Models\Announcements\Announcement;
 use App\Models\Announcements\AnnouncementPersistentPlace;
-use App\Models\Blasts\Blast;
+use App\Models\Broadcasts\Broadcast;
 use App\Models\Integrations\PluginRecord;
 use App\Models\MailingLists\MailingList;
-use App\Services\Blasts\BlastBook;
-use App\Services\Blasts\BlastSendOrders;
+use App\Services\Broadcasts\BroadcastBook;
+use App\Services\Broadcasts\BroadcastSendOrders;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\MailingLists\MailingListBook;
 use App\Services\Notifications\PostPlaces;
@@ -34,9 +34,9 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Api\StandardRefusals;
-use App\Support\Blasts\BlastChange;
-use App\Support\Blasts\BlastLongVersion;
-use App\Support\Blasts\BlastWriting;
+use App\Support\Broadcasts\BroadcastChange;
+use App\Support\Broadcasts\BroadcastLongVersion;
+use App\Support\Broadcasts\BroadcastWriting;
 use App\Support\MailingLists\MailingListWriting;
 use App\Support\Notifications\SharedPlace;
 use App\Support\PeopleSets\PeopleSetChoice;
@@ -53,26 +53,26 @@ use Psr\Clock\ClockInterface;
  * and listed. Each write is audited, in one transaction, with the announcement's row locked for a change or
  * a retire.
  *
- * Posting sends it once, at its start. Where email, text or a shared place is ticked, one blast carries it, made
- * and ordered for the start (now, where the start is not to come) by the blasts part's own code in the same
- * transaction as the announcement: its title as the blast's name and subject, its body as the long version,
+ * Posting sends it once, at its start. Where email, text or a shared place is ticked, one broadcast carries it, made
+ * and ordered for the start (now, where the start is not to come) by the broadcasts part's own code in the same
+ * transaction as the announcement: its title as the broadcast's name and subject, its body as the long version,
  * and the title and body as the short version, to the computed list of the members in good standing, by the
  * channels ticked and to the places ticked. Who it reaches, the unsubscribes, the do-not-send list, consent
- * to texts and the pace are the blast's; nothing here holds a recipient, sends or calls a transport. A step
- * the blasts part refuses rolls the announcement back with the blast, so a refusal leaves nothing. A repeat
+ * to texts and the pace are the broadcast's; nothing here holds a recipient, sends or calls a transport. A step
+ * the broadcasts part refuses rolls the announcement back with the broadcast, so a refusal leaves nothing. A repeat
  * of the call is the idempotency key's, which answers the first result. Each persistent place it is kept in
  * is ticked in the same transaction, with the name its transport listed for it; the ticks are fixed once
  * posted, and the job that keeps the places ({@see PersistentPlaceKeeping}) puts it up there at its start
  * and takes it down at its end, so a change and a retire only change what that job works out.
  *
  * Changing it changes its title, body, website choice and end on the homes; what was sent stays sent. While
- * it is scheduled and its blast's send has not started, its start may change too. While its blast's send
+ * it is scheduled and its broadcast's send has not started, its start may change too. While its broadcast's send
  * has not started, whatever the announcement's status, a new title, body or start is carried into the
- * blast, which is ordered again for the start, all under the announcement's lock and then the blast's, so a
- * send that starts beside it either starts first, and is left whole, or waits and finds the blast moved.
- * Retiring it ends it at once, and cancels a send of its blast that has not started; it stays on record with
- * its blast. An ended announcement is changed no more, and a send of its blast that comes due after it ended
- * does not start: the blast is set back to a draft.
+ * broadcast, which is ordered again for the start, all under the announcement's lock and then the broadcast's, so a
+ * send that starts beside it either starts first, and is left whole, or waits and finds the broadcast moved.
+ * Retiring it ends it at once, and cancels a send of its broadcast that has not started; it stays on record with
+ * its broadcast. An ended announcement is changed no more, and a send of its broadcast that comes due after it ended
+ * does not start: the broadcast is set back to a draft.
  */
 final readonly class AnnouncementBook
 {
@@ -95,8 +95,8 @@ final readonly class AnnouncementBook
      * @param  KeyColumns  $keyColumns  Writes who posted it.
      * @param  NamedLock  $locks  Holds the list of the members in good standing to one.
      * @param  MailingListBook  $lists  Makes that list.
-     * @param  BlastBook  $blasts  Makes the blast.
-     * @param  BlastSendOrders  $orders  Judges and orders its send.
+     * @param  BroadcastBook  $broadcasts  Makes the broadcast.
+     * @param  BroadcastSendOrders  $orders  Judges and orders its send.
      * @param  PostPlaces  $places  The places each transport ticked lists now.
      */
     public function __construct(
@@ -106,8 +106,8 @@ final readonly class AnnouncementBook
         private KeyColumns $keyColumns,
         private NamedLock $locks,
         private MailingListBook $lists,
-        private BlastBook $blasts,
-        private BlastSendOrders $orders,
+        private BroadcastBook $broadcasts,
+        private BroadcastSendOrders $orders,
         private PostPlaces $places,
     ) {}
 
@@ -116,12 +116,12 @@ final readonly class AnnouncementBook
      *
      * @param  AnnouncementWriting  $writing  The announcement and its ticks.
      * @param  ActedBy  $poster  Who posts it: a person, or an integration key.
-     * @param  \Closure(Blast): ?Refusal  $allowed  Why the poster may not send the blast, given locked; null where they may.
+     * @param  \Closure(Broadcast): ?Refusal  $allowed  Why the poster may not send the broadcast, given locked; null where they may.
      * @return Announcement|Refusal A refusal with code `unknownReference` naming the field for a shared place
      *                              its transport does not list, or at no transport on that posts to one,
      *                              and for a persistent place not listed now with the most it holds;
      *                              `unavailable` when a transport cannot list its places now; and those the
-     *                              blasts part gives for a send it does not order: `settingsNeeded`,
+     *                              broadcasts part gives for a send it does not order: `settingsNeeded`,
      *                              `noWorkingChannel`, `malformed` and `permissionMissing`. A start is taken
      *                              as given, one passed among them: the request refuses a start passed.
      *                              `malformed` naming `endsAt` for an end not after the start it writes,
@@ -166,16 +166,16 @@ final readonly class AnnouncementBook
     }
 
     /**
-     * Write an announcement checked, with its blast ordered for its start where it is sent anywhere, and the
+     * Write an announcement checked, with its broadcast ordered for its start where it is sent anywhere, and the
      * ticks of its persistent places, in one transaction. Called inside a caller's transaction, it runs as a
      * savepoint of it, so a refusal undoes what it wrote and leaves the caller to undo the rest. Nothing is
-     * sent here: the blast's send and the persistent places are acted on after the commit.
+     * sent here: the broadcast's send and the persistent places are acted on after the commit.
      *
      * @param  CheckedAnnouncement  $checked  The announcement, checked.
      * @param  ActedBy  $poster  Who posts it: a person, or an integration key.
-     * @param  \Closure(Blast): ?Refusal  $allowed  Why the poster may not send the blast, given locked; null where they may.
+     * @param  \Closure(Broadcast): ?Refusal  $allowed  Why the poster may not send the broadcast, given locked; null where they may.
      * @return Announcement|Refusal A refusal with code `settingsNeeded`, `noWorkingChannel`, `malformed` or
-     *                              `permissionMissing`, the blasts part's for a send it does not order, and
+     *                              `permissionMissing`, the broadcasts part's for a send it does not order, and
      *                              `unavailable` when the list of the members in good standing is not
      *                              found in time.
      */
@@ -187,7 +187,7 @@ final readonly class AnnouncementBook
         $now = $this->now();
         try {
             return $this->connections->connection()->transaction(function () use ($writing, $startsAt, $now, $poster, $allowed, $kept): Announcement {
-                $blast = $writing->sends() ? $this->sentBlast($writing, $startsAt, $now, $poster, $allowed) : null;
+                $broadcast = $writing->sends() ? $this->sentBroadcast($writing, $startsAt, $now, $poster, $allowed) : null;
                 $announcement = new Announcement([
                     'title' => $writing->title,
                     'body' => $writing->body,
@@ -195,7 +195,7 @@ final readonly class AnnouncementBook
                     'ends_at' => $writing->endsAt->utc(),
                     'website_visibility' => $writing->websiteVisibility,
                     ...$this->keyColumns->columns($poster, 'announcements', 'posted'),
-                    'blast_id' => $blast?->id,
+                    'broadcast_id' => $broadcast?->id,
                     'retired_at' => null,
                 ]);
                 $announcement->save();
@@ -211,38 +211,38 @@ final readonly class AnnouncementBook
     }
 
     /**
-     * Change an announcement. While its blast's send has not started, a new title, body or start is carried
-     * into the blast: its send canceled, its words written again and its send ordered again for the start,
+     * Change an announcement. While its broadcast's send has not started, a new title, body or start is carried
+     * into the broadcast: its send canceled, its words written again and its send ordered again for the start,
      * now where the start has come, by the changer, who must still be allowed it. Once the send started the
      * words change on the homes alone, and what was sent, or is being sent, is left as it is. The start
-     * changes only while the announcement is scheduled and its blast has not started.
+     * changes only while the announcement is scheduled and its broadcast has not started.
      *
      * @param  Announcement  $announcement  The announcement.
      * @param  AnnouncementChange  $change  What changes.
      * @param  ActedBy  $changer  Who changes it: a person, or an integration key.
-     * @param  \Closure(Blast): ?Refusal  $allowed  Why the changer may not send the blast, given locked; null where they may.
+     * @param  \Closure(Broadcast): ?Refusal  $allowed  Why the changer may not send the broadcast, given locked; null where they may.
      * @return Announcement|Refusal The announcement as it stands after; a refusal with code
      *                              `announcementEnded` once it has ended; `malformed` for a start that may
      *                              not change, an end not after the start or in the past, or a short
-     *                              version too long for a text; and those the blasts part gives for a send
+     *                              version too long for a text; and those the broadcasts part gives for a send
      *                              it does not order again: `settingsNeeded`, `noWorkingChannel`,
      *                              `malformed` and `permissionMissing`. A refusal leaves the announcement
-     *                              and its blast as they were.
+     *                              and its broadcast as they were.
      */
     public function change(Announcement $announcement, AnnouncementChange $change, ActedBy $changer, \Closure $allowed): Announcement|Refusal
     {
         try {
             return $this->connections->connection()->transaction(function () use ($announcement, $change, $changer, $allowed): Announcement {
                 $locked = $this->lock($announcement);
-                $blast = $this->lockedBlast($locked);
+                $broadcast = $this->lockedBroadcast($locked);
                 $now = $this->now();
                 $status = $locked->status($now);
                 if ($status === AnnouncementStatus::Ended) {
                     throw new AnnouncementRefused(new Refusal(RefusalCode::AnnouncementEnded, 'This announcement has ended, so it can\'t be changed.', 'The announcement has ended, by its end or by being retired.'));
                 }
-                $waiting = $status === AnnouncementStatus::Scheduled && ($blast === null || $blast->started_at === null);
+                $waiting = $status === AnnouncementStatus::Scheduled && ($broadcast === null || $broadcast->started_at === null);
                 if ($change->startsAt !== null && ! $waiting) {
-                    throw new AnnouncementRefused(StandardRefusals::malformed(['startsAt' => 'The start has passed, so it can\'t be changed.'], 'The start changes only while the announcement is scheduled and its blast has not started.'));
+                    throw new AnnouncementRefused(StandardRefusals::malformed(['startsAt' => 'The start has passed, so it can\'t be changed.'], 'The start changes only while the announcement is scheduled and its broadcast has not started.'));
                 }
                 $startsAt = $change->startsAt ?? $locked->starts_at;
                 $endsAt = $change->endsAt ?? $locked->ends_at;
@@ -262,9 +262,9 @@ final readonly class AnnouncementBook
                     'starts_at' => $change->startsAt?->utc(),
                     'ends_at' => $change->endsAt?->utc(),
                 ], static fn (mixed $value): bool => $value !== null));
-                // Whatever the announcement's status, a blast whose send waits under its lock goes with the words as they now stand.
-                if ($blast !== null && $blast->status() === BlastStatus::Scheduled && $locked->isDirty(['title', 'body', 'starts_at'])) {
-                    $this->carry($locked, $blast, $now, $changer, $allowed);
+                // Whatever the announcement's status, a broadcast whose send waits under its lock goes with the words as they now stand.
+                if ($broadcast !== null && $broadcast->status() === BroadcastStatus::Scheduled && $locked->isDirty(['title', 'body', 'starts_at'])) {
+                    $this->carry($locked, $broadcast, $now, $changer, $allowed);
                 }
                 if ($locked->isDirty()) {
                     $locked->save();
@@ -278,9 +278,9 @@ final readonly class AnnouncementBook
     }
 
     /**
-     * Retire an announcement: it ends at once, and is kept on record with its blast. A send of its blast that
-     * has not started, read under the blast's lock, is canceled, so the blast is a draft again and nothing
-     * is sent. One ended already, by its end or retired, is answered as it is, its blast's send that has not
+     * Retire an announcement: it ends at once, and is kept on record with its broadcast. A send of its broadcast that
+     * has not started, read under the broadcast's lock, is canceled, so the broadcast is a draft again and nothing
+     * is sent. One ended already, by its end or retired, is answered as it is, its broadcast's send that has not
      * started canceled all the same.
      *
      * @param  Announcement  $announcement  The announcement.
@@ -290,10 +290,10 @@ final readonly class AnnouncementBook
     {
         return $this->connections->connection()->transaction(function () use ($announcement): Announcement {
             $locked = $this->lock($announcement);
-            $blast = $this->lockedBlast($locked);
+            $broadcast = $this->lockedBroadcast($locked);
             $now = $this->now();
-            if ($blast !== null) {
-                $this->cancelNotStarted($blast);
+            if ($broadcast !== null) {
+                $this->cancelNotStarted($broadcast);
             }
             if ($locked->status($now) === AnnouncementStatus::Ended) {
                 return $locked;
@@ -306,15 +306,15 @@ final readonly class AnnouncementBook
     }
 
     /**
-     * Whether a blast whose send is due sends an announcement that has ended, by its end or retired, so that
+     * Whether a broadcast whose send is due sends an announcement that has ended, by its end or retired, so that
      * its send is not to start. Where it does, a send not started is canceled, under the announcement's lock
-     * and then the blast's, so the blast is a draft again and nothing is sent.
+     * and then the broadcast's, so the broadcast is a draft again and nothing is sent.
      *
-     * @param  Blast  $blast  The blast.
+     * @param  Broadcast  $broadcast  The broadcast.
      */
-    public function stopsSendOfEnded(Blast $blast): bool
+    public function stopsSendOfEnded(Broadcast $broadcast): bool
     {
-        $announcement = Announcement::query()->where('blast_id', $blast->id)->first();
+        $announcement = Announcement::query()->where('broadcast_id', $broadcast->id)->first();
         if ($announcement === null) {
             return false;
         }
@@ -324,9 +324,9 @@ final readonly class AnnouncementBook
             if ($locked->status($this->now()) !== AnnouncementStatus::Ended) {
                 return false;
             }
-            $blast = $this->lockedBlast($locked);
-            if ($blast !== null) {
-                $this->cancelNotStarted($blast);
+            $broadcast = $this->lockedBroadcast($locked);
+            if ($broadcast !== null) {
+                $this->cancelNotStarted($broadcast);
             }
 
             return true;
@@ -334,22 +334,22 @@ final readonly class AnnouncementBook
     }
 
     /**
-     * Whether a blast sends an announcement, so that the blasts' own operations leave it to the announcement.
-     * The link is made with the blast, in one transaction, and never moves.
+     * Whether a broadcast sends an announcement, so that the broadcasts' own operations leave it to the announcement.
+     * The link is made with the broadcast, in one transaction, and never moves.
      *
-     * @param  Blast  $blast  The blast.
+     * @param  Broadcast  $broadcast  The broadcast.
      */
-    public function holds(Blast $blast): bool
+    public function holds(Broadcast $broadcast): bool
     {
-        return Announcement::query()->where('blast_id', $blast->id)->exists();
+        return Announcement::query()->where('broadcast_id', $broadcast->id)->exists();
     }
 
     /**
-     * The refusal of a blast's own operation on a blast that sends an announcement.
+     * The refusal of a broadcast's own operation on a broadcast that sends an announcement.
      */
-    public static function blastHeld(): Refusal
+    public static function broadcastHeld(): Refusal
     {
-        return new Refusal(RefusalCode::BlastOfAnnouncement, 'This blast sends an announcement. Change or retire the announcement instead.', 'The blast belongs to an announcement and is written, sent and canceled only through it.');
+        return new Refusal(RefusalCode::BroadcastOfAnnouncement, 'This broadcast sends an announcement. Change or retire the announcement instead.', 'The broadcast belongs to an announcement and is written, sent and canceled only through it.');
     }
 
     /**
@@ -469,59 +469,59 @@ final readonly class AnnouncementBook
     }
 
     /**
-     * Make the announcement's one blast and order its send for the start.
+     * Make the announcement's one broadcast and order its send for the start.
      *
      * @param  AnnouncementWriting  $writing  The announcement and its ticks.
      * @param  CarbonImmutable  $startsAt  Its start.
      * @param  CarbonImmutable  $now  The time now.
      * @param  ActedBy  $poster  Who makes and orders it.
-     * @param  \Closure(Blast): ?Refusal  $allowed  Why the poster may not send it, given locked; null where they may.
+     * @param  \Closure(Broadcast): ?Refusal  $allowed  Why the poster may not send it, given locked; null where they may.
      *
-     * @throws AnnouncementRefused When the blasts part refuses to make it or to order its send.
+     * @throws AnnouncementRefused When the broadcasts part refuses to make it or to order its send.
      */
-    private function sentBlast(AnnouncementWriting $writing, CarbonImmutable $startsAt, CarbonImmutable $now, ActedBy $poster, \Closure $allowed): Blast
+    private function sentBroadcast(AnnouncementWriting $writing, CarbonImmutable $startsAt, CarbonImmutable $now, ActedBy $poster, \Closure $allowed): Broadcast
     {
-        $channels = $writing->places === [] ? $writing->channels : [...$writing->channels, BlastChannel::ChatChannel];
-        $blast = $this->blasts->create(new BlastWriting(
+        $channels = $writing->places === [] ? $writing->channels : [...$writing->channels, BroadcastChannel::ChatChannel];
+        $broadcast = $this->broadcasts->create(new BroadcastWriting(
             $writing->title,
-            new BlastLongVersion($writing->title, $writing->body),
+            new BroadcastLongVersion($writing->title, $writing->body),
             AnnouncementText::short($writing->title, $writing->body),
             $channels,
             [$this->membersList()->public_id],
             $writing->places,
         ), $poster);
-        if ($blast instanceof Refusal) {
-            throw new AnnouncementRefused($blast);
+        if ($broadcast instanceof Refusal) {
+            throw new AnnouncementRefused($broadcast);
         }
 
-        return $this->orderedFor($blast, $startsAt, $now, $poster, $allowed);
+        return $this->orderedFor($broadcast, $startsAt, $now, $poster, $allowed);
     }
 
     /**
-     * Bring a blast whose send waits for the start into line with the announcement as it now stands: its
+     * Bring a broadcast whose send waits for the start into line with the announcement as it now stands: its
      * send canceled, its name, subject and versions written again, and its send ordered again for the start.
      *
      * @param  Announcement  $announcement  The announcement, locked, with its change not yet saved.
-     * @param  Blast  $blast  Its blast, locked, its send ordered and not started.
+     * @param  Broadcast  $broadcast  Its broadcast, locked, its send ordered and not started.
      * @param  CarbonImmutable  $now  The time now.
      * @param  ActedBy  $changer  Who orders it again.
-     * @param  \Closure(Blast): ?Refusal  $allowed  Why the changer may not send it, given locked; null where they may.
+     * @param  \Closure(Broadcast): ?Refusal  $allowed  Why the changer may not send it, given locked; null where they may.
      *
-     * @throws AnnouncementRefused When the short version is too long for a text or a post the blast carries,
-     *                             or the blasts part refuses a step.
+     * @throws AnnouncementRefused When the short version is too long for a text or a post the broadcast carries,
+     *                             or the broadcasts part refuses a step.
      */
-    private function carry(Announcement $announcement, Blast $blast, CarbonImmutable $now, ActedBy $changer, \Closure $allowed): void
+    private function carry(Announcement $announcement, Broadcast $broadcast, CarbonImmutable $now, ActedBy $changer, \Closure $allowed): void
     {
         $short = AnnouncementText::short($announcement->title, $announcement->body);
-        $channels = $blast->channels();
-        if ((in_array(BlastChannel::Text, $channels, true) || in_array(BlastChannel::ChatChannel, $channels, true)) && mb_strlen($short) > BlastWriting::SHORT_MAX) {
-            throw new AnnouncementRefused(StandardRefusals::malformed(['body' => AnnouncementText::SHORT_TOO_LONG], 'The title and the body together are longer than a blast\'s short version.'));
+        $channels = $broadcast->channels();
+        if ((in_array(BroadcastChannel::Text, $channels, true) || in_array(BroadcastChannel::ChatChannel, $channels, true)) && mb_strlen($short) > BroadcastWriting::SHORT_MAX) {
+            throw new AnnouncementRefused(StandardRefusals::malformed(['body' => AnnouncementText::SHORT_TOO_LONG], 'The title and the body together are longer than a broadcast\'s short version.'));
         }
-        $canceled = $this->blasts->cancelSend($blast);
-        $changed = $canceled instanceof Refusal ? $canceled : $this->blasts->change($canceled, new BlastChange(
+        $canceled = $this->broadcasts->cancelSend($broadcast);
+        $changed = $canceled instanceof Refusal ? $canceled : $this->broadcasts->change($canceled, new BroadcastChange(
             name: $announcement->title,
             changesLongVersion: true,
-            longVersion: new BlastLongVersion($announcement->title, $announcement->body),
+            longVersion: new BroadcastLongVersion($announcement->title, $announcement->body),
             changesShortVersion: true,
             shortBody: $short,
         ));
@@ -532,37 +532,37 @@ final readonly class AnnouncementBook
     }
 
     /**
-     * Cancel a blast's send that has not started, so it is a draft again. A send started or none ordered is
+     * Cancel a broadcast's send that has not started, so it is a draft again. A send started or none ordered is
      * left as it is.
      *
-     * @param  Blast  $blast  The blast, locked.
+     * @param  Broadcast  $broadcast  The broadcast, locked.
      */
-    private function cancelNotStarted(Blast $blast): void
+    private function cancelNotStarted(Broadcast $broadcast): void
     {
-        if ($blast->status() !== BlastStatus::Scheduled) {
+        if ($broadcast->status() !== BroadcastStatus::Scheduled) {
             return;
         }
-        $canceled = $this->blasts->cancelSend($blast);
+        $canceled = $this->broadcasts->cancelSend($broadcast);
         if ($canceled instanceof Refusal) {
             throw new \LogicException('A send that has not started is always canceled: '.$canceled->devMessage);
         }
     }
 
     /**
-     * Order a blast's send for an announcement's start: now where the start is not to come, else at it. A
-     * refusal that names the blast's `sendAt` names the announcement's `startsAt` in its place.
+     * Order a broadcast's send for an announcement's start: now where the start is not to come, else at it. A
+     * refusal that names the broadcast's `sendAt` names the announcement's `startsAt` in its place.
      *
-     * @param  Blast  $blast  The blast.
+     * @param  Broadcast  $broadcast  The broadcast.
      * @param  CarbonImmutable  $startsAt  The announcement's start.
      * @param  CarbonImmutable  $now  The time now.
      * @param  ActedBy  $orderedBy  Who orders it.
-     * @param  \Closure(Blast): ?Refusal  $allowed  Why the caller may not send it, given locked; null where they may.
+     * @param  \Closure(Broadcast): ?Refusal  $allowed  Why the caller may not send it, given locked; null where they may.
      *
-     * @throws AnnouncementRefused When the blasts part refuses to order it.
+     * @throws AnnouncementRefused When the broadcasts part refuses to order it.
      */
-    private function orderedFor(Blast $blast, CarbonImmutable $startsAt, CarbonImmutable $now, ActedBy $orderedBy, \Closure $allowed): Blast
+    private function orderedFor(Broadcast $broadcast, CarbonImmutable $startsAt, CarbonImmutable $now, ActedBy $orderedBy, \Closure $allowed): Broadcast
     {
-        $ordered = $startsAt->greaterThan($now) ? $this->orders->orderAt($blast, $startsAt, $orderedBy, $allowed) : $this->orders->orderNow($blast, $orderedBy, $allowed);
+        $ordered = $startsAt->greaterThan($now) ? $this->orders->orderAt($broadcast, $startsAt, $orderedBy, $allowed) : $this->orders->orderNow($broadcast, $orderedBy, $allowed);
         if ($ordered instanceof Refusal) {
             throw new AnnouncementRefused(self::startNamed($ordered));
         }
@@ -611,11 +611,11 @@ final readonly class AnnouncementBook
     }
 
     /**
-     * A refusal of the blasts part, as the announcement's caller is answered it: one that names the blast's
+     * A refusal of the broadcasts part, as the announcement's caller is answered it: one that names the broadcast's
      * `sendAt` names the announcement's `startsAt` in its place, which is the field the caller sent; any
      * other is answered as it is.
      *
-     * @param  Refusal  $refusal  The blasts part's refusal.
+     * @param  Refusal  $refusal  The broadcasts part's refusal.
      */
     public static function startNamed(Refusal $refusal): Refusal
     {
@@ -630,14 +630,14 @@ final readonly class AnnouncementBook
     }
 
     /**
-     * The announcement's blast's row, locked until the caller's transaction ends, after the announcement's;
+     * The announcement's broadcast's row, locked until the caller's transaction ends, after the announcement's;
      * null where it has none.
      *
      * @param  Announcement  $announcement  The announcement, locked.
      */
-    private function lockedBlast(Announcement $announcement): ?Blast
+    private function lockedBroadcast(Announcement $announcement): ?Broadcast
     {
-        return $announcement->blast_id === null ? null : Blast::query()->whereKey($announcement->blast_id)->lockForUpdate()->firstOrFail();
+        return $announcement->broadcast_id === null ? null : Broadcast::query()->whereKey($announcement->broadcast_id)->lockForUpdate()->firstOrFail();
     }
 
     /**

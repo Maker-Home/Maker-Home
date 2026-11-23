@@ -4,7 +4,7 @@
 // form fits with no sideways scroll; Post, the confirm and Post again post it, and its page shows it
 // Current with Starts and Ends; Edit opens with Starts disabled, since it has started, and is closed; and
 // Retire ends it, so the page reads Retired with Edit disabled. Nothing is ticked, so no message leaves the
-// stage, nor any site it is run on, and the spec asserts that no blast's send is asked.
+// stage, nor any site it is run on, and the spec asserts that no broadcast's send is asked.
 //
 // The specs share one database, so each announcement is titled with a word of its own.
 
@@ -37,7 +37,7 @@ for (const [name, width] of [['a phone', PHONE], ['a desktop', 1280]]) {
         const modal = page.getByTestId('modalDialog');
         const sends = [];
         page.on('request', (sent) => {
-            if (sent.method() !== 'GET' && /\/blasts\/[^/]+\/(send|tests)$/.test(new URL(sent.url()).pathname)) {
+            if (sent.method() !== 'GET' && /\/broadcasts\/[^/]+\/(send|tests)$/.test(new URL(sent.url()).pathname)) {
                 sends.push(sent.url());
             }
         });

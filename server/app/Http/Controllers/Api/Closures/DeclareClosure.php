@@ -8,7 +8,7 @@ use App\Contracts\PermissionAnswer;
 use App\Enums\Catalogue\Permission;
 use App\Http\Requests\Closures\DeclareClosureRequest;
 use App\Http\Resources\Closures\Closure;
-use App\Models\Blasts\Blast;
+use App\Models\Broadcasts\Broadcast;
 use App\Services\Closures\ClosureAnswers;
 use App\Services\Closures\ClosureBook;
 use App\Services\IntegrationKeys\ActedByCaller;
@@ -24,8 +24,8 @@ use App\Support\Refusal;
  * posted with it, as postAnnouncement posts one, shown from the declaration until the closure ends and sent
  * where it is ticked. No member is told by the closure itself: the announcement tells them. An event of the
  * period left out is kept as it is. The caller holds two permissions, both of them: the permission to
- * declare a closure, which the route asks, and the permission an announcement asks, to send a blast with no
- * limit to a mailing list, asked here before anything else and again of the announcement's blast locked.
+ * declare a closure, which the route asks, and the permission an announcement asks, to send a broadcast with no
+ * limit to a mailing list, asked here before anything else and again of the announcement's broadcast locked.
  * An integration key given both declares one, and the closure, its announcement, and each class it cancels
  * with its registrations, refunds and voids, name the key as who did it (API-22); until the migrations that
  * keep it have run, a key is refused as unavailable.
@@ -37,7 +37,7 @@ final readonly class DeclareClosure
      * @param  ClosureAnswers  $answers  The answer.
      * @param  ActedByCaller  $actors  Who declares it: the caller's person, or an integration key.
      * @param  KeyColumns  $keyColumns  Whether the records it writes keep the key yet.
-     * @param  PermissionAnswer  $permissions  Whether the caller may post the announcement, and may still send its blast, asked of it locked.
+     * @param  PermissionAnswer  $permissions  Whether the caller may post the announcement, and may still send its broadcast, asked of it locked.
      */
     public function __construct(
         private ClosureBook $closures,
@@ -66,7 +66,7 @@ final readonly class DeclareClosure
     public function __invoke(DeclareClosureRequest $request): Closure|Refusal
     {
         $caller = Caller::of($request);
-        $mayPost = $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBlastSend);
+        $mayPost = $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBroadcastSend);
         if ($mayPost instanceof Refusal) {
             return $mayPost;
         }
@@ -78,8 +78,8 @@ final readonly class DeclareClosure
         if ($pending !== null) {
             return $pending;
         }
-        $declared = $this->closures->declare($request->closure(), $by, function (Blast $blast) use ($caller): ?Refusal {
-            $allowed = $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBlastSend);
+        $declared = $this->closures->declare($request->closure(), $by, function (Broadcast $broadcast) use ($caller): ?Refusal {
+            $allowed = $this->permissions->holdsForEveryRecord($caller, Permission::MessagesBroadcastSend);
 
             return $allowed instanceof Refusal ? $allowed : null;
         });

@@ -33,7 +33,7 @@ use Tests\TestCase;
  *
  * 1. The carriers' registration, for an ordinary number (a toll-free one is verified in its place): the
  *    organization's legal name and tax number, a working website, a published privacy policy and terms
- *    that name texts, how people agree with the consent wording, and samples covering a notice, a blast
+ *    that name texts, how people agree with the consent wording, and samples covering a notice, a broadcast
  *    and the confirmation code. Until it is approved a text to a United States number fails with 30034.
  * 2. The names of the restricted key's two permissions, and that such a key can read the service for the
  *    self test.
@@ -53,7 +53,7 @@ use Tests\TestCase;
  *     honoured and not signed.
  * 12. Changing the account's token or the signing key: what is lost between the change at Twilio and the
  *     change of the setting.
- * 13. The registered sender's rate, against the size of a blast and the setting `validitySeconds`.
+ * 13. The registered sender's rate, against the size of a broadcast and the setting `validitySeconds`.
  * 14. The real short wordings: their segments, and that the carriers' filters pass them.
  * 15. What a trial account refuses.
  * 16. That a subaccount's calls are signed with its own token.

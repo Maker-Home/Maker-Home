@@ -8,7 +8,7 @@ use App\Contracts\People\PersonMerger;
 use App\Enums\Announcements\AnnouncementWebsiteVisibility;
 use App\Enums\Catalogue\HookName;
 use App\Models\Announcements\Announcement;
-use App\Models\Blasts\Blast;
+use App\Models\Broadcasts\Broadcast;
 use App\Models\People\Person;
 use App\Services\Announcements\AnnouncementBook;
 use App\Support\ActedBy;
@@ -22,7 +22,7 @@ use Tests\Support\FakeActorContext;
 /**
  * The announcements part's record passes the audit census (docs/design.md AUD-9, R51), a merge moves who
  * posted one, the read of the newest three that every home makes takes the same statements however many
- * are on record, and the part is no second blast system and no notification type (MSG-12): nothing in it
+ * are on record, and the part is no second broadcast system and no notification type (MSG-12): nothing in it
  * names a recipient or a message, nothing but the job that keeps the persistent places names a transport
  * or the plugins, and no hook names it.
  */
@@ -41,7 +41,7 @@ final class AnnouncementsCensusTest extends AnnouncementsTestCase
         $merged = $this->people->person();
         $kept = $this->people->person();
         $book = $this->app->make(AnnouncementBook::class);
-        $posted = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => $book->post(new AnnouncementWriting('Notice of a merge', 'Open late.', null, CarbonImmutable::now('UTC')->addDay(), AnnouncementWebsiteVisibility::SignedIn, [], []), ActedBy::person($merged), static fn (Blast $blast): ?Refusal => null));
+        $posted = $this->actors->actingAs(FakeActorContext::person(), static fn (): mixed => $book->post(new AnnouncementWriting('Notice of a merge', 'Open late.', null, CarbonImmutable::now('UTC')->addDay(), AnnouncementWebsiteVisibility::SignedIn, [], []), ActedBy::person($merged), static fn (Broadcast $broadcast): ?Refusal => null));
         $this->assertInstanceOf(Announcement::class, $posted);
         $id = $this->keep($posted)->public_id;
 
@@ -82,8 +82,8 @@ final class AnnouncementsCensusTest extends AnnouncementsTestCase
         foreach ($files as $file => $code) {
             // The persistent places are read and written through a transport, and nothing there sends a message.
             $keeps = basename($file) === 'PersistentPlaceKeeping.php';
-            foreach ([...($keeps ? [] : ['Transport', 'PluginRegistry']), 'Models\\Notifications', 'BlastRecipients', 'BlastSending', 'BlastHandOver', 'OutgoingMessage'] as $named) {
-                $this->assertStringNotContainsString($named, $code, basename($file).' names '.$named.': the blasts part sends, and nothing here.');
+            foreach ([...($keeps ? [] : ['Transport', 'PluginRegistry']), 'Models\\Notifications', 'BroadcastRecipients', 'BroadcastSending', 'BroadcastHandOver', 'OutgoingMessage'] as $named) {
+                $this->assertStringNotContainsString($named, $code, basename($file).' names '.$named.': the broadcasts part sends, and nothing here.');
             }
         }
         foreach (HookName::cases() as $hook) {

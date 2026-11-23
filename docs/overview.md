@@ -327,7 +327,7 @@ Built: 23 of 28.
 | Notification list and push notifications | Next | Useful | POR-13 | |
 | A Store in the portal laid out as a shop, each item with its picture, its name and its price and a page of its own, paid once or recurring, and a list named Recurring with the membership that shows every recurring item a person has: a storage tote, a monthly donation | Launch | Asked | POR-20, D307 | ✓ |
 
-### Notifications, mailing lists and blasts
+### Notifications, mailing lists and broadcasts
 Built: 16 of 16.
 
 | Feature | When | Why | Requirement | Built |
@@ -341,12 +341,12 @@ Built: 16 of 16.
 | Payment notices sent on every channel a person has, whatever they chose: a payment that failed, a saved card expired or about to expire, a dispute | Launch | Asked | NTF-9, PAY-20, PAY-23 | ✓ |
 | Mailing lists that follow the roll by themselves | Launch | WA | MSG-3 | ✓ |
 | Subscribed lists with confirmed opt-in | Launch | WA | MSG-3 | ✓ |
-| Blasts: preview, test, schedule, results | Launch | Asked | MSG-4 | ✓ |
+| Broadcasts: preview, test, schedule, results | Launch | Asked | MSG-4 | ✓ |
 | Announcements: an announcement runs from a required start to a required end and shows on the website to Everyone or to Signed in only; whoever posts it ticks where else it goes, email, text and each messaging plugin's places one by one, posted once at the start or, in a persistent place such as a Slack channel's description, kept shown until the end, where several current announcements are appended after what the place held; no level or type | Launch | Asked | MSG-12 | ✓ |
 | One-click unsubscribe and consent records | Launch | Safe | MSG-5 | ✓ |
 | Bounce and complaint handling | Launch | Safe | MSG-6 | ✓ |
 | Text messages for the urgent few: a payment problem, a waitlist place to confirm, a closure. A text goes only to a confirmed number of a person who agreed to texts | Launch | Asked | MSG-9 | ✓ |
-| A blast sent by text to the people who agreed to texts | Launch | Asked | MSG-4, MSG-9 | ✓ |
+| A broadcast sent by text to the people who agreed to texts | Launch | Asked | MSG-4, MSG-9 | ✓ |
 | A phone number is confirmed by a code sent to it by text and typed back, before any other text goes to it | Launch | Asked | MSG-9 | ✓ |
 
 ### Slack
@@ -496,7 +496,7 @@ Built: 17 of 26.
 | Every door rehearsed before it changes over | Launch | Safe | MIG-32 | |
 | Members told, and admins shown, before each stage | Launch | Safe | MIG-31 | |
 | A written result accepted by two people at the end of each stage | Launch | Safe | MIG-20 | |
-| Opt-outs and consent to texts brought across before the first blast | Launch | Safe | MSG-11 | |
+| Opt-outs and consent to texts brought across before the first broadcast | Launch | Safe | MSG-11 | |
 | Each member gives a card again, once: they save it themselves, signed in, in the portal, and the hackerspace asks them in person. Nobody is sent a request to save a card | Launch | Asked | MIG-5, PAY-9 | ✓ |
 | A payment that Wild Apricot took is refunded from MakerHome, through AffiniPay, once one such refund is proven | Launch | Asked | PAY-10, MIG-11, D276 | Part: built; no such refund has been proven at AffiniPay yet |
 | One biller per membership, so nobody is charged twice | Launch | Safe | MIG-14 | ✓ |

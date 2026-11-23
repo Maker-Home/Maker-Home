@@ -1,0 +1,98 @@
+<?php
+
+/*
+ * The operations of the broadcasts tag (docs/design.md MSG-4, MSG-5, MSG-7, D102, D206): an admin's message to
+ * mailing lists, by email, by text and to shared places; its preview and its test; its one send, set now or
+ * for a set time, moved or canceled; and what came of it. Sending asks the permission to send for every
+ * list of the broadcast, which the step for records asks of the broadcast the path names, so a holding limited to
+ * one list sends to that list alone. A broadcast that sends an announcement is read here, and changed, sent,
+ * canceled and kept only through the announcement (MSG-12). Loaded under /api/v1 in the api group.
+ */
+
+declare(strict_types=1);
+
+use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\RateLimitClass;
+use App\Enums\Catalogue\Reauthentication;
+use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Catalogue\TokenScope;
+use App\Enums\Contract\NoIfMatch;
+use App\Http\Controllers\Api\Broadcasts\CancelBroadcastSend;
+use App\Http\Controllers\Api\Broadcasts\ChangeBroadcast;
+use App\Http\Controllers\Api\Broadcasts\CreateBroadcast;
+use App\Http\Controllers\Api\Broadcasts\ListBroadcasts;
+use App\Http\Controllers\Api\Broadcasts\PreviewBroadcast;
+use App\Http\Controllers\Api\Broadcasts\ReadBroadcast;
+use App\Http\Controllers\Api\Broadcasts\RemoveBroadcast;
+use App\Http\Controllers\Api\Broadcasts\SendBroadcast;
+use App\Http\Controllers\Api\Broadcasts\SendBroadcastTest;
+use App\Http\Middleware\AnswerStatus;
+use App\Http\Middleware\CheckPermission;
+use App\Http\Middleware\CheckReauthentication;
+use App\Http\Middleware\CheckScope;
+use App\Http\Middleware\DeclareRefusals;
+use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\RateLimit;
+use App\Http\Middleware\RequireIdempotencyKey;
+use App\Http\Middleware\RequireIfMatch;
+use Illuminate\Support\Facades\Route;
+
+$view = [
+    CheckPermission::using(Permission::MessagesBroadcastView),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+];
+$write = [
+    CheckPermission::using(Permission::MessagesBroadcastWrite),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+];
+
+Route::get('/broadcasts', [ListBroadcasts::class, '__invoke'])->middleware($view);
+Route::post('/broadcasts', [CreateBroadcast::class, '__invoke'])->middleware([
+    ...$write,
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::Unavailable),
+    KeepIdempotency::class,
+    // A record made by an admin's hand is made once, however often the call is sent.
+    RequireIdempotencyKey::class,
+    AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
+]);
+Route::get('/broadcasts/{broadcastId}', [ReadBroadcast::class, '__invoke'])->middleware($view);
+Route::patch('/broadcasts/{broadcastId}', [ChangeBroadcast::class, '__invoke'])->middleware([
+    ...$write,
+    DeclareRefusals::using(RefusalCode::AlreadySent, RefusalCode::BroadcastOfAnnouncement, RefusalCode::UnknownReference),
+    RequireIfMatch::of('broadcastId'),
+]);
+Route::delete('/broadcasts/{broadcastId}', [RemoveBroadcast::class, '__invoke'])->middleware([
+    ...$write,
+    DeclareRefusals::using(RefusalCode::AlreadySent, RefusalCode::BroadcastOfAnnouncement),
+    RequireIfMatch::of('broadcastId'),
+]);
+Route::post('/broadcasts/{broadcastId}/previews', [PreviewBroadcast::class, '__invoke'])->middleware([...$write, RequireIfMatch::none(NoIfMatch::SafeToRepeat)]);
+Route::post('/broadcasts/{broadcastId}/tests', [SendBroadcastTest::class, '__invoke'])->middleware([
+    ...$write,
+    KeepIdempotency::class,
+    DeclareRefusals::using(RefusalCode::NoWorkingChannel, RefusalCode::Unavailable, RefusalCode::UnknownReference),
+    AnswerStatus::using(202),
+    RequireIfMatch::none(NoIfMatch::SafeToRepeat),
+]);
+Route::put('/broadcasts/{broadcastId}/send', [SendBroadcast::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MessagesBroadcastSend),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::Recent),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::AlreadySent, RefusalCode::BroadcastOfAnnouncement, RefusalCode::InChargeElsewhere, RefusalCode::NoWorkingChannel, RefusalCode::SettingsNeeded, RefusalCode::Unavailable),
+    AnswerStatus::using(202),
+    RequireIfMatch::of('broadcastId'),
+]);
+Route::delete('/broadcasts/{broadcastId}/send', [CancelBroadcastSend::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::MessagesBroadcastSend),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::AlreadySent, RefusalCode::BroadcastOfAnnouncement),
+    RequireIfMatch::of('broadcastId'),
+]);

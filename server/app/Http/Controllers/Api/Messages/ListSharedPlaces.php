@@ -16,7 +16,7 @@ use Illuminate\Pagination\Cursor;
 
 /**
  * List the shared places a post may go to at one message transport (docs/design.md MSG-12, SLK-1): for a
- * holder of the permission to write a blast. The transport is asked now, through the guard that calls
+ * holder of the permission to write a broadcast. The transport is asked now, through the guard that calls
  * every plugin ({@see PostPlaces}), and names each place as its outside system does, in the order of its settings. A
  * transport that is off, does not fit or is not a message transport is not found; one that posts to no
  * shared place lists none. A place with a `persistentMost` can be ticked as a persistent place, where an

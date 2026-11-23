@@ -145,7 +145,7 @@ final class CatalogueAdditionsTest extends TestCase
             }
         }
         $this->assertTrue($permissions[Permission::MembersDirectorySearch->value]['heldInGoodStanding'] ?? false);
-        $this->assertSame(['mailingList'], $permissions[Permission::MessagesBlastSend->value]['mayBeLimitedTo'] ?? null);
+        $this->assertSame(['mailingList'], $permissions[Permission::MessagesBroadcastSend->value]['mayBeLimitedTo'] ?? null);
     }
 
     public function test_money_is_seen_by_its_payer_and_the_adults_of_the_account_and_never_by_a_child(): void

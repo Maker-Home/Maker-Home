@@ -15,7 +15,7 @@ use App\Support\Admin\Lists\ListQuery;
 
 /**
  * The list of announcements as it declares itself (docs/design.md ADM-1, MSG-12, listAnnouncements): its
- * one filter, the status, shown from the start with `messages.blast.view`, which the API asks of the filter
+ * one filter, the status, shown from the start with `messages.broadcast.view`, which the API asks of the filter
  * whole. It has no search, no orders, no report and no stepping, since the API has none of them for
  * announcements. It asks the API for a page of the list with the query as the list's reader kept it, in the
  * server's order, the newest start first.
@@ -47,7 +47,7 @@ final readonly class AnnouncementList
             routeName: self::ROUTE,
             operation: 'listAnnouncements',
             filters: [
-                ListFilter::choice(self::STATUS, 'Status', AnnouncementWords::STATUSES, PermissionKey::MessagesBlastView)->shownFromStart(),
+                ListFilter::choice(self::STATUS, 'Status', AnnouncementWords::STATUSES, PermissionKey::MessagesBroadcastView)->shownFromStart(),
             ],
         );
     }

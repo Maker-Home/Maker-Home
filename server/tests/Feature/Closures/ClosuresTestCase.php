@@ -12,13 +12,13 @@ use App\Http\Requests\Closures\LiftClosureRequest;
 use App\Http\Requests\PagedListRequest;
 use App\Jobs\Closures\SendClosureInstructorNotice;
 use App\Models\Announcements\Announcement;
-use App\Models\Blasts\Blast;
+use App\Models\Broadcasts\Broadcast;
 use App\Models\Closures\Closure;
 use App\Models\Events\Event;
 use App\Services\Announcements\AnnouncementBook;
-use App\Services\Blasts\BlastBook;
-use App\Services\Blasts\BlastSending;
-use App\Support\Blasts\BlastSendRun;
+use App\Services\Broadcasts\BroadcastBook;
+use App\Services\Broadcasts\BroadcastSending;
+use App\Support\Broadcasts\BroadcastSendRun;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
@@ -41,12 +41,12 @@ use Tests\Support\Notifications\TransportOutbox;
  * so nothing leaves the machine.
  *
  * The run's tests share one database and every home lists the newest announcements, so the announcements
- * of each closure a test declared are retired when the test ends, and the send of their blasts canceled
+ * of each closure a test declared are retired when the test ends, and the send of their broadcasts canceled
  * where it is not finished, so no other test's tick starts it.
  */
 abstract class ClosuresTestCase extends AttendanceTestCase
 {
-    /** The organization's postal address every email of a blast ends with. */
+    /** The organization's postal address every email of a broadcast ends with. */
     protected const string POSTAL = "12 Sample Street\nSample Town";
 
     /** The website's address. */
@@ -88,13 +88,13 @@ abstract class ClosuresTestCase extends AttendanceTestCase
             // is not current again at the next test's moment.
             $this->travelBack();
             $book = $this->app->make(AnnouncementBook::class);
-            $blasts = $this->app->make(BlastBook::class);
-            $this->actors->actingAs(FakeActorContext::job('test:retireAnnouncements'), static function () use ($book, $blasts, $kept): bool {
+            $broadcasts = $this->app->make(BroadcastBook::class);
+            $this->actors->actingAs(FakeActorContext::job('test:retireAnnouncements'), static function () use ($book, $broadcasts, $kept): bool {
                 foreach ($kept as $announcement) {
                     // A send left ordered or under way would go to every member at another test's tick.
-                    $blast = $announcement->blast_id === null ? null : $blasts->findByKey($announcement->blast_id);
-                    if ($blast !== null) {
-                        $blasts->cancelSend($blast);
+                    $broadcast = $announcement->broadcast_id === null ? null : $broadcasts->findByKey($announcement->broadcast_id);
+                    if ($broadcast !== null) {
+                        $broadcasts->cancelSend($broadcast);
                     }
                     if ($announcement->retired_at === null) {
                         $book->retire($announcement);
@@ -137,7 +137,7 @@ abstract class ClosuresTestCase extends AttendanceTestCase
      */
     protected function boardAdmin(): array
     {
-        return $this->signedIn([Permission::EventsClosureDeclare, Permission::EventsEventManage, Permission::MessagesBlastSend])[1];
+        return $this->signedIn([Permission::EventsClosureDeclare, Permission::EventsEventManage, Permission::MessagesBroadcastSend])[1];
     }
 
     /**
@@ -287,7 +287,7 @@ abstract class ClosuresTestCase extends AttendanceTestCase
 
     /**
      * Place a message transport of the test's own, beside the plugins the test placed already, put it in use,
-     * and set the organization's postal address an email of a blast ends with and the website's address its
+     * and set the organization's postal address an email of a broadcast ends with and the website's address its
      * link to manage subscriptions goes to.
      *
      * @param  list<string>  $abilities  What it declares it carries.
@@ -316,10 +316,10 @@ abstract class ClosuresTestCase extends AttendanceTestCase
     /**
      * Run the pace of the sends once, as the scheduler's tick does, as the system.
      */
-    protected function tick(): BlastSendRun
+    protected function tick(): BroadcastSendRun
     {
-        $run = $this->actors->actingAs(FakeActorContext::job('scheduledJob:blasts.sendDue'), fn (): mixed => $this->app->make(BlastSending::class)->run());
-        $this->assertInstanceOf(BlastSendRun::class, $run);
+        $run = $this->actors->actingAs(FakeActorContext::job('scheduledJob:broadcasts.sendDue'), fn (): mixed => $this->app->make(BroadcastSending::class)->run());
+        $this->assertInstanceOf(BroadcastSendRun::class, $run);
 
         return $run;
     }
@@ -335,13 +335,13 @@ abstract class ClosuresTestCase extends AttendanceTestCase
     }
 
     /**
-     * The blast an announcement holds, as stored.
+     * The broadcast an announcement holds, as stored.
      *
      * @param  Announcement  $announcement  The announcement.
      */
-    protected function blastOf(Announcement $announcement): Blast
+    protected function broadcastOf(Announcement $announcement): Broadcast
     {
-        return (new Blast)->newQuery()->whereKey($announcement->blast_id)->firstOrFail();
+        return (new Broadcast)->newQuery()->whereKey($announcement->broadcast_id)->firstOrFail();
     }
 
     /**

@@ -391,7 +391,7 @@ final class RouteWalkTest extends TestCase
      * given, where one is, is put in its place.
      *
      * @param  Route  $route  The route.
-     * @param  ?string  $declaration  The middleware that declares it: `RequireIfMatch::of('blastId')`; null for none.
+     * @param  ?string  $declaration  The middleware that declares it: `RequireIfMatch::of('broadcastId')`; null for none.
      */
     private static function redeclare(Route $route, ?string $declaration): void
     {

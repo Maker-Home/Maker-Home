@@ -23,13 +23,13 @@ use Illuminate\Database\ConnectionResolverInterface;
 /**
  * The notifications that could not be delivered over a period (docs/design.md REP-4, MSG-8, NTF-8,
  * REP-9): for each notification and channel, the messages that bounced or failed in the period and the
- * people they were for. A message counts where it is no blast's and not a test, its state is bounced or
+ * people they were for. A message counts where it is no broadcast's and not a test, its state is bounced or
  * failed, and its state changed in the period; neither state changes again, so a past period gives what
  * was true then. It is compared with the period before.
  *
  * A row names its notification as the admin's list of notifications does, from its key in the catalogue,
  * and keeps the key beside it, so a key the catalogue no longer has is still found. The messages recorded
- * with no notification are a blast's, and a blast's are left out; a message with none that is counted is
+ * with no notification are a broadcast's, and a broadcast's are left out; a message with none that is counted is
  * named for what it is ({@see NO_NOTIFICATION}), never left blank.
  *
  * It is read from the record of messages in one statement and stores nothing. A row is about a
@@ -49,7 +49,7 @@ final readonly class UndeliveredNotificationsReport implements WholeReport
     private const string ROWS = <<<'SQL'
         SELECT notification_key, channel, count(*) AS messages, count(DISTINCT person_id) AS people
         FROM messages
-        WHERE blast_id IS NULL AND NOT test AND state IN (?, ?) AND state_changed_at >= ? AND state_changed_at <= ?
+        WHERE broadcast_id IS NULL AND NOT test AND state IN (?, ?) AND state_changed_at >= ? AND state_changed_at <= ?
         GROUP BY notification_key, channel
         ORDER BY count(*) DESC, notification_key NULLS LAST, channel
         LIMIT ?
@@ -100,7 +100,7 @@ final readonly class UndeliveredNotificationsReport implements WholeReport
     public function numbers(): array
     {
         return [
-            new ReportNumber('Notification', 'The notification, by its name in the catalogue of notifications. A message that was no notification reads "'.self::NO_NOTIFICATION.'". A blast\'s message and a test are not counted.'),
+            new ReportNumber('Notification', 'The notification, by its name in the catalogue of notifications. A message that was no notification reads "'.self::NO_NOTIFICATION.'". A broadcast\'s message and a test are not counted.'),
             new ReportNumber('Key', 'The notification\'s key, which names it where the catalogue no longer has it.'),
             new ReportNumber('Channel', 'The channel the message went by, or was to.'),
             new ReportNumber('Messages', 'The messages whose state became bounced or failed in the period. Bounced is a message the transport reported could not be delivered; failed is one no transport took. Neither changes again.'),
