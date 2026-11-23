@@ -71,6 +71,7 @@ final class MembersOnlyDocumentsTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->api->answer('GET', '/api/v1/documents', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
 
         $this->get('/portal/documents')->assertOk()->assertSeeText('No document yet.')->assertDontSee('membersOnlyRegister');
     }

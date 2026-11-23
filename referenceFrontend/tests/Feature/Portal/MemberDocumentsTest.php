@@ -16,6 +16,14 @@ use Tests\Support\Admin\ContractAnswers as A;
  */
 final class MemberDocumentsTest extends PortalTestCase
 {
+    /** The person took no class. */
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->api->fallback('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([]));
+    }
+
     /**
      * A document as it stands.
      *

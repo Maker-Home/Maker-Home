@@ -4868,3 +4868,29 @@ dialog.mh-badge-dialog::backdrop {
         flex-basis: 100%;
     }
 }
+
+/* A course's card on the member's Documents page: a <details> whose summary is the card's head, with a
+   chevron in place of the marker that turns while the card is open. */
+.mh-course-card > summary {
+    justify-content: space-between;
+    gap: 0.5rem;
+    list-style: none;
+    cursor: pointer;
+}
+
+.mh-course-card > summary::-webkit-details-marker {
+    display: none;
+}
+
+.mh-course-card > summary .icon {
+    flex: none;
+    transition: transform 0.15s ease;
+}
+
+.mh-course-card[open] > summary .icon {
+    transform: rotate(180deg);
+}
+
+.mh-course-card:not([open]) > summary {
+    border-bottom: 0;
+}

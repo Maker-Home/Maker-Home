@@ -112,7 +112,7 @@ test('the documents for members are in the menu and say when there are none', as
     await signInAsPortalMember(page, request, '/portal/documents');
     await openPortalPage(page, '/portal/documents');
 
-    await expect(page.getByTestId('pageLine').first().or(page.getByTestId('noPages'))).toBeVisible();
+    await expect(page.getByTestId('pageLine').first().or(page.getByTestId('courseCard').first()).or(page.getByTestId('noPages'))).toBeVisible();
 });
 
 test.describe('with script off', () => {
