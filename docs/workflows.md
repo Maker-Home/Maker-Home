@@ -106,9 +106,9 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-58 | An email bounces | System, admins |
 | W-59 | Choosing how to be notified | Member |
 | W-118 | Confirming a phone number by a texted code | Member |
-| W-60 | Slack accounts matched, and channels that follow the roll | System, admins |
+| W-60 | Slack accounts matched, and directory syncs | System, admins |
 | W-61 | Addressing a notification to a Slack channel | System admin |
-| **Sign-in, directory and pages** | | |
+| **Sign-in, website directory and pages** | | |
 | W-107 | Signing in | Member, admin |
 | W-108 | An action that asks for a reauthentication | Member, admin |
 | W-109 | Setting up, losing and resetting a second factor | Member, admin, system admin |
@@ -116,7 +116,7 @@ Marks: *Next* is planned for after launch. *Later* is a good idea with no commit
 | W-111 | A member makes a personal token for a script | Member |
 | W-79 | Signing in to a connected service through the member system (*Future*) | Member |
 | W-80 | Registering a connected service (*Future*) | System admin |
-| W-81 | The directory: being listed, and finding someone | Member |
+| W-81 | The website directory: being listed, and finding someone | Member |
 | W-82 | Publishing a members-only document | Admins |
 | **Admins** | | |
 | W-62 | An admin sits down to work | Any admin role |
@@ -746,7 +746,7 @@ This is built, on the server and on the Access record page, which marks an ask a
 4. Attach it to each tool and each area it is for (CERT-2). Who may come into an area follows from that, and nothing more is set for a door. On an area it can also be marked as required, as the building marks the orientation, and it is then granted only to a person who also meets what that area requires (ACC-30).
 5. On the course, and on each tool and area, set the line for each age band: alone, with a guardian present, or not at all. The screen shows who each choice lets in before it is saved. A tool's and an area's lines are set in the group Age rules of its Edit, and its Age rules card shows them (`design.md` AGE-4).
 
-A course's name, description, prices, materials fee, length and seats are built with the first slice of events (W-39), and its roster type is built. What it requires, what it grants and its pay arrangement come with the rest of phase 3 (EVT-1). Its channel is on the course's page: Add a channel opens the Channels form with its people fixed to the course (SLK-12).
+A course's name, description, prices, materials fee, length and seats are built with the first slice of events (W-39), and its roster type is built. What it requires, what it grants and its pay arrangement come with the rest of phase 3 (EVT-1). Its directory sync is on the course's page, in the card Synced course directory: Sync to {service} opens the Directory sync form with its directory fixed to the course (SLK-12).
 
 **Needs:** CERT-1, CERT-2, CERT-3, CERT-5, CERT-7, CERT-11, CERT-15, ACC-30, EVT-1, AGE-4, AGE-10, PRM-3, PRM-7, PRM-13, SLK-12.
 
@@ -1243,10 +1243,10 @@ The code is a fourth text beside the three that the system sends by itself (`des
 **Goes wrong:** the code is typed wrong five times (it ends, and they ask for another); the code has run out (they ask for another); codes are asked for over and over (asking is limited for the person, for the number and for the address the ask comes from); the number has no country code (it is read with the organization's own, a setting, and while that setting is empty it is no number for texts); the number came with the import together with a consent to texts (it counts as confirmed and needs no code; proposed, MSG-11).
 **Needs:** MSG-6, MSG-9, MSG-11, NTF-7, SEC-14.
 
-### W-60 Slack accounts matched, and channels that follow the roll
+### W-60 Slack accounts matched, and directory syncs
 1. The system finds the member's Slack account by itself: from the account id the import brought from Wild Apricot, or else by matching the email address they sign in with, or one the import brought. The match is made when they gain or change a sign-in address, and by a job that runs every ten minutes for people who have no account yet. The member does nothing.
-2. They are added to the automatic channels tied to lists they belong to. At the start that is the members' channel; an admin adds and removes automatic channels on a settings screen.
-3. When they stop qualifying they are removed from those channels automatically, and told. For the members' channel that is once a membership has lapsed past its grace period, never during it. Coming back adds them again.
+2. They are added to the channel of each directory sync whose part of the directory they are in. At the start that is the members' channel; an admin adds and stops directory syncs on a settings screen.
+3. When they leave that part they are removed from those channels automatically, and told. For the members' channel that is once a membership has lapsed past its grace period, never during it. Coming back adds them again.
 
 A course's own channel is named in W-34 and filled in W-95.
 
@@ -1261,7 +1261,7 @@ A course's own channel is named in W-34 and filled in W-95.
 
 **Needs:** NTF-1, SLK-5, SLK-9.
 
-## Sign-in, directory and pages
+## Sign-in, website directory and pages
 
 ### W-107 Signing in
 **Who:** a member or an admin. **Starts when:** they choose Sign in on the public pages, or open the portal or an admin screen while signed out.
@@ -1358,14 +1358,14 @@ This is also how a person brought over whose address is dead or shared is given 
 
 **Needs:** SSO-2, SSO-6, SEC-34. **Open:** question 44.
 
-### W-81 The directory: being listed, and finding someone
-1. A member opens their directory settings and chooses to be listed. Their name always shows: choosing to be listed is choosing to show the name. Their entry shows their photo, their pronouns and the courses they have completed, and no email address.
+### W-81 The website directory: being listed, and finding someone
+1. A member turns on their own setting, Include in website directory. Their name always shows: choosing to be listed is choosing to show the name. Their entry shows their photo, their pronouns and the courses they have completed, and no email address.
 2. Another member, signed in and in good standing, searches by name, skill or certification and finds them. A search matches only what an entry shows.
 3. The entry shows only while they are in good standing or in grace. When the membership ends, the listing disappears.
 
-The directory's pages are out of the reference frontend for now, and the directory is to come back in a different form, which is not decided (`design.md` section 7.3, question 101). The steps above are the directory as the server holds it, and no page of the reference frontend carries them out. Not built yet: pronouns as a part of every entry, and completed courses, which wait for completion to be recorded (DIR-1).
+The website directory's pages are out of the reference frontend for now, and come back later in a form the project lead decides (`design.md` section 7.3, question 101). The steps above are the website directory as the server holds it, and no page of the reference frontend carries them out. Not built yet: pronouns as a part of every entry, and completed courses, which wait for completion to be recorded (DIR-1).
 
-**Goes wrong:** the member is under 18, or has no date of birth on record (they are not in the directory at all, and their own listing says why, DIR-1).
+**Goes wrong:** the member is under 18, or has no date of birth on record (they are not in the website directory at all, and their own listing says why, DIR-1).
 **Needs:** DIR-1 to DIR-4, POR-14. **Open:** questions 37 and 101.
 
 ### W-82 Publishing a members-only document
