@@ -25,7 +25,7 @@
         'plan' => $answered('plan') ? 'Plan' : null,
         'paidThrough' => $answered('paidThrough') ? 'Paid through' : null,
         'standing' => $answered('standing') ? 'Standing' : null,
-        'email' => $answered('email') ? 'Email for messages' : null,
+        'email' => $answered('email') ? 'Email' : null,
         'phone' => $answered('phone') ? 'Phone' : null,
         'createdAt' => $answered('createdAt') ? 'Created' : null,
     ]);

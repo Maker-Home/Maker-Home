@@ -1,8 +1,11 @@
 {{--
-    The Details card of a person's page (ADM-2, MEM-13), in its side column: the email address with whether
-    it is confirmed, the phone, the postal address, the date of birth, the emergency contact, and when the
-    record was made and last changed, each drawn where the API answered it ($person->contactPoints, of the
-    same class, says the contact details were given). What the import source is in charge of is marked
+    The Details card of a person's page (ADM-2, MEM-13, MEM-21), in its side column: the email, the phone,
+    the postal address, the date of birth, the emergency contact, and when the record was made and last
+    changed, each drawn where the API answered it ($person->contactPoints, of the same class, says the
+    contact details were given). For a person who signs in, where the read gave the caller their sign-in
+    address, Email is that address, and a second line, Email for messages, is drawn only where they set a
+    separate address (App\Support\Admin\PersonEmails); otherwise Email is the address the read gave. The
+    address they set carries whether it is confirmed. What the import source is in charge of is marked
     Imported (MIG-25); the date of birth is drawn where $birthShown. Edit opens the one form that changes
     them, Edit details, in a modal, for a caller who may change the details or correct the name and date of
     birth ($mayEdit). Beside an email address not confirmed, one button sends the confirming link again,
@@ -22,6 +25,7 @@
 --}}
 @use('App\Http\Controllers\Admin\People\SetPersonPhoto')
 @use('App\Support\Admin\IdempotencyKeys')
+@use('App\Support\Admin\PersonEmails')
 @use('App\Support\Api\ShownRefusal')
 @use('App\Support\Admin\MembershipWords')
 @php
@@ -29,6 +33,13 @@
     $imported = $person->inChargeElsewhere === true;
     $address = $person->postalAddress;
     $contact = $person->emergencyContact;
+    $separate = PersonEmails::separate($person);
+    $emailLines = PersonEmails::signsIn($person)
+        ? array_values(array_filter([
+            ['label' => 'Email', 'testid' => 'email', 'address' => $person->signInAddress, 'set' => $separate === null && $person->email !== null],
+            $separate !== null ? ['label' => 'Email for messages', 'testid' => 'messageEmail', 'address' => $separate, 'set' => true] : null,
+        ]))
+        : [['label' => 'Email', 'testid' => 'email', 'address' => $person->email, 'set' => true]];
     $ownFields = array_values(array_filter([...($person->nameFields ?? []), ...($person->profileFields ?? []), ...($person->adminFields ?? [])], static fn (\App\ApiClient\ProfileFieldValue $value): bool => $value->value !== ''));
 @endphp
 <section id="personDetails" data-mh-part class="card" aria-labelledby="detailsTitle" data-testid="details">
@@ -70,29 +81,33 @@
         @endif
         <dl class="mb-0">
             @if ($profile)
-                <dt>Email</dt>
-                <dd data-testid="email">
-                    {{ $person->email ?? '—' }}
-                    @if ($person->email !== null && $person->emailConfirmed === true)
-                        <span class="badge bg-success-lt" data-testid="emailConfirmed">Confirmed</span>
-                    @elseif ($person->email !== null && $person->emailConfirmed === false)
-                        <span class="badge bg-warning-lt" data-testid="emailNotConfirmed">Not confirmed</span>
-                    @endif
-                    @if ($imported)
-                        <span class="badge bg-secondary-lt" data-testid="imported">Imported</span>
-                    @endif
-                    @if ($person->email !== null && $person->emailConfirmed === false)
-                        <div class="mt-2">
-                            <x-permitted-action :when="$mayUpdate" label="Resend confirmation email" testid="emailLink" small>
-                                <form method="post" action="{{ route('admin.people.emailLink', ['personId' => $person->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::EMAIL }}" data-testid="emailLink">
-                                    @csrf
-                                    <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $emailLinkKey }}">
-                                    <button type="submit" class="btn btn-outline-primary btn-sm">Resend confirmation email</button>
-                                </form>
-                            </x-permitted-action>
-                        </div>
-                    @endif
-                </dd>
+                @foreach ($emailLines as $line)
+                    <dt>{{ $line['label'] }}</dt>
+                    <dd data-testid="{{ $line['testid'] }}">
+                        {{ $line['address'] ?? '—' }}
+                        @if ($line['set'])
+                            @if ($person->email !== null && $person->emailConfirmed === true)
+                                <span class="badge bg-success-lt" data-testid="emailConfirmed">Confirmed</span>
+                            @elseif ($person->email !== null && $person->emailConfirmed === false)
+                                <span class="badge bg-warning-lt" data-testid="emailNotConfirmed">Not confirmed</span>
+                            @endif
+                            @if ($imported)
+                                <span class="badge bg-secondary-lt" data-testid="imported">Imported</span>
+                            @endif
+                            @if ($person->email !== null && $person->emailConfirmed === false)
+                                <div class="mt-2">
+                                    <x-permitted-action :when="$mayUpdate" label="Resend confirmation email" testid="emailLink" small>
+                                        <form method="post" action="{{ route('admin.people.emailLink', ['personId' => $person->id]) }}" data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::EMAIL }}" data-testid="emailLink">
+                                            @csrf
+                                            <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $emailLinkKey }}">
+                                            <button type="submit" class="btn btn-outline-primary btn-sm">Resend confirmation email</button>
+                                        </form>
+                                    </x-permitted-action>
+                                </div>
+                            @endif
+                        @endif
+                    </dd>
+                @endforeach
                 <dt>Phone</dt>
                 <dd data-testid="phone">
                     {{ $person->phone ?? '—' }}

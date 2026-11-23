@@ -17,7 +17,7 @@ use Illuminate\Http\Response;
  * `GET /admin/people/{personId}/signInAddress/edit`: the form that gives a person a new sign-in address,
  * or a first one, after an admin has checked a photo ID (docs/design.md MEM-21, D178), opened from the
  * Sign-in card in a modal and a page of its own with script off. Its title is Add sign-in email where the
- * read says the person has none, and Change sign-in email otherwise. It carries an idempotency key
+ * read says the person has none, and Change email otherwise. It carries an idempotency key
  * ({@see IdempotencyKeys}), the one it last sent where that sending's outcome is not known, so a press
  * after an unsure answer is answered with the first ({@see ChangeSignInAddress}). It sends no version tag:
  * the change makes a request to confirm and changes nothing of the person until it is confirmed.
@@ -52,12 +52,12 @@ final readonly class ShowChangeSignInAddress
     {
         $person = $this->api->readPerson($personId);
         if ($person instanceof Refusal) {
-            return $this->pages->refusedPage($person, 'readPerson', 'Change sign-in email');
+            return $this->pages->refusedPage($person, 'readPerson', 'Change email');
         }
 
         return new Response($this->views->make('admin.people.signInAddress', [
             'person' => $person,
-            'title' => $person->secondFactorSetUp !== null && $person->signInAddress === null ? 'Add sign-in email' : 'Change sign-in email',
+            'title' => $person->secondFactorSetUp !== null && $person->signInAddress === null ? 'Add sign-in email' : 'Change email',
             'idempotencyKey' => $this->keys->forForm($request, self::FORM),
             'signInsRevocable' => PersonSignIns::revocableBy($this->access, $person->id),
         ])->render());

@@ -61,11 +61,11 @@ final class PeopleTest extends AdminTestCase
         $this->assertStringContainsString('>Ada Sample</a>', $full, 'The row leads with the display name.');
         $this->assertStringContainsString('<th scope="col">Standing</th>', $full);
         $this->assertMatchesRegularExpression('#<td data-label="Standing"><span class="badge bg-warning-lt" data-testid="standingBadge">Payment late \(grace period\)</span>\s*</td>#', $full);
-        $this->assertStringContainsString('<td data-label="Email for messages">sample@example.org</td>', $full);
+        $this->assertStringContainsString('<td data-label="Email">sample@example.org</td>', $full);
         $this->assertStringContainsString('<td data-minor="" data-label="Phone">+15555550100</td>', $full, 'The phone is left out of a row as a phone draws it.');
         $this->assertStringContainsString('data-label="Created"', $full);
         $this->assertStringContainsString('Name Only', $bare);
-        foreach (['Legal name</th>', 'Standing</th>', 'Email for messages', 'Phone</th>', 'Created</th>'] as $absent) {
+        foreach (['Legal name</th>', 'Standing</th>', 'Email</th>', 'Phone</th>', 'Created</th>'] as $absent) {
             $this->assertStringNotContainsString($absent, $bare, 'No column is drawn for a field the API answered for nobody on the page.');
         }
         $this->assertStringNotContainsString('table-responsive', $full, 'The table stacks on a phone and does not scroll sideways.');

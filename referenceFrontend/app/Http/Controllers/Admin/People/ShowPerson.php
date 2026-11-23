@@ -105,7 +105,7 @@ final readonly class ShowPerson
     public const string AGREEMENTS = 'personAgreements';
 
     /**
-     * Add sign-in email and Change sign-in email: the Sign-in card, and the Sign-ins and tokens card, since
+     * Add sign-in email and Change email: the Sign-in card, and the Sign-ins and tokens card, since
      * a change ends the person's other sign-ins.
      */
     public const string SIGN_IN = 'personSignIn personSignIns';

@@ -7,7 +7,10 @@
     true the form also carries each value the page was drawn with, so that only what was typed otherwise is
     sent (App\Http\Controllers\Admin\People\PersonInput::detailsChange()). With $noPermission true every
     field is drawn disabled with its value and the kit's sentence, for a person who may not change them,
-    and the form sends none of them.
+    and the form sends none of them. For a person who signs in, where the read gave their sign-in address,
+    the email field is Email for messages: their separate address, empty where they have none, so emptied
+    it sends their messages to the address they sign in with (MEM-21); the sign-in address is never a field
+    here. Otherwise it is Email, the address the read gave.
 --}}
 @php
     $address = $person?->postalAddress;
@@ -17,10 +20,17 @@
     $lines = min(\App\Http\Controllers\Admin\People\PersonInput::ADDRESS_LINES, max(2, count($address->lines ?? [])));
     $isImported = $imported ?? false;
     $noPermission = (bool) ($noPermission ?? false);
+    $signsIn = $person !== null && \App\Support\Admin\PersonEmails::signsIn($person);
+    $emailValue = $signsIn ? \App\Support\Admin\PersonEmails::separate($person) ?? '' : $person?->email ?? '';
+    $emailHint = match (true) {
+        $isImported => 'Imported',
+        $signsIn => 'Leave empty to send messages to the email they sign in with.',
+        default => null,
+    };
 @endphp
 @if ($drawn ?? false)
     @if (! $isImported)
-        <input type="hidden" name="{{ $drawnName }}[email]" value="{{ $person?->email ?? '' }}">
+        <input type="hidden" name="{{ $drawnName }}[email]" value="{{ $emailValue }}">
         <input type="hidden" name="{{ $drawnName }}[phone]" value="{{ $person?->phone ?? '' }}">
     @endif
     @for ($line = 0; $line < $lines; $line++)
@@ -33,7 +43,7 @@
     <input type="hidden" name="{{ $drawnName }}[emergencyContact][phone]" value="{{ $contact?->phone ?? '' }}">
     <input type="hidden" name="{{ $drawnName }}[emergencyContact][relationship]" value="{{ $relationship }}">
 @endif
-@include('admin.shared.field', ['noPermission' => $noPermission, 'field' => 'email', 'name' => 'email', 'label' => 'Email', 'type' => 'email', 'autocomplete' => 'off', 'value' => $person?->email ?? '', 'disabled' => $isImported, 'hint' => $isImported ? 'Imported' : null])
+@include('admin.shared.field', ['noPermission' => $noPermission, 'field' => 'email', 'name' => 'email', 'label' => $signsIn ? 'Email for messages' : 'Email', 'type' => 'email', 'autocomplete' => 'off', 'value' => $emailValue, 'disabled' => $isImported, 'hint' => $emailHint])
 @include('admin.shared.field', ['noPermission' => $noPermission, 'field' => 'phone', 'name' => 'phone', 'label' => 'Phone', 'type' => 'tel', 'autocomplete' => 'off', 'value' => $person?->phone ?? '', 'disabled' => $isImported, 'hint' => $isImported ? 'Imported' : null])
 <fieldset class="mb-3">
     <legend class="form-label">Address</legend>
