@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 296 of 350. Partly built: 20. Not started: 34.
+In the whole section, built: 300 of 350. Partly built: 16. Not started: 34.
 
 ### Members and plans
 Built: 29 of 33.
@@ -171,13 +171,13 @@ Built: 12 of 14.
 | Regular use counts as a refresher | Later | Useful | question 24 | |
 
 ### Access to tools and areas
-Built: 25 of 36.
+Built: 26 of 36.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
 | One decision used by every reader, screen and integration | Launch | Asked | ACC-1, ACC-2 | ✓ |
 | What a person must have to be in a place is set on the area, as its requirements: agreements signed, and the ID checked. Every area inside it and every tool in it asks the same, so a shop asks everything the building asks and whatever it lists itself. A door and a tool ask the agreements, of a member, a class pass and a visitor alike, and never the ID check. A certification that an area marks as required, as the building marks the orientation, is granted only to a person who also meets what that area requires, the ID check among it, and onboarding walks that one list. A class asks what the place it is held in requires. Where no area lists an agreement the doors ask none. Nothing is named for a waiver: the liability waiver is the hackerspace's own document, which it lists on its area at the top | Launch | Asked | ACC-30, ACC-2, CERT-15, AGR-4 | ✓ |
-| A refusal always gives a reason and a way forward | Launch | Useful | ACC-3 | Part: every reason, with its two lines at a reader, and a tool's read answers a person every reason; no page of the portal shows them |
+| A refusal always gives a reason and a way forward | Launch | Useful | ACC-3 | ✓ |
 | A simple access check that a small reader can call: one request with a scanned credential, true or false back | Launch | Asked | ACC-7, ACC-8, API-11 | ✓ |
 | The reference reader: a program for a small computer, a Raspberry Pi, that scans a code, asks the access check and switches a latch. A screen, lights and a buzzer are each optional | Launch | Asked | ACC-23, ACC-8 | ✓ |
 | A first slice of access, built ahead of the rest so that the reference reader on a bench asks the real server: the answer worked out from a person's standing, a record of each check, and a read by which a key learns its own state. The rest of access is built in phase 4, and nothing changes at the hackerspace's doors until then | Launch | Asked | ACC-1, ACC-4, ACC-8, ACC-13, INT-14, section 18 | ✓ |
@@ -216,7 +216,7 @@ Built: 25 of 36.
 | Billing by use: laser time, printer filament | Future | Asked | `design.md` section 22.3 | |
 
 ### Events and classes
-Built: 26 of 33.
+Built: 27 of 33.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -225,7 +225,7 @@ Built: 26 of 33.
 | A course says whom its instructors see: the people registered for their classes, or members who have not completed the course. Every instructor sees and searches their students, by name and photo, and nothing else of the member roll. A course lists the personal fields its instructors may set for their students: the private photo, date of birth, emergency contact and the organization's own fields; an instructor reads and sets only those, for their students | Launch | Asked | EVT-1, POR-12, PRM-5, PRM-15, MEM-13 | ✓ |
 | A course has one picture, shown for every class of it on its page and the calendar and handed to each place it is posted; a general event has its own | Launch | Asked | EVT-1, EVT-38 | ✓ |
 | Member registration at member prices | Launch | WA | EVT-3 | ✓ |
-| One or several instructors recorded on each class, with the right to edit its course's description and picture, add links to the class, see its roster and run its check-in | Launch | Asked | EVT-11 | Part: who teaches a class is recorded, set by an admin on the event's page and named on the class's page; the roster, check-in, the marks and an event walk-in are built on the teacher card, and an instructor's reach ends three days after the class's last meeting where attendance is never submitted; Edit the course, for those on the course's list, is built; Message the class is built on the teacher card; a class's links are set and given on the server, shown on the class's page, a registration and the teacher card, and set from the teacher card's Links, with the three choices for a class of a run, and on the admin's event page, which lists them and sets them in its Edit; opening the room is not built |
+| One or several instructors recorded on each class, with the right to edit its course's description and picture, add links to the class, see its roster and run its check-in | Launch | Asked | EVT-11 | ✓ |
 | A fixed QR code in the confirmation of a registered person who is not a member, which grants limited access on the day: named doors and tools, inside set times. An outside door waits for an instructor of the class unless the class is set otherwise, and a door opens only once the registration's email address is proven. A registered member is given no such code: their own badge is let through the same doors and tools, in the same times | Launch | Asked | EVT-33 to EVT-37 | Part: the pass is issued with the confirmation, sent again on request and checked at a reader, an event's page sets what it opens and shows who came in, and a whole refund stops it; a place that waits for an instructor refuses every pass |
 | A door can be set to unlock by itself for a class or an event, for a set time up to a limit that is a setting (8 hours to start). Whoever sets it up chooses which door; a course can carry it as the default for its classes, and a repeat takes it | Launch | Asked | EVT-39 | ✓ |
 | A door set to unlock for a class stays locked until its instructor first badges in at it | Future | Asked | EVT-42, `design.md` section 22.10 | |
@@ -293,7 +293,7 @@ Built: 7 of 8.
 | Propose a brand-new course to teach | Next | Hand | EVT-19 | |
 
 ### Member portal
-Built: 23 of 28.
+Built: 24 of 28.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -317,7 +317,7 @@ Built: 23 of 28.
 | An instructor moves or cancels a class they teach themselves while nobody is signed up for it. Once somebody is, they ask, and an events admin approves or declines the request | Launch | Asked | EVT-11, QUE-3 | ✓ |
 | A person who is not signed in and opens something that is for members sees the two sides of the registration panel: the reasons to join on the left, and the sign-in on the right | Launch | Asked | POR-18, question 99 | ✓ |
 | Members-only documents and files | Launch | WA | POR-15, CNT-1 to CNT-6 | Part: the documents for members, with an audience of certification holders, and the admin's screens; and an audience of the people registered for a course; no migration of the old pages (CNT-6) |
-| Documents: a page, an agreement, a procedure and a handout are one thing, kept in versions, each saying who may read it, where it is shown and whether it must be accepted. A course and a certification carry documents: some a person keeps and finds again with their certifications, and some they must agree to before taking the course. A document can be just a link. An instructor adds links to a class they teach, for the people registered; a course's documents are the admins' alone. A document's text is Markdown, written in an editor that shows it as it will read, with a switch to the source | Launch | Asked | CNT-7 | Part: documents in versions with their audiences, a course's and a certification's documents, a document that is a link with its screens, a class's links on the server, shown after the course's documents on the class's page, a registration, the teacher card and the admin's event page, and set by its instructors from the card and by an admin in the event's Edit, the text kept and drawn as Markdown, and the editing page, with the editor and its switch to the source, who can read the document and the menu set in the same Edit; not built: a class's links on the member's Documents page |
+| Documents: a page, an agreement, a procedure and a handout are one thing, kept in versions, each saying who may read it, where it is shown and whether it must be accepted. A course and a certification carry documents: some a person keeps and finds again with their certifications, and some they must agree to before taking the course. A document can be just a link. An instructor adds links to a class they teach, for the people registered; a course's documents are the admins' alone. A document's text is Markdown, written in an editor that shows it as it will read, with a switch to the source | Launch | Asked | CNT-7 | ✓ |
 | Accessible, to the WCAG 2.1 AA standard | Launch | Safe | POR-11 | Part: an automated check in the browser tests; no review by a person |
 | A person chooses the website's theme: Light, Dark, or Auto, which follows their device. Dark by default. The choice follows them wherever they sign in. The server's own pages, reached from a link in an email, stay dark | Launch | Asked | `design.md` section 5.4 | ✓ |
 | The organization's logo, uploaded on the Settings page and shown beside the organization's name in every page's header, and on the sign-in pages | Launch | Asked | OPS-9 |✓ |
@@ -366,11 +366,11 @@ Built: 8 of 9.
 | Commands typed in Slack: my standing, what can I use, coming classes | Later | Useful | SLK-8 | |
 
 ### Admin screens, queues and reports
-Built: 21 of 23.
+Built: 22 of 23.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
-| Lists with search, filters, saved views | Launch | WA | ADM-1 | Part: the recurring items are listed on each Store item's page with no search |
+| Lists with search, filters, saved views | Launch | WA | ADM-1 | ✓ |
 | A list has one bar. It shows its most used filters from the start, not set, and nothing set in it, a filter, the search or the order, is sent until its one Apply. The Views menu holds the built-in views, then a person's own and the shared views, with Share or Unshare and Delete on a row of the person's own, and Save view and Save as new view at its foot. Whoever may open a list keeps views of it: their own to change, and other people's shared ones to read. Stepping from one record to the next keeps the view and the filters, and Back, Previous and Next stand together as the one way back | Launch | Asked | ADM-1, REP-3 | ✓ |
 | One search box across the system: it finds people, events, certifications, courses, invoices, pages and the rest, with the results under a heading for each type. A name finds the person, and an invoice or a payment is found by an identifier alone | Launch | Asked | ADM-13, ADM-14 | ✓ |
 | A Search page for admins: whether search is working, how many records of each type there are and how many its copy holds, and a rebuild of the copy | Launch | Useful | ADM-15 | ✓ |
