@@ -45,10 +45,11 @@ use Psr\Clock\ClockInterface;
  * refused ({@see CourseTaxClasses::notSaved()}).
  * It opens only for a person whose role reads every course ({@see AdminAnswers::unlessRoleGives()}).
  *
- * Edit holds every field of the course, its documents among them (CNT-7). The forms that stay apart, and
- * why: each instructor is a row added and removed one at a time, and an add grants a certification and asks
- * a reauthentication; the chat channel and a class it schedules are other records; Delete is an act; how its
- * instructors are paid is saved by its own operation, under its own permission.
+ * Edit holds every field of the course, its documents (CNT-7) and how its instructors are paid (INS-3)
+ * among them; it is enabled for a person who may manage courses or set the pay, and its form draws disabled
+ * what the person may not change. The forms that stay apart, and why: each instructor is a row added and
+ * removed one at a time, and an add grants a certification and asks a reauthentication; the chat channel and
+ * a class it schedules are other records; Delete is an act.
  */
 final readonly class ShowCourse
 {
@@ -60,9 +61,6 @@ final readonly class ShowCourse
 
     /** The parts a row's Mark active, Mark not active and Remove redraw: the instructors, and the head, which says where the course needs more of them. */
     public const string INSTRUCTORS = 'instructorsList courseHead';
-
-    /** The parts a save of how its instructors are paid redraws: that card, and the head, whose Delete carries the course's version tag, which the save moves. */
-    public const string PAY_SAVED = 'instructorPay courseHead';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -131,6 +129,7 @@ final readonly class ShowCourse
         return new Response($this->views->make('admin.courses.show', [
             'course' => $course,
             'mayManage' => $this->access->holds(PermissionKey::EventsCourseManage),
+            'editEnabled' => $this->access->holds(PermissionKey::EventsCourseManage) || ($course->payArrangement !== null && $this->access->holds(PermissionKey::MoneyPayArrangementSet)),
             'pictureNotSaved' => CoursePictureInput::notSaved($this->feedback),
             'taxClassesNotSaved' => CourseTaxClasses::notSaved($this->feedback),
             'classes' => $classes,

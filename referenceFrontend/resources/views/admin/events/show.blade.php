@@ -7,7 +7,8 @@
     $mayManage says the person may not manage events: Publish and Cancel are "are you sure" boxes, Cancel
     with its reason, and the rest open their forms in a modal. Below, the summary beside the event's
     text, meetings, who teaches it (admin/events/instructors.blade.php), for a class where $pay is given how
-    they are paid (admin/instructorPay/card.blade.php), place and what it asks, every word from what
+    they are paid (admin/instructorPay/card.blade.php, set in Edit, which $editEnabled enables too for a person
+    who may set the pay), place and what it asks, every word from what
     readEvent answered: $event. A move and a canceling are said
     with their reasons; an event of a run says, under its meetings, one line as a calendar does, its
     recurrence in words with its end ("Repeats weekly on Tuesday, 13 times"), and All events in this
@@ -33,8 +34,7 @@
     Edit, Times and location (or Move), Give it a time and Repeat the whole page (WHOLE); a registration's
     Cancel the list, the summary's seats, the waiting list and the seats held (REGISTRATIONS); Release
     the seats held and the summary (HOLDS); the instructors' Add and Remove the instructors with their pay
-    (INSTRUCTORS); the pay's Edit and Use the course's the pay with every part whose form carries the
-    event's version tag (PAY_SAVED); the log's pager the log. Duplicate's save leads to the new event's page, so it is a page of its own. A refusal
+    (INSTRUCTORS); the log's pager the log. Duplicate's save leads to the new event's page, so it is a page of its own. A refusal
     of publishing is drawn under the head, inside the body; a refusal of canceling is drawn in the box,
     which opens again over the page with it, or, where Cancel is no longer offered, under the head as
     Publish's is.
@@ -98,7 +98,7 @@
                 </x-permitted-action>
             @endif
             @if ($actions->edit)
-                <x-permitted-action :when="$mayManage" label="Edit" testid="editEvent">
+                <x-permitted-action :when="$editEnabled" label="Edit" testid="editEvent">
                     <a class="btn btn-outline-secondary" href="{{ route('admin.events.edit', ['eventId' => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::WHOLE }}" data-testid="editEvent">Edit</a>
                 </x-permitted-action>
             @endif

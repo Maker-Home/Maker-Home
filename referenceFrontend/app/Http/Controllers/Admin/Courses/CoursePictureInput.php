@@ -81,16 +81,39 @@ final readonly class CoursePictureInput
      */
     public function sendPicture(string $courseId, string $etag, ApiClient $api, RefusalsForPeople $refusals): ShownRefusal|string|null
     {
+        $sent = $this->sendTagged($courseId, $etag, $api, $refusals);
+
+        return is_array($sent) ? $sent['words'] : $sent;
+    }
+
+    /**
+     * Send the picture as {@see sendPicture()} does, and say the course's version tag its answer carries,
+     * for a call of the same save that comes after it.
+     *
+     * @param  string  $courseId  The course.
+     * @param  string  $etag  The course's version tag to send with it.
+     * @param  ApiClient  $api  The API.
+     * @param  RefusalsForPeople  $refusals  A refusal as a person reads it.
+     * @return ShownRefusal|array{words: string, etag: string}|null The refusal, beside the picture field;
+     *                                                              what was done and the tag answered (the
+     *                                                              one sent, where a tick sent again found
+     *                                                              no picture); null where nothing was sent.
+     */
+    public function sendTagged(string $courseId, string $etag, ApiClient $api, RefusalsForPeople $refusals): ShownRefusal|array|null
+    {
         if ($this->picture->bytes !== '') {
             $set = $api->setCoursePicture($courseId, $this->picture->bytes, $etag);
 
-            return $set instanceof Refusal ? self::beside($refusals->forPerson($set, 'setCoursePicture')) : 'The picture was saved.';
+            return $set instanceof Refusal ? self::beside($refusals->forPerson($set, 'setCoursePicture')) : ['words' => 'The picture was saved.', 'etag' => $set->etag];
         }
         if ($this->picture->remove) {
             $removed = $api->removeCoursePicture($courseId, $etag);
+            if (! $removed instanceof Refusal) {
+                return ['words' => 'The picture was removed.', 'etag' => $removed->etag];
+            }
 
             // A tick sent again, from a second tab or after a lost answer, finds no picture: it was removed.
-            return $removed instanceof Refusal && $removed->error->code !== RefusalCode::NotFound->value ? self::beside($refusals->forPerson($removed, 'removeCoursePicture')) : 'The picture was removed.';
+            return $removed->error->code !== RefusalCode::NotFound->value ? self::beside($refusals->forPerson($removed, 'removeCoursePicture')) : ['words' => 'The picture was removed.', 'etag' => $etag];
         }
 
         return null;

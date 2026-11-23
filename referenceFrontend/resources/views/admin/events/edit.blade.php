@@ -43,6 +43,15 @@
     does not reach access. With script off both are drawn, so the group is drawn disabled where the range
     chosen when the page is drawn is another than This event.
 
+    For a class, after Access, where $pay is given (App\Http\Controllers\Admin\InstructorPay\InstructorPayGroup),
+    the group Instructor pay (admin.instructorPay.fields, INS-3): From the course first, then the fields,
+    sent by its own call only where it changed, and drawn disabled with the kit's sentence for a person who
+    may not set the pay. For an event of a run it is offered for This event alone, as Access is.
+
+    The event's own fields, its listings and its picture are drawn disabled with the kit's sentence where
+    $mayManage is false, so a person who may set the pay alone opens the form for that and sends nothing
+    else.
+
     $othersSaved says a later call of the save was refused after an earlier one saved: the line that the
     other changes were saved stands above the fields and the refusal at its field. The fields are drawn as
     typed where a call of what was typed was still to come, and otherwise from the event as it now stands
@@ -57,6 +66,7 @@
 @use('App\Http\Controllers\Admin\Events\EventInput')
 @use('App\Http\Controllers\Admin\Events\EventPictureInput')
 @use('App\Http\Controllers\Admin\Events\EventTaxClasses')
+@use('App\Http\Controllers\Admin\InstructorPay\PayArrangementWords')
 @use('App\Support\Admin\EventAccessWords')
 @use('App\Support\Admin\Events\EventWords')
 @use('App\Support\Admin\SeveralCallSave')
@@ -97,6 +107,7 @@
     $pictureOnly = ! $canceled && EventPictureInput::isOfThePicture($refusal);
     $typedKept = is_array(old()) && old() !== [];
     $accessWhyOff = $mayChangeAccess ? null : NoPermission::WORDS;
+    $ownWhyOff = $mayManage ? null : NoPermission::WORDS;
     $runRanges = $event->ranges !== null && $event->ranges->thisAndFollowing !== null ? $event->ranges : null;
     $sentRange = $refusal !== null ? old(EventInput::RANGE) : null;
     $otherRange = $runRanges !== null && in_array($sentRange, [EventRange::ThisAndFollowing->value, EventRange::AllEvents->value], true);
@@ -146,6 +157,10 @@
         @foreach ($values as $field => $value)
             <input type="hidden" name="{{ EventInput::DRAWN }}{{ collect(explode('.', $field))->map(fn (string $part): string => '['.$part.']')->implode('') }}" value="{{ $value }}">
         @endforeach
+        @if ($ownWhyOff !== null)
+            <div class="form-hint mb-3" data-testid="eventNoPermission">{{ $ownWhyOff }}</div>
+        @endif
+        <fieldset @disabled($ownWhyOff !== null) data-testid="eventOwnFields">
         @include('admin.events.facts', [
             'form' => $form, 'values' => $values, 'courses' => $courses, 'categories' => $categories,
             'keptCourse' => $event->course, 'keptCategories' => $event->categories ?? [], 'courseLeftLabel' => null, 'courseFixed' => $published, 'courseKnown' => false,
@@ -154,6 +169,7 @@
             'privateOffered' => ! $published, 'fromLabel' => null, 'currency' => $organization->organization()?->currency,
             'classCourse' => $classCourse, 'ownPrices' => ! $isClass, 'taxChoices' => $taxChoices, 'classTaxClasses' => $classTaxClasses, 'typedKept' => $typedKept,
         ])
+        </fieldset>
         @if ($accessChoices !== null)
             <div data-mh-shown-when="registration:{{ EventRegistration::Here->value }}" data-testid="eventEditAccess">
                 @if ($runRanges !== null)
@@ -170,6 +186,18 @@
                 </fieldset>
             </div>
         @endif
+        @if ($pay !== null)
+            <div data-testid="eventEditPay">
+                @if ($runRanges !== null)
+                    <fieldset class="mb-3" disabled data-mh-shown-when="range:{{ EventRange::ThisAndFollowing->value }} {{ EventRange::AllEvents->value }}" data-testid="instructorPayForRange">
+                        <legend class="form-label">Instructor pay</legend>
+                        <p class="form-hint mt-0 mb-0">{{ PayArrangementWords::THIS_EVENT_ONLY }}</p>
+                    </fieldset>
+                @endif
+                @include('admin.instructorPay.fields', ['form' => $form, 'pay' => $pay, 'off' => $otherRange, 'shownWhen' => $runRanges !== null ? 'range:'.EventRange::ThisEvent->value : null])
+            </div>
+        @endif
+        <fieldset @disabled($ownWhyOff !== null) data-testid="eventOwnFieldsAfter">
         @include('admin.events.listings.choices', ['form' => $form, 'courses' => $courses, 'leftGeneral' => false, 'drawn' => true, 'typedKept' => $typedKept,
             'rangeShownWhen' => $runRanges === null ? null : ['on' => 'range:'.EventRange::ThisEvent->value, 'off' => 'range:'.EventRange::ThisAndFollowing->value.' '.EventRange::AllEvents->value]])
         @if (! $isClass)
@@ -193,5 +221,6 @@
             </div>
         @endif
         @include('admin.events.classPicture', ['classCourses' => $classCourses])
+        </fieldset>
     </x-modal-page>
 </x-layouts.admin>

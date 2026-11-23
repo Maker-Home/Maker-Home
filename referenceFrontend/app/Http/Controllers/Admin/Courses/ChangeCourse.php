@@ -5,12 +5,18 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Courses;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\Course;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
-use App\Http\Controllers\Admin\Events\EventPictureInput;
+use App\ApiClient\SetCoursePayArrangementRequest;
+use App\Http\Controllers\Admin\Events\EventTaxClasses;
+use App\Http\Controllers\Admin\InstructorPay\PayArrangementInput;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\SeveralCallSave;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\FileUploads;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -18,28 +24,31 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/courses/{courseId}`: change a course's name, description and defaults (docs/design.md
- * EVT-1, EVT-5, changeCourse). Only the fields typed otherwise than the page was drawn with are sent, a
- * default emptied is sent as null, which takes it away, and a form with nothing changed calls nothing
- * ({@see CourseInput::toChange()}). No class already made from the course changes: each kept what it took
- * when it was made, as the API says. The documents it carries go in the same call, whole, where their ticks
- * or their order changed (docs/design.md CNT-7, {@see CourseInput::toChange()}).
+ * `PATCH /admin/courses/{courseId}`: save the course's one Edit (docs/design.md EVT-1, EVT-5, INS-3),
+ * sending only what was typed otherwise than the form was drawn with; a form sent with nothing changed calls
+ * nothing. Its calls go in one order, each with the version tag the call before it answered
+ * ({@see SeveralCallSave}):
  *
- * Its picture ({@see CoursePictureInput}) is sent after the fields are saved: a file chosen is set, the
- * tick removes it, and a file that did not arrive, or a file with the tick, is refused before anything is
- * sent. A refusal of the fields sends no picture. A picture refused once the fields were saved draws the
- * form again from the course as it now stands, with the server's words beside the field and the line that
- * the other changes were saved.
+ * 1. The tax class of the seat and of the materials fee of every class of it, each where the form drew it and
+ *    the class chosen is not the one drawn ({@see CourseTaxClasses}). It asks a recent reauthentication, so
+ *    it goes first and nothing is saved before its dialog, drawn over the form, whose one answer sends the
+ *    form again.
+ * 2. Its name, description and defaults (changeCourse, {@see CourseInput::toChange()}), a default emptied
+ *    sent as null, which takes it away, with the documents it carries, whole, where their ticks or their
+ *    order changed (CNT-7). No class already made from the course changes: each kept what it took when it was
+ *    made, as the API says.
+ * 3. Its picture ({@see CoursePictureInput}): a file chosen is set, the tick removes it.
+ * 4. How the instructors of every class of it are paid (setCoursePayArrangement,
+ *    {@see PayArrangementInput}), the chosen type's fields alone, where the group Instructor pay was drawn and
+ *    changed. Its answer carries no tag of the course, so it is the last call.
  *
- * The tax class of the seat and of the materials fee of every class of it is set first, before its fields,
- * where the form drew them and the class chosen is not the one the form was drawn with
- * ({@see CourseTaxClasses}), with the version tag the form was drawn with ({@see RecordTags}): a class chosen
- * over a version changed since is refused, and so is nothing else saved. A refusal comes back to the form in
- * the server's words beside its field, with what was typed; where the server asks a recent
- * reauthentication, its dialog is drawn over the form, and its one answer sends the form again. Its fields go
- * with the tag the form was drawn with, or, where a line's class was set, the tag the last line's write
- * answered; the picture goes with the tag the fields' save answered, or the fields' own tag where none were
- * sent. Nothing is read again for a tag.
+ * Its own fields and its picture are sent only for a person who may manage courses, and the pay only for one
+ * who may set it: the form draws each disabled for anyone else, so nothing of it arrives. A file that did not
+ * arrive, a file with the tick, and an amount or a percent of the pay that cannot be read are refused before
+ * anything is sent. A refusal with nothing saved yet comes back to the form in the server's words, with what
+ * was typed; one after an earlier call saved comes back with the refusal at its field and the line that the
+ * other changes were saved, with what was typed where a call of it was still to come, and otherwise drawn
+ * from the course as it now stands ({@see SeveralCallSave::refusedAfterSaving()}).
  */
 final readonly class ChangeCourse
 {
@@ -47,10 +56,11 @@ final readonly class ChangeCourse
      * @param  ApiClient  $api  The API.
      * @param  UrlGenerator  $urls  The course's page and the form's.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  The refusal of the picture, for the form's page.
-     * @param  RefusalsForPeople  $refusals  A refusal of the picture as a person reads it.
+     * @param  AdminFeedback  $feedback  The refusal of a later call, for the form's page.
+     * @param  RefusalsForPeople  $refusals  A refusal of a later call as a person reads it.
      * @param  FileUploads  $uploads  The one reader of the picture chosen.
      * @param  CourseTaxClasses  $taxClasses  The tax class of the lines of every class of it.
+     * @param  CurrentPerson  $access  Whether the person may manage courses, and set the pay.
      */
     public function __construct(
         private ApiClient $api,
@@ -60,6 +70,7 @@ final readonly class ChangeCourse
         private RefusalsForPeople $refusals,
         private FileUploads $uploads,
         private CourseTaxClasses $taxClasses,
+        private CurrentPerson $access,
     ) {}
 
     /**
@@ -72,8 +83,9 @@ final readonly class ChangeCourse
     {
         $page = $this->urls->route('admin.courses.show', ['courseId' => $courseId]);
         $form = $this->urls->route('admin.courses.edit', ['courseId' => $courseId]);
+        $manages = $this->access->holds(PermissionKey::EventsCourseManage);
         $picture = CoursePictureInput::of($request, true, $this->uploads);
-        $early = $picture->refusedBeforeSending();
+        $early = $manages ? $picture->refusedBeforeSending() : null;
         if ($early !== null) {
             return $this->outcome->refused($request, $early, 'changeCourse', CreateCourse::FORM, $form);
         }
@@ -81,45 +93,138 @@ final readonly class ChangeCourse
         if ($etag === null) {
             return $this->outcome->untagged($request, 'changeCourse', CreateCourse::FORM, $form);
         }
-        $change = (new CourseInput($request))->toChange();
+        $change = $manages ? (new CourseInput($request))->toChange() : null;
         if ($change instanceof Refusal) {
-            $back = $this->outcome->refused($request, $change, 'changeCourse', CreateCourse::FORM, $form);
-            $picture->chooseAgain($this->feedback, CreateCourse::FORM);
-
-            return $back;
+            return $this->unsendable($request, $change, 'changeCourse', $form, $picture);
         }
-        $set = false;
-        foreach ($this->taxClasses->toSetOnChange($request) as $chosen) {
-            $classed = $this->api->setCourseTaxClass($courseId, $chosen['line'], $chosen['body'], $etag);
-            if ($classed instanceof Refusal) {
-                $back = $this->taxClasses->refusedOnForm($request, $classed, $chosen['line'], $courseId, CreateCourse::FORM, $form);
+        $pay = $this->payToSet($request);
+        if ($pay instanceof Refusal) {
+            return $this->unsendable($request, $pay, 'setCoursePayArrangement', $form, $picture);
+        }
+        $lines = $this->taxClasses->toSetOnChange($request);
+        $save = new SeveralCallSave($etag, count($lines) + ($change === null ? 0 : 1) + ($pay === null ? 0 : 1));
+        foreach ($lines as $chosen) {
+            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setCourseTaxClass($courseId, $chosen['line'], $chosen['body'], $tag)));
+            if ($refused !== null) {
+                $back = $save->refusedAfterSaving($request, $this->feedback, $this->refusals->forPerson(EventTaxClasses::onItsField($refused, $chosen['line']), 'setCourseTaxClass'), CreateCourse::FORM, $form)
+                    ?? $this->taxClasses->refusedOnForm($request, $refused, $chosen['line'], $courseId, CreateCourse::FORM, $form);
                 $picture->chooseAgain($this->feedback, CreateCourse::FORM);
 
                 return $back;
             }
-            $etag = $classed->etag;
-            $set = true;
         }
         if ($change !== null) {
-            $changed = $this->api->changeCourse($courseId, $change, $etag);
-            if ($changed instanceof Refusal) {
-                $back = $this->outcome->refused($request, $changed, 'changeCourse', CreateCourse::FORM, $form);
-                $picture->chooseAgain($this->feedback, CreateCourse::FORM);
-
-                return $back;
+            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->changeCourse($courseId, $change, $tag)));
+            if ($refused !== null) {
+                return $this->refusedLater($request, $save, $refused, 'changeCourse', $form, $picture);
             }
-            $etag = $changed->etag;
         }
-        $sent = $picture->sendPicture($courseId, $etag, $this->api, $this->refusals);
+        $savedBefore = $save->saved();
+        $sent = $manages ? $picture->sendTagged($courseId, $save->etag(), $this->api, $this->refusals) : null;
         if ($sent instanceof ShownRefusal) {
-            $this->feedback->refused($sent, CreateCourse::FORM);
-            if ($change !== null || $set) {
-                $this->feedback->keep(EventPictureInput::OTHERS_SAVED, ['saved' => '1']);
+            $back = $save->refusedAfterSaving($request, $this->feedback, $sent, CreateCourse::FORM, $form);
+            if ($back === null) {
+                $this->feedback->refused($sent, CreateCourse::FORM);
             }
 
-            return new RedirectResponse($form, 303);
+            return $back ?? new RedirectResponse($form, 303);
+        }
+        if ($sent !== null) {
+            $save->savedOutside($sent['etag']);
+        }
+        if ($pay !== null) {
+            $refused = $save->call(fn (string $tag): Refusal|string => $this->setPay($courseId, $pay, $tag));
+            if ($refused !== null) {
+                return $this->refusedLater($request, $save, $refused, 'setCoursePayArrangement', $form, null);
+            }
         }
 
-        return $this->outcome->done($request, $page, $change !== null || $set ? 'The course was changed.' : ($sent ?? 'Nothing was changed.'));
+        return $this->outcome->done($request, $page, $savedBefore || $pay !== null ? 'The course was changed.' : ($sent === null ? 'Nothing was changed.' : $sent['words']));
+    }
+
+    /**
+     * How the instructors are paid, to send: the group Instructor pay where the form drew it, the person may
+     * set it, and what was sent differs from what the form drew.
+     *
+     * @param  Request  $request  The form's request.
+     * @return SetCoursePayArrangementRequest|Refusal|null Malformed, on its field, for an amount or a percent
+     *                                                     that cannot be sent; null where there is nothing to send.
+     */
+    private function payToSet(Request $request): SetCoursePayArrangementRequest|Refusal|null
+    {
+        if (! PayArrangementInput::sent($request) || ! $this->access->holds(PermissionKey::MoneyPayArrangementSet)) {
+            return null;
+        }
+        $pay = PayArrangementInput::from($request);
+        if (! $pay->changed()) {
+            return null;
+        }
+
+        return $pay->unsendable() ?? $pay->toCourse();
+    }
+
+    /**
+     * Set the arrangement. Its answer carries no tag of the course, so the tag sent is answered back: it is
+     * the last call of the save, and nothing goes with it after.
+     *
+     * @param  string  $courseId  The course.
+     * @param  SetCoursePayArrangementRequest  $pay  The arrangement.
+     * @param  string  $tag  The tag the call before answered.
+     * @return Refusal|string The refusal, its fields put on the group's; the tag sent where it was set.
+     */
+    private function setPay(string $courseId, SetCoursePayArrangementRequest $pay, string $tag): Refusal|string
+    {
+        $set = $this->api->setCoursePayArrangement($courseId, $pay, $tag);
+
+        return $set instanceof Refusal ? PayArrangementInput::onItsFields($set) : $tag;
+    }
+
+    /**
+     * Where what was typed cannot be sent: back to the form with what was typed, nothing sent; a picture
+     * chosen is asked for again.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  Refusal  $refused  The refusal, `malformed` on its field.
+     * @param  string  $operation  The operation it would have gone to.
+     * @param  string  $form  The form's page.
+     * @param  CoursePictureInput  $picture  The picture part.
+     */
+    private function unsendable(Request $request, Refusal $refused, string $operation, string $form, CoursePictureInput $picture): RedirectResponse
+    {
+        $back = $this->outcome->refused($request, $refused, $operation, CreateCourse::FORM, $form);
+        $picture->chooseAgain($this->feedback, CreateCourse::FORM);
+
+        return $back;
+    }
+
+    /**
+     * Where the fields or the pay are refused: back to the form, with the line that the other changes were
+     * saved where an earlier call saved ({@see SeveralCallSave::refusedAfterSaving()}), and otherwise with what
+     * was typed; a picture chosen, where it was still to be sent, is asked for again.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  SeveralCallSave  $save  The calls made so far.
+     * @param  Refusal  $refused  The refusal.
+     * @param  string  $operation  The operation refused.
+     * @param  string  $form  The form's page.
+     * @param  ?CoursePictureInput  $picture  The picture part, where it was still to be sent; null once it was.
+     */
+    private function refusedLater(Request $request, SeveralCallSave $save, Refusal $refused, string $operation, string $form, ?CoursePictureInput $picture): RedirectResponse
+    {
+        $back = $save->refusedAfterSaving($request, $this->feedback, $this->refusals->forPerson($refused, $operation), CreateCourse::FORM, $form)
+            ?? $this->outcome->refused($request, $refused, $operation, CreateCourse::FORM, $form);
+        $picture?->chooseAgain($this->feedback, CreateCourse::FORM);
+
+        return $back;
+    }
+
+    /**
+     * The version tag an answer carries, or its refusal.
+     *
+     * @param  Course|Refusal  $answer  The API's answer.
+     */
+    private static function tagOf(Course|Refusal $answer): Refusal|string
+    {
+        return $answer instanceof Refusal ? $answer : $answer->etag;
     }
 }

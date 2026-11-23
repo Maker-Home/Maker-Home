@@ -68,6 +68,18 @@ final class SeveralCallSave
     }
 
     /**
+     * A save the form made itself, outside {@see call()}, as a file's is: the calls after it go with the tag
+     * it answered, and it counts as saved.
+     *
+     * @param  string  $etag  The tag of the record as its answer carries it.
+     */
+    public function savedOutside(string $etag): void
+    {
+        $this->etag = $etag;
+        $this->saved = true;
+    }
+
+    /**
      * The tag the next call goes with: the last answered, or the form's where nothing was saved.
      */
     public function etag(): string

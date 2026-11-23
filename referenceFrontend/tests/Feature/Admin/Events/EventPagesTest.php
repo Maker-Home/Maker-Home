@@ -235,7 +235,6 @@ final class EventPagesTest extends EventsScreenTestCase
             'a meeting\'s roster' => ['GET', $event.'/attendance/meetings/'.A::id('meeting'), []],
             'a person on the roster' => ['GET', $person, []],
             'completing a person' => ['GET', $person.'/completion', []],
-            'the instructors\' pay' => ['GET', '/admin/events/'.self::EVENT.'/payArrangement', []],
         ];
     }
 

@@ -1,7 +1,8 @@
 {{--
     One course (App\Http\Controllers\Admin\Courses\ShowCourse, EVT-1, EVT-5, AGE-4, R570), as readCourse
     answers it, retired or not. It leads with its actions, drawn disabled for a person who may not manage
-    courses ($mayManage): Edit, whose form opens in a modal and holds every fact of it, and Delete, behind a
+    courses ($mayManage): Edit, whose form opens in a modal and holds every fact of it and how its
+    instructors are paid, enabled too for a person who may set the pay ($editEnabled), and Delete, behind a
     box that asks first, which a retired course does not draw.
     Beside it, its prices and seats, which every class of it takes, a price not set told apart from zero.
     Its picture, which every class of it shows as its own, stands at the head of its description, drawn
@@ -30,7 +31,7 @@
     retired, which opens the Channels form in a modal with People fixed to this course and redraws the
     card on its save. Both are drawn disabled where the admin may not manage channels, and the card says
     "You can't see channels." in place of its rows where they may not see them. Then,
-    where $pay is given, how they are paid (admin/instructorPay/card.blade.php). Then its coming classes
+    where $pay is given, how they are paid (admin/instructorPay/card.blade.php), set in Edit. Then its coming classes
     ($classes: the list, a ShownRefusal, or null for a person who may not see every event), each a link to
     its page, and, on a course not retired, Schedule a class, which opens the event form with the course
     chosen, drawn disabled where the person may not manage events ($maySchedule).
@@ -43,8 +44,7 @@
     drawn in the card. Add an instructor opens the page that finds a person in a modal, whose Add redraws
     the same parts. Schedule a class opens the event form in a modal, and its save goes on to the new
     event's page. Add a channel's save and a channel's Delete redraw the channel's card
-    (CourseChannelCard::PART), a Delete's refusal drawn in the card. The pay's Edit redraws the pay and
-    the head (ShowCourse::PAY_SAVED), whose Delete carries the course's version tag, which the save moves.
+    (CourseChannelCard::PART), a Delete's refusal drawn in the card.
 --}}
 @use('App\ApiClient\PeopleSetKey')
 @use('App\ApiClient\PeopleSetRecordType')
@@ -76,7 +76,7 @@
             What it is, who can attend, its prices, its duration and its seats apply to every class of it, those on the calendar included. A person already registered keeps their seat and what they paid.
         @endif
         <x-slot:actions>
-            <x-permitted-action :when="$mayManage" label="Edit" testid="editCourse">
+            <x-permitted-action :when="$editEnabled" label="Edit" testid="editCourse">
                 <a class="btn btn-primary" href="{{ route('admin.courses.edit', ['courseId' => $course->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Courses\ShowCourse::WHOLE }}" data-testid="editCourse">Edit</a>
             </x-permitted-action>
             @if ($course->retiredAt === null)

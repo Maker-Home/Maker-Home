@@ -10,6 +10,7 @@ use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Courses\CourseTaxClasses;
 use App\Http\Controllers\Admin\Events\Listings\ListingChoices;
+use App\Http\Controllers\Admin\InstructorPay\InstructorPayGroup;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
@@ -40,8 +41,12 @@ use Illuminate\Http\Response;
  * holder into (EVT-34, EVT-39), the fields the course form draws, offered from the areas and tools the admin
  * may see ({@see EventAccessChoices}), a door not kept unlocked yet starting at the first meeting's window.
  * They are drawn disabled with the kit's sentence for a person who may not manage events, the permission
- * the server checks them against. After a later call of the save was refused, the form says that the other
- * changes were saved ({@see SeveralCallSave}).
+ * the server checks them against. For a class, after Access stands the group Instructor pay
+ * ({@see InstructorPayGroup}, INS-3), where readEvent gives the arrangement: From the course first, then the
+ * fields, drawn disabled with the kit's sentence for a person who may not set the pay. The event's own
+ * fields, its listings and its picture are drawn disabled for a person who may not manage events, so a
+ * person who may set the pay alone opens the form for that. After a later call of the save was refused, the
+ * form says that the other changes were saved ({@see SeveralCallSave}).
  */
 final readonly class ShowChangeEvent
 {
@@ -56,7 +61,8 @@ final readonly class ShowChangeEvent
      * @param  EventTaxClasses  $taxClasses  The tax classes a general event's lines are offered.
      * @param  CourseTaxClasses  $courseTaxClasses  The tax classes of a class's course, drawn read only.
      * @param  EventAccessChoices  $accessChoices  The areas and tools a registration may open.
-     * @param  CurrentPerson  $person  Whether the person may manage events, and so change the access.
+     * @param  CurrentPerson  $person  Whether the person may manage events, and so change the event and its access.
+     * @param  InstructorPayGroup  $pay  A class's group Instructor pay.
      */
     public function __construct(
         private ApiClient $api,
@@ -70,6 +76,7 @@ final readonly class ShowChangeEvent
         private CourseTaxClasses $courseTaxClasses,
         private EventAccessChoices $accessChoices,
         private CurrentPerson $person,
+        private InstructorPayGroup $pay,
     ) {}
 
     /**
@@ -102,6 +109,8 @@ final readonly class ShowChangeEvent
             'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
             'accessChoices' => $event->access === null ? null : $this->accessChoices->around($event->access, self::firstMeetingSeconds($event)),
             'mayChangeAccess' => $this->person->holds(PermissionKey::EventsEventManage),
+            'mayManage' => $this->person->holds(PermissionKey::EventsEventManage),
+            'pay' => $this->pay->ofEvent($event),
             'listingChoices' => $this->listings->forChange($event),
             'taxChoices' => $courseId === null ? $this->taxClasses->choices() : null,
             'etag' => RecordTags::forForm($request, ChangeEvent::FORM, $event->etag),

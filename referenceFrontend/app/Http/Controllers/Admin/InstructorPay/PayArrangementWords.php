@@ -22,6 +22,9 @@ use App\Support\Admin\Words;
  */
 final class PayArrangementWords
 {
+    /** Why a class's Edit draws its Instructor pay disabled while a range other than This event is chosen. */
+    public const string THIS_EVENT_ONLY = 'Choose This event to change the instructor pay.';
+
     /** Each type the form offers, in its order, with its name. */
     public const array TYPES = [
         'flat' => 'Flat fee',

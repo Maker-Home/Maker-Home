@@ -11,6 +11,7 @@ use App\ApiClient\Refusal;
 use App\ApiClient\Registrant;
 use App\ApiClient\RegistrationState;
 use App\Http\Controllers\Admin\InstructorPay\InstructorPayCard;
+use App\Http\Controllers\Admin\InstructorPay\InstructorPayGroup;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
@@ -60,11 +61,12 @@ use Illuminate\Http\Response;
  * Publishing and canceling are each an "are you sure" box on this page; canceling asks its reason there.
  * Each carries an idempotency key, so a second press does it once.
  *
- * The event has one Edit, which holds every field of its own ({@see ShowChangeEvent}). The forms beside it,
- * and why each is a form of its own:
+ * The event has one Edit, which holds every field of its own, its access and, for a class, how its
+ * instructors are paid ({@see ShowChangeEvent}); it is enabled for a person who may manage events or set a
+ * class's pay ({@see InstructorPayGroup}), and its form draws disabled what the person may not change. The
+ * forms beside it, and why each is a form of its own:
  * - Times and location: moving a published event is told to the people registered, with its reason.
  * - The instructors' Add and Remove: rows, each saved at once, and an add gives a person the class's roster.
- * - Instructor pay: it moves money and is refused on its own terms; it joins Edit in a package of its own.
  * - Publish: an act, which puts the event on the calendar.
  * - Cancel: an act, which tells the people registered and refunds them.
  * - Duplicate: it makes another event.
@@ -104,12 +106,6 @@ final readonly class ShowEvent
     public const string INSTRUCTORS = 'eventInstructors instructorPay eventHead eventSummaryCard';
 
     /**
-     * The parts Edit's save of how its instructors are paid, and Use the course's, redraw: that card, with
-     * every other part whose form carries the event's version tag, which the change moves.
-     */
-    public const string PAY_SAVED = 'instructorPay eventHead eventSummaryCard eventInstructors';
-
-    /**
      * @param  ApiClient  $api  The API.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  CurrentPerson  $person  What the person may do.
@@ -126,6 +122,7 @@ final readonly class ShowEvent
      * @param  EventAccessLog  $accessLog  Who came in on its passes.
      * @param  AdminFeedback  $feedback  The row a new pass was just sent for, and a picture or a tax class just refused.
      * @param  CheckInTabletsCard  $tablets  The card of the check-in tablets.
+     * @param  InstructorPayGroup  $payGroup  Whether Edit holds a class's pay the person may set.
      */
     public function __construct(
         private ApiClient $api,
@@ -144,6 +141,7 @@ final readonly class ShowEvent
         private EventAccessLog $accessLog,
         private AdminFeedback $feedback,
         private CheckInTabletsCard $tablets,
+        private InstructorPayGroup $payGroup,
     ) {}
 
     /**
@@ -175,6 +173,7 @@ final readonly class ShowEvent
             'steps' => $steps,
             'actions' => new EventActions($event),
             'mayManage' => $this->person->holds(PermissionKey::EventsEventManage),
+            'editEnabled' => $this->person->holds(PermissionKey::EventsEventManage) || InstructorPayGroup::mayChange($this->payGroup->ofEvent($event)),
             'publishKey' => $this->keys->forForm($request, self::PUBLISH_FORM),
             'cancelKey' => $this->keys->forForm($request, self::CANCEL_FORM),
             'registrants' => $registrants,

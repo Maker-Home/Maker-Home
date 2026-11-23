@@ -6,11 +6,15 @@ namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent;
+use App\ApiClient\EventPayArrangement;
 use App\ApiClient\EventRange;
 use App\ApiClient\EventRegistration;
+use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetEventAccessRequest;
+use App\Http\Controllers\Admin\InstructorPay\PayArrangementInput;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
@@ -38,15 +42,23 @@ use Illuminate\Http\Request;
  * 3. What a registration lets its holder into (setEventAccess, {@see EventAccessFields}), sent whole where it
  *    differs from what the form drew, for an event people register for here, and only while This event is
  *    chosen, since the range does not reach access.
- * 4. Its picture (EVT-42, {@see EventPictureInput}), a general event's alone, since a class's is its course's:
+ * 4. How the instructors of a class are paid (INS-3, {@see PayArrangementInput}), where the group Instructor
+ *    pay was drawn and changed, and only while This event is chosen: setEventPayArrangement with the chosen
+ *    type's fields alone and each instructor's percent, or clearEventPayArrangement where From the course
+ *    was ticked on a class that had its own. Its answer carries no tag of the event, so nothing may follow
+ *    it: a class sends no picture.
+ * 5. Its picture (EVT-42, {@see EventPictureInput}), a general event's alone, since a class's is its course's:
  *    a file chosen is set, the tick removes it.
  *
- * A window or a door's time that cannot be sent, and a file that did not arrive or a file with the tick, are
- * refused before anything is sent. A refusal with nothing saved yet comes back to the form in the server's
- * words, with what was typed; one after an earlier call saved comes back with the refusal at its field and the
- * line that the other changes were saved, with what was typed where a call of it was still to come, and
- * otherwise drawn from the event as it now stands ({@see SeveralCallSave::refusedAfterSaving()}). For an event
- * of a run that is posted, its tax classes and its picture are this event's alone.
+ * The event's own fields, its access and its picture are sent only for a person who may manage events, and
+ * the pay only for one who may set it: the form draws each disabled for anyone else, so nothing of it
+ * arrives. A window or a door's time that cannot be sent, an amount or a percent of the pay that cannot be
+ * read, and a file that did not arrive or a file with the tick, are refused before anything is sent. A
+ * refusal with nothing saved yet comes back to the form in the server's words, with what was typed; one
+ * after an earlier call saved comes back with the refusal at its field and the line that the other changes
+ * were saved, with what was typed where a call of it was still to come, and otherwise drawn from the event
+ * as it now stands ({@see SeveralCallSave::refusedAfterSaving()}). For an event of a run that is posted, its
+ * tax classes and its picture are this event's alone.
  */
 final readonly class ChangeEvent
 {
@@ -62,6 +74,7 @@ final readonly class ChangeEvent
      * @param  RefusalsForPeople  $refusals  A refusal of a later call as a person reads it.
      * @param  FileUploads  $uploads  The one reader of the picture chosen.
      * @param  EventTaxClasses  $taxClasses  The tax class of the event's own lines.
+     * @param  CurrentPerson  $person  Whether the person may manage events, and set the pay.
      */
     public function __construct(
         private ApiClient $api,
@@ -72,6 +85,7 @@ final readonly class ChangeEvent
         private RefusalsForPeople $refusals,
         private FileUploads $uploads,
         private EventTaxClasses $taxClasses,
+        private CurrentPerson $person,
     ) {}
 
     /**
@@ -85,8 +99,9 @@ final readonly class ChangeEvent
         $page = $this->urls->route('admin.events.show', ['eventId' => $eventId]);
         $form = $this->urls->route('admin.events.edit', ['eventId' => $eventId]);
         $input = new EventInput($request, $this->time);
+        $manages = $this->person->holds(PermissionKey::EventsEventManage);
         $picture = EventPictureInput::of($request, true, $this->uploads);
-        $general = $input->isGeneral();
+        $general = $manages && $input->isGeneral();
         $early = $general ? $picture->refusedBeforeSending() : null;
         if ($early !== null) {
             return $this->outcome->refused($request, $early, 'changeEvent', self::FORM, $form);
@@ -95,16 +110,20 @@ final readonly class ChangeEvent
         if ($etag === null) {
             return $this->outcome->untagged($request, 'changeEvent', self::FORM, $form);
         }
-        $change = $input->toChange();
+        $change = $manages ? $input->toChange() : null;
         if ($change instanceof Refusal) {
             return $this->unsendable($request, $change, 'changeEvent', $form, $general ? $picture : null);
         }
-        $access = $this->accessToSet($request, $input);
+        $access = $manages ? $this->accessToSet($request, $input) : null;
         if ($access instanceof Refusal) {
             return $this->unsendable($request, $access, 'setEventAccess', $form, $general ? $picture : null);
         }
+        $pay = $this->payToSet($request, $input);
+        if ($pay instanceof Refusal) {
+            return $this->unsendable($request, $pay, 'setEventPayArrangement', $form, null);
+        }
         $lines = $general ? $this->taxClasses->toSetOnChange($request) : [];
-        $save = new SeveralCallSave($etag, count($lines) + ($change === null ? 0 : 1) + ($access === null ? 0 : 1));
+        $save = new SeveralCallSave($etag, count($lines) + ($change === null ? 0 : 1) + ($access === null ? 0 : 1) + ($pay === null ? 0 : 1));
         foreach ($lines as $chosen) {
             $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setEventTaxClass($eventId, $chosen['line'], $chosen['body'], $tag)));
             if ($refused !== null) {
@@ -125,6 +144,13 @@ final readonly class ChangeEvent
             $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setEventAccess($eventId, $access, $tag)));
             if ($refused !== null) {
                 return $this->refusedLater($request, $save, $refused, 'setEventAccess', $form, $general ? $picture : null);
+            }
+        }
+        if ($pay !== null) {
+            $operation = $pay->fromCourse ? 'clearEventPayArrangement' : 'setEventPayArrangement';
+            $refused = $save->call(fn (string $tag): Refusal|string => self::payTagOf($pay->fromCourse ? $this->api->clearEventPayArrangement($eventId, $tag) : $this->api->setEventPayArrangement($eventId, $pay->toEvent(), $tag), $tag));
+            if ($refused !== null) {
+                return $this->refusedLater($request, $save, $refused, $operation, $form, null);
             }
         }
         $sent = $general ? $picture->sendPicture($eventId, $save->etag(), $this->api, $this->refusals) : null;
@@ -176,6 +202,31 @@ final readonly class ChangeEvent
     }
 
     /**
+     * How the instructors of a class are paid, to send: the group Instructor pay where the form drew it, the
+     * person may set it, This event is the range chosen or no range is asked, and what was sent differs from
+     * what the form drew. From the course ticked clears the class's own; otherwise the fields are set.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  EventInput  $input  The form's other fields.
+     * @return PayArrangementInput|Refusal|null Malformed, on its field, for an amount or a percent that cannot
+     *                                          be sent; null where there is nothing to send.
+     */
+    private function payToSet(Request $request, EventInput $input): PayArrangementInput|Refusal|null
+    {
+        $range = $input->range();
+        if (! PayArrangementInput::sent($request) || ! $this->person->holds(PermissionKey::MoneyPayArrangementSet)
+            || ($range instanceof EventRange && $range !== EventRange::ThisEvent)) {
+            return null;
+        }
+        $pay = PayArrangementInput::from($request);
+        if (! $pay->changed()) {
+            return null;
+        }
+
+        return $pay->unsendable() ?? $pay;
+    }
+
+    /**
      * Where what was typed cannot be sent: back to the form with what was typed, nothing sent; a picture
      * chosen is asked for again.
      *
@@ -212,6 +263,19 @@ final readonly class ChangeEvent
         $picture?->chooseAgain($this->feedback, self::FORM);
 
         return $back;
+    }
+
+    /**
+     * What a call of the pay answers the save: its refusal, its fields put on the group's; or, where it was
+     * saved, the tag it was sent with, since its answer carries no tag of the event. It is the last call of a
+     * class's save, so that tag goes with nothing.
+     *
+     * @param  EventPayArrangement|Refusal  $answer  The API's answer.
+     * @param  string  $sent  The tag the call was sent with.
+     */
+    private static function payTagOf(EventPayArrangement|Refusal $answer, string $sent): Refusal|string
+    {
+        return $answer instanceof Refusal ? PayArrangementInput::onItsFields($answer) : $sent;
     }
 
     /**
