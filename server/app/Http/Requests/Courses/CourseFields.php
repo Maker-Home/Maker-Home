@@ -23,7 +23,7 @@ use Illuminate\Validation\Validator;
 
 /**
  * What the input of making and changing a course shares (docs/design.md EVT-1, EVT-5, AGE-4, R570): its
- * name, its description, its categories, who can come, whether the waiver is asked, its three prices, its
+ * name, its description, its categories, who can come, whether the agreements of its place are asked, its three prices, its
  * length and seats, what a class's registrations open, its roster type and its roster scope, with the checks the rules
  * cannot state. A
  * price, the length or the seats sent as null is none, and zero is free. The certifications it grants and
@@ -149,7 +149,6 @@ final class CourseFields
             CourseEditableFields::FIELD => self::editableAfter($request),
             EventAccessFields::FIELD.'.tools' => EventAccessFields::after($request, true),
             EventAccessFields::FIELD.'.unlockAreas' => EventAccessFields::unlockAfter($request, true),
-            AgreementsAskedFields::OLD_FIELD => AgreementsAskedFields::after($request),
         ];
     }
 

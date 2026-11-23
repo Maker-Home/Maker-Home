@@ -25,7 +25,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * A registration checked in at one meeting of its event (docs/design.md EVT-9, AGR-6): when the person
  * arrived, and when they were checked in, whether they came late or left early, and the type of code
  * scanned to check them in, where one was, and how many of the guests the registration brings came
- * with them. A person the event's waiver is still to be signed by has arrived and is not checked in
+ * with them. A person with something the event asks still to sign has arrived and is not checked in
  * until they sign; such a row is no check-in for attendance. One for a registration at a meeting.
  * Written only through {@see CheckIns}.
  *
@@ -38,7 +38,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $event_registration_id
  * @property int $event_meeting_id
  * @property CarbonImmutable $arrived_at When the person was marked as arrived.
- * @property ?CarbonImmutable $checked_in_at When they were checked in; null while the waiver waits.
+ * @property ?CarbonImmutable $checked_in_at When they were checked in; null while it waits to sign.
  * @property bool $late Whether they came late.
  * @property bool $left_early Whether they left before the meeting ended.
  * @property ?AccessCredentialType $credential_type The type of code scanned to check them in; null for a tap on their name.

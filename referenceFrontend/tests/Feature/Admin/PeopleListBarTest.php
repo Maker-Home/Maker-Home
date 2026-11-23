@@ -510,7 +510,7 @@ final class PeopleListBarTest extends AdminTestCase
             'id' => $id,
             'etag' => '"rf371eb1b77066eaae54a8f29a4c8ff01"', 'name' => $name, 'description' => '', 'memberPrice' => ['amount' => 2000, 'currency' => 'USD'],
             'nonmemberPrice' => ['amount' => 3500, 'currency' => 'USD'], 'materialsFee' => null, 'lengthSeconds' => 7200, 'seats' => 6,
-            'categories' => [], 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]], 'agreementsAsked' => true, 'waiverAsked' => true,
+            'categories' => [], 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]], 'agreementsAsked' => true,
             'access' => ['areas' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 900, 'instructorFirstAtOutsideDoors' => true, 'unlockAreas' => []],
             'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [], 'instructorCertification' => null, 'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'rosterScope' => 'notCompleted', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => false,
             'nextClass' => null, 'yours' => null, 'retiredAt' => null, 'createdAt' => self::at('-30 days'), 'updatedAt' => self::at('-30 days'),

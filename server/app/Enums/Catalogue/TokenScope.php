@@ -124,8 +124,8 @@ enum TokenScope: string
     case MembershipInvitationLink = 'membershipInvitationLink';
 
     /**
-     * A link that reads one signature request for a person waiting on the waiver at a class's check-in,
-     * and signs the waiver through it, sent by email from the instructor's card (AGR-6).
+     * A link that reads one signature request for a person waiting to sign at a class's check-in,
+     * and signs its agreement through it, sent by email from the instructor's card (AGR-6).
      */
     case SignatureRequestLink = 'signatureRequestLink';
 

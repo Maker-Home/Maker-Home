@@ -66,7 +66,7 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
         $this->assertCount(1, $mails);
         $this->assertSame($at['person']->id, $mails[0]->recipient->person?->id);
         $words = implode(' ', $mails[0]->values());
-        $this->assertStringContainsString('Liability waiver', $words);
+        $this->assertStringContainsString('Liability release', $words);
         $this->assertStringNotContainsString($at['person']->display_name, $words, 'The mail names nobody.');
         $this->assertNotSame('', $this->secretOf($mails[0]));
     }
@@ -162,7 +162,7 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
     {
         $at = $this->arrivedWaiting();
         $this->email($at['checkInId'], $at['as'])->assertStatus(201);
-        $this->signWaiver($at['person']);
+        $this->signAgreement($at['person']);
 
         $this->sendLinks();
         $this->assertSame([], $this->notifier->to(SignatureRequestNotices::REQUESTED, $this->addressOf($at['person'])), 'The person signed another way, so the request ended.');
@@ -241,22 +241,22 @@ final class SignatureRequestEmailTest extends SignatureRequestsTestCase
         $at = $this->arrivedWaiting(others: [$minor, $signs]);
         $young = $this->stored(Registration::class)->where('event_id', $at['event']->id)->where('person_id', $minor->id)->sole();
         $current = $this->stored(Registration::class)->where('event_id', $at['event']->id)->where('person_id', $signs->id)->sole();
-        $this->signWaiver($signs);
+        $this->signAgreement($signs);
 
         $rows = [];
         foreach ((array) $this->callOperation('GET', '/api/v1/events/'.$at['event']->public_id.'/registrations', headers: $at['as'])->assertStatus(200)->json('items') as $row) {
             $rows[$row['id']] = $row;
         }
         $address = $this->addressOf($at['person']);
-        $this->assertSame([mb_substr($address, 0, 1).'•••@e•••.org', false], [$rows[$at['registration']->public_id]['waiverAddressHint'], $rows[$at['registration']->public_id]['waiverGuardianOnRecord']]);
-        $this->assertTrue($rows[$young->public_id]['waiverGuardianOnRecord']);
-        $this->assertNotNull($rows[$young->public_id]['waiverAddressHint']);
-        $this->assertSame([null, false], [$rows[$current->public_id]['waiverAddressHint'], $rows[$current->public_id]['waiverGuardianOnRecord']], 'Current in the waiver.');
+        $this->assertSame([mb_substr($address, 0, 1).'•••@e•••.org', false], [$rows[$at['registration']->public_id]['emailHint'], $rows[$at['registration']->public_id]['guardianOnRecord']]);
+        $this->assertTrue($rows[$young->public_id]['guardianOnRecord']);
+        $this->assertNotNull($rows[$young->public_id]['emailHint']);
+        $this->assertSame([null, false], [$rows[$current->public_id]['emailHint'], $rows[$current->public_id]['guardianOnRecord']], 'Current in the agreement.');
 
         $registrant = $this->app->make(RegistrationAnswers::class)->registrants($at['event'], [$at['registration']])[0];
         $writer = $this->app->make(AnswerWriter::class);
         $attendee = new Caller(CredentialType::Token, $at['person']->publicId(), PublicId::fromBits(random_bytes(16)), [TokenScope::Everything]);
-        $this->assertSame([false, false], [array_key_exists('waiverAddressHint', $writer->fields($registrant, $attendee)), array_key_exists('waiverGuardianOnRecord', $writer->fields($registrant, $attendee))], 'Absent for a caller who does not read the roster.');
+        $this->assertSame([false, false], [array_key_exists('emailHint', $writer->fields($registrant, $attendee)), array_key_exists('guardianOnRecord', $writer->fields($registrant, $attendee))], 'Absent for a caller who does not read the roster.');
     }
 
     public function test_a_merge_moves_the_person_a_link_went_to_and_before_the_column_the_maker_alone(): void

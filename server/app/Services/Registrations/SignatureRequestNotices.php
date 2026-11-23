@@ -38,7 +38,7 @@ final readonly class SignatureRequestNotices
 
     /** The made-up values a preview and a test send are filled with. */
     private const array SAMPLES = [
-        'agreement' => 'Liability waiver',
+        'agreement' => 'Liability release',
         'event' => 'Sample class',
         'when' => 'Saturday 4 May at 6:00 pm',
         'link' => 'https://members.example.org/sign/open?secret=sample',

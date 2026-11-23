@@ -245,7 +245,7 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         $event = $this->openClass(seats: 10, nonmember: 4000, member: 2500, materials: 800);
         [$seatClass, $feeClass] = $this->setApart($event);
         $member = $this->member();
-        $this->signWaiver($member);
+        $this->signAgreement($member);
         $visitor = $this->nonmemberWithCard();
 
         // The member's seat: 7.5% of 25.00 is 1.875, 1.88. The fee: 6% of 8.00 is 0.48. 25.00 + 1.88 + 8.00 + 0.48.
@@ -273,7 +273,7 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         $this->callOperationFromRead('PUT', $this->coursePath($course, 'classSeat'), ['taxClassKey' => $seatClass->key, 'advisedBy' => self::ADVICE], $this->withCourseTag($course, $as))->assertStatus(200);
         $this->callOperationFromRead('PUT', $this->coursePath($course, 'materialsFee'), ['taxClassKey' => $feeClass->key, 'advisedBy' => self::ADVICE], $this->withCourseTag($course, $as))->assertStatus(200);
         $member = $this->member();
-        $this->signWaiver($member);
+        $this->signAgreement($member);
 
         // 7.5% of 30.00 is 2.25; 6% of 8.00 is 0.48. 30.00 + 2.25 + 8.00 + 0.48.
         $this->quote('classSeat', $class)->assertJsonPath('lines.0.taxes.0.amount.amount', 225);
@@ -288,7 +288,7 @@ final class EventTaxClassOperationsTest extends EventWalkInsTestCase
         $event = $this->openClass(seats: 10, nonmember: 4000, member: 2500, materials: 800);
         [$seatClass, $feeClass] = $this->setApart($event);
         $member = $this->member();
-        $this->signWaiver($member);
+        $this->signAgreement($member);
         $this->assertSame(3536, $this->answered($this->registerWith($member, $event, null), 201, 'the saved method')->json('charge.amount.amount'));
         $registration = $this->stored(Registration::class)->where('event_id', $event->id)->where('person_id', $member->id)->sole();
         $this->work();

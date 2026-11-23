@@ -11,7 +11,7 @@ use App\Http\Requests\Registrations\CreateSignatureRequestRequest;
 use App\Http\Requests\Registrations\ReadSignatureRequestRequest;
 use App\Http\Requests\Registrations\SignSignatureRequestAgreementRequest;
 use App\Jobs\Registrations\SendSignatureRequestLink;
-use App\Listeners\Registrations\CheckInOnceWaiverSigned;
+use App\Listeners\Registrations\CheckInOnceSigned;
 use App\Models\Documents\Document;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
@@ -22,7 +22,6 @@ use App\Services\Registrations\SignatureRequestLinks;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Notifications\NotificationTarget;
 use App\Support\PublicId;
-use App\Support\Registrations\RegistrationSettings;
 use App\Support\System\SystemSettings;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -32,8 +31,8 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\MailingLists\QueuedJobWithId;
 
 /**
- * The base of the tests of signature requests (docs/design.md AGR-6): a class that asks the waiver, its
- * instructor, and a person registered for it who arrived waiting on a waiver they have not signed; and the
+ * The base of the tests of signature requests (docs/design.md AGR-6): a class that asks the agreement, its
+ * instructor, and a person registered for it who arrived waiting on an agreement they have not signed; and the
  * press, the list, the read and the signing through the API, and the worker that sends an emailed link.
  */
 abstract class SignatureRequestsTestCase extends AttendanceTestCase
@@ -72,8 +71,8 @@ abstract class SignatureRequestsTestCase extends AttendanceTestCase
     }
 
     /**
-     * A class that asks the waiver, a person who teaches it, and a person registered for it who arrived at
-     * its meeting waiting on a newer waiver they have not signed, the clock at the meeting's start.
+     * A class that asks the agreement, a person who teaches it, and a person registered for it who arrived at
+     * its meeting waiting on a newer agreement they have not signed, the clock at the meeting's start.
      *
      * @param  ?Person  $person  Who arrives; a new member when null.
      * @param  list<Person>  $others  More people registered for the class, who do not arrive.
@@ -89,7 +88,7 @@ abstract class SignatureRequestsTestCase extends AttendanceTestCase
         foreach ($others as $other) {
             $this->registered($event, $other);
         }
-        $this->newWaiver();
+        $this->newAgreement();
         [$meeting] = $this->meetings($event);
         $this->travelTo($meeting->starts_at);
         [, $as] = $this->signedIn(person: $teacher);
@@ -99,15 +98,14 @@ abstract class SignatureRequestsTestCase extends AttendanceTestCase
     }
 
     /**
-     * A new waiver, which nobody has signed yet, that every area of the test asks in place of the one before.
+     * A new agreement, which nobody has signed yet, that every area of the test asks in place of the one before.
      */
-    protected function newWaiver(): void
+    protected function newAgreement(): void
     {
-        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability waiver', 'The new text.', false, null));
+        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability release', 'The new text.', false, null));
         $this->assertInstanceOf(Document::class, $made);
-        $this->waiver = $made;
+        $this->placeAgreement = $made;
         $this->ground->relist($made);
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $made->public_id);
     }
 
     /**
@@ -138,7 +136,7 @@ abstract class SignatureRequestsTestCase extends AttendanceTestCase
     }
 
     /**
-     * Sign the waiver through a request, as anyone, with its current version.
+     * Sign the agreement through a request, as anyone, with its current version.
      *
      * @param  TestResponse<Response>  $made  The answer of the press that made it.
      * @param  array<string, mixed>  $more  More of the body, or fields in place of the usual ones.
@@ -147,8 +145,8 @@ abstract class SignatureRequestsTestCase extends AttendanceTestCase
      */
     protected function sign(TestResponse $made, array $more = [], ?string $key = null): TestResponse
     {
-        $version = $this->app->make(TestAgreements::class)->currentVersions([$this->waiver])[$this->waiver->id];
-        $body = ['secret' => (string) $made->json('secret'), 'documentId' => $this->waiver->public_id, 'versionNumber' => $version->number, 'nameAsSigned' => 'Sample Signer', ...$more];
+        $version = $this->app->make(TestAgreements::class)->currentVersions([$this->placeAgreement])[$this->placeAgreement->id];
+        $body = ['secret' => (string) $made->json('secret'), 'documentId' => $this->placeAgreement->public_id, 'versionNumber' => $version->number, 'nameAsSigned' => 'Sample Signer', ...$more];
 
         return $this->callOperationFromRead('POST', '/api/v1/signatureRequests/'.$made->json('id').'/agreementSignatures', $body, ['Idempotency-Key' => $key ?? 'sign-'.$this->unknownId()->value]);
     }
@@ -172,7 +170,7 @@ abstract class SignatureRequestsTestCase extends AttendanceTestCase
     {
         $count = DB::table('hook_outbox')->where('name', HookName::AgreementSigned->value)->whereRaw("ids->>'personId' = ?", [$person->public_id])->count();
         $this->assertGreaterThan(0, $count, 'The signature is announced.');
-        $this->app->make(CheckInOnceWaiverSigned::class)->handle(new HookAnnouncement(PublicId::fromBits(random_bytes(16)), HookName::AgreementSigned, 1, new \DateTimeImmutable, ['personId' => $person->public_id], [], [], null, null, null));
+        $this->app->make(CheckInOnceSigned::class)->handle(new HookAnnouncement(PublicId::fromBits(random_bytes(16)), HookName::AgreementSigned, 1, new \DateTimeImmutable, ['personId' => $person->public_id], [], [], null, null, null));
     }
 
     /**

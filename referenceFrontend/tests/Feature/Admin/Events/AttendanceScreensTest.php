@@ -58,7 +58,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     {
         return [
             'id' => A::id($word),
-            'etag' => '"rd8274e06c269d93839acb3d9ed584bbd"', 'person' => ['id' => A::id($word.'P'), 'etag' => '"rddbe1f051453a4cfa81fcca4d1d834d9"', 'name' => $name], 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'toSign' => [], 'createdAt' => A::MOMENT,
+            'etag' => '"rd8274e06c269d93839acb3d9ed584bbd"', 'person' => ['id' => A::id($word.'P'), 'etag' => '"rddbe1f051453a4cfa81fcca4d1d834d9"', 'name' => $name], 'state' => 'confirmed', 'toSign' => [], 'createdAt' => A::MOMENT,
             'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$fields,
         ];
     }
@@ -78,7 +78,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         return [
             'id' => A::id($registrationWord.'C'),
             'etag' => '"r3c6a5f37917fbe10b51945428b92a9ee"', 'meetingId' => self::MEETING, 'eventRegistrationId' => A::id($registrationWord), 'person' => ['id' => A::id($registrationWord.'P'), 'etag' => '"rd2f40e3af3783b61e10ef7cb101a37bf"', 'name' => $name],
-            'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'toSign' => [], 'late' => false, 'leftEarly' => false, 'credentialType' => null, ...$fields,
+            'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'toSign' => [], 'late' => false, 'leftEarly' => false, 'credentialType' => null, ...$fields,
         ];
     }
 
@@ -445,12 +445,12 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     public function test_a_person_who_arrived_and_waits_to_sign_is_shown_so_on_the_admins_roster(): void
     {
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::EventsEventViewAll);
-        $this->scriptRoster(self::readable(), [self::registrant('zed', 'Zed Waiting', ['etag' => '"r8afd5d698b331956c412de9e59c85cb5"', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]])], [
-            self::checkIn('zed', 'Zed Waiting', ['etag' => '"reca3c58f9743459a25c43e2c9323e53e"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]),
+        $this->scriptRoster(self::readable(), [self::registrant('zed', 'Zed Waiting', ['etag' => '"r8afd5d698b331956c412de9e59c85cb5"', 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]])], [
+            self::checkIn('zed', 'Zed Waiting', ['etag' => '"reca3c58f9743459a25c43e2c9323e53e"', 'checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]),
         ]);
 
-        $this->scriptRoster(self::readable(), [self::registrant('zed', 'Zed Waiting', ['etag' => '"r8afd5d698b331956c412de9e59c85cb5"', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]])], [
-            self::checkIn('zed', 'Zed Waiting', ['etag' => '"reca3c58f9743459a25c43e2c9323e53e"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]),
+        $this->scriptRoster(self::readable(), [self::registrant('zed', 'Zed Waiting', ['etag' => '"r8afd5d698b331956c412de9e59c85cb5"', 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]])], [
+            self::checkIn('zed', 'Zed Waiting', ['etag' => '"reca3c58f9743459a25c43e2c9323e53e"', 'checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]),
         ]);
 
         $page = $this->get(self::roster())->assertOk();
@@ -467,7 +467,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::EventsEventViewAll);
         $rules = A::id('laserRules');
         $toSign = [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']], ['documentId' => $rules, 'title' => 'Laser safety rules', 'stillToSign' => ['person'], 'signers' => ['person']]];
-        $waiting = ['etag' => '"r8afd5d698b331956c412de9e59c85cb5"', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => $toSign];
+        $waiting = ['etag' => '"r8afd5d698b331956c412de9e59c85cb5"', 'toSign' => $toSign];
         $this->scriptRoster(self::readable(fields: ['documents' => [['id' => $rules, 'etag' => '"r8ab6e22de199de1454acbc19e9905869"', 'title' => 'Laser safety rules', 'mustBeSigned' => true, 'linkAddress' => null]]]), [self::registrant('zed', 'Zed Waiting', $waiting)], [
             self::checkIn('zed', 'Zed Waiting', ['checkedInAt' => null, ...$waiting]),
         ]);
@@ -484,12 +484,12 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     public function test_an_admins_roster_offers_show_code_to_sign_with_its_panel_above_the_roster_and_email_the_link_on_the_sheet(): void
     {
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::EventsEventViewAll);
-        $waiting = static fn (): array => [[self::registrant('zed', 'Zed Waiting', ['etag' => '"r8afd5d698b331956c412de9e59c85cb5"', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]], 'emailHint' => 'z•••@e•••.org'])], [self::checkIn('zed', 'Zed Waiting', ['etag' => '"reca3c58f9743459a25c43e2c9323e53e"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]])]];
+        $waiting = static fn (): array => [[self::registrant('zed', 'Zed Waiting', ['etag' => '"r8afd5d698b331956c412de9e59c85cb5"', 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]], 'emailHint' => 'z•••@e•••.org'])], [self::checkIn('zed', 'Zed Waiting', ['etag' => '"reca3c58f9743459a25c43e2c9323e53e"', 'checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]])]];
         $this->scriptRoster(self::readable(), ...$waiting());
         $made = '/api/v1/eventCheckIns/'.A::id('zedC').'/signatureRequests';
         $at = self::person('zed').'/checkIns/'.A::id('zedC').'/signatureRequests';
         $request = ['id' => A::id('code'), 'etag' => '"rc2c27e4185254871332ad297ae966443"', 'status' => 'open', 'expiresAt' => self::at('+10 minutes'), 'agreement' => null, 'forName' => 'Zed Waiting', 'stillToSign' => ['person'], 'signers' => ['person'],
-            'event' => ['id' => self::EVENT, 'etag' => '"r3ae85300dbe1d0344dc80149c42bcae6"', 'title' => 'Sample event', 'startsAt' => self::at('-1 hour')], 'eventCheckInId' => A::id('zedC'), 'delivery' => 'code',
+            'event' => ['id' => self::EVENT, 'etag' => '"r3ae85300dbe1d0344dc80149c42bcae6"', 'title' => 'Sample event', 'startsAt' => self::at('-1 hour'), 'toSign' => []], 'eventCheckInId' => A::id('zedC'), 'delivery' => 'code',
             'createdBy' => null, 'createdAt' => self::at('now'), 'addressHint' => null, 'addressTyped' => false, 'signedAt' => null];
         $this->api->answer('POST', $made, 201, ['etag' => '"rc1d266b18a9fd59fa8a01fda225c06c6"', ...$request, 'secret' => 'AdminSecretAdminSecretAdminSecretAdminSec1']);
 
@@ -519,7 +519,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     public function test_an_admin_who_may_not_take_attendance_sees_show_code_to_sign_and_send_drawn_disabled(): void
     {
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsEventViewAll);
-        $waiting = static fn (): array => [[self::registrant('zed', 'Zed Waiting', ['etag' => '"r8afd5d698b331956c412de9e59c85cb5"', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]])], [self::checkIn('zed', 'Zed Waiting', ['etag' => '"reca3c58f9743459a25c43e2c9323e53e"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]])]];
+        $waiting = static fn (): array => [[self::registrant('zed', 'Zed Waiting', ['etag' => '"r8afd5d698b331956c412de9e59c85cb5"', 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]])], [self::checkIn('zed', 'Zed Waiting', ['etag' => '"reca3c58f9743459a25c43e2c9323e53e"', 'checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]])]];
         $this->scriptRoster(self::readable(false), ...$waiting());
 
         $html = (string) $this->get(self::roster())->assertOk()->getContent();

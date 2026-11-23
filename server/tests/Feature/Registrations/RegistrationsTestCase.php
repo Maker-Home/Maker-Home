@@ -34,11 +34,10 @@ use App\Support\Memberships\Money;
 use App\Support\Payments\ChargeFollowUps;
 use App\Support\People\NewPerson;
 use App\Support\Refusal;
-use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
 use Database\Fixtures\RegistrationFixture;
-use Database\Fixtures\WaiverFixture;
+use Database\Fixtures\SignedAgreementFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -50,7 +49,7 @@ use Tests\Support\Registrations\QuotedRegistrations;
 /**
  * The base of the registrations part's integration and operation tests: the payments part's base, with its
  * real ledger, charger and worker, the fake payment plugin and the price quote that prices at face value;
- * with the events' ground and fixtures, a waiver named by the setting, and the registrations' own
+ * with the events' ground and fixtures, an agreement every area the test makes lists, and the registrations' own
  * handler of a paid line and follow-up of a charge put back.
  */
 abstract class RegistrationsTestCase extends PaymentsTestCase
@@ -68,7 +67,7 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
 
     protected InstalledPlugin $plugin;
 
-    protected Document $waiver;
+    protected Document $placeAgreement;
 
     protected EventCategoryFacts $category;
 
@@ -110,14 +109,11 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
         $this->events = $this->app->make(EventFixture::class);
         $this->registrations = $this->app->make(RegistrationFixture::class);
         $this->plugin = $this->fakePlugin();
-        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability waiver', 'The first text.', false, null));
+        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability release', 'The first text.', false, null));
         $this->assertInstanceOf(Document::class, $made);
-        $this->waiver = $made;
-        // Every area the test makes lists the waiver, so an event held there asks it (ACC-30, AGR-4). The
-        // setting names it too, for what still reads the setting: the reports, and the fixture that makes a
-        // person current in it.
-        $this->ground = $this->app->make(SetUpForEvents::class)->listing($this->app->make(WaiverFixture::class), $made);
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $made->public_id);
+        $this->placeAgreement = $made;
+        // Every area the test makes lists the agreement, so an event held there asks it (ACC-30, AGR-4).
+        $this->ground = $this->app->make(SetUpForEvents::class)->listing($this->app->make(SignedAgreementFixture::class), $made);
         $this->category = $this->ground->category();
     }
 
@@ -143,7 +139,7 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
 
     /**
      * A member in good standing with a saved method whose charges end as a word chooses, and who has
-     * signed the waiver.
+     * signed the agreement.
      *
      * @param  ?string  $word  How their charges end; null for no saved method.
      */
@@ -154,21 +150,21 @@ abstract class RegistrationsTestCase extends PaymentsTestCase
         if ($word !== null) {
             $this->savedFake($person, $this->plugin, $word);
         }
-        $this->signWaiver($person);
+        $this->signAgreement($person);
 
         return $person;
     }
 
     /**
-     * Record the current waiver signed by a person, or by their guardian for them.
+     * Record the current agreement signed by a person, or by their guardian for them.
      *
      * @param  Person  $person  Whom it is for.
      * @param  ?Person  $guardian  The guardian who signs; null for the person.
      */
-    protected function signWaiver(Person $person, ?Person $guardian = null): void
+    protected function signAgreement(Person $person, ?Person $guardian = null): void
     {
         $book = $this->app->make(TestAgreements::class);
-        $version = $book->currentVersions([$this->waiver])[$this->waiver->id];
+        $version = $book->currentVersions([$this->placeAgreement])[$this->placeAgreement->id];
         $signed = DB::transaction(fn (): object => $this->app->make(Agreements::class)->record(new SignatureToRecord($version, $person, $person->display_name, AgreementSigningPlace::Portal, $guardian)));
         $this->assertNotInstanceOf(Refusal::class, $signed);
     }

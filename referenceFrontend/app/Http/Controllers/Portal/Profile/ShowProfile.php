@@ -40,7 +40,7 @@ use Illuminate\Http\Response;
  * the guardian keeps that child's details. While the import source is in charge of the details they are
  * shown and not offered to change (MIG-25).
  *
- * Their agreements, the liability waiver among them, each on one line (AGR-5, `listPersonAgreements`):
+ * Their agreements, each on one line (AGR-5, `listPersonAgreements`):
  * signed, with the day of their newest signature, or not signed, with a link to the page that signs it,
  * which comes back here. Where a newer version asks them to sign again by a day (AGR-3), the line says
  * that day while they are still current, or that they must sign again once it has come, with a link to

@@ -13,7 +13,7 @@ use App\Support\Memberships\Money;
 /**
  * An event's own facts, whole, as they are written (docs/design.md EVT-1, EVT-5, EVT-12, EVT-28, EVT-29,
  * R570): everything of it but its times, its place and its moments. A general event states its title, its
- * text, its categories, who can come, the waiver, its prices, its materials fee, its length and its seats;
+ * text, its categories, who can come, whether agreements are asked, its prices, its materials fee, its length and its seats;
  * a class states none of them, since they are its course's, and holds only what is its own: whether it is
  * private, a note, how a person comes, its terms, when registration closes, the guests and how its
  * waiting list works. It is kept

@@ -17,7 +17,7 @@ use App\Support\Registrations\WalkInCodeSent;
 
 /**
  * The input of registering for an event (docs/design.md EVT-3, AGE-6, PAY-17, PAY-18): the event, the
- * children registered along with the person, and a discount code and a donation the person adds. Nothing is signed here: the waiver is signed on its own (AGR-5).
+ * children registered along with the person, and a discount code and a donation the person adds. Nothing is signed here: what the event asks is signed on its own (AGR-5).
  * Whether the event and each child may be given is the operation's to answer, with `unknownReference`.
  */
 #[Describes('The event to register for.', field: 'eventId')]

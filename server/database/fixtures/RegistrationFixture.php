@@ -19,7 +19,7 @@ use App\Support\Registrations\RegistrationsMade;
  * registrations part's own service as an operation would build them, never by writing rows: a person's
  * own registration, with children along, an admin's, and a cancel.
  *
- * The caller sets who is acting, the organization's currency, the setting that names the waiver where an
+ * The caller sets who is acting, the organization's currency, the setting that names the agreement where an
  * event asks it, and, for a registration that charges, the registrar's saved method.
  */
 final readonly class RegistrationFixture

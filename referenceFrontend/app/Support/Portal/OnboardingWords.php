@@ -129,7 +129,7 @@ final class OnboardingWords
     }
 
     /**
-     * What Grant says while a requirement is not met, naming each: "Still needed: Liability waiver and ID check."
+     * What Grant says while a requirement is not met, naming each: "Still needed: Shop safety agreement and ID check."
      *
      * @param  list<string>  $names  The requirements' names, in order; at least one.
      */

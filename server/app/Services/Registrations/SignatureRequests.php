@@ -259,7 +259,7 @@ final readonly class SignatureRequests
             return EventBook::canceled();
         }
         if ($event->attendance_submitted_at !== null) {
-            return new Refusal(RefusalCode::AttendanceSubmitted, 'Attendance for this class is submitted, so nobody more signs the waiver at its check-in.', 'The event\'s attendance is submitted.');
+            return new Refusal(RefusalCode::AttendanceSubmitted, 'Attendance for this class is submitted, so nobody more signs at its check-in.', 'The event\'s attendance is submitted.');
         }
         $unconfirmed = CheckIns::unconfirmed($registration);
         if ($unconfirmed !== null) {

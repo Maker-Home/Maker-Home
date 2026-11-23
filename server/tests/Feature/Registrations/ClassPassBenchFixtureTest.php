@@ -68,7 +68,7 @@ final class ClassPassBenchFixtureTest extends EventPurchasesTestCase
     /**
      * Where a load of the samples before this test made the pass, which has one fixed text, move the clock
      * to the moment that load made it: the pass is found and not made again, so its window is that load's,
-     * and the waiver this test names is signed now, which at the test's own noon may be after the window.
+     * and the agreement this test names is signed now, which at the test's own noon may be after the window.
      */
     private function atTheMomentAnEarlierLoadMadeThePass(): void
     {

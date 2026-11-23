@@ -15,7 +15,7 @@ use Psr\Clock\ClockInterface;
  * HW-11, AGR-6, SEC-18): the request's id and its secret, kept in the browser's session, on the
  * frontend's own server and encrypted, apart from the codes a person's own phone keeps, and used only
  * by the tablet's signing page. Beside them are kept when the request runs out, the class it was made
- * at, which the tablet goes back to, the moment the code is forgotten, and when the page was last said
+ * at, which the tablet goes back to, the check-in it was made for, which a line that offers Sign names, the moment the code is forgotten, and when the page was last said
  * to be hidden. The code is forgotten {@see WAIT_SECONDS} after it was made, after the last press of
  * Sign, or after the last read the signing page made of itself while shown
  * ({@see TabletSigningPlace::WAIT}, every {@see TabletSigningPlace::READ_AGAIN_SECONDS}), so it lives
@@ -57,14 +57,16 @@ final readonly class TabletSigning implements SigningKeeper
      * @param  string  $secret  The code's secret, which only the press that made it is answered with.
      * @param  \DateTimeImmutable  $expiresAt  When the request runs out.
      * @param  string  $eventId  The class the tablet checks people in to.
+     * @param  string  $checkInId  The check-in that waits to sign, which the request was made for.
      */
-    public function keep(string $signatureRequestId, #[\SensitiveParameter] string $secret, \DateTimeImmutable $expiresAt, string $eventId): void
+    public function keep(string $signatureRequestId, #[\SensitiveParameter] string $secret, \DateTimeImmutable $expiresAt, string $eventId, string $checkInId): void
     {
         $this->session->put(self::SESSION, [
             'id' => $signatureRequestId,
             'secret' => $secret,
             'expiresAt' => $expiresAt->getTimestamp(),
             'eventId' => $eventId,
+            'checkInId' => $checkInId,
             'until' => $this->now() + self::WAIT_SECONDS,
             'hiddenSince' => null,
         ]);
@@ -138,6 +140,17 @@ final readonly class TabletSigning implements SigningKeeper
     }
 
     /**
+     * The check-in the code was made for, which a line that offers Sign after it names.
+     *
+     * @param  string  $signatureRequestId  The request's id.
+     * @return ?string Null where none is kept for it.
+     */
+    public function checkInOf(string $signatureRequestId): ?string
+    {
+        return $this->live($signatureRequestId)['checkInId'] ?? null;
+    }
+
+    /**
      * Forget the code kept for a request.
      *
      * @param  string  $signatureRequestId  The request's id.
@@ -165,7 +178,7 @@ final readonly class TabletSigning implements SigningKeeper
      * What is kept for a request, where it is still a credential.
      *
      * @param  string  $signatureRequestId  The request's id.
-     * @return ?array{id: string, secret: string, expiresAt: int, eventId: string, until: int, hiddenSince: ?int}
+     * @return ?array{id: string, secret: string, expiresAt: int, eventId: string, checkInId: ?string, until: int, hiddenSince: ?int}
      */
     private function live(string $signatureRequestId): ?array
     {
@@ -181,7 +194,7 @@ final readonly class TabletSigning implements SigningKeeper
     /**
      * What the session holds, where it is of the form kept.
      *
-     * @return ?array{id: string, secret: string, expiresAt: int, eventId: string, until: int, hiddenSince: ?int}
+     * @return ?array{id: string, secret: string, expiresAt: int, eventId: string, checkInId: ?string, until: int, hiddenSince: ?int}
      */
     private function stored(): ?array
     {
@@ -192,8 +205,10 @@ final readonly class TabletSigning implements SigningKeeper
         }
         $hiddenSince = $kept['hiddenSince'] ?? null;
 
-        return ['id' => $kept['id'], 'secret' => $kept['secret'], 'expiresAt' => $kept['expiresAt'], 'eventId' => $kept['eventId'], 'until' => $kept['until'],
-            'hiddenSince' => is_int($hiddenSince) ? $hiddenSince : null];
+        $checkInId = $kept['checkInId'] ?? null;
+
+        return ['id' => $kept['id'], 'secret' => $kept['secret'], 'expiresAt' => $kept['expiresAt'], 'eventId' => $kept['eventId'], 'checkInId' => is_string($checkInId) ? $checkInId : null,
+            'until' => $kept['until'], 'hiddenSince' => is_int($hiddenSince) ? $hiddenSince : null];
     }
 
     /**

@@ -33,7 +33,7 @@ use App\Jobs\Registrations\AnnounceAttendanceDue;
 use App\Jobs\Registrations\OfferWaitlistSeats;
 use App\Jobs\Registrations\RemindToSign;
 use App\Listeners\Registrations\CancelRegistrationsOfCanceledEvent;
-use App\Listeners\Registrations\CheckInOnceWaiverSigned;
+use App\Listeners\Registrations\CheckInOnceSigned;
 use App\Listeners\Registrations\TellRegistrationsOfMovedEvent;
 use App\Models\Payments\Charge;
 use App\Services\Access\CredentialResolvers;
@@ -132,10 +132,10 @@ use Illuminate\Support\ServiceProvider;
  * owns a registration's two single-purpose links, the one that manages it and the one that proves its
  * address. It resolves the path parameter
  * `eventRegistrationId`, and those of taking attendance, `eventCheckInId` and `meetingId`, registers its holder of references to people for a merge, and declares the two
- * settings of an event's terms, the setting that names the waiver, and its four notices. It listens to
+ * settings of an event's terms and its four notices. It listens to
  * `event.canceled`, to cancel every registration of the event with a full refund, and to `event.changed`,
- * to tell each registration of a move, and to `agreement.signed`, to check in a person who arrived waiting on
- * the waiver. It answers the events part how a class's roster stands in numbers ({@see RosterCounts}), and
+ * to tell each registration of a move, and to `agreement.signed`, to check in a person who arrived waiting to
+ * sign. It answers the events part how a class's roster stands in numbers ({@see RosterCounts}), and
  * which meetings hold attendance ({@see MeetingAttendance}). It schedules the hourly job that tells the
  * instructors of a class whose attendance is due ({@see AnnounceAttendanceDue}), declares the setting of
  * how many days after a class that is, and the events role's queue of attendance due (EVT-24). It schedules
@@ -251,7 +251,7 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $listeners = $this->app->make(HookListeners::class);
         $listeners->listen(CancelRegistrationsOfCanceledEvent::HOOK, CancelRegistrationsOfCanceledEvent::class);
         $listeners->listen(TellRegistrationsOfMovedEvent::HOOK, TellRegistrationsOfMovedEvent::class);
-        $listeners->listen(CheckInOnceWaiverSigned::HOOK, CheckInOnceWaiverSigned::class);
+        $listeners->listen(CheckInOnceSigned::HOOK, CheckInOnceSigned::class);
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::CertificationNotEarned, 'Certification not earned', [QueueKey::CertificationNotEarned->startingRole()], fn (): QueueReader => $this->app->make(CertificationNotEarnedQueue::class)));
         $this->app->make(QueueDeclarations::class)->declare(new QueueDeclaration(QueueKey::AttendanceDue, 'Attendance due', [QueueKey::AttendanceDue->startingRole()], fn (): QueueReader => $this->app->make(AttendanceDueQueue::class)));
         $this->app->make(QueueDeclarations::class)->addReader(QueueKey::PaymentsWithNoMember, fn (): QueueReader => $this->app->make(RefundsNotMadeQueue::class));

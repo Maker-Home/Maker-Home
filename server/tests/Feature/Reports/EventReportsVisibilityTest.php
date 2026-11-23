@@ -106,7 +106,7 @@ final class EventReportsVisibilityTest extends AttendanceTestCase
     }
 
     /**
-     * A nonmember with a saved method who signed the waiver, registered for a class, their seat paid.
+     * A nonmember with a saved method who signed the agreement, registered for a class, their seat paid.
      *
      * @param  Event  $event  The class.
      */
@@ -114,7 +114,7 @@ final class EventReportsVisibilityTest extends AttendanceTestCase
     {
         $person = $this->people->withSignIn();
         $this->savedFake($person, $this->plugin, 'succeeded');
-        $this->signWaiver($person);
+        $this->signAgreement($person);
         $this->registrations->registered($event, $person);
         $this->work();
 

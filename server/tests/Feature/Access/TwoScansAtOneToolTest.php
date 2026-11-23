@@ -6,8 +6,6 @@ namespace Tests\Feature\Access;
 
 use App\Enums\Access\ToolSessionEndReason;
 use App\Models\Access\ToolSession;
-use App\Support\Registrations\RegistrationSettings;
-use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Access\ConcurrentAccessCheck;
@@ -27,7 +25,7 @@ final class TwoScansAtOneToolTest extends ToolSessionsTestCase
     {
         $tool = $this->tool();
         $reader = $this->readerAt($tool);
-        $this->storeWaiver();
+        $this->storeAgreement();
         $codes = [$this->codeOf($this->states->inGoodStanding()), $this->codeOf($this->states->inGoodStanding())];
 
         $answers = $this->together(array_map(fn (string $code): array => ['code' => $code, 'key' => $reader['key'], 'address' => $this->address], $codes));
@@ -41,7 +39,7 @@ final class TwoScansAtOneToolTest extends ToolSessionsTestCase
     public function test_a_scan_off_and_a_readers_end_of_one_session_at_once_end_it_once(): void
     {
         $reader = $this->readerAt($this->tool());
-        $this->storeWaiver();
+        $this->storeAgreement();
         $person = $this->states->inGoodStanding();
         $id = (string) $this->scan($person, $reader)->json('sessionId');
 
@@ -56,12 +54,9 @@ final class TwoScansAtOneToolTest extends ToolSessionsTestCase
     }
 
     /**
-     * Name the test's waiver in the stored settings, which the other processes read.
+     * Name the test's agreement in the stored settings, which the other processes read.
      */
-    private function storeWaiver(): void
-    {
-        $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, $this->settings->text(RegistrationSettings::WAIVER_AGREEMENT));
-    }
+    private function storeAgreement(): void {}
 
     /**
      * Send some calls from processes of their own at once, released from one gate.

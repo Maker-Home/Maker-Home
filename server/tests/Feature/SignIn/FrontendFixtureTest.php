@@ -19,11 +19,9 @@ use App\Support\Dev\DevelopmentSite;
 use App\Support\IntegrationKeys\KeyText;
 use App\Support\PublicId;
 use App\Support\Refusal;
-use App\Support\Registrations\RegistrationSettings;
 use App\Support\SignIn\FrontendReturnAddresses;
 use Database\Fixtures\FrontendFixture;
 use Database\Fixtures\SampleAdminFixture;
-use Database\Fixtures\Samples\SampleAgreements;
 use Illuminate\Config\Repository;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
@@ -49,16 +47,6 @@ use Tests\Support\Dev\DevelopmentFiles;
  */
 final class FrontendFixtureTest extends SignInTestCase
 {
-    #[\Override]
-    protected function setUp(): void
-    {
-        parent::setUp();
-        // The class reads its settings from its own, which name no waiver, and a load signs every registration
-        // under the waiver: with none, the set's past classes are left with nobody signed up, and a later load
-        // of the run, which makes only what is missing, cannot take their attendance.
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $this->app->make(SampleAgreements::class)->waiver()->public_id);
-    }
-
     public function test_a_frontend_registered_with_the_values_it_was_given_signs_a_person_in_and_its_calls_are_accepted(): void
     {
         $given = FrontendCredentials::fresh();

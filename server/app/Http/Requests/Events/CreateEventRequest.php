@@ -48,7 +48,6 @@ use Illuminate\Validation\Validator;
 #[Describes('A count of minor units, zero or more.', field: 'prices.materialsFee.amount')]
 #[Describes('An ISO 4217 currency code.', field: 'prices.materialsFee.currency')]
 #[Describes(AgreementsAskedFields::EVENT_WORDS.' Left out, it does. A class is never sent it: it is its course\'s, and sending it is refused with setOnTheCourse.', field: 'agreementsAsked')]
-#[Describes(AgreementsAskedFields::OLD_WORDS, field: 'waiverAsked', checkedBeyondRules: true)]
 #[Describes('The hours before its first meeting until which a person who cancels is given back everything they paid. Left out, it is the previous event\'s, else the setting eventCancelHoursBefore.', field: 'cancelHoursBefore')]
 #[Describes('The share of what was paid given back to a person who cancels after that and before it starts, in whole percent. Left out, it is the previous event\'s, else the setting eventRefundAfterDeadline.', field: 'refundPercentAfter')]
 #[Describes('When registration closes, where before the first meeting starts; null, or left out, for when it starts. A moment after the start is read as the start.', field: 'registrationClosesAt')]

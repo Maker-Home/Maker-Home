@@ -343,7 +343,7 @@ final readonly class CertificationSamples implements SampleChapter
      */
     private function requireOfAreas(SampleContext $context, array $byKey, bool $made): void
     {
-        $waiver = $context->agreements[SampleAgreements::WAIVER] ?? null;
+        $placeAgreement = $context->agreements[SampleAgreements::WAIVER] ?? null;
         foreach (self::REQUIREMENTS['areas'] as $areaName => $lines) {
             $area = $this->sampleAreas->named($areaName);
             if ($area === null || $area->retired_at !== null) {
@@ -361,8 +361,8 @@ final readonly class CertificationSamples implements SampleChapter
                     throw new \LogicException("No sample certification {$key}.");
                 }
             }
-            $requirements = $areaName !== AccessBenchFixture::SITE || $waiver === null ? null : [
-                ['type' => RequirementType::Agreement, 'documentId' => $waiver->public_id, 'accepts' => null],
+            $requirements = $areaName !== AccessBenchFixture::SITE || $placeAgreement === null ? null : [
+                ['type' => RequirementType::Agreement, 'documentId' => $placeAgreement->public_id, 'accepts' => null],
                 ['type' => RequirementType::IdentityCheck, 'documentId' => null, 'accepts' => null],
             ];
             self::accepted($this->requirements->setForArea($area, $certifications, $requirements));

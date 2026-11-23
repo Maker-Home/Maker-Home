@@ -290,7 +290,7 @@ final class RegisterWithCodeAndDonationTest extends EventWalkInsTestCase
 
     /**
      * A guardian who is a member in good standing, with a saved method whose charges end as a word chooses,
-     * and their child of fifteen, a nonmember, both having signed the waiver.
+     * and their child of fifteen, a nonmember, both having signed the agreement.
      *
      * @param  string  $word  How the guardian's charges end.
      * @return array{guardian: Person, minor: Person}
@@ -300,8 +300,8 @@ final class RegisterWithCodeAndDonationTest extends EventWalkInsTestCase
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
         $this->fixture->inGoodStanding(holder: $guardian);
         $this->savedFake($guardian, $this->plugin, $word);
-        $this->signWaiver($guardian);
-        $this->signWaiver($child, $guardian);
+        $this->signAgreement($guardian);
+        $this->signAgreement($child, $guardian);
 
         return ['guardian' => $guardian, 'minor' => $child];
     }

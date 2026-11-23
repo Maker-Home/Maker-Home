@@ -36,8 +36,8 @@ final class EventWalkInRacesTest extends EventWalkInsTestCase
         $gate = 'test.gate:walkIn-'.bin2hex(random_bytes(4));
 
         $answers = $this->runTogether($gate, array_map(TestClock::carriedInto(...), [
-            ConcurrentRegistration::command($first->public_id, $event->public_id, self::CURRENCY, $this->waiver->public_id, $this->folders->root, $gate, walkInCodeId: $code['id']),
-            ConcurrentRegistration::command($second->public_id, $event->public_id, self::CURRENCY, $this->waiver->public_id, $this->folders->root, $gate, walkInCodeId: $code['id']),
+            ConcurrentRegistration::command($first->public_id, $event->public_id, self::CURRENCY, $this->folders->root, $gate, walkInCodeId: $code['id']),
+            ConcurrentRegistration::command($second->public_id, $event->public_id, self::CURRENCY, $this->folders->root, $gate, walkInCodeId: $code['id']),
         ]));
 
         $sorted = $answers;

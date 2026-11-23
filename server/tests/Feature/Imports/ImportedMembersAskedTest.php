@@ -7,6 +7,7 @@ namespace Tests\Feature\Imports;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\People\PersonMerger;
 use App\Enums\IdentityChecks\IdentityDocumentType;
+use App\Enums\Imports\ImportLinkEnd;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\PluginState;
 use App\Enums\Notifications\WordingVersion;
@@ -18,6 +19,7 @@ use App\Models\Imports\ImportLink;
 use App\Models\Integrations\PluginRecord;
 use App\Models\People\Person;
 use App\Services\Agreements\AgreementDocuments;
+use App\Services\Agreements\PersonUnder18OfSignAgainDue;
 use App\Services\Areas\AreaRequirements;
 use App\Services\Areas\Areas;
 use App\Services\Audit\MigrationWindow;
@@ -31,13 +33,14 @@ use App\Support\Imports\ImportSettings;
 use App\Support\Notifications\MessageNotYetSent;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationTarget;
+use App\Support\Notifications\Wording;
 use App\Support\Requirements\RequirementToSet;
 use App\Support\Scheduling\SchedulableJobs;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AreaFixture;
 use Database\Fixtures\MembershipFixture;
-use Database\Fixtures\WaiverFixture;
+use Database\Fixtures\SignedAgreementFixture;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Database\ConnectionResolverInterface;
@@ -57,7 +60,11 @@ use Tests\Support\SignInPages\RecordingNotifier;
  * nothing of an agreement listed later; one who signs, whose ID is checked or whose membership lapses is
  * told nothing more; a person under 18 and their guardian each get words of their own; with no ID check
  * listed nobody is told of it, and with nothing listed nothing is sent; a second run on the same day sends
- * nothing; a merge moves what was sent; and before the migration the job asks nobody. While the setting
+ * nothing; a merge moves what was sent; and before the migration the job asks nobody. Every notice of the
+ * agreements carries the list whatever wording an admin saved; what a second area at the top lists is asked; a
+ * member in grace is asked and a merged person and one whose link ended are not; a person under 18 with no
+ * guardian on record is told how a parent or guardian signs, and one with only a guardian's part left is sent
+ * nothing, which is not counted. While the setting
  * that turns asking on is off, a run sends and writes nothing, and turned on again the reminders go on from
  * where they were; a notice the transport could not take is sent at the next run and counted once.
  */
@@ -71,9 +78,9 @@ final class ImportedMembersAskedTest extends MembershipsTestCase
 
     private RecordingNotifier $notifier;
 
-    private WaiverFixture $waivers;
+    private SignedAgreementFixture $signedAgreements;
 
-    private Document $waiver;
+    private Document $placeAgreement;
 
     private Document $rules;
 
@@ -89,16 +96,16 @@ final class ImportedMembersAskedTest extends MembershipsTestCase
         $this->settings->set(SystemSettings::ORGANIZATION_NAME, 'Sample Space');
         $this->notifier = new RecordingNotifier;
         $this->app->instance(Notifier::class, $this->notifier);
-        $this->waivers = $this->app->make(WaiverFixture::class);
+        $this->signedAgreements = $this->app->make(SignedAgreementFixture::class);
         $this->settings->set(ImportSettings::ASKING_ENABLED, true);
         DB::beginTransaction();
         foreach ($this->stored(Area::class)->whereNull('parent_id')->whereNull('retired_at')->orderBy('id')->get() as $left) {
             $this->list($left);
         }
         $this->top = $this->areaOf($this->app->make(AreaFixture::class)->area('Site')->id);
-        $this->waiver = $this->waivers->waiver();
-        $this->rules = $this->waivers->waiver();
-        $this->list($this->top, $this->waiver, $this->rules, true);
+        $this->placeAgreement = $this->signedAgreements->agreement();
+        $this->rules = $this->signedAgreements->agreement();
+        $this->list($this->top, $this->placeAgreement, $this->rules, true);
         $this->start = CarbonImmutable::now();
     }
 
@@ -192,7 +199,7 @@ final class ImportedMembersAskedTest extends MembershipsTestCase
     public function test_an_imported_member_current_in_one_agreement_is_told_once_of_the_other_with_its_link(): void
     {
         $person = $this->imported();
-        $this->waivers->sign($this->waiver, $person);
+        $this->signedAgreements->sign($this->placeAgreement, $person);
 
         $this->runOn(0);
 
@@ -218,15 +225,15 @@ final class ImportedMembersAskedTest extends MembershipsTestCase
         $this->assertCount(1, $told);
         $lines = explode("\n", $told[0]->parameters[ImportedMembersNotices::TO_SIGN]);
         $this->assertCount(2, $lines);
-        $this->assertStringContainsString('/portal/agreements/'.$this->waiver->public_id.'/versions/', $lines[0], 'In the order the area lists them.');
+        $this->assertStringContainsString('/portal/agreements/'.$this->placeAgreement->public_id.'/versions/', $lines[0], 'In the order the area lists them.');
         $this->assertStringContainsString('/portal/agreements/'.$this->rules->public_id.'/versions/', $lines[1]);
     }
 
     public function test_an_imported_member_with_every_agreement_on_file_is_told_nothing_of_them(): void
     {
         $person = $this->imported();
-        $this->waivers->sign($this->waiver, $person);
-        $this->waivers->sign($this->rules, $person);
+        $this->signedAgreements->sign($this->placeAgreement, $person);
+        $this->signedAgreements->sign($this->rules, $person);
 
         $this->runOn(0);
 
@@ -285,8 +292,8 @@ final class ImportedMembersAskedTest extends MembershipsTestCase
         $this->runOn(1);
         $this->assertCount(2, $this->toldOf($person, ImportedMembersNotices::AGREEMENTS_ASKED));
 
-        $later = $this->waivers->waiver();
-        $this->list($this->top, $this->waiver, $this->rules, true, $later);
+        $later = $this->signedAgreements->agreement();
+        $this->list($this->top, $this->placeAgreement, $this->rules, true, $later);
         $this->runOn(2);
         $this->runOn(3);
 
@@ -300,8 +307,8 @@ final class ImportedMembersAskedTest extends MembershipsTestCase
         $lapses = $this->imported();
         $this->runOn(0);
 
-        $this->waivers->sign($this->waiver, $signs);
-        $this->waivers->sign($this->rules, $signs);
+        $this->signedAgreements->sign($this->placeAgreement, $signs);
+        $this->signedAgreements->sign($this->rules, $signs);
         $this->app->make(IdentityChecks::class)->record($checked, IdentityDocumentType::governmentIds()[0], ActedBy::person($this->people->person(50)));
         $this->runOn(7);
 
@@ -319,8 +326,8 @@ final class ImportedMembersAskedTest extends MembershipsTestCase
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(15);
         $this->fixture->inGoodStanding(holder: $minor);
         $this->brought($minor);
-        $this->waivers->sign($this->rules, $minor, own: true);
-        $this->waivers->sign($this->waiver, $minor, $guardian, own: false);
+        $this->signedAgreements->sign($this->rules, $minor, own: true);
+        $this->signedAgreements->sign($this->placeAgreement, $minor, $guardian, own: false);
 
         $this->runOn(0);
 
@@ -328,17 +335,100 @@ final class ImportedMembersAskedTest extends MembershipsTestCase
         $own = $this->toldOf($minor, ImportedMembersNotices::AGREEMENTS_ASKED_MINOR);
         $this->assertCount(1, $own);
         $this->assertSame('', $own[0]->parameters[ImportedMembersNotices::NO_GUARDIAN]);
-        $this->assertSame(1, preg_match('~^[^\n]+: '.preg_quote(self::FRONTEND.'/portal/agreements/'.$this->waiver->public_id.'/versions/', '~').'\d+$~', $own[0]->parameters[ImportedMembersNotices::TO_SIGN]), 'Their own part is missing of the one the guardian signed alone.');
+        $this->assertSame(1, preg_match('~^[^\n]+: '.preg_quote(self::FRONTEND.'/portal/agreements/'.$this->placeAgreement->public_id.'/versions/', '~').'\d+$~', $own[0]->parameters[ImportedMembersNotices::TO_SIGN]), 'Their own part is missing of the one the guardian signed alone.');
         $forChild = $this->toldOf($guardian, ImportedMembersNotices::AGREEMENTS_ASKED_GUARDIAN);
         $this->assertCount(1, $forChild);
         $this->assertSame($minor->display_name, $forChild[0]->parameters[ImportedMembersNotices::CHILD]);
         $this->assertSame(1, preg_match('~^[^\n]+: '.preg_quote(self::FRONTEND.'/portal/profile/children/'.$minor->public_id.'/agreements/'.$this->rules->public_id.'/versions/', '~').'\d+$~', $forChild[0]->parameters[ImportedMembersNotices::TO_SIGN]), 'The guardian\'s part is missing of the one the minor signed alone.');
     }
 
+    public function test_a_wording_an_admin_saved_without_the_list_still_carries_each_agreement_with_its_link(): void
+    {
+        foreach ([ImportedMembersNotices::AGREEMENTS_ASKED, ImportedMembersNotices::AGREEMENTS_ASKED_MINOR, ImportedMembersNotices::AGREEMENTS_ASKED_GUARDIAN] as $key) {
+            $entry = $this->app->make(NotificationCatalogue::class)->find($key);
+            $this->assertNotNull($entry);
+            $saved = $entry->carrying(new Wording(WordingVersion::Long, 'Please sign', 'Hello {name}. Please sign what is not on file yet.'));
+            $this->assertStringEndsWith(' {'.ImportedMembersNotices::TO_SIGN.'}', $saved->body, $key);
+        }
+    }
+
+    public function test_an_agreement_and_the_id_check_listed_on_a_second_area_at_the_top_are_asked(): void
+    {
+        $person = $this->imported();
+        $this->list($this->top, $this->placeAgreement);
+        $second = $this->areaOf($this->app->make(AreaFixture::class)->area('Annex')->id);
+        $annexRules = $this->signedAgreements->agreement();
+        $this->list($second, $annexRules, null, true);
+
+        $this->runOn(0);
+
+        $told = $this->toldOf($person, ImportedMembersNotices::AGREEMENTS_ASKED);
+        $this->assertCount(1, $told);
+        $toSign = $told[0]->parameters[ImportedMembersNotices::TO_SIGN];
+        $this->assertStringContainsString('/portal/agreements/'.$this->placeAgreement->public_id.'/versions/', $toSign);
+        $this->assertStringContainsString('/portal/agreements/'.$annexRules->public_id.'/versions/', $toSign, 'The second area at the top\'s own.');
+        $this->assertCount(1, $this->toldOf($person, ImportedMembersNotices::IDENTITY_CHECK_ASKED), 'The ID check the second area lists.');
+    }
+
+    public function test_a_member_in_grace_is_asked(): void
+    {
+        $person = $this->stored(Person::class)->whereKey($this->fixture->inGrace()->person_id)->sole();
+        $this->brought($person);
+
+        $this->runOn(0);
+
+        $this->assertCount(1, $this->toldOf($person, ImportedMembersNotices::AGREEMENTS_ASKED));
+    }
+
+    public function test_a_merged_person_and_one_whose_link_ended_are_not_asked(): void
+    {
+        $merged = $this->imported();
+        $this->assertInstanceOf(Person::class, $this->app->make(PersonMerger::class)->merge($this->people->person(), $merged));
+        $ended = $this->imported();
+        DB::transaction(static function () use ($ended): void {
+            foreach ((new ImportLink)->newQuery()->where('person_id', $ended->id)->get() as $link) {
+                $link->forceFill(['ended_at' => CarbonImmutable::now(), 'end_type' => ImportLinkEnd::Undone])->save();
+            }
+        });
+
+        $this->runOn(0);
+
+        $this->assertSame([], $this->toldOf($merged));
+        $this->assertSame([], $this->toldOf($ended));
+    }
+
+    public function test_a_person_under_18_with_no_guardian_on_record_is_told_how_a_parent_or_guardian_signs(): void
+    {
+        $minor = $this->people->person(15);
+        $this->fixture->inGoodStanding(holder: $minor);
+        $this->brought($minor);
+
+        $this->runOn(0);
+
+        $own = $this->toldOf($minor, ImportedMembersNotices::AGREEMENTS_ASKED_MINOR);
+        $this->assertCount(1, $own);
+        $this->assertSame(PersonUnder18OfSignAgainDue::NO_GUARDIAN_WORDS, $own[0]->parameters[ImportedMembersNotices::NO_GUARDIAN]);
+    }
+
+    public function test_a_person_under_18_with_only_a_guardians_part_left_and_no_guardian_on_record_is_sent_nothing_and_nothing_is_counted(): void
+    {
+        $minor = $this->people->person(15);
+        $this->fixture->inGoodStanding(holder: $minor);
+        $this->brought($minor);
+        $this->signedAgreements->sign($this->placeAgreement, $minor);
+        $this->signedAgreements->sign($this->rules, $minor);
+
+        $this->runOn(0);
+
+        $this->assertCount(1, $this->toldOf($minor), 'The ID check alone.');
+        $this->assertCount(1, $this->toldOf($minor, ImportedMembersNotices::IDENTITY_CHECK_ASKED));
+        $this->assertSame(0, DB::table('imported_member_notices')->where('person_id', $minor->id)->where('notification_key', ImportedMembersNotices::AGREEMENTS_ASKED)->count(), 'Nothing sent, so nothing counted.');
+    }
+
     public function test_with_no_id_check_listed_nobody_is_told_of_it(): void
     {
         $person = $this->imported();
-        $this->list($this->top, $this->waiver);
+        $this->list($this->top, $this->placeAgreement);
 
         $this->runOn(0);
 

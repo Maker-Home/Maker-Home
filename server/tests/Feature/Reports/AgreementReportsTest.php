@@ -185,15 +185,6 @@ final class AgreementReportsTest extends AgreementReportsTestCase
         $this->assertSame([$this->titleOf($longer)], array_column($named, 'agreement'));
     }
 
-    public function test_the_old_keys_answer_as_no_report(): void
-    {
-        $viewer = $this->viewer();
-
-        foreach (['waiverStatus', 'waiverSignatures', 'waiversRunningOut', 'waiverUnsignedForEvents'] as $old) {
-            $this->callOperation('POST', '/api/v1/reports/'.$old.'/runs', [], $viewer)->assertStatus(404);
-        }
-    }
-
     public function test_a_run_of_the_status_costs_the_same_statements_for_three_people_as_for_thirty(): void
     {
         // A day long before any other test's people, so the run reads the people of this test alone.

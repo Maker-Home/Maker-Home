@@ -18,13 +18,13 @@ final readonly class SignatureRequest
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  SignatureRequestStatus|string  $status  Where it stands now: `open` while the person can sign through it, `signed` once a signature through it made them current, and `ended` otherwise. A request for a person under 18 stays `open` after the first of their two parts, so the second is signed through it too.
      * @param  \DateTimeImmutable  $expiresAt  When it runs out.
-     * @param  SignatureRequestAgreement|null  $agreement  The agreement it asks: the version signed through it once `signed`, and otherwise the current version of the waiver the class asks, or for a request made for a person of its own agreement; null where the class asks none, or none is set up.
+     * @param  SignatureRequestAgreement|null  $agreement  The agreement it asks: the version signed through it once `signed`, and otherwise the current version of the document the class asks that it was made for, or for a request made for a person of its own agreement; null where the class asks none, or none is set up.
      * @param  string  $forName  The display name of the person it is for.
      * @param  list<AgreementSigner|string>  $stillToSign  Who still signs the agreement it asks for its person, now: `person`, the person themselves, and for a person under 18 `guardian`, a parent or guardian, each until their part counts. An adult's is `person` alone; empty once the person is current, and where it asks no agreement.
      * @param  list<AgreementSigner|string>  $signers  The parts the agreement it asks takes for its person now, in this order: `person` alone for an adult, and `person` then `guardian` for a person under 18. `stillToSign` is always among them, so each part not in it is signed. Empty where it asks no agreement.
      * @param  SignatureRequestEvent|null  $event  The class, and the meeting the person waits at; null for a request made for a person.
      * @param  string|null  $secret  A code's secret, 256 random bits, which with its id is the credential the person signs with: given only by the press that made it, and left out of every other answer.
-     * @param  string|null  $eventCheckInId  The check-in that waits on the waiver; null for a request made for a person.
+     * @param  string|null  $eventCheckInId  The check-in that waits to sign; null for a request made for a person.
      * @param  SignatureRequestDelivery|string|null  $delivery  How it reaches the person.
      * @param  PersonSummary|null  $createdBy  The instructor or admin who made it; null where the caller may not see their name.
      * @param  \DateTimeImmutable|null  $createdAt  When it was made.

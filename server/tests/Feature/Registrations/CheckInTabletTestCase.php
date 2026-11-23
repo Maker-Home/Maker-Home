@@ -24,7 +24,7 @@ use Tests\Support\Hardware\DeviceKeys;
 
 /**
  * The base of the tests of a check-in tablet (docs/design.md HW-11, EVT-9, AGR-5): a class that asks the
- * waiver with its instructor and people registered, and tablets added and set up through the hardware's own
+ * agreement with its instructor and people registered, and tablets added and set up through the hardware's own
  * service, pointed, released and called with through the API. A tablet's key works from the addresses the
  * tests call from.
  */
@@ -64,8 +64,8 @@ abstract class CheckInTabletTestCase extends SignatureRequestsTestCase
     }
 
     /**
-     * A class that asks the waiver, a person who teaches it, a member and a nonmember registered for it who
-     * are not current in a newer waiver, the clock at its meeting's start.
+     * A class that asks the agreement, a person who teaches it, a member and a nonmember registered for it who
+     * are not current in a newer agreement, the clock at its meeting's start.
      *
      * @param  list<Person>  $others  More people registered for it, after those two.
      * @return array{event: Event, teacher: array<string, string>, teacherPerson: Person, registrations: list<Registration>, people: list<Person>, meetingId: string}
@@ -95,7 +95,7 @@ abstract class CheckInTabletTestCase extends SignatureRequestsTestCase
             $registrations = array_map(fn (Person $person): Registration => $this->registered($event, $person), $people);
             $made[] = ['event' => $event, 'teacherPerson' => $teacher, 'registrations' => $registrations, 'people' => $people];
         }
-        $this->newWaiver();
+        $this->newAgreement();
         $this->travelTo($start);
         $classes = [];
         foreach ($made as $class) {

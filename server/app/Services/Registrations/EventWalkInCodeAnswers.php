@@ -45,7 +45,7 @@ final readonly class EventWalkInCodeAnswers
 
     /**
      * @param  EventWalkInCodes  $codes  Where each stands, and whether one would let a person in.
-     * @param  RegistrationChecks  $checks  The checks of registering, with what a code lifts, and the waiver still to sign.
+     * @param  RegistrationChecks  $checks  The checks of registering, with what a code lifts, and what is still to sign.
      * @param  EventPurchases  $purchases  Whether a payment for seats the caller bought at the event is going through.
      * @param  RosterReach  $reach  Whose registrations the caller is given, as the roster gives them.
      * @param  EventAnswers  $events  The event, as reading it by its id answers it.

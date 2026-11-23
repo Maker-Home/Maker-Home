@@ -169,7 +169,7 @@ final class SeatsFilledMetricTest extends EventsTestCase
     }
 
     /**
-     * A published event for everyone, free and asking no waiver, that takes two guests on each registration.
+     * A published event for everyone, free and asking no agreement, that takes two guests on each registration.
      *
      * @param  \DateTimeImmutable  $start  Its one meeting's start.
      * @param  int  $seats  Its seats.

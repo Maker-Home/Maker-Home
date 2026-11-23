@@ -21,8 +21,8 @@ use App\Support\Registrations\RegistrationAttendance;
  * refund that held for it (EVT-8), and was confirmed before the submission: one never confirmed, still
  * awaiting its payment or canceled because its charge failed, and one a walk-in's payment confirmed late,
  * were on no roster while attendance was taken (EVT-40), and one an import brought to an event passed over
- * for attendance, whose person was never on a roster here (MIG-23); nothing otherwise. A row that waits for the
- * waiver is no check-in, and a no-show mark changes nothing of it. For the events part, how many are registered and, at each meeting, how many are checked
+ * for attendance, whose person was never on a roster here (MIG-23); nothing otherwise. A row that waits to sign
+ * is no check-in, and a no-show mark changes nothing of it. For the events part, how many are registered and, at each meeting, how many are checked
  * in and marked no-shows, and the guests among those registered and checked in ({@see RosterCounts}).
  * Each read takes a fixed number of statements.
  */

@@ -28,7 +28,6 @@ use App\Services\Access\PlaceRequirements;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\CertificationRequirements;
 use App\Services\Courses\CourseCertifications;
-use App\Services\Settings\StoredSettings;
 use App\Services\SignIn\SigningKeys;
 use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessQuestion;
@@ -37,7 +36,6 @@ use App\Support\Access\PlaceRequirement;
 use App\Support\ActedBy;
 use App\Support\Areas\AreaChain;
 use App\Support\Audit\Actor;
-use App\Support\Registrations\RegistrationSettings;
 use App\Support\Requirements\JoinedRequirement;
 use Database\Fixtures\AccessBenchFixture;
 use Database\Fixtures\AccessCheckFixture;
@@ -48,7 +46,6 @@ use Database\Fixtures\Samples\SampleAgreements;
 use Database\Fixtures\Samples\SampleAreas;
 use Database\Fixtures\Samples\SampleRequirements;
 use Database\Fixtures\Samples\SampleSetWords;
-use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
@@ -79,11 +76,6 @@ final class CertificationSamplesTest extends ApiTestCase
         if (! $keys->exist()) {
             $keys->make();
         }
-        $this->app->make(ActorContext::class)->actingAs(
-            new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'sampleData'),
-            fn (): array => $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, $this->app->make(SampleAgreements::class)->waiver()->public_id),
-        );
-        $this->app->make(StoredSettings::class)->refresh();
         [$exit, $output] = $this->runCommand('mh:db:load-samples');
         $this->assertSame(0, $exit, $output);
     }
@@ -94,7 +86,7 @@ final class CertificationSamplesTest extends ApiTestCase
         $own = (new Requirement)->newQuery()->where('certification_id', $orientation->id)->orderBy('position')->get();
         $this->assertSame([[RequirementType::Credential, CredentialAccepts::AccessCard]], $own->map(static fn (Requirement $requirement): array => [$requirement->type, $requirement->accepts])->all(), 'Its own list is the access card alone.');
         $requirements = $this->app->make(CertificationRequirements::class);
-        $this->assertSame(['agreement', 'identityCheck', 'credential'], array_map(static fn (JoinedRequirement $joined): string => $joined->requirement->type->value, $requirements->joined([$orientation])[$orientation->id] ?? []), 'It takes the waiver and the ID check from the site.');
+        $this->assertSame(['agreement', 'identityCheck', 'credential'], array_map(static fn (JoinedRequirement $joined): string => $joined->requirement->type->value, $requirements->joined([$orientation])[$orientation->id] ?? []), 'It takes the agreement and the ID check from the site.');
         $holders = array_values(array_unique((new CertificationHolding)->newQuery()->where('certification_id', $orientation->id)->whereNull('revoked_at')->pluck('person_id')->all()));
         $this->assertNotSame([], $holders);
         $people = array_values((new Person)->newQuery()->whereKey($holders)->get()->all());
@@ -179,20 +171,20 @@ final class CertificationSamplesTest extends ApiTestCase
         $this->assertTrue($ask($member, $building)->allowed, 'Granted, the member is let in.');
     }
 
-    public function test_the_site_lists_the_waiver_and_the_id_check_the_building_asks_them_from_the_site_and_the_orientation_is_required_to_enter(): void
+    public function test_the_site_lists_the_agreement_and_the_id_check_the_building_asks_them_from_the_site_and_the_orientation_is_required_to_enter(): void
     {
         $areas = $this->app->make(SampleAreas::class);
         $site = $areas->site();
         $building = $areas->named(AccessBenchFixture::READER_AREA);
         $this->assertNotNull($site);
         $this->assertNotNull($building);
-        $waiver = $this->app->make(SampleAgreements::class)->waiver();
+        $placeAgreement = $this->app->make(SampleAgreements::class)->liabilityWaiver();
         $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'sampleData');
         $admin = $this->app->make(ActorContext::class)->actingAs($system, fn (): array => $this->app->make(CallerFixture::class)->admin($this->app->make(SampleAdminFixture::class)->sampleAdmin()));
 
         $listed = static fn (array $items): array => array_map(static fn (array $item): array => [$item['type'], $item['document']['id'] ?? null, $item['from']['id'] ?? null], $items);
-        $this->assertSame([['agreement', $waiver->public_id, null], ['identityCheck', null, null]], $listed((array) $this->callOperation('GET', '/api/v1/areas/'.$site->public_id, headers: $admin['headers'])->assertStatus(200)->json('requirements')));
-        $this->assertSame([['agreement', $waiver->public_id, $site->public_id], ['identityCheck', null, $site->public_id]], $listed((array) $this->callOperation('GET', '/api/v1/areas/'.$building->public_id, headers: $admin['headers'])->assertStatus(200)->json('requirements')));
+        $this->assertSame([['agreement', $placeAgreement->public_id, null], ['identityCheck', null, null]], $listed((array) $this->callOperation('GET', '/api/v1/areas/'.$site->public_id, headers: $admin['headers'])->assertStatus(200)->json('requirements')));
+        $this->assertSame([['agreement', $placeAgreement->public_id, $site->public_id], ['identityCheck', null, $site->public_id]], $listed((array) $this->callOperation('GET', '/api/v1/areas/'.$building->public_id, headers: $admin['headers'])->assertStatus(200)->json('requirements')));
         $required = (array) $this->callOperation('GET', '/api/v1/certifications?limit=200&requiredToEnter=true', headers: $admin['headers'])->assertStatus(200)->json('items');
         $this->assertContains(CertificationSamples::CERTIFICATIONS['orientation'][0], array_column($required, 'name'));
     }

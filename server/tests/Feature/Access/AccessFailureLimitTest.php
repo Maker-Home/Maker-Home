@@ -295,7 +295,7 @@ final class AccessFailureLimitTest extends AccessTestCase
         $event = $this->app->make(EventFixture::class)->event('Sample class', [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Sample bench'), $start->toDateTimeImmutable(), ['courseId' => $courseId, 'agreementsAsked' => false]);
         $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->setAccess($event, new EventAccess([$area->id], [], 900, 900, false)));
         $nonmember = $this->people->person();
-        $this->waivers->current($nonmember);
+        $this->signedAgreements->current($nonmember);
         $registration = $this->app->make(RegistrationFixture::class)->byAdmin($event, $nonmember, $this->people->person());
         $text = ClassPassText::parse('mhp_'.substr($this->ids->next()->value.$this->ids->next()->value, 0, 43)) ?? throw new \LogicException('The text has the shape of a pass.');
         $this->app->make(ClassPasses::class)->issueKnown($registration, $text);

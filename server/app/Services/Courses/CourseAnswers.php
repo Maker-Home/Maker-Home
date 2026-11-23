@@ -157,7 +157,6 @@ final readonly class CourseAnswers
                 $named,
                 new WhoCanCome($course->audience, $everyBand),
                 $course->agreements_asked,
-                $course->agreements_asked,
                 $rosterType,
                 $this->rosterTypes->isDeclared($rosterType),
                 $course->rosterScope(),

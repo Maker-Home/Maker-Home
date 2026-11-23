@@ -15,7 +15,6 @@ use App\Services\Memberships\MembershipDays;
 use App\Support\Access\AccessQuestion;
 use App\Support\ActedBy;
 use App\Support\Memberships\MembershipFacts;
-use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
 
 /**
@@ -30,11 +29,10 @@ final class GraceExtensionAccessTest extends AccessTestCase
         $this->freezeTime();
         $person = $this->states->inGrace();
         $this->travel(-34)->days();
-        $waiver = $this->waivers->waiver();
-        $this->waivers->sign($waiver, $person);
+        $placeAgreement = $this->signedAgreements->agreement();
+        $this->signedAgreements->sign($placeAgreement, $person);
         $this->travelBack();
         $this->freezeTime();
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $waiver->public_id);
         $decision = $this->app->make(AccessDecision::class);
         $now = CarbonImmutable::now();
         $this->assertSame([AccessReason::MembershipLapsed], $decision->decide(new AccessQuestion($person, $now->addDays(15), true))->reasons, 'The plan\'s grace alone ends sooner.');

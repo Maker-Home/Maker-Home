@@ -191,10 +191,10 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
         $this->travelTo($lastBefore);
         [, $as] = $this->signedIn([Permission::MembersAgreementManage]);
 
-        $this->publish(self::pathOf($document), ['title' => 'Waiver', 'body' => "Sign again.\n", 'signAgainBy' => $day], $as)->assertStatus(201)->assertJsonPath('version', 2);
-        $this->publish(self::pathOf($document), ['title' => 'Waiver', 'body' => "Not again.\n"], $as)->assertStatus(201)->assertJsonPath('version', 3);
+        $this->publish(self::pathOf($document), ['title' => 'Release', 'body' => "Sign again.\n", 'signAgainBy' => $day], $as)->assertStatus(201)->assertJsonPath('version', 2);
+        $this->publish(self::pathOf($document), ['title' => 'Release', 'body' => "Not again.\n"], $as)->assertStatus(201)->assertJsonPath('version', 3);
         $this->travelTo($first);
-        $refused = $this->publish(self::pathOf($document), ['title' => 'Waiver', 'body' => "Too late.\n", 'signAgainBy' => $day], $as)->assertStatus(400);
+        $refused = $this->publish(self::pathOf($document), ['title' => 'Release', 'body' => "Too late.\n", 'signAgainBy' => $day], $as)->assertStatus(400);
 
         $this->assertSame('Choose a day after today, so that people have time to sign.', $refused->json('error.fields.signAgainBy'));
         [, $viewer] = $this->signedIn([Permission::MessagesDocumentViewAll]);
@@ -210,10 +210,10 @@ final class DocumentSigningTest extends SignedDocumentsTestCase
         $plain = $this->documents->document();
 
         foreach ([$this->dayAhead(0), $this->dayAhead(-1)] as $day) {
-            $this->assertSame('Choose a day after today, so that people have time to sign.', $this->publish(self::pathOf($document), ['title' => 'Waiver', 'body' => "Again.\n", 'signAgainBy' => $day], $as)->assertStatus(400)->json('error.fields.signAgainBy'));
+            $this->assertSame('Choose a day after today, so that people have time to sign.', $this->publish(self::pathOf($document), ['title' => 'Release', 'body' => "Again.\n", 'signAgainBy' => $day], $as)->assertStatus(400)->json('error.fields.signAgainBy'));
         }
         foreach (['tomorrow', '2-1-1', 7] as $day) {
-            $this->publish(self::pathOf($document), ['title' => 'Waiver', 'body' => "Again.\n", 'signAgainBy' => $day], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['signAgainBy']]]);
+            $this->publish(self::pathOf($document), ['title' => 'Release', 'body' => "Again.\n", 'signAgainBy' => $day], $as)->assertStatus(400)->assertJsonStructure(['error' => ['fields' => ['signAgainBy']]]);
         }
         $this->assertSame('Only an agreement asks people to sign again.', $this->publish(self::pathOf($plain), ['title' => 'Rules', 'body' => "Again.\n", 'signAgainBy' => $this->dayAhead(3)], $as)->assertStatus(400)->json('error.fields.signAgainBy'));
         $this->publish(self::pathOf($plain), ['title' => 'Rules', 'body' => "No day.\n", 'signAgainBy' => null], $as)->assertStatus(201)->assertJsonPath('version', 2);

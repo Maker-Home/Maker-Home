@@ -31,7 +31,7 @@ use Illuminate\Database\Eloquent\Model;
  * An event on the calendar (docs/design.md EVT-1, EVT-5, EVT-8, EVT-12, EVT-26, EVT-28, EVT-29, R570): the
  * course it teaches or none, whether it is private, its place, how a person comes, its terms, a note, and
  * the moments it was published, moved and canceled. A general event, which has no course, also holds its
- * title, its text, who it is for, whether it asks the waiver, its prices, its materials fee, its length and
+ * title, its text, who it is for, whether it asks the agreements of its place, its prices, its materials fee, its length and
  * its seats, with its age lines as {@see EventAgeLine}s and its categories as {@see EventCategoryLink}s. A
  * class holds none of those, which a constraint holds: they are its course's, and are read from the course
  * ({@see EventRules}), the one reader of them for either, until it is over or canceled. Then they are
@@ -66,7 +66,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?WaitlistMode $waitlist_mode How its waiting list works, as it states it; null for the organization's default.
  * @property ?int $length_seconds How long a general event's meeting lasts where its end is not given; null for a class until it is recorded.
  * @property ?bool $agreements_asked Whether a general event asks the agreements the place it is held in requires; null for a class until it is recorded.
- * @property ?CarbonImmutable $recorded_at When a class's title, text, categories, who can come, the waiver, prices, materials fee, length and seats were recorded on it from its course; null while it follows its course, and for a general event.
+ * @property ?CarbonImmutable $recorded_at When a class's title, text, categories, who can come, whether agreements are asked, prices, materials fee, length and seats were recorded on it from its course; null while it follows its course, and for a general event.
  * @property ?CarbonImmutable $published_at
  * @property ?CarbonImmutable $moved_at The last move after it was published.
  * @property ?string $move_reason

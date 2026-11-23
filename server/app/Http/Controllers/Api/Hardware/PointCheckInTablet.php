@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * Point a check-in tablet at a class (docs/design.md HW-11): from then until the class's window ends, the
- * tablet's key checks people in there, by a scan or a name typed, and makes a waiver request at check-in,
+ * tablet's key checks people in there, by a scan or a name typed, and makes a signature request at check-in,
  * and reaches nothing else. An instructor of the class points an idle tablet at it from the class's page or
  * the teacher card, and an admin who checks people in to every class at any class; an integration key given
  * the permission may as well, and is recorded as who pointed it. A tablet pointed here already is answered

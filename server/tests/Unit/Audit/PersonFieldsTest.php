@@ -40,7 +40,7 @@ final class PersonFieldsTest extends TestCase
         'App\Models\Memberships\MembershipInvitation' => ['legal_name' => 'the legal name a payer typed to invite someone, which no person\'s record holds until they accept', 'email' => 'the address a payer typed to invite someone, which is no person\'s on record until they accept'],
         'App\Models\Imports\ImportLink' => ['tied_chat_account' => 'the transport\'s id of the chat account an import last tied, kept so an untie by hand is not undone, which no answer gives'],
         'App\Models\LegacySubscriptions\LegacySubscription' => ['payer_email' => 'the payer\'s address at the payment company, which a notice is matched by, and which no answer gives yet'],
-        'App\Models\Registrations\SignatureRequest' => ['sent_to_address' => 'the address a link to sign the waiver went to, which may be typed and so no person\'s on record, and which no answer gives whole'],
+        'App\Models\Registrations\SignatureRequest' => ['sent_to_address' => 'the address a link to sign the agreement went to, which may be typed and so no person\'s on record, and which no answer gives whole'],
         'App\Models\NoShows\NoShowAppeal' => [
             'reason' => 'a person\'s words when they appealed a no-show, which only the appeal\'s own read gives, to an admin who reads blocks, the appeal naming no person but through its registration',
             'decline_reason' => 'an admin\'s words when an appeal was declined, which only the appeal\'s own read gives, to an admin who reads blocks',

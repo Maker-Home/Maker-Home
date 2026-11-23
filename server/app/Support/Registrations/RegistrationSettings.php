@@ -9,9 +9,7 @@ use App\Support\Events\EventsSettings;
 use App\Support\SettingDeclaration;
 
 /**
- * The registrations part's settings (docs/design.md AGR-4, EVT-12, EVT-6, SEC-13): which agreement is the
- * waiver an event asks, by the key an admin gave it. Until one is named, an event that asks the waiver
- * takes no registration, since nobody could be shown to have signed it. How long a seat is held while
+ * The registrations part's settings (docs/design.md EVT-12, EVT-6, SEC-13): how long a seat is held while
  * its purchase is paid, how many free seats at one event one caller's address is given in a day, and, for
  * buyers not signed in, how many seats one address holds at one event at a time and how many of its holds
  * there may lapse in a day with no checkout begun. How many days after an event's last meeting ends its
@@ -19,9 +17,6 @@ use App\Support\SettingDeclaration;
  */
 final readonly class RegistrationSettings
 {
-    /** The key of the agreement that is the waiver an event asks; empty for none named yet. */
-    public const string WAIVER_AGREEMENT = 'eventWaiverAgreement';
-
     /** How many seconds a seat is held while its purchase is paid (EVT-6). */
     public const string SEAT_HOLD_SECONDS = 'eventSeatHoldSeconds';
 
@@ -112,7 +107,6 @@ final readonly class RegistrationSettings
     public static function declarations(): array
     {
         return [
-            new SettingDeclaration(self::WAIVER_AGREEMENT, SettingType::Text, ''),
             new SettingDeclaration(self::SEAT_HOLD_SECONDS, SettingType::Integer, self::DEFAULT_SEAT_HOLD_SECONDS),
             new SettingDeclaration(self::FREE_SEATS_PER_ADDRESS, SettingType::Integer, self::DEFAULT_FREE_SEATS_PER_ADDRESS),
             new SettingDeclaration(self::SEATS_HELD_PER_ADDRESS, SettingType::Integer, self::DEFAULT_SEATS_HELD_PER_ADDRESS),

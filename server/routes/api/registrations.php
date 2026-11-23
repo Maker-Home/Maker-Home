@@ -422,7 +422,7 @@ Route::get('/signatureRequests/{signatureRequestId}', [ReadSignatureRequest::cla
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
 ]);
-// Sign the waiver through a request with its code's secret, or the emailed link's token, which the
+// Sign an agreement through a request with its code's secret, or the emailed link's token, which the
 // operation checks itself, on the person's own phone.
 Route::post('/signatureRequests/{signatureRequestId}/agreementSignatures', [SignSignatureRequestAgreement::class, '__invoke'])->middleware([
     CheckPermission::public(),

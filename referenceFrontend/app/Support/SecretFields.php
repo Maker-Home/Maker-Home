@@ -74,7 +74,7 @@ final class SecretFields
 
     /**
      * The pages a link lands on with its secret in the query, the landing of an event walk-in code
-     * (docs/design.md EVT-40), the landings of a code and a link to sign the waiver (AGR-6), the class pass's page, whose
+     * (docs/design.md EVT-40), the landings of a code and a link to sign at a class's check-in (AGR-6), the class pass's page, whose
      * pass is in the address after `#` (EVT-33), and the pages a pay link, a mailing list's links, a donation's stop link
      * and a no-show's appeal link (EVT-22) open after it, which send no referrer either (docs/design.md SEC-32).
      *

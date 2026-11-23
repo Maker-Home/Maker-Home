@@ -12,7 +12,6 @@ use App\Services\Settings\StoredSettings;
 use App\Services\SignIn\SigningKeys;
 use App\Services\SignInPages\SignInAccounts;
 use App\Support\Audit\Actor;
-use App\Support\Registrations\RegistrationSettings;
 use App\Support\SignInPages\SampleAdmin;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
@@ -22,10 +21,8 @@ use Database\Fixtures\Samples\CourseSamples;
 use Database\Fixtures\Samples\OrganizationSamples;
 use Database\Fixtures\Samples\PeopleSamples;
 use Database\Fixtures\Samples\RegistrationSamples;
-use Database\Fixtures\Samples\SampleAgreements;
 use Database\Fixtures\Samples\SampleContext;
 use Database\Fixtures\Samples\SampleSize;
-use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
@@ -65,7 +62,6 @@ final class SampleSetAnyHourTest extends ApiTestCase
             $keys->make();
         }
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:5d:'.dechex(++self::$addresses).'::1']);
-        $this->asSystem(fn (): array => $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, $this->app->make(SampleAgreements::class)->waiver()->public_id));
         $this->app->make(StoredSettings::class)->refresh();
     }
 

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Registrations;
 
-use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Catalogue\Permission;
 use App\Enums\EventGround\Attendance;
 use App\Enums\EventGround\RegistrationState;
@@ -39,9 +38,6 @@ final readonly class Registrant implements ShownForRecord
      * @param  PublicId  $id  The registration's id.
      * @param  AttendeeSummary  $person  Who is registered.
      * @param  RegistrationState  $state  Where it stands.
-     * @param  ?bool  $waiverCurrent  Whether nothing is left for them to sign: `toSign` is empty. Null for an event that asks nothing to be signed. It goes once the screens read `toSign`.
-     * @param  ?list<AgreementSigner>  $waiverStillToSign  Who still signs the first document of `toSign`: `person`, the person themselves, and for a person under 18 `guardian`, a parent or guardian, each until their part counts. Empty where nothing is left; null for an event that asks nothing to be signed. It goes once the screens read `toSign`.
-     * @param  ?list<AgreementSigner>  $waiverSigners  The parts the first document of `toSign` takes for the person now: `person` alone for an adult, and `person` then `guardian` for a person under 18; `waiverStillToSign` is always among them. Where nothing is left, the parts a document takes for them. Null for an event that asks nothing to be signed. It goes once the screens read `toSign`.
      * @param  list<CheckInToSign>  $toSign  Each document the event asks to be signed that they are not current in now, with who still signs it, in order: where the event asks what its place requires, the agreements its area and each area above list, nearest first (held elsewhere, what the areas at the top list; online, none); then each a class's course asks; empty where nothing is left.
      * @param  ?\DateTimeInterface  $createdAt  When they were registered; left out for an instructor.
      * @param  int  $guestCount  How many guests they bring, each taking a seat and none named.
@@ -56,8 +52,6 @@ final readonly class Registrant implements ShownForRecord
      * @param  ?list<RegistrationRestsOn>  $restsOn  For each certification its class requires that its person does not hold yet and has on its way, the earlier registration of theirs that gives it (CERT-5); empty where it rests on nothing; left out for an instructor.
      * @param  ?list<HeldUpRegistration>  $heldUp  The later registrations of the same person that rest on it, down the chain (CERT-5); empty where none does; left out for an instructor.
      * @param  ?PersonSummary  $walkInBy  The instructor whose event walk-in code the registration was made with (EVT-40); null for one made without a code.
-     * @param  ?string  $waiverAddressHint  Deprecated: the same as emailHint, which replaces it. It goes.
-     * @param  ?bool  $waiverGuardianOnRecord  Deprecated: the same as guardianOnRecord, which replaces it. It goes.
      * @param  ?string  $emailHint  The address the person's own messages go to, in part, as `s•••@g•••.com`, where the link to sign goes (AGR-6); null where `toSign` is empty, or no address is on record.
      * @param  ?bool  $guardianOnRecord  Whether the person is under 18 with a parent or guardian on record who has an email address, whom the link to sign goes to as well (AGR-8); false where `toSign` is empty.
      * @param  ?RegistrantMoney  $money  What was paid for it and is not refunded yet, and the payment it is owed on (EVT-8); left out for a caller who may not see the person's money.
@@ -68,9 +62,6 @@ final readonly class Registrant implements ShownForRecord
         public PublicId $id,
         public AttendeeSummary $person,
         public RegistrationState $state,
-        #[Derived] public ?bool $waiverCurrent,
-        #[Derived] public ?array $waiverStillToSign,
-        #[Derived] public ?array $waiverSigners,
         #[Derived] public array $toSign,
         #[MayBeLeftOut] public ?\DateTimeInterface $createdAt,
         public int $guestCount,
@@ -84,8 +75,6 @@ final readonly class Registrant implements ShownForRecord
         #[MayBeLeftOut] #[Derived] public ?array $restsOn = null,
         #[MayBeLeftOut] #[Derived] public ?array $heldUp = null,
         #[ShownWith(Permission::EventsRegistrationViewAll)] public ?PersonSummary $walkInBy = null,
-        #[ShownWith(Permission::EventsRosterView)] public ?string $waiverAddressHint = null,
-        #[ShownWith(Permission::EventsRosterView)] public ?bool $waiverGuardianOnRecord = null,
         #[ShownWith(Permission::EventsRosterView)] public ?string $emailHint = null,
         #[ShownWith(Permission::EventsRosterView)] public ?bool $guardianOnRecord = null,
         #[MayBeLeftOut] #[Derived] public ?RegistrantMoney $money = null,

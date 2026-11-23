@@ -46,7 +46,7 @@ use Psr\Clock\ClockInterface;
  * Courses (docs/design.md EVT-1, EVT-5, AGE-4, PRM-13, R570): the one place a course, its categories and its
  * lines for the age bands are made, changed, retired, found and listed. Who may do which is the permission
  * function's; each change, of a line or a category as of the course, is audited. A course's rules, who can
- * come and whether the waiver is asked, and its name, text and categories are read by every class of it
+ * come and whether the agreements of its place are asked, and its name, text and categories are read by every class of it
  * from here, so a change holds for them all from that moment.
  *
  * A price, the materials fee, the length or the seats are null where the course gives none, and zero is

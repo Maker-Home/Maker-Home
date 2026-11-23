@@ -574,7 +574,7 @@ final class ProfileTest extends PortalTestCase
             ->assertDontSee('tablet')->assertDontSee('class pass');
     }
 
-    public function test_a_waiver_not_signed_or_run_out_links_to_the_page_that_signs_it_and_says_no_day(): void
+    public function test_a_agreement_not_signed_or_run_out_links_to_the_page_that_signs_it_and_says_no_day(): void
     {
         $this->signInReadEveryTime(self::agreementsIncluded([$this->agreementLine('liabilityWaiverxxxxxxx', 'Liability waiver', false)]));
 

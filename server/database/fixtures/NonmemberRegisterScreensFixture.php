@@ -63,7 +63,7 @@ final readonly class NonmemberRegisterScreensFixture
     ) {}
 
     /**
-     * A free class for everyone that asks no waiver, three days on, for which "Sample Visitor" bought one
+     * A free class for everyone that asks no agreement, three days on, for which "Sample Visitor" bought one
      * seat at a new address nobody signs in with, completed with nothing to pay; and the two links of its
      * confirmation, each as the frontend's path with its query.
      *

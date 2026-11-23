@@ -50,9 +50,9 @@ final class DocumentSigningPendingTest extends SignedDocumentsTestCase
             $this->callOperation('GET', $path)->assertStatus(200)->assertJsonPath('signing', null);
             $this->assertSame([], $this->ofOurs('/api/v1/documents?signing=true&limit=200', $viewer, $ours));
             $this->assertCount(2, $this->ofOurs('/api/v1/documents?signing=false&limit=200', $viewer, $ours));
-            $refused = $this->publish($path, ['title' => 'Waiver', 'body' => "Again.\n", 'signAgainBy' => $this->dayAhead(3)], $as)->assertStatus(400);
+            $refused = $this->publish($path, ['title' => 'Release', 'body' => "Again.\n", 'signAgainBy' => $this->dayAhead(3)], $as)->assertStatus(400);
             $this->assertSame('You can\'t require everyone to sign again until the update finishes.', $refused->json('error.fields.signAgainBy'));
-            $this->publish($path, ['title' => 'Waiver', 'body' => "Published while pending.\n"], $as)->assertStatus(201)->assertJsonPath('version', 2)->assertJsonPath('signing', null);
+            $this->publish($path, ['title' => 'Release', 'body' => "Published while pending.\n"], $as)->assertStatus(201)->assertJsonPath('version', 2)->assertJsonPath('signing', null);
             $this->callOperation('GET', $path.'/versions/2', headers: $viewer)->assertStatus(200)->assertJsonPath('signAgainBy', null);
             $this->setSigning($plain, ['holdsMemberships' => false, 'signatureLifetimeDays' => null], $as)->assertStatus(503)
                 ->assertJsonPath('error.code', 'unavailable')->assertJsonPath('error.message', 'You can\'t require signing until the update finishes.');

@@ -566,7 +566,7 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
     private function agreementAtTheTop(): void
     {
         $top = $this->app->make(AreaFixture::class)->area();
-        $this->waivers->requireOn((new Place)->newQuery()->where('public_id', $top->id)->firstOrFail(), $this->waivers->waiver());
+        $this->signedAgreements->requireOn((new Place)->newQuery()->where('public_id', $top->id)->firstOrFail(), $this->signedAgreements->agreement());
     }
 
     /**
@@ -731,7 +731,7 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
 
     /**
      * A free class with one meeting, whose registrations open an area with no wait for an instructor, and a
-     * person registered for it by an admin, current in the waiver, with the registration's address proven.
+     * person registered for it by an admin, current in the agreement, with the registration's address proven.
      *
      * @param  string  $areaId  The area's id.
      * @param  Person  $person  Who is registered.
@@ -744,7 +744,7 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
         $event = $this->app->make(EventFixture::class)->event('Class '.$this->ids->next()->value, [$this->app->make(EventCategoryFixture::class)->category()], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'Bench '.$this->ids->next()->value), $start->toDateTimeImmutable(), ['courseId' => $courseId, 'agreementsAsked' => false]);
         $areaKey = $this->stored(Place::class)->where('public_id', $areaId)->firstOrFail()->id;
         $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->setAccess($event, new EventAccess([$areaKey], [], 900, 900, false)));
-        $this->waivers->current($person);
+        $this->signedAgreements->current($person);
         $registration = $this->app->make(RegistrationFixture::class)->byAdmin($event, $person, $this->people->person(), withoutCharge: true);
         $this->app->make(RegistrationAddressConfirmations::class)->press($registration);
     }

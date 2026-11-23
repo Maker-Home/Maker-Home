@@ -25,7 +25,8 @@ use Illuminate\Http\RedirectResponse;
  * the organization's name and time zone are read on the tablet's client, never on a person's. A link in
  * the document's text is drawn as its text alone, so no touch leaves the kiosk. A request the tablet keeps
  * nothing for, or keeps no longer, leads back to check-in. Once the last part is signed, the class's
- * screen says "Signed. You are checked in."
+ * screen says "Signed. You are checked in." where the class asks nothing more of the person, and otherwise
+ * names the next document left and offers Sign {title}, as a scan does.
  */
 final readonly class TabletSigningPlace
 {
@@ -71,6 +72,7 @@ final readonly class TabletSigningPlace
     public function for(string $signatureRequestId, ApiClient $api): SigningPlace
     {
         $back = $this->back($signatureRequestId);
+        $checkInId = $this->signing->checkInOf($signatureRequestId);
         $time = new OrganizationTime($api);
 
         return new SigningPlace(
@@ -89,8 +91,11 @@ final readonly class TabletSigningPlace
                 'siteName' => $time->name(),
                 'textLinks' => false,
             ],
-            function (SignatureRequest $signed) use ($back): RedirectResponse {
-                $this->answers->keep(TabletWords::SIGNED, ScanTone::Accepted);
+            function (SignatureRequest $signed) use ($back, $checkInId): RedirectResponse {
+                $next = $signed->event?->toSign[0] ?? null;
+                $next !== null && $checkInId !== null
+                    ? $this->answers->keep(TabletWords::toSign($signed->forName, $next->title), ScanTone::Warning, $checkInId, $next->title)
+                    : $this->answers->keep(TabletWords::SIGNED, ScanTone::Accepted);
 
                 return new RedirectResponse($back, 303);
             },

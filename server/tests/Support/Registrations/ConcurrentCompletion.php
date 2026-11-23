@@ -12,7 +12,6 @@ use App\Models\Registrations\Registration;
 use App\Services\Registrations\Completions;
 use App\Support\ActedBy;
 use App\Support\Refusal;
-use App\Support\Registrations\RegistrationSettings;
 use App\Support\SettingDeclarations;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Foundation\Application;
@@ -34,13 +33,12 @@ final class ConcurrentCompletion
      *
      * @param  string  $registrationId  The public id of the registration.
      * @param  string  $personId  The public id of the instructor who marks it.
-     * @param  string  $waiverId  The id of the document the test names as the waiver.
      * @param  string  $gate  The session lock to wait at.
      */
-    public static function command(string $registrationId, string $personId, string $waiverId, string $gate): string
+    public static function command(string $registrationId, string $personId, string $gate): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$registrationId, $personId, $waiverId, $gate])).');';
+            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$registrationId, $personId, $gate])).');';
     }
 
     /**
@@ -48,12 +46,11 @@ final class ConcurrentCompletion
      *
      * @param  string  $registrationId  The registration's public id.
      * @param  string  $personId  The instructor's public id.
-     * @param  string  $waiverId  The id of the waiver.
      * @param  string  $gate  The session lock to wait at.
      *
      * @throws \RuntimeException When the gate did not open within a minute, or an id names nothing.
      */
-    public static function run(string $registrationId, string $personId, string $waiverId, string $gate): void
+    public static function run(string $registrationId, string $personId, string $gate): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
@@ -62,7 +59,6 @@ final class ConcurrentCompletion
         foreach ($app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $settings[$name] = $declaration->default;
         }
-        $settings[RegistrationSettings::WAIVER_AGREEMENT] = $waiverId;
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $registration = (new Registration)->newQuery()->where('public_id', $registrationId)->first() ?? throw new \RuntimeException('No such registration.');

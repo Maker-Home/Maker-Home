@@ -9,10 +9,10 @@ namespace App\Enums\Registrations;
  */
 enum SignatureRequestStatus: string
 {
-    /** The waiver was signed through it. */
+    /** The agreement it asks was signed through it. */
     case Signed = 'signed';
 
-    /** It still lets the person sign: it has not run out, they still wait on the waiver, the class still takes attendance, its maker still may, and, for a code, no newer code for the same person replaced it. */
+    /** It still lets the person sign: it has not run out, they still wait to sign it, the class still takes attendance, its maker still may, and, for a code, no newer code for the same person replaced it. */
     case Open = 'open';
 
     /** It lets nobody sign any more. */

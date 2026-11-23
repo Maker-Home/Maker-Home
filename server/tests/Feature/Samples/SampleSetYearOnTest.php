@@ -4,10 +4,6 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Samples;
 
-use App\Contracts\ActorContext;
-use App\Enums\ActorOrigin;
-use App\Enums\ActorType;
-use App\Enums\CredentialType;
 use App\Providers\IntegrationsServiceProvider;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
@@ -15,12 +11,8 @@ use App\Services\Payments\Charger;
 use App\Services\Payments\PaymentMethods;
 use App\Services\Settings\StoredSettings;
 use App\Services\SignIn\SigningKeys;
-use App\Support\Audit\Actor;
-use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
-use Database\Fixtures\Samples\SampleAgreements;
 use Database\Fixtures\Samples\SampleSize;
-use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Psr\Log\LoggerInterface;
@@ -56,7 +48,6 @@ final class SampleSetYearOnTest extends ApiTestCase
             $keys->make();
         }
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:5e::1']);
-        $this->asSystem(fn (): array => $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, $this->app->make(SampleAgreements::class)->waiver()->public_id));
         $this->app->make(StoredSettings::class)->refresh();
     }
 
@@ -92,18 +83,5 @@ final class SampleSetYearOnTest extends ApiTestCase
         foreach ([PluginRegistry::class, PaymentMethods::class, Charger::class] as $part) {
             $this->app->forgetInstance($part);
         }
-    }
-
-    /**
-     * Do some work as the system.
-     *
-     * @template TResult
-     *
-     * @param  \Closure(): TResult  $work  The work.
-     * @return TResult
-     */
-    private function asSystem(\Closure $work): mixed
-    {
-        return $this->app->make(ActorContext::class)->actingAs(new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'sampleData'), $work);
     }
 }

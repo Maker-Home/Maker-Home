@@ -6,7 +6,6 @@ namespace Tests\Support\Registrations;
 
 use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
-use App\Support\Registrations\RegistrationSettings;
 use App\Support\SettingDeclarations;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
 use Illuminate\Contracts\Http\Kernel as HttpKernel;
@@ -26,7 +25,7 @@ final class ConcurrentScan
     /**
      * The `php -r` code that starts one.
      *
-     * @param  array{eventId: string, meetingId: string, code: string, headers: array<string, string>, waiverId: string, gate: string}  $call  The scan, and the gate.
+     * @param  array{eventId: string, meetingId: string, code: string, headers: array<string, string>, gate: string}  $call  The scan, and the gate.
      */
     public static function command(array $call): string
     {
@@ -44,7 +43,7 @@ final class ConcurrentScan
     {
         $given = json_decode($call, true, 512, JSON_THROW_ON_ERROR);
         if (! is_array($given) || ! is_string($given['eventId'] ?? null) || ! is_string($given['meetingId'] ?? null) || ! is_string($given['code'] ?? null)
-            || ! is_array($given['headers'] ?? null) || ! is_string($given['waiverId'] ?? null) || ! is_string($given['gate'] ?? null)) {
+            || ! is_array($given['headers'] ?? null) || ! is_string($given['gate'] ?? null)) {
             throw new \RuntimeException('No call.');
         }
         /** @var Application $app */
@@ -54,7 +53,6 @@ final class ConcurrentScan
         foreach ($app->make(SettingDeclarations::class)->all() as $name => $declaration) {
             $settings[$name] = $declaration->default;
         }
-        $settings[RegistrationSettings::WAIVER_AGREEMENT] = $given['waiverId'];
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $server = ['CONTENT_TYPE' => 'application/json', 'HTTP_ACCEPT' => 'application/json'];
         foreach ($given['headers'] as $name => $value) {

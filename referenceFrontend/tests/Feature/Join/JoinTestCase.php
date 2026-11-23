@@ -144,11 +144,11 @@ abstract class JoinTestCase extends CheckoutTestCase
     }
 
     /**
-     * Version 3 of the waiver, as readDocumentVersion answers it.
+     * Version 3 of the agreement, as readDocumentVersion answers it.
      *
      * @return array<string, mixed>
      */
-    protected static function waiverText(): array
+    protected static function agreementText(): array
     {
         return A::agreementVersion('liabilityWaiver', 3, "You take part at your own <b>risk</b>.\n\nSign it at the foot.");
     }

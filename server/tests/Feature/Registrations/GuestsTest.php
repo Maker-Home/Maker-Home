@@ -30,7 +30,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Guests (docs/design.md R569, EVT-6): an event takes guests only where it is registered for here, has
- * nothing to pay, asks no waiver and lets every age come alone, and a guest is then never billed. A guest
+ * nothing to pay, asks no agreement and lets every age come alone, and a guest is then never billed. A guest
  * takes a seat and is counted, is not named and has no record: one registration with its guests, and a
  * cancel frees every seat. More than the event takes is refused, and so are more than the seats left,
  * the people and the guests together. A guest counts as a seat toward every bound on seats held from one
@@ -38,7 +38,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 final class GuestsTest extends EventPurchasesTestCase
 {
-    public function test_a_guest_limit_is_refused_on_an_event_with_a_price_the_waiver_or_an_age_line_and_a_price_while_it_stands(): void
+    public function test_a_guest_limit_is_refused_on_an_event_with_a_price_the_agreement_or_an_age_line_and_a_price_while_it_stands(): void
     {
         $book = $this->app->make(EventBook::class);
 
@@ -80,7 +80,7 @@ final class GuestsTest extends EventPurchasesTestCase
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id)->assertStatus(200)->assertJsonPath('guestLimit', 3);
     }
 
-    public function test_a_class_whose_course_later_asks_the_waiver_reads_no_guests_and_its_guests_registered_stay(): void
+    public function test_a_class_whose_course_later_asks_the_agreement_reads_no_guests_and_its_guests_registered_stay(): void
     {
         $course = $this->freeCourse();
         $facts = $this->app->make(Courses::class)->find($course->public_id);
@@ -194,7 +194,7 @@ final class GuestsTest extends EventPurchasesTestCase
     }
 
     /**
-     * A free event for everyone that asks no waiver and takes guests, published, ten days from now.
+     * A free event for everyone that asks no agreement and takes guests, published, ten days from now.
      *
      * @param  int  $guestLimit  How many guests one registration may bring.
      * @param  int  $seats  Its seats.
@@ -211,7 +211,7 @@ final class GuestsTest extends EventPurchasesTestCase
     }
 
     /**
-     * The facts of a free event for everyone that asks no waiver, with some changed.
+     * The facts of a free event for everyone that asks no agreement, with some changed.
      *
      * @param  int  $guestLimit  How many guests one registration may bring.
      * @param  int  $seats  Its seats.
@@ -246,7 +246,7 @@ final class GuestsTest extends EventPurchasesTestCase
     }
 
     /**
-     * A free course for everyone that asks no waiver.
+     * A free course for everyone that asks no agreement.
      */
     private function freeCourse(): Course
     {

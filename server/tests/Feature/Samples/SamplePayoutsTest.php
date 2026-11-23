@@ -4,19 +4,11 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Samples;
 
-use App\Contracts\ActorContext;
-use App\Enums\ActorOrigin;
-use App\Enums\ActorType;
-use App\Enums\CredentialType;
 use App\Providers\IntegrationsServiceProvider;
 use App\Services\Integrations\PluginFolders;
 use App\Services\Integrations\PluginRegistry;
 use App\Services\Settings\StoredSettings;
-use App\Support\Audit\Actor;
-use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
-use Database\Fixtures\Samples\SampleAgreements;
-use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
 use Psr\Log\LoggerInterface;
 use Tests\ApiTestCase;
@@ -41,7 +33,6 @@ final class SamplePayoutsTest extends ApiTestCase
         $this->app->instance(PluginFolders::class, new PluginFolders([base_path('plugins'), ...$development], $this->app->make(LoggerInterface::class), $development));
         $this->app->forgetInstance(PluginRegistry::class);
         $this->offerOnlyTheSamplePaymentPlugin();
-        $this->asSystem(fn (): array => $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, $this->app->make(SampleAgreements::class)->waiver()->public_id));
         $this->app->make(StoredSettings::class)->refresh();
         [$exit, $output] = $this->runCommand('mh:db:load-samples');
         $this->assertSame(0, $exit, $output);
@@ -85,18 +76,5 @@ final class SamplePayoutsTest extends ApiTestCase
             }
         }
         $this->fail('The development payment plugin has no record.');
-    }
-
-    /**
-     * Do some work as the system.
-     *
-     * @template TResult
-     *
-     * @param  \Closure(): TResult  $work  The work.
-     * @return TResult
-     */
-    private function asSystem(\Closure $work): mixed
-    {
-        return $this->app->make(ActorContext::class)->actingAs(new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'sampleData'), $work);
     }
 }

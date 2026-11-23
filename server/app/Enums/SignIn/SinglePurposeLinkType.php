@@ -38,7 +38,7 @@ enum SinglePurposeLinkType: string
     /** Reads one invitation to take a place on a plan, and accepts or declines it (MEM-2, D271). */
     case MembershipInvitation = 'membershipInvitation';
 
-    /** Reads one signature request, and signs the waiver through it, at a class's check-in (AGR-6). */
+    /** Reads one signature request, and signs its agreement through it, at a class's check-in (AGR-6). */
     case SignatureRequest = 'signatureRequest';
 
     /** Reads one no-show and appeals it, once, from the no-show's notice (EVT-22). */

@@ -17,9 +17,9 @@ use App\Support\System\SystemSettings;
 
 /**
  * The single-purpose link of a signature request sent by email (docs/design.md AGR-6, SEC-32): it reads that
- * one request and signs the waiver through it, and nothing else. It goes to the person the request names,
+ * one request and signs its agreement through it, and nothing else. It goes to the person the request names,
  * the person waiting or a parent or guardian on record, or to the typed address alone, which belongs to
- * nobody on record. It works while the request is open, so it stops once the waiver is signed through it or
+ * nobody on record. It works while the request is open, so it stops once its agreement is signed through it or
  * the request ends. It opens a page of the frontend with the secret in its query, never its path (LOG-3),
  * and opening it changes nothing. A link is made only in the worker that sends the message it is in.
  */

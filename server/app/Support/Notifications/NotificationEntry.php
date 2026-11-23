@@ -18,7 +18,7 @@ use App\Enums\Notifications\WordingVersion;
  *
  * Its key; the hook that causes it, with the class that says who a hook of that name tells and with what
  * values; who it tells; the channels it may use, in the order they are tried; whether a person may
- * switch it off, which a notice about their own money, registrations, waiver, certifications, security
+ * switch it off, which a notice about their own money, registrations, agreements, certifications, security
  * or a closure over a class they teach may not (NTF-3); whether it goes on every channel the person
  * has, whatever they chose, as some security notices and four notices about a person's own payments do
  * (NTF-9); whether it is a security notice, which, where it goes everywhere, still goes to an address on the do-not-send list for a

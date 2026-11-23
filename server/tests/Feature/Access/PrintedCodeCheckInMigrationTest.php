@@ -12,7 +12,7 @@ use Tests\Feature\Registrations\SignatureRequestsTestCase;
 
 /**
  * The database change that takes out the printed code (docs/design.md D308, ACC-4), for the check-ins:
- * two people arrived at a class waiting on the waiver, one scanned in by a printed code with a signature
+ * two people arrived at a class waiting on the agreement, one scanned in by a printed code with a signature
  * request made at that check-in, the other by a badge. The check-in of the printed code is deleted, and
  * the request first lets go of it and stays the person's; the check-in of the badge stays as it was. The
  * type is written as a database made before the change held it, under the check on a check-in's type as

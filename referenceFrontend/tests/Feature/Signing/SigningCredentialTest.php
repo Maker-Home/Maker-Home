@@ -42,7 +42,7 @@ final class SigningCredentialTest extends TestCase
             'id' => $this->requestId,
             'etag' => '"re513c680b267750987227be0645d15a8"', 'status' => 'open', 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600),
             'agreement' => ['documentId' => 'agreementxxxxxxxxxxxxx', 'versionNumber' => 2, 'title' => 'Sample agreement', 'body' => 'The agreement.', 'bodyFormat' => 'plain', 'pdf' => null], 'forName' => 'Sample Person', 'stillToSign' => ['person'], 'signers' => ['person'],
-            'event' => ['id' => A::id('event'), 'etag' => '"rcde5de2ccdeb20559a70641f5b64aba0"', 'title' => 'Sample class', 'startsAt' => CarbonImmutable::now('UTC')->addDays(7)->format('Y-m-d\TH:i:s\Z')],
+            'event' => ['id' => A::id('event'), 'etag' => '"rcde5de2ccdeb20559a70641f5b64aba0"', 'title' => 'Sample class', 'startsAt' => CarbonImmutable::now('UTC')->addDays(7)->format('Y-m-d\TH:i:s\Z'), 'toSign' => []],
         ];
         Http::fake(function (SentRequest $sent) use ($personId, $request): PromiseInterface {
             $path = (string) parse_url($sent->url(), PHP_URL_PATH);

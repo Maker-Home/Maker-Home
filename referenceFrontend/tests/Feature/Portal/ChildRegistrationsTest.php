@@ -65,7 +65,7 @@ final class ChildRegistrationsTest extends PortalTestCase
     public function test_a_coming_registration_with_something_left_to_sign_says_so_with_sign_for_the_child_and_one_with_nothing_left_says_nothing(): void
     {
         $child = $this->signInAsGuardian();
-        $left = [['documentId' => A::id('waiver'), 'versionNumber' => 4, 'title' => 'Shop liability waiver'], ['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']];
+        $left = [['documentId' => A::id('release'), 'versionNumber' => 4, 'title' => 'Shop liability waiver'], ['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']];
         $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
             self::registration('coming', 'A coming class', ['eventStartsAt' => self::at('+5 days'), 'toSign' => $left]),
             self::registration('signed', 'A signed class', ['eventStartsAt' => self::at('+6 days'), 'toSign' => []]),
@@ -75,7 +75,7 @@ final class ChildRegistrationsTest extends PortalTestCase
         $part = InPlace::part((string) $this->get('/portal/profile/children/'.$child.'/registrations')->assertOk()->getContent(), ShowChildRegistrations::LIST);
 
         $this->assertInOrder($part, ['A coming class', 'data-testid="childStillToSign"', 'Still to sign:',
-            'Shop liability waiver', '<a href="/portal/profile/children/'.$child.'/agreements/'.A::id('waiver').'/versions/4?from=registrations">Sign for '.self::CHILD,
+            'Shop liability waiver', '<a href="/portal/profile/children/'.$child.'/agreements/'.A::id('release').'/versions/4?from=registrations">Sign for '.self::CHILD,
             'Laser safety rules', '<a href="/portal/profile/children/'.$child.'/agreements/'.A::id('laserRules').'/versions/2?from=registrations">Sign for '.self::CHILD,
             'A signed class', 'Past and canceled', 'A dropped class']);
         $this->assertSame(1, substr_count($part, 'data-testid="childStillToSign"'), 'A registration with nothing left, and a canceled one, say nothing of signing.');

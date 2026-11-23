@@ -10,9 +10,7 @@ use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
 use App\Services\Audit\MigrationWindow;
-use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
-use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Access\ConcurrentAccessCheck;
@@ -72,7 +70,6 @@ final class TwoSessionEndsAtOnceTest extends ToolSessionsTestCase
     public function test_a_scan_off_beside_a_readers_end_announces_one_end(): void
     {
         $reader = $this->readerAt($this->tool());
-        $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, $this->settings->text(RegistrationSettings::WAIVER_AGREEMENT));
         $person = $this->states->inGoodStanding();
         $id = (string) $this->scan($person, $reader)->json('sessionId');
 
@@ -88,7 +85,6 @@ final class TwoSessionEndsAtOnceTest extends ToolSessionsTestCase
     public function test_a_scan_off_at_the_limit_beside_the_job_a_second_past_it_announces_one_scan_off(): void
     {
         [$reader, $id, $limit] = $this->sessionNearItsLimit();
-        $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, $this->settings->text(RegistrationSettings::WAIVER_AGREEMENT));
         $person = $this->stored(Person::class)->whereKey($this->storedSession($id)->person_id)->sole();
 
         $gate = self::gate();

@@ -12,7 +12,7 @@ use App\Models\Requirements\Requirement;
 use App\Services\Documents\DocumentBook;
 use App\Support\ActedBy;
 use App\Support\Refusal;
-use Database\Fixtures\WaiverFixture;
+use Database\Fixtures\SignedAgreementFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -78,16 +78,16 @@ final class AreaRequirementListTest extends AreasTestCase
     {
         $admin = $this->manager();
         [$top, $middle, $bottom] = $this->chain($admin['headers'], 3);
-        $waiver = $this->agreement();
+        $placeAgreement = $this->agreement();
         $shopRules = $this->agreement();
-        $this->set($admin['headers'], $top, [['type' => 'agreement', 'documentId' => $waiver->public_id], ['type' => 'identityCheck']])->assertStatus(200);
-        $this->set($admin['headers'], $middle, [['type' => 'agreement', 'documentId' => $shopRules->public_id], ['type' => 'agreement', 'documentId' => $waiver->public_id]])->assertStatus(200);
+        $this->set($admin['headers'], $top, [['type' => 'agreement', 'documentId' => $placeAgreement->public_id], ['type' => 'identityCheck']])->assertStatus(200);
+        $this->set($admin['headers'], $middle, [['type' => 'agreement', 'documentId' => $shopRules->public_id], ['type' => 'agreement', 'documentId' => $placeAgreement->public_id]])->assertStatus(200);
 
         $read = $this->callOperation('GET', '/api/v1/areas/'.$bottom, headers: $admin['headers'])->assertStatus(200);
 
         $this->assertSame([
             ['agreement', $shopRules->public_id, $middle],
-            ['agreement', $waiver->public_id, $middle],
+            ['agreement', $placeAgreement->public_id, $middle],
             ['identityCheck', null, $top],
         ], array_map(static fn (array $item): array => [$item['type'], $item['document']['id'] ?? null, $item['from']['id'] ?? null], (array) $read->json('requirements')));
     }
@@ -164,9 +164,9 @@ final class AreaRequirementListTest extends AreasTestCase
         $byRetiring = $this->area($admin['headers']);
         $removed = $this->agreement();
         $retiredWith = $this->agreement();
-        $waivers = $this->app->make(WaiverFixture::class);
-        $waivers->requireOn($this->record($byRemoval), $removed);
-        $waivers->requireOn($this->record($byRetiring), $retiredWith);
+        $signedAgreements = $this->app->make(SignedAgreementFixture::class);
+        $signedAgreements->requireOn($this->record($byRemoval), $removed);
+        $signedAgreements->requireOn($this->record($byRetiring), $retiredWith);
 
         foreach ([$removed, $retiredWith] as $agreement) {
             $retire = $documents->retire($agreement, ActedBy::system(), null);

@@ -18,7 +18,7 @@ use App\Support\Memberships\Money;
 use App\Support\System\SystemSettings;
 
 /**
- * The one place an event's title, text, categories, who can come, the waiver, its prices, its materials
+ * The one place an event's title, text, categories, who can come, whether agreements are asked, its prices, its materials
  * fee, the length of a meeting, its seats and the tax class each of its two lines is set apart in are read
  * (docs/design.md EVT-1, EVT-2, EVT-6, PAY-67, R570, P6): a general event's from its own record, its
  * categories and its age lines, and a class's from its course at this moment, so that a change to the course

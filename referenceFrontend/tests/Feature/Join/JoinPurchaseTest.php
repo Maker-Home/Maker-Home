@@ -28,7 +28,7 @@ use Tests\Support\VersionPdfs;
  */
 final class JoinPurchaseTest extends JoinTestCase
 {
-    /** The address of the waiver's page in the joining. */
+    /** The address of the agreement's page in the joining. */
     private function agreementPath(): string
     {
         return $this->purchasePath().'/agreements/liabilityWaiverxxxxxxx/versions/3';
@@ -38,7 +38,7 @@ final class JoinPurchaseTest extends JoinTestCase
     {
         $this->keepPurchase();
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked(), self::asked('codeOfConductxxxxxxxxx', false, 'Code of conduct')]));
-        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, self::waiverText());
+        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, self::agreementText());
 
         $page = $this->get($this->agreementPath());
 
@@ -152,7 +152,7 @@ final class JoinPurchaseTest extends JoinTestCase
         $this->keepPurchase();
         $this->api->answer('POST', $this->purchaseApi().'/agreementSignatures', 409, A::refusal('versionNotCurrent', 'A newer version of this agreement has taken effect. Read it and sign that one.'));
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked()]));
-        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, self::waiverText());
+        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, self::agreementText());
 
         $this->post($this->agreementPath().'/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Visitor'])->assertRedirect($this->agreementPath());
 
@@ -163,7 +163,7 @@ final class JoinPurchaseTest extends JoinTestCase
     {
         $this->keepPurchase();
         $this->api->answer('GET', $this->purchaseApi(), 200, $this->purchase('open', [self::asked()]));
-        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, self::waiverText());
+        $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, self::agreementText());
 
         $this->post($this->agreementPath().'/signature', ['idempotencyKey' => str_repeat('ef', 16), 'nameAsSigned' => 'Sample Visitor'])->assertStatus(303)->assertRedirect($this->agreementPath());
 

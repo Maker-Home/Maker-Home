@@ -109,7 +109,7 @@ final class TeachingTest extends PortalTestCase
     {
         return [
             'id' => A::id($word),
-            'etag' => '"rdc1f32cd6d1472a07098cdf4418e810c"', 'person' => ['id' => A::id($word.'P'), 'etag' => '"r9e5ea0774cafba493242eb7c0b664d97"', 'name' => $name], 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'toSign' => [], 'guestCount' => 0,
+            'etag' => '"rdc1f32cd6d1472a07098cdf4418e810c"', 'person' => ['id' => A::id($word.'P'), 'etag' => '"r9e5ea0774cafba493242eb7c0b664d97"', 'name' => $name], 'state' => 'confirmed', 'toSign' => [], 'guestCount' => 0,
             'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$fields,
         ];
     }
@@ -130,7 +130,7 @@ final class TeachingTest extends PortalTestCase
         return [
             'id' => A::id($registrationWord.'C'),
             'etag' => '"r733e82b222b85742d03e1ca3e5a16f23"', 'meetingId' => $meetingId, 'eventRegistrationId' => A::id($registrationWord), 'person' => ['id' => A::id($registrationWord.'P'), 'etag' => '"r88eeeb9d1ea60f7469142ec66ecaa4b3"', 'name' => $name],
-            'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'toSign' => [], 'late' => false, 'leftEarly' => false, 'credentialType' => null, ...$fields,
+            'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $at, 'checkedInAt' => $at, 'toSign' => [], 'late' => false, 'leftEarly' => false, 'credentialType' => null, ...$fields,
         ];
     }
 
@@ -242,7 +242,7 @@ final class TeachingTest extends PortalTestCase
             'etag' => '"r8240fc8ef7454fab03d501c4b47eea88"', 'name' => 'Woodshop basics', 'description' => "A sample course.\n", 'memberPrice' => null, 'nonmemberPrice' => null, 'materialsFee' => null,
             'lengthSeconds' => 7200, 'seats' => 6, 'categories' => [],
             'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']]],
-            'agreementsAsked' => false, 'waiverAsked' => false, 'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [],
+            'agreementsAsked' => false, 'grantedCertifications' => [], 'refreshedCertifications' => [], 'requiredCertifications' => [],
             'rosterType' => 'standard', 'rosterTypeDeclared' => true, 'rosterScope' => 'registered', 'instructorEditableFields' => [], 'documents' => [], 'needsMoreInstructors' => false, 'nextClass' => null,
             'yours' => ['classRequest' => null, 'mayRequest' => false, 'missing' => null, 'instructor' => ['active' => true], 'instructorApplication' => null, 'mayApply' => false],
             'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT,
@@ -479,14 +479,14 @@ final class TeachingTest extends PortalTestCase
         $this->signInTeaching();
         $meeting = A::id(self::CLASS_WORD.'m0');
         $this->scriptRoster($this->tonight(), [
-            self::registrant('zed', 'Zed Waiting', ['etag' => '"r137e9c7fcb3442fc2b003edfa9ae6292"', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]),
+            self::registrant('zed', 'Zed Waiting', ['etag' => '"r137e9c7fcb3442fc2b003edfa9ae6292"', 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]),
             self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'hasPhoto' => true]),
             self::registrant('bob', 'Bob Absent', ['noShowMeetingIds' => [$meeting]]),
-            self::registrant('dan', 'Dan Unsigned', ['etag' => '"r137e9c7fcb3442fc2b003edfa9ae6292"', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]),
+            self::registrant('dan', 'Dan Unsigned', ['etag' => '"r137e9c7fcb3442fc2b003edfa9ae6292"', 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]),
             self::registrant('held', 'Held Unpaid', ['state' => 'awaitingPayment']),
         ], [
             self::checkIn('amy', 'Amy Arrived', $meeting, ['late' => true]),
-            self::checkIn('zed', 'Zed Waiting', $meeting, ['etag' => '"rd7252b40d363aa8ec91184d36d25789b"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]),
+            self::checkIn('zed', 'Zed Waiting', $meeting, ['etag' => '"rd7252b40d363aa8ec91184d36d25789b"', 'checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]),
         ]);
 
         $page = $this->get(self::card())->assertOk();
@@ -510,12 +510,12 @@ final class TeachingTest extends PortalTestCase
     {
         $this->signInTeaching();
         $meeting = A::id(self::CLASS_WORD.'m0');
-        $waiting = self::checkIn('zed', 'Zed Waiting', $meeting, ['checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]);
+        $waiting = self::checkIn('zed', 'Zed Waiting', $meeting, ['checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]);
         // Each route gives its answers in order and then keeps giving the last.
         $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns', 201, self::checkIn('amy', 'Amy Arrived', $meeting));
         $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns', 201, $waiting);
         $this->scriptRoster($this->tonight(), [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended'])], [self::checkIn('amy', 'Amy Arrived', $meeting)]);
-        $this->scriptRoster($this->tonight(), [self::registrant('zed', 'Zed Waiting', ['etag' => '"r137e9c7fcb3442fc2b003edfa9ae6292"', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]])], [$waiting]);
+        $this->scriptRoster($this->tonight(), [self::registrant('zed', 'Zed Waiting', ['etag' => '"r137e9c7fcb3442fc2b003edfa9ae6292"', 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]])], [$waiting]);
         // Once they sign on their phone, the server checks them in, and the next read of the card has them here.
         $this->scriptRoster($this->tonight(), [self::registrant('zed', 'Zed Waiting', ['attendance' => 'attended'])], [self::checkIn('zed', 'Zed Waiting', $meeting)]);
 
@@ -539,10 +539,10 @@ final class TeachingTest extends PortalTestCase
                 self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'guestCount' => 3]),
                 self::registrant('bob', 'Bob Absent', ['noShowMeetingIds' => [$meeting]]),
                 self::registrant('cat', 'Cat Coming'),
-                self::registrant('zed', 'Zed Waiting', ['etag' => '"r137e9c7fcb3442fc2b003edfa9ae6292"', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]),
+                self::registrant('zed', 'Zed Waiting', ['etag' => '"r137e9c7fcb3442fc2b003edfa9ae6292"', 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]),
             ], [
                 self::checkIn('amy', 'Amy Arrived', $meeting, ['guestCount' => 3, 'guestsPresent' => 3, 'late' => false]),
-                self::checkIn('zed', 'Zed Waiting', $meeting, ['etag' => '"rd7252b40d363aa8ec91184d36d25789b"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]),
+                self::checkIn('zed', 'Zed Waiting', $meeting, ['etag' => '"rd7252b40d363aa8ec91184d36d25789b"', 'checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]),
             ]);
         };
 
@@ -771,10 +771,10 @@ final class TeachingTest extends PortalTestCase
             $this->scriptRoster($event, [
                 self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended', 'guestCount' => 3]),
                 self::registrant('bob', 'Bob Coming', ['guestCount' => 1]),
-                self::registrant('zed', 'Zed Waiting', ['etag' => '"r137e9c7fcb3442fc2b003edfa9ae6292"', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]),
+                self::registrant('zed', 'Zed Waiting', ['etag' => '"r137e9c7fcb3442fc2b003edfa9ae6292"', 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]),
             ], [
                 self::checkIn('amy', 'Amy Arrived', $meeting, ['guestCount' => 3, 'guestsPresent' => 2]),
-                self::checkIn('zed', 'Zed Waiting', $meeting, ['etag' => '"rd7252b40d363aa8ec91184d36d25789b"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]),
+                self::checkIn('zed', 'Zed Waiting', $meeting, ['etag' => '"rd7252b40d363aa8ec91184d36d25789b"', 'checkedInAt' => null, 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]),
             ]);
         };
         $drawn = static function (\Closure $get) use ($script): array {

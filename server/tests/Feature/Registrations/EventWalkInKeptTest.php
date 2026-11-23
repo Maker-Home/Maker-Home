@@ -114,7 +114,7 @@ final class EventWalkInKeptTest extends EventWalkInsTestCase
         $this->assertSame(['guestCount'], array_keys((array) $guest->json('error.fields')));
 
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
-        $this->signWaiver($guardian);
+        $this->signAgreement($guardian);
         $withChild = $this->buy($event, ['childIds' => [$child->public_id], 'walkInCode' => $this->code($event)], $this->signedIn(person: $guardian)[1]);
         $this->answered($withChild, 400, 'a child with a code');
         $this->assertSame(['childIds'], array_keys((array) $withChild->json('error.fields')));

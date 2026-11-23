@@ -218,7 +218,7 @@ final class AskAccessTest extends ToolSessionsTestCase
     {
         $asker = $this->asker();
         $areaId = $this->area();
-        $this->waivers->requireOn((new Place)->newQuery()->where('public_id', $areaId)->firstOrFail(), $this->waivers->waiver());
+        $this->signedAgreements->requireOn((new Place)->newQuery()->where('public_id', $areaId)->firstOrFail(), $this->signedAgreements->agreement());
         $member = $this->states->inGoodStanding();
         $this->askAbout($member, $asker, ['areaId' => $areaId])->assertStatus(200);
 

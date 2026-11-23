@@ -32,7 +32,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 /**
  * `GET /portal/agreements/{documentId}/versions/{versionNumber}`: the page of its own that signs an
- * agreement, a document that must be signed, the liability waiver among them (docs/design.md AGR-1, AGR-2,
+ * agreement, a document that must be signed (docs/design.md AGR-1, AGR-2,
  * AGR-5, CNT-7, `readDocument`, `readDocumentVersion`, `listPersonAgreements`): its title, the whole text of
  * the version the address names, as long as it is, drawn as that version is drawn ({@see VersionBody}),
  * and at its foot the name the person types as they sign it and one button; the signature names that same

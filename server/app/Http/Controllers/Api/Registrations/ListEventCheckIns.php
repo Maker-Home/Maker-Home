@@ -16,7 +16,7 @@ use App\Support\Refusal;
 /**
  * List a class's check-ins, newest first (docs/design.md EVT-9, POR-12), for the teacher card and the
  * roster's page: at every meeting, or at one asked for, each with who, how many guests they bring, when
- * they arrived and were checked in, their waiver and whether they came late or left early. A caller who
+ * they arrived and were checked in, what they have left to sign and whether they came late or left early. A caller who
  * reads the roster as an instructor of the class is given every person by name and nothing more of them;
  * anyone else those whose names they may see, the others left out before the page is cut (R129,
  * {@see RosterReach::shown()}). A meeting of another event lists nothing.

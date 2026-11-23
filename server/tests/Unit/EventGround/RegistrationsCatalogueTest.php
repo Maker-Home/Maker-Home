@@ -18,7 +18,6 @@ use App\Support\Contract\ContractFrame;
 use App\Support\EventGround\EventTermsSettings;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Permissions\LevelPermissions;
-use App\Support\Registrations\RegistrationSettings;
 use App\Support\SettingDeclarations;
 use Tests\TestCase;
 
@@ -101,11 +100,10 @@ final class RegistrationsCatalogueTest extends TestCase
         $this->assertNotSame('', trim(ContractFrame::TAGS['registrations']));
     }
 
-    public function test_the_terms_start_at_a_day_before_and_nothing_after_and_no_waiver_is_named(): void
+    public function test_the_terms_start_at_a_day_before_and_nothing_after_and_no_agreement_is_named(): void
     {
         $declared = $this->app->make(SettingDeclarations::class)->all();
         $this->assertSame(24, $declared[EventTermsSettings::CANCEL_HOURS_BEFORE]->default);
         $this->assertSame(0, $declared[EventTermsSettings::REFUND_AFTER_DEADLINE]->default);
-        $this->assertSame('', $declared[RegistrationSettings::WAIVER_AGREEMENT]->default);
     }
 }

@@ -6,7 +6,7 @@ namespace Tests\Feature\Registrations;
 
 use App\Enums\Catalogue\HookName;
 use App\Enums\Catalogue\Permission;
-use App\Listeners\Registrations\CheckInOnceWaiverSigned;
+use App\Listeners\Registrations\CheckInOnceSigned;
 use App\Models\Documents\Document;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
@@ -19,7 +19,6 @@ use App\Services\Memberships\MembershipDays;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Hooks\HookListeners;
 use App\Support\PublicId;
-use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Agreements\TestAgreements;
@@ -28,7 +27,7 @@ use Tests\Support\Audit\AuditedModelCensus;
 /**
  * Taking a class's attendance, one test for each behavior (docs/design.md EVT-9, EVT-10, AGR-6, POR-12): a
  * check-in and its answer and hook, late and left early, a no-show marked and cleared and a check-in that
- * clears it, the refusals that guard a state, the waiver that holds a check-in until the person signs,
+ * clears it, the refusals that guard a state, the agreement that holds a check-in until the person signs,
  * the roster's row and counts, the person's own read, submitting with its repeat, a meeting that holds
  * attendance kept, a canceled class refused, and what the check-ins cost.
  */
@@ -56,7 +55,7 @@ final class AttendanceTest extends AttendanceTestCase
 
         $this->assertSame('no-store', $made->headers->get('Cache-Control'));
         $made->assertJsonPath('eventRegistrationId', $registration->public_id)->assertJsonPath('meetingId', $meeting->public_id)
-            ->assertJsonPath('late', true)->assertJsonPath('leftEarly', false)->assertJsonPath('waiverCurrent', true)->assertJsonPath('guestCount', 0);
+            ->assertJsonPath('late', true)->assertJsonPath('leftEarly', false)->assertJsonPath('toSign', [])->assertJsonPath('guestCount', 0);
         $this->assertNotNull($made->json('checkedInAt'));
         $this->assertSame(1, $this->hooksOf('registration.checkedIn', $registration->public_id));
 
@@ -110,23 +109,23 @@ final class AttendanceTest extends AttendanceTestCase
         $this->assertFalse($this->stored(EventNoShow::class)->where('event_registration_id', $late->id)->exists());
     }
 
-    public function test_a_person_not_current_in_the_waiver_arrives_and_is_checked_in_the_moment_they_sign(): void
+    public function test_a_person_not_current_in_the_agreement_arrives_and_is_checked_in_the_moment_they_sign(): void
     {
-        $this->assertContains(CheckInOnceWaiverSigned::class, $this->app->make(HookListeners::class)->of(HookName::AgreementSigned));
+        $this->assertContains(CheckInOnceSigned::class, $this->app->make(HookListeners::class)->of(HookName::AgreementSigned));
         $event = $this->eventWithAgeLines([], $this->at(3), agreementsAsked: true);
         $person = $this->member(null);
         $registration = $this->registered($event, $person);
-        $this->newWaiver();
+        $this->newAgreement();
         [$meeting] = $this->meetings($event);
         $this->travelTo($meeting->starts_at);
         [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::MembersPersonView]);
 
-        $arrived = $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201)->assertJsonPath('checkedInAt', null)->assertJsonPath('waiverCurrent', false);
+        $arrived = $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201)->assertJsonPath('checkedInAt', null)->assertJsonCount(1, 'toSign');
         $this->assertSame(0, $this->hooksOf('registration.checkedIn', $registration->public_id));
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $as)->assertStatus(200)->assertJsonPath('items.0.attendance', null);
 
-        $this->signWaiver($person);
-        $listener = $this->app->make(CheckInOnceWaiverSigned::class);
+        $this->signAgreement($person);
+        $listener = $this->app->make(CheckInOnceSigned::class);
         $hook = new HookAnnouncement(PublicId::fromBits(random_bytes(16)), HookName::AgreementSigned, 1, new \DateTimeImmutable, ['personId' => $person->public_id], [], [], null, null, null);
         $listener->handle($hook);
         $listener->handle($hook);
@@ -136,21 +135,21 @@ final class AttendanceTest extends AttendanceTestCase
         $this->assertSame(1, $this->hooksOf('registration.checkedIn', $registration->public_id), 'A hook delivered twice checks in once.');
     }
 
-    public function test_a_registrant_who_signed_the_earlier_waiver_arrives_on_the_day_everyone_must_sign_again_waits_and_is_checked_in_the_moment_they_sign(): void
+    public function test_a_registrant_who_signed_the_earlier_agreement_arrives_on_the_day_everyone_must_sign_again_waits_and_is_checked_in_the_moment_they_sign(): void
     {
         $event = $this->eventWithAgeLines([], $this->at(3), agreementsAsked: true);
         $person = $this->member(null);
         $registration = $this->registered($event, $person);
         [$meeting] = $this->meetings($event);
-        $this->app->make(TestAgreements::class)->publish($this->waiver, 'The second text.', $this->app->make(MembershipDays::class)->dayOf($meeting->starts_at));
+        $this->app->make(TestAgreements::class)->publish($this->placeAgreement, 'The second text.', $this->app->make(MembershipDays::class)->dayOf($meeting->starts_at));
         $this->travelTo($meeting->starts_at);
         [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::MembersPersonView]);
 
-        $arrived = $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201)->assertJsonPath('checkedInAt', null)->assertJsonPath('waiverCurrent', false);
+        $arrived = $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201)->assertJsonPath('checkedInAt', null)->assertJsonCount(1, 'toSign');
         $this->assertSame(0, $this->hooksOf('registration.checkedIn', $registration->public_id), 'A signature of the earlier version no longer counts on the day.');
 
-        $this->signWaiver($person);
-        $this->app->make(CheckInOnceWaiverSigned::class)->handle(new HookAnnouncement(PublicId::fromBits(random_bytes(16)), HookName::AgreementSigned, 1, new \DateTimeImmutable, ['personId' => $person->public_id], [], [], null, null, null));
+        $this->signAgreement($person);
+        $this->app->make(CheckInOnceSigned::class)->handle(new HookAnnouncement(PublicId::fromBits(random_bytes(16)), HookName::AgreementSigned, 1, new \DateTimeImmutable, ['personId' => $person->public_id], [], [], null, null, null));
 
         $this->assertNotNull($this->stored(EventCheckIn::class)->where('public_id', $arrived->json('id'))->sole()->checked_in_at, 'Signing the new version checks them in.');
         $this->assertSame(1, $this->hooksOf('registration.checkedIn', $registration->public_id));
@@ -307,15 +306,14 @@ final class AttendanceTest extends AttendanceTestCase
     }
 
     /**
-     * A new waiver, which nobody has signed yet, that every area of the test asks in place of the one before.
+     * A new agreement, which nobody has signed yet, that every area of the test asks in place of the one before.
      */
-    private function newWaiver(): void
+    private function newAgreement(): void
     {
-        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability waiver', 'The new text.', false, null));
+        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability release', 'The new text.', false, null));
         $this->assertInstanceOf(Document::class, $made);
-        $this->waiver = $made;
+        $this->placeAgreement = $made;
         $this->ground->relist($made);
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $made->public_id);
     }
 
     /**

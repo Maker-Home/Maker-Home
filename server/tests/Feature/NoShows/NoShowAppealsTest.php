@@ -155,8 +155,8 @@ final class NoShowAppealsTest extends NoShowAppealsTestCase
     public function test_a_grant_and_a_decline_tell_the_person_and_a_guardian_once_and_the_no_show_notice_gives_the_guardian_no_secret(): void
     {
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
-        $this->signWaiver($guardian);
-        $this->signWaiver($child, $guardian);
+        $this->signAgreement($guardian);
+        $this->signAgreement($child, $guardian);
         $class = $this->events->twoPriceClass($this->ground->area(), $this->category, $this->ground->twoPriceCourse($this->money(0), $this->money(0), $this->money(0)), $this->at(3));
         $missed = $this->registrations->registered($class, $child, [], $guardian)->registrations[0];
         $this->submit($class);

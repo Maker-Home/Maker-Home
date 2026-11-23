@@ -19,10 +19,7 @@ use App\Services\Settings\StoredSettings;
 use App\Services\SignIn\SigningKeys;
 use App\Support\Audit\Actor;
 use App\Support\Audit\AuditPathViolation;
-use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
-use Database\Fixtures\Samples\SampleAgreements;
-use Database\Fixtures\SettingFixture;
 use Illuminate\Console\Events\ScheduledTaskFailed;
 use Illuminate\Console\Events\ScheduledTaskFinished;
 use Illuminate\Console\Events\ScheduledTaskStarting;
@@ -64,7 +61,6 @@ final class BuiltInJobsActWithNobodyActingTest extends ApiTestCase
             $keys->make();
         }
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:5c::1']);
-        $this->asSystem(fn (): array => $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, $this->app->make(SampleAgreements::class)->waiver()->public_id));
         $this->app->make(StoredSettings::class)->refresh();
     }
 

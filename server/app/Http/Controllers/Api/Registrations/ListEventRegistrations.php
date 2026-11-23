@@ -16,7 +16,7 @@ use App\Support\Registrations\RegistrationFilter;
 
 /**
  * List who is registered for an event, the roster (docs/design.md ADM-1, EVT-9, EVT-10, EVT-12): each
- * person's name, where their registration stands and whether they are current in the waiver the event
+ * person's name, where their registration stands and what they have left to sign of what the event
  * asks, whether they attended, their no-show marks and their mark of completion, the first registered
  * first, canceled ones included. An instructor of the class is given every person, and only what taking
  * attendance needs; anyone else the people whose names they may see, the others left out before the page

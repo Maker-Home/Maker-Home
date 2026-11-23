@@ -113,14 +113,14 @@ final class PersonSignatureRequestStatusTest extends PersonSignatureRequestsTest
         $this->assertSame('signatureRequestRefused', $this->signFor($made)->json('error.code'));
     }
 
-    public function test_a_check_ins_request_names_its_person_and_its_waiver(): void
+    public function test_a_check_ins_request_names_its_person_and_its_agreement(): void
     {
         $at = $this->arrivedWaiting();
         $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201);
         $link = $this->email($at['checkInId'], $at['as'])->assertStatus(201);
         foreach ([$made, $link] as $answer) {
             $stored = $this->storedRequest($answer);
-            $this->assertSame([$at['person']->id, $this->waiver->id], [$stored->person_id, $stored->document_id]);
+            $this->assertSame([$at['person']->id, $this->placeAgreement->id], [$stored->person_id, $stored->document_id]);
         }
     }
 }

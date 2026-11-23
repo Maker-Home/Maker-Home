@@ -64,7 +64,7 @@ abstract class JoiningTestCase extends CheckoutsTestCase
         $this->plugin = $this->fakePlugin();
         $this->settings->set(AgreementsSettings::HOLD_MEMBERSHIPS_FROM, $this->fixture->day(0));
         $book = $this->app->make(TestAgreements::class);
-        $made = $book->create('A sample waiver', 'The waiver\'s first text.', true, null);
+        $made = $book->create('A sample agreement', 'The agreement\'s first text.', true, null);
         $this->assertInstanceOf(Document::class, $made);
         $this->agreement = $made;
         foreach ($this->stored(Document::class)->whereNotNull('signing_holds_memberships_from')->whereNull('retired_at')->whereKeyNot($made->id)->get() as $other) {

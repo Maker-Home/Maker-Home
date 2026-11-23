@@ -62,7 +62,7 @@ use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
 use Database\Fixtures\RegistrationFixture;
 use Database\Fixtures\SettingFixture;
-use Database\Fixtures\WaiverFixture;
+use Database\Fixtures\SignedAgreementFixture;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -438,9 +438,9 @@ final class ClassPassCheckTest extends AreasTestCase
             $badges[] = fn (): string => $this->badge($phone, $person, $enrollment);
         }
         $this->callOperation('PUT', '/api/v1/areas/'.$door.'/ageLines', ['ageLines' => [['fromAge' => 18, 'line' => 'notAtAll']]], $this->withTagOf('/api/v1/areas/'.$door, $admin['headers']))->assertStatus(200);
-        $waivers = $this->app->make(WaiverFixture::class);
-        $unsigned = $waivers->waiver();
-        $waivers->requireOn($this->stored(Place::class)->where('public_id', $door)->firstOrFail(), $unsigned);
+        $signedAgreements = $this->app->make(SignedAgreementFixture::class);
+        $unsigned = $signedAgreements->agreement();
+        $signedAgreements->requireOn($this->stored(Place::class)->where('public_id', $door)->firstOrFail(), $unsigned);
 
         $this->travelTo($start->subMinutes(20));
         $this->assertSame('passNotValidNow', $this->scan($text, $atDoor['key'])->json('reason'), 'The pass\'s own reason comes first.');
@@ -452,7 +452,7 @@ final class ClassPassCheckTest extends AreasTestCase
             $this->assertSame(['agreementMissing', [$unsigned->public_id]], [$asked->json('reason'), array_column((array) $asked->json('missingAgreements'), 'id')], $index === 0 ? 'A member at the same reader is asked the same.' : 'A member let in by their registration is asked the same.');
         }
         foreach ([$this->personOf($registration), $member, $registered] as $person) {
-            $waivers->sign($unsigned, $person);
+            $signedAgreements->sign($unsigned, $person);
         }
         $age = $this->scan($text, $atDoor['key']);
         $this->assertSame(['ageLimit', 'Not old enough', 'Ask an admin'], [$age->json('reason'), $age->json('line1'), $age->json('line2')], 'Then the age.');
@@ -468,8 +468,8 @@ final class ClassPassCheckTest extends AreasTestCase
         $admin = $this->admin([Area::Access->value => Level::Manage, Area::Events->value => Level::Manage, Area::Members->value => Level::View]);
         $door = $this->area($admin['headers']);
         $atDoor = $this->readerAt($admin['headers'], 'area', $door);
-        $waivers = $this->app->make(WaiverFixture::class);
-        $waivers->requireOn($this->stored(Place::class)->where('public_id', $door)->firstOrFail(), $waivers->waiver());
+        $signedAgreements = $this->app->make(SignedAgreementFixture::class);
+        $signedAgreements->requireOn($this->stored(Place::class)->where('public_id', $door)->firstOrFail(), $signedAgreements->agreement());
         $person = $this->app->make(PersonFixture::class)->person();
         $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
         [, , $text] = $this->classWithPass(new EventAccess([$this->areaKey($door)], [], 900, 900, false), $start, $person, signs: false);
@@ -564,8 +564,8 @@ final class ClassPassCheckTest extends AreasTestCase
         $admin = $this->admin([Area::Access->value => Level::Manage]);
         $door = $this->area($admin['headers'], $this->area($admin['headers']));
         $reader = $this->readerAt($admin['headers'], 'area', $door);
-        $waivers = $this->app->make(WaiverFixture::class);
-        $waivers->requireOn($this->stored(Place::class)->where('public_id', $door)->firstOrFail(), $waivers->waiver());
+        $signedAgreements = $this->app->make(SignedAgreementFixture::class);
+        $signedAgreements->requireOn($this->stored(Place::class)->where('public_id', $door)->firstOrFail(), $signedAgreements->agreement());
         $start = CarbonImmutable::now()->utc()->addHours(3);
         [, $registration, $replaced] = $this->classWithPass(new EventAccess([$this->areaKey($door)], [], 900, 900, true), $start);
         $passes = $this->app->make(ClassPasses::class);
@@ -617,14 +617,14 @@ final class ClassPassCheckTest extends AreasTestCase
     /**
      * A class made through the events part, named "Sample class", held elsewhere, free, with one meeting of
      * two hours, given its access, and a person registered for it by an admin; a nonmember is given a pass
-     * of a text of this test's own. The person registered is current in the waiver unless told otherwise.
+     * of a text of this test's own. The person registered is current in the agreement unless told otherwise.
      * A class with a price is the same price for everyone, and its invoice is paid in full before the pass.
      *
      * @param  EventAccess  $access  What its registrations open.
      * @param  CarbonImmutable  $start  Its meeting's start.
      * @param  ?Person  $person  Who is registered; a new nonmember where none is given.
      * @param  bool  $proven  Whether the registration's address is then proven, as the press of its button proves it.
-     * @param  bool  $signs  Whether the person registered is made current in the waiver and every agreement the areas at the top list.
+     * @param  bool  $signs  Whether the person registered is made current in the agreement and every agreement the areas at the top list.
      * @param  int  $price  Its price, in minor units; free at nothing.
      * @param  int  $payments  How many payments of equal parts pay its invoice.
      * @return array{0: Event, 1: Registration, 2: string} The class, the registration, and the pass's text, empty for a member's.
@@ -639,7 +639,7 @@ final class ClassPassCheckTest extends AreasTestCase
         $people = $this->app->make(PersonFixture::class);
         $registrant = $person ?? $people->person();
         if ($signs) {
-            $this->app->make(WaiverFixture::class)->current($registrant);
+            $this->app->make(SignedAgreementFixture::class)->current($registrant);
         }
         $registration = $this->app->make(RegistrationFixture::class)->byAdmin($event, $registrant, $people->person(), withoutCharge: $price === 0);
         if ($price > 0) {

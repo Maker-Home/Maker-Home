@@ -29,8 +29,6 @@ use App\Services\People\ProfileFields;
 use App\Services\Pricing\DiscountCodes;
 use App\Services\Reports\ReportDefinitions;
 use App\Services\Reports\SavedViews;
-use App\Services\Settings\SettingsStore;
-use App\Services\Settings\StoredSettings;
 use App\Support\ActedBy;
 use App\Support\Api\Page as ListPage;
 use App\Support\Api\PageRequest;
@@ -46,7 +44,6 @@ use App\Support\People\NewProfileField;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Pricing\NewDiscountCode;
 use App\Support\Refusal;
-use App\Support\Registrations\RegistrationSettings;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AgreementFixture;
@@ -113,7 +110,6 @@ final readonly class RestSamples implements SampleChapter
      * @param  AgreementDocuments  $agreements  The version each agreement stands at.
      * @param  SampleAgreements  $sampleAgreements  Finds or makes the two agreements.
      * @param  AgreementFixture  $agreementFixture  Publishes the waiver's second version.
-     * @param  SettingsStore  $settingsStore  Names the waiver where no waiver is named.
      */
     public function __construct(
         private Items $items,
@@ -121,7 +117,6 @@ final readonly class RestSamples implements SampleChapter
         private AgreementDocuments $agreements,
         private SampleAgreements $sampleAgreements,
         private AgreementFixture $agreementFixture,
-        private SettingsStore $settingsStore,
         private ProfileFields $fields,
         private DocumentBook $documents,
         private DiscountCodes $codes,
@@ -214,17 +209,17 @@ final readonly class RestSamples implements SampleChapter
                 });
             }
         }
-        $waiver = $context->agreements[SampleAgreements::WAIVER] ?? null;
-        if ($waiver !== null && $this->agreements->currentVersions([$waiver])[$waiver->id]->number === 1) {
+        $placeAgreement = $context->agreements[SampleAgreements::WAIVER] ?? null;
+        if ($placeAgreement !== null && $this->agreements->currentVersions([$placeAgreement])[$placeAgreement->id]->number === 1) {
             $at = CarbonImmutable::instance($context->now)->subMonthsNoOverflow(3)->toDateTimeImmutable();
-            $actions[] = new SampleAction($at > $context->at(0.1) ? $at : $context->at(0.1), $this->key(), function () use ($context, $waiver): int {
-                $this->agreementFixture->publish($waiver, (string) SampleSetWords::AGREEMENTS['liabilityWaiver'][2]);
+            $actions[] = new SampleAction($at > $context->at(0.1) ? $at : $context->at(0.1), $this->key(), function () use ($context, $placeAgreement): int {
+                $this->agreementFixture->publish($placeAgreement, (string) SampleSetWords::AGREEMENTS['liabilityWaiver'][2]);
                 foreach (SampleRoster::of($context->size) as $sample) {
                     $person = $context->people[$sample->number] ?? null;
                     if ($person === null || ! isset($context->newPeople[$sample->number]) || (! $sample->isCovered() && ! $sample->takesClass) || ($sample->age < 18 && $sample->guardian === null)) {
                         continue;
                     }
-                    $this->people->signNow($waiver, $person, $sample->guardian === null ? null : ($context->people[$sample->guardian] ?? null));
+                    $this->people->signNow($placeAgreement, $person, $sample->guardian === null ? null : ($context->people[$sample->guardian] ?? null));
                 }
 
                 return 0;
@@ -445,12 +440,11 @@ final readonly class RestSamples implements SampleChapter
     }
 
     /**
-     * The two agreements, each found by its title and its first text, and the waiver named as the one events ask
-     * where the organization's settings are the set's to fill and none is named, so an admin's own choice stands.
+     * The two agreements, each found by its title and its first text.
      *
      * @param  SampleContext  $context  The load.
      *
-     * @throws \LogicException When an agreement or the setting refuses its sample value.
+     * @throws \LogicException When an agreement refuses its sample value.
      */
     private function agreementsMade(SampleContext $context): int
     {
@@ -459,14 +453,6 @@ final readonly class RestSamples implements SampleChapter
             [$agreement, $new] = $this->sampleAgreements->found($key);
             $made += $new ? 1 : 0;
             $context->agreements[$key] = $agreement;
-        }
-        $declaration = $this->settingsStore->declared(RegistrationSettings::WAIVER_AGREEMENT);
-        if ($context->size->setsOrganization && $declaration !== null && ! $this->settingsStore->view($declaration)->isSet) {
-            self::accepted($this->settingsStore->set($declaration, $context->agreements[SampleAgreements::WAIVER]->public_id));
-            if ($this->settings instanceof StoredSettings) {
-                $this->settings->refresh();
-            }
-            $made++;
         }
 
         return $made;

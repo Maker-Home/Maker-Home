@@ -1,5 +1,5 @@
 {{--
-    The page of its own that signs an agreement, the liability waiver among them
+    The page of its own that signs an agreement
     (App\Http\Controllers\Portal\Agreements\ShowSignAgreement), at the reading width: the way back to where
     it was opened from, one line that says it is signed once and kept on the profile, the whole text of the
     version it signs, drawn as that version is drawn ($text, <x-version-body>), and at its foot the form: the required tick box "I have

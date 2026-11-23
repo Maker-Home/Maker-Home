@@ -15,7 +15,7 @@ use App\Models\Registrations\Registration;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Registrations\RegistrationChecks;
 use App\Support\System\SystemSettings;
-use Database\Fixtures\WaiverFixture;
+use Database\Fixtures\SignedAgreementFixture;
 use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Registrations\CourseAgreementsAsked;
 
@@ -45,7 +45,7 @@ final class CourseAgreementPurchaseTest extends EventPurchasesTestCase
         $body = $this->nonmember(['dateOfBirth' => $born->modify('-40 years')->format('Y-m-d'), 'children' => [['name' => 'Sample Child', 'dateOfBirth' => $born->modify('-10 years')->format('Y-m-d')]]]);
         $started = $this->buy($event, $body)->assertStatus(201);
         $asked = array_map(static fn (mixed $one): array => is_array($one) ? [$one['attendee'], $one['documentId'], $one['required']] : [], (array) $started->json('purchase.agreements'));
-        $this->assertSame([[0, $this->waiver->public_id, false], [0, $rules->public_id, false], [1, $this->waiver->public_id, false], [1, $rules->public_id, false]], $asked, 'Each attendee is asked both, none of them required.');
+        $this->assertSame([[0, $this->placeAgreement->public_id, false], [0, $rules->public_id, false], [1, $this->placeAgreement->public_id, false], [1, $rules->public_id, false]], $asked, 'Each attendee is asked both, none of them required.');
         $id = (string) $started->json('purchase.id');
         $secret = (string) $started->json('secret');
         foreach ((array) $started->json('purchase.agreements') as $one) {
@@ -60,9 +60,9 @@ final class CourseAgreementPurchaseTest extends EventPurchasesTestCase
         $child = $this->stored(Person::class)->whereKey($this->stored(Registration::class)->where('purchase_id', $purchase->id)->where('person_id', '!=', $parent->id)->sole()->person_id)->sole();
         $now = $this->app->make(MembershipDays::class)->now();
         $agreements = $this->app->make(Agreements::class);
-        $this->assertTrue($agreements->isCurrent($parent, $rules, $now) && $agreements->isCurrent($parent, $this->waiver, $now), 'The buyer is current in both.');
-        $this->assertSame([min($this->waiver->id, $rules->id), max($this->waiver->id, $rules->id)], $this->documentsSigned($child, $parent), 'The buyer signed both for the child as the guardian.');
-        $this->assertSame([[$this->waiver->public_id, 1], [$rules->public_id, 1]], array_map(static fn (array $one): array => [$one['documentId'], $one['versionNumber']], $this->app->make(RegistrationChecks::class)->toSign($event, $child)), 'The child still signs their own part of each.');
+        $this->assertTrue($agreements->isCurrent($parent, $rules, $now) && $agreements->isCurrent($parent, $this->placeAgreement, $now), 'The buyer is current in both.');
+        $this->assertSame([min($this->placeAgreement->id, $rules->id), max($this->placeAgreement->id, $rules->id)], $this->documentsSigned($child, $parent), 'The buyer signed both for the child as the guardian.');
+        $this->assertSame([[$this->placeAgreement->public_id, 1], [$rules->public_id, 1]], array_map(static fn (array $one): array => [$one['documentId'], $one['versionNumber']], $this->app->make(RegistrationChecks::class)->toSign($event, $child)), 'The child still signs their own part of each.');
     }
 
     public function test_a_visitor_buying_a_seat_in_a_shop_is_asked_the_shop_s_agreement_then_the_building_s_then_the_course_s(): void
@@ -70,12 +70,12 @@ final class CourseAgreementPurchaseTest extends EventPurchasesTestCase
         $event = $this->twoPriceClass(0, 0, 0);
         $rules = $this->askCourseAgreement($event, $this->stored(Course::class)->whereKey($event->course_id)->firstOrFail());
         $shopRules = $this->app->make(TestAgreements::class)->create('Shop rules '.bin2hex(random_bytes(3)), 'Sweep up after yourself.', false, null);
-        $this->app->make(WaiverFixture::class)->requireOn($this->stored(Area::class)->whereKey($event->area_id)->firstOrFail(), $shopRules, $this->waiver);
+        $this->app->make(SignedAgreementFixture::class)->requireOn($this->stored(Area::class)->whereKey($event->area_id)->firstOrFail(), $shopRules, $this->placeAgreement);
 
         $started = $this->buy($event, $this->nonmember())->assertStatus(201);
 
         $asked = array_map(static fn (mixed $one): array => is_array($one) ? [$one['attendee'], $one['documentId'], $one['required']] : [], (array) $started->json('purchase.agreements'));
-        $this->assertSame([[0, $shopRules->public_id, false], [0, $this->waiver->public_id, false], [0, $rules->public_id, false]], $asked, 'Each once, in the place\'s order then the course\'s, none required.');
+        $this->assertSame([[0, $shopRules->public_id, false], [0, $this->placeAgreement->public_id, false], [0, $rules->public_id, false]], $asked, 'Each once, in the place\'s order then the course\'s, none required.');
     }
 
     /**

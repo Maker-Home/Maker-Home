@@ -173,7 +173,7 @@ final class CheckInGuestsTest extends AttendanceTestCase
     }
 
     /**
-     * A free class for everyone that asks no waiver and takes guests, published, three days from now, its
+     * A free class for everyone that asks no agreement and takes guests, published, three days from now, its
      * meetings a week apart.
      *
      * @param  int  $guestLimit  How many guests one registration may bring.

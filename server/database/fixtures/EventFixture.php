@@ -67,7 +67,7 @@ final readonly class EventFixture
      * An event made through the part, published unless told otherwise. A class is sent none of its
      * course's facts: the categories and the audience it is made with are given to its course, beside what
      * the course names already, as are the seats and the prices it is made with, and the title, the text
-     * and the waiver are the course's. A class published is taught first, as publishing asks (EVT-18): by
+     * and the agreement are the course's. A class published is taught first, as publishing asks (EVT-18): by
      * the people given, or by a person made for it where none are, each put on its course's list of
      * instructors. A draft and a general event are given nobody unless people are given.
      *
@@ -222,7 +222,7 @@ final readonly class EventFixture
 
     /**
      * A class for members that gives a sign-off (survey 1.1): its course's seats and member's price, no
-     * nonmember's price, the waiver asked.
+     * nonmember's price, the agreement asked.
      *
      * @param  AreaFacts  $area  Its area.
      * @param  EventCategoryFacts  $category  Its category.
@@ -369,7 +369,7 @@ final readonly class EventFixture
     }
 
     /**
-     * Give a class's course the categories, the audience and the waiver a class of it is made with, beside
+     * Give a class's course the categories, the audience and the agreement a class of it is made with, beside
      * the categories it names already, and the seats and the prices sent for it, which a class reads from
      * its course.
      *

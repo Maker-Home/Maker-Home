@@ -142,7 +142,7 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
         foreach ($this->people->emailsOf($listed) as $key => $point) {
             $found[strtolower($point->value)] = $byKey[$key];
         }
-        $waiver = $context->agreements[SampleAgreements::WAIVER] ?? null;
+        $placeAgreement = $context->agreements[SampleAgreements::WAIVER] ?? null;
         $made = 0;
         foreach (SampleSetWords::REGISTRANTS as $place => $name) {
             $email = strtolower($name).$word.SampleSetWords::EMAIL_DOMAIN;
@@ -153,8 +153,8 @@ final readonly class RegistrationSamples implements SampleChapterOfManyPayers
                     dateOfBirth: CarbonImmutable::instance($this->clock->now())->subYears(22 + $place * 5)->subDays($place * 37)->toDateTimeImmutable(),
                     email: $email,
                 ));
-                if ($waiver !== null) {
-                    $version = $this->agreementBook->currentVersions([$waiver])[$waiver->id];
+                if ($placeAgreement !== null) {
+                    $version = $this->agreementBook->currentVersions([$placeAgreement])[$placeAgreement->id];
                     self::accepted($this->agreements->record(new SignatureToRecord($version, $person, $person->display_name, AgreementSigningPlace::Portal)));
                 }
                 $made++;

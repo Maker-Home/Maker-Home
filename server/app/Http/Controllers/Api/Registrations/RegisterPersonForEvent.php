@@ -25,7 +25,7 @@ use App\Support\Registrations\RegistrationAsk;
  * registration: at no charge, which confirms it at once, or with an invoice raised to the person for the
  * seat and the materials, left for them to pay, which confirms it once paid. Nobody's saved method is
  * charged. The checks of registering are the same as a person's own, in the same order; whether the person
- * has signed the waiver holds it back in nothing, as for a person's own (AGR-5). It is refused without an
+ * has signed what the event asks holds it back in nothing, as for a person's own (AGR-5). It is refused without an
  * `Idempotency-Key` (API-4).
  *
  * An integration key given the permission registers a person as an admin does, and the registration

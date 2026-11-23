@@ -229,13 +229,13 @@ abstract class EventWalkInsTestCase extends WaitlistTestCase
     }
 
     /**
-     * A person signed in with a saved method, who has signed the waiver and holds no membership.
+     * A person signed in with a saved method, who has signed the agreement and holds no membership.
      */
     protected function nonmemberWithCard(): Person
     {
         $person = $this->people->withSignIn();
         $this->savedFake($person, $this->plugin, 'succeeded');
-        $this->signWaiver($person);
+        $this->signAgreement($person);
 
         return $person;
     }

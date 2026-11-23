@@ -1678,7 +1678,7 @@ enum Permission: string
     case EventsRegistrationReissuePass = 'events.registration.reissuePass';
 
     /**
-     * List who is registered for an event, with the status of each registration and whether the waiver is
+     * List who is registered for an event, with the status of each registration and what each has left to sign of what it asks
      * signed.
      *
      * @summary See who is registered for an event
@@ -1717,7 +1717,7 @@ enum Permission: string
     case EventsAttendanceTake = 'events.attendance.take';
 
     /**
-     * Check a person in to a class, find a person registered for it by a typed name, and make a waiver
+     * Check a person in to a class, find a person registered for it by a typed name, and make a signature
      * request at check-in. An instructor of the class holds it for that class alone, and a check-in
      * tablet's key for the class it is pointed at.
      *

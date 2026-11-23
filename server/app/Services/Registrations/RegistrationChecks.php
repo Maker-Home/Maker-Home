@@ -8,13 +8,13 @@ use App\Contracts\NoShows\RegistrationBlocks;
 use App\Contracts\People\AddressOnFile;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonAges;
-use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPriceFor;
 use App\Enums\Events\EventRegistration;
 use App\Enums\Events\EventState;
+use App\Http\Resources\Registrations\CheckInToSign;
 use App\Models\Certifications\Certification;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
@@ -22,7 +22,6 @@ use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
 use App\Models\Registrations\EventWaitlistEntry;
-use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Courses\CourseCertifications;
@@ -37,7 +36,6 @@ use App\Support\Events\GuestRule;
 use App\Support\Events\SeatsTaken;
 use App\Support\PeopleSets\PeopleSets;
 use App\Support\Refusal;
-use App\Support\Registrations\RegistrationSettings;
 use App\Support\Registrations\SeatCharge;
 use App\Support\Registrations\TypedAttendee;
 
@@ -89,8 +87,6 @@ final readonly class RegistrationChecks
      * @param  PeopleSets  $sets  Who is a member in good standing or in grace.
      * @param  PersonAges  $ages  A person's age on a day, and the bands.
      * @param  Guardianships  $guardians  A person's guardians on record.
-     * @param  AgreementDocuments  $agreementBook  The agreement the setting names, for the reports and the import alone.
-     * @param  SettingsReader  $settings  Which agreement the setting names, for the reports and the import alone.
      * @param  MembershipDays  $days  The moment now.
      * @param  WaitlistReader  $waitlist  The seats a place on the waitlist with an offer may take.
      * @param  CourseCertifications  $certifications  What a class's course requires, and what a person lacks of it.
@@ -110,8 +106,6 @@ final readonly class RegistrationChecks
         private PeopleSets $sets,
         private PersonAges $ages,
         private Guardianships $guardians,
-        private AgreementDocuments $agreementBook,
-        private SettingsReader $settings,
         private MembershipDays $days,
         private WaitlistReader $waitlist,
         private CourseCertifications $certifications,
@@ -337,41 +331,6 @@ final readonly class RegistrationChecks
     }
 
     /**
-     * The agreement the setting {@see RegistrationSettings::WAIVER_AGREEMENT} names by its id; null where it
-     * names none that must be signed and is not retired. No event asks it: what an event asks is
-     * {@see askedOfEach()}. Read only by the reports and the import's job until they read what the areas list,
-     * and then deleted with the setting.
-     */
-    public function waiverAgreement(): ?Document
-    {
-        $documentId = $this->settings->text(RegistrationSettings::WAIVER_AGREEMENT);
-
-        return $documentId === '' ? null : $this->agreementBook->find($documentId);
-    }
-
-    /**
-     * The current version of the agreement the setting names, where an event's on/off is on; null where it is
-     * off. No registration, check-in, answer or signature request calls it: it is read only by the reports
-     * until they read what the areas list, and then deleted with the setting.
-     *
-     * @param  Event  $event  The event.
-     * @return DocumentVersion|Refusal|null A refusal with code `agreementNeeded` where the on/off is on and the
-     *                                      setting names no agreement.
-     */
-    public function waiverVersion(Event $event): DocumentVersion|Refusal|null
-    {
-        if (! $this->events->rulesOf($event)->agreementsAsked) {
-            return null;
-        }
-        $agreement = $this->waiverAgreement();
-        if ($agreement === null) {
-            return new Refusal(RefusalCode::AgreementNeeded, 'This event asks for the waiver, which is not set up yet, so nobody can register for it. Please ask an admin.', 'The setting '.RegistrationSettings::WAIVER_AGREEMENT.' names no agreement that must be signed.');
-        }
-
-        return $this->agreementBook->currentVersions([$agreement])[$agreement->id];
-    }
-
-    /**
      * What an event asks to be signed, as {@see askedOfEach()} decides it.
      *
      * @param  Event  $event  The event.
@@ -468,6 +427,44 @@ final readonly class RegistrationChecks
         foreach ($asked as $eventKey => $documents) {
             $left = array_values(array_filter($documents, static fn (array $one): bool => ! ($current[$one['document']->id] ?? false)));
             $toSign[$eventKey] = array_map(static fn (array $one): array => ['documentId' => $one['document']->public_id, 'versionNumber' => $one['version']->number, 'title' => $one['version']->title], $left);
+        }
+
+        return $toSign;
+    }
+
+    /**
+     * What an event asks to be signed, for each of some people, read for them all in the one reading of their
+     * signatures, whatever the number of people and documents: each document it asks that each is not current
+     * in, in its order ({@see askedOf()}), with who still signs it, as the roster and the check-in give it.
+     *
+     * @param  Event  $event  The event.
+     * @param  list<Person>  $people  The people.
+     * @return array<int, list<CheckInToSign>> By the people's row keys; a person with nothing left is not in it.
+     */
+    public function toSignOfPeople(Event $event, array $people): array
+    {
+        if ($people === []) {
+            return [];
+        }
+        $documents = $this->askedOf($event);
+        if ($documents === []) {
+            return [];
+        }
+        $asked = [];
+        $of = [];
+        foreach ($people as $person) {
+            foreach ($documents as $place => $one) {
+                $of[] = [$person->id, $place];
+                $asked[] = [$person, $one['document']];
+            }
+        }
+        $parts = $this->signatures->partsOfEach($asked, $this->days->now());
+        $toSign = [];
+        foreach ($of as $key => [$personKey, $place]) {
+            $one = $documents[$place];
+            if ($parts[$key]['stillToSign'] !== []) {
+                $toSign[$personKey][] = new CheckInToSign($one['document']->publicId(), $one['version']->title, $parts[$key]['stillToSign'], $parts[$key]['signers']);
+            }
         }
 
         return $toSign;

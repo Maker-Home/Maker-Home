@@ -30,21 +30,21 @@ use Psr\Clock\ClockInterface;
  * The notice ahead of a birthday that moves a person into another age band (docs/design.md AGE-7, AGE-2):
  * the setting `ageBandNoticeDays` before the day, the person and each of their guardians on record are
  * told the day, the age and the band whose rules apply from it, and at 18 that from then on the person
- * signs the waiver as an adult and signs it again, since neither signature given while under 18 counts
- * any more (AGR-8). Nothing is changed by it: the band is worked out from the date of
+ * signs each agreement as an adult and signs it again, since neither signature given while under 18
+ * counts any more (AGR-8). Nothing is changed by it: the band is worked out from the date of
  * birth whenever it is asked (AGE-1), so the rules move on the day whether or not anyone was told.
  *
  * Each change of band is claimed once for the person in the working table `age_band_announcements`, in
  * the transaction that pushes the notice's job, so a run made twice tells nobody twice. The job checks
  * when it sends that the birthday is still ahead and still starts a band. The notice cannot be switched
- * off, since it is about the person's own access and waiver (NTF-3).
+ * off, since it is about the person's own access and agreements (NTF-3).
  */
 final readonly class AgeBandNotices
 {
     /** A birthday that moves a person into another age band, told ahead. */
     public const string CHANGING = 'person.ageBandChanging';
 
-    /** The age from which a person signs the waiver themselves. */
+    /** The age from which a person signs each agreement themselves. */
     private const int ADULT_AGE = PersonAgeService::ADULT_AGE;
 
     /** How a moment is given to the database. */
@@ -54,7 +54,7 @@ final readonly class AgeBandNotices
     private const string DAY_WORDS = 'l j F';
 
     /** The made-up values a preview and a test send are filled with. */
-    private const array SAMPLES = ['name' => 'Sample Person', 'person' => 'Sample Person', 'day' => 'Saturday 4 May', 'age' => '16', 'band' => '16 to 17', 'waiver' => ''];
+    private const array SAMPLES = ['name' => 'Sample Person', 'person' => 'Sample Person', 'day' => 'Saturday 4 May', 'age' => '16', 'band' => '16 to 17', 'signAgain' => ''];
 
     /**
      * @param  Notifier  $notifier  Sends it.
@@ -85,7 +85,7 @@ final readonly class AgeBandNotices
     public static function entries(): array
     {
         $subject = '{person} turns {age} on {day}';
-        $body = 'Hello {name}. On {day}, {person} turns {age}. The age rules for {band} apply from that day.{waiver}';
+        $body = 'Hello {name}. On {day}, {person} turns {age}. The age rules for {band} apply from that day.{signAgain}';
         $named = [];
         preg_match_all('/\{([a-zA-Z]+)\}/', $subject.' '.$body, $named);
 
@@ -154,7 +154,7 @@ final readonly class AgeBandNotices
             'day' => $day->format(self::DAY_WORDS),
             'age' => (string) $turns,
             'band' => self::bandWords($band),
-            'waiver' => $turns === self::ADULT_AGE ? ' From then on they sign the waiver as an adult, so they sign it again then: what they and a parent or guardian signed before no longer counts.' : '',
+            'signAgain' => $turns === self::ADULT_AGE ? ' From then on they sign each agreement as an adult, so they sign again then: what they and a parent or guardian signed before no longer counts.' : '',
         ];
         $origin = self::CHANGING.'.'.$personId.'.'.$turns;
         foreach ([$person, ...$this->guardianships->guardiansOf($person)] as $told) {

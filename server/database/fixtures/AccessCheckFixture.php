@@ -18,7 +18,7 @@ use App\Support\Refusal;
  * People in each state the access check answers for (docs/design.md ACC-2, ACC-3, MEM-6), for tests,
  * built through the people and memberships parts' services as an operation would build them, never by
  * writing rows. Each is a person of their own, with the name given or a made-up one, on a plan of their
- * own, in the state they are named for today, and current in the waiver that is named, a waiver of its own
+ * own, in the state they are named for today, and current in the agreement that is named, an agreement of its own
  * named in the stored settings where none is, since every door and tool asks it (AGR-4). The caller sets who is acting.
  */
 final readonly class AccessCheckFixture
@@ -28,14 +28,14 @@ final readonly class AccessCheckFixture
      * @param  MembershipFixture  $plans  Makes the plans, and counts days from today.
      * @param  Memberships  $memberships  Opens memberships and records their spans.
      * @param  Suspensions  $suspensions  Suspends a person.
-     * @param  WaiverFixture  $waivers  Signs the waiver that is named.
+     * @param  SignedAgreementFixture  $signedAgreements  Signs the agreement that is named.
      */
     public function __construct(
         private PersonFixture $people,
         private MembershipFixture $plans,
         private Memberships $memberships,
         private Suspensions $suspensions,
-        private WaiverFixture $waivers,
+        private SignedAgreementFixture $signedAgreements,
     ) {}
 
     /**
@@ -107,13 +107,13 @@ final readonly class AccessCheckFixture
     }
 
     /**
-     * A person current in the waiver that is named, one of its own named where none is.
+     * A person current in the agreement that is named, one of its own named where none is.
      *
      * @param  Person  $person  The person.
      */
     private function signed(Person $person): Person
     {
-        $this->waivers->current($person);
+        $this->signedAgreements->current($person);
 
         return $person;
     }

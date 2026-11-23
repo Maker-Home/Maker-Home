@@ -17,7 +17,7 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
 /**
  * The record of what a class ran at (docs/design.md EVT-1, P6, P7): the one writer of it. A class follows
  * its course until it is over, when its last meeting has ended, or until it is canceled. Then its course's
- * name, description, categories, who can attend with the age lines, whether the waiver is asked, a
+ * name, description, categories, who can attend with the age lines, whether the agreements of its place are asked, a
  * member's price, a nonmember's price, the materials fee, the duration of a meeting and the seats are
  * written once onto the class, each as the course gives it at that moment, with the moment they were
  * recorded. From then on they never change, and {@see EventRules} answers them in place of the course's, so

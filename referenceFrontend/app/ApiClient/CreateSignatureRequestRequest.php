@@ -13,7 +13,7 @@ final readonly class CreateSignatureRequestRequest
      * The fields, as the contract names them.
      *
      * @param  SignatureRequestDelivery  $delivery  How the request reaches the person: `code`, shown on the card for them to scan with their own phone; `email`, a link to sign sent to their address, and for a person under 18 to each parent or guardian on record as well.
-     * @param  string|Omitted  $documentId  The id of the document that must be signed that the request asks: one of the check-in's `toSign`. Left out, the waiver where it is among them, and otherwise the first of them.
+     * @param  string|Omitted  $documentId  The id of the document that must be signed that the request asks: one of the check-in's `toSign`. Left out, the first of them.
      * @param  string|null|Omitted  $email  The address to send the link to in place of the one on record, for this one message: it changes nothing on the person's record and proves nothing about the address. Left out, the link goes to the address the person's messages go to. Taken by `email` alone.
      */
     public function __construct(

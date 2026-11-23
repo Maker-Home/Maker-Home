@@ -213,7 +213,7 @@ final class JoinOnlineTest extends JoiningTestCase
         [$purchaseId, $secret] = $this->joined($this->fixture->plan(), $body);
         $this->signAll($purchaseId, $secret);
         $this->travel(1)->minutes();
-        $this->app->make(TestAgreements::class)->publish($this->agreement, 'The waiver\'s second text.');
+        $this->app->make(TestAgreements::class)->publish($this->agreement, 'The agreement\'s second text.');
 
         $this->payFor($purchaseId, $secret);
 

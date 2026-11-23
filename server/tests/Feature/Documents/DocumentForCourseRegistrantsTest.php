@@ -94,10 +94,10 @@ final class DocumentForCourseRegistrantsTest extends RegistrationsTestCase
         $elsewhere = $this->member(null);
         $this->registrations->byAdmin($otherClass, $elsewhere, $admin);
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(17);
-        $this->signWaiver($minor, $guardian);
+        $this->signAgreement($minor, $guardian);
         $this->registrations->byAdmin($secondClass, $minor, $admin);
         ['guardian' => $formerGuardian, 'minor' => $younger] = $this->people->guardianAndMinor(15);
-        $this->signWaiver($younger, $formerGuardian);
+        $this->signAgreement($younger, $formerGuardian);
         $this->registrations->byAdmin($secondClass, $younger, $admin);
         $ofCanceledClass = $this->member(null);
         $this->registrations->byAdmin($canceledClass, $ofCanceledClass, $admin);

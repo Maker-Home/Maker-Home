@@ -105,10 +105,10 @@ final class RegistrationsGroundTest extends RegistrationsTestCase
         $event = $this->membersClass(price: 0);
         $kept = $this->people->person();
         $this->fixture->inGoodStanding(holder: $kept);
-        $this->signWaiver($kept);
+        $this->signAgreement($kept);
         $merged = $this->people->person();
         $this->fixture->inGoodStanding(holder: $merged);
-        $this->signWaiver($merged);
+        $this->signAgreement($merged);
         $this->registrations->registered($event, $kept);
         $this->registrations->registered($event, $merged);
 

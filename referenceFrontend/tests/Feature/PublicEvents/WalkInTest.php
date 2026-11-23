@@ -470,7 +470,7 @@ final class WalkInTest extends PortalTestCase
     {
         $this->signInAsMember();
         $this->keepCode();
-        $this->scriptEvent(['etag' => '"r8586889d810bc305c84524947a013eee"', 'agreementsAsked' => true, 'waiverAsked' => true, 'priceFor' => 'member', 'prices' => ['member' => C::money(0), 'nonmember' => C::money(3500), 'materialsFee' => null],
+        $this->scriptEvent(['etag' => '"r8586889d810bc305c84524947a013eee"', 'agreementsAsked' => true, 'priceFor' => 'member', 'prices' => ['member' => C::money(0), 'nonmember' => C::money(3500), 'materialsFee' => null],
             'documents' => [['id' => A::id('laserRules'), 'etag' => '"re35475ca82535ac4c89a64f3a3e88d78"', 'title' => 'Laser safety rules', 'mustBeSigned' => true, 'linkAddress' => null]], 'yours' => self::yours(true)]);
         $this->scriptCode('open', ['price' => C::money(0), 'yours' => ['mayRegister' => true, 'missing' => null,
             'toSign' => [['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'title' => 'Liability waiver'], ['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules']]]]);

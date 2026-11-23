@@ -46,7 +46,6 @@ use App\Support\Api\PageRequest;
 use App\Support\Audit\Actor;
 use App\Support\Events\ManagedFilter;
 use App\Support\Refusal;
-use App\Support\Registrations\RegistrationSettings;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\CallerFixture;
@@ -111,10 +110,6 @@ final class SampleSetTest extends ApiTestCase
             $keys->make();
         }
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:5a:'.dechex(++self::$addresses).'::1']);
-        // A test run's load leaves the organization's settings as they are, so the run names the waiver
-        // the set's registrations are signed under, as a development site's first load does.
-        $this->asSystem(fn (): array => $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, $this->app->make(SampleAgreements::class)->waiver()->public_id));
-        $this->app->make(StoredSettings::class)->refresh();
         [$exit, $output] = $this->runCommand('mh:db:load-samples');
         $this->assertSame(0, $exit, $output);
     }
@@ -587,7 +582,7 @@ final class SampleSetTest extends ApiTestCase
     }
 
     #[Group('slow')]
-    public function test_the_set_names_its_waiver_and_a_sample_member_registers_for_a_free_public_class(): void
+    public function test_the_set_names_its_agreement_and_a_sample_member_registers_for_a_free_public_class(): void
     {
         $this->assertArrayHasKey(SampleAgreements::WAIVER, SampleSetWords::AGREEMENTS);
         $ada = $this->person('Ada');

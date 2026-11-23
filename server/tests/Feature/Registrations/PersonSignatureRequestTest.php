@@ -266,7 +266,7 @@ final class PersonSignatureRequestTest extends PersonSignatureRequestsTestCase
         $made = $this->pressFor($person, $as)->assertStatus(201);
         $hooks = DB::table('hook_outbox')->where('name', HookName::AgreementSigned->value)->count();
 
-        $this->answered($this->signFor($made, ['documentId' => $this->waiver->public_id]), 422, 'another agreement')->assertJsonPath('error.code', 'unknownReference');
+        $this->answered($this->signFor($made, ['documentId' => $this->placeAgreement->public_id]), 422, 'another agreement')->assertJsonPath('error.code', 'unknownReference');
         $signed = $this->signFor($made)->assertStatus(200)->assertJsonPath('status', 'signed')->assertJsonPath('event', null);
         $this->assertStringContainsString('no-store', (string) $signed->headers->get('Cache-Control'));
         $signature = $this->stored(AgreementSignature::class)->where('signature_request_id', $this->storedRequest($made)->id)->sole();

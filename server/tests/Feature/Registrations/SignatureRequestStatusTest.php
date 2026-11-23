@@ -63,9 +63,9 @@ final class SignatureRequestStatusTest extends SignatureRequestsTestCase
         $at = $this->arrivedWaiting();
         $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201);
 
-        $this->signWaiver($at['person']);
+        $this->signAgreement($at['person']);
 
-        $this->assertSame('ended', $this->statusOf($made), 'Current in the waiver, before the check-in follows.');
+        $this->assertSame('ended', $this->statusOf($made), 'Current in the agreement, before the check-in follows.');
         $this->deliverSignatureHooks($at['person']);
         $this->assertSame('ended', $this->statusOf($made), 'Checked in.');
     }
@@ -111,7 +111,7 @@ final class SignatureRequestStatusTest extends SignatureRequestsTestCase
         $this->assertSame('ended', $this->statusOf($made));
         $this->assertSame('signatureRequestRefused', $this->sign($made)->json('error.code'));
 
-        $this->signWaiver($at['person']);
+        $this->signAgreement($at['person']);
         $this->deliverSignatureHooks($at['person']);
         $this->assertNull($this->checkInNow($at['checkInId'])->checked_in_at, 'A signature given another way checks in no canceled registration.');
     }
@@ -123,7 +123,7 @@ final class SignatureRequestStatusTest extends SignatureRequestsTestCase
         $this->teach($event, [$teacher]);
         $person = $this->member(null);
         $registration = $this->registered($event, $person);
-        $this->newWaiver();
+        $this->newAgreement();
         [$first, $second] = $this->meetings($event);
         $this->travelTo($first->starts_at);
         [, $as] = $this->signedIn(person: $teacher);

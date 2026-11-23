@@ -18,13 +18,10 @@ use App\Services\Settings\StoredSettings;
 use App\Services\SignIn\SigningKeys;
 use App\Support\Audit\Actor;
 use App\Support\Refusal;
-use App\Support\Registrations\RegistrationSettings;
 use Database\Fixtures\AccessBenchFixture;
 use Database\Fixtures\Samples\CertificationSamples;
-use Database\Fixtures\Samples\SampleAgreements;
 use Database\Fixtures\Samples\SampleAreas;
 use Database\Fixtures\Samples\SampleSetWords;
-use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
@@ -54,7 +51,6 @@ final class SampleAreasTest extends ApiTestCase
         if (! $keys->exist()) {
             $keys->make();
         }
-        $this->asSystem(fn (): array => $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, $this->app->make(SampleAgreements::class)->waiver()->public_id));
         $this->app->make(StoredSettings::class)->refresh();
     }
 

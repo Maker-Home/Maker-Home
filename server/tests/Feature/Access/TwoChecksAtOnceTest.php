@@ -5,9 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Access;
 
 use App\Models\Hardware\Hardware;
-use App\Support\Registrations\RegistrationSettings;
 use Database\Fixtures\AccessCardFixture;
-use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\Support\Access\ConcurrentAccessCheck;
@@ -33,8 +31,6 @@ final class TwoChecksAtOnceTest extends AccessTestCase
         $cards = $this->app->make(AccessCardFixture::class);
         $code = $cards->newNumber();
         $cards->assign($person, $code);
-        // The other processes read the stored settings, so the test's waiver is named there too.
-        $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, $this->settings->text(RegistrationSettings::WAIVER_AGREEMENT));
         $before = $this->lastRecord();
 
         $answers = $this->together(['code' => $code, 'key' => $key, 'address' => $this->address], 2);

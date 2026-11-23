@@ -242,7 +242,7 @@ final class ToolSessionCheckTest extends ToolSessionsTestCase
     {
         $tool = $this->tool();
         $reader = $this->readerAt($tool);
-        $this->waivers->current($this->manager['person']);
+        $this->signedAgreements->current($this->manager['person']);
         $this->app->make(MembershipFixture::class)->inGoodStanding(holder: $this->manager['person']);
         $this->assertSame([true, []], [$this->readTool($tool)->json('yours.allowed'), $this->readTool($tool)->json('yours.reasons')]);
         $holder = $this->states->inGoodStanding();
@@ -257,7 +257,7 @@ final class ToolSessionCheckTest extends ToolSessionsTestCase
 
     /**
      * A member whose membership is paid through today, on a plan with no grace, so they lapse when the
-     * organization's day ends, current in the waiver.
+     * organization's day ends, current in the agreement.
      */
     private function paidThroughToday(): Person
     {
@@ -267,7 +267,7 @@ final class ToolSessionCheckTest extends ToolSessionsTestCase
         $membership = $memberships->open(new NewMembership($person, $fixture->plan(graceDays: 0)));
         $this->assertNotInstanceOf(Refusal::class, $membership);
         $this->assertNotInstanceOf(Refusal::class, $memberships->recordPeriod($membership, $fixture->day(-10), $fixture->day(0), MembershipWriter::Payment));
-        $this->waivers->current($person);
+        $this->signedAgreements->current($person);
 
         return $person;
     }

@@ -27,7 +27,6 @@ final readonly class Course
      * @param  list<CalendarNamed>  $categories  The categories every class of it is listed under, in the order they were named.
      * @param  WhoCanCome  $whoCanCome  Who can come to every class of it.
      * @param  bool  $agreementsAsked  Whether every class of it asks the agreements the place it is held in requires: its area's and each area's above it; held elsewhere or with no place, what the areas at the top list; online, none. The course's own documents are asked either way, and a door asks what its area requires either way.
-     * @param  bool  $waiverAsked  Deprecated: the same as agreementsAsked, which replaces it. It goes.
      * @param  string  $rosterType  The key of the roster type its classes' instructors use, as stored, one of those listRosterTypes gives where it is declared.
      * @param  bool  $rosterTypeDeclared  Whether that roster type is declared now; where it is not, its classes use the standard roster.
      * @param  RosterScope|string  $rosterScope  Whom its classes' instructors see: `registered`, the people registered for the classes they teach; `notCompleted`, with them every member in good standing who has not completed it, for an instructor on its list of instructors. As stored: where the course grants no certification, its instructors see as for `registered`.
@@ -62,7 +61,6 @@ final readonly class Course
         public array $categories,
         public WhoCanCome $whoCanCome,
         public bool $agreementsAsked,
-        public bool $waiverAsked,
         public string $rosterType,
         public bool $rosterTypeDeclared,
         public RosterScope|string $rosterScope,
@@ -107,7 +105,6 @@ final readonly class Course
             categories: array_map(static fn (mixed $item): CalendarNamed => CalendarNamed::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'categories'))),
             whoCanCome: WhoCanCome::fromArray(Decode::asObject(Decode::field($data, 'whoCanCome'))),
             agreementsAsked: Decode::asBool(Decode::field($data, 'agreementsAsked')),
-            waiverAsked: Decode::asBool(Decode::field($data, 'waiverAsked')),
             rosterType: Decode::asString(Decode::field($data, 'rosterType')),
             rosterTypeDeclared: Decode::asBool(Decode::field($data, 'rosterTypeDeclared')),
             rosterScope: Decode::caseOrValue(RosterScope::class, Decode::asString(Decode::field($data, 'rosterScope'))),
@@ -151,7 +148,6 @@ final readonly class Course
         $fields['categories'] = array_map(static fn (CalendarNamed $item): array => $item->toArray(), $this->categories);
         $fields['whoCanCome'] = $this->whoCanCome->toArray();
         $fields['agreementsAsked'] = $this->agreementsAsked;
-        $fields['waiverAsked'] = $this->waiverAsked;
         $fields['rosterType'] = $this->rosterType;
         $fields['rosterTypeDeclared'] = $this->rosterTypeDeclared;
         $fields['rosterScope'] = ($this->rosterScope instanceof RosterScope ? $this->rosterScope->value : $this->rosterScope);

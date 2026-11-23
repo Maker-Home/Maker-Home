@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Services\Agreements;
 
-use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Documents\Document;
@@ -18,7 +17,6 @@ use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\Refusal;
-use App\Support\Registrations\RegistrationSettings;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -49,14 +47,12 @@ final readonly class AgreementDocuments
     /**
      * @param  ConnectionResolverInterface  $connections  Whether a transaction is open for a lock. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages a person's agreements.
-     * @param  SettingsReader  $settings  Which agreement events ask as the waiver.
      * @param  Requirements  $requirements  Which certification requires an agreement.
      * @param  AreaRequirements  $areaRequirements  Which area requires an agreement.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private CursorPager $pager,
-        private SettingsReader $settings,
         private Requirements $requirements,
         private AreaRequirements $areaRequirements,
     ) {}
@@ -182,33 +178,33 @@ final readonly class AgreementDocuments
     }
 
     /**
-     * Why an agreement may not be retired now, or null where it may: it holds memberships, the setting that
-     * names the waiver events ask names it, or a certification not deleted or an area not retired requires it
-     * (MEM-6, AGR-4, CERT-15, ACC-30). Retired, it would ask nobody, so a membership, an event, a certification or
-     * a place would stop asking it unseen.
+     * Why an agreement may not be retired now, or null where it may: it holds memberships, or a certification
+     * not deleted or an area not retired requires it (MEM-6, AGR-4, CERT-15, ACC-30). Retired, it would ask
+     * nobody, so a membership, a certification or a place, and the events held there, would stop asking it
+     * unseen.
      *
      * @param  Document  $agreement  The agreement, locked to be written.
      */
     public function refusalToRetire(Document $agreement): ?Refusal
     {
-        return $this->refusalWhileAsked($agreement, 'You can\'t delete it while it holds memberships. Stop holding memberships first.', 'You can\'t delete it while events ask it as the waiver.')
-            ?? $this->refusalWhileRequired($agreement, 'You can\'t delete it while %s requires it. Take it off that certification\'s requirements first.', 'You can\'t delete it while %s requires it. Take it off that area\'s requirements first.');
+        if ($agreement->signing_holds_memberships_from !== null) {
+            return new Refusal(RefusalCode::DocumentInUse, 'You can\'t delete it while it holds memberships. Stop holding memberships first.', 'The agreement holds memberships at pending until it is signed.');
+        }
+
+        return $this->refusalWhileRequired($agreement, 'You can\'t delete it while %s requires it. Take it off that certification\'s requirements first.', 'You can\'t delete it while %s requires it. Take it off that area\'s requirements first.');
     }
 
     /**
-     * Why signing may not be cleared from an agreement now, or null where it may: the setting that names the
-     * waiver events ask names it (AGR-4). Cleared, it would be signed by nobody while the setting still named
-     * it, and the doors, which ask the waiver, would refuse everyone. An agreement that holds memberships may be
-     * cleared: clearing its signing ends the hold with it, so no membership is left waiting on it. Nor while a
-     * certification not deleted or an area not retired requires it (CERT-15, ACC-30): nobody could meet the
-     * requirement.
+     * Why signing may not be cleared from an agreement now, or null where it may: a certification not deleted
+     * or an area not retired requires it (AGR-4, CERT-15, ACC-30), since nobody could meet the requirement, and
+     * the doors and the events held in that area would refuse everyone. An agreement that holds memberships may
+     * be cleared: clearing its signing ends the hold with it, so no membership is left waiting on it.
      *
      * @param  Document  $agreement  The agreement, locked to be written.
      */
     public function refusalToClearSigning(Document $agreement): ?Refusal
     {
-        return $this->refusalAsTheWaiver($agreement, 'You can\'t turn off signing for the waiver. Choose another waiver in the registration settings first.')
-            ?? $this->refusalWhileRequired($agreement, 'You can\'t turn off signing while %s requires it. Take it off that certification\'s requirements first.', 'You can\'t turn off signing while %s requires it. Take it off that area\'s requirements first.');
+        return $this->refusalWhileRequired($agreement, 'You can\'t turn off signing while %s requires it. Take it off that certification\'s requirements first.', 'You can\'t turn off signing while %s requires it. Take it off that area\'s requirements first.');
     }
 
     /**
@@ -230,49 +226,5 @@ final readonly class AgreementDocuments
         $area = $this->areaRequirements->firstRequiring($agreement);
 
         return $area === null ? null : new Refusal(RefusalCode::DocumentInUse, sprintf($areaWords, $area->name), 'An area not retired requires the agreement.');
-    }
-
-    /**
-     * The refusal `documentInUse` while memberships or events still ask an agreement, in the words of the act
-     * refused, or null where nothing asks it.
-     *
-     * @param  Document  $agreement  The agreement, locked to be written.
-     * @param  string  $whileHoldingMemberships  The words a person reads while the agreement holds memberships.
-     * @param  string  $whileTheWaiver  The words a person reads while the agreement is the waiver events ask.
-     */
-    private function refusalWhileAsked(Document $agreement, string $whileHoldingMemberships, string $whileTheWaiver): ?Refusal
-    {
-        if ($agreement->signing_holds_memberships_from !== null) {
-            return new Refusal(RefusalCode::DocumentInUse, $whileHoldingMemberships, 'The agreement holds memberships at pending until it is signed.');
-        }
-
-        return $this->refusalAsTheWaiver($agreement, $whileTheWaiver);
-    }
-
-    /**
-     * Whether an agreement is the liability waiver: the one the setting
-     * {@see RegistrationSettings::WAIVER_AGREEMENT} names by its id, which events and doors ask (AGR-4).
-     *
-     * @param  Document  $agreement  The agreement.
-     */
-    private function isTheWaiver(Document $agreement): bool
-    {
-        return $this->settings->text(RegistrationSettings::WAIVER_AGREEMENT) === $agreement->public_id;
-    }
-
-    /**
-     * The refusal `documentInUse` while the setting that names the waiver events ask names an agreement, in the
-     * words of the act refused, or null where it names another or none.
-     *
-     * @param  Document  $agreement  The agreement, locked to be written.
-     * @param  string  $words  The words a person reads.
-     */
-    private function refusalAsTheWaiver(Document $agreement, string $words): ?Refusal
-    {
-        if ($this->isTheWaiver($agreement)) {
-            return new Refusal(RefusalCode::DocumentInUse, $words, 'The setting '.RegistrationSettings::WAIVER_AGREEMENT.' names the agreement.');
-        }
-
-        return null;
     }
 }

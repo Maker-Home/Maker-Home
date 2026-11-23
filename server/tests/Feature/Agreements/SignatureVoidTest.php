@@ -25,14 +25,14 @@ final class SignatureVoidTest extends AgreementsTestCase
 {
     public function test_a_merge_into_the_member_who_signs_in_voids_what_the_record_typed_while_registering_for_itself_and_a_child(): void
     {
-        $waiver = $this->agreement();
+        $placeAgreement = $this->agreement();
         $other = $this->agreement();
         [$member, $as] = $this->signedIn(person: $this->people->withSignIn(42));
         ['guardian' => $typist, 'minor' => $child] = $this->people->guardianAndMinor();
-        $own = $this->signAt($waiver, $typist, AgreementSigningPlace::Registering);
-        $forChild = $this->signAt($waiver, $child, AgreementSigningPlace::Registering, $typist);
+        $own = $this->signAt($placeAgreement, $typist, AgreementSigningPlace::Registering);
+        $forChild = $this->signAt($placeAgreement, $child, AgreementSigningPlace::Registering, $typist);
         $inThePortal = $this->signAt($other, $typist, AgreementSigningPlace::Portal);
-        $this->assertTrue($this->signatures->isCurrent($typist, $waiver, $this->now()), 'Before the merge the typed signature counts for the record that typed it.');
+        $this->assertTrue($this->signatures->isCurrent($typist, $placeAgreement, $this->now()), 'Before the merge the typed signature counts for the record that typed it.');
 
         $this->merged($member, $typist, $member);
 
@@ -40,12 +40,12 @@ final class SignatureVoidTest extends AgreementsTestCase
         $this->assertSame([$own->id, $forChild->id], $voided->pluck('agreement_signature_id')->all(), 'What it typed while registering is voided, for itself and as a guardian; what it signed elsewhere is not.');
         $this->assertSame([AgreementSignatureVoidReason::MergedRecord, AgreementSignatureVoidReason::MergedRecord], $voided->pluck('reason')->all());
         $this->assertSame($member->id, $this->stored(AgreementSignature::class)->whereKey($own->id)->value('person_id'), 'The signature still moves to the person kept, as it was written.');
-        $this->assertFalse($this->signatures->isCurrent($member, $waiver, $this->now()), 'The member is not current by a signature a stranger could have typed.');
-        $this->assertFalse($this->signatures->isCurrent($child, $waiver, $this->now()), 'Nor is the child by the guardian signature typed with it.');
+        $this->assertFalse($this->signatures->isCurrent($member, $placeAgreement, $this->now()), 'The member is not current by a signature a stranger could have typed.');
+        $this->assertFalse($this->signatures->isCurrent($child, $placeAgreement, $this->now()), 'Nor is the child by the guardian signature typed with it.');
         $this->assertTrue($this->signatures->isCurrent($member, $other, $this->now()), 'A signature given elsewhere still counts.');
 
         $list = $this->callOperation('GET', "/api/v1/people/{$member->public_id}/agreements?limit=200", headers: $as)->assertStatus(200);
-        $theirs = collect((array) $list->json('items'))->firstWhere('documentId', $waiver->public_id);
+        $theirs = collect((array) $list->json('items'))->firstWhere('documentId', $placeAgreement->public_id);
         $this->assertIsArray($theirs);
         $this->assertFalse($theirs['current']);
         $this->assertSame([$own->public_id], array_column($theirs['signatures'], 'id'), 'The voided signature is still shown.');
@@ -57,32 +57,32 @@ final class SignatureVoidTest extends AgreementsTestCase
 
     public function test_a_merge_that_keeps_the_typists_sign_in_or_where_neither_signs_in_voids_nothing(): void
     {
-        $waiver = $this->agreement();
+        $placeAgreement = $this->agreement();
         $member = $this->people->withSignIn();
         $typist = $this->people->withSignIn();
-        $typed = $this->signAt($waiver, $typist, AgreementSigningPlace::Registering);
+        $typed = $this->signAt($placeAgreement, $typist, AgreementSigningPlace::Registering);
         $this->merged($member, $typist, $typist);
 
         $loner = $this->people->person();
         $stranger = $this->people->person();
-        $alsoTyped = $this->signAt($waiver, $stranger, AgreementSigningPlace::Registering);
+        $alsoTyped = $this->signAt($placeAgreement, $stranger, AgreementSigningPlace::Registering);
         $this->merged($loner, $stranger, null);
 
         $this->assertSame(0, $this->stored(AgreementSignatureVoid::class)->whereIn('agreement_signature_id', [$typed->id, $alsoTyped->id])->count(), 'A record whose sign-in is kept proved its address, and with no sign-in on either side nothing is lost.');
-        $this->assertTrue($this->signatures->isCurrent($member, $waiver, $this->now()));
-        $this->assertTrue($this->signatures->isCurrent($loner, $waiver, $this->now()));
+        $this->assertTrue($this->signatures->isCurrent($member, $placeAgreement, $this->now()));
+        $this->assertTrue($this->signatures->isCurrent($loner, $placeAgreement, $this->now()));
     }
 
     public function test_a_void_is_never_changed_or_removed(): void
     {
-        $waiver = $this->agreement();
+        $placeAgreement = $this->agreement();
         $member = $this->people->withSignIn();
         $typist = $this->people->person();
-        $this->signAt($waiver, $typist, AgreementSigningPlace::Registering);
+        $this->signAt($placeAgreement, $typist, AgreementSigningPlace::Registering);
         $this->merged($member, $typist, $member);
         $void = $this->stored(AgreementSignatureVoid::class)->orderByDesc('id')->firstOrFail();
 
-        $void->setAttribute('agreement_signature_id', $this->signAt($waiver, $member, AgreementSigningPlace::Portal)->id);
+        $void->setAttribute('agreement_signature_id', $this->signAt($placeAgreement, $member, AgreementSigningPlace::Portal)->id);
         $this->assertThrows(static fn (): bool => DB::transaction(static fn (): bool => $void->save()));
         $this->assertThrows(static fn (): ?bool => DB::transaction(static fn (): ?bool => $void->refresh()->delete()));
         $this->assertSame(1, $this->stored(AgreementSignatureVoid::class)->whereKey($void->id)->count());

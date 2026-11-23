@@ -43,7 +43,7 @@ use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use Database\Fixtures\PersonFixture;
 use Database\Fixtures\RegistrationFixture;
-use Database\Fixtures\WaiverFixture;
+use Database\Fixtures\SignedAgreementFixture;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 
@@ -267,7 +267,7 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
     /**
      * A seat of a class for anyone bought by a nonmember signed out and paid at the test's plugin, its
      * confirmation sent with its pass and its address proven by the press, its person current in the
-     * waiver, and its class opening a new area.
+     * agreement, and its class opening a new area.
      *
      * @param  int  $price  The nonmember's price, in minor units.
      * @return array{0: Event, 1: Registration, 2: Person, 3: Area}
@@ -289,14 +289,15 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
         $this->assertTrue(DB::transaction(fn (): bool => $this->app->make(Registrations::class)->markAddressConfirmed($registration)));
         $person = $this->stored(Person::class)->whereKey($registration->person_id)->sole();
         $this->assertInstanceOf(Person::class, $person);
-        $this->app->make(WaiverFixture::class)->current($person);
+        $this->app->make(SignedAgreementFixture::class)->current($person);
+        $this->signAgreement($person);
 
         return [$event, $registration, $person, $this->opened($event)];
     }
 
     /**
      * A nonmember's seat of a class for anyone, registered by an admin with its invoice left to pay, its
-     * person current in the waiver and its class opening a new area.
+     * person current in the agreement and its class opening a new area.
      *
      * @param  Person  $person  Who is registered.
      * @return array{0: Registration, 1: Area}
@@ -305,7 +306,8 @@ final class RefundedRegistrationAccessTest extends EventPurchasesTestCase
     {
         $event = $this->openClass(seats: 5, nonmember: self::PRICE, member: 0);
         $registration = $this->app->make(RegistrationFixture::class)->byAdmin($event, $person, $this->app->make(PersonFixture::class)->person(), withoutCharge: false);
-        $this->app->make(WaiverFixture::class)->current($person);
+        $this->app->make(SignedAgreementFixture::class)->current($person);
+        $this->signAgreement($person);
 
         return [$this->stored(Registration::class)->whereKey($registration->id)->sole(), $this->opened($event)];
     }

@@ -35,7 +35,7 @@ use Psr\Log\LoggerInterface;
 
 /**
  * Email the link (docs/design.md AGR-6, AGR-8, SEC-14, SEC-32): signature requests sent by email for a
- * person who waits on the waiver at a class's check-in, each a link to sign it on their own phone.
+ * person who waits to sign at a class's check-in, each a link to sign on their own phone.
  *
  * One press makes one request for each address the link goes to, under the event's lock, as a code is
  * made: for a person under 18, first one to each parent or guardian on record who has an email address;

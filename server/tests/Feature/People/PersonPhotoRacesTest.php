@@ -64,7 +64,7 @@ final class PersonPhotoRacesTest extends RegistrationsTestCase
 
             [$photo, $registered] = $this->meet(
                 ['photo', [$member->public_id, $member->public_id, $session, $this->storageRoot, $this->storageId]],
-                ConcurrentRegistration::command($member->public_id, $event->public_id, self::CURRENCY, $this->waiver->public_id, $this->folders->root, '%s'),
+                ConcurrentRegistration::command($member->public_id, $event->public_id, self::CURRENCY, $this->folders->root, '%s'),
             );
 
             $this->assertSame(['kept', 'registered'], [$photo, $registered]);

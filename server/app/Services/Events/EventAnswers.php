@@ -373,7 +373,6 @@ final readonly class EventAnswers
                 savesMethod: $pays ? EventPurchases::SAVES_METHOD : null,
                 asks: $this->asks($set, $agreements[$event->id] ?? []),
                 agreementsAsked: $set->agreementsAsked,
-                waiverAsked: $set->agreementsAsked,
                 agreements: $agreements[$event->id] ?? [],
                 dateOfBirthAsked: $this->ageLines->asksAge($set->whoCanCome->ageLines),
                 over: $this->book->isOver($own),

@@ -13359,7 +13359,7 @@ final readonly class ApiClient
     }
 
     /**
-     * Sign the waiver through a signature request.
+     * Sign an agreement through a signature request.
      *
      * `POST /api/v1/signatureRequests/{signatureRequestId}/agreementSignatures`, public.
      *

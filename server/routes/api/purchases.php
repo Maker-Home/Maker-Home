@@ -55,7 +55,7 @@ Route::post('/purchases/{purchaseId}/agreementSignatures', [SignPurchaseAgreemen
     RateLimit::using(RateLimitClass::PublicWriting),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::none(),
-    // guardianNeeded: a person under 18 whose waiver a parent or guardian signs, which the purchase takes no signature for.
+    // guardianNeeded: a person under 18 whose agreement a parent or guardian signs, which the purchase takes no signature for.
     DeclareRefusals::using(RefusalCode::PurchaseExpired, RefusalCode::VersionNotCurrent, RefusalCode::GuardianNeeded),
     KeepIdempotency::class,
     RequireIfMatch::none(NoIfMatch::MakesRecord),

@@ -12,7 +12,7 @@ namespace App\Contracts\EventGround;
 interface MeetingAttendance
 {
     /**
-     * Of some meetings, those with a person checked in, arrived and waiting on the waiver, or marked a
+     * Of some meetings, those with a person checked in, arrived and waiting to sign, or marked a
      * no-show at it.
      *
      * @param  list<int>  $meetingKeys  The meetings' row keys.

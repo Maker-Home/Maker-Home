@@ -258,9 +258,6 @@ final class EventFields
         if (array_key_exists(WhoCanComeFields::FIELD, $request->rules())) {
             $checks[WhoCanComeFields::FIELD.'.ageLines'] = WhoCanComeFields::after($request);
         }
-        if (array_key_exists(AgreementsAskedFields::OLD_FIELD, $request->rules())) {
-            $checks[AgreementsAskedFields::OLD_FIELD] = AgreementsAskedFields::after($request);
-        }
         if (array_key_exists('listingChoices', $request->rules())) {
             $checks['listingChoices'] = static function (Validator $validator) use ($request): void {
                 $choices = $request->input('listingChoices');
@@ -304,9 +301,6 @@ final class EventFields
         /** @var array<string, mixed> $body */
         $body = $request->validated();
         $sent = array_values(array_intersect(EventInput::FIELDS, array_keys($body)));
-        if (array_key_exists(AgreementsAskedFields::OLD_FIELD, $body) && ! in_array(AgreementsAskedFields::FIELD, $sent, true)) {
-            $sent[] = AgreementsAskedFields::FIELD;
-        }
         $prices = is_array($body['prices'] ?? null) ? $body['prices'] : [];
         foreach (['member', 'nonmember', 'materialsFee'] as $price) {
             if (array_key_exists($price, $prices)) {

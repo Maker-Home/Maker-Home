@@ -160,7 +160,7 @@ final class PeopleListReportFiltersTest extends ReportsTestCase
     }
 
     /**
-     * A course that grants a certification of its own, free and asking no waiver, with a class of it two
+     * A course that grants a certification of its own, free and asking no agreement, with a class of it two
      * days from now.
      *
      * @return array{0: Course, 1: Certification, 2: Event}

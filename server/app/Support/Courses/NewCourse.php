@@ -12,7 +12,7 @@ use App\Support\Memberships\Money;
 
 /**
  * A course to make (docs/design.md EVT-1, EVT-5, AGE-4, R570): its name, its description, its categories,
- * who can come and whether the waiver is asked, its roster type and its roster scope, and each default it gives, null for none
+ * who can come and whether the agreements of its place are asked, its roster type and its roster scope, and each default it gives, null for none
  * and never read as zero.
  */
 final readonly class NewCourse

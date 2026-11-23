@@ -44,8 +44,8 @@ final class OwnCancelCreditRacesTest extends RegistrationsTestCase
         $gate = 'test.gate:ownCancelCredit-'.bin2hex(random_bytes(4));
 
         $answers = $this->runTogether($gate, [
-            ConcurrentRegistrationCancel::command($registration->public_id, $person->public_id, self::CURRENCY, $this->waiver->public_id, $this->folders->root, $gate, $this->queue),
-            ConcurrentRegistrationCancel::command($registration->public_id, $person->public_id, self::CURRENCY, $this->waiver->public_id, $this->folders->root, $gate, $this->queue),
+            ConcurrentRegistrationCancel::command($registration->public_id, $person->public_id, self::CURRENCY, $this->folders->root, $gate, $this->queue),
+            ConcurrentRegistrationCancel::command($registration->public_id, $person->public_id, self::CURRENCY, $this->folders->root, $gate, $this->queue),
         ]);
 
         $this->assertSame(['canceled', 'canceled'], $answers);

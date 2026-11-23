@@ -31,7 +31,8 @@ use Psr\Clock\ClockInterface;
 /**
  * The answers of signature requests (docs/design.md AGR-6, MEM-22), for one or a page in a fixed number of
  * statements for each event and each agreement: where each stands, the agreement it asks, whom it is for,
- * the parts its agreement takes for them and who still signs it, and the class, with the fields the staff are given beside them. A
+ * the parts its agreement takes for them and who still signs it, and the class with what it still asks the
+ * person to sign, with the fields the staff are given beside them. A
  * request made for a person has no class and asks its own agreement.
  */
 final readonly class SignatureRequestAnswers
@@ -44,6 +45,7 @@ final readonly class SignatureRequestAnswers
      * @param  ClockInterface  $clock  The time now.
      * @param  IntegrationKeyService  $keys  The integration key that made a request.
      * @param  DocumentVersionPdfs  $pdfs  The PDF of each version given as one.
+     * @param  RegistrationChecks  $checks  What each class still asks its person to sign.
      */
     public function __construct(
         private SignatureRequests $requests,
@@ -53,6 +55,7 @@ final readonly class SignatureRequestAnswers
         private ClockInterface $clock,
         private IntegrationKeyService $keys,
         private DocumentVersionPdfs $pdfs,
+        private RegistrationChecks $checks,
     ) {}
 
     /**
@@ -165,8 +168,11 @@ final readonly class SignatureRequestAnswers
         $keys = $this->keys->publicIdsOf(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_integration_key_id, $requests));
         $signedVersions = DocumentVersion::query()->whereKey(array_values(array_unique(array_map(static fn (AgreementSignature $signature): int => $signature->document_version_id, array_intersect_key($signatures, array_flip(array_map(static fn (SignatureRequest $request): int => $request->id, $requests)))))))->get(['id', 'document_id', 'number', 'title', 'body', 'body_format'])->keyBy('id')->all();
         $titles = [];
+        $toSign = [];
         foreach ($events as $event) {
             $titles[$event->id] = $this->book->rulesOf($event)->title;
+            $atEvent = array_filter($registrations, static fn (Registration $registration): bool => $registration->event_id === $event->id);
+            $toSign[$event->id] = $this->checks->toSignOfPeople($event, array_values(array_intersect_key($people, array_flip(array_map(static fn (Registration $registration): int => $registration->person_id, $atEvent)))));
         }
         $askedVersions = $this->requests->askedVersionsOf($requests);
         $agreementRowKeys = array_map(static fn (DocumentVersion $version): int => $version->document_id, [...array_values($askedVersions), ...array_values($signedVersions)]);
@@ -202,7 +208,7 @@ final readonly class SignatureRequestAnswers
                 $person->display_name,
                 $parts[$index]['stillToSign'],
                 $parts[$index]['signers'],
-                new SignatureRequestEvent($event->publicId(), $titles[$event->id], $meetings[$checkIn->event_meeting_id]->starts_at),
+                new SignatureRequestEvent($event->publicId(), $titles[$event->id], $meetings[$checkIn->event_meeting_id]->starts_at, $toSign[$event->id][$person->id] ?? []),
                 $secret,
                 $checkIn->publicId(),
                 $request->delivery,

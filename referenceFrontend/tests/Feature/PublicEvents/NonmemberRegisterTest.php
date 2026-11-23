@@ -132,7 +132,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
     public function test_the_press_holds_the_seats_sending_what_was_typed_and_the_held_step_says_until_when(): void
     {
-        $this->scriptEvent(['agreementsAsked' => true, 'waiverAsked' => true, 'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]);
+        $this->scriptEvent(['agreementsAsked' => true, 'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]);
         $this->api->answer('POST', '/api/v1/events/'.$this->eventId.'/purchases', 201, $this->started(['agreements' => [self::agreement(0)], 'price' => self::price(0)]));
         $key = $this->keyOf($this->side());
 
@@ -558,7 +558,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
     public function test_an_agreements_page_draws_its_version_as_typed_reading_no_mark_or_with_the_marks(): void
     {
-        $this->scriptEvent(['agreementsAsked' => true, 'waiverAsked' => true]);
+        $this->scriptEvent(['agreementsAsked' => true]);
         $this->hold(1);
         $this->scriptPurchase(['agreements' => [self::agreement(0), self::agreement(1)], 'price' => self::price(0)]);
         $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, "# not a heading\n- not a list\n*not emphasis*"));
@@ -575,7 +575,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
     public function test_an_agreements_page_of_a_version_given_as_a_pdf_draws_its_title_size_and_link_above_the_form(): void
     {
-        $this->scriptEvent(['agreementsAsked' => true, 'waiverAsked' => true]);
+        $this->scriptEvent(['agreementsAsked' => true]);
         $this->hold(1);
         $this->scriptPurchase(['agreements' => [self::agreement(0), self::agreement(1)], 'price' => self::price(0)]);
         $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, A::agreementVersion('liabilityWaiver', 3, '', 'pdf', [...VersionPdfs::fields(), 'title' => 'Pelican release']));
@@ -588,7 +588,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
     public function test_an_agreement_signed_now_is_signed_on_its_own_page_and_the_panel_then_says_signed(): void
     {
-        $this->scriptEvent(['agreementsAsked' => true, 'waiverAsked' => true]);
+        $this->scriptEvent(['agreementsAsked' => true]);
         $this->hold(1);
         $this->scriptPurchase(['agreements' => [self::agreement(0), self::agreement(1)], 'price' => self::price(0)]);
         $this->api->answer('GET', '/api/v1/documents/liabilityWaiverxxxxxxx/versions/3', 200, self::version());
@@ -615,7 +615,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
     public function test_a_refused_signature_goes_back_to_its_page_with_the_servers_words(): void
     {
-        $this->scriptEvent(['agreementsAsked' => true, 'waiverAsked' => true]);
+        $this->scriptEvent(['agreementsAsked' => true]);
         $this->hold(0);
         $this->api->answer('POST', '/api/v1/purchases/'.$this->purchaseId.'/agreementSignatures', 409, A::refusal('versionNotCurrent', 'A newer version of this agreement is out. Sign that one.'));
         $path = $this->path().'/purchases/'.$this->purchaseId.'/agreements/liabilityWaiverxxxxxxx/versions/3/attendees/0';
@@ -642,7 +642,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
     public function test_signing_later_finishes_a_free_class_with_nothing_signed(): void
     {
-        $this->scriptEvent(['agreementsAsked' => true, 'waiverAsked' => true, 'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]);
+        $this->scriptEvent(['agreementsAsked' => true, 'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]);
         $this->hold(0);
         $this->scriptPurchase(['agreements' => [self::agreement(0)], 'price' => self::price(0)]);
         $side = $this->side();
@@ -658,7 +658,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     public function test_a_purchase_that_asks_two_agreements_of_a_buyer_and_a_child_offers_each_of_each_in_turn(): void
     {
         $rules = A::id('laserRules');
-        $this->scriptEvent(['etag' => '"rc99ae0cef6342e1c53616a6f39f32777"', 'agreementsAsked' => true, 'waiverAsked' => true, 'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null],
+        $this->scriptEvent(['etag' => '"rc99ae0cef6342e1c53616a6f39f32777"', 'agreementsAsked' => true, 'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null],
             'documents' => [['id' => $rules, 'etag' => '"rf4454e76f581ab84cabf4335343f00d2"', 'title' => 'Laser safety rules', 'mustBeSigned' => true, 'linkAddress' => null]]]);
         $this->hold(1);
         $laser = static fn (int $attendee, bool $signed): array => ['documentId' => $rules, 'versionNumber' => 2, 'title' => 'Laser safety rules', 'attendee' => $attendee, 'required' => false, 'signed' => $signed, 'guardianSigns' => false];
@@ -677,7 +677,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
     public function test_a_buyer_under_18_is_told_a_parent_or_guardian_signs_each_agreement_by_its_title_and_is_offered_no_signing(): void
     {
-        $this->scriptEvent(['agreementsAsked' => true, 'waiverAsked' => true, 'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]);
+        $this->scriptEvent(['agreementsAsked' => true, 'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]);
         $this->hold(0);
         $this->scriptPurchase(['agreements' => [self::agreement(0, false, true)], 'price' => self::price(0)]);
 
@@ -933,7 +933,7 @@ final class NonmemberRegisterTest extends PortalTestCase
     }
 
     /**
-     * The waiver's version as readAgreementVersion answers it.
+     * The agreement's version as readAgreementVersion answers it.
      *
      * @return array<string, mixed>
      */

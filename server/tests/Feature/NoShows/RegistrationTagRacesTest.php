@@ -164,7 +164,7 @@ final class RegistrationTagRacesTest extends NoShowAppealsTestCase
         }
         $started = [];
         foreach ($calls as $call) {
-            $command = ConcurrentRegistrationCall::command([...$call, 'currency' => self::CURRENCY, 'waiver' => $this->waiver->public_id, 'folders' => $this->folders->root, 'queue' => $this->queue, 'gate' => $gate]);
+            $command = ConcurrentRegistrationCall::command([...$call, 'currency' => self::CURRENCY, 'folders' => $this->folders->root, 'queue' => $this->queue, 'gate' => $gate]);
             $process = proc_open([PHP_BINARY, '-r', TestClock::carriedInto($command)], [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes, dirname(__DIR__, 3), $environment);
             $this->assertIsResource($process);
             $started[] = [$process, $pipes];

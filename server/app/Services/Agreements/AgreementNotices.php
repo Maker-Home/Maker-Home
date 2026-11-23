@@ -21,7 +21,7 @@ use App\Support\Notifications\Wording;
  * for them, while the guardian's part is. A person whose signature of an agreement runs out is told
  * ahead, with a link to sign it again, while the agreements part's setting says so (AGR-10): an adult, a
  * person under 18 and each guardian on record of theirs, each with words of their own and only for the
- * part that runs out. Each is about a person's own waiver, so none can be turned
+ * part that runs out. Each is about a person's own agreement, so none can be turned
  * off. The agreement's name is an admin's, and the people's names are typed, so an address nobody
  * confirmed is greeted with a neutral word.
  */

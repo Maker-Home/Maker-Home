@@ -17,7 +17,7 @@ use App\Support\Refusal;
 use Database\Fixtures\AreaFixture;
 use Database\Fixtures\CourseFixture;
 use Database\Fixtures\EventCategoryFixture;
-use Database\Fixtures\WaiverFixture;
+use Database\Fixtures\SignedAgreementFixture;
 
 /**
  * The one way the events part's tests make the areas, categories and courses events name (section 3.3 of
@@ -40,7 +40,7 @@ final readonly class SetUpForEvents
      * @param  EventCategoryFixture  $categories  The categories.
      * @param  CourseFixture  $courseFixture  The courses' shapes.
      * @param  Courses  $courses  The courses part, which answers a course's facts and changes one.
-     * @param  ?WaiverFixture  $waivers  Lists agreements on an area; null for a plain copy.
+     * @param  ?SignedAgreementFixture  $signedAgreements  Lists agreements on an area; null for a plain copy.
      * @param  ?AreaFacts  $inside  The area that lists the agreements, which every area made sits inside; null for a plain copy.
      */
     public function __construct(
@@ -48,7 +48,7 @@ final readonly class SetUpForEvents
         private EventCategoryFixture $categories,
         private CourseFixture $courseFixture,
         private Courses $courses,
-        private ?WaiverFixture $waivers = null,
+        private ?SignedAgreementFixture $signedAgreements = null,
         private ?AreaFacts $inside = null,
     ) {}
 
@@ -56,12 +56,12 @@ final readonly class SetUpForEvents
      * A copy every area of which asks some agreements, in order: each is made inside one area that lists them,
      * which sits inside one at the top that lists nothing.
      *
-     * @param  WaiverFixture  $waivers  Lists the agreements on the area.
+     * @param  SignedAgreementFixture  $signedAgreements  Lists the agreements on the area.
      * @param  Document  ...$agreements  The agreements, each signed and not retired.
      */
-    public function listing(WaiverFixture $waivers, Document ...$agreements): self
+    public function listing(SignedAgreementFixture $signedAgreements, Document ...$agreements): self
     {
-        $copy = new self($this->areas, $this->categories, $this->courseFixture, $this->courses, $waivers, $this->areas->area('Building', $this->areas->area('Site')));
+        $copy = new self($this->areas, $this->categories, $this->courseFixture, $this->courses, $signedAgreements, $this->areas->area('Building', $this->areas->area('Site')));
         $copy->relist(...$agreements);
 
         return $copy;
@@ -78,8 +78,8 @@ final readonly class SetUpForEvents
     public function relist(Document ...$agreements): void
     {
         $inside = $this->inside ?? throw new \LogicException('A plain copy lists no agreements.');
-        $waivers = $this->waivers ?? throw new \LogicException('A plain copy lists no agreements.');
-        $waivers->requireOn((new Area)->newQuery()->whereKey($inside->key)->firstOrFail(), ...$agreements);
+        $signedAgreements = $this->signedAgreements ?? throw new \LogicException('A plain copy lists no agreements.');
+        $signedAgreements->requireOn((new Area)->newQuery()->whereKey($inside->key)->firstOrFail(), ...$agreements);
     }
 
     /**

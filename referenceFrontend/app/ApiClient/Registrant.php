@@ -18,9 +18,6 @@ final readonly class Registrant
      * @param  string  $etag  The record's version as this caller was given it, as an HTTP entity-tag: it changes when anything the caller is shown changes but a field worked out at each read, and a write that changes the record takes it back in If-Match.
      * @param  AttendeeSummary  $person  Who is registered.
      * @param  RegistrationState|string  $state  Where it stands.
-     * @param  bool|null  $waiverCurrent  Whether nothing is left for them to sign: `toSign` is empty. Null for an event that asks nothing to be signed. It goes once the screens read `toSign`.
-     * @param  list<AgreementSigner|string>|null  $waiverStillToSign  Who still signs the first document of `toSign`: `person`, the person themselves, and for a person under 18 `guardian`, a parent or guardian, each until their part counts. Empty where nothing is left; null for an event that asks nothing to be signed. It goes once the screens read `toSign`.
-     * @param  list<AgreementSigner|string>|null  $waiverSigners  The parts the first document of `toSign` takes for the person now: `person` alone for an adult, and `person` then `guardian` for a person under 18; `waiverStillToSign` is always among them. Where nothing is left, the parts a document takes for them. Null for an event that asks nothing to be signed. It goes once the screens read `toSign`.
      * @param  list<CheckInToSign>  $toSign  Each document the event asks to be signed that they are not current in now, with who still signs it, in order: where the event asks what its place requires, the agreements its area and each area above list, nearest first (held elsewhere, what the areas at the top list; online, none); then each a class's course asks; empty where nothing is left.
      * @param  \DateTimeImmutable|null  $createdAt  When they were registered; left out for an instructor.
      * @param  int  $guestCount  How many guests they bring, each taking a seat and none named.
@@ -34,8 +31,6 @@ final readonly class Registrant
      * @param  list<RegistrationRestsOn>|null  $restsOn  For each certification its class requires that its person does not hold yet and has on its way, the earlier registration of theirs that gives it (CERT-5); empty where it rests on nothing; left out for an instructor.
      * @param  list<HeldUpRegistration>|null  $heldUp  The later registrations of the same person that rest on it, down the chain (CERT-5); empty where none does; left out for an instructor.
      * @param  PersonSummary|null  $walkInBy  The instructor whose event walk-in code the registration was made with (EVT-40); null for one made without a code.
-     * @param  string|null  $waiverAddressHint  Deprecated: the same as emailHint, which replaces it. It goes.
-     * @param  bool|null  $waiverGuardianOnRecord  Deprecated: the same as guardianOnRecord, which replaces it. It goes.
      * @param  string|null  $emailHint  The address the person's own messages go to, in part, as `s•••@g•••.com`, where the link to sign goes (AGR-6); null where `toSign` is empty, or no address is on record.
      * @param  bool|null  $guardianOnRecord  Whether the person is under 18 with a parent or guardian on record who has an email address, whom the link to sign goes to as well (AGR-8); false where `toSign` is empty.
      * @param  RegistrantMoney|null  $money  What was paid for it and is not refunded yet, and the payment it is owed on (EVT-8); left out for a caller who may not see the person's money.
@@ -46,9 +41,6 @@ final readonly class Registrant
         public string $etag,
         public AttendeeSummary $person,
         public RegistrationState|string $state,
-        public ?bool $waiverCurrent,
-        public ?array $waiverStillToSign,
-        public ?array $waiverSigners,
         public array $toSign,
         public ?\DateTimeImmutable $createdAt,
         public int $guestCount,
@@ -62,8 +54,6 @@ final readonly class Registrant
         public ?array $restsOn,
         public ?array $heldUp,
         public ?PersonSummary $walkInBy,
-        public ?string $waiverAddressHint,
-        public ?bool $waiverGuardianOnRecord,
         public ?string $emailHint,
         public ?bool $guardianOnRecord,
         public ?RegistrantMoney $money,
@@ -84,9 +74,6 @@ final readonly class Registrant
             etag: Decode::asString(Decode::field($data, 'etag')),
             person: AttendeeSummary::fromArray(Decode::asObject(Decode::field($data, 'person'))),
             state: Decode::caseOrValue(RegistrationState::class, Decode::asString(Decode::field($data, 'state'))),
-            waiverCurrent: (Decode::field($data, 'waiverCurrent')) === null ? null : Decode::asBool(Decode::field($data, 'waiverCurrent')),
-            waiverStillToSign: (Decode::field($data, 'waiverStillToSign')) === null ? null : array_map(static fn (mixed $item): AgreementSigner|string => Decode::caseOrValue(AgreementSigner::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'waiverStillToSign'))),
-            waiverSigners: (Decode::field($data, 'waiverSigners')) === null ? null : array_map(static fn (mixed $item): AgreementSigner|string => Decode::caseOrValue(AgreementSigner::class, Decode::asString($item)), Decode::asList(Decode::field($data, 'waiverSigners'))),
             toSign: array_map(static fn (mixed $item): CheckInToSign => CheckInToSign::fromArray(Decode::asObject($item)), Decode::asList(Decode::field($data, 'toSign'))),
             createdAt: ($data['createdAt'] ?? null) === null ? null : Decode::asMoment($data['createdAt'] ?? null),
             guestCount: Decode::asInt(Decode::field($data, 'guestCount')),
@@ -100,8 +87,6 @@ final readonly class Registrant
             restsOn: ($data['restsOn'] ?? null) === null ? null : array_map(static fn (mixed $item): RegistrationRestsOn => RegistrationRestsOn::fromArray(Decode::asObject($item)), Decode::asList($data['restsOn'] ?? null)),
             heldUp: ($data['heldUp'] ?? null) === null ? null : array_map(static fn (mixed $item): HeldUpRegistration => HeldUpRegistration::fromArray(Decode::asObject($item)), Decode::asList($data['heldUp'] ?? null)),
             walkInBy: ($data['walkInBy'] ?? null) === null ? null : PersonSummary::fromArray(Decode::asObject($data['walkInBy'] ?? null)),
-            waiverAddressHint: ($data['waiverAddressHint'] ?? null) === null ? null : Decode::asString($data['waiverAddressHint'] ?? null),
-            waiverGuardianOnRecord: ($data['waiverGuardianOnRecord'] ?? null) === null ? null : Decode::asBool($data['waiverGuardianOnRecord'] ?? null),
             emailHint: ($data['emailHint'] ?? null) === null ? null : Decode::asString($data['emailHint'] ?? null),
             guardianOnRecord: ($data['guardianOnRecord'] ?? null) === null ? null : Decode::asBool($data['guardianOnRecord'] ?? null),
             money: ($data['money'] ?? null) === null ? null : RegistrantMoney::fromArray(Decode::asObject($data['money'] ?? null)),
@@ -121,9 +106,6 @@ final readonly class Registrant
         $fields['etag'] = $this->etag;
         $fields['person'] = $this->person->toArray();
         $fields['state'] = ($this->state instanceof RegistrationState ? $this->state->value : $this->state);
-        $fields['waiverCurrent'] = $this->waiverCurrent;
-        $fields['waiverStillToSign'] = $this->waiverStillToSign === null ? null : array_map(static fn (AgreementSigner|string $item): string => ($item instanceof AgreementSigner ? $item->value : $item), $this->waiverStillToSign);
-        $fields['waiverSigners'] = $this->waiverSigners === null ? null : array_map(static fn (AgreementSigner|string $item): string => ($item instanceof AgreementSigner ? $item->value : $item), $this->waiverSigners);
         $fields['toSign'] = array_map(static fn (CheckInToSign $item): array => $item->toArray(), $this->toSign);
         $fields['createdAt'] = $this->createdAt === null ? null : Decode::moment($this->createdAt);
         $fields['guestCount'] = $this->guestCount;
@@ -137,8 +119,6 @@ final readonly class Registrant
         $fields['restsOn'] = $this->restsOn === null ? null : array_map(static fn (RegistrationRestsOn $item): array => $item->toArray(), $this->restsOn);
         $fields['heldUp'] = $this->heldUp === null ? null : array_map(static fn (HeldUpRegistration $item): array => $item->toArray(), $this->heldUp);
         $fields['walkInBy'] = $this->walkInBy === null ? null : $this->walkInBy->toArray();
-        $fields['waiverAddressHint'] = $this->waiverAddressHint;
-        $fields['waiverGuardianOnRecord'] = $this->waiverGuardianOnRecord;
         $fields['emailHint'] = $this->emailHint;
         $fields['guardianOnRecord'] = $this->guardianOnRecord;
         $fields['money'] = $this->money === null ? null : $this->money->toArray();

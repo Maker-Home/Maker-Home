@@ -129,8 +129,8 @@ final class RegistrationActivityTest extends NoShowsTestCase
     public function test_a_childs_lines_are_under_the_child_and_not_under_the_guardian_who_registered_them(): void
     {
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
-        $this->signWaiver($guardian);
-        $this->signWaiver($child, $guardian);
+        $this->signAgreement($guardian);
+        $this->signAgreement($child, $guardian);
         $class = $this->events->twoPriceClass($this->ground->area(), $this->category, $this->ground->twoPriceCourse($this->money(0), $this->money(0), $this->money(0)), $this->at(3));
         $registration = $this->registrations->registered($class, $child, [], $guardian)->registrations[0];
         $source = $this->app->make(ActivitySources::class)->sourceOf(ActivityType::Registration);

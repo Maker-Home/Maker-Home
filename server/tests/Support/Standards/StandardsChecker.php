@@ -78,6 +78,10 @@ use PhpParser\ParserFactory;
  * - `typeWord`: no line holds the old word for a type ({@see TypeWordAllowlist::WORD}), in any case,
  *   where {@see TypeWordAllowlist} does not allow it: the word is type. The migrations, lock files, the
  *   documents, the reader and what was written under the old word on purpose are not read for it.
+ * - `waiverWord`: no line holds the word {@see WaiverWordAllowlist::WORD}, in any case, where
+ *   {@see WaiverWordAllowlist} does not allow it: nothing is named for one agreement. The contract, the server's
+ *   code, routes, configuration, fixtures and tests, the frontend's code, routes, views and tests, and the browser
+ *   tests are read; a comment line, the migrations, the sample set's own fixtures and the documents are not.
  * - `reauthenticationWord`: no line holds the old word for a reauthentication
  *   ({@see ReauthenticationWordAllowlist::WORD}), in any case, where {@see ReauthenticationWordAllowlist}
  *   does not allow it: a person proving again who they are is a reauthentication. The migrations, lock
@@ -347,6 +351,7 @@ final class StandardsChecker
         $readsOldWord = OldWordAllowlist::reads($relative);
         $readsTypeWord = TypeWordAllowlist::reads($relative);
         $readsReauthenticationWord = ReauthenticationWordAllowlist::reads($relative);
+        $readsWaiverWord = WaiverWordAllowlist::reads($relative);
         foreach (preg_split('/\R/', $text) ?: [] as $line) {
             $lineNumber++;
             if ($quotedValues && preg_match_all('/(["\'`])([^"\'`\r\n]{1,64})\1/', $line, $quoted) > 0) {
@@ -374,6 +379,9 @@ final class StandardsChecker
             }
             if ($readsTypeWord && TypeWordAllowlist::holdsTheOldWord($line)) {
                 $findings[] = new Finding($relative, 'line '.$lineNumber, 'typeWord', 'the old word for a type, which is no word of this project: type');
+            }
+            if ($readsWaiverWord && WaiverWordAllowlist::holdsTheOldWord($line, $relative)) {
+                $findings[] = new Finding($relative, 'line '.$lineNumber, 'waiverWord', 'a name or word for one agreement as the waiver, which nothing is named for: say agreement, or what is left to sign');
             }
             if ($readsReauthenticationWord && ReauthenticationWordAllowlist::holdsTheOldWord($line)) {
                 $findings[] = new Finding($relative, 'line '.$lineNumber, 'reauthenticationWord', 'the old word for a reauthentication, which is no word of this project: reauthentication');

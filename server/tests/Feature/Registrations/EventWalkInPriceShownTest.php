@@ -38,8 +38,8 @@ final class EventWalkInPriceShownTest extends EventWalkInsTestCase
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
         $this->fixture->inGoodStanding(holder: $guardian);
         $this->savedFake($guardian, $this->plugin, 'succeeded');
-        $this->signWaiver($guardian);
-        $this->signWaiver($child, $guardian);
+        $this->signAgreement($guardian);
+        $this->signAgreement($child, $guardian);
         $code = $this->code($event);
         $shown = $this->priceRead($code, $guardian);
         $this->assertSame(['amount' => 2500, 'currency' => self::CURRENCY], ApiTestCase::withoutTags($shown), 'The read prices the guardian, a member.');

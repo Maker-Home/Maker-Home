@@ -31,21 +31,20 @@ use App\Support\EventGround\CourseFacts;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\PeopleSets\PeopleSetChoice;
 use App\Support\Refusal;
-use App\Support\Registrations\RegistrationSettings;
 use Illuminate\Database\ConnectionInterface;
 use Psr\Clock\ClockInterface;
 
 /**
  * What the browser specs of a member registering build on (docs/codingStandards.md, Browser tests;
- * docs/design.md EVT-3, EVT-7, EVT-12): a free class, a priced class that asks the waiver, and a class
+ * docs/design.md EVT-3, EVT-7, EVT-12): a free class, a priced class that asks the agreement, and a class
  * whose one seat is taken, each made through the events part's services from the clock, under placeholder
- * names, with a waiver of their own named as the one events ask; a class whose course carries an
+ * names, with an agreement of their own named as the one events ask; a class whose course carries an
  * agreement to sign and a handout, named with the caller's word (CNT-7, AGR-5); and a member in good
  * standing who signs in with a password and, where the development payment plugin is on the machine, as it
  * is on the browser stage, a saved card it gave through a checkout that charges nothing.
  *
- * Every call makes areas, a category, courses and a waiver of its own, so what one spec makes never meets
- * what another made. The setting that names the waiver is the one thing every call changes for all: the
+ * Every call makes areas, a category, courses and an agreement of its own, so what one spec makes never meets
+ * what another made. The setting that names the agreement is the one thing every call changes for all: the
  * stage's specs run one at a time. The caller sets who is acting, as with {@see EventFixture}.
  */
 final readonly class MemberRegisterScreensFixture
@@ -62,17 +61,16 @@ final readonly class MemberRegisterScreensFixture
      * @param  SignInPagesFixture  $signIns  People who sign in.
      * @param  MembershipFixture  $memberships  A membership in good standing.
      * @param  RegistrationFixture  $registrations  The one who takes the full class's seat.
-     * @param  AgreementFixture  $agreementFixture  Makes the waiver.
-     * @param  SettingFixture  $settings  Names it in the setting the reports still read.
+     * @param  AgreementFixture  $agreementFixture  Makes the agreement.
      * @param  PluginRegistry  $registry  The plugins on this machine.
      * @param  PluginAdministration  $administration  Puts the development payment plugin in use.
      * @param  PaymentMethods  $methods  Saves the member's card.
-     * @param  ConnectionInterface  $database  The transactions the waiver and the plugin's state are made in.
+     * @param  ConnectionInterface  $database  The transactions the agreement and the plugin's state are made in.
      * @param  ClockInterface  $clock  Now, from which every event is placed.
      * @param  PaymentPluginUsesFixture  $uses  Gives the plugin a yes in every column of the payment settings.
      * @param  DocumentBook  $documents  Makes the handout of the class whose course carries an agreement.
      * @param  AttachedDocuments  $attached  Sets that course's list of documents.
-     * @param  WaiverFixture  $waivers  Lists the waiver on the area of the class that asks it.
+     * @param  SignedAgreementFixture  $signedAgreements  Lists the agreement on the area of the class that asks it.
      */
     public function __construct(
         private AreaFixture $areas,
@@ -84,7 +82,6 @@ final readonly class MemberRegisterScreensFixture
         private MembershipFixture $memberships,
         private RegistrationFixture $registrations,
         private AgreementFixture $agreementFixture,
-        private SettingFixture $settings,
         private PluginRegistry $registry,
         private PluginAdministration $administration,
         private PaymentMethods $methods,
@@ -93,15 +90,15 @@ final readonly class MemberRegisterScreensFixture
         private PaymentPluginUsesFixture $uses,
         private DocumentBook $documents,
         private AttachedDocuments $attached,
-        private WaiverFixture $waivers,
+        private SignedAgreementFixture $signedAgreements,
     ) {}
 
     /**
-     * The events, from tomorrow on, and the waiver they ask: a class for everyone that is free for members
-     * and asks no waiver; a class for everyone at a member's price of 160 and a nonmember's of 220 that
-     * asks the waiver; and a free class of one seat, taken by another member.
+     * The events, from tomorrow on, and the agreement they ask: a class for everyone that is free for members
+     * and asks no agreement; a class for everyone at a member's price of 160 and a nonmember's of 220 that
+     * asks the agreement; and a free class of one seat, taken by another member.
      *
-     * @return array{freeClass: Event, pricedClass: Event, fullClass: Event, waiver: Document}
+     * @return array{freeClass: Event, pricedClass: Event, fullClass: Event, placeAgreement: Document}
      *
      * @throws \LogicException When a part refuses what is made.
      */
@@ -112,10 +109,9 @@ final readonly class MemberRegisterScreensFixture
         $category = $this->categories->category('Sample category');
         $day = fn (int $days, int $hour): \DateTimeImmutable => \DateTimeImmutable::createFromInterface($this->clock->now())
             ->setTimezone(new \DateTimeZone('UTC'))->setTime($hour, 0)->modify("+{$days} days");
-        $waiver = $this->database->transaction(fn (): Document => $this->agreementFixture->make('Liability waiver', "A sample waiver.\nYou take part at your own risk."));
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $waiver->public_id);
-        // The area of the class that asks the waiver lists it, so the class asks it (ACC-30, AGR-4).
-        $this->waivers->requireOn((new Area)->newQuery()->whereKey($other->key)->firstOrFail(), $waiver);
+        $placeAgreement = $this->database->transaction(fn (): Document => $this->agreementFixture->make('Liability release', "A sample release.\nYou take part at your own risk."));
+        // The area of the class that asks the agreement lists it, so the class asks it (ACC-30, AGR-4).
+        $this->signedAgreements->requireOn((new Area)->newQuery()->whereKey($other->key)->firstOrFail(), $placeAgreement);
         $free = $this->facts($this->courses->withTwoPrices(0, 4000, 0, 8));
         $priced = $this->facts($this->courses->withTwoPrices(16000, 22000, 0, 8));
         $one = $this->facts($this->courses->withTwoPrices(0, 0, 0, 1));
@@ -126,13 +122,13 @@ final readonly class MemberRegisterScreensFixture
             'freeClass' => $this->events->event('Free sample class', [$category], EventFixture::area($area), $day(1, 18), ['courseId' => $free->id, 'agreementsAsked' => false]),
             'pricedClass' => $this->events->event('Priced sample class', [$category], EventFixture::area($other), $day(2, 18), ['courseId' => $priced->id, 'agreementsAsked' => true]),
             'fullClass' => $full,
-            'waiver' => $waiver,
+            'placeAgreement' => $placeAgreement,
         ];
     }
 
     /**
      * A class whose course carries an agreement and a handout, for the spec courseAgreement: from tomorrow at
-     * 18:00, free for everyone and asking no waiver, in an area and a category of its own, of a course that
+     * 18:00, free for everyone and asking no agreement, in an area and a category of its own, of a course that
      * carries, in this order, the agreement "{word} safety rules", which its classes ask to be signed, and
      * the handout "{word} handout", for members in good standing.
      *

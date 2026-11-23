@@ -39,7 +39,7 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\EventFixture;
 use Database\Fixtures\PricingFixture;
 use Database\Fixtures\RegistrationFixture;
-use Database\Fixtures\WaiverFixture;
+use Database\Fixtures\SignedAgreementFixture;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -55,7 +55,7 @@ use Tests\Support\InstructorPay\FailingClassEnding;
  * nothing kept by a submission that fails after the lines are made; a submission that works, making
  * no line, and a job that works nothing out, while the migration is pending, and the lines that class gets
  * once from the deferred step after it; fees before tax for a taxed seat, refunded in part; and a head
- * for each person checked in, not for one who waits on the waiver, and once for two registrations.
+ * for each person checked in, not for one who waits on the agreement, and once for two registrations.
  */
 final class EarningsWorkedOutTest extends EarningsTestCase
 {
@@ -403,7 +403,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         }
     }
 
-    public function test_by_the_head_a_person_who_arrived_and_waits_on_the_waiver_is_no_head(): void
+    public function test_by_the_head_a_person_who_arrived_and_waits_on_the_agreement_is_no_head(): void
     {
         $event = $this->events->event('Safety class one', [$this->category], EventFixture::area($this->ground->area()), $this->at(3), ['courseId' => $this->ground->membersCourse($this->money(0), 10)->id, 'audience' => EventAudience::Members, 'agreementsAsked' => true]);
         $teacher = $this->people->withSignIn();
@@ -412,12 +412,12 @@ final class EarningsWorkedOutTest extends EarningsTestCase
         $signed = $this->registered($event);
         $waits = $this->registered($event);
         $this->checkedIn($event, $signed, $this->meetings($event)[0]);
-        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability waiver', 'The new text.', false, null));
+        $made = DB::transaction(fn (): Document => $this->app->make(TestAgreements::class)->create('Liability release', 'The new text.', false, null));
         $this->assertInstanceOf(Document::class, $made);
-        // The class's area lists a new waiver nobody has signed, so the class asks it (ACC-30, AGR-4).
-        $this->app->make(WaiverFixture::class)->requireOn($this->stored(Area::class)->whereKey($event->area_id)->sole(), $made);
+        // The class's area lists a new agreement nobody has signed, so the class asks it (ACC-30, AGR-4).
+        $this->app->make(SignedAgreementFixture::class)->requireOn($this->stored(Area::class)->whereKey($event->area_id)->sole(), $made);
         $arrived = $this->checkedIn($event, $waits, $this->meetings($event)[0]);
-        $this->assertNull($this->stored(EventCheckIn::class)->where('public_id', $arrived)->sole()->checked_in_at, 'They arrived and wait on the waiver.');
+        $this->assertNull($this->stored(EventCheckIn::class)->where('public_id', $arrived)->sole()->checked_in_at, 'They arrived and wait on the agreement.');
 
         $this->submitLast($event, $teacher);
 
@@ -449,7 +449,7 @@ final class EarningsWorkedOutTest extends EarningsTestCase
     }
 
     /**
-     * A free class for everyone that asks no waiver and takes guests, of a course of its own.
+     * A free class for everyone that asks no agreement and takes guests, of a course of its own.
      *
      * @param  int  $guestLimit  How many guests one registration may bring.
      */

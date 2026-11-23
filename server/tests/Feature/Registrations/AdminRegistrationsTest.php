@@ -13,7 +13,7 @@ use App\Models\Registrations\Registration;
  * What admins do with registrations (docs/design.md EVT-3, ADM-1): registerPersonForEvent registers a
  * person with a reason, at no charge, which confirms at once, or with an invoice left to pay, and never
  * charges anyone's saved method; listEventRegistrations names each person registered with where their
- * registration stands and whether they have signed the waiver, and leaves out a person the caller may not
+ * registration stands and whether they have signed the agreement, and leaves out a person the caller may not
  * see; and each answers what it declares.
  */
 final class AdminRegistrationsTest extends RegistrationsTestCase
@@ -65,7 +65,7 @@ final class AdminRegistrationsTest extends RegistrationsTestCase
         $this->assertSame(0, $this->stored(Registration::class)->where('person_id', $person->id)->count());
     }
 
-    public function test_the_list_of_who_is_registered_names_each_with_their_state_and_waiver_and_leaves_out_who_the_caller_may_not_see(): void
+    public function test_the_list_of_who_is_registered_names_each_with_their_state_and_agreement_and_leaves_out_who_the_caller_may_not_see(): void
     {
         [$admin, $as] = $this->signedIn([Permission::EventsRegistrationViewAll, Permission::EventsRegistrationManage, Permission::MembersPersonView]);
         [, $blind] = $this->signedIn([Permission::EventsRegistrationViewAll]);
@@ -74,13 +74,13 @@ final class AdminRegistrationsTest extends RegistrationsTestCase
         $this->registrations->registered($event, $signed);
         $another = $this->people->withSignIn();
         $this->fixture->inGoodStanding(holder: $another);
-        $this->signWaiver($another);
+        $this->signAgreement($another);
         $this->registrations->byAdmin($event, $another, $admin);
 
         $response = $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $as)->assertStatus(200)->assertHeader('Cache-Control', 'no-store');
 
         $response->assertJsonCount(2, 'items')->assertJsonPath('items.0.person.id', $signed->public_id)->assertJsonPath('items.0.person.name', $signed->display_name)
-            ->assertJsonPath('items.0.state', 'confirmed')->assertJsonPath('items.0.waiverCurrent', true);
+            ->assertJsonPath('items.0.state', 'confirmed')->assertJsonPath('items.0.toSign', []);
         $this->callOperation('GET', '/api/v1/events/'.$event->public_id.'/registrations', headers: $blind)->assertStatus(200)->assertJsonCount(0, 'items');
     }
 }

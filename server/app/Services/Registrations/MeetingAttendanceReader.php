@@ -9,7 +9,7 @@ use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\EventNoShow;
 
 /**
- * Which meetings hold attendance (docs/design.md EVT-9): a check-in, one waiting on the waiver among them,
+ * Which meetings hold attendance (docs/design.md EVT-9): a check-in, one waiting to sign among them,
  * or a no-show mark, answered to the events part in two statements however many meetings are asked.
  */
 final readonly class MeetingAttendanceReader implements MeetingAttendance

@@ -22,7 +22,7 @@ use App\Support\Agreements\SignatureToRecord;
 use App\Support\Refusal;
 use App\Support\Reports\ReportQuery;
 use Database\Fixtures\AreaFixture;
-use Database\Fixtures\WaiverFixture;
+use Database\Fixtures\SignedAgreementFixture;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -174,7 +174,7 @@ final class JoiningFunnelReportTest extends CertificationReportsTestCase
             // One statement for every area at the top, outside the audit path, and rolled back with the rest.
             $this->app->make(MigrationWindow::class)->during(static fn (): int => DB::table('areas')->whereNull('parent_id')->whereNull('retired_at')->update(['retired_at' => now()]));
             $top = $this->app->make(AreaFixture::class)->area('Top');
-            $this->app->make(WaiverFixture::class)->requireOn((new Area)->newQuery()->whereKey($top->key)->firstOrFail(), ...$agreements);
+            $this->app->make(SignedAgreementFixture::class)->requireOn((new Area)->newQuery()->whereKey($top->key)->firstOrFail(), ...$agreements);
 
             return $work();
         } finally {

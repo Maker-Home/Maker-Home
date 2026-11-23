@@ -14,7 +14,6 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleHoldings;
 use App\Services\SignInPages\SignInAccounts;
 use App\Support\Permissions\StartingRoles;
-use App\Support\Registrations\RegistrationSettings;
 use App\Support\SignInPages\SampleAdmin;
 use Database\Fixtures\Samples\SampleAgreements;
 use Tests\Feature\FrontendSignIn\FrontendSignInTestCase;
@@ -22,7 +21,7 @@ use Tests\Feature\FrontendSignIn\FrontendSignInTestCase;
 /**
  * The second sample sign-in of a developer's machine (docs/design.md OPS-37): after a load of the samples
  * the person who signs in as `membership` is there, an adult member in good standing who signed the
- * waiver, holding the Membership role with no limit and no end and no other role; the load's output names
+ * agreement, holding the Membership role with no limit and no end and no other role; the load's output names
  * them, and a second load adds nothing. On a developer's machine they sign in through a first-party
  * frontend with no second factor asked and the role's powers live: they reach what the role gives, are
  * refused what it does not, and hold the permissions any holder of the role holds, from which the admin's
@@ -34,8 +33,6 @@ final class SampleMembershipSignInTest extends FrontendSignInTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        // As for the other sample people: the class's own settings name no waiver, which the load needs.
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $this->app->make(SampleAgreements::class)->waiver()->public_id);
         [$exit, $output] = $this->runCommand('mh:db:load-samples');
         $this->assertSame(0, $exit, $output);
         $this->assertStringContainsString('signs in with '.SampleAdmin::MEMBERSHIP_ADDRESS.', or as '.SampleAdmin::MEMBERSHIP_SHORT_NAME.' on a developer\'s machine, with the password '.SampleAdmin::MEMBERSHIP_PASSWORD.'.', $output);
@@ -53,8 +50,8 @@ final class SampleMembershipSignInTest extends FrontendSignInTestCase
         $this->assertNull($held[0]->grant->ends_at);
         $this->assertNull($held[0]->grant->limit_type);
         $this->assertSame(Standing::Good, $this->app->make(MembershipStandings::class)->personNow($person)->standing);
-        $waiver = $this->app->make(SampleAgreements::class)->waiver();
-        $this->assertTrue($this->app->make(AgreementSignatures::class)->isCurrent($person, $waiver, new \DateTimeImmutable));
+        $placeAgreement = $this->app->make(SampleAgreements::class)->liabilityWaiver();
+        $this->assertTrue($this->app->make(AgreementSignatures::class)->isCurrent($person, $placeAgreement, new \DateTimeImmutable));
         $this->assertNotNull($person->date_of_birth);
         $this->assertGreaterThanOrEqual(18, (new \DateTimeImmutable($person->date_of_birth))->diff(new \DateTimeImmutable)->y);
 

@@ -64,7 +64,7 @@ final class AgreementsUnsignedForEventsReportTest extends AttendanceTestCase
         $people = [$unsigned, $signed, $canceled, $notAsked, $later];
 
         $rows = $this->rowsOf($this->runReport([], $viewer), $people);
-        $this->assertSame([[$unsigned->public_id, 'Sample class for ages', $this->titleOf($this->waiver), 'person']], array_map(static fn (array $row): array => [$row['personId'], $row['event'], $row['agreement'], $row['stillToSign']], $rows));
+        $this->assertSame([[$unsigned->public_id, 'Sample class for ages', $this->titleOf($this->placeAgreement), 'person']], array_map(static fn (array $row): array => [$row['personId'], $row['event'], $row['agreement'], $row['stillToSign']], $rows));
         $this->assertSame($this->at(3)->format('Y-m-d\TH:i:s.u\Z'), $rows[0]['startsAt']);
         $this->assertSame([$unsigned->public_id, $later->public_id], array_column($this->rowsOf($this->runReport(['parameters' => ['withinDays' => '30']], $viewer), $people), 'personId'), 'By the meeting\'s start.');
     }
@@ -77,12 +77,12 @@ final class AgreementsUnsignedForEventsReportTest extends AttendanceTestCase
         $signedOne = $this->unsignedPerson('Signed One Example');
         $this->registered($class, $unsigned);
         $this->registered($class, $signedOne);
-        $this->signWaiver($signedOne);
+        $this->signAgreement($signedOne);
 
         $rows = $this->rowsOf($this->runReport([], $this->viewer()), [$unsigned, $signedOne]);
         $this->assertSame([
             [$signedOne->public_id, $this->titleOf($rules)],
-            [$unsigned->public_id, $this->titleOf($this->waiver)],
+            [$unsigned->public_id, $this->titleOf($this->placeAgreement)],
             [$unsigned->public_id, $this->titleOf($rules)],
         ], array_map(static fn (array $row): array => [$row['personId'], $row['agreement']], $rows), 'By name, then the area\'s agreement before the course\'s document.');
     }
@@ -92,9 +92,9 @@ final class AgreementsUnsignedForEventsReportTest extends AttendanceTestCase
         $event = $this->eventWithAgeLines([], $this->at(3), agreementsAsked: true);
         ['minor' => $minor] = $this->people->guardianAndMinor(15);
         $this->registered($event, $minor);
-        $this->signWaiver($minor);
+        $this->signAgreement($minor);
 
-        $this->assertSame([[$minor->public_id, $this->titleOf($this->waiver), 'guardian']], array_map(static fn (array $row): array => [$row['personId'], $row['agreement'], $row['stillToSign']], $this->rowsOf($this->runReport([], $this->viewer()), [$minor])));
+        $this->assertSame([[$minor->public_id, $this->titleOf($this->placeAgreement), 'guardian']], array_map(static fn (array $row): array => [$row['personId'], $row['agreement'], $row['stillToSign']], $this->rowsOf($this->runReport([], $this->viewer()), [$minor])));
     }
 
     public function test_an_online_class_whose_course_asks_nothing_gives_no_row(): void
@@ -157,7 +157,7 @@ final class AgreementsUnsignedForEventsReportTest extends AttendanceTestCase
             $person = $this->unsignedPerson();
             $this->registered($event, $person);
             if ($index % 3 === 0) {
-                $this->signWaiver($person);
+                $this->signAgreement($person);
             }
         }
         $rows = [];

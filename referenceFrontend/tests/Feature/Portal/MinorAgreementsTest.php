@@ -26,7 +26,7 @@ use Tests\Support\VersionPdfs;
  */
 final class MinorAgreementsTest extends PortalTestCase
 {
-    /** The address of the minor's own page for version 3 of the waiver. */
+    /** The address of the minor's own page for version 3 of the agreement. */
     private const string PAGE = '/portal/agreements/liabilityWaiverxxxxxxx/versions/3';
 
     public function test_a_minors_own_page_says_a_parent_or_guardian_signs_it_too_and_takes_their_part(): void
@@ -244,7 +244,7 @@ final class MinorAgreementsTest extends PortalTestCase
     }
 
     /**
-     * Script the waiver, standing at version 3, and the text of version 3.
+     * Script the agreement, standing at version 3, and the text of version 3.
      */
     private function scriptText(): void
     {
@@ -253,7 +253,7 @@ final class MinorAgreementsTest extends PortalTestCase
     }
 
     /**
-     * Where a person under 18 stands in the waiver, as listPersonAgreements answers it.
+     * Where a person under 18 stands in the agreement, as listPersonAgreements answers it.
      *
      * @param  string  $personId  The person.
      * @param  list<string>  $stillToSign  The parts still to sign.
@@ -267,7 +267,7 @@ final class MinorAgreementsTest extends PortalTestCase
     }
 
     /**
-     * A signature of version 3 of the waiver, as the server answers it.
+     * A signature of version 3 of the agreement, as the server answers it.
      *
      * @param  string  $personId  Whom it is for.
      * @param  string  $signer  Whose part: `person` or `guardian`.

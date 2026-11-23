@@ -36,7 +36,7 @@ enum HardwareType: string implements CatalogueEntryInPath
     /**
      * A check-in tablet left at a class's room (HW-11, EVT-9): an instructor points it at their own class,
      * and until the class's window ends its key checks people in there by a scan or a typed name, and makes
-     * a waiver request at check-in. It never reads the roster or takes attendance.
+     * a signature request at check-in. It never reads the roster or takes attendance.
      */
     case CheckInTablet = 'checkInTablet';
 

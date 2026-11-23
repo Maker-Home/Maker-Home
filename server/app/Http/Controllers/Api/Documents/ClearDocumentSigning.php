@@ -35,8 +35,8 @@ final readonly class ClearDocumentSigning
      * @param  Document|DocumentForAudience  $documentId  The document the path names.
      * @return DocumentAnswer|Refusal A refusal with code `documentRetired` for a retired document,
      *                                `documentHasSignatures` for one that anyone has signed, `documentIsPdf` for
-     *                                one that stands at a PDF, or `documentInUse` for an agreement that events
-     *                                ask as the waiver.
+     *                                one that stands at a PDF, or `documentInUse` for an agreement that a
+     *                                certification or an area requires.
      */
     public function __invoke(Request $request, Document|DocumentForAudience $documentId): DocumentAnswer|Refusal
     {

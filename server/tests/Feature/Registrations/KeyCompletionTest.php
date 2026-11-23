@@ -73,7 +73,7 @@ final class KeyCompletionTest extends AttendanceTestCase
         $made = KeysAlone::make($this->app, $this->people, self::TAKING);
         $maker = $this->stored(Person::class)->where('public_id', $made->key->made_by_person)->sole();
         $this->fixture->inGoodStanding(holder: $maker);
-        $this->signWaiver($maker);
+        $this->signAgreement($maker);
         [, , $registration] = $this->checkedInClass($maker);
         $managing = KeysAlone::make($this->app, $this->people, [...self::TAKING, Permission::EventsEventManage]);
 

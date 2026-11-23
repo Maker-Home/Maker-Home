@@ -209,8 +209,8 @@ final readonly class Registrations
      *                                   discount code that cannot be used, or whose last use another
      *                                   order took; what the donation's offer refuses, its fields
      *                                   named under `donation`. Nothing is written where it
-     *                                   refuses. Whether anyone has signed the waiver holds it back in
-     *                                   nothing: the waiver is signed on its own.
+     *                                   refuses. Whether anyone has signed what it asks holds it back in
+     *                                   nothing: that is signed on its own.
      */
     public function register(RegistrationAsk $ask): RegistrationsMade|Refusal
     {

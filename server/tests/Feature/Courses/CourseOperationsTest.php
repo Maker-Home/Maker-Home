@@ -38,7 +38,7 @@ final class CourseOperationsTest extends CoursesTestCase
         $response = $this->callOperationFromRead('POST', '/api/v1/courses', $body, $this->making($as));
 
         $response->assertStatus(201);
-        $this->assertSame(['id', 'etag', 'name', 'description', 'memberPrice', 'nonmemberPrice', 'materialsFee', 'lengthSeconds', 'seats', 'access', 'categories', 'whoCanCome', 'agreementsAsked', 'waiverAsked', 'rosterType', 'rosterTypeDeclared', 'rosterScope', 'instructorEditableFields', 'grantedCertifications', 'refreshedCertifications', 'requiredCertifications', 'instructorCertification', 'needsMoreInstructors', 'nextClass', 'yours', 'demand', 'retiredAt', 'createdAt', 'updatedAt', 'documents'], array_keys((array) $response->json()));
+        $this->assertSame(['id', 'etag', 'name', 'description', 'memberPrice', 'nonmemberPrice', 'materialsFee', 'lengthSeconds', 'seats', 'access', 'categories', 'whoCanCome', 'agreementsAsked', 'rosterType', 'rosterTypeDeclared', 'rosterScope', 'instructorEditableFields', 'grantedCertifications', 'refreshedCertifications', 'requiredCertifications', 'instructorCertification', 'needsMoreInstructors', 'nextClass', 'yours', 'demand', 'retiredAt', 'createdAt', 'updatedAt', 'documents'], array_keys((array) $response->json()));
         $response->assertJsonPath('whoCanCome.audience', 'everyone')->assertJsonPath('agreementsAsked', true)->assertJsonPath('categories', []);
         $response->assertJsonPath('name', 'Safety class one')->assertJsonPath('description', "Bring closed shoes.\nAsk at the desk.")
             ->assertJsonPath('memberPrice', self::money(0))->assertJsonPath('nonmemberPrice', self::money(2500))->assertJsonPath('materialsFee', null)
@@ -54,7 +54,7 @@ final class CourseOperationsTest extends CoursesTestCase
         $this->assertSame(2, DB::table('audit_entries')->where('record_type', 'courseAgeLine')->where('operation_id', 'createCourse')->where('actor_person_id', $admin->public_id)->count());
     }
 
-    public function test_a_course_states_its_categories_who_can_come_and_the_waiver_and_a_change_replaces_them_whole(): void
+    public function test_a_course_states_its_categories_who_can_come_and_the_agreement_and_a_change_replaces_them_whole(): void
     {
         [, $as] = $this->signedIn([Permission::EventsCourseManage, Permission::EventsCourseView]);
         $categories = $this->app->make(EventCategoryFixture::class);

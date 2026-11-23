@@ -43,9 +43,9 @@ final class DocumentsForYouTest extends PortalTestCase
             $rows[] = self::registration(strtolower($course), $course.' class', '-'.(10 + $at).' days', $course.' basics', [self::document(strtolower($course).'Notes', $course.' notes')]);
         }
         $handout = self::document('laserHandout', 'Laser handout');
-        $waiver = self::document('laserRules', 'Laser rules', true);
-        $rows[] = self::registration('laserFirst', 'Laser class', '-40 days', 'Laser basics', [$handout, $waiver], ['links' => [['title' => 'First slides', 'address' => 'https://slides.example.org/first']]]);
-        $rows[] = self::registration('laserAgain', 'Laser class', '-2 days', 'Laser basics', [$handout, $waiver], [
+        $placeAgreement = self::document('laserRules', 'Laser rules', true);
+        $rows[] = self::registration('laserFirst', 'Laser class', '-40 days', 'Laser basics', [$handout, $placeAgreement], ['links' => [['title' => 'First slides', 'address' => 'https://slides.example.org/first']]]);
+        $rows[] = self::registration('laserAgain', 'Laser class', '-2 days', 'Laser basics', [$handout, $placeAgreement], [
             'links' => [['title' => 'Second slides', 'address' => 'https://slides.example.org/second']],
             'toSign' => [['documentId' => A::id('laserRules'), 'versionNumber' => 3, 'title' => 'Laser rules']],
         ]);

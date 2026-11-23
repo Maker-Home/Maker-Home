@@ -38,7 +38,7 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
         $at = $this->arrivedWaiting();
 
         $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201)->assertJsonPath('status', 'open')->assertJsonPath('forName', $at['person']->display_name)
-            ->assertJsonPath('stillToSign', ['person'])->assertJsonPath('event.id', $at['event']->public_id)->assertJsonPath('agreement.documentId', $this->waiver->public_id)->assertJsonPath('agreement.title', 'Liability waiver');
+            ->assertJsonPath('stillToSign', ['person'])->assertJsonPath('event.id', $at['event']->public_id)->assertJsonPath('agreement.documentId', $this->placeAgreement->public_id)->assertJsonPath('agreement.title', 'Liability release');
         $this->assertStringContainsString('no-store', (string) $made->headers->get('Cache-Control'));
         $secret = (string) $made->json('secret');
         $this->assertGreaterThanOrEqual(43, strlen($secret), '256 random bits.');
@@ -95,7 +95,7 @@ final class SignatureRequestPermissionsTest extends SignatureRequestsTestCase
         $this->answered($this->press($at['checkInId'], $at['as'], body: []), 400, 'no way')->assertJsonPath('error.code', 'malformed');
         $this->answered($this->press($at['checkInId'], $at['as'], body: ['delivery' => 'code', 'address' => 'someone@example.org']), 400, 'a field not declared');
 
-        $this->signWaiver($at['person']);
+        $this->signAgreement($at['person']);
         $this->deliverSignatureHooks($at['person']);
         $this->assertSame(
             "{$at['person']->display_name} isn't waiting to sign anything.",

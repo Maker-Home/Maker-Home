@@ -22,7 +22,6 @@ final readonly class CreateEventRequest
      * @param  int|null|Omitted  $seats  How many people may attend a general event, an instructor never among them; null for no limit. A class is never sent it: its seats are its course's, and sending them is refused with setOnTheCourse.
      * @param  CreateEventRequestPrices|Omitted  $prices  A general event's prices before tax, each in the organization's currency or refused with currencyRefused; null for none stated, and zero for free. An event for members states no nonmember's price. A class is never sent one: its prices are its course's, and sending one is refused with setOnTheCourse.
      * @param  bool|Omitted  $agreementsAsked  Whether a general event asks the agreements the place it is held in requires: its area's and each area's above it; held elsewhere or with no place, what the areas at the top list; online, none. A door asks what its area requires either way. Left out, it does. A class is never sent it: it is its course's, and sending it is refused with setOnTheCourse.
-     * @param  bool|Omitted  $waiverAsked  Deprecated: the same as agreementsAsked, which replaces it. It goes. Sent beside agreementsAsked with another value, it is refused.
      * @param  WhoCanComeInput|Omitted  $whoCanCome  Who can come, sent whole: who it is for, and the line for each age band. What it holds from then is what is sent.
      * @param  int|Omitted  $cancelHoursBefore  The hours before its first meeting until which a person who cancels is given back everything they paid. Left out, it is the previous event's, else the setting eventCancelHoursBefore.
      * @param  int|Omitted  $refundPercentAfter  The share of what was paid given back to a person who cancels after that and before it starts, in whole percent. Left out, it is the previous event's, else the setting eventRefundAfterDeadline.
@@ -46,7 +45,6 @@ final readonly class CreateEventRequest
         public int|null|Omitted $seats = Omitted::Field,
         public CreateEventRequestPrices|Omitted $prices = Omitted::Field,
         public bool|Omitted $agreementsAsked = Omitted::Field,
-        public bool|Omitted $waiverAsked = Omitted::Field,
         public WhoCanComeInput|Omitted $whoCanCome = Omitted::Field,
         public int|Omitted $cancelHoursBefore = Omitted::Field,
         public int|Omitted $refundPercentAfter = Omitted::Field,
@@ -80,7 +78,6 @@ final readonly class CreateEventRequest
             seats: array_key_exists('seats', $data) ? (($data['seats']) === null ? null : Decode::asInt($data['seats'])) : Omitted::Field,
             prices: array_key_exists('prices', $data) ? (CreateEventRequestPrices::fromArray(Decode::asObject($data['prices']))) : Omitted::Field,
             agreementsAsked: array_key_exists('agreementsAsked', $data) ? (Decode::asBool($data['agreementsAsked'])) : Omitted::Field,
-            waiverAsked: array_key_exists('waiverAsked', $data) ? (Decode::asBool($data['waiverAsked'])) : Omitted::Field,
             whoCanCome: array_key_exists('whoCanCome', $data) ? (WhoCanComeInput::fromArray(Decode::asObject($data['whoCanCome']))) : Omitted::Field,
             cancelHoursBefore: array_key_exists('cancelHoursBefore', $data) ? (Decode::asInt($data['cancelHoursBefore'])) : Omitted::Field,
             refundPercentAfter: array_key_exists('refundPercentAfter', $data) ? (Decode::asInt($data['refundPercentAfter'])) : Omitted::Field,
@@ -132,9 +129,6 @@ final readonly class CreateEventRequest
         }
         if ($this->agreementsAsked !== Omitted::Field) {
             $fields['agreementsAsked'] = $this->agreementsAsked;
-        }
-        if ($this->waiverAsked !== Omitted::Field) {
-            $fields['waiverAsked'] = $this->waiverAsked;
         }
         if ($this->whoCanCome !== Omitted::Field) {
             $fields['whoCanCome'] = $this->whoCanCome->toArray();

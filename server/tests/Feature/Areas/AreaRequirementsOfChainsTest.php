@@ -36,13 +36,13 @@ final class AreaRequirementsOfChainsTest extends AreasTestCase
     {
         $admin = $this->manager();
         $agreements = $this->app->make(TestAgreements::class);
-        [$waiver, $shopRules, $roomRules, $otherSite, $retiredSite] = array_map(fn (int $each): Document => $agreements->create('Agreement '.$each.' '.$this->ids->next()->value, 'The text.'), range(1, 5));
+        [$placeAgreement, $shopRules, $roomRules, $otherSite, $retiredSite] = array_map(fn (int $each): Document => $agreements->create('Agreement '.$each.' '.$this->ids->next()->value, 'The text.'), range(1, 5));
         [$top, $shop, $bench] = $this->chain($admin['headers'], 3);
         $room = $this->area($admin['headers'], $top);
         $otherTop = $this->area($admin['headers']);
         $retiredTop = $this->area($admin['headers']);
-        $this->set($admin['headers'], $top, [$this->agreed($waiver), ['type' => 'identityCheck']]);
-        $this->set($admin['headers'], $shop, [$this->agreed($shopRules), $this->agreed($waiver)]);
+        $this->set($admin['headers'], $top, [$this->agreed($placeAgreement), ['type' => 'identityCheck']]);
+        $this->set($admin['headers'], $shop, [$this->agreed($shopRules), $this->agreed($placeAgreement)]);
         $this->set($admin['headers'], $room, [$this->agreed($roomRules)]);
         $this->set($admin['headers'], $otherTop, [$this->agreed($otherSite), ['type' => 'identityCheck']]);
         $this->set($admin['headers'], $retiredTop, [$this->agreed($retiredSite)]);
@@ -57,14 +57,14 @@ final class AreaRequirementsOfChainsTest extends AreasTestCase
 
         $key = fn (string $id): int => (int) $this->stored(Area::class)->where('public_id', $id)->value('id');
         $asked = static fn (array $answer): array => array_map(static fn (AreaRequirement $each): array => [$each->requirement->type->value, $each->requirement->document_id, $each->areaKey], $answer);
-        $inside = [['agreement', $shopRules->id, $key($shop)], ['agreement', $waiver->id, $key($shop)], ['identityCheck', null, $key($top)]];
+        $inside = [['agreement', $shopRules->id, $key($shop)], ['agreement', $placeAgreement->id, $key($shop)], ['identityCheck', null, $key($top)]];
         $this->assertSame($inside, $asked($answers[0]), 'The bench asks what the shop and the top list, the nearest first, each once.');
         $this->assertSame($inside, $asked($answers[1]));
-        $this->assertSame([['agreement', $roomRules->id, $key($room)], ['agreement', $waiver->id, $key($top)], ['identityCheck', null, $key($top)]], $asked($answers[2]));
+        $this->assertSame([['agreement', $roomRules->id, $key($room)], ['agreement', $placeAgreement->id, $key($top)], ['identityCheck', null, $key($top)]], $asked($answers[2]));
 
         $nowhere = $asked($answers[3]);
-        $ours = array_values(array_filter($nowhere, static fn (array $each): bool => $each[0] === 'agreement' && in_array($each[1], [$waiver->id, $shopRules->id, $roomRules->id, $otherSite->id, $retiredSite->id], true)));
-        $this->assertSame([['agreement', $waiver->id, $key($top)], ['agreement', $otherSite->id, $key($otherTop)]], $ours, 'A place in no area asks the top areas\' lists, by the area\'s row key, and nothing of a retired one or of an area inside.');
+        $ours = array_values(array_filter($nowhere, static fn (array $each): bool => $each[0] === 'agreement' && in_array($each[1], [$placeAgreement->id, $shopRules->id, $roomRules->id, $otherSite->id, $retiredSite->id], true)));
+        $this->assertSame([['agreement', $placeAgreement->id, $key($top)], ['agreement', $otherSite->id, $key($otherTop)]], $ours, 'A place in no area asks the top areas\' lists, by the area\'s row key, and nothing of a retired one or of an area inside.');
         $this->assertCount(1, array_filter($nowhere, static fn (array $each): bool => $each[0] === RequirementType::IdentityCheck->value), 'The ID check is asked once.');
         $this->assertSame(count($nowhere), count(array_unique(array_map(static fn (array $each): string => $each[0].':'.$each[1], $nowhere))), 'Each agreement is asked once.');
 

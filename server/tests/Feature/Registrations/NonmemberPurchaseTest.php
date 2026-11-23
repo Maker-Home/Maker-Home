@@ -33,7 +33,7 @@ use Tests\Support\TableText;
  * A nonmember registers and pays for a class (docs/design.md EVT-4, EVT-6, AGE-6, R419): the purchase
  * holds the seat until its time and then lets it go with nothing run; a payment that fails makes nobody;
  * the payment makes the person, the registration and one invoice; a parent registers a child and signs the
- * waiver for both; a free event is completed with no checkout; and the confirmation carries nothing typed.
+ * agreement for both; a free event is completed with no checkout; and the confirmation carries nothing typed.
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -152,7 +152,7 @@ final class NonmemberPurchaseTest extends EventPurchasesTestCase
         $this->assertSame([$event->id => 1], $this->app->make(SeatsTaken::class)->of([$event->id]));
     }
 
-    public function test_a_parent_registers_a_child_and_signs_the_waiver_for_both_on_one_invoice(): void
+    public function test_a_parent_registers_a_child_and_signs_the_agreement_for_both_on_one_invoice(): void
     {
         $event = $this->openClass(seats: 4, nonmember: 3000, agreementsAsked: true, lines: [['fromAge' => 0, 'line' => AgeLine::WithGuardian]]);
         $born = $this->app->make(PersonAges::class)->today();
@@ -170,7 +170,7 @@ final class NonmemberPurchaseTest extends EventPurchasesTestCase
         $secret = (string) $started->json('secret');
         $version = (int) $started->json('purchase.agreements.0.versionNumber');
         foreach ([0, 1] as $attendee) {
-            $this->callOperation('POST', '/api/v1/purchases/'.$id.'/agreementSignatures', ['secret' => $secret, 'documentId' => $this->waiver->public_id, 'versionNumber' => $version, 'nameAsSigned' => $body['name'], 'attendee' => $attendee], ['Idempotency-Key' => 'sign-'.$this->unknownId()->value])
+            $this->callOperation('POST', '/api/v1/purchases/'.$id.'/agreementSignatures', ['secret' => $secret, 'documentId' => $this->placeAgreement->public_id, 'versionNumber' => $version, 'nameAsSigned' => $body['name'], 'attendee' => $attendee], ['Idempotency-Key' => 'sign-'.$this->unknownId()->value])
                 ->assertStatus(200)->assertJsonPath('agreements.'.$attendee.'.signed', true);
         }
 

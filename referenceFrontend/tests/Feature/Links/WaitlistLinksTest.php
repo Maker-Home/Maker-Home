@@ -29,7 +29,7 @@ use Tests\Support\InPlace;
  * keeping the token, and one that does not work leads to the page that says so. The place's page says
  * where the place stands in the server's state alone, with the presses that state offers. Taking the
  * seat, which pays, is tested whole: it opens the purchase with the name typed and the form's key, and
- * goes on to the event's page for a waiver not signed, to the checkout for the total the server answered,
+ * goes on to the event's page for an agreement not signed, to the checkout for the total the server answered,
  * or completes a free seat; a press sent again with the same key is answered as the first and opens no
  * second purchase; an offer that ended is drawn in the server's words and opens nothing; no page says the
  * seat is the person's before its purchase is paid or completed; and with no token it calls nothing. No
@@ -193,7 +193,7 @@ final class WaitlistLinksTest extends PortalTestCase
         $this->assertSame('aChallengeId.aToken', $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts')[0]['body']['challengeAnswer'] ?? null);
     }
 
-    public function test_taking_a_seat_whose_purchase_asks_a_waiver_not_signed_goes_to_the_event_and_neither_pays_nor_completes(): void
+    public function test_taking_a_seat_whose_purchase_asks_a_agreement_not_signed_goes_to_the_event_and_neither_pays_nor_completes(): void
     {
         $this->holdToken();
         $this->api->answer('POST', '/api/v1/eventWaitlistEntries/'.$this->entryId.'/purchases', 201, $this->started(3500, ['agreements' => [
@@ -204,7 +204,7 @@ final class WaitlistLinksTest extends PortalTestCase
 
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/checkouts'));
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/purchases/'.$this->purchaseId.'/completion'));
-        $this->assertSame($this->purchaseId, $this->app->make(HeldPurchases::class)->find($this->eventId)['purchaseId'] ?? null, 'Kept, so the event\'s held step offers the waiver.');
+        $this->assertSame($this->purchaseId, $this->app->make(HeldPurchases::class)->find($this->eventId)['purchaseId'] ?? null, 'Kept, so the event\'s held step offers the agreement.');
     }
 
     public function test_a_press_sent_again_after_its_answer_was_lost_carries_the_same_key_and_opens_no_second_purchase(): void

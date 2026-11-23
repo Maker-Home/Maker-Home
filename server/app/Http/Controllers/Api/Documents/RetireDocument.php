@@ -40,7 +40,7 @@ final readonly class RetireDocument
      * @return DocumentAnswer|Refusal The permission function's refusal where the caller may not write the
      *                                document as it now stands, or a refusal with code `unavailable` for a key
      *                                while a version cannot keep it, or `documentInUse` for an agreement that
-     *                                holds memberships or that events ask as the waiver.
+     *                                holds memberships or that a certification or an area requires.
      */
     public function __invoke(Request $request, Document|DocumentForAudience $documentId): DocumentAnswer|Refusal
     {

@@ -30,13 +30,13 @@ final readonly class SignatureRequest implements ShownForRecord
      * @param  PublicId  $id  The request's id, which alone is no credential.
      * @param  SignatureRequestStatus  $status  Where it stands now: `open` while the person can sign through it, `signed` once a signature through it made them current, and `ended` otherwise. A request for a person under 18 stays `open` after the first of their two parts, so the second is signed through it too.
      * @param  \DateTimeInterface  $expiresAt  When it runs out.
-     * @param  ?SignatureRequestAgreement  $agreement  The agreement it asks: the version signed through it once `signed`, and otherwise the current version of the waiver the class asks, or for a request made for a person of its own agreement; null where the class asks none, or none is set up.
+     * @param  ?SignatureRequestAgreement  $agreement  The agreement it asks: the version signed through it once `signed`, and otherwise the current version of the document the class asks that it was made for, or for a request made for a person of its own agreement; null where the class asks none, or none is set up.
      * @param  string  $forName  The display name of the person it is for.
      * @param  list<AgreementSigner>  $stillToSign  Who still signs the agreement it asks for its person, now: `person`, the person themselves, and for a person under 18 `guardian`, a parent or guardian, each until their part counts. An adult's is `person` alone; empty once the person is current, and where it asks no agreement.
      * @param  list<AgreementSigner>  $signers  The parts the agreement it asks takes for its person now, in this order: `person` alone for an adult, and `person` then `guardian` for a person under 18. `stillToSign` is always among them, so each part not in it is signed. Empty where it asks no agreement.
      * @param  ?SignatureRequestEvent  $event  The class, and the meeting the person waits at; null for a request made for a person.
      * @param  ?string  $secret  A code's secret, 256 random bits, which with its id is the credential the person signs with: given only by the press that made it, and left out of every other answer.
-     * @param  ?PublicId  $eventCheckInId  The check-in that waits on the waiver; null for a request made for a person.
+     * @param  ?PublicId  $eventCheckInId  The check-in that waits to sign; null for a request made for a person.
      * @param  ?SignatureRequestDelivery  $delivery  How it reaches the person.
      * @param  ?PersonSummary  $createdBy  The instructor or admin who made it; null where the caller may not see their name.
      * @param  ?\DateTimeInterface  $createdAt  When it was made.

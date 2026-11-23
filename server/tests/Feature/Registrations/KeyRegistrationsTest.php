@@ -115,7 +115,7 @@ final class KeyRegistrationsTest extends AttendanceTestCase
         $body = ['reason' => 'A sample reason.', 'withoutCharge' => true];
 
         $nonmember = $this->people->withSignIn();
-        $this->signWaiver($nonmember);
+        $this->signAgreement($nonmember);
         $words = (new EventsForMembers)->audience()->key->words();
 
         $this->register($this->membersClass(price: 0), [...$body, 'personId' => $nonmember->public_id], $this->as($made))->assertStatus(403)->assertJsonPath('error.code', 'audienceExcludes')

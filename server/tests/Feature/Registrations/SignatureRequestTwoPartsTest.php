@@ -122,7 +122,7 @@ final class SignatureRequestTwoPartsTest extends SignatureRequestsTestCase
     {
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(13);
         $at = $this->arrivedWaiting($minor);
-        $version = $this->app->make(TestAgreements::class)->currentVersions([$this->waiver])[$this->waiver->id];
+        $version = $this->app->make(TestAgreements::class)->currentVersions([$this->placeAgreement])[$this->placeAgreement->id];
         $bought = DB::transaction(fn (): object => $this->app->make(Agreements::class)->record(new SignatureToRecord($version, $minor, $guardian->display_name, AgreementSigningPlace::Registering, $guardian)));
         $this->assertNotInstanceOf(Refusal::class, $bought);
 

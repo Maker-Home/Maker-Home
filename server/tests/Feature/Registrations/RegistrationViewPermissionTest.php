@@ -73,8 +73,8 @@ final class RegistrationViewPermissionTest extends AttendanceTestCase
         $person = $this->member(null);
         $own = $this->registered($this->aClass(), $person);
         ['guardian' => $guardian, 'minor' => $child] = $this->people->guardianAndMinor(15);
-        $this->signWaiver($guardian);
-        $this->signWaiver($child, $guardian);
+        $this->signAgreement($guardian);
+        $this->signAgreement($child, $guardian);
         $forEveryone = $this->events->twoPriceClass($this->ground->area(), $this->category, $this->ground->twoPriceCourse($this->money(0), $this->money(0), $this->money(0)), $this->at(4));
         $childs = $this->registrations->registered($forEveryone, $child, [], $guardian)->registrations[0];
         $adult = $this->people->withSignIn(35);

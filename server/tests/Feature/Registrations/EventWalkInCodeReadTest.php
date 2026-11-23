@@ -70,7 +70,7 @@ final class EventWalkInCodeReadTest extends EventWalkInsTestCase
         $lapsedMembership = $this->fixture->lapsed();
         $lapsed = $this->stored(Person::class)->whereKey($lapsedMembership->person_id)->sole();
         $this->savedFake($lapsed, $this->plugin, 'succeeded');
-        $this->signWaiver($lapsed);
+        $this->signAgreement($lapsed);
         // The price quote of the server, with its tax table, in place of the base's stand-in.
         $this->app->instance(PriceQuotes::class, $this->app->make(PricingQuotes::class));
         // Every visitor here calls from one address, and each makes a purchase.

@@ -10,9 +10,7 @@ use App\Models\People\Person;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInFlows;
 use App\Support\RateLimits\RateLimitSettings;
-use App\Support\Registrations\RegistrationSettings;
 use App\Support\SignInPages\SampleAdmin;
-use Database\Fixtures\Samples\SampleAgreements;
 use Database\Fixtures\Samples\SamplePerson;
 use Database\Fixtures\Samples\SampleRoster;
 use Database\Fixtures\Samples\SampleSize;
@@ -33,10 +31,6 @@ final class SamplePeopleSignInTest extends FrontendSignInTestCase
     protected function setUp(): void
     {
         parent::setUp();
-        // The class reads its settings from its own, which name no waiver, and a load signs every registration
-        // under the waiver: with none, the set's past classes are left with nobody signed up, and a later load
-        // of the run, which makes only what is missing, cannot take their attendance.
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $this->app->make(SampleAgreements::class)->waiver()->public_id);
         [$exit, $output] = $this->runCommand('mh:db:load-samples');
         $this->assertSame(0, $exit, $output);
         $this->assertStringContainsString('sign in with the password '.SamplePerson::SIGN_IN_PASSWORD.'.', $output);

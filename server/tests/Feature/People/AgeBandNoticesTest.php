@@ -29,7 +29,7 @@ use Tests\Support\SignInPages\RecordingNotifier;
  * The notice ahead of a birthday that moves a person into another age band (docs/design.md AGE-7, AGE-1,
  * AGE-2): the setting's days ahead, the person and each guardian are told once for each change of band
  * however often the job runs; a birthday that starts no band, one further off, and one today are not
- * told; at 18 the notice adds the waiver; a birthday moved away since it was claimed tells nobody; and
+ * told; at 18 the notice adds that each agreement is signed again; a birthday moved away since it was claimed tells nobody; and
  * the job is schedulable, daily.
  */
 final class AgeBandNoticesTest extends PeopleTestCase
@@ -69,7 +69,7 @@ final class AgeBandNoticesTest extends PeopleTestCase
         $this->assertSame($minor->id, $told[0], 'The person first.');
         $this->assertEqualsCanonicalizing([$minor->id, $guardian->id, $other->id], $told);
         $parameters = $sent[(int) array_search($guardian->id, $told, true)]['target']->parameters;
-        $this->assertSame(['Guardian Shown', 'Minor Shown', '16', '16 to 17', ''], [$parameters['name'], $parameters['person'], $parameters['age'], $parameters['band'], $parameters['waiver']]);
+        $this->assertSame(['Guardian Shown', 'Minor Shown', '16', '16 to 17', ''], [$parameters['name'], $parameters['person'], $parameters['age'], $parameters['band'], $parameters['signAgain']]);
         $this->assertSame(CarbonImmutable::instance($this->app->make(PersonAges::class)->today())->addDays(30)->format('l j F'), $parameters['day']);
         $this->assertSame(1, count(array_unique(array_map(static fn (array $one): string => $one['origin'], $sent))), 'One cause for the change of band.');
     }
@@ -93,7 +93,7 @@ final class AgeBandNoticesTest extends PeopleTestCase
         }
     }
 
-    public function test_at_18_the_notice_says_the_person_signs_the_waiver_again_as_an_adult_and_the_guardian_is_told(): void
+    public function test_at_18_the_notice_says_the_person_signs_the_agreement_again_as_an_adult_and_the_guardian_is_told(): void
     {
         $person = $this->turning(18, 12);
         $guardian = $this->fixture->person(50);
@@ -105,7 +105,7 @@ final class AgeBandNoticesTest extends PeopleTestCase
         $sent = $this->sentAbout($person);
         $this->assertCount(2, $sent);
         $this->assertSame(['18', '18 and over'], [$sent[0]['target']->parameters['age'], $sent[0]['target']->parameters['band']]);
-        $this->assertStringContainsString('sign the waiver as an adult, so they sign it again then', $sent[0]['target']->parameters['waiver']);
+        $this->assertStringContainsString('sign each agreement as an adult, so they sign again then', $sent[0]['target']->parameters['signAgain']);
     }
 
     public function test_the_setting_sets_how_many_days_ahead_and_is_at_least_one(): void

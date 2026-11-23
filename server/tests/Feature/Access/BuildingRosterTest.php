@@ -26,7 +26,7 @@ use App\Support\Settings\SettingView;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\SettingFixture;
-use Database\Fixtures\WaiverFixture;
+use Database\Fixtures\SignedAgreementFixture;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -75,8 +75,8 @@ final class BuildingRosterTest extends CertificationsTestCase
         $saw = $this->tool($this->keeper['headers'], $room);
         [$atDoor, $atRoom, $atSaw] = [$this->readerAt('area', $building), $this->readerAt('area', $room), $this->readerAt('tool', $saw)];
         // The building lists an agreement of its own, which each person made below signs unless told not to.
-        $waivers = $this->app->make(WaiverFixture::class);
-        $waivers->requireOn((new Area)->newQuery()->where('public_id', $building)->firstOrFail(), $waivers->waiver());
+        $signedAgreements = $this->app->make(SignedAgreementFixture::class);
+        $signedAgreements->requireOn((new Area)->newQuery()->where('public_id', $building)->firstOrFail(), $signedAgreements->agreement());
         [$door, $doorCode] = $this->member();
         [$inner, $innerCode] = $this->member();
         [$tool, $toolCode] = $this->member();
@@ -272,7 +272,7 @@ final class BuildingRosterTest extends CertificationsTestCase
     }
 
     /**
-     * A person, current in the waiver and every agreement the areas at the top list, with a badge: a member in good standing unless asked.
+     * A person, current in the agreement and every agreement the areas at the top list, with a badge: a member in good standing unless asked.
      *
      * @param  ?\DateTimeImmutable  $born  Their date of birth; an adult's when null.
      * @param  bool  $signs  Whether they are current in those agreements.
@@ -286,7 +286,7 @@ final class BuildingRosterTest extends CertificationsTestCase
             $this->app->make(MembershipFixture::class)->inGoodStanding(holder: $person);
         }
         if ($signs) {
-            $this->app->make(WaiverFixture::class)->current($person);
+            $this->app->make(SignedAgreementFixture::class)->current($person);
         }
 
         return [$person, $this->app->make(BadgeCodes::class)->codeOf($person)];

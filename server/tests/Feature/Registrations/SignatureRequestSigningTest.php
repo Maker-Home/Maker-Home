@@ -16,7 +16,7 @@ use Tests\Support\MemoryLogger;
 use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
- * Signing the waiver through a signature request (docs/design.md AGR-2, AGR-6, AGR-8, SEC-32): the full
+ * Signing the agreement through a signature request (docs/design.md AGR-2, AGR-6, AGR-8, SEC-32): the full
  * set, as for a credential that signs a legal agreement. A code signs once, as the person's own signature
  * at the check-in, naming the request and the name as typed, and the hook checks the person in. A repeat
  * of one press signs once, an ended request has its one answer, a newer version and another agreement are
@@ -42,7 +42,7 @@ final class SignatureRequestSigningTest extends SignatureRequestsTestCase
         $request = $this->stored(SignatureRequest::class)->where('public_id', (string) $made->json('id'))->sole();
         $signature = $this->stored(AgreementSignature::class)->where('signature_request_id', $request->id)->sole();
         $this->assertSame([$at['person']->id, null, AgreementSigningPlace::CheckIn, 'Any Name Typed', false], [$signature->person_id, $signature->guardian_person_id, $signature->place, $signature->name_as_signed, $signature->signed_by_guardian_not_on_record], 'An adult signs for themselves.');
-        $this->assertSame($this->app->make(TestAgreements::class)->currentVersions([$this->waiver])[$this->waiver->id]->id, $signature->document_version_id);
+        $this->assertSame($this->app->make(TestAgreements::class)->currentVersions([$this->placeAgreement])[$this->placeAgreement->id]->id, $signature->document_version_id);
         $this->assertNull($this->checkInNow($at['checkInId'])->checked_in_at, 'The check-in follows the hook.');
 
         $this->deliverSignatureHooks($at['person']);
@@ -73,7 +73,7 @@ final class SignatureRequestSigningTest extends SignatureRequestsTestCase
         $made = $this->press($at['checkInId'], $at['as'])->assertStatus(201);
         $read = $this->read((string) $made->json('id'), (string) $made->json('secret'))->assertStatus(200);
         $number = (int) $read->json('agreement.versionNumber');
-        DB::transaction(fn (): object => $this->app->make(TestAgreements::class)->publish($this->waiver, 'The newer text.', null));
+        DB::transaction(fn (): object => $this->app->make(TestAgreements::class)->publish($this->placeAgreement, 'The newer text.', null));
 
         $this->sign($made, ['versionNumber' => $number])->assertStatus(409)->assertJsonPath('error.code', 'versionNotCurrent');
         $this->sign($made, ['versionNumber' => $number + 5])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');

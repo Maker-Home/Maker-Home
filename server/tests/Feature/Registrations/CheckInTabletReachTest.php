@@ -22,16 +22,16 @@ use Tests\ApiTestCase;
 /**
  * What a check-in tablet's key reaches (docs/design.md HW-11, HW-2, EVT-9, EVT-35, AGR-5, PRM-12), the clock
  * stopped: pointed at a class, it checks a person in there by a scanned pass and by a registration found by
- * a typed name, and makes a waiver request in its own name that reads open while it reaches the class; it
+ * a typed name, and makes an agreement request in its own name that reads open while it reaches the class; it
  * is refused what takes attendance or lists the roster; at another class, before it is pointed, once it is
  * released, once the class's window has closed and at a canceled class it reaches nothing, answered as for a
- * record that is not its own, and at the window's last second it still reaches the class; it makes no waiver
+ * record that is not its own, and at the window's last second it still reaches the class; it makes no agreement
  * request at another class's check-in, once released or once the window has closed; and a browser that
  * is the tablet, through a frontend, reaches the class as the key alone does.
  */
 final class CheckInTabletReachTest extends CheckInTabletTestCase
 {
-    public function test_a_pointed_tablet_checks_in_by_a_pass_and_by_a_name_found_and_makes_a_waiver_request_in_its_name(): void
+    public function test_a_pointed_tablet_checks_in_by_a_pass_and_by_a_name_found_and_makes_a_agreement_request_in_its_name(): void
     {
         $at = $this->classAtItsStart();
         $tablet = $this->hardwareOf();
@@ -114,7 +114,7 @@ final class CheckInTabletReachTest extends CheckInTabletTestCase
         $this->callOperation('GET', '/api/v1/integrationKeys/current', headers: $this->asHardware($tablet))->assertStatus(200)->assertJsonPath('hardware.pointedAt', null);
     }
 
-    public function test_it_makes_no_waiver_request_at_another_class_once_released_or_after_its_window(): void
+    public function test_it_makes_no_agreement_request_at_another_class_once_released_or_after_its_window(): void
     {
         [$at, $second] = $this->classesAtTheirStart(2);
         $tablet = $this->hardwareOf();

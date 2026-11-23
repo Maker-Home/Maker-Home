@@ -28,7 +28,7 @@ use Illuminate\Database\Eloquent\Model;
  * is: its name and its description as plain text, with its categories as {@see CourseCategoryLink} rows.
  * Its rules, which every class of it follows from the moment they change: who it is for and, as
  * {@see CourseAgeLine} rows, the line for each age band, which together are who can come, and whether the
- * waiver is asked. And what every class of it costs and holds, read from here at each moment, each null
+ * agreements of its place are asked. And what every class of it costs and holds, read from here at each moment, each null
  * where it gives none: a member's price, a nonmember's price and a materials fee, each with its currency,
  * the length of a meeting and the number of seats. Null is not set and zero is free. A class takes, when it
  * is made, what its registrations open (EVT-34), which is always given: the window around each meeting, whether an outside

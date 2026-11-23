@@ -37,7 +37,7 @@ final class EventPriceChangeTest extends RegistrationsTestCase
         $member = $this->member();
         $nonmember = $this->people->withSignIn();
         $this->savedFake($nonmember, $this->plugin);
-        $this->signWaiver($nonmember);
+        $this->signAgreement($nonmember);
         $registrations = [$this->paid($event, $member), $this->paid($event, $nonmember)];
         $people = [$member->id, $nonmember->id];
         $before = $this->ledgerOf($people);
@@ -69,7 +69,7 @@ final class EventPriceChangeTest extends RegistrationsTestCase
         $member = $this->member();
         $nonmember = $this->people->withSignIn();
         $this->savedFake($nonmember, $this->plugin);
-        $this->signWaiver($nonmember);
+        $this->signAgreement($nonmember);
         $registrations = [$this->paid($run[0], $member), $this->paid($run[1], $member), $this->paid($run[1], $nonmember)];
         $people = [$member->id, $nonmember->id];
         $before = $this->ledgerOf($people);

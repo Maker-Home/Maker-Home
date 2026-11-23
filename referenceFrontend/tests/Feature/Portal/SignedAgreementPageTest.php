@@ -105,7 +105,7 @@ final class SignedAgreementPageTest extends PortalTestCase
     }
 
     /**
-     * Answer the person's agreements: the waiver, with these signatures of it.
+     * Answer the person's agreements: the agreement, with these signatures of it.
      *
      * @param  list<array<string, mixed>>  $signatures  The signatures, newest first.
      */
@@ -118,7 +118,7 @@ final class SignedAgreementPageTest extends PortalTestCase
     }
 
     /**
-     * Answer one version of the waiver.
+     * Answer one version of the agreement.
      *
      * @param  int  $number  Its number.
      * @param  string  $text  Its text.
@@ -130,7 +130,7 @@ final class SignedAgreementPageTest extends PortalTestCase
     }
 
     /**
-     * A signature of the waiver by the person, as the server answers it.
+     * A signature of the agreement by the person, as the server answers it.
      *
      * @param  string  $word  A word its id is made from.
      * @param  int  $versionNumber  The version it signed.

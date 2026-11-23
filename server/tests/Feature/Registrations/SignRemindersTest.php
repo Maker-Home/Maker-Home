@@ -23,7 +23,7 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\Scheduling\SchedulableJobs;
 use Carbon\CarbonImmutable;
-use Database\Fixtures\WaiverFixture;
+use Database\Fixtures\SignedAgreementFixture;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Agreements\TestAgreements;
@@ -43,7 +43,7 @@ final class SignRemindersTest extends SignatureRequestsTestCase
 {
     use CourseAgreementsAsked;
 
-    /** The document the class's course asks besides the waiver, made by {@see classAsking()}. */
+    /** The document the class's course asks besides the agreement, made by {@see classAsking()}. */
     private Document $ledger;
 
     #[\Override]
@@ -60,7 +60,7 @@ final class SignRemindersTest extends SignatureRequestsTestCase
         $event = $this->classAsking();
         $person = $this->people->person();
         $other = $this->people->person();
-        $this->signDocument($this->waiver, $person);
+        $this->signDocument($this->placeAgreement, $person);
         $registration = $this->registrations->registered($event, $person)->registrations[0];
         $byAnother = $this->registrations->registered($event, $other, [], $person)->registrations[0];
 
@@ -84,7 +84,7 @@ final class SignRemindersTest extends SignatureRequestsTestCase
         $shop = $this->stored(Area::class)->whereKey($event->area_id)->sole();
         $this->assertInstanceOf(Area::class, $shop);
         $rules = $this->app->make(TestAgreements::class)->create('Shop rules '.bin2hex(random_bytes(3)), 'Sweep up after yourself.', false, null);
-        $this->app->make(WaiverFixture::class)->requireOn($shop, $rules, $this->waiver);
+        $this->app->make(SignedAgreementFixture::class)->requireOn($shop, $rules, $this->placeAgreement);
         $person = $this->people->person();
         $registration = $this->registrations->registered($event, $person)->registrations[0];
 
@@ -93,7 +93,7 @@ final class SignRemindersTest extends SignatureRequestsTestCase
 
         $sent = $this->remindersTo($person);
         $this->assertSame([$this->origin($registration, $event)], array_values(array_unique(array_column($sent, 'origin'))));
-        $this->assertSame($this->lines([$rules, $this->waiver, $this->ledger], fn (Document $document): string => $this->ownLink($document, $event)), $sent[0]['target']->parameters[RegistrationNotices::TO_SIGN], 'The shop\'s, the building\'s, then the course\'s, the waiver the shop lists too named once.');
+        $this->assertSame($this->lines([$rules, $this->placeAgreement, $this->ledger], fn (Document $document): string => $this->ownLink($document, $event)), $sent[0]['target']->parameters[RegistrationNotices::TO_SIGN], 'The shop\'s, the building\'s, then the course\'s, the agreement the shop lists too named once.');
     }
 
     public function test_none_outside_the_window_once_started_canceled_or_of_a_canceled_event(): void
@@ -136,7 +136,7 @@ final class SignRemindersTest extends SignatureRequestsTestCase
     {
         $event = $this->classAsking();
         $person = $this->people->person();
-        foreach ([$this->waiver, $this->ledger] as $document) {
+        foreach ([$this->placeAgreement, $this->ledger] as $document) {
             $this->signDocument($document, $person);
         }
         $this->registrations->registered($event, $person);
@@ -153,7 +153,7 @@ final class SignRemindersTest extends SignatureRequestsTestCase
         $person = $this->people->person();
         $registration = $this->registrations->registered($event, $person)->registrations[0];
         $this->travelTo($this->firstStart($event)->subHours(3));
-        foreach ([$this->waiver, $this->ledger] as $document) {
+        foreach ([$this->placeAgreement, $this->ledger] as $document) {
             $this->signDocument($document, $person);
         }
 
@@ -173,7 +173,7 @@ final class SignRemindersTest extends SignatureRequestsTestCase
         $this->travelTo($this->firstStart($event)->subHours(3));
         $this->remind();
 
-        $expected = $this->lines([$this->waiver, $this->ledger], fn (Document $document): string => $this->childLink($document, $child));
+        $expected = $this->lines([$this->placeAgreement, $this->ledger], fn (Document $document): string => $this->childLink($document, $child));
         foreach ([$first, $second] as $guardian) {
             $sent = $this->remindersTo($guardian);
             $this->assertCount(1, $sent);
@@ -223,7 +223,7 @@ final class SignRemindersTest extends SignatureRequestsTestCase
         foreach (range(1, 3) as $ignored) {
             $this->travelTo($noon);
             $person = $this->people->person();
-            foreach ([$this->waiver, $this->ledger] as $document) {
+            foreach ([$this->placeAgreement, $this->ledger] as $document) {
                 $this->signDocument($document, $person);
             }
             $this->registrations->registered($due, $person);
@@ -243,7 +243,7 @@ final class SignRemindersTest extends SignatureRequestsTestCase
     }
 
     /**
-     * A free class of a course for everyone, ten days from now, that asks the waiver and carries one
+     * A free class of a course for everyone, ten days from now, that asks the agreement and carries one
      * agreement nobody has signed, made here as {@see ledger}.
      */
     private function classAsking(): Event

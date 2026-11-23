@@ -13,7 +13,6 @@ use App\Services\Integrations\PluginFolders;
 use App\Support\Hooks\HookAnnouncement;
 use App\Support\Payments\PaymentsQueue;
 use App\Support\PublicId;
-use App\Support\Registrations\RegistrationSettings;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
@@ -40,15 +39,14 @@ final class ConcurrentEventCancel
      * @param  string  $hookId  The public id of the hook delivered.
      * @param  string  $eventId  The public id of the event, canceled.
      * @param  string  $currency  The organization's currency, as the test sets it.
-     * @param  string  $waiverId  The id of the document the test names as the waiver.
      * @param  string  $folders  The test's own plugin folders.
      * @param  string  $gate  The session lock to wait at.
      * @param  string  $queue  The test's own queue of calls to a payment company, which the refund's job goes on.
      */
-    public static function command(string $hookId, string $eventId, string $currency, string $waiverId, string $folders, string $gate, string $queue): string
+    public static function command(string $hookId, string $eventId, string $currency, string $folders, string $gate, string $queue): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$hookId, $eventId, $currency, $waiverId, $folders, $gate, $queue])).');';
+            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$hookId, $eventId, $currency, $folders, $gate, $queue])).');';
     }
 
     /**
@@ -57,14 +55,13 @@ final class ConcurrentEventCancel
      * @param  string  $hookId  The hook's public id.
      * @param  string  $eventId  The event's public id.
      * @param  string  $currency  The organization's currency.
-     * @param  string  $waiverId  The id of the waiver.
      * @param  string  $folders  The test's own plugin folders.
      * @param  string  $gate  The session lock to wait at.
      * @param  string  $queue  The test's own queue of calls to a payment company.
      *
      * @throws \RuntimeException When the gate did not open within a minute, or the hook's id is not one.
      */
-    public static function run(string $hookId, string $eventId, string $currency, string $waiverId, string $folders, string $gate, string $queue): void
+    public static function run(string $hookId, string $eventId, string $currency, string $folders, string $gate, string $queue): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
@@ -74,7 +71,6 @@ final class ConcurrentEventCancel
             $settings[$name] = $declaration->default;
         }
         $settings[SystemSettings::ORGANIZATION_CURRENCY] = $currency;
-        $settings[RegistrationSettings::WAIVER_AGREEMENT] = $waiverId;
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::job('queuedJob:hooks')));
         $app->instance(PluginFolders::class, new PluginFolders([$folders, dirname(__DIR__).'/Integrations/Plugins'], $app->make(LoggerInterface::class)));

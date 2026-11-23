@@ -121,7 +121,7 @@ final readonly class RegistrationNotices
     public const string TO_SIGN_WORDS = 'Still to sign before the class:';
 
     /** The made-up lines of what is still to sign that a preview and a test send carry. */
-    public const string TO_SIGN_SAMPLE = self::TO_SIGN_WORDS."\nLiability waiver: https://members.example.org/portal/agreements/Wq3Lz8NtVb6KxR2mHc9JdF/versions/1?event=Pn7Ks2RvXb4LqW9cTm3HzJ";
+    public const string TO_SIGN_SAMPLE = self::TO_SIGN_WORDS."\nLiability release: https://members.example.org/portal/agreements/Wq3Lz8NtVb6KxR2mHc9JdF/versions/1?event=Pn7Ks2RvXb4LqW9cTm3HzJ";
 
     /** What comes before the lines in the confirmation, which opens their paragraph only where there are lines. */
     private const string TO_SIGN_PARAGRAPH = "\n\n";

@@ -241,6 +241,22 @@ final class TabletSigningTest extends SigningTestCase
         $this->assertStringNotContainsString(SignSignatureRequest::DONE, $answer);
     }
 
+    public function test_a_signature_with_a_second_document_left_names_it_and_offers_to_sign_it_rather_than_saying_checked_in(): void
+    {
+        $left = [['documentId' => A::id('shopRules'), 'title' => 'Shop rules', 'stillToSign' => ['person'], 'signers' => ['person']]];
+        $signed = $this->request('signed');
+        $this->api->answer('POST', '/api/v1/signatureRequests/'.$this->requestId.'/agreementSignatures', 200, ['etag' => '"rc95d4fd3ee504d3c25e0b5d194e00710"', ...$signed, 'event' => ['etag' => '"r039333bfe8f864b9b21b40a0842e938c"', ...$signed['event'], 'toSign' => $left]]);
+
+        $this->post(self::page().'/signature', self::press())->assertStatus(303)->assertRedirect('/hardware/tablet/'.A::id(self::CLASS_WORD));
+
+        $page = (string) $this->get('/hardware/tablet/'.A::id(self::CLASS_WORD))->assertOk()->getContent();
+        $answer = InPlace::part($page, ShowTabletClass::ANSWER);
+        $this->assertStringContainsString(TabletWords::toSign('Sample Person', 'Shop rules'), $answer);
+        $this->assertStringNotContainsString(TabletWords::SIGNED, $answer);
+        $this->assertStringContainsString(TabletWords::sign('Shop rules'), $page);
+        $this->assertStringContainsString('/checkIns/'.A::id('checkIn').'/signatureRequests', $page, 'Sign makes a request for the same check-in.');
+    }
+
     public function test_a_minors_first_part_comes_back_to_the_tablets_page_and_keeps_the_code_for_its_wait_again(): void
     {
         $this->travelTo($this->now->addSeconds(30));
@@ -356,6 +372,6 @@ final class TabletSigningTest extends SigningTestCase
      */
     private function code(int $runsOut = 600): array
     {
-        return ['id' => $this->requestId, 'etag' => '"r87ea7587d34c83d8534c2bb68fc3fd96"', 'secret' => self::SECRET, 'expiresAt' => $this->now->getTimestamp() + $runsOut, 'eventId' => A::id(self::CLASS_WORD), 'until' => $this->now->getTimestamp() + TabletSigning::WAIT_SECONDS];
+        return ['id' => $this->requestId, 'etag' => '"r87ea7587d34c83d8534c2bb68fc3fd96"', 'secret' => self::SECRET, 'expiresAt' => $this->now->getTimestamp() + $runsOut, 'eventId' => A::id(self::CLASS_WORD), 'checkInId' => A::id('checkIn'), 'until' => $this->now->getTimestamp() + TabletSigning::WAIT_SECONDS];
     }
 }

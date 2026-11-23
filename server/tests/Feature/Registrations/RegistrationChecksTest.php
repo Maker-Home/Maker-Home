@@ -25,7 +25,7 @@ use Database\Fixtures\EventFixture;
  * The checks of registering, in their order (docs/design.md EVT-3, EVT-12, AGE-6, AGR-4; proposals N5 and
  * N6 of the plan): the age line is read on the day the event starts, so a person one day too young then is
  * refused and one whose birthday falls before it is not; a person whose age comes with a guardian comes
- * with one registered in the same call, each taking a seat on one invoice; not having signed the waiver
+ * with one registered in the same call, each taking a seat on one invoice; not having signed the agreement
  * holds nobody back, nothing is signed by registering, and the old field that signed it is refused; a member in grace pays the member's price, and a lapsed one is answered as the audience
  * rules; nobody registers twice; and each refusal names what is missing.
  */
@@ -85,7 +85,7 @@ final class RegistrationChecksTest extends RegistrationsTestCase
         $this->assertSame(0, $this->stored(AgreementSignature::class)->whereIn('person_id', [$guardian->id, $child->id])->count(), 'Neither has signed, and neither is held back.');
     }
 
-    public function test_a_person_who_has_not_signed_the_waiver_registers_and_pays_and_registering_signs_nothing(): void
+    public function test_a_person_who_has_not_signed_the_agreement_registers_and_pays_and_registering_signs_nothing(): void
     {
         $member = $this->people->withSignIn();
         $this->fixture->inGoodStanding(holder: $member);
@@ -94,7 +94,7 @@ final class RegistrationChecksTest extends RegistrationsTestCase
         $event = $this->membersClass(price: 2500);
         $path = '/api/v1/people/'.$member->public_id.'/eventRegistrations';
 
-        $this->callOperation('POST', $path, ['eventId' => $event->public_id, ...$this->shownTotal($event, $member), 'waiver' => ['versionNumber' => 1, 'nameAsSigned' => 'Example Person']], $as)
+        $this->callOperation('POST', $path, ['eventId' => $event->public_id, ...$this->shownTotal($event, $member), 'placeAgreement' => ['versionNumber' => 1, 'nameAsSigned' => 'Example Person']], $as)
             ->assertStatus(400)->assertJsonPath('error.code', 'malformed');
         $this->assertSame(0, $this->stored(Registration::class)->where('person_id', $member->id)->count(), 'The old field registers nothing.');
         $made = $this->callOperation('POST', $path, ['eventId' => $event->public_id, ...$this->shownTotal($event, $member)], $as)->assertStatus(201)
@@ -125,7 +125,7 @@ final class RegistrationChecksTest extends RegistrationsTestCase
         $lapsed = $this->holderOf($this->fixture->lapsed());
         foreach ([$grace, $lapsed] as $person) {
             $this->savedFake($person, $this->plugin);
-            $this->signWaiver($person);
+            $this->signAgreement($person);
         }
 
         $inGrace = $this->registrations->registered($this->membersClass(price: 2500), $grace);

@@ -50,7 +50,7 @@ final class DisputesScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(self::TREASURER);
         $this->api->answer('GET', '/api/v1/disputes/'.A::id('dispute'), 200, M::dispute('dispute', [
-            'notes' => [['id' => A::id('note'), 'etag' => '"rafd1b7bd9e2f934757488b7ad1bd2f9d"', 'words' => 'Sent the signed waiver.', 'writtenAt' => A::MOMENT, 'writtenByPersonId' => A::id('treasurer')]],
+            'notes' => [['id' => A::id('note'), 'etag' => '"rafd1b7bd9e2f934757488b7ad1bd2f9d"', 'words' => 'Sent the signed agreement.', 'writtenAt' => A::MOMENT, 'writtenByPersonId' => A::id('treasurer')]],
         ]));
 
         $page = $this->get('/admin/disputes/'.A::id('dispute'));
@@ -59,7 +59,7 @@ final class DisputesScreensTest extends AdminScreenTestCase
         $page->assertSee('Dispute by Sample Payer')->assertSee('Nothing is done to the member.');
         $page->assertSee('The payment is not refunded here while the bank decides: a refund now would refund the money twice.');
         $page->assertSee('href="http://localhost/admin/charges/'.A::id('charge').'"', false)->assertSee('href="http://localhost/admin/payments/'.A::id('payment').'"', false);
-        $page->assertSeeInOrder(['Reports from the payment company', 'Open', '$50.00', 'Notes', 'Sent the signed waiver.', 'Add a note', 'Add the note']);
+        $page->assertSeeInOrder(['Reports from the payment company', 'Open', '$50.00', 'Notes', 'Sent the signed agreement.', 'Add a note', 'Add the note']);
         $page->assertSee('data-testid="recordChargeback"', false)->assertDontSee('>Refund<', false);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/disputes/'.A::id('dispute')));
     }

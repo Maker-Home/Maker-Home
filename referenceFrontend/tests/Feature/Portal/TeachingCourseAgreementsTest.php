@@ -90,7 +90,7 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
     public function test_a_person_who_arrived_and_has_nothing_left_is_under_not_here_yet_with_check_in_which_checks_them_in(): void
     {
         $this->signInTeaching();
-        $this->scriptClass(['waiverCurrent' => true, 'waiverStillToSign' => [], 'toSign' => []]);
+        $this->scriptClass(['toSign' => []]);
         $this->scriptRequests([]);
 
         $html = (string) $this->get(self::card())->assertOk()->getContent();
@@ -104,7 +104,7 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
         $this->assertSame(1, preg_match('#data-testid="rosterRowCheckIn"[^>]*>.*?name="idempotencyKey" value="([0-9a-f]{32})"#s', $roster, $key));
         $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns', 201, [
             'id' => A::id('zedC'), 'etag' => '"r0d3543d18102a771292b3afe65c2d4a2"', 'meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id('zed'), 'person' => ['id' => A::id('zedP'), 'etag' => '"rddb51a62111df2f32c7992db10111f2e"', 'name' => 'Zed Waiting'],
-            'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $this->now->format(C::MOMENT), 'checkedInAt' => $this->now->format(C::MOMENT), 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'toSign' => [], 'late' => false, 'leftEarly' => false, 'credentialType' => null,
+            'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $this->now->format(C::MOMENT), 'checkedInAt' => $this->now->format(C::MOMENT), 'toSign' => [], 'late' => false, 'leftEarly' => false, 'credentialType' => null,
         ]);
 
         $this->post($checkIn, ['idempotencyKey' => $key[1] ?? ''])->assertStatus(303)->assertRedirect(self::card());
@@ -237,7 +237,7 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
     public function test_a_person_not_here_yet_with_something_to_sign_is_not_waiting_and_says_not_signed_yet(): void
     {
         $this->signInTeaching();
-        $amy = ['id' => A::id('amy'), 'etag' => '"r2df4c5e9cb9d120d23c7550895dd764d"', 'person' => ['id' => A::id('amyP'), 'etag' => '"r9339867862e30fc52275e35c94e186ff"', 'name' => 'Amy Later'], 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'],
+        $amy = ['id' => A::id('amy'), 'etag' => '"r2df4c5e9cb9d120d23c7550895dd764d"', 'person' => ['id' => A::id('amyP'), 'etag' => '"r9339867862e30fc52275e35c94e186ff"', 'name' => 'Amy Later'], 'state' => 'confirmed',
             'toSign' => [self::rules(['person'], ['person'])], 'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => []];
         $this->scriptClass(['toSign' => [self::agreement(['person'], ['person'])]], [], [$amy]);
         $this->scriptRequests([]);
@@ -317,7 +317,7 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
     private function classAnswer(array $fields = []): array
     {
         return C::event(self::CLASS_WORD, 'Laser basics', $this->now->setTime(18, 0), [
-            'priceFor' => 'member', 'agreementsAsked' => true, 'waiverAsked' => true,
+            'priceFor' => 'member', 'agreementsAsked' => true,
             'documents' => [['id' => A::id('handout'), 'etag' => '"ra426f763c68a523455ca4e457d33e03c"', 'title' => 'Laser handout', 'mustBeSigned' => false, 'linkAddress' => null], ['id' => A::id('laserRules'), 'etag' => '"r1cc1cc3c4d100541c74d890c2dd99ac1"', 'title' => 'Laser safety rules', 'mustBeSigned' => true, 'linkAddress' => null]],
             'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false],
             'instructors' => [['id' => $this->personId, 'etag' => '"r7ee0a2efd63f4d629285c97271f219f5"', 'name' => 'Sample Member', 'hasPhoto' => false]],
@@ -339,13 +339,13 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/events/'.$id, 200, $this->classAnswer($fields));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
             'id' => A::id('zed'),
-            'etag' => '"r5990c168679d5dcfe1044a27c7212f20"', 'person' => ['id' => A::id('zedP'), 'etag' => '"rddb51a62111df2f32c7992db10111f2e"', 'name' => 'Zed Waiting'], 'state' => 'confirmed', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [self::agreement(['person'], ['person']), self::rules(['person'], ['person'])], 'guestCount' => 0,
+            'etag' => '"r5990c168679d5dcfe1044a27c7212f20"', 'person' => ['id' => A::id('zedP'), 'etag' => '"rddb51a62111df2f32c7992db10111f2e"', 'name' => 'Zed Waiting'], 'state' => 'confirmed', 'toSign' => [self::agreement(['person'], ['person']), self::rules(['person'], ['person'])], 'guestCount' => 0,
             'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$registrant,
         ], ...$others]));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([[
             'id' => A::id('zedC'),
             'etag' => '"r0d3543d18102a771292b3afe65c2d4a2"', 'meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id('zed'), 'person' => ['id' => A::id('zedP'), 'etag' => '"rddb51a62111df2f32c7992db10111f2e"', 'name' => 'Zed Waiting'],
-            'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $this->now->format(C::MOMENT), 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [self::agreement(['person'], ['person']), self::rules(['person'], ['person'])], 'late' => false, 'leftEarly' => false, 'credentialType' => null,
+            'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $this->now->format(C::MOMENT), 'checkedInAt' => null, 'toSign' => [self::agreement(['person'], ['person']), self::rules(['person'], ['person'])], 'late' => false, 'leftEarly' => false, 'credentialType' => null,
         ]]));
     }
 
@@ -386,7 +386,7 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
             'id' => A::id($word),
             'etag' => '"re4ab574e544cd0688b99d4f43a347e40"', 'status' => $status, 'expiresAt' => $this->now->addMinutes(10)->format(C::MOMENT),
             'agreement' => ['documentId' => A::id('laserRules'), 'versionNumber' => 2, 'title' => 'Laser safety rules', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain', 'pdf' => null], 'forName' => 'Zed Waiting', 'stillToSign' => ['person'], 'signers' => ['person'],
-            'event' => ['id' => A::id(self::CLASS_WORD), 'etag' => '"rf663c5f0090a15c1fe0052d024119071"', 'title' => 'Laser basics', 'startsAt' => $this->now->setTime(18, 0)->format(C::MOMENT)],
+            'event' => ['id' => A::id(self::CLASS_WORD), 'etag' => '"rf663c5f0090a15c1fe0052d024119071"', 'title' => 'Laser basics', 'startsAt' => $this->now->setTime(18, 0)->format(C::MOMENT), 'toSign' => []],
             'eventCheckInId' => A::id('zedC'), 'delivery' => 'code', 'createdBy' => ['id' => $this->personId, 'etag' => '"r7ee0a2efd63f4d629285c97271f219f5"', 'name' => 'Sample Member'],
             'createdAt' => $this->now->format(C::MOMENT), 'addressHint' => null, 'addressTyped' => false, 'signedAt' => null, ...$fields,
         ];

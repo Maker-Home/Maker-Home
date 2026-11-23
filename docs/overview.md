@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 295 of 353. Partly built: 21. Not started: 37.
+In the whole section, built: 296 of 353. Partly built: 20. Not started: 37.
 
 ### Members and plans
 Built: 29 of 33.
@@ -76,7 +76,7 @@ Built: 8 of 9.
 | An admin writes agreements on the documents' screens: the list shows which must be signed, a document's Signing card requires signing, changes its terms or stops it, and its Text card publishes a new version and reads any version whole | Launch | Useful | AGR-1, AGR-3, CNT-7 | ✓ |
 | Who has signed, and which version. An admin who publishes a new version can require everyone to sign again by a day, and people are told and reminded until then, a person under 18 and each guardian on record each while their own part is missing. A signature expires only where the agreement is set to | Launch | Asked | AGR-3 | ✓ |
 | Required by default for classes, events, membership and access. A member who is not current is refused by each thing that asks for the agreement, a class's check-in, a door or a tool, and stays a member in good standing | Launch | Asked | AGR-4, AGR-3 | ✓ |
-| Signing at registration, in the portal, on a check-in tablet or a station, from a link | Launch | Asked | AGR-5 | Part: the waiver and each document a course asks, while registering or joining, in the portal, from a code or an emailed link at a class's check-in and at onboarding, and on a check-in tablet, with what is still to sign marked on a class page and each registration, a child's included, listed with its links in the confirmation and sent again a set time before the class; no station |
+| Signing at registration, in the portal, on a check-in tablet or a station, from a link | Launch | Asked | AGR-5 | Part: the agreements of the place and each document a course asks, while registering or joining, in the portal, from a code or an emailed link at a class's check-in and at onboarding, and on a check-in tablet, with what is still to sign marked on a class page and each registration, a child's included, listed with its links in the confirmation and sent again a set time before the class; no station |
 | Checked at check-in, signed on the spot: a person who has not signed waits, and the instructor shows a code that the person scans with their own phone, or sends a link to their email. The person signs on their phone with a typed name and is checked in when they sign | Launch | Asked | AGR-6 | ✓ |
 | Paper waivers recorded with a scan | Launch | Hand | AGR-7 | ✓ |
 | Two signatures on each agreement of every person under 18: their own and a parent's or guardian's, with no age below which the guardian's stands alone, and with one of the two they are not current. At the door and at onboarding one phone takes both, and any name typed counts as the parent's or guardian's | Launch | Asked | AGR-8, AGR-6 | ✓ |
@@ -171,12 +171,12 @@ Built: 12 of 14.
 | Regular use counts as a refresher | Later | Useful | question 24 | |
 
 ### Access to tools and areas
-Built: 24 of 36.
+Built: 25 of 36.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
 | One decision used by every reader, screen and integration | Launch | Asked | ACC-1, ACC-2 | ✓ |
-| What a person must have to be in a place is set on the area, as its requirements: agreements signed, and the ID checked. Every area inside it and every tool in it asks the same, so a shop asks everything the building asks and whatever it lists itself. A door and a tool ask the agreements, of a member, a class pass and a visitor alike, and never the ID check. A certification that an area marks as required, as the building marks the orientation, is granted only to a person who also meets what that area requires, the ID check among it, and onboarding walks that one list. A class asks what the place it is held in requires. Where no area lists an agreement the doors ask none. Nothing is named for a waiver: the liability waiver is the hackerspace's own document, which it lists on its area at the top | Launch | Asked | ACC-30, ACC-2, CERT-15, AGR-4 | Part: an area's list on the server, inherited, asked at every door and tool and read at a grant; an area's page lists and sets them, and a tool's page lists what it takes from its area; registration and check-in still ask the one agreement a setting names as the waiver |
+| What a person must have to be in a place is set on the area, as its requirements: agreements signed, and the ID checked. Every area inside it and every tool in it asks the same, so a shop asks everything the building asks and whatever it lists itself. A door and a tool ask the agreements, of a member, a class pass and a visitor alike, and never the ID check. A certification that an area marks as required, as the building marks the orientation, is granted only to a person who also meets what that area requires, the ID check among it, and onboarding walks that one list. A class asks what the place it is held in requires. Where no area lists an agreement the doors ask none. Nothing is named for a waiver: the liability waiver is the hackerspace's own document, which it lists on its area at the top | Launch | Asked | ACC-30, ACC-2, CERT-15, AGR-4 | ✓ |
 | A refusal always gives a reason and a way forward | Launch | Useful | ACC-3 | Part: every reason, with its two lines at a reader, and a tool's read answers a person every reason; no page of the portal shows them |
 | A simple access check that a small reader can call: one request with a scanned credential, true or false back | Launch | Asked | ACC-7, ACC-8, API-11 | ✓ |
 | The reference reader: a program for a small computer, a Raspberry Pi, that scans a code, asks the access check and switches a latch. A screen, lights and a buzzer are each optional | Launch | Asked | ACC-23, ACC-8 | ✓ |

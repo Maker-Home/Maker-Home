@@ -111,7 +111,7 @@ final class ListToolSessionsTest extends ToolSessionsTestCase
         $person = $this->states->inGoodStanding();
         $this->scan($person, $reader);
         $this->scan($person, $reader);
-        $this->waivers->current($this->manager['person']);
+        $this->signedAgreements->current($this->manager['person']);
         $this->app->make(MembershipFixture::class)->inGoodStanding(holder: $this->manager['person']);
         $this->scan($this->manager['person'], $reader)->assertJsonPath('allowed', true);
         $before = $this->readsOf($person);

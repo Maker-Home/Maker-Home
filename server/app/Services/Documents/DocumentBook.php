@@ -385,8 +385,8 @@ final readonly class DocumentBook
     /**
      * Retire a document: its files are removed, as a version of their own where it held any, and it is shown
      * to nobody but the admins who manage documents. A document retired already is left as it is. An agreement
-     * is retired only once nothing asks it: it holds no membership, and events do not ask it as the waiver;
-     * retired, it asks nobody to sign, and every version and signature of it is kept. A document a course or a
+     * is retired only once nothing asks it: it holds no membership, and no certification not deleted and no area
+     * not retired requires it; retired, it asks nobody to sign, and every version and signature of it is kept. A document a course or a
      * certification carries is not retired, and a steward who writes it retires none.
      *
      * @param  Document  $document  The document; it is given the stored values after the change.
@@ -395,8 +395,8 @@ final readonly class DocumentBook
      * @return Document|Refusal The document; the permission function's refusal where the caller may not write
      *                          the document as it now stands, and `permissionMissing` naming the permission to
      *                          manage documents for a steward who writes it; a refusal with code `documentInUse` for
-     *                          an agreement that holds memberships or that events ask as the waiver, and for a
-     *                          document a course or a certification carries.
+     *                          an agreement that holds memberships or that a certification or an area requires,
+     *                          and for a document a course or a certification carries.
      */
     public function retire(Document $document, ActedBy $by, ?Caller $caller): Document|Refusal
     {
@@ -490,8 +490,8 @@ final readonly class DocumentBook
      * Make a document one that need not be signed, clearing its terms, under the document's lock, through its own
      * audit path. Once anyone has signed it, a voided signature among them, it stays one that must be signed,
      * so no signature comes to stand under a text written after it; while it stands at a version given as a
-     * PDF, which only an agreement takes, it stays one too; and while it holds memberships or is the waiver
-     * events and doors ask, it stays one too. A document that need not be signed, as every document is while the migration that keeps
+     * PDF, which only an agreement takes, it stays one too; and while a certification not deleted or an area not
+     * retired requires it, it stays one too. A document that need not be signed, as every document is while the migration that keeps
      * signing is pending, is left as it stands.
      *
      * @param  Document  $document  The document; it is given the stored values after the change.
@@ -499,8 +499,8 @@ final readonly class DocumentBook
      * @return Document|Refusal The document; the permission function's refusal where the caller may not clear it
      *                          now; a refusal with code `documentRetired` for a retired document,
      *                          `documentHasSignatures` for one that anyone has signed, `documentIsPdf` for one
-     *                          that stands at a version given as a PDF, or `documentInUse` for one that is the
-     *                          waiver events ask.
+     *                          that stands at a version given as a PDF, or `documentInUse` for one that a
+     *                          certification or an area requires.
      */
     public function clearSigning(Document $document, ?Caller $caller): Document|Refusal
     {

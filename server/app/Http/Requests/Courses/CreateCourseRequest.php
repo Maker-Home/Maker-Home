@@ -43,7 +43,6 @@ use Illuminate\Validation\Validator;
 #[InputDefault('agreementsAsked', true)]
 #[Describes('The categories every class of the course is listed under, none to eight. A category not on record, or retired, is refused with unknownReference.', field: 'categoryIds')]
 #[Describes(AgreementsAskedFields::COURSE_WORDS.' Left out, they are asked.', field: 'agreementsAsked')]
-#[Describes(AgreementsAskedFields::OLD_WORDS, field: 'waiverAsked', checkedBeyondRules: true)]
 #[Describes(CourseFields::ROSTER_TYPE_WORDS, field: 'rosterType')]
 #[InputDefault('rosterType', RosterTypes::STANDARD)]
 #[Describes(CourseFields::ROSTER_SCOPE_WORDS.' Left out, it starts `registered`.', field: 'rosterScope')]
@@ -95,7 +94,7 @@ final class CreateCourseRequest extends ApiRequest
      */
     public function after(): array
     {
-        return [WhoCanComeFields::FIELD.'.ageLines' => WhoCanComeFields::after($this), EventAccessFields::FIELD.'.tools' => EventAccessFields::after($this, true), EventAccessFields::FIELD.'.unlockAreas' => EventAccessFields::unlockAfter($this, true), CourseEditableFields::FIELD => CourseFields::editableAfter($this), AgreementsAskedFields::OLD_FIELD => AgreementsAskedFields::after($this)];
+        return [WhoCanComeFields::FIELD.'.ageLines' => WhoCanComeFields::after($this), EventAccessFields::FIELD.'.tools' => EventAccessFields::after($this, true), EventAccessFields::FIELD.'.unlockAreas' => EventAccessFields::unlockAfter($this, true), CourseEditableFields::FIELD => CourseFields::editableAfter($this)];
     }
 
     /**

@@ -29,7 +29,7 @@ use Tests\Support\VersionPdfs;
  */
 final class SignAgreementPageTest extends PortalTestCase
 {
-    /** The address of the page for version 3 of the waiver. */
+    /** The address of the page for version 3 of the agreement. */
     private const string PAGE = '/portal/agreements/liabilityWaiverxxxxxxx/versions/3';
 
     public function test_the_page_draws_the_whole_text_and_the_form_and_its_way_back_is_the_event_it_was_opened_from(): void
@@ -119,7 +119,7 @@ final class SignAgreementPageTest extends PortalTestCase
     {
         $this->signInAsMember();
         $event = A::id('event');
-        $words = 'A newer version of the waiver has been published. Read and sign that one.';
+        $words = 'A newer version of the agreement has been published. Read and sign that one.';
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 409, A::refusal('versionNotCurrent', $words));
 
         $this->from(self::PAGE.'?event='.$event)->post(self::PAGE.'/signature', ['idempotencyKey' => str_repeat('ef', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Typed Name', 'event' => $event])
@@ -249,7 +249,7 @@ final class SignAgreementPageTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/documents/'.A::id('liabilityWaiver'), 200, A::agreement('liabilityWaiver', 4));
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
         $this->assertStringContainsString('action="http://localhost'.self::PAGE.'/signature"', $html, 'The form names the version the page drew.');
-        $words = 'A newer version of the waiver has been published. Read and sign that one.';
+        $words = 'A newer version of the agreement has been published. Read and sign that one.';
         $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/agreementSignatures', 409, A::refusal('versionNotCurrent', $words));
 
         $this->from(self::PAGE)->post(self::PAGE.'/signature', ['idempotencyKey' => str_repeat('ab', 16), AgreementTick::FIELD => '1', 'nameAsSigned' => 'Sample Member'])
@@ -294,9 +294,9 @@ final class SignAgreementPageTest extends PortalTestCase
     }
 
     /**
-     * Script the waiver as it stands and the text of version 3 of it.
+     * Script the agreement as it stands and the text of version 3 of it.
      *
-     * @param  bool  $current  Whether version 3 is the current version; where not, the waiver stands at 4.
+     * @param  bool  $current  Whether version 3 is the current version; where not, the agreement stands at 4.
      * @param  string  $body  The text of version 3.
      * @param  string  $bodyFormat  How version 3 is drawn.
      */
@@ -309,7 +309,7 @@ final class SignAgreementPageTest extends PortalTestCase
     }
 
     /**
-     * Where the person stands in the waiver, as listPersonAgreements answers it.
+     * Where the person stands in the agreement, as listPersonAgreements answers it.
      *
      * @param  bool  $current  Whether they are current in it, by one signature.
      * @return array<string, mixed>
@@ -320,7 +320,7 @@ final class SignAgreementPageTest extends PortalTestCase
     }
 
     /**
-     * A signature of version 3 of the waiver, as the server answers it.
+     * A signature of version 3 of the agreement, as the server answers it.
      *
      * @return array<string, mixed>
      */

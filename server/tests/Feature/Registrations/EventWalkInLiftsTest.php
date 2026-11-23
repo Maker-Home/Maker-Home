@@ -169,12 +169,12 @@ final class EventWalkInLiftsTest extends EventWalkInsTestCase
     }
 
     /**
-     * A person signed in who holds no membership and has signed the waiver.
+     * A person signed in who holds no membership and has signed the agreement.
      */
     private function signedInNonmember(): Person
     {
         $person = $this->people->withSignIn();
-        $this->signWaiver($person);
+        $this->signAgreement($person);
 
         return $person;
     }

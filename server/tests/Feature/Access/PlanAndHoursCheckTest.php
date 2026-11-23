@@ -40,7 +40,7 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
 use Database\Fixtures\SettingFixture;
-use Database\Fixtures\WaiverFixture;
+use Database\Fixtures\SignedAgreementFixture;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -119,7 +119,7 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
             $this->assertSame([true, 'Go ahead'], $this->lines($this->scan($good, $reader), 'allowed', 'line2'));
             $this->assertSame([true, 'Payment overdue'], $this->lines($this->scan($grace, $reader), 'allowed', 'line2'));
         }
-        // Moments to come, since the waiver was signed now.
+        // Moments to come, since the agreement was signed now.
         $tomorrow = $this->local()->setTime(0, 0)->modify('+1 day');
         $sunday = $tomorrow->modify('next sunday')->setTime(12, 0);
         foreach ([$tomorrow->setTime(3, 0), $tomorrow->setTime(12, 0), $tomorrow->setTime(22, 0), $sunday] as $at) {
@@ -185,7 +185,7 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
         $metal = $this->area($this->keeper['headers']);
         $family = $this->memberships->family();
         $this->grants($this->planOf($family['membership']), $wood);
-        $this->app->make(WaiverFixture::class)->current($family['adult']);
+        $this->app->make(SignedAgreementFixture::class)->current($family['adult']);
 
         $this->assertTrue($this->ask($family['adult'], $this->areaOf($wood))->allowed);
         $this->assertSame([AccessReason::PlanNotValidHere], $this->ask($family['adult'], $this->areaOf($metal))->reasons);
@@ -264,7 +264,7 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
         $changes = $this->app->make(MembershipPlanChanges::class);
         $this->accepted($changes->change($membership, $metalPlan, PlanChangeTimeframe::TermEnd, $this->memberships->day(21), null, ShownPlanChange::of($changes, $membership, $metalPlan, PlanChangeTimeframe::TermEnd), ActedBy::person($this->keeper['person']), true, true));
 
-        $this->app->make(WaiverFixture::class)->current($person);
+        $this->app->make(SignedAgreementFixture::class)->current($person);
         $this->travelTo(CarbonImmutable::now()->addDays(21));
         $today = $this->local()->setTime(0, 0);
 
@@ -298,15 +298,15 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
         DB::listen(static function (QueryExecuted $query) use (&$statements): void {
             $statements++;
         });
-        $waivers = $this->app->make(WaiverFixture::class);
+        $signedAgreements = $this->app->make(SignedAgreementFixture::class);
         foreach ([[1, 1, 1], [3, 1, 1], [1, 4, 1], [1, 3, 3]] as [$memberships, $levels, $listing]) {
             $chain = $this->chain($this->keeper['headers'], $levels);
             $tool = $this->tool($this->keeper['headers'], $chain[$levels - 1]);
             // One agreement on each of the first levels that list one, the top first.
             $listed = [];
             for ($level = 0; $level < $listing; $level++) {
-                $listed[] = $agreement = $waivers->waiver();
-                $waivers->requireOn($this->areaOf($chain[$level]), $agreement);
+                $listed[] = $agreement = $signedAgreements->agreement();
+                $signedAgreements->requireOn($this->areaOf($chain[$level]), $agreement);
             }
             foreach ($chain as $area) {
                 $this->areaHours($area, [Weekday::Monday, 0, 60], [Weekday::Tuesday, 0, 60]);
@@ -319,7 +319,7 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
             }
             $person = $this->member($plans[0]);
             foreach (array_slice($listed, 1) as $agreement) {
-                $waivers->sign($agreement, $person);
+                $signedAgreements->sign($agreement, $person);
             }
             foreach (array_slice($plans, 1) as $plan) {
                 $this->membership($person, $plan, 20);
@@ -338,7 +338,7 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
     }
 
     /**
-     * A person on a plan, in good standing or grace, current in the waiver and every agreement the areas at
+     * A person on a plan, in good standing or grace, current in the agreement and every agreement the areas at
      * the top list.
      *
      * @param  ?Plan  $plan  The plan; one of its own when null.
@@ -348,7 +348,7 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
     {
         $person = $this->app->make(PersonFixture::class)->person();
         $this->membership($person, $plan ?? $this->memberships->plan(), $through);
-        $this->app->make(WaiverFixture::class)->current($person);
+        $this->app->make(SignedAgreementFixture::class)->current($person);
 
         return $person;
     }

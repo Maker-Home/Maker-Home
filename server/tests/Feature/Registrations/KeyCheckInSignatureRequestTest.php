@@ -14,7 +14,7 @@ use Tests\Support\IntegrationKeys\KeyActs;
 use Tests\Support\IntegrationKeys\KeysAlone;
 
 /**
- * An integration key makes a signature request for a person who waits on the waiver at a check-in
+ * An integration key makes a signature request for a person who waits on the agreement at a check-in
  * (docs/design.md AGR-6, API-22, AUD-1): a key given the permission to check people in makes one for any
  * class, and the request names the key and no person, with the key as its audit entry's actor. A repeat
  * of the same press makes one. The key is given only to a reader who may see integration keys. The request

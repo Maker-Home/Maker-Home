@@ -38,7 +38,7 @@ use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessCheckFixture;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\SettingFixture;
-use Database\Fixtures\WaiverFixture;
+use Database\Fixtures\SignedAgreementFixture;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -67,12 +67,12 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
     /** The organization's zone, ten hours behind the server's. */
     private const string ZONE = 'Pacific/Honolulu';
 
-    private WaiverFixture $waivers;
+    private SignedAgreementFixture $signedAgreements;
 
     /** @var array<string, string|int|null> Each setting the test set, by name, to its stored value before; null where none was stored. */
     private array $settingsBefore = [];
 
-    private Document $waiver;
+    private Document $placeAgreement;
 
     /** @var array{person: Person, headers: array<string, string>} */
     private array $keeper;
@@ -86,8 +86,8 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
         parent::setUp();
         $this->freezeTime();
         $this->setting(PeopleSettings::TIME_ZONE, self::ZONE);
-        $this->waivers = $this->app->make(WaiverFixture::class);
-        $this->waiver = $this->waivers->waiver();
+        $this->signedAgreements = $this->app->make(SignedAgreementFixture::class);
+        $this->placeAgreement = $this->signedAgreements->agreement();
         // The stored settings outlive a test, so the day another test set is not read here.
         $this->setting(AccessSettings::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM, '');
         $this->keeper = $this->keeper();
@@ -118,34 +118,34 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
         $guardian = $this->member($this->born(42));
         $own = $this->member($this->born(12), signs: false, guardian: $guardian);
         $theirs = $this->member($this->born(12), signs: false, guardian: $guardian);
-        $this->waivers->sign($this->waiver, $own, null);
-        $this->waivers->sign($this->waiver, $theirs, $guardian, own: false);
+        $this->signedAgreements->sign($this->placeAgreement, $own, null);
+        $this->signedAgreements->sign($this->placeAgreement, $theirs, $guardian, own: false);
 
         $this->assertSame([true, 'Go ahead', []], $this->lines($this->scan($this->badgeOf($signed), $reader), 'allowed', 'line2', 'missingAgreements'));
-        $this->assertSame(['agreementMissing', 'Not signed yet', 'Sign on your phone', [['id' => $this->waiver->public_id, 'title' => 'Liability waiver']]], self::withoutTags($this->lines($this->scan($this->badgeOf($never), $reader), 'reason', 'line1', 'line2', 'missingAgreements')), 'Never signed: the check names it.');
+        $this->assertSame(['agreementMissing', 'Not signed yet', 'Sign on your phone', [['id' => $this->placeAgreement->public_id, 'title' => 'Liability release']]], self::withoutTags($this->lines($this->scan($this->badgeOf($never), $reader), 'reason', 'line1', 'line2', 'missingAgreements')), 'Never signed: the check names it.');
         $this->assertSame('agreementMissing', $this->scan($this->badgeOf($own), $reader)->json('reason'), 'Under 18, their own part alone.');
         $this->assertSame('agreementMissing', $this->scan($this->badgeOf($theirs), $reader)->json('reason'), 'Under 18, the guardian\'s part alone.');
-        $this->waivers->sign($this->waiver, $own, $guardian, own: false);
+        $this->signedAgreements->sign($this->placeAgreement, $own, $guardian, own: false);
         $this->assertTrue($this->scan($this->badgeOf($own), $reader)->json('allowed'), 'Both parts.');
 
-        $lasting = $this->waivers->waiver(1);
-        $this->waivers->requireOn($this->areaOf($door), $lasting);
+        $lasting = $this->signedAgreements->agreement(1);
+        $this->signedAgreements->requireOn($this->areaOf($door), $lasting);
         $short = $this->member($this->born(34), signs: false);
-        $this->waivers->sign($lasting, $short);
+        $this->signedAgreements->sign($lasting, $short);
         $this->assertTrue($this->scan($this->badgeOf($short), $reader)->json('allowed'));
         $this->travel(2)->days();
         $this->assertSame('agreementMissing', $this->scan($this->badgeOf($short), $reader)->json('reason'), 'Its signature ran out.');
 
-        $this->waivers->requireOn($this->areaOf($door), $this->waiver);
+        $this->signedAgreements->requireOn($this->areaOf($door), $this->placeAgreement);
         $this->assertTrue($this->scan($this->badgeOf($signed), $reader)->json('allowed'));
         $book = $this->app->make(TestAgreements::class);
         $day = CarbonImmutable::now(self::ZONE)->addDay()->format('Y-m-d');
-        DB::transaction(fn (): mixed => $book->publish($this->waiver, "A sample waiver, again.\nYou take part at your own risk.", $day));
+        DB::transaction(fn (): mixed => $book->publish($this->placeAgreement, "A sample agreement, again.\nYou take part at your own risk.", $day));
         $this->assertTrue($this->scan($this->badgeOf($signed), $reader)->json('allowed'), 'Until the sign-again day has passed.');
         $this->travel(3)->days();
         $this->assertSame('agreementMissing', $this->scan($this->badgeOf($signed), $reader)->json('reason'), 'The sign-again day passed.');
 
-        $this->waivers->requireOn($this->areaOf($door));
+        $this->signedAgreements->requireOn($this->areaOf($door));
         $this->assertSame([true, 'Go ahead'], $this->lines($this->scan($this->badgeOf($never), $reader), 'allowed', 'line2'), 'An area that lists nothing asks nothing, of a person who signed nothing.');
     }
 
@@ -156,32 +156,32 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
         $area = $this->areaOf($door);
         $requirements = $this->app->make(AreaRequirements::class);
         $areas = $this->app->make(Areas::class);
-        $waiver = $this->waiver;
-        DB::transaction(static function () use ($requirements, $areas, $area, $waiver): void {
-            $requirements->set($areas->inUseForUpdate($area->public_id) ?? $area, [new RequirementToSet(RequirementType::IdentityCheck), new RequirementToSet(RequirementType::Agreement, $waiver)]);
+        $placeAgreement = $this->placeAgreement;
+        DB::transaction(static function () use ($requirements, $areas, $area, $placeAgreement): void {
+            $requirements->set($areas->inUseForUpdate($area->public_id) ?? $area, [new RequirementToSet(RequirementType::IdentityCheck), new RequirementToSet(RequirementType::Agreement, $placeAgreement)]);
         });
         $member = $this->member($this->born(34));
 
         $this->assertSame([true, 'Go ahead'], $this->lines($this->scan($this->badgeOf($member), $reader), 'allowed', 'line2'), 'A member with no ID check on record, current in the agreement.');
-        $this->assertSame([$this->waiver->id], array_map(static fn (Document $agreement): int => $agreement->id, $requirements->agreementsAt($area->chain())), 'The agreement alone is read for the door.');
+        $this->assertSame([$this->placeAgreement->id], array_map(static fn (Document $agreement): int => $agreement->id, $requirements->agreementsAt($area->chain())), 'The agreement alone is read for the door.');
     }
 
     public function test_a_place_asks_what_every_area_above_it_lists_and_names_only_what_the_person_is_not_current_in(): void
     {
         [$top, $middle, $shop] = $this->chain($this->keeper['headers'], 3);
         $saw = $this->tool($this->keeper['headers'], $shop);
-        $shopRules = $this->waivers->waiver();
-        $this->waivers->requireOn($this->areaOf($shop), $shopRules);
+        $shopRules = $this->signedAgreements->agreement();
+        $this->signedAgreements->requireOn($this->areaOf($shop), $shopRules);
         $atSaw = $this->readerAt('tool', $saw);
         $atMiddle = $this->readerAt('area', $middle);
         $building = $this->member($this->born(34));
         $both = $this->member($this->born(34));
-        $this->waivers->sign($shopRules, $both);
+        $this->signedAgreements->sign($shopRules, $both);
         $none = $this->member($this->born(34), signs: false);
 
         $portal = $this->callOperation('GET', '/api/v1/tools/'.$saw, headers: $this->callers->signedIn($none)['headers'])->assertStatus(200);
-        $this->assertSame([[$shopRules->public_id, $this->waiver->public_id], ['agreementMissing']], [array_column((array) $portal->json('yours.missingAgreements'), 'id'), $portal->json('yours.reasons')], 'The tool\'s read names each, the nearest area\'s first: the one two levels up is asked at a tool below.');
-        $this->assertSame(['agreementMissing', [['id' => $shopRules->public_id, 'title' => 'Liability waiver']]], self::withoutTags($this->lines($this->scan($this->badgeOf($building), $atSaw), 'reason', 'missingAgreements')), 'Current in the top area\'s alone: the shop\'s own is named, and only it.');
+        $this->assertSame([[$shopRules->public_id, $this->placeAgreement->public_id], ['agreementMissing']], [array_column((array) $portal->json('yours.missingAgreements'), 'id'), $portal->json('yours.reasons')], 'The tool\'s read names each, the nearest area\'s first: the one two levels up is asked at a tool below.');
+        $this->assertSame(['agreementMissing', [['id' => $shopRules->public_id, 'title' => 'Liability release']]], self::withoutTags($this->lines($this->scan($this->badgeOf($building), $atSaw), 'reason', 'missingAgreements')), 'Current in the top area\'s alone: the shop\'s own is named, and only it.');
         $this->assertTrue($this->scan($this->badgeOf($building), $atMiddle)->json('allowed'), 'The area between asks the top area\'s alone.');
         $this->assertTrue($this->scan($this->badgeOf($both), $atSaw)->json('allowed'), 'Current in both.');
         $this->assertSame('agreementMissing', $this->scan($this->badgeOf($none), $atMiddle)->json('reason'));
@@ -198,10 +198,10 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
         foreach ([$atLoose, $nowhere] as $reader) {
             $refused = $this->scan($this->badgeOf($person), $reader);
             $this->assertSame('agreementMissing', $refused->json('reason'));
-            $this->assertContains($this->waiver->public_id, array_column((array) $refused->json('missingAgreements'), 'id'), 'Among what the areas at the top list, the test\'s own.');
+            $this->assertContains($this->placeAgreement->public_id, array_column((array) $refused->json('missingAgreements'), 'id'), 'Among what the areas at the top list, the test\'s own.');
         }
-        $this->assertContains($this->waiver->public_id, array_column((array) $this->callOperation('GET', '/api/v1/tools/'.$loose, headers: $this->callers->signedIn($person)['headers'])->assertStatus(200)->json('yours.missingAgreements'), 'id'));
-        $this->waivers->current($person);
+        $this->assertContains($this->placeAgreement->public_id, array_column((array) $this->callOperation('GET', '/api/v1/tools/'.$loose, headers: $this->callers->signedIn($person)['headers'])->assertStatus(200)->json('yours.missingAgreements'), 'id'));
+        $this->signedAgreements->current($person);
         $this->assertTrue($this->scan($this->badgeOf($person), $atLoose)->json('allowed'));
         $this->assertTrue($this->scan($this->badgeOf($person), $nowhere)->json('allowed'));
     }
@@ -210,8 +210,8 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
     {
         $building = $this->area($this->keeper['headers']);
         $door = $this->area($this->keeper['headers'], $building);
-        $shopRules = $this->waivers->waiver();
-        $this->waivers->requireOn($this->areaOf($door), $shopRules);
+        $shopRules = $this->signedAgreements->agreement();
+        $this->signedAgreements->requireOn($this->areaOf($door), $shopRules);
         $reader = $this->readerAt('area', $door);
         $imported = $this->member($this->born(34));
         $this->brought($imported);
@@ -322,7 +322,7 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
         $guardian = $this->member($this->born(42));
         $young = $this->member($this->born(15), guardian: $guardian);
         $adult = $this->member($this->born(30));
-        $this->waivers->current($adult);
+        $this->signedAgreements->current($adult);
         $this->grant($this->keeper['headers'], $young, $certification)->assertStatus(200);
 
         $this->assertSame(['ageLimit', 'Not old enough', 'Ages 16 and up'], $this->lines($this->scan($this->badgeOf($young), $this->readerAt('tool', $saw))), 'The top area two levels up is stricter than the tool, and the certification held lifts nothing.');
@@ -370,9 +370,9 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
         $this->assertTrue($this->scan($this->badgeOf($child), $atBuilding)->json('allowed'), 'At an area inside it.');
 
         $this->travel(1)->hours();
-        $this->waivers->requireOn($this->areaOf($building), $this->waiver, $this->waivers->waiver());
+        $this->signedAgreements->requireOn($this->areaOf($building), $this->placeAgreement, $this->signedAgreements->agreement());
         $this->assertSame('agreementMissing', $this->scan($this->badgeOf($guardian), $atBuilding)->json('reason'));
-        $this->waivers->requireOn($this->areaOf($building), $this->waiver);
+        $this->signedAgreements->requireOn($this->areaOf($building), $this->placeAgreement);
         $this->assertSame('guardianRequired', $this->scan($this->badgeOf($child), $atBuilding)->json('reason'), 'A refused scan counts for nothing.');
 
         $this->travel(1)->hours();
@@ -444,13 +444,13 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
         $this->callOperationFromRead('PUT', '/api/v1/tools/'.$saw.'/requirements', ['certificationIds' => [$certification]], $this->keeper['headers'])->assertStatus(200);
         $guardian = $this->member($this->born(42));
         $young = $this->member($this->born(15), signs: false, guardian: $guardian);
-        $this->waivers->sign($this->waiver, $young, null);
+        $this->signedAgreements->sign($this->placeAgreement, $young, null);
         $reader = $this->readerAt('tool', $saw);
         $pending = $this->app->make(AccessCheckFixture::class)->pending();
 
         $this->assertSame(['agreementMissing', 'Not signed yet', 'Sign on your phone'], $this->lines($this->scan($this->badgeOf($young), $reader)), 'The reader shows the first.');
         $portal = $this->callOperation('GET', '/api/v1/tools/'.$saw, headers: $this->callers->signedIn($young)['headers'])->assertStatus(200);
-        $this->assertSame([false, ['agreementMissing', 'ageLimit', 'certificationMissing'], [['id' => $this->waiver->public_id, 'title' => 'Liability waiver']]], [$portal->json('yours.allowed'), $portal->json('yours.reasons'), self::withoutTags($portal->json('yours.missingAgreements'))], 'Under 18 with their own part alone: the tool\'s read names the agreement.');
+        $this->assertSame([false, ['agreementMissing', 'ageLimit', 'certificationMissing'], [['id' => $this->placeAgreement->public_id, 'title' => 'Liability release']]], [$portal->json('yours.allowed'), $portal->json('yours.reasons'), self::withoutTags($portal->json('yours.missingAgreements'))], 'Under 18 with their own part alone: the tool\'s read names the agreement.');
 
         $this->callOperationFromRead('PUT', '/api/v1/tools/'.$saw.'/outOfServiceMark', ['reason' => 'Blade being replaced'], $this->keeper['headers'])->assertStatus(200);
         $marked = $this->callOperation('GET', '/api/v1/tools/'.$saw, headers: $this->callers->signedIn($young)['headers'])->assertStatus(200);
@@ -497,7 +497,7 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
     {
         $id = parent::area($as, $parentId);
         if ($parentId === null) {
-            $this->waivers->requireOn($this->areaOf($id), $this->waiver);
+            $this->signedAgreements->requireOn($this->areaOf($id), $this->placeAgreement);
         }
 
         return $id;
@@ -523,7 +523,7 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
             $this->app->make(MembershipFixture::class)->inGoodStanding(holder: $person);
         }
         if ($signs) {
-            $this->waivers->sign($this->waiver, $person, $guardian);
+            $this->signedAgreements->sign($this->placeAgreement, $person, $guardian);
         }
 
         return $person;

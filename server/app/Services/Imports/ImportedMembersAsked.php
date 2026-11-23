@@ -171,13 +171,13 @@ final readonly class ImportedMembersAsked
         foreach ($members as $member) {
             $theirs = $missing[$member->id] ?? [];
             if ($theirs !== [] && $this->due($before[$member->id][ImportedMembersNotices::AGREEMENTS_ASKED] ?? null, $now)) {
-                $sent += $this->sendOnce($member, ImportedMembersNotices::AGREEMENTS_ASKED, $before, $now, function (string $origin) use ($member, $theirs, $versions): void {
-                    $this->askForAgreements($member, $theirs, $versions, $origin);
-                });
+                $sent += $this->sendOnce($member, ImportedMembersNotices::AGREEMENTS_ASKED, $before, $now, fn (string $origin): bool => $this->askForAgreements($member, $theirs, $versions, $origin));
             }
             if ($identityAsked && ! isset($checked[$member->id]) && $this->due($before[$member->id][ImportedMembersNotices::IDENTITY_CHECK_ASKED] ?? null, $now)) {
-                $sent += $this->sendOnce($member, ImportedMembersNotices::IDENTITY_CHECK_ASKED, $before, $now, function (string $origin) use ($member): void {
+                $sent += $this->sendOnce($member, ImportedMembersNotices::IDENTITY_CHECK_ASKED, $before, $now, function (string $origin) use ($member): bool {
                     $this->notifier->send(ImportedMembersNotices::IDENTITY_CHECK_ASKED, new NotificationTarget(Recipient::person($member), $this->values($member)), $origin);
+
+                    return true;
                 });
             }
         }
@@ -237,21 +237,23 @@ final readonly class ImportedMembersAsked
 
     /**
      * Hand a person's next notice of one thing to the notifier, under an origin of its own number, and
-     * keep that it was sent. One a transport could not take now is kept as not sent, so the next run
-     * hands it over again under the same origin.
+     * keep that it was sent where anything was. One a transport could not take now is kept as not sent, so
+     * the next run hands it over again under the same origin; one with nobody to go to is not counted.
      *
      * @param  Person  $member  The person asked.
      * @param  string  $key  The notice that asks it, by which its notices are counted.
      * @param  array<int, array<string, array{sent: int, last: \DateTimeImmutable}>>  $before  What was sent before.
      * @param  \DateTimeImmutable  $now  The time now.
-     * @param  \Closure(string): void  $send  Sends it under an origin.
+     * @param  \Closure(string): bool  $send  Sends it under an origin; false where it had nobody to go to.
      * @return int 1 where it was sent now, 0 otherwise.
      */
     private function sendOnce(Person $member, string $key, array $before, \DateTimeImmutable $now, \Closure $send): int
     {
         $number = ($before[$member->id][$key]['sent'] ?? 0) + 1;
         try {
-            $send($key.'.'.$member->public_id.'.'.$number);
+            if (! $send($key.'.'.$member->public_id.'.'.$number)) {
+                return 0;
+            }
         } catch (MessageNotYetSent) {
             $this->log->warning('A notice asking a member brought by the import waits for a transport that could not take it now', ['personId' => $member->public_id, 'notificationKey' => $key]);
 
@@ -275,10 +277,12 @@ final readonly class ImportedMembersAsked
      * @param  non-empty-list<array{agreement: Document, signers: list<AgreementSigner>, stillToSign: non-empty-list<AgreementSigner>}>  $missing  The agreements they are not current in.
      * @param  array<int, DocumentVersion>  $versions  The current version of each agreement listed, by its row key.
      * @param  string  $origin  What makes a repeat a repeat.
+     * @return bool Whether any message was handed over: none where only a guardian's part is left and no
+     *              guardian is on record.
      *
      * @throws MessageNotYetSent When a transport could not take a message now.
      */
-    private function askForAgreements(Person $member, array $missing, array $versions, string $origin): void
+    private function askForAgreements(Person $member, array $missing, array $versions, string $origin): bool
     {
         $doors = $this->doorsAskFrom();
         $own = fn (Document $agreement): string => $this->link(SignerOfSignAgainDue::SIGN_PATH.$agreement->public_id.'/versions/'.$versions[$agreement->id]->number);
@@ -289,7 +293,7 @@ final readonly class ImportedMembersAsked
                 ImportedMembersNotices::TO_SIGN => $this->toSign($missing, $versions, $own),
             ]), $origin);
 
-            return;
+            return true;
         }
         $guardians = $this->guardianships->guardiansOf($member);
         $byThem = array_values(array_filter($missing, static fn (array $each): bool => in_array(AgreementSigner::Person, $each['stillToSign'], true)));
@@ -302,8 +306,8 @@ final readonly class ImportedMembersAsked
             ]), $origin);
         }
         $byGuardian = array_values(array_filter($missing, static fn (array $each): bool => in_array(AgreementSigner::Guardian, $each['stillToSign'], true)));
-        if ($byGuardian === []) {
-            return;
+        if ($byGuardian === [] || $guardians === []) {
+            return $byThem !== [];
         }
         $forChild = fn (Document $agreement): string => $this->link(self::CHILD_PATH.$member->public_id.'/agreements/'.$agreement->public_id.'/versions/'.$versions[$agreement->id]->number);
         $lines = $this->toSign($byGuardian, $versions, $forChild);
@@ -315,6 +319,8 @@ final readonly class ImportedMembersAsked
                 ImportedMembersNotices::TO_SIGN => $lines,
             ]), $origin);
         }
+
+        return true;
     }
 
     /**

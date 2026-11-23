@@ -16,7 +16,7 @@ use App\Models\Tools\Tool;
 use App\Services\SignIn\ReauthenticationService;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\PersonFixture;
-use Database\Fixtures\WaiverFixture;
+use Database\Fixtures\SignedAgreementFixture;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Support\Badges\BadgeCodes;
@@ -196,13 +196,13 @@ final class OutOfServiceTest extends AreasTestCase
     }
 
     /**
-     * A new member in good standing, current in the waiver.
+     * A new member in good standing, current in the agreement.
      */
     private function member(): Person
     {
         $person = $this->app->make(PersonFixture::class)->person();
         $this->app->make(MembershipFixture::class)->inGoodStanding(holder: $person);
-        $this->app->make(WaiverFixture::class)->current($person);
+        $this->app->make(SignedAgreementFixture::class)->current($person);
 
         return $person;
     }

@@ -61,7 +61,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  *
  * An event is made a draft, or a private event. What the call leaves out is filled from a previous event
  * where one is named, and a general event begins with a copy of that event's picture ({@see EventPictures});
- * a class's picture is its course's, so a class copies none, and a draft given a course loses its own. A class's title, text, categories, who can come, the waiver, its prices, its
+ * a class's picture is its course's, so a class copies none, and a draft given a course loses its own. A class's title, text, categories, who can come, whether agreements are asked, its prices, its
  * materials fee, its length and its seats are its course's and are never written on it: a call that sends
  * one for a class is refused with `setOnTheCourse`, and they are read from the course at each moment
  * ({@see EventRules}), so a change on the course holds for every class of it at once, until the class is
@@ -934,7 +934,7 @@ final readonly class EventBook
 
     /**
      * An event's own facts as they stand: a general event's title, text, categories, who can come, the
-     * waiver, prices, materials fee, length and seats among them, and none of those for a class, whose
+     * whether agreements are asked, prices, materials fee, length and seats among them, and none of those for a class, whose
      * record of what it ran at is not its own to change.
      *
      * @param  Event  $event  The event.
@@ -1085,7 +1085,7 @@ final readonly class EventBook
 
     /**
      * The facts a new event starts from with nothing to fill it: a general event with no title yet, for
-     * everyone with every band alone, registered for here, asking the waiver, not private, on the settings'
+     * everyone with every band alone, registered for here, asking the agreements of its place, not private, on the settings'
      * terms, closing when it starts.
      */
     private function blank(): EventFacts

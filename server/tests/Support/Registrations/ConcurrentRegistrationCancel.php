@@ -14,7 +14,6 @@ use App\Services\Registrations\Registrations;
 use App\Support\ActedBy;
 use App\Support\Payments\PaymentsQueue;
 use App\Support\Refusal;
-use App\Support\Registrations\RegistrationSettings;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
@@ -40,15 +39,14 @@ final class ConcurrentRegistrationCancel
      * @param  string  $registrationId  The public id of the registration.
      * @param  string  $personId  The public id of its person, who cancels it.
      * @param  string  $currency  The organization's currency, as the test sets it.
-     * @param  string  $waiverId  The id of the document the test names as the waiver.
      * @param  string  $folders  The test's own plugin folders.
      * @param  string  $gate  The session lock to wait at.
      * @param  string  $queue  The test's own queue of calls to a payment company, which a refund's job goes on.
      */
-    public static function command(string $registrationId, string $personId, string $currency, string $waiverId, string $folders, string $gate, string $queue): string
+    public static function command(string $registrationId, string $personId, string $currency, string $folders, string $gate, string $queue): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$registrationId, $personId, $currency, $waiverId, $folders, $gate, $queue])).');';
+            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$registrationId, $personId, $currency, $folders, $gate, $queue])).');';
     }
 
     /**
@@ -57,14 +55,13 @@ final class ConcurrentRegistrationCancel
      * @param  string  $registrationId  The registration's public id.
      * @param  string  $personId  Its person's public id.
      * @param  string  $currency  The organization's currency.
-     * @param  string  $waiverId  The id of the waiver.
      * @param  string  $folders  The test's own plugin folders.
      * @param  string  $gate  The session lock to wait at.
      * @param  string  $queue  The test's own queue of calls to a payment company.
      *
      * @throws \RuntimeException When the gate did not open within a minute, or an id names nothing.
      */
-    public static function run(string $registrationId, string $personId, string $currency, string $waiverId, string $folders, string $gate, string $queue): void
+    public static function run(string $registrationId, string $personId, string $currency, string $folders, string $gate, string $queue): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
@@ -74,7 +71,6 @@ final class ConcurrentRegistrationCancel
             $settings[$name] = $declaration->default;
         }
         $settings[SystemSettings::ORGANIZATION_CURRENCY] = $currency;
-        $settings[RegistrationSettings::WAIVER_AGREEMENT] = $waiverId;
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person($personId)));
         $app->instance(PluginFolders::class, new PluginFolders([$folders, dirname(__DIR__).'/Integrations/Plugins'], $app->make(LoggerInterface::class)));

@@ -43,7 +43,7 @@ final class RegisterWithCodeRacesTest extends RegistrationsTestCase
         $members = [$this->member(), $this->member()];
         $gate = 'test.gate:registerWithCode-'.bin2hex(random_bytes(4));
 
-        $answers = $this->runTogether($gate, array_map(fn (Person $member, Event $event): string => TestClock::carriedInto(ConcurrentRegistration::command($member->public_id, $event->public_id, self::CURRENCY, $this->waiver->public_id, $this->folders->root, $gate, discountCode: $code->code)), $members, $events));
+        $answers = $this->runTogether($gate, array_map(fn (Person $member, Event $event): string => TestClock::carriedInto(ConcurrentRegistration::command($member->public_id, $event->public_id, self::CURRENCY, $this->folders->root, $gate, discountCode: $code->code)), $members, $events));
 
         $sorted = $answers;
         sort($sorted);

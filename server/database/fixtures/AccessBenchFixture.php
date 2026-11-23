@@ -37,7 +37,6 @@ use App\Services\Certifications\Certifications;
 use App\Services\Hardware\HardwareService;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Registrations\RegistrationChecks;
 use App\Services\Tools\Tools;
 use App\Support\AccessCards\AccessCardNumber;
 use App\Support\ActedBy;
@@ -92,7 +91,7 @@ use Illuminate\Database\ConnectionInterface;
  * Where the sample set's orientation is there, each sample person who does not hold it is granted it, at
  * each load, since the sample site and building mark it as required ({@see CertificationSamples}), given first
  * what its joined list asks that they lack, the site's among it ({@see SampleRequirements}). In
- * the same way, each sample person signs at each load what they are not current in of the waiver that is
+ * the same way, each sample person signs at each load what they are not current in of the agreement that is
  * named, which registration asks (AGR-4), and every agreement the bench reader's area and the areas above it
  * list, which the doors ask (ACC-30): the member under 16 with their guardian, both parts (AGR-8).
  *
@@ -142,7 +141,7 @@ final readonly class AccessBenchFixture
 
     /**
      * The sample member in good standing aged 15, whose guardian on record is the member in good standing,
-     * and who has signed the waiver with them.
+     * and who has signed the agreement with them.
      */
     public const string UNDER_16 = 'under16';
 
@@ -268,7 +267,6 @@ final readonly class AccessBenchFixture
      * @param  CertificationHoldings  $holdings  Grants it.
      * @param  SampleRequirements  $sampleRequirements  Gives a person what a certification asks before it is granted.
      * @param  Guardianships  $guardianships  Ties the member under 16 to their guardian.
-     * @param  RegistrationChecks  $waivers  Which agreement is the waiver.
      * @param  AgreementDocuments  $agreementBook  Its current version.
      * @param  AgreementSignatures  $signatures  Records their signatures.
      * @param  PlaceAgeLines  $ageLines  Gives the building its line, and reads its own.
@@ -296,7 +294,6 @@ final readonly class AccessBenchFixture
         private CertificationHoldings $holdings,
         private SampleRequirements $sampleRequirements,
         private Guardianships $guardianships,
-        private RegistrationChecks $waivers,
         private AgreementDocuments $agreementBook,
         private AgreementSignatures $signatures,
         private PlaceAgeLines $ageLines,
@@ -557,9 +554,8 @@ final readonly class AccessBenchFixture
     }
 
     /**
-     * Sign, for a sample person, each of these agreements they are not current in: the waiver that is named,
-     * which registration asks, and every agreement the bench reader's area and each area above it list (docs/design.md
-     * ACC-30), which the door asks; with every guardian of theirs on record beside a person under 18. The
+     * Sign, for a sample person, each of these agreements they are not current in: every agreement the bench
+     * reader's area and each area above it list (docs/design.md ACC-30), which the door asks; with every guardian of theirs on record beside a person under 18. The
      * caller's transaction is open.
      *
      * @param  Person  $person  The person.
@@ -567,10 +563,6 @@ final readonly class AccessBenchFixture
     public function signAgreements(Person $person): void
     {
         $agreements = [];
-        $waiver = $this->waivers->waiverAgreement();
-        if ($waiver !== null) {
-            $agreements[$waiver->id] = $waiver;
-        }
         $area = $this->sampleAreas->named(self::READER_AREA);
         foreach ($this->areaRequirements->agreementsAt($area === null ? new AreaChain([]) : $area->chain()) as $agreement) {
             $agreements[$agreement->id] ??= $agreement;

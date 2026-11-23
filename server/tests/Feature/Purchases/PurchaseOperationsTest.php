@@ -116,9 +116,9 @@ final class PurchaseOperationsTest extends PurchasesTestCase
     public function test_what_the_type_refuses_holds_the_checkout_back(): void
     {
         $started = $this->purchases->made([700]);
-        $this->type->refusal = new Refusal(RefusalCode::AgreementNeeded, 'This class cannot be registered for until its waiver is set up.', 'The type refuses it now.');
+        $this->type->refusal = new Refusal(RefusalCode::AgreementNeeded, 'This class cannot be registered for until its agreement is set up.', 'The type refuses it now.');
 
-        $this->startCheckout($started)->assertStatus(422)->assertJsonPath('error.message', 'This class cannot be registered for until its waiver is set up.');
+        $this->startCheckout($started)->assertStatus(422)->assertJsonPath('error.message', 'This class cannot be registered for until its agreement is set up.');
         $this->assertSame(0, $this->stored(Checkout::class)->where('purchase_id', $started->view->purchase->id)->count(), 'No checkout was begun.');
     }
 
@@ -224,7 +224,7 @@ final class PurchaseOperationsTest extends PurchasesTestCase
     private function agreement(): array
     {
         $book = $this->app->make(TestAgreements::class);
-        $made = DB::transaction(fn (): Document => $book->create('Liability waiver', 'The first text.', false, null));
+        $made = DB::transaction(fn (): Document => $book->create('Liability release', 'The first text.', false, null));
         $this->assertInstanceOf(Document::class, $made);
 
         return [$made, $book->currentVersions([$made])[$made->id]];

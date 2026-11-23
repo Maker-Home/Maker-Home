@@ -407,8 +407,8 @@ enum RefusalCode: string
     case DocumentIsLink = 'documentIsLink';
 
     /**
-     * The document is not retired while something still asks it: it holds memberships, or events ask it as
-     * the waiver (CNT-7, MEM-6, AGR-4).
+     * The document is not retired while something still asks it: it holds memberships, or a certification or
+     * an area requires it (CNT-7, MEM-6, AGR-4, ACC-30).
      */
     case DocumentInUse = 'documentInUse';
 
@@ -612,7 +612,7 @@ enum RefusalCode: string
 
     /**
      * What a class is, who can come and what it costs are its course's, so a class is never sent them: its
-     * title, its text, its categories, who can come, the waiver, its seats, its prices and its materials
+     * title, its text, its categories, who can come, whether agreements are asked, its seats, its prices and its materials
      * fee are changed on the course, and so is the tax class its seat and its materials fee are set apart
      * in (PAY-67). fields names each sent (EVT-1, R570).
      */
@@ -727,8 +727,8 @@ enum RefusalCode: string
     case PriceChanged = 'priceChanged';
 
     /**
-     * The person is not waiting on the waiver at a class's check-in, so no signature request is made for
-     * them: they are checked in already, or the event asks no waiver (AGR-6).
+     * The person is not waiting to sign at a class's check-in, so no signature request is made for them:
+     * they are checked in already, or they are current in everything the event asks (AGR-6).
      */
     case NotWaiting = 'notWaiting';
 
@@ -740,7 +740,7 @@ enum RefusalCode: string
     case SignatureRequestRefused = 'signatureRequestRefused';
 
     /**
-     * The link to sign the waiver has no address to go to: none was typed, and neither the person nor, for
+     * The link to sign has no address to go to: none was typed, and neither the person nor, for
      * a person under 18, a parent or guardian on record has one. Names the field `email` (AGR-6).
      */
     case EmailNeeded = 'emailNeeded';

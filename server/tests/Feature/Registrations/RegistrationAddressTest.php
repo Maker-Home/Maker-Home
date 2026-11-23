@@ -89,7 +89,7 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
         $secret = (string) $known->json('secret');
         $version = (int) $known->json('purchase.agreements.0.versionNumber');
         foreach ([0, 1] as $attendee) {
-            $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/agreementSignatures', ['secret' => $secret, 'documentId' => $this->waiver->public_id, 'versionNumber' => $version, 'nameAsSigned' => $body['name'], 'attendee' => $attendee], ['Idempotency-Key' => 'sign-'.$this->unknownId()->value])->assertStatus(200);
+            $this->callOperationFromRead('POST', '/api/v1/purchases/'.$id.'/agreementSignatures', ['secret' => $secret, 'documentId' => $this->placeAgreement->public_id, 'versionNumber' => $version, 'nameAsSigned' => $body['name'], 'attendee' => $attendee], ['Idempotency-Key' => 'sign-'.$this->unknownId()->value])->assertStatus(200);
         }
         $this->pay($id, $secret);
         $purchase = $this->purchase($id);
@@ -117,7 +117,7 @@ final class RegistrationAddressTest extends EventPurchasesTestCase
         $this->assertSame($holder->emergency_contact_name, $kept->emergency_contact_name, 'Nor an emergency contact.');
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('person_id', $holder->id)->count(), 'Nor a signature.');
         $this->assertSame(0, $this->stored(AgreementSignature::class)->where('guardian_person_id', $holder->id)->count(), 'Nor a signature as a guardian.');
-        $this->assertFalse($this->app->make(Agreements::class)->isCurrent($kept, $this->waiver, $this->at(10)), 'The record on file is not current in the waiver.');
+        $this->assertFalse($this->app->make(Agreements::class)->isCurrent($kept, $this->placeAgreement, $this->at(10)), 'The record on file is not current in the agreement.');
         $this->assertSame($body['dateOfBirth'], (string) $buyer->date_of_birth, 'What was typed stays on the record the purchase made.');
 
         $this->callOperation('GET', '/api/v1/eventRegistrations/'.$own->public_id, headers: $manage)->assertStatus(200)->assertJsonPath('person.id', $holder->public_id);

@@ -37,7 +37,7 @@ use Psr\Log\LoggerInterface;
  *
  * Before it is paid or completed the event must still take registrations, nobody on record it names
  * may have registered meanwhile, and each attendee must still hold what a class's course requires
- * (CERT-5). It asks what the event asks to be signed, the waiver and each agreement a class's course asks
+ * (CERT-5). It asks what the event asks to be signed, the agreements of its place and each a class's course asks
  * (CNT-7), none required, of each attendee who would not be current: the buyer signs for themselves, and for
  * each child as their guardian. Placing it makes the buyer
  * where none is on record, a new person every time, with the name, the email as the address their messages
@@ -60,7 +60,7 @@ final readonly class EventPurchaseType implements PurchaseType
      * @param  EventPurchases  $purchases  The event of a purchase.
      * @param  Registrations  $registrations  Makes, confirms and cancels the registrations.
      * @param  RegistrationReader  $reader  The registrations a purchase made, and who is registered already.
-     * @param  RegistrationChecks  $checks  Whether the event still takes registrations, and the waiver.
+     * @param  RegistrationChecks  $checks  Whether the event still takes registrations, and what it asks to be signed.
      * @param  PersonRecords  $people  Puts the buyer and each child on record, and finds the children on record.
      * @param  Guardianships  $guardians  Ties each child to the buyer.
      * @param  PersonAges  $ages  Whether a buyer typed is under 18.

@@ -177,7 +177,7 @@ final class CheckAccessTest extends AccessTestCase
         $reader = $this->reader();
         // The reader is placed nowhere, so the agreements every area at the top lists are asked: one more of the test's own.
         $top = $this->app->make(AreaFixture::class)->area();
-        $this->waivers->requireOn((new Area)->newQuery()->where('public_id', $top->id)->firstOrFail(), $this->waivers->waiver());
+        $this->signedAgreements->requireOn((new Area)->newQuery()->where('public_id', $top->id)->firstOrFail(), $this->signedAgreements->agreement());
         $member = $this->states->inGoodStanding();
         $this->check($this->codeOf($member), $reader)->assertStatus(200);
 

@@ -18,12 +18,9 @@ use App\Services\SignIn\SigningKeys;
 use App\Support\Areas\AreaChange;
 use App\Support\Audit\Actor;
 use App\Support\Refusal;
-use App\Support\Registrations\RegistrationSettings;
 use Database\Fixtures\AccessBenchFixture;
-use Database\Fixtures\Samples\SampleAgreements;
 use Database\Fixtures\Samples\SampleAreas;
 use Database\Fixtures\Samples\SampleSetWords;
-use Database\Fixtures\SettingFixture;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
 
@@ -50,7 +47,6 @@ final class SampleAreasMovedTest extends ApiTestCase
         if (! $keys->exist()) {
             $keys->make();
         }
-        $this->asSystem(fn (): array => $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, $this->app->make(SampleAgreements::class)->waiver()->public_id), 'sampleData');
         $this->app->make(StoredSettings::class)->refresh();
         [$exit, $output] = $this->runCommand('mh:db:load-samples');
         $this->assertSame(0, $exit, $output);

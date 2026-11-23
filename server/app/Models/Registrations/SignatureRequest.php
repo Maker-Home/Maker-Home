@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A signature request (docs/design.md AGR-6, MEM-22): an ask that one person sign one agreement on their
- * own phone, made by a press: the instructor's, for a person waiting on the waiver at a class's check-in,
+ * own phone, made by a press: the instructor's, for a person waiting to sign at a class's check-in,
  * or that of an admin who brings a person on at onboarding, for a request made for the person, with no
  * check-in. It names the person and the agreement, the waiting check-in where there is one, how
  * it reaches the person, who made it, the fingerprint of a code's secret, the address an email went to,
@@ -35,9 +35,9 @@ use Illuminate\Database\Eloquent\Model;
  *
  * @property int $id
  * @property string $public_id
- * @property ?int $event_check_in_id The check-in that waits on the waiver; null for a request made for a person.
+ * @property ?int $event_check_in_id The check-in that waits to sign; null for a request made for a person.
  * @property int $person_id The person asked to sign: for a check-in's request, the person of its registration.
- * @property int $document_id The document that must be signed that is asked: for a check-in's request, the waiver or an agreement its class's course asked.
+ * @property int $document_id The document that must be signed that is asked: for a check-in's request, one of the documents its class asked of the person.
  * @property SignatureRequestDelivery $delivery How it reaches the person.
  * @property ?int $made_by_person_id The instructor or admin whose press made it.
  * @property ?int $made_by_integration_key_id The integration key that made it, where a key called alone; null otherwise.

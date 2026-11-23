@@ -97,7 +97,7 @@ final class CardAtReaderTest extends AccessCardsTestCase
         $code = $this->codeOf($member);
         // The reader is placed nowhere, so it asks what every area at the top lists: one of the test's own, listed after the member signed.
         $top = $this->app->make(AreaFixture::class)->area();
-        $this->waivers->requireOn((new Place)->newQuery()->where('public_id', $top->id)->firstOrFail(), $this->waivers->waiver());
+        $this->signedAgreements->requireOn((new Place)->newQuery()->where('public_id', $top->id)->firstOrFail(), $this->signedAgreements->agreement());
         $this->assertSame(['agreementMissing', 'Not signed yet'], $this->reasonAndLine($this->check($number, $reader['headers'])), 'Not current in the agreement.');
         $this->assertSame(['agreementMissing', 'Not signed yet'], $this->reasonAndLine($this->check($code, $reader['headers'])), 'As their code is.');
     }

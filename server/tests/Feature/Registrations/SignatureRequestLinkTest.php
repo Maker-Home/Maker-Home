@@ -19,7 +19,7 @@ use Tests\Support\Api\ScriptedCallerIdentifier;
 use Tests\Support\RateLimits\GuessesCountedOnce;
 
 /**
- * The emailed link to sign the waiver (docs/design.md AGR-6, API-19, API-24, SEC-32): the full set, as for
+ * The emailed link to sign the agreement (docs/design.md AGR-6, API-19, API-24, SEC-32): the full set, as for
  * a credential that signs a legal agreement. Its token reads and signs its own request with no secret, and
  * is given none of the fields the roster's readers are; the signature names the request at the check-in,
  * and the person is checked in. It reaches no other request and no other operation. Once signed, or once the
@@ -135,7 +135,7 @@ final class SignatureRequestLinkTest extends SignatureRequestsTestCase
     }
 
     /**
-     * Sign the waiver through a request with a link's token and no secret.
+     * Sign the agreement through a request with a link's token and no secret.
      *
      * @param  string  $id  The request's id.
      * @param  array<string, string>  $token  The token's headers.
@@ -145,8 +145,8 @@ final class SignatureRequestLinkTest extends SignatureRequestsTestCase
      */
     private function signByToken(string $id, array $token, string $name = 'Sample Signer', ?string $signer = null): TestResponse
     {
-        $version = $this->app->make(TestAgreements::class)->currentVersions([$this->waiver])[$this->waiver->id];
-        $body = ['documentId' => $this->waiver->public_id, 'versionNumber' => $version->number, 'nameAsSigned' => $name, ...($signer === null ? [] : ['signer' => $signer])];
+        $version = $this->app->make(TestAgreements::class)->currentVersions([$this->placeAgreement])[$this->placeAgreement->id];
+        $body = ['documentId' => $this->placeAgreement->public_id, 'versionNumber' => $version->number, 'nameAsSigned' => $name, ...($signer === null ? [] : ['signer' => $signer])];
 
         return $this->callOperationFromRead('POST', '/api/v1/signatureRequests/'.$id.'/agreementSignatures', $body, [...$token, 'Idempotency-Key' => 'sign-'.$this->unknownId()->value]);
     }

@@ -495,7 +495,7 @@ final class EventPageTest extends PortalTestCase
             'priceFor' => 'nonmember',
             'asks' => [],
             'ageLines' => [['fromAge' => 0, 'untilAge' => null, 'line' => 'alone']],
-            'agreementsAsked' => false, 'waiverAsked' => false,
+            'agreementsAsked' => false,
             'whole' => true,
             'over' => false,
             'move' => null,

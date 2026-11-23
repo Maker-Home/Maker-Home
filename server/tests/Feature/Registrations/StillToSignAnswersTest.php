@@ -88,13 +88,13 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $as = $this->signedIn(person: $person)[1];
         $yours = fn (): mixed => ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json('yours.toSign'));
 
-        $first = [$this->named($this->waiver, 1), $this->named($this->pledge, 1)];
+        $first = [$this->named($this->placeAgreement, 1), $this->named($this->pledge, 1)];
         $this->assertSame('Quartz bench pledge', $first[1]['title']);
-        $this->assertSame($first, $yours(), 'The event names the waiver and the course\'s agreement, each by its title.');
+        $this->assertSame($first, $yours(), 'The event names the agreement and the course\'s agreement, each by its title.');
 
         $made = $this->app->make(DocumentBook::class)->publish($this->pledge, new DocumentWriting('Quartz bench pledge, second text', "Wipe the quartz bench after use.\n"), ActedBy::system(), null, null);
         $this->assertInstanceOf(DocumentVersion::class, $made);
-        $second = [$this->named($this->waiver, 1), ['documentId' => $this->pledge->public_id, 'versionNumber' => 2, 'title' => 'Quartz bench pledge, second text']];
+        $second = [$this->named($this->placeAgreement, 1), ['documentId' => $this->pledge->public_id, 'versionNumber' => 2, 'title' => 'Quartz bench pledge, second text']];
         $this->assertSame($second, $yours(), 'A new version is named by its own title.');
     }
 
@@ -111,11 +111,11 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $this->registrations->canceled($this->registered($canceled, $person), $person);
         $listed = fn (): array => $this->byEvent($this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/eventRegistrations', headers: $as)->assertStatus(200));
 
-        $this->assertSame([$this->named($this->waiver, 1), $this->named($comingPledge, 1)], $listed()[$coming->public_id], 'A coming class with both unsigned.');
+        $this->assertSame([$this->named($this->placeAgreement, 1), $this->named($comingPledge, 1)], $listed()[$coming->public_id], 'A coming class with both unsigned.');
         $this->assertSame([], $listed()[$canceled->public_id], 'A canceled registration names nothing.');
 
         $this->signDocument($comingPledge, $person);
-        $this->signWaiver($person);
+        $this->signAgreement($person);
         $this->assertSame([], $listed()[$coming->public_id], 'Once both are signed.');
 
         $this->travelTo(CarbonImmutable::instance($this->meetings($soon)[0]->ends_at)->addMinute());
@@ -135,14 +135,14 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $path = '/api/v1/people/'.$child->public_id.'/eventRegistrations';
         $listed = fn (): array => $this->byEvent($this->callOperation('GET', $path, headers: $asGuardian)->assertStatus(200))[$event->public_id];
 
-        $both = [$this->named($this->waiver, 1), $this->named($this->pledge, 1)];
+        $both = [$this->named($this->placeAgreement, 1), $this->named($this->pledge, 1)];
         $this->assertSame($both, $listed(), 'Before either part.');
         $this->signDocument($this->pledge, $child);
-        $this->signWaiver($child, $guardian);
-        $this->assertSame($both, $listed(), 'The child\'s own part of the agreement alone, and the guardian\'s part of the waiver alone, leave each named.');
+        $this->signAgreement($child, $guardian);
+        $this->assertSame($both, $listed(), 'The child\'s own part of the agreement alone, and the guardian\'s part of the agreement alone, leave each named.');
         $this->signDocument($this->pledge, $child, $guardian);
-        $this->assertSame([$this->named($this->waiver, 1)], $listed(), 'Both parts of the agreement; the guardian\'s part of the waiver alone leaves the child\'s own.');
-        $this->signWaiver($child);
+        $this->assertSame([$this->named($this->placeAgreement, 1)], $listed(), 'Both parts of the agreement; the guardian\'s part of the agreement alone leaves the child\'s own.');
+        $this->signAgreement($child);
         $this->assertSame([], $listed(), 'Both parts of both.');
 
         $this->callOperation('GET', $path, headers: $this->signedIn(person: $this->people->withSignIn())[1])->assertStatus(404)->assertJsonMissingPath('items');
@@ -161,7 +161,7 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $event = $this->classAsking(10);
         $this->registered($event, $payer);
         $this->registered($event, $adult);
-        $both = [$this->named($this->waiver, 1), $this->named($this->pledge, 1)];
+        $both = [$this->named($this->placeAgreement, 1), $this->named($this->pledge, 1)];
         $toSign = function (Person $of, array $as) use ($event): mixed {
             $items = array_values(array_filter((array) $this->callOperation('GET', '/api/v1/people/'.$of->public_id.'/eventRegistrations', headers: $as)->assertStatus(200)->json('items'), static fn (mixed $item): bool => is_array($item) && $item['eventId'] === $event->public_id));
             $this->assertCount(1, $items, 'The registration is listed to the caller.');
@@ -258,11 +258,11 @@ final class StillToSignAnswersTest extends AttendanceTestCase
         $this->assertSame($few, $many);
         $listed = $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/eventRegistrations?limit=50', headers: $as)->assertStatus(200);
         $this->assertCount(30, (array) $listed->json('items'));
-        $this->assertCount(30, array_filter((array) $listed->json('items'), static fn (mixed $item): bool => is_array($item) && count((array) $item['toSign']) === 2), 'Each names the waiver and its course\'s agreement.');
+        $this->assertCount(30, array_filter((array) $listed->json('items'), static fn (mixed $item): bool => is_array($item) && count((array) $item['toSign']) === 2), 'Each names the agreement and its course\'s agreement.');
     }
 
     /**
-     * A class of a course for everyone, free, some days from now, that asks the waiver and carries one new agreement
+     * A class of a course for everyone, free, some days from now, that asks the agreement and carries one new agreement
      * nobody has signed, made here as {@see pledge}.
      *
      * @param  int  $days  How many days from now it starts.

@@ -4,16 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Samples;
 
-use App\Contracts\ActorContext;
-use App\Enums\ActorOrigin;
-use App\Enums\ActorType;
-use App\Enums\CredentialType;
 use App\Services\Settings\StoredSettings;
 use App\Services\SignIn\SigningKeys;
-use App\Support\Audit\Actor;
-use App\Support\Registrations\RegistrationSettings;
-use Database\Fixtures\Samples\SampleAgreements;
-use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\Group;
 use Tests\ApiTestCase;
@@ -41,7 +33,6 @@ final class SampleSetNextDaysTest extends ApiTestCase
             $keys->make();
         }
         $this->withServerVariables(['REMOTE_ADDR' => '2001:db8:5c::1']);
-        $this->asSystem(fn (): array => $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, $this->app->make(SampleAgreements::class)->waiver()->public_id));
         $this->app->make(StoredSettings::class)->refresh();
     }
 
@@ -61,18 +52,5 @@ final class SampleSetNextDaysTest extends ApiTestCase
             $this->assertSame(0, $exit, "A load {$day} days on: {$output}");
             $this->assertStringContainsString('The sample set loaded in', $output);
         }
-    }
-
-    /**
-     * Do some work as the system.
-     *
-     * @template TResult
-     *
-     * @param  \Closure(): TResult  $work  The work.
-     * @return TResult
-     */
-    private function asSystem(\Closure $work): mixed
-    {
-        return $this->app->make(ActorContext::class)->actingAs(new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'sampleData'), $work);
     }
 }

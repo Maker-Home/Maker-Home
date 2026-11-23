@@ -628,7 +628,7 @@ TEXT;
                         'checkIn' => [
                             'type' => 'object',
                             'additionalProperties' => false,
-                            'required' => ['id', RecordTag::FIELD, 'meetingId', 'eventRegistrationId', 'person', 'guestCount', 'guestsPresent', 'arrivedAt', 'checkedInAt', 'waiverCurrent', 'waiverStillToSign', 'waiverSigners', 'toSign', 'late', 'leftEarly', 'credentialType'],
+                            'required' => ['id', RecordTag::FIELD, 'meetingId', 'eventRegistrationId', 'person', 'guestCount', 'guestsPresent', 'arrivedAt', 'checkedInAt', 'toSign', 'late', 'leftEarly', 'credentialType'],
                             'description' => 'For the code alreadyCheckedIn alone: the check-in as it stands, as checking in answers it (EVT-9), so a screen can say when the person was checked in.',
                             'properties' => [
                                 'id' => ['type' => 'string', 'description' => 'The check-in\'s id.'],
@@ -650,9 +650,6 @@ TEXT;
                                 'guestsPresent' => ['type' => 'integer', 'description' => 'How many of those guests came, whom this check-in covers: 0 to guestCount, and 0 while it waits to sign.'],
                                 'arrivedAt' => ['type' => 'string', 'format' => 'date-time', 'description' => 'When they were marked as arrived.'],
                                 'checkedInAt' => ['type' => ['string', 'null'], 'format' => 'date-time', 'description' => 'When they were checked in; null while it waits to sign.'],
-                                'waiverCurrent' => ['type' => ['boolean', 'null'], 'description' => 'Whether nothing is left for them to sign: `toSign` is empty. Null for a class that asks nothing to be signed. It goes once the screens read `toSign`.'],
-                                'waiverStillToSign' => ['type' => ['array', 'null'], 'items' => ['type' => 'string', 'enum' => ['person', 'guardian']], 'description' => 'Who still signs the first document of `toSign`: `person`, and for a person under 18 `guardian`, each until their part counts. Empty where nothing is left; null for a class that asks nothing to be signed. It goes once the screens read `toSign`.'],
-                                'waiverSigners' => ['type' => ['array', 'null'], 'items' => ['type' => 'string', 'enum' => ['person', 'guardian']], 'description' => 'The parts the first document of `toSign` takes for the person now: `person` alone for an adult, and `person` then `guardian` for a person under 18; waiverStillToSign is always among them. Where nothing is left, the parts a document takes for them. Null for a class that asks nothing to be signed. It goes once the screens read `toSign`.'],
                                 'toSign' => [
                                     'type' => 'array',
                                     'description' => 'Each document the class asks to be signed that they are not current in now, with who still signs it, in order: where the class asks what its place requires, the agreements its area and each area above list, nearest first (held elsewhere, what the areas at the top list; online, none); then each its course asks; empty where nothing is left. A check-in waits until it is empty.',

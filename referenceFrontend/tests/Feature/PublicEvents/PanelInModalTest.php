@@ -32,7 +32,7 @@ use Tests\Support\InPlace;
  * itself as one that stays) or with the redirect the script follows into the modal (a refusal); the
  * event's page fetched for the modal then draws, inside the panel, what the press came to: registered,
  * the card not charged, the wait for the charge with the link the script reads again, canceled, and the
- * waiver signed on its own page, which also opens in the modal. Without the header the same press goes
+ * agreement signed on its own page, which also opens in the modal. Without the header the same press goes
  * back to the event's page, which draws the same words in the same panel. Nothing is drawn at the top of
  * the page outside the panel.
  */
@@ -125,7 +125,7 @@ final class PanelInModalTest extends PortalTestCase
     }
 
     #[DataProvider('ways')]
-    public function test_the_panel_offers_the_waiver_by_a_link_that_opens_in_the_same_modal(bool $modal): void
+    public function test_the_panel_offers_the_agreement_by_a_link_that_opens_in_the_same_modal(bool $modal): void
     {
         $this->signInAsMember();
         $this->scriptEvent(null, toSign: true);
@@ -134,7 +134,7 @@ final class PanelInModalTest extends PortalTestCase
     }
 
     #[DataProvider('ways')]
-    public function test_the_waiver_page_opens_in_the_modal_and_signing_it_comes_back_to_the_panel(bool $modal): void
+    public function test_the_agreement_page_opens_in_the_modal_and_signing_it_comes_back_to_the_panel(bool $modal): void
     {
         $this->signInAsMember();
         $this->api->answer('GET', '/api/v1/documents/'.A::id('liabilityWaiver'), 200, A::agreement('liabilityWaiver', 3));
@@ -160,7 +160,7 @@ final class PanelInModalTest extends PortalTestCase
         $this->assertStringNotContainsString('Sign it now', $panel);
     }
 
-    public function test_signing_the_waiver_in_the_modal_over_the_events_own_page_redraws_the_members_side(): void
+    public function test_signing_the_agreement_in_the_modal_over_the_events_own_page_redraws_the_members_side(): void
     {
         $this->signInAsMember();
         $page = url('/events/'.$this->eventId);
@@ -240,7 +240,7 @@ final class PanelInModalTest extends PortalTestCase
      * Script readEvent: a priced class the member is registered for, in this state, or may register for.
      *
      * @param  ?string  $state  Their registration's state; null for none, so they may register.
-     * @param  bool  $toSign  Whether the server names the waiver as still to sign.
+     * @param  bool  $toSign  Whether the server names the agreement as still to sign.
      */
     private function scriptEvent(?string $state, bool $toSign = false): void
     {

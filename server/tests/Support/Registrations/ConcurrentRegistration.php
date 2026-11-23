@@ -14,7 +14,6 @@ use App\Services\Integrations\PluginFolders;
 use App\Services\Registrations\Registrations;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationAsk;
-use App\Support\Registrations\RegistrationSettings;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
@@ -40,17 +39,16 @@ final class ConcurrentRegistration
      * @param  string  $personId  The public id of the person, who registers and pays for themselves.
      * @param  string  $eventId  The public id of the event.
      * @param  string  $currency  The organization's currency, as the test sets it.
-     * @param  string  $waiverId  The id of the document the test names as the waiver.
      * @param  string  $folders  The test's own plugin folders.
      * @param  string  $gate  The session lock to wait at.
      * @param  int  $guestCount  How many guests the person brings.
      * @param  ?string  $walkInCodeId  The public id of the event walk-in code they register with, its secret taken as proven; null for none.
      * @param  ?string  $discountCode  The discount code they register with, as typed; null for none.
      */
-    public static function command(string $personId, string $eventId, string $currency, string $waiverId, string $folders, string $gate, int $guestCount = 0, ?string $walkInCodeId = null, ?string $discountCode = null): string
+    public static function command(string $personId, string $eventId, string $currency, string $folders, string $gate, int $guestCount = 0, ?string $walkInCodeId = null, ?string $discountCode = null): string
     {
         return 'require "vendor/autoload.php"; '
-            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$personId, $eventId, $currency, $waiverId, $folders, $gate])).', '.$guestCount.', '.var_export($walkInCodeId, true).', '.var_export($discountCode, true).');';
+            .'\\'.self::class.'::run('.implode(', ', array_map(static fn (string $value): string => var_export($value, true), [$personId, $eventId, $currency, $folders, $gate])).', '.$guestCount.', '.var_export($walkInCodeId, true).', '.var_export($discountCode, true).');';
     }
 
     /**
@@ -59,7 +57,6 @@ final class ConcurrentRegistration
      * @param  string  $personId  The person's public id.
      * @param  string  $eventId  The event's public id.
      * @param  string  $currency  The organization's currency.
-     * @param  string  $waiverId  The id of the waiver.
      * @param  string  $folders  The test's own plugin folders.
      * @param  string  $gate  The session lock to wait at.
      * @param  int  $guestCount  How many guests the person brings.
@@ -68,7 +65,7 @@ final class ConcurrentRegistration
      *
      * @throws \RuntimeException When the gate did not open within a minute, or an id names nothing.
      */
-    public static function run(string $personId, string $eventId, string $currency, string $waiverId, string $folders, string $gate, int $guestCount = 0, ?string $walkInCodeId = null, ?string $discountCode = null): void
+    public static function run(string $personId, string $eventId, string $currency, string $folders, string $gate, int $guestCount = 0, ?string $walkInCodeId = null, ?string $discountCode = null): void
     {
         /** @var Application $app */
         $app = require dirname(__DIR__, 3).'/bootstrap/app.php';
@@ -78,7 +75,6 @@ final class ConcurrentRegistration
             $settings[$name] = $declaration->default;
         }
         $settings[SystemSettings::ORGANIZATION_CURRENCY] = $currency;
-        $settings[RegistrationSettings::WAIVER_AGREEMENT] = $waiverId;
         $app->instance(SettingsReader::class, new StaticSettings($settings));
         $app->instance(ActorContext::class, new FakeActorContext(FakeActorContext::person()));
         $app->instance(PluginFolders::class, new PluginFolders([$folders, dirname(__DIR__).'/Integrations/Plugins'], $app->make(LoggerInterface::class)));

@@ -319,13 +319,13 @@ final class EventReportsTest extends AttendanceTestCase
     }
 
     /**
-     * A nonmember with a sign-in and a saved method whose charges succeed, who has signed the waiver.
+     * A nonmember with a sign-in and a saved method whose charges succeed, who has signed the agreement.
      */
     private function visitor(): Person
     {
         $person = $this->people->withSignIn();
         $this->savedFake($person, $this->plugin, 'succeeded');
-        $this->signWaiver($person);
+        $this->signAgreement($person);
 
         return $person;
     }

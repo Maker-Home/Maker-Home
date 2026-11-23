@@ -8,7 +8,6 @@ use App\Contracts\NamedLock;
 use App\Contracts\SettingsReader;
 use App\Services\Integrations\PluginFolders;
 use App\Support\Payments\PaymentsQueue;
-use App\Support\Registrations\RegistrationSettings;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
 use Illuminate\Contracts\Console\Kernel as ConsoleKernel;
@@ -21,7 +20,7 @@ use Tests\Support\StaticSettings;
 /**
  * A process of its own that sends one write of a registration through the whole HTTP kernel at the same moment
  * as others, for the tests of presses sent together (docs/design.md API-26, API-4): it boots the application
- * afresh against the run's database, under the settings' defaults with the test's currency and waiver, and
+ * afresh against the run's database, under the settings' defaults with the test's currency, and
  * reads the test's own plugin folders and queue of calls to a payment company. It says `ready` on a line of its
  * own and waits at the gate, a session lock the test holds, then sends the call with the caller's real token,
  * the tag and the idempotency key it is given, and prints the status it was answered with, a space, and the
@@ -32,7 +31,7 @@ final class ConcurrentRegistrationCall
     /**
      * The `php -r` code that starts one.
      *
-     * @param  array{method: string, path: string, body: ?array<string, string>, headers: array<string, string>, currency: string, waiver: string, folders: string, queue: string, gate: string}  $call  The call, the test's settings and the gate.
+     * @param  array{method: string, path: string, body: ?array<string, string>, headers: array<string, string>, currency: string, folders: string, queue: string, gate: string}  $call  The call, the test's settings and the gate.
      */
     public static function command(array $call): string
     {
@@ -50,7 +49,7 @@ final class ConcurrentRegistrationCall
     {
         $given = json_decode($call, true, 512, JSON_THROW_ON_ERROR);
         if (! is_array($given) || ! is_string($given['method'] ?? null) || ! is_string($given['path'] ?? null) || ! is_array($given['headers'] ?? null)
-            || ! is_string($given['currency'] ?? null) || ! is_string($given['waiver'] ?? null) || ! is_string($given['folders'] ?? null) || ! is_string($given['queue'] ?? null) || ! is_string($given['gate'] ?? null)) {
+            || ! is_string($given['currency'] ?? null) || ! is_string($given['folders'] ?? null) || ! is_string($given['queue'] ?? null) || ! is_string($given['gate'] ?? null)) {
             throw new \RuntimeException('No call.');
         }
         /** @var Application $app */
@@ -61,7 +60,6 @@ final class ConcurrentRegistrationCall
             $values[$name] = $declaration->default;
         }
         $values[SystemSettings::ORGANIZATION_CURRENCY] = $given['currency'];
-        $values[RegistrationSettings::WAIVER_AGREEMENT] = $given['waiver'];
         $app->instance(SettingsReader::class, new StaticSettings($values));
         $app->instance(PluginFolders::class, new PluginFolders([$given['folders'], dirname(__DIR__).'/Integrations/Plugins'], $app->make(LoggerInterface::class)));
         $app->instance(PaymentsQueue::class, new PaymentsQueue($given['queue']));

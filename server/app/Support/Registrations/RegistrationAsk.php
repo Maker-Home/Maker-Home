@@ -16,7 +16,7 @@ use App\Support\Memberships\Money;
  * why and whether it is given at no charge, and how many guests the person brings. Who registers is a
  * person or, for a registration with an admin's reason alone, an integration key given the permission to
  * manage registrations (API-22), and never both. A person's own registration is paid from the saved method of
- * whoever registers; an admin's never charges anyone. Nothing is signed in it: the waiver is signed on its
+ * whoever registers; an admin's never charges anyone. Nothing is signed in it: what the event asks is signed on its
  * own (AGR-5). A
  * person let in at the door sends an event walk-in code, its secret proven, which seats them alone, with
  * the amount they were shown, which is all their saved method is charged (EVT-40). A person's own

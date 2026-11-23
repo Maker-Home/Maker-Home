@@ -129,8 +129,8 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
         $byCode = $this->press((string) $codedIn->json('id'), $this->asHardware($tablet))->assertStatus(201);
 
         $token = $this->exchanged($this->secretOf($this->mailTo($at['people'][0]->id)));
-        $version = $this->app->make(TestAgreements::class)->currentVersions([$this->waiver])[$this->waiver->id];
-        $this->callOperationFromRead('POST', '/api/v1/signatureRequests/'.$byLink->json('id').'/agreementSignatures', ['documentId' => $this->waiver->public_id, 'versionNumber' => $version->number, 'nameAsSigned' => 'Sample Signer'], [...$token, 'Idempotency-Key' => 'sign-'.$this->unknownId()->value])->assertStatus(200);
+        $version = $this->app->make(TestAgreements::class)->currentVersions([$this->placeAgreement])[$this->placeAgreement->id];
+        $this->callOperationFromRead('POST', '/api/v1/signatureRequests/'.$byLink->json('id').'/agreementSignatures', ['documentId' => $this->placeAgreement->public_id, 'versionNumber' => $version->number, 'nameAsSigned' => 'Sample Signer'], [...$token, 'Idempotency-Key' => 'sign-'.$this->unknownId()->value])->assertStatus(200);
         $this->sign($byCode)->assertStatus(200);
 
         $linked = $this->signatureThrough($byLink);
@@ -210,7 +210,7 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
 
     public function test_who_pointed_the_tablet_is_named_for_each_signature_in_statements_that_do_not_grow_with_the_signatures(): void
     {
-        $this->newWaiver();
+        $this->newAgreement();
         $person = $this->people->withSignIn();
         [$instructor, $other] = [$this->people->withSignIn(), $this->people->withSignIn()];
         [, $asAdmin] = $this->signedIn([Permission::MembersAgreementView, Permission::MembersPersonView]);
@@ -226,7 +226,7 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
 
         $this->signedAtTablet($person, $other);
         // Every page of the person's agreements is read: the tests of one run share one database, so the
-        // waiver need not stand on the first page.
+        // agreement need not stand on the first page.
         $named = [];
         $cursor = null;
         do {
@@ -291,7 +291,7 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
     }
 
     /**
-     * Record the waiver signed by a person at a check-in tablet, with a badge shown, as one person had
+     * Record the agreement signed by a person at a check-in tablet, with a badge shown, as one person had
      * pointed it.
      *
      * @param  Person  $person  Who signs.
@@ -299,7 +299,7 @@ final class CheckInTabletSignatureTest extends CheckInTabletTestCase
      */
     private function signedAtTablet(Person $person, Person $pointer): void
     {
-        $version = $this->app->make(TestAgreements::class)->currentVersions([$this->waiver])[$this->waiver->id];
+        $version = $this->app->make(TestAgreements::class)->currentVersions([$this->placeAgreement])[$this->placeAgreement->id];
         $signed = DB::transaction(fn (): object => $this->app->make(Agreements::class)->record(new SignatureToRecord($version, $person, $person->display_name, AgreementSigningPlace::CheckInTablet, credentialType: AccessCredentialType::Badge, pointedByPersonKey: $pointer->id)));
         $this->assertNotInstanceOf(Refusal::class, $signed);
     }

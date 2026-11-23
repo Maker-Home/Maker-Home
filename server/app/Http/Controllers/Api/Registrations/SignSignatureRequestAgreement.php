@@ -15,8 +15,8 @@ use App\Support\Api\StandardRefusals;
 use App\Support\Refusal;
 
 /**
- * Sign the waiver through a signature request (docs/design.md AGR-2, AGR-6, AGR-8, MEM-22): the page the
- * code opens on the person's own phone calls it once they have read the waiver and typed their name. The
+ * Sign an agreement through a signature request (docs/design.md AGR-2, AGR-6, AGR-8, MEM-22): the page the
+ * code opens on the person's own phone calls it once they have read the agreement and typed their name. The
  * signature is one part, recorded as signed at the check-in, or at onboarding for a request made for a
  * person, and naming the request, and is announced as any is, so the person waiting is checked in once
  * they are current. An adult signs their own part. A person under 18 signs their own, and a parent or

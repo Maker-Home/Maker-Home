@@ -119,7 +119,7 @@ final readonly class TabletCheckIns
 
             return $this->back($eventId);
         }
-        $this->signing->keep($made->id, $made->secret, $made->expiresAt, $eventId);
+        $this->signing->keep($made->id, $made->secret, $made->expiresAt, $eventId, $checkInId);
 
         return new RedirectResponse($this->urls->route('hardware.sign', ['signatureRequestId' => $made->id]), 303);
     }

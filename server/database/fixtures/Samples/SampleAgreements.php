@@ -12,12 +12,12 @@ use Database\Fixtures\AgreementFixture;
  * The sample set's two agreements, the liability waiver and the member agreement (docs/design.md CNT-7,
  * AGR-1): documents that must be signed, each found by the title and the text of its first version, which
  * {@see SampleSetWords::AGREEMENTS} holds, and made where none is, so a second load makes none and a load over
- * an older one finds the agreements it moved into the documents. A test that names the waiver before a load
- * finds or makes it here, and the load finds the same one. The caller sets who is acting.
+ * an older one finds the agreements it moved into the documents. A test that lists the liability waiver before
+ * a load finds or makes it here, and the load finds the same one. The caller sets who is acting.
  */
 final readonly class SampleAgreements
 {
-    /** The key of the set's agreement that is the waiver an event asks, one of {@see SampleSetWords::AGREEMENTS}. */
+    /** The key of the set's liability waiver, which the site lists, one of {@see SampleSetWords::AGREEMENTS}. */
     public const string WAIVER = 'liabilityWaiver';
 
     /**
@@ -26,11 +26,11 @@ final readonly class SampleAgreements
     public function __construct(private AgreementFixture $agreements) {}
 
     /**
-     * The sample waiver, found or made.
+     * The set's liability waiver, found or made.
      *
      * @throws \LogicException When it is refused.
      */
-    public function waiver(): Document
+    public function liabilityWaiver(): Document
     {
         return $this->findOrMake(self::WAIVER);
     }

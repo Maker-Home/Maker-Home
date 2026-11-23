@@ -56,7 +56,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  *
  * An event whose title matches exactly one course in use ({@see CourseNameMatch}) is made a class of it. Of
  * the source's fields a class takes its meetings, its place and whether it is published: its title,
- * categories, who can come, waiver, prices, materials fee and seats are its course's, read from the course
+ * categories, who can come, whether agreements are asked, prices, materials fee and seats are its course's, read from the course
  * at each moment, and the tags bring no category. Where the source's member's price, nonmember's price or
  * seat limit differs from the course's, each difference is listed with both values, since the course is
  * this system's record and the import never writes it. A class keeps nothing of the source's description:
@@ -104,7 +104,7 @@ use Illuminate\Database\ConnectionResolverInterface;
  * limits would refuse ({@see EventFields}), an event with no end, no place, no meeting or no category left,
  * and any refusal of the events part, list the event not placed, with the words of the limit or refusal.
  *
- * Taken where the design is silent: everything else an event has (the waiver, the guest limit, the refund
+ * Taken where the design is silent: everything else an event has (whether agreements are asked, the guest limit, the refund
  * terms, the waiting list, what its registrations open) is what a new general event takes when nothing is
  * sent, so a registration made here follows this system's terms; and an imported event that is published is
  * published at the moment of the run that makes it, as calendars do, since the source gives no moment of

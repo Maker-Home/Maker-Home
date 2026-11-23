@@ -8,7 +8,6 @@ use App\Contracts\Certifications\ClassCertifications;
 use App\Contracts\Courses\CourseStudents;
 use App\Contracts\People\PersonPhotoFiles;
 use App\Contracts\PermissionAnswer;
-use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\EventGround\RegistrationState;
@@ -19,7 +18,6 @@ use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Payments\PaymentsCharge;
 use App\Http\Resources\Registrations\AttendeeSummary;
 use App\Http\Resources\Registrations\CanceledRegistration;
-use App\Http\Resources\Registrations\CheckInToSign;
 use App\Http\Resources\Registrations\EventCheckIn as CheckInAnswer;
 use App\Http\Resources\Registrations\NoShowExcuse;
 use App\Http\Resources\Registrations\Registrant;
@@ -40,7 +38,6 @@ use App\Models\Registrations\EventCheckIn;
 use App\Models\Registrations\EventPurchase;
 use App\Models\Registrations\EventWalkInCode;
 use App\Models\Registrations\Registration;
-use App\Services\Agreements\AgreementSignatures;
 use App\Services\Documents\AttachedDocumentAnswers;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventLinks;
@@ -58,12 +55,12 @@ use App\Support\Registrations\RegistrationsMade;
 /**
  * The answers of the registrations part (docs/design.md EVT-3, EVT-7, EVT-33, POR-8, ADM-1): a registration with
  * its event and people, when its class pass was last issued, and whether it may be canceled now, by the rule the cancel keeps, what a call to register made with its charge, a cancel with what it gives back, and
- * who is registered for an event with their waiver.
+ * who is registered for an event with what is left for them to sign.
  */
 final readonly class RegistrationAnswers
 {
     /**
-     * @param  RegistrationChecks  $checks  Who is current in an event's waiver.
+     * @param  RegistrationChecks  $checks  What an event asks to be signed.
      * @param  PaymentsReader  $payments  The charge a call ordered.
      * @param  EventRules  $rules  Each event's title, a class's its course's name.
      * @param  EventBook  $events  Each event's meetings.
@@ -81,7 +78,6 @@ final readonly class RegistrationAnswers
      * @param  RefundsNotMade  $refundsNotMade  What is owed back of each registration canceled with its event.
      * @param  CourseStudents  $courseStudents  Who has completed a class's course.
      * @param  PermissionAnswer  $permissions  Whether the caller may view the holdings of what the course grants.
-     * @param  AgreementSignatures  $signatures  Who still signs what an event asks for each person.
      * @param  RegistrationReader  $reader  The lines of each registration canceled, for what is held of them as credit.
      * @param  AttachedDocumentAnswers  $documents  The documents each class's course carries.
      * @param  EventLinks  $links  The links each event lists of its own, and who is given them.
@@ -105,7 +101,6 @@ final readonly class RegistrationAnswers
         private RefundsNotMade $refundsNotMade,
         private CourseStudents $courseStudents,
         private PermissionAnswer $permissions,
-        private AgreementSignatures $signatures,
         private RegistrationReader $reader,
         private AttachedDocumentAnswers $documents,
         private EventLinks $links,
@@ -386,13 +381,13 @@ final readonly class RegistrationAnswers
     }
 
     /**
-     * The roster of an event, in the order given: who is registered, with whether they are current in its
-     * waiver, whether the roster's photo of them is given (only for a registration confirmed, of a person
+     * The roster of an event, in the order given: who is registered, with what is left for them to sign of
+     * what it asks, whether the roster's photo of them is given (only for a registration confirmed, of a person
      * with a private photo or one they gave), whether they attended and when they were last checked
      * in, when the class pass that works was last issued (EVT-33), their no-show marks, and their mark of
      * completion; and, to an admin who reads it whole, what each
      * registration rests on and what rests on it (CERT-5), and who let its person in with an event walk-in code (EVT-40); and where the
-     * link to sign the waiver would go, in part, to a caller who reads the roster (AGR-6); and, to a caller
+     * link to sign what is left would go, in part, to a caller who reads the roster (AGR-6); and, to a caller
      * who may see a person's money, what of a canceled registration is not refunded yet and the payment it
      * is owed on (EVT-8); and, to a caller who may view the holdings of every certification the class's
      * course grants, a holding limited to the course counting, whether each person has completed the
@@ -408,7 +403,7 @@ final readonly class RegistrationAnswers
     public function registrants(Event $event, array $registrations, bool $whole = true, ?Caller $caller = null): array
     {
         $people = $this->people($registrations);
-        ['waiver' => $waiverParts, 'toSign' => $toSign] = $this->signingOf($event, array_values(array_intersect_key($people, array_flip(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations)))));
+        $toSign = $this->checks->toSignOfPeople($event, array_values(array_intersect_key($people, array_flip(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations)))));
         $notCurrent = array_keys($toSign);
         $confirmed = array_values(array_filter($registrations, static fn (Registration $registration): bool => $registration->state() === RegistrationState::Confirmed));
         $withPhoto = $this->photos->rosterHolders(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $confirmed))));
@@ -429,7 +424,7 @@ final readonly class RegistrationAnswers
         $passes = $this->passes->issuedAtOf(array_map(static fn (Registration $registration): int => $registration->id, $registrations));
         $completed = $this->completedOf($event, array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $registrations))), $caller);
 
-        return array_map(static function (Registration $registration) use ($event, $people, $notCurrent, $waiverParts, $toSign, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $walkInBy, $hints, $guardianOnRecord, $owed, $completed, $passes): Registrant {
+        return array_map(static function (Registration $registration) use ($event, $people, $toSign, $withPhoto, $attended, $earned, $names, $meetings, $whole, $onItsWay, $walkInBy, $hints, $guardianOnRecord, $owed, $completed, $passes): Registrant {
             $person = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
             $standing = $attended[$registration->id];
 
@@ -437,9 +432,6 @@ final readonly class RegistrationAnswers
                 $registration->publicId(),
                 AttendeeSummary::of($person, $registration),
                 $registration->state(),
-                $waiverParts === null ? null : ! in_array($person->id, $notCurrent, true),
-                $waiverParts === null ? null : ($waiverParts[$person->id]['stillToSign'] ?? []),
-                $waiverParts === null ? null : ($waiverParts[$person->id]['signers'] ?? []),
                 $toSign[$person->id] ?? [],
                 $whole ? $registration->created_at : null,
                 $registration->guest_count,
@@ -453,8 +445,6 @@ final readonly class RegistrationAnswers
                 $whole ? $onItsWay[$registration->id]['restsOn'] : null,
                 $whole ? $onItsWay[$registration->id]['heldUp'] : null,
                 $walkInBy[$registration->id] ?? null,
-                $hints[$registration->person_id] ?? null,
-                isset($guardianOnRecord[$registration->person_id]),
                 $hints[$registration->person_id] ?? null,
                 isset($guardianOnRecord[$registration->person_id]),
                 new RegistrantMoney(
@@ -551,9 +541,9 @@ final readonly class RegistrationAnswers
         foreach ($registrations as $registration) {
             $registered[$registration->person_id] = $people[$registration->person_id] ?? throw new \LogicException('A registration names a person on file.');
         }
-        ['waiver' => $waiverParts, 'toSign' => $toSign] = $this->signingOf($event, array_values($registered));
+        $toSign = $this->checks->toSignOfPeople($event, array_values($registered));
 
-        return array_map(static function (EventCheckIn $checkIn) use ($registrations, $registered, $meetings, $waiverParts, $toSign): CheckInAnswer {
+        return array_map(static function (EventCheckIn $checkIn) use ($registrations, $registered, $meetings, $toSign): CheckInAnswer {
             $registration = $registrations[$checkIn->event_registration_id] ?? throw new \LogicException('A check-in names a registration on file.');
             $person = $registered[$registration->person_id];
 
@@ -566,9 +556,6 @@ final readonly class RegistrationAnswers
                 self::guestsPresent($checkIn, $registration),
                 $checkIn->arrived_at,
                 $checkIn->checked_in_at,
-                $waiverParts === null ? null : ! isset($toSign[$person->id]),
-                $waiverParts === null ? null : ($waiverParts[$person->id]['stillToSign'] ?? []),
-                $waiverParts === null ? null : ($waiverParts[$person->id]['signers'] ?? []),
                 $toSign[$person->id] ?? [],
                 $checkIn->late,
                 $checkIn->left_early,
@@ -578,54 +565,7 @@ final readonly class RegistrationAnswers
     }
 
     /**
-     * What an event asks to be signed, for each of some people, read for them all in the one reading of their
-     * signatures, whatever the number of people and documents: each document it asks that each is not current
-     * in, in its order ({@see RegistrationChecks::askedOf()}), with who still signs it; and, for the old fields
-     * `waiverStillToSign` and `waiverSigners` until the screens read `toSign` alone, those of the first document
-     * left for each, or for a person with nothing left none still to sign and the parts a document takes for
-     * them; null where the event asks nothing to be signed.
-     *
-     * @param  Event  $event  The event.
-     * @param  list<Person>  $people  The people.
-     * @return array{waiver: ?array<int, array{signers: list<AgreementSigner>, stillToSign: list<AgreementSigner>}>, toSign: array<int, list<CheckInToSign>>} Each by the people's row keys; a person with nothing left is not in `toSign`.
-     */
-    private function signingOf(Event $event, array $people): array
-    {
-        if ($people === []) {
-            return ['waiver' => null, 'toSign' => []];
-        }
-        $documents = $this->checks->askedOf($event);
-        if ($documents === []) {
-            return ['waiver' => null, 'toSign' => []];
-        }
-        $asked = [];
-        $of = [];
-        foreach ($people as $person) {
-            foreach ($documents as $place => $one) {
-                $of[] = [$person->id, $place];
-                $asked[] = [$person, $one['document']];
-            }
-        }
-        $parts = $this->signatures->partsOfEach($asked, $this->days->now());
-        $waiver = [];
-        $toSign = [];
-        foreach ($of as $key => [$personKey, $place]) {
-            $one = $documents[$place];
-            if ($parts[$key]['stillToSign'] !== []) {
-                $toSign[$personKey][] = new CheckInToSign($one['document']->publicId(), $one['version']->title, $parts[$key]['stillToSign'], $parts[$key]['signers']);
-                if (($waiver[$personKey]['stillToSign'] ?? []) === []) {
-                    $waiver[$personKey] = $parts[$key];
-                }
-            } else {
-                $waiver[$personKey] ??= ['signers' => $parts[$key]['signers'], 'stillToSign' => []];
-            }
-        }
-
-        return ['waiver' => $waiver, 'toSign' => $toSign];
-    }
-
-    /**
-     * How many of a registration's guests came, as a check-in answers it: none while the waiver waits, and
+     * How many of a registration's guests came, as a check-in answers it: none while it waits to sign, and
      * never more than the registration now brings. Where the check-in does not keep the number yet, its
      * column's migration pending, every guest the registration brings came.
      *

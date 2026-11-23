@@ -61,7 +61,7 @@ var words = map[string][2]string{
 	"certificationExpired": {"Certificate expired", "Take Laser Basics"},
 	"ageLimit":             {"Age limit", "Members 18 and over"},
 	"guardianRequired":     {"Guardian needed", "Come with a guardian"},
-	"agreementMissing":     {"Agreement needed", "Sign the waiver"},
+	"agreementMissing":     {"Not signed yet", "Sign on your phone"},
 	"outOfService":         {"Out of service", "Back soon"},
 	"inUse":                {"In use", "Try again later"},
 }

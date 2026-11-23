@@ -1,5 +1,5 @@
 // The codes a person scans with their own phone on a roster (docs/design.md EVT-40, AGR-6, POR-12): the
-// event walk-in's on the teaching card (#walkInPanel), and the code to sign the waiver (#signingPanel) on
+// event walk-in's on the teaching card (#walkInPanel), and the code to sign (#signingPanel) on
 // the teaching card and on the admin's attendance page. The page works without this file: it makes the
 // code and says what to do, and in place of the code it asks for scripts.
 //

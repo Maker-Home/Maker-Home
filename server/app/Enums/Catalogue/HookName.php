@@ -246,7 +246,7 @@ enum HookName: string
 
     /**
      * A person registered for an event was checked in at one of its meetings: at once, or, for a person
-     * the event's waiver waited for, the moment they signed it. It carries the registration's, the
+     * what the event asked them to sign waited for, the moment they signed it. It carries the registration's, the
      * event's, the person's and the meeting's ids (EVT-9, AGR-6).
      */
     case RegistrationCheckedIn = 'registration.checkedIn';

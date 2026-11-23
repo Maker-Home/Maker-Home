@@ -36,7 +36,7 @@ use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AreaFixture;
-use Database\Fixtures\WaiverFixture;
+use Database\Fixtures\SignedAgreementFixture;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -48,7 +48,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
 use Tests\Support\Registrations\CourseAgreementsAsked;
 
 /**
- * What a class asks to be signed (docs/design.md CNT-7, AGR-4, AGR-5, AGR-6, AGR-8, EVT-12): the waiver, where it
+ * What a class asks to be signed (docs/design.md CNT-7, AGR-4, AGR-5, AGR-6, AGR-8, EVT-12): the agreement, where it
  * asks it, then each agreement its course carries, by the one rule of who is current, in an organization whose
  * time zone is not UTC. Each is named to the person in `yours.toSign` until they are current in it, and again
  * once a new version's day to sign again by comes; registering is offered all of them and holds for none; the
@@ -56,9 +56,9 @@ use Tests\Support\Registrations\CourseAgreementsAsked;
  * current, however it is signed: through a code or a link that asks one document, on paper, or on their own. It
  * waits so for a document added to the course after the person arrived, for a check-in an integration key or an
  * admin who does not teach the class made, and for a registration an import brought. The course's documents are
- * asked in its order, as it is reordered, and the waiver it also carries once. A request may not name another
+ * asked in its order, as it is reordered, and the agreement it also carries once. A request may not name another
  * course's document, and one whose document is retired after it was made reads ended and signs nothing. A
- * general event, and a door, ask the waiver alone, and a retired document is asked by nobody. The confirmation
+ * general event, and a door, ask the agreement alone, and a retired document is asked by nobody. The confirmation
  * names the course's documents, each with its link.
  *
  * Its tests of the statements the roster, the check-in list and a person's list of events cost take seconds, so
@@ -88,16 +88,16 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $this->settings->set(SystemSettings::ORGANIZATION_TIME_ZONE, 'America/New_York');
     }
 
-    public function test_yours_names_the_waiver_then_the_course_s_agreement_until_each_is_signed_and_again_from_a_new_version_s_day(): void
+    public function test_yours_names_the_agreement_then_the_course_s_agreement_until_each_is_signed_and_again_from_a_new_version_s_day(): void
     {
         $event = $this->classAsking();
         $person = $this->people->withSignIn();
         $toSign = fn (): mixed => ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $this->signedIn(person: $person)[1])->assertStatus(200)->json('yours.toSign'));
 
-        $this->assertSame([$this->named($this->waiver, 1), $this->named($this->rules, 1)], $toSign(), 'Before either is signed, the waiver first.');
+        $this->assertSame([$this->named($this->placeAgreement, 1), $this->named($this->rules, 1)], $toSign(), 'Before either is signed, the agreement first.');
         $this->signDocument($this->rules, $person);
-        $this->assertSame([$this->named($this->waiver, 1)], $toSign(), 'After the course\'s agreement.');
-        $this->signWaiver($person);
+        $this->assertSame([$this->named($this->placeAgreement, 1)], $toSign(), 'After the course\'s agreement.');
+        $this->signAgreement($person);
         $this->assertSame([], $toSign(), 'After both.');
 
         $day = MembershipFacts::addDays($this->app->make(MembershipDays::class)->today(), 2);
@@ -112,11 +112,11 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $event = $this->classAsking();
         ['guardian' => $guardian, 'minor' => $minor] = $this->people->guardianAndMinor(15);
         $at = $this->arrive($event, $minor);
-        $this->assertSame([[$this->waiver->public_id, ['person', 'guardian'], ['person', 'guardian']], [$this->rules->public_id, ['person', 'guardian'], ['person', 'guardian']]], $this->toSignOf($at['checkIn']));
+        $this->assertSame([[$this->placeAgreement->public_id, ['person', 'guardian'], ['person', 'guardian']], [$this->rules->public_id, ['person', 'guardian'], ['person', 'guardian']]], $this->toSignOf($at['checkIn']));
 
         $this->signDocument($this->rules, $minor, $guardian);
-        $this->signWaiver($minor, $guardian);
-        $this->signWaiver($minor);
+        $this->signAgreement($minor, $guardian);
+        $this->signAgreement($minor);
         $this->assertSame([[$this->rules->public_id, ['person'], ['person', 'guardian']]], $this->toSignOf($this->rosterRow($event, $minor, $at['as'])), 'The guardian\'s part alone leaves the child\'s own.');
         $this->deliverSignatureHooks($minor);
         $this->assertNull($this->checkInNow($at['checkIn']->json('id'))->checked_in_at);
@@ -137,7 +137,7 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $registration = $this->registered($event, $person);
 
         $this->assertNotNull($registration->confirmed_at);
-        $this->assertSame([$this->named($this->waiver, 1), $this->named($this->rules, 1)], ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->json('yours.toSign')), 'Registered, both are still offered.');
+        $this->assertSame([$this->named($this->placeAgreement, 1), $this->named($this->rules, 1)], ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->json('yours.toSign')), 'Registered, both are still offered.');
     }
 
     public function test_the_check_in_waits_until_the_last_is_current_in_either_order(): void
@@ -156,9 +156,9 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         foreach ([$first, $second] as $person) {
             $arrived[$person->id] = $this->checkIn($event, $this->registrationOf($event, $person), $meeting, $as)->assertStatus(201)->assertJsonPath('checkedInAt', null);
         }
-        $this->assertSame([[$this->waiver->public_id, ['person'], ['person']], [$this->rules->public_id, ['person'], ['person']]], $this->toSignOf($arrived[$first->id]), 'The check-in says each left.');
+        $this->assertSame([[$this->placeAgreement->public_id, ['person'], ['person']], [$this->rules->public_id, ['person'], ['person']]], $this->toSignOf($arrived[$first->id]), 'The check-in says each left.');
 
-        $this->signWaiver($first);
+        $this->signAgreement($first);
         $this->signDocument($this->rules, $second);
         $this->deliverSignatureHooks($first);
         $this->deliverSignatureHooks($second);
@@ -167,7 +167,7 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         }
 
         $this->signDocument($this->rules, $first);
-        $this->signWaiver($second);
+        $this->signAgreement($second);
         $this->deliverSignatureHooks($first);
         $this->deliverSignatureHooks($second);
         foreach ([$first, $second] as $person) {
@@ -176,14 +176,14 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $this->assertSame([], $this->rosterRow($event, $first, $as)['toSign']);
     }
 
-    public function test_a_code_asks_the_waiver_first_then_the_course_s_agreement_and_the_second_checks_in(): void
+    public function test_a_code_asks_the_agreement_first_then_the_course_s_agreement_and_the_second_checks_in(): void
     {
         $event = $this->classAsking();
         $at = $this->arrive($event, $this->people->withSignIn());
         $checkInId = (string) $at['checkIn']->json('id');
 
-        $waiverCode = $this->press($checkInId, $at['as'])->assertStatus(201)->assertJsonPath('agreement.documentId', $this->waiver->public_id);
-        $this->signThrough($waiverCode, $this->waiver)->assertStatus(200)->assertJsonPath('status', 'signed');
+        $placeAgreementCode = $this->press($checkInId, $at['as'])->assertStatus(201)->assertJsonPath('agreement.documentId', $this->placeAgreement->public_id);
+        $this->signThrough($placeAgreementCode, $this->placeAgreement)->assertStatus(200)->assertJsonPath('status', 'signed');
         $this->deliverSignatureHooks($at['person']);
         $this->assertNull($this->checkInNow($checkInId)->checked_in_at, 'The course\'s agreement is still to sign.');
         $this->assertSame([[$this->rules->public_id, ['person'], ['person']]], $this->toSignOf($this->rosterRow($event, $at['person'], $at['as'])));
@@ -191,7 +191,7 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $older = $this->press($checkInId, $at['as'])->assertStatus(201)->assertJsonPath('agreement.documentId', $this->rules->public_id);
         $rulesCode = $this->press($checkInId, $at['as'])->assertStatus(201)->assertJsonPath('agreement.documentId', $this->rules->public_id);
         $this->assertSame('ended', $this->statusOf($older), 'The newest code for the person is the one that works.');
-        $this->signThrough($rulesCode, $this->waiver)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->signThrough($rulesCode, $this->placeAgreement)->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->signThrough($rulesCode, $this->rules)->assertStatus(200)->assertJsonPath('status', 'signed');
         $this->deliverSignatureHooks($at['person']);
 
@@ -203,9 +203,9 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $event = $this->classAsking();
         $at = $this->arrive($event, $this->people->withSignIn());
         $checkInId = (string) $at['checkIn']->json('id');
-        $this->signWaiver($at['person']);
+        $this->signAgreement($at['person']);
 
-        $refused = $this->press($checkInId, $at['as'], body: ['delivery' => 'code', 'documentId' => $this->waiver->public_id])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $refused = $this->press($checkInId, $at['as'], body: ['delivery' => 'code', 'documentId' => $this->placeAgreement->public_id])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
         $this->assertSame("{$at['person']->display_name} has nothing left to sign there.", $refused->json('error.message'));
         $this->assertSame(['documentId'], array_keys((array) $refused->json('error.fields')));
         $this->press($checkInId, $at['as'], body: ['delivery' => 'code', 'documentId' => $this->unknownId()->value])->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
@@ -231,35 +231,33 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
 
         $paper($this->rules)->assertStatus(201);
         $this->deliverSignatureHooks($at['person']);
-        $this->assertNull($this->checkInNow((string) $at['checkIn']->json('id'))->checked_in_at, 'The waiver is still to sign.');
-        $paper($this->waiver)->assertStatus(201);
+        $this->assertNull($this->checkInNow((string) $at['checkIn']->json('id'))->checked_in_at, 'The agreement is still to sign.');
+        $paper($this->placeAgreement)->assertStatus(201);
         $this->deliverSignatureHooks($at['person']);
 
         $this->assertNotNull($this->checkInNow((string) $at['checkIn']->json('id'))->checked_in_at);
     }
 
-    public function test_a_class_that_asks_no_waiver_asks_the_course_s_agreement_alone_and_a_request_left_without_a_document_asks_it(): void
+    public function test_a_class_that_asks_no_agreement_asks_the_course_s_agreement_alone_and_a_request_left_without_a_document_asks_it(): void
     {
-        $event = $this->classAsking(waiver: false);
+        $event = $this->classAsking(placeAgreement: false);
         $at = $this->arrive($event, $this->people->withSignIn());
         $this->assertSame([[$this->rules->public_id, ['person'], ['person']]], $this->toSignOf($at['checkIn']));
-        $this->assertFalse($at['checkIn']->json('waiverCurrent'), 'The old field says whether anything is left to sign.');
-        $this->assertSame(['person'], $at['checkIn']->json('waiverStillToSign'), 'And who still signs the first document left.');
 
         $this->press((string) $at['checkIn']->json('id'), $at['as'])->assertStatus(201)->assertJsonPath('agreement.documentId', $this->rules->public_id);
     }
 
-    public function test_a_general_event_asks_the_waiver_alone_and_a_door_asks_what_its_area_lists_alone(): void
+    public function test_a_general_event_asks_the_agreement_alone_and_a_door_asks_what_its_area_lists_alone(): void
     {
         $this->classAsking();
         $person = $this->people->withSignIn();
         $general = $this->eventWithAgeLines([], $this->at(4), agreementsAsked: true);
-        $this->assertSame([$this->named($this->waiver, 1)], ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/events/'.$general->public_id, headers: $this->signedIn(person: $person)[1])->json('yours.toSign')));
+        $this->assertSame([$this->named($this->placeAgreement, 1)], ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/events/'.$general->public_id, headers: $this->signedIn(person: $person)[1])->json('yours.toSign')));
 
-        $this->signWaiver($person);
+        $this->signAgreement($person);
         $facts = $this->app->make(AreaFixture::class)->area();
         $door = (new Area)->newQuery()->where('public_id', $facts->id)->firstOrFail();
-        $this->app->make(WaiverFixture::class)->requireOn($door, $this->waiver);
+        $this->app->make(SignedAgreementFixture::class)->requireOn($door, $this->placeAgreement);
         $this->assertSame([], $this->app->make(AccessAgreements::class)->notCurrentIn($person, $door->chain(), $this->app->make(MembershipDays::class)->now()), 'The course\'s agreement unsigned, a door asks what its area lists alone.');
     }
 
@@ -272,7 +270,7 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $this->byHand($this->rules, ['retired_at' => CarbonImmutable::now()]);
         $person = $this->people->withSignIn();
 
-        $this->assertSame([$this->named($this->waiver, 1)], ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $this->signedIn(person: $person)[1])->json('yours.toSign')));
+        $this->assertSame([$this->named($this->placeAgreement, 1)], ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $this->signedIn(person: $person)[1])->json('yours.toSign')));
     }
 
     public function test_the_confirmation_names_each_document_of_the_course_the_person_reads_with_its_link(): void
@@ -298,7 +296,7 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $added = $this->agreement('Dust collection rules');
         $this->carried($event, [$this->rules, $added]);
 
-        $this->signWaiver($at['person']);
+        $this->signAgreement($at['person']);
         $this->signDocument($this->rules, $at['person']);
         $this->deliverSignatureHooks($at['person']);
         $this->assertNull($this->checkInNow($checkInId)->checked_in_at, 'The document added since is still to sign.');
@@ -316,23 +314,23 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $this->carried($event, [$this->rules, $second]);
         $at = $this->arrive($event, $this->people->withSignIn());
         $documentsOf = static fn (array $toSign): array => array_map(static fn (array $one): string => $one[0], $toSign);
-        $this->assertSame([$this->waiver->public_id, $this->rules->public_id, $second->public_id], $documentsOf($this->toSignOf($at['checkIn'])));
+        $this->assertSame([$this->placeAgreement->public_id, $this->rules->public_id, $second->public_id], $documentsOf($this->toSignOf($at['checkIn'])));
 
         $this->carried($event, [$second, $this->rules]);
-        $this->assertSame([$this->waiver->public_id, $second->public_id, $this->rules->public_id], $documentsOf($this->toSignOf($this->rosterRow($event, $at['person'], $at['as']))), 'Reordered, the course\'s new order.');
-        $this->signWaiver($at['person']);
+        $this->assertSame([$this->placeAgreement->public_id, $second->public_id, $this->rules->public_id], $documentsOf($this->toSignOf($this->rosterRow($event, $at['person'], $at['as']))), 'Reordered, the course\'s new order.');
+        $this->signAgreement($at['person']);
         $this->press((string) $at['checkIn']->json('id'), $at['as'])->assertStatus(201)->assertJsonPath('agreement.documentId', $second->public_id);
     }
 
-    public function test_the_waiver_also_carried_by_the_course_is_asked_once(): void
+    public function test_the_agreement_also_carried_by_the_course_is_asked_once(): void
     {
         $event = $this->classAsking();
-        $this->carried($event, [$this->rules, $this->waiver]);
+        $this->carried($event, [$this->rules, $this->placeAgreement]);
         $person = $this->people->withSignIn();
 
-        $this->assertSame([$this->named($this->waiver, 1), $this->named($this->rules, 1)], ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $this->signedIn(person: $person)[1])->assertStatus(200)->json('yours.toSign')));
+        $this->assertSame([$this->named($this->placeAgreement, 1), $this->named($this->rules, 1)], ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $this->signedIn(person: $person)[1])->assertStatus(200)->json('yours.toSign')));
         $at = $this->arrive($event, $person);
-        $this->assertSame([[$this->waiver->public_id, ['person'], ['person']], [$this->rules->public_id, ['person'], ['person']]], $this->toSignOf($at['checkIn']));
+        $this->assertSame([[$this->placeAgreement->public_id, ['person'], ['person']], [$this->rules->public_id, ['person'], ['person']]], $this->toSignOf($at['checkIn']));
     }
 
     public function test_a_check_in_by_an_integration_key_and_by_an_admin_who_does_not_teach_the_class_waits_as_an_instructor_s_does(): void
@@ -348,11 +346,11 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $arrived = [];
         foreach ([$byKey, $byAdmin] as $person) {
             $arrived[$person->id] = $this->checkIn($event, $this->registrationOf($event, $person), $meeting, $callers[$person->id])->assertStatus(201)->assertJsonPath('checkedInAt', null);
-            $this->assertSame([[$this->waiver->public_id, ['person'], ['person']], [$this->rules->public_id, ['person'], ['person']]], $this->toSignOf($arrived[$person->id]));
+            $this->assertSame([[$this->placeAgreement->public_id, ['person'], ['person']], [$this->rules->public_id, ['person'], ['person']]], $this->toSignOf($arrived[$person->id]));
         }
 
         foreach ([$byKey, $byAdmin] as $person) {
-            $this->signWaiver($person);
+            $this->signAgreement($person);
             $this->deliverSignatureHooks($person);
             $this->assertNull($this->checkInNow((string) $arrived[$person->id]->json('id'))->checked_in_at, 'The course\'s agreement is still to sign.');
             $this->signDocument($this->rules, $person);
@@ -384,8 +382,8 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $this->travelTo($meeting->starts_at);
 
         $arrived = $this->checkIn($event, $brought, $meeting, $this->signedIn(person: $teacher)[1])->assertStatus(201)->assertJsonPath('checkedInAt', null);
-        $this->assertSame([[$this->waiver->public_id, ['person'], ['person']], [$this->rules->public_id, ['person'], ['person']]], $this->toSignOf($arrived));
-        $this->signWaiver($person);
+        $this->assertSame([[$this->placeAgreement->public_id, ['person'], ['person']], [$this->rules->public_id, ['person'], ['person']]], $this->toSignOf($arrived));
+        $this->signAgreement($person);
         $this->signDocument($this->rules, $person);
         $this->deliverSignatureHooks($person);
         $this->assertNotNull($this->checkInNow((string) $arrived->json('id'))->checked_in_at);
@@ -395,7 +393,7 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
     {
         $event = $this->classAsking();
         $at = $this->arrive($event, $this->people->withSignIn());
-        $this->signWaiver($at['person']);
+        $this->signAgreement($at['person']);
         $made = $this->press((string) $at['checkIn']->json('id'), $at['as'])->assertStatus(201)->assertJsonPath('agreement.documentId', $this->rules->public_id);
         $stored = $this->stored(SignatureRequest::class)->where('public_id', (string) $made->json('id'))->sole();
 
@@ -435,7 +433,7 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $this->assertSame($few, $many);
         $listed = $answers->registrants($event, $registrations());
         $this->assertCount(30, $listed);
-        $this->assertCount(16, array_filter($listed, fn (Registrant $registrant): bool => array_map(static fn (CheckInToSign $one): string => $one->documentId->value, $registrant->toSign) === [$this->waiver->public_id]), 'Those who signed the course\'s agreement have the waiver alone left.');
+        $this->assertCount(16, array_filter($listed, fn (Registrant $registrant): bool => array_map(static fn (CheckInToSign $one): string => $one->documentId->value, $registrant->toSign) === [$this->placeAgreement->public_id]), 'Those who signed the course\'s agreement have the agreement alone left.');
     }
 
     #[Group('slow')]
@@ -462,7 +460,7 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
 
         // What each class asks to be signed is read once for the page: the courses' documents in one statement (once more for
         // the documents each class shows, and once more for what each event answers it asks), the person's signatures of them all in one. What still grows with the classes is
-        // each event's own check of whether the person may register, which reads the waiver again among the rest.
+        // each event's own check of whether the person may register, which reads the agreement again among the rest.
         $this->assertSame([3, 3], [$this->naming($few, '"course_documents"'), $this->naming($many, '"course_documents"')], 'The courses\' documents are read once for what is to sign.');
         $this->assertSame([1, 1], [$this->naming($few, 'from "agreement_signatures"'), $this->naming($many, 'from "agreement_signatures"')], 'The person\'s signatures are read once.');
         $this->assertLessThanOrEqual(8 * self::LIST_STATEMENTS_A_CLASS, count($many) - count($few), 'Eight more classes add no more than each event\'s own check.');
@@ -508,15 +506,15 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
     }
 
     /**
-     * A class of a course for everyone, free, ten days from now, that asks the waiver or not and carries one
+     * A class of a course for everyone, free, ten days from now, that asks the agreement or not and carries one
      * agreement nobody has signed, made here as {@see rules}.
      *
-     * @param  bool  $waiver  Whether its course asks the waiver.
+     * @param  bool  $placeAgreement  Whether its course asks the agreement.
      */
-    private function classAsking(bool $waiver = true): Event
+    private function classAsking(bool $placeAgreement = true): Event
     {
         $event = $this->twoPriceClass(0, 0, 0);
-        $this->rules = $this->askCourseAgreement($event, $this->courseOf($event), $waiver);
+        $this->rules = $this->askCourseAgreement($event, $this->courseOf($event), $placeAgreement);
 
         return $event;
     }

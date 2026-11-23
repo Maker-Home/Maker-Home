@@ -104,7 +104,7 @@ final class EventPurchaseOperationsTest extends EventPurchasesTestCase
             ->assertJsonPath('dateOfBirthAsked', true)->assertJsonPath('agreementsAsked', true)->assertJsonMissingPath('emergencyContactAsked');
     }
 
-    public function test_an_emergency_contact_is_refused_and_a_class_that_asks_the_waiver_opens_with_a_name_and_an_email_alone(): void
+    public function test_an_emergency_contact_is_refused_and_a_class_that_asks_the_agreement_opens_with_a_name_and_an_email_alone(): void
     {
         $event = $this->openClass(agreementsAsked: true);
 
@@ -134,19 +134,19 @@ final class EventPurchaseOperationsTest extends EventPurchasesTestCase
             ->assertStatus(409)->assertJsonPath('error.code', 'eventCanceled');
     }
 
-    public function test_a_buyer_under_18_is_named_the_waiver_a_guardian_signs_is_refused_signing_it_and_registers_all_the_same(): void
+    public function test_a_buyer_under_18_is_named_the_agreement_a_guardian_signs_is_refused_signing_it_and_registers_all_the_same(): void
     {
         $event = $this->openClass(agreementsAsked: true, lines: [['fromAge' => 0, 'line' => AgeLine::NotAtAll], ['fromAge' => 16, 'line' => AgeLine::Alone]]);
         $born = $this->app->make(PersonAges::class)->today()->modify('-16 years')->format('Y-m-d');
         $body = $this->nonmember(['dateOfBirth' => $born]);
 
         $started = $this->buy($event, $body)->assertStatus(201)
-            ->assertJsonPath('purchase.agreements.0.documentId', $this->waiver->public_id)->assertJsonPath('purchase.agreements.0.attendee', 0)
+            ->assertJsonPath('purchase.agreements.0.documentId', $this->placeAgreement->public_id)->assertJsonPath('purchase.agreements.0.attendee', 0)
             ->assertJsonPath('purchase.agreements.0.required', false)->assertJsonPath('purchase.agreements.0.guardianSigns', true);
         $id = (string) $started->json('purchase.id');
         $secret = (string) $started->json('secret');
 
-        $this->callOperation('POST', '/api/v1/purchases/'.$id.'/agreementSignatures', ['secret' => $secret, 'documentId' => $this->waiver->public_id, 'versionNumber' => (int) $started->json('purchase.agreements.0.versionNumber'), 'nameAsSigned' => $body['name'], 'attendee' => 0], ['Idempotency-Key' => 'sign-'.$this->unknownId()->value])
+        $this->callOperation('POST', '/api/v1/purchases/'.$id.'/agreementSignatures', ['secret' => $secret, 'documentId' => $this->placeAgreement->public_id, 'versionNumber' => (int) $started->json('purchase.agreements.0.versionNumber'), 'nameAsSigned' => $body['name'], 'attendee' => 0], ['Idempotency-Key' => 'sign-'.$this->unknownId()->value])
             ->assertStatus(422)->assertJsonPath('error.code', 'guardianNeeded')
             ->assertJsonPath('error.message', 'A parent or guardian signs this for a person under 18. You are registered all the same.');
         $this->pay($id, $secret);
@@ -154,7 +154,7 @@ final class EventPurchaseOperationsTest extends EventPurchasesTestCase
         $this->assertNotNull($this->stored(Registration::class)->where('purchase_id', $this->purchase($id)->id)->sole()->confirmed_at, 'Paying registers them.');
     }
 
-    public function test_an_adult_buyer_s_waiver_is_theirs_to_sign(): void
+    public function test_an_adult_buyer_s_agreement_is_theirs_to_sign(): void
     {
         $event = $this->openClass(agreementsAsked: true);
         $body = $this->nonmember();
