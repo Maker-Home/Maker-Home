@@ -6,10 +6,12 @@ namespace App\Http\Controllers\Admin\Certifications;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\GrantCertificationRequest;
+use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\RequirementWords;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -23,11 +25,21 @@ use Illuminate\Http\Request;
  * its page drew, and the sending after the reauthentication carries the same, so a second press and a
  * retry after an unsure answer each grant once (API-4). Back to the person's Access tab, or to the
  * certification's page where the form was opened from there.
+ *
+ * A grant refused because the person does not meet every requirement (CERT-15) goes back to the form,
+ * which then warns of what is missing and offers Grant anyway ({@see ShowGrantCertification}). Grant
+ * anyway sends the form again with {@see OVERRIDE} naming the certification it was offered for, and only
+ * then, for that same certification, is the grant sent with `overrideUnmetRequirements`: the server alone
+ * decides who may, and a refusal of it goes back to the form in its words. A grant made past them says
+ * what it was made without.
  */
 final readonly class GrantCertification
 {
     /** The form's name on its page. */
     public const string FORM = 'grantCertification';
+
+    /** The hidden field of Grant anyway: the certification the warning of what is missing was drawn for. */
+    public const string OVERRIDE = 'overrideUnmetRequirements';
 
     /** The hidden field that says the form was opened from the certification's page, to go back there. */
     public const string FROM_CERTIFICATION = 'fromCertification';
@@ -48,7 +60,7 @@ final readonly class GrantCertification
     /**
      * Send it.
      *
-     * @param  Request  $request  The form, with `certificationId`, `note`, the key and whether it came from the certification's page.
+     * @param  Request  $request  The form, with `certificationId`, `note`, the key, whether it came from the certification's page, and from Grant anyway the certification it was offered for.
      * @param  string  $personId  The person's id, from the path.
      */
     public function __invoke(Request $request, string $personId): RedirectResponse
@@ -56,7 +68,8 @@ final readonly class GrantCertification
         $certificationId = FormInput::text($request, 'certificationId');
         $fromCertification = FormInput::ticked($request, self::FROM_CERTIFICATION) && $certificationId !== '';
         $backTo = $this->urls->route('admin.people.certifications.create', ['personId' => $personId] + ($fromCertification ? [ShowGrantCertification::CHOSEN => $certificationId] : []));
-        $granted = $this->api->grantCertification($personId, new GrantCertificationRequest($certificationId, FormInput::text($request, 'note')),
+        $override = $certificationId !== '' && FormInput::text($request, self::OVERRIDE) === $certificationId;
+        $granted = $this->api->grantCertification($personId, new GrantCertificationRequest($certificationId, FormInput::text($request, 'note'), $override ? true : Omitted::Field),
             FormInput::filled($request, IdempotencyKeys::FIELD) ?? $this->keys->forForm($request, self::FORM));
         if ($granted instanceof Refusal) {
             return $this->outcome->refused($request, $granted, 'grantCertification', self::FORM, $backTo, ['personId' => $personId]);
@@ -65,6 +78,8 @@ final readonly class GrantCertification
             ? $this->urls->route('admin.certifications.show', ['certificationId' => $granted->certification->id])
             : $this->urls->route('admin.people.access', ['personId' => $personId]);
 
-        return $this->outcome->done($request, $to, $granted->certification->name.' was granted to '.$granted->person->name.'.');
+        $without = RequirementWords::grantedWithout($granted->lastGrant->unmetRequirements);
+
+        return $this->outcome->done($request, $to, $granted->certification->name.' was granted to '.$granted->person->name.'.'.($without === null ? '' : ' '.$without.'.'));
     }
 }

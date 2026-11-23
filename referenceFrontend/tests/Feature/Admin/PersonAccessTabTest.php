@@ -286,6 +286,23 @@ final class PersonAccessTabTest extends AdminTestCase
         $this->assertSame(1, substr_count((string) $page->getContent(), 'data-testid="revokeCertification"'), 'A holding revoked already is offered no Revoke.');
     }
 
+    public function test_a_holding_granted_past_requirements_says_what_without_and_one_with_them_met_says_nothing(): void
+    {
+        $this->holding(PermissionKey::MembersPersonView, PermissionKey::CertificationsHoldingView, PermissionKey::CertificationsHoldingGrant);
+        $this->api->answer('GET', self::PERSON, 200, self::person(self::OTHER));
+        $past = self::certificationHolding('HoldingHoldingHolding1', 'Laser cutter', 'current');
+        $past['lastGrant']['unmetRequirements'] = [
+            ['type' => 'agreement', 'document' => ['id' => 'DocumentDocumentDocum1', 'etag' => '"r2c4e6a8b0d1f3e5a7c9b1d3f5e7a9c0b"', 'title' => 'Shop rules'], 'accepts' => null],
+            ['type' => 'credential', 'document' => null, 'accepts' => 'badge'],
+        ];
+        $this->api->answer('GET', self::PERSON.'/certificationHoldings', 200, self::page([$past, self::certificationHolding('HoldingHoldingHolding2', 'Table saw', 'current')]));
+
+        $page = $this->get(self::ACCESS)->assertOk();
+
+        $page->assertSeeInOrder(['Laser cutter', 'Granted by hand', 'data-testid="personCertification0GrantedWithout">Granted without: Shop rules signed, a QR badge scanned once</p>', 'Table saw'], false);
+        $page->assertDontSee('data-testid="personCertification1GrantedWithout"', false);
+    }
+
     /**
      * Script the three cards' reads.
      *

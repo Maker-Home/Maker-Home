@@ -11,7 +11,7 @@
     by name, under the list's bar ($bar, <x-list-bar>: Views and Status) with a refusal of a saved view's
     form above the bar, or a refusal in the server's words; Apply, a view, Clear all and the list's pages
     redraw the bar and the rows in place ($kept is the certification and the list's filters, $cursor the list's page). Each row with its state, its last day, its last grant with
-    who made it and its note, the reason where it was revoked, and Revoke on each one that can be revoked;
+    who made it, what it was granted without where it was granted by hand past requirements, and its note, the reason where it was revoked, and Revoke on each one that can be revoked;
     Grant in the card's head where it is granted by hand and not deleted; Edit and Delete where it is not
     deleted. Each is drawn disabled, with the kit's sentence, where the caller lacks its permission:
     $mayRevoke, $mayGrant and $mayManage. $zone is the organization's time zone.
@@ -198,6 +198,9 @@
                                 {{ CertificationWords::methodWords($holding->lastGrant) }}, {{ MembershipWords::day(CertificationWords::grantedOn($holding->lastGrant, $zone)) }}
                                 @if ($holding->lastGrant->grantedBy !== null)
                                     <div class="form-hint">By {{ $holding->lastGrant->grantedBy->name }}</div>
+                                @endif
+                                @if (RequirementWords::grantedWithout($holding->lastGrant->unmetRequirements) !== null)
+                                    <div class="form-hint" data-testid="holderGrantedWithout">{{ RequirementWords::grantedWithout($holding->lastGrant->unmetRequirements) }}</div>
                                 @endif
                             </td>
                             <td data-testid="holderNote">{{ $holding->lastGrant->note ?? '—' }}</td>

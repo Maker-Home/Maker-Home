@@ -36,8 +36,10 @@
     second button in `actions` stands for the other choice; with script off both are drawn. `etag` is the
     version of the record the form changes, as App\Support\Admin\RecordTags::forForm() gave it, drawn
     beside the forgery token (<x-record-tag>); null for a form that changes no record of its own.
+    `saveDisabled` is the few words of a Save the person may not press, where the server has said they may
+    not: Save is then drawn disabled with them (<x-permitted-action>); null, the default, draws it to press.
 --}}
-@props(['title', 'back', 'action', 'save', 'method' => 'post', 'refusal' => null, 'testid' => null, 'id' => 'modalPage', 'line' => null, 'actions' => null, 'level' => 1, 'files' => false, 'shownOnce' => false, 'saveShownWhen' => null, 'etag' => null, 'width' => 'reading'])
+@props(['title', 'back', 'action', 'save', 'method' => 'post', 'refusal' => null, 'testid' => null, 'id' => 'modalPage', 'line' => null, 'actions' => null, 'level' => 1, 'files' => false, 'shownOnce' => false, 'saveShownWhen' => null, 'etag' => null, 'width' => 'reading', 'saveDisabled' => null])
 @php
     $verb = strtoupper($method);
     $boxWidth = \App\Enums\PageWidth::from($width);
@@ -73,7 +75,11 @@
             @if ($actions !== null && trim((string) $actions) !== '')
                 {{ $actions }}
             @endif
-            <button type="submit" class="btn btn-primary"@if ($saveShownWhen !== null) data-mh-shown-when="{{ $saveShownWhen }}"@endif>{{ $save }}</button>
+            @if ($saveDisabled !== null)
+                <x-permitted-action :when="false" :label="$save" testid="modalSave" :words="$saveDisabled" />
+            @else
+                <button type="submit" class="btn btn-primary"@if ($saveShownWhen !== null) data-mh-shown-when="{{ $saveShownWhen }}"@endif>{{ $save }}</button>
+            @endif
         </footer>
     </form>
 </section>
