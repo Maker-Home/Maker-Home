@@ -179,7 +179,6 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         foreach (['Status: Recovered', 'Type: Recurring item', 'First due: until Feb 7', 'Contact logged: No', 'On hold: Yes'] as $pill) {
             $this->assertStringContainsString('>'.$pill.'<', $html);
         }
-        $this->assertStringContainsString('5 on', $html);
         $this->assertStringContainsString('No case is in this list.', $html);
         $this->assertStringContainsString('href="'.self::BOARD.'?standing=recovered&amp;type=itemTerm&amp;until=2030-02-07&amp;contacted=no&amp;held=yes&amp;cursor=nextCases"', $html, 'The next page keeps the filters.');
         $this->assertStringContainsString('href="'.self::BOARD.'" data-testid="clearAll"', $html);
@@ -260,7 +259,7 @@ final class RecoveryCaseWorkTest extends AdminScreenTestCase
         self::assertControlDisabled($page, 'sendReminder');
         $this->assertControlsDisabledNotLeftOut('/admin/recoveryCases', [PermissionKey::MoneyRecoveryList], function (): void {
             $this->api->answer('GET', '/api/v1/recoveryCases', 200, A::list([self::workedCase('case')]));
-        }, ['caseLink', 'listForm', 'filtersOpen', 'apply']);
+        }, ['caseLink', 'listForm', 'apply']);
     }
 
     public function test_a_case_shows_its_messages_its_link_its_notes_as_plain_text_and_the_note_form(): void

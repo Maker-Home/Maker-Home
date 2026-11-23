@@ -113,7 +113,6 @@ final readonly class ListBars
         $here = $route([...$query->withoutPage(), ...$hint], false);
         $pills = [];
         $more = [];
-        $set = 0;
         $elsewhere = [];
         foreach ($list->filters as $filter) {
             if (in_array($filter->field, $list->routeParameters, true) || ($filter->elsewhere && ! $this->shown($filter->shownWith))) {
@@ -148,7 +147,6 @@ final readonly class ListBars
                 continue;
             }
             $pill = $this->pill($filter, $query, $address, $here);
-            $set += $pill->set ? 1 : 0;
             if ($filter->shown || $pill->set) {
                 $pills[] = $pill;
             } else {
@@ -223,7 +221,6 @@ final readonly class ListBars
             $this->sortPill($list, $query),
             $pills,
             $more,
-            $set,
             array_diff_key($query->withoutPage(), [ListDeclaration::SORT => true], $kept) !== [] || $hint !== [] ? $route([...$keptElsewhere, ...($query->get(ListDeclaration::SORT) === null ? [] : [ListDeclaration::SORT => $query->get(ListDeclaration::SORT)])]) : null,
             strlen($from) <= ListAddress::LENGTH ? [ListAddress::FIELD => $from] : [],
             $here,

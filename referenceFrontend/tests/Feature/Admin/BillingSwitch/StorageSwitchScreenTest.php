@@ -131,7 +131,7 @@ final class StorageSwitchScreenTest extends AdminScreenTestCase
         // Every filter of the list is shown with the permission to view memberships, so without it the bar has no form.
         $this->assertControlsDisabledNotLeftOut(self::PAGE, [PermissionKey::MembersRecurringItemList], function (): void {
             $this->api->answer('GET', self::LIST, 200, A::list([self::atTheStore('tote', 'Sample Holder')]));
-        }, ['listForm', 'filtersOpen', 'apply']);
+        }, ['listForm', 'apply']);
     }
 
     /**

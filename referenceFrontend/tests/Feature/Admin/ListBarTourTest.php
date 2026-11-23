@@ -23,7 +23,7 @@ final class ListBarTourTest extends AdminTestCase
         PermissionKey::MembersPlanView, PermissionKey::MoneyPaymentMethodView,
     ];
 
-    public function test_the_tour_is_declared_with_its_name_its_version_and_nine_steps_in_order(): void
+    public function test_the_tour_is_declared_with_its_name_its_version_and_eight_steps_in_order(): void
     {
         $tour = ListBarTour::tour();
 
@@ -31,7 +31,6 @@ final class ListBarTourTest extends AdminTestCase
         $this->assertSame([
             ['barViews', 'Views', 'A view is a set of filters and an order. The built-in views come first, then yours and the ones others share.'],
             ['barSearch', 'Search', 'Type what to find. Enter is the same as Apply.'],
-            ['barFilters', 'Filters', 'On a phone the filters are under Filters.'],
             ['barFilter', 'A filter', 'Each filter is a menu. Pick a choice, or Any for no filter.'],
             ['barAddFilter', 'Add filter', 'The filters not on the bar are here. Pick one to add it.'],
             ['barApply', 'Apply', 'Nothing changes until you press Apply. It sends the search, the filters and the order together.'],
@@ -46,7 +45,7 @@ final class ListBarTourTest extends AdminTestCase
         $page = $this->people('/admin/people?standing=lapsed');
 
         $this->assertStringContainsString('<ol class="mh-tour" hidden data-mh-tour="listBar" data-mh-tour-version="1" data-mh-tour-auto data-mh-tour-taken="unknown" data-testid="tour">', $page);
-        $this->assertSame(9, substr_count($page, '<li data-mh-tour-step data-mh-tour-for="bar'));
+        $this->assertSame(8, substr_count($page, '<li data-mh-tour-step data-mh-tour-for="bar'));
         $this->assertMatchesRegularExpression('#data-testid="clearAll" data-mh-tour-target="barClearAll" data-mh-target="listBar listResults">Clear all</a>\s*<button type="button" class="btn btn-icon mh-btn--soft mh-tour-help" data-mh-tour-start hidden aria-label="Take the tour" title="Take the tour" data-testid="tourStart">\?</button>\s*</div>\s*<ol class="mh-tour"#', $page, 'The "?" button, named Take the tour, is the last control of the row, and the tour stands under it.');
         $this->assertSame(1, substr_count($page, 'src="/assets/tour.js?v='));
         $this->assertSame(1, substr_count($page, 'src="/assets/vendor/driver.js/driver.js.iife.js?v='));
@@ -60,7 +59,6 @@ final class ListBarTourTest extends AdminTestCase
         foreach ([
             'barViews' => '<details class="mh-bar__menu" data-testid="views" data-mh-tour-target="barViews">',
             'barSearch' => '<div class="mh-bar__search" data-testid="listSearch" data-mh-tour-target="barSearch">',
-            'barFilters' => 'data-testid="filtersOpen" data-mh-tour-target="barFilters">',
             'barFilter' => '<details class="mh-bar__menu" data-testid="pill-standing" data-mh-tour-target="barFilter" data-mh-pill',
             'barAddFilter' => '<details class="mh-bar__menu" data-testid="addFilter" data-mh-tour-target="barAddFilter" data-mh-add-menu>',
             'barSort' => '<details class="mh-bar__menu" data-testid="sort" data-mh-tour-target="barSort" data-mh-pill',

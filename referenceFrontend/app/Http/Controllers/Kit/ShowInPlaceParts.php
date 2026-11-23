@@ -214,7 +214,6 @@ final readonly class ShowInPlaceParts
             sort: self::pill(self::ORDER, 'Sort', self::ORDERS, $order),
             pills: [self::pill(self::STATUS, 'Status', self::STATUSES, $status), $joinedPill],
             more: [],
-            set: $set,
             clear: $set > 0 ? $at(array_intersect_key($kept, [self::ORDER => true])) : null,
             from: [],
             address: $at($kept),

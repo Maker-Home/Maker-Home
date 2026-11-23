@@ -39,9 +39,10 @@
     person's own; then Save as new view…, a form's own page that opens in a modal. Every person who may
     open the list keeps views of it. With script each saves what the bar's form holds now, applied or not;
     with script off, the address as last applied. Every menu is a <details> element, so it opens with script off;
-    assets/menu.js closes an open menu on Escape or a press elsewhere. On a phone the pills fold under
-    "Filters", a link to their own id, which the stylesheet shows as the address's target; while a filter
-    is set they are drawn open. `label` names the list, for the search field and the form.
+    assets/menu.js closes an open menu on Escape or a press elsewhere. The pills and Add filter are drawn
+    at every width: on a phone they stand on rows of their own under the search, wrapping as they need,
+    each pill as high as the kit's other controls, its words cut short where they would run past the screen.
+    `label` names the list, for the search field and the form.
     Last in the row stands the tour's "?" button (<x-tour.start>), and under the row the bar's guided tour
     (<x-tour auto>, App\Support\Admin\Lists\ListBarTour), the same for every list with the bar, so it
     starts by itself the first time a person opens any of them. Each control the tour lights says so with
@@ -149,14 +150,7 @@
                     </div>
                 @endif
                 @if ($bar->pills !== [] || $bar->more !== [])
-                    <div @class(['mh-bar__filters', 'mh-bar__filters--open' => $bar->set > 0]) id="listBarFilters">
-                        <a class="mh-bar__open btn btn-outline-secondary" href="#listBarFilters" data-testid="filtersOpen" data-mh-tour-target="barFilters">
-                            <x-icon name="filter" />
-                            Filters
-                            @if ($bar->set > 0)
-                                <span class="badge bg-primary text-primary-fg ms-1">{{ $bar->set }} on</span>
-                            @endif
-                        </a>
+                    <div class="mh-bar__filters">
                         <div class="mh-bar__pills" role="group" aria-label="Filter the {{ strtolower($label) }}" data-mh-pills>
                             @foreach ($bar->pills as $pill)
                                 <x-list-bar.pill :pill="$pill" :tour-target="$loop->first ? 'barFilter' : null" />

@@ -105,7 +105,6 @@ final class InvoicesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('href="http://localhost/admin/invoices?personId='.$payer.'" data-testid="clearAll"', $html, 'Clear all keeps the payer.');
         $this->assertMatchesRegularExpression('#data-testid="payerFilter">\s*Showing the invoices of Sample Payer\.\s*<a href="http://localhost/admin/invoices\?state=open" data-mh-target="listElsewhere listBar listResults">Show everyone.s</a>#', $html);
         $this->assertStringContainsString('href="http://localhost/admin/invoices?overdue=yes&amp;personId='.$payer.'&amp;view=built-in-overdue"', $html, 'A built-in view keeps the payer.');
-        $this->assertStringContainsString('<span class="badge bg-primary text-primary-fg ms-1">1 on</span>', $html, 'The payer is not counted among the filters set on the bar.');
     }
 
     public function test_each_built_in_view_is_a_link_and_the_button_names_the_view_open(): void

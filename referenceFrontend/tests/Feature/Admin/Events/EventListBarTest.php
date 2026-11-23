@@ -121,7 +121,6 @@ final class EventListBarTest extends EventsScreenTestCase
         $this->assertStringContainsString('>Course: Sample course', self::between($html, 'data-testid="pill-courseId"', '</details>'));
         $this->assertStringContainsString('>Area: Area one', self::between($html, 'data-testid="pill-areaId"', '</details>'));
         $this->assertStringContainsString('>Needs a teacher: Yes', self::between($html, 'data-testid="pill-needsTeacher"', '</details>'));
-        $this->assertStringContainsString('4 on', $html);
         $this->assertStringContainsString('href="'.self::LIST.'" data-testid="clearAll"', $html);
     }
 
@@ -279,13 +278,13 @@ final class EventListBarTest extends EventsScreenTestCase
         $html = (string) $this->get('/admin/events')->assertOk()->getContent();
 
         $this->assertStringContainsString('data-mh-tour="listBar"', $html);
-        foreach (['barViews', 'barSearch', 'barFilters', 'barFilter', 'barAddFilter', 'barApply'] as $drawn) {
+        foreach (['barViews', 'barSearch', 'barFilter', 'barAddFilter', 'barApply'] as $drawn) {
             $this->assertStringContainsString('data-mh-tour-target="'.$drawn.'"', $html, $drawn.' is lit on this bar.');
         }
         foreach (['barSort', 'barClearAll'] as $notDrawn) {
             $this->assertStringNotContainsString('data-mh-tour-target="'.$notDrawn.'"', $html, 'This bar draws no '.$notDrawn.', so its step is left out where the tour runs.');
         }
-        $this->assertSame(9, substr_count($html, '<li data-mh-tour-step data-mh-tour-for="bar'), 'A step for Save view, which this list has.');
+        $this->assertSame(8, substr_count($html, '<li data-mh-tour-step data-mh-tour-for="bar'), 'A step for Save view, which this list has.');
         $this->assertStringContainsString('<span data-mh-tour-title>Views</span> <span data-mh-tour-text>A view is a set of filters and an order. The built-in views come first, then yours and the ones others share.</span>', $html);
     }
 

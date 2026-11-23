@@ -1508,6 +1508,7 @@ body:has(.mh-menu:target) .mh-menu-button--close {
 
 .mh-bar__filters {
     flex: 1 1 100%;
+    min-width: 0;
 }
 
 /* On a phone a menu opens under its whole row, from the row's left edge, so it never runs past the screen. */
@@ -1739,29 +1740,48 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     opacity: 0.65;
 }
 
+/* On a phone the pills and Add filter stand on rows of their own under the search, wrapping as they need. */
 .mh-bar__pills {
-    display: none;
-}
-
-.mh-bar__filters:target .mh-bar__pills,
-.mh-bar__filters--open .mh-bar__pills {
     position: relative;
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 0.5rem;
-    margin-top: 0.75rem;
 }
 
-.mh-bar__open .icon {
-    margin-right: 0.35rem;
+/* On a phone each pill is as high as the kit's other controls, and its words are cut short rather than run past the screen. */
+@media (width < 62rem) {
+    .mh-bar__pills > .mh-bar__menu,
+    .mh-bar__pills > .mh-pill {
+        min-width: 0;
+        max-width: 100%;
+    }
+
+    .mh-bar__pills .mh-pill {
+        position: relative;
+        display: block;
+        max-width: 100%;
+        min-height: var(--mh-control);
+        padding: 0 2.1rem 0 0.85rem;
+        overflow: hidden;
+        line-height: calc(var(--mh-control) - 2px);
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .mh-bar__pills .mh-pill--disabled {
+        padding-right: 0.85rem;
+    }
+
+    .mh-bar__pills .mh-pill .icon {
+        position: absolute;
+        top: 50%;
+        right: 0.85rem;
+        transform: translateY(-50%);
+    }
 }
 
 @media (min-width: 62rem) {
-    .mh-bar__open {
-        display: none;
-    }
-
     .mh-bar__menu {
         position: relative;
     }
@@ -1778,9 +1798,7 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     }
 
     .mh-bar__filters,
-    .mh-bar__pills,
-    .mh-bar__filters:target .mh-bar__pills,
-    .mh-bar__filters--open .mh-bar__pills {
+    .mh-bar__pills {
         display: contents;
     }
 }

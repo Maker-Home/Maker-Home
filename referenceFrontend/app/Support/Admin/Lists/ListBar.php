@@ -45,7 +45,6 @@ final readonly class ListBar
      * @param  ?BarPill  $sort  The Sort pill; null where the list declares no order.
      * @param  list<BarPill>  $pills  The pills of the form: those shown from the start, and the others that are set; disabled where the person is not shown its field.
      * @param  list<BarPill>  $more  The filters under Add filter; disabled where the person is not shown its field.
-     * @param  int  $set  How many filters are set.
      * @param  ?string  $clear  The list with no filter, no search and no order; null while none is set.
      * @param  array<string, string>  $from  What a row's link to a record adds to its query: the list's address, where it may be carried.
      * @param  string  $address  The list's address as it stands, its path and query without the page, which the forms of its views carry.
@@ -64,7 +63,6 @@ final readonly class ListBar
         public ?BarPill $sort,
         public array $pills,
         public array $more,
-        public int $set,
         public ?string $clear,
         public array $from,
         public string $address,

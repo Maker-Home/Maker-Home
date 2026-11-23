@@ -128,8 +128,6 @@ final class PeopleListBarTest extends AdminTestCase
         $this->assertStringContainsString('<a class="btn btn-link btn-sm text-danger mh-bar__remove" href="'.self::LIST.'?search=ada&amp;suspended=no&amp;sort=displayName" data-mh-bar-remove>Remove filter</a>', $coming, 'Without script, Remove filter is the address without it.');
         $this->assertStringNotContainsString('more-hasComingRegistration', $set);
         $this->assertStringContainsString('more-savedMethod', self::menu($set, 'addFilter'));
-        $this->assertMatchesRegularExpression('#<div class="mh-bar__filters mh-bar__filters--open" id="listBarFilters">#', $set, 'Filters that are set are drawn open on a phone.');
-        $this->assertStringContainsString('2 on', $set);
     }
 
     public function test_the_saved_payment_method_filter_offers_its_three_choices_and_sends_the_one_chosen(): void
@@ -344,8 +342,25 @@ final class PeopleListBarTest extends AdminTestCase
         $this->assertSame(7, substr_count($bar, '<details class="mh-bar__menu"'), 'Views, the four pills, Sort and Add filter.');
         $form = self::between($bar, '<form method="get"', '</form>');
         $this->assertSame(substr_count($form, '<input type="radio"'), substr_count($bar, '<input type="radio"'), 'Every radio is the form\'s, so Apply sends it.');
-        $this->assertStringContainsString('href="#listBarFilters" data-testid="filtersOpen"', $bar, 'Filters opens the row on a phone as the address\'s target.');
         self::assertNothingInline($response);
+    }
+
+    public function test_the_pills_and_add_filter_are_drawn_at_every_width_with_no_link_to_open_them(): void
+    {
+        $this->holding(...self::SEES_ALL);
+        $this->api->always('GET', self::PEOPLE, 200, self::page([self::person(self::OTHER)]));
+        $this->api->always('GET', '/api/v1/plans', 200, self::page([self::plan('PlanPlanPlanPlanPlan01')]));
+
+        foreach (['/admin/people', '/admin/people?standing=lapsed'] as $address) {
+            $bar = self::part((string) $this->get($address)->assertOk()->getContent(), 'bar');
+
+            $this->assertMatchesRegularExpression('#<div class="mh-bar__filters">\s*<div class="mh-bar__pills" role="group"#', $bar, 'The pills stand in the bar, not behind a link.');
+            $pills = self::between($bar, '<div class="mh-bar__pills"', '<button type="submit"');
+            $this->assertStringContainsString('data-testid="pill-standing"', $pills);
+            $this->assertStringContainsString('<details class="mh-bar__menu" data-testid="addFilter"', $pills, 'Add filter stands with the pills.');
+            $this->assertStringNotContainsString('filtersOpen', $bar, 'No link opens the filters.');
+            $this->assertStringNotContainsString('#listBarFilters', $bar);
+        }
     }
 
     public function test_a_range_of_days_and_text_are_fields_inside_their_pill_with_no_button_of_their_own(): void
