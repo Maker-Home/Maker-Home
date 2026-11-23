@@ -1,6 +1,7 @@
 // The Payment settings page (docs/design.md ADM-18, PAY-4, PAY-10), driven as an admin does: the
-// development payment plugin given a Yes for single payments by its switch, moved first in that column,
-// and an import source's refunds set, each press saved in place through the reauthentication. The matrix
+// development payment plugin given a Yes for single payments by its switch, given Priority 1 in that
+// column where it holds more than one Yes (the number saves as it is chosen), and an import source's
+// refunds set, each press saved in place through the reauthentication. The matrix
 // is put back as the page first drew it, and the source's refunds are put back through the page. The page
 // passes the shared checks (axe, 360 pixels wide, the policy) under the console watch.
 
@@ -39,7 +40,7 @@ async function pressAndConfirm(page, control, admin, saved) {
     await expect(page.getByTestId('done')).toHaveText(saved);
 }
 
-test('the development plugin is given a Yes for single payments, moved first, and a source\'s refunds are set', async ({ page, request }) => {
+test('the development plugin is given a Yes for single payments, Priority 1, and a source\'s refunds are set', async ({ page, request }) => {
     const admin = await signInAsAdmin(page, request, { ...AS_SYSTEM_ADMIN, path: '/admin/paymentSettings' });
     await openPage(page, '/admin/paymentSettings');
     await expect(page.getByRole('heading', { name: 'Payment settings', level: 1 })).toBeVisible();
@@ -54,11 +55,13 @@ test('the development plugin is given a Yes for single payments, moved first, an
     await pressAndConfirm(page, single(), admin, 'The payment settings are saved.');
     await expect(single()).toHaveAttribute('aria-checked', 'true');
 
-    const cell = () => row().getByTestId('useCell').nth(1);
-    while (await cell().getByRole('button', { name: /^Move up/ }).count() > 0) {
-        await pressAndConfirm(page, cell().getByRole('button', { name: /^Move up/ }), admin, 'The payment settings are saved.');
+    const priority = () => row().getByRole('combobox', { name: /^Priority, Single payments/ });
+    if (await priority().count() > 0 && (await priority().inputValue()) !== '1') {
+        await priority().selectOption('1');
+        await answerReauthentication(page, admin);
+        await expect(page.getByTestId('done')).toHaveText('The payment settings are saved.');
+        await expect(priority()).toHaveValue('1');
     }
-    await expect(cell().getByTestId('usePlace')).toHaveText('1st');
 
     const source = page.getByTestId('importSource').first();
     await expect(source).toBeVisible();

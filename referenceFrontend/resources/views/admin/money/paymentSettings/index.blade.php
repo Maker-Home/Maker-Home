@@ -7,9 +7,13 @@
 
     The first card is the matrix: a row for each payment plugin that is on, in the server's order, with its
     status and a Yes or No switch in each column. A yes the server says cannot be given is drawn disabled with
-    its reason. A Yes in a customer column shows its place in that column's order, with Move up and Move down.
-    Each press sends the matrix as drawn with its one change (SetPluginUse) and redraws this card
-    (#paymentUses). The second card has a row for each import source, with the plugin its payments are
+    its reason. Each switch sends the matrix as drawn with its one change (SetPluginUse) and redraws this card
+    (#paymentUses). In a customer column that holds more than one Yes, each Yes shows its Priority, a select
+    of 1 to the count of Yes in the column, 1 being drawn first and chosen first at checkout. Every Priority
+    belongs to the one form under the table (SetPluginPriorities): with script a change of a number sends it
+    at once and redraws this card (data-mh-send-on-change, public/assets/parts.js), and without script its
+    one Save, drawn only then, sends every number. A column whose numbers give no one order is drawn with the
+    words that say so beside each of its numbers. The second card has a row for each import source, with the plugin its payments are
     refunded through and Save (SetImportedPaymentsPlugin), which redraws that card (#importedRefunds). Each
     form carries the tag of its setting as this read gave it, so a save refused because the setting changed
     since is drawn with the server's words above the card as it now stands. Without the permission to change
@@ -18,9 +22,9 @@
 @use('App\ApiClient\PaymentPluginUse')
 @use('App\ApiClient\SavedMethodFilter')
 @use('App\Http\Controllers\Admin\Money\PaymentSettings\SetImportedPaymentsPlugin')
+@use('App\Http\Controllers\Admin\Money\PaymentSettings\SetPluginPriorities')
 @use('App\Http\Controllers\Admin\Money\PaymentSettings\SetPluginUse')
 @use('App\Http\Controllers\Admin\Money\PaymentSettings\ShowPaymentSettings')
-@use('App\Http\Controllers\Public\Events\WaitlistWords')
 @php
     $columns = [
         PaymentPluginUse::RecurringCharges->value => 'Membership dues and recurring charges',
@@ -46,6 +50,7 @@
     $matrix = $uses->text();
     $tag = $settings->uses->etag;
     $denied = ShowPaymentSettings::NO_PERMISSION;
+    $prioritized = array_filter($customer, static fn (PaymentPluginUse $use): bool => count($uses->in($use)) > 1);
 @endphp
 <x-layouts.admin :title="ShowPaymentSettings::TITLE">
     <x-page-header :title="ShowPaymentSettings::TITLE">
@@ -96,23 +101,26 @@
                                             </form>
                                         </x-permitted-action>
                                     @endif
-                                    @if ($column->allowed && $place !== null && in_array($use, $customer, true))
-                                        <span class="badge bg-secondary-lt" data-testid="usePlace">{{ WaitlistWords::ordinal($place) }}</span>
-                                        @foreach (['up' => ['Move up', 'moveUp', $place > 1], 'down' => ['Move down', 'moveDown', $place < $count]] as $change => [$words, $testid, $applies])
-                                            @if ($applies)
-                                                <x-permitted-action :when="$mayManage" :label="$words" :testid="$testid" small :words="$denied">
-                                                    <form method="post" action="{{ route('admin.paymentSettings.uses') }}" data-mh-target="{{ \App\Http\Controllers\Admin\Money\PaymentSettings\ShowPaymentSettings::USES }}">
-                                                        @csrf
-                                                        <x-record-tag :etag="$tag" />
-                                                        <input type="hidden" name="matrix" value="{{ $matrix }}">
-                                                        <input type="hidden" name="use" value="{{ $value }}">
-                                                        <input type="hidden" name="pluginId" value="{{ $plugin->id }}">
-                                                        <input type="hidden" name="change" value="{{ $change }}">
-                                                        <button type="submit" class="btn btn-sm btn-outline-secondary" data-testid="{{ $testid }}">{{ $words }}<span class="visually-hidden">, {{ $about }}</span></button>
-                                                    </form>
-                                                </x-permitted-action>
-                                            @endif
-                                        @endforeach
+                                    @if ($column->allowed && $place !== null && in_array($use, $prioritized, true))
+                                        @php
+                                            $priorityId = 'priority-'.$value.'-'.$plugin->id;
+                                            $priorityFault = $faults->fieldFor(SetPluginUse::FORM, $value);
+                                            $priorityFor = $mayManage ? $priorityId : null;
+                                        @endphp
+                                        <div class="d-flex gap-1 align-items-center" data-testid="usePriority">
+                                            {{-- As for a source's select below: where no select is drawn, the disabled button keeps its own words as its name, and the label describes it. --}}
+                                            <label class="small text-secondary" id="{{ $priorityId }}-label"@if ($priorityFor !== null) for="{{ $priorityFor }}"@endif>Priority<span class="visually-hidden">, {{ $about }}</span></label>
+                                            <x-permitted-action :when="$mayManage" :label="(string) $place" testid="priority" small :words="$denied" :aria-describedby="$priorityId.'-label'">
+                                                <select autocomplete="off" @class(['form-select', 'form-select-sm', 'w-auto', 'is-invalid' => $priorityFault !== null]) id="{{ $priorityId }}" name="{{ SetPluginPriorities::FIELD }}[{{ $value }}][{{ $plugin->id }}]" form="{{ SetPluginPriorities::FORM_ID }}"@if ($priorityFault !== null) aria-invalid="true" aria-describedby="{{ $priorityId }}-fault"@endif data-mh-send-on-change data-testid="priority">
+                                                    @for ($number = 1; $number <= $count; $number++)
+                                                        <option value="{{ $number }}" @selected($number === $place)>{{ $number }}</option>
+                                                    @endfor
+                                                </select>
+                                            </x-permitted-action>
+                                        </div>
+                                        @if ($priorityFault !== null)
+                                            <div class="small text-danger w-100" id="{{ $priorityId }}-fault" data-testid="priorityFault">{{ $priorityFault }}</div>
+                                        @endif
                                     @endif
                                 </div>
                                 @if ($column->reason !== null)
@@ -123,6 +131,23 @@
                     </tr>
                 @endforeach
             </x-table>
+            @if ($prioritized !== [])
+                <div class="card-body border-top">
+                    <p class="text-secondary mb-0" data-testid="priorityLine">Priority 1 is shown first and already chosen at checkout.</p>
+                    <form method="post" action="{{ route('admin.paymentSettings.priorities') }}" id="{{ SetPluginPriorities::FORM_ID }}" data-mh-target="{{ \App\Http\Controllers\Admin\Money\PaymentSettings\ShowPaymentSettings::USES }}">
+                        @csrf
+                        <x-record-tag :etag="$tag" />
+                        <input type="hidden" name="matrix" value="{{ $matrix }}">
+                        <noscript>
+                            <div class="mt-3">
+                                <x-permitted-action :when="$mayManage" label="Save" testid="savePriorities" :words="$denied">
+                                    <button type="submit" class="btn btn-primary" data-testid="savePriorities">Save<span class="visually-hidden">, priorities</span></button>
+                                </x-permitted-action>
+                            </div>
+                        </noscript>
+                    </form>
+                </div>
+            @endif
         @endif
         @foreach ($noYes as $use)
             <div class="card-body border-top text-secondary" data-testid="noneOffered">

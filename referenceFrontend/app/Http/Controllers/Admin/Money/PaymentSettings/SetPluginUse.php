@@ -19,9 +19,9 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/paymentSettings/uses`: one press of the matrix's card (docs/design.md ADM-18, PAY-4): a
- * plugin's switch in a column set to Yes or No, or its Move up or Move down in a customer column's order.
- * The form carries the matrix as the card drew it; the press sends it whole, with that one change, by
+ * `POST /admin/paymentSettings/uses`: one press of a switch of the matrix's card (docs/design.md ADM-18,
+ * PAY-4): a plugin's switch in a column set to Yes or No. A Yes is added last in its column's order, which
+ * its Priority changes (SetPluginPriorities). The form carries the matrix as the card drew it; the press sends it whole, with that one change, by
  * setSetting, under the version tag the card was drawn with, which asks a reauthentication each time
  * (SEC-59), so the first answer may draw the dialog that confirms it is you, and its one answer sends the
  * form again. The server checks the value: a yes it refuses, a tag that no longer matches, are drawn in the
@@ -53,7 +53,7 @@ final readonly class SetPluginUse
      * Send the matrix with the change.
      *
      * @param  Request  $request  The form: `matrix`, the matrix as drawn, as JSON; `use`, the column;
-     *                            `pluginId`; and `change`, yes, no, up or down.
+     *                            `pluginId`; and `change`, yes or no.
      */
     public function __invoke(Request $request): RedirectResponse
     {

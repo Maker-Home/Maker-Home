@@ -144,9 +144,28 @@
 // also names data-mh-idle-hidden-mark, an address of the frontend's own, a POST with the form's own
 // _token and nothing else is sent there once each time the page becomes hidden, so the server knows
 // the page is away and not idle. It keeps nothing and talks to no address but the frontend's own.
+//
+// A field marked data-mh-send-on-change sends its form once its value is changed, as a press on the
+// form's button would, so a choice saves with no button of its own: in place where the form names its
+// parts, and as an ordinary form where this browser cannot. The form is the field's own, named by the
+// field's form attribute where it stands outside it. Its focus is put back on the field as drawn again,
+// found by its id. With script off the form's own button sends it.
 'use strict';
 
 (() => {
+    document.addEventListener('change', (event) => {
+        const field = event.target;
+        const form = (field instanceof HTMLSelectElement || field instanceof HTMLInputElement) && field.hasAttribute('data-mh-send-on-change') ? field.form : null;
+        if (!(form instanceof HTMLFormElement)) {
+            return;
+        }
+        if (typeof form.requestSubmit === 'function') {
+            form.requestSubmit();
+        } else {
+            form.submit();
+        }
+    });
+
     if (typeof fetch !== 'function' || typeof DOMParser !== 'function' || typeof AbortController !== 'function') {
         return;
     }

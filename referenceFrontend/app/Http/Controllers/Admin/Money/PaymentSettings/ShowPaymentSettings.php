@@ -16,10 +16,10 @@ use Illuminate\Http\Response;
  * `GET /admin/paymentSettings`: the Payment settings page (docs/design.md ADM-18, PAY-4, PAY-10,
  * readPaymentSettings), which says which payment company is used for what. Its first card is the matrix:
  * a row for each payment plugin that is on, its status, and a Yes or No switch in each of the three
- * columns, a Yes in a customer column with its place in the column's order and Move up and Move down. Its
+ * columns, and each Yes of a customer column that holds more than one with its Priority in the column. Its
  * second card is the refunds of imported payments: for each import source, the payment plugin its
  * payments are refunded through, chosen from the plugins the server lists. Each press saves in place and
- * redraws its own card (public/assets/parts.js). Every switch, move, select and Save is drawn disabled for
+ * redraws its own card (public/assets/parts.js). Every switch, Priority, select and Save is drawn disabled for
  * a person who may not change settings. It makes one call.
  */
 final readonly class ShowPaymentSettings

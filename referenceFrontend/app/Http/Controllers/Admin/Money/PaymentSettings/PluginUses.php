@@ -85,9 +85,8 @@ final readonly class PluginUses
     }
 
     /**
-     * The matrix with one change: a yes added at the end of the use's order, a yes taken out, or a yes
-     * moved one place up or down. A change that changes nothing (a yes given twice, a move past the end)
-     * gives the matrix as it is.
+     * The matrix with one change: a yes added at the end of the use's order, or a yes taken out. A change
+     * that changes nothing (a yes given twice, a no for a plugin with none) gives the matrix as it is.
      *
      * @param  PaymentPluginUse  $use  The use changed.
      * @param  string  $pluginId  The plugin's id.
@@ -101,12 +100,68 @@ final readonly class PluginUses
             $ids[] = $pluginId;
         } elseif ($change === UseChange::No && is_int($index)) {
             array_splice($ids, $index, 1);
-        } elseif (($change === UseChange::Up || $change === UseChange::Down) && is_int($index)) {
-            $other = $change === UseChange::Up ? $index - 1 : $index + 1;
-            if (isset($ids[$other])) {
-                [$ids[$index], $ids[$other]] = [$ids[$other], $ids[$index]];
+        }
+
+        return $this->withColumn($use, $ids);
+    }
+
+    /**
+     * The matrix with a use's order set by the priority chosen for each of its plugins, 1 being first.
+     * Where the numbers are 1 to the count of the column, each once, the column takes that order. Where
+     * one plugin's number alone differs from its place, that plugin takes the place given and the others
+     * keep their order around it, which is what a change of one number asks. A plugin given no number keeps
+     * its place, and a number for a plugin with no yes in the use is not read.
+     *
+     * @param  PaymentPluginUse  $use  The use.
+     * @param  array<string, int>  $priorities  The number chosen for each plugin, by the plugin's id.
+     * @return ?self Null where the numbers give no one order: a number outside the column, or the same
+     *               number for two plugins where more than one was changed.
+     */
+    public function prioritized(PaymentPluginUse $use, array $priorities): ?self
+    {
+        $ids = $this->columns[$use->value];
+        $count = count($ids);
+        if ($count < 2) {
+            return $this;
+        }
+        $numbers = [];
+        $changed = [];
+        foreach ($ids as $index => $id) {
+            $number = $priorities[$id] ?? $index + 1;
+            if ($number < 1 || $number > $count) {
+                return null;
+            }
+            $numbers[$id] = $number;
+            if ($number !== $index + 1) {
+                $changed[] = $id;
             }
         }
+        $sorted = array_values($numbers);
+        sort($sorted);
+        if ($sorted === range(1, $count)) {
+            $order = $ids;
+            usort($order, static fn (string $one, string $other): int => $numbers[$one] <=> $numbers[$other]);
+
+            return $this->withColumn($use, $order);
+        }
+        if (count($changed) !== 1) {
+            return null;
+        }
+        $moved = $changed[0];
+        $others = array_values(array_filter($ids, static fn (string $id): bool => $id !== $moved));
+        array_splice($others, $numbers[$moved] - 1, 0, [$moved]);
+
+        return $this->withColumn($use, $others);
+    }
+
+    /**
+     * The matrix with one use's list replaced.
+     *
+     * @param  PaymentPluginUse  $use  The use.
+     * @param  array<int, string>  $ids  Its ids, in order.
+     */
+    private function withColumn(PaymentPluginUse $use, array $ids): self
+    {
         $columns = $this->columns;
         $columns[$use->value] = array_values($ids);
 

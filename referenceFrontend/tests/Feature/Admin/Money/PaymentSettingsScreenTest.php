@@ -15,8 +15,10 @@ use Tests\Support\InPlace;
 
 /**
  * The Payment settings page (docs/design.md ADM-18, PAY-4, PAY-10), with the client faked: the matrix
- * with a row for each payment plugin that is on and its three columns, each press of a switch or a move
- * sending the matrix whole with its one change under the tag it was drawn with, in place; a yes the
+ * with a row for each payment plugin that is on and its three columns, each press of a switch sending the
+ * matrix whole with its one change under the tag it was drawn with, in place; the Priority of each Yes in
+ * a customer column of more than one, whose change sends that column in its new order, and the one Save
+ * drawn for a browser without script, which refuses a column whose numbers give no one order; a yes the
  * server says cannot be given drawn disabled with its reason; the lines for a column with no yes and for
  * no plugin on; the link to the People list's filter; the refunds of imported payments, each source's
  * Save sending its own entry; every control drawn disabled without the permission to change settings;
@@ -37,7 +39,7 @@ final class PaymentSettingsScreenTest extends AdminScreenTestCase
     /** The refunds setting's tag, as the read gives it. */
     private const string REFUNDS_TAG = '"r1b2c3d4e5f60718293a4b5c6d7e8f90a"';
 
-    public function test_the_page_draws_a_row_for_each_plugin_with_its_status_and_five_columns_and_each_yes_its_place(): void
+    public function test_the_page_draws_a_row_for_each_plugin_with_its_status_and_five_columns_and_each_yes_its_priority(): void
     {
         $this->signInHolding(self::MANAGER);
         $this->api->answer('GET', '/api/v1/paymentSettings', 200, self::settings(
@@ -51,12 +53,22 @@ final class PaymentSettingsScreenTest extends AdminScreenTestCase
         self::assertMenuEntryIn($page, 'Payment settings', 'Financials');
         $page->assertSee('Which payment company is used for what. A renewal is charged where the member\'s payment method is saved, and a refund goes back through the company that took the payment.', false);
         $page->assertSeeInOrder(['Name', 'Status', 'Membership dues and recurring charges', 'Single payments', 'An admin may charge to it']);
-        $page->assertSeeInOrder(['First Pay', 'On', 'Yes', '1st', 'Move down', 'Yes', '1st', 'No', 'Second Pay', 'Built for an older version.', 'Yes', '2nd', 'Move up', 'No', 'Yes']);
+        $page->assertSeeInOrder(['First Pay', 'On', 'Yes', 'Priority', 'Yes', 'No', 'Second Pay', 'Built for an older version.', 'Yes', 'Priority', 'No', 'Yes']);
         $html = (string) $page->getContent();
         $this->assertSame(2, substr_count($html, 'data-testid="paymentPlugin"'));
-        $this->assertSame(1, substr_count($html, 'data-testid="moveUp"'), 'Only the second in a column moves up.');
-        $this->assertSame(1, substr_count($html, 'data-testid="moveDown"'), 'Only the first of two moves down, and a column of one has no move.');
-        $this->assertSame(3, substr_count($html, 'data-testid="usePlace"'), 'Each yes of a customer column has its place, and the admin column keeps no order.');
+        $this->assertSame(['1', '2'], self::priorities($html, 'recurringCharges'), 'Each yes of the column of two has its priority, as the order stands.');
+        $this->assertSame([], self::priorities($html, 'singlePayments'), 'A column with one yes shows no priority.');
+        $this->assertSame([], self::priorities($html, 'adminCharges'), 'The admin column keeps no order.');
+        $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        $select = $document->getElementById('priority-recurringCharges-'.A::id('second'));
+        $this->assertInstanceOf(Element::class, $select);
+        $this->assertSame(['1', '2'], array_map(static fn (Element $option): string => (string) $option->getAttribute('value'), iterator_to_array($select->querySelectorAll('option'))));
+        $label = $document->querySelector('label[for="priority-recurringCharges-'.A::id('second').'"]');
+        $this->assertInstanceOf(Element::class, $label);
+        $this->assertSame('Priority, Membership dues and recurring charges, for Second Pay', self::spoken($label->textContent), 'A screen reader hears the plugin and the column.');
+        $page->assertSee('Priority 1 is shown first and already chosen at checkout.');
+        $this->assertStringNotContainsString('Move up', $html);
+        $this->assertStringNotContainsString('Move down', $html);
         $this->assertStringNotContainsString('data-testid="noneOffered"', $html);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/paymentSettings'));
     }
@@ -100,20 +112,87 @@ final class PaymentSettingsScreenTest extends AdminScreenTestCase
         $this->assertSame(1, substr_count($html, 'role="switch"'), 'The admin column can still be switched.');
     }
 
-    public function test_move_up_and_move_down_send_the_column_in_its_new_order(): void
+    public function test_a_change_of_a_priority_sends_the_column_in_its_new_order_under_its_tag_and_redraws_the_card_in_place(): void
     {
         $this->signInHolding(self::MANAGER);
-        $matrix = ['recurringCharges' => [A::id('first'), A::id('second'), A::id('third')], 'singlePayments' => [A::id('second'), A::id('first')], 'adminCharges' => []];
-        $this->api->answer('PUT', '/api/v1/settings/paymentsPluginUses', 200, self::setting('paymentsPluginUses', $matrix));
-        $this->api->answer('PUT', '/api/v1/settings/paymentsPluginUses', 200, self::setting('paymentsPluginUses', $matrix));
+        $matrix = ['recurringCharges' => [A::id('first'), A::id('second'), A::id('third')], 'singlePayments' => [A::id('second'), A::id('first')], 'adminCharges' => [A::id('first')]];
+        $plugins = [self::plugin('first', 'First Pay', [true, true, true]), self::plugin('second', 'Second Pay', [true, true, false]), self::plugin('third', 'Third Pay', [true, false, false])];
+        $after = [...$matrix, 'recurringCharges' => [A::id('third'), A::id('first'), A::id('second')]];
+        $this->api->answer('GET', '/api/v1/paymentSettings', 200, self::settings($plugins, $matrix));
+        $this->api->answer('PUT', '/api/v1/settings/paymentsPluginUses', 200, self::setting('paymentsPluginUses', $after));
+        $this->api->answer('GET', '/api/v1/paymentSettings', 200, self::settings($plugins, $after));
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
 
-        $this->post('/admin/paymentSettings/uses', ['etag' => self::USES_TAG, 'matrix' => (string) json_encode($matrix), 'use' => 'recurringCharges', 'pluginId' => A::id('third'), 'change' => 'up'])->assertRedirect(self::PAGE);
-        $this->post('/admin/paymentSettings/uses', ['etag' => self::USES_TAG, 'matrix' => (string) json_encode($matrix), 'use' => 'singlePayments', 'pluginId' => A::id('second'), 'change' => 'down'])->assertRedirect(self::PAGE);
+        $form = self::prioritiesForm($html, ['recurringCharges' => [A::id('third') => '1']]);
+        $this->call('POST', $form['action'], $form['fields'], [], [], InPlace::pressed(ShowPaymentSettings::USES, self::PAGE))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+        $redrawn = (string) $this->get(self::PAGE, InPlace::read(ShowPaymentSettings::USES))->assertOk()->getContent();
 
         $sent = $this->api->callsTo('PUT', '/api/v1/settings/paymentsPluginUses');
-        $this->assertSame([A::id('first'), A::id('third'), A::id('second')], self::body($sent[0])['value']['recurringCharges']);
-        $this->assertSame([A::id('second'), A::id('first')], self::body($sent[0])['value']['singlePayments'], 'The other column is sent as it was.');
-        $this->assertSame([A::id('first'), A::id('second')], self::body($sent[1])['value']['singlePayments']);
+        $this->assertCount(1, $sent);
+        $this->assertSame(['value' => $after], self::body($sent[0]), 'The plugin takes the place chosen, the others keep their order around it, and the other columns are sent as they were.');
+        $this->assertSame(self::USES_TAG, $sent[0]['headers']['If-Match']);
+        $card = InPlace::part($redrawn, ShowPaymentSettings::USES);
+        $this->assertSame(['2', '3', '1'], self::priorities($card, 'recurringCharges'), 'The card is drawn with the numbers as they now stand, the rows in the server\'s order.');
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The payment settings are saved.</div>', $redrawn);
+    }
+
+    public function test_a_priority_moved_down_the_column_lets_the_others_keep_their_order(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $matrix = ['recurringCharges' => [A::id('first'), A::id('second'), A::id('third')], 'singlePayments' => [], 'adminCharges' => []];
+        $this->api->answer('PUT', '/api/v1/settings/paymentsPluginUses', 200, self::setting('paymentsPluginUses', $matrix));
+
+        $this->post('/admin/paymentSettings/priorities', ['etag' => self::USES_TAG, 'matrix' => (string) json_encode($matrix), 'priorities' => ['recurringCharges' => [A::id('first') => '3', A::id('second') => '2', A::id('third') => '3']]])
+            ->assertRedirect(self::PAGE);
+
+        $this->assertSame([A::id('second'), A::id('third'), A::id('first')], self::body($this->api->callsTo('PUT', '/api/v1/settings/paymentsPluginUses')[0])['value']['recurringCharges']);
+    }
+
+    public function test_without_script_the_one_save_sends_every_column_as_chosen_and_refuses_a_number_used_twice(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $matrix = ['recurringCharges' => [A::id('first'), A::id('second'), A::id('third')], 'singlePayments' => [A::id('first'), A::id('second')], 'adminCharges' => []];
+        $plugins = [self::plugin('first', 'First Pay', [true, true, false]), self::plugin('second', 'Second Pay', [true, true, false]), self::plugin('third', 'Third Pay', [true, false, false])];
+        $this->api->fallback('GET', '/api/v1/paymentSettings', 200, self::settings($plugins, $matrix));
+        $this->api->answer('PUT', '/api/v1/settings/paymentsPluginUses', 200, self::setting('paymentsPluginUses', $matrix));
+        $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
+        $this->assertSame(1, substr_count($html, 'data-testid="savePriorities"'), 'One Save for the whole table.');
+        $this->assertMatchesRegularExpression('#<noscript>\s*<div class="mt-3">\s*<button type="submit" class="btn btn-primary" data-testid="savePriorities">#', $html, 'The Save is drawn only without script.');
+
+        $chosen = self::prioritiesForm($html, ['recurringCharges' => [A::id('first') => '3', A::id('third') => '1'], 'singlePayments' => [A::id('first') => '2', A::id('second') => '1']]);
+        $this->post($chosen['action'], $chosen['fields'])->assertRedirect(self::PAGE);
+
+        $sent = $this->api->callsTo('PUT', '/api/v1/settings/paymentsPluginUses');
+        $this->assertCount(1, $sent);
+        $this->assertSame(['value' => ['recurringCharges' => [A::id('third'), A::id('second'), A::id('first')], 'singlePayments' => [A::id('second'), A::id('first')], 'adminCharges' => []]], self::body($sent[0]));
+        $this->assertSame(self::USES_TAG, $sent[0]['headers']['If-Match']);
+
+        $twice = self::prioritiesForm($html, ['recurringCharges' => [A::id('first') => '2', A::id('third') => '2']]);
+        $this->post($twice['action'], $twice['fields'])->assertRedirect(self::PAGE);
+
+        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/settings/paymentsPluginUses'), 'Nothing is saved.');
+        $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowPaymentSettings::USES);
+        $faults = HTMLDocument::createFromString('<!doctype html><body>'.$card, LIBXML_NOERROR)->querySelectorAll('[data-testid="priorityFault"]');
+        $this->assertCount(3, $faults, 'The words stand at each number of that column alone.');
+        foreach ($faults as $fault) {
+            $this->assertSame('Each priority is used once.', self::spoken($fault->textContent));
+            $this->assertStringStartsWith('priority-recurringCharges-', (string) $fault->getAttribute('id'));
+        }
+        $this->assertStringContainsString('Nothing was saved.', $card);
+    }
+
+    public function test_the_old_moves_are_gone(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $matrix = ['recurringCharges' => [A::id('first'), A::id('second')], 'singlePayments' => [], 'adminCharges' => []];
+        $this->api->fallback('GET', '/api/v1/paymentSettings', 200, self::settings([self::plugin('first', 'First Pay', [true, false, false]), self::plugin('second', 'Second Pay', [true, false, false])], $matrix));
+
+        foreach (['up', 'down'] as $change) {
+            $this->post('/admin/paymentSettings/uses', ['etag' => self::USES_TAG, 'matrix' => (string) json_encode($matrix), 'use' => 'recurringCharges', 'pluginId' => A::id('second'), 'change' => $change])->assertRedirect(self::PAGE);
+        }
+
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/settings/paymentsPluginUses'));
     }
 
     public function test_a_column_with_no_yes_says_nobody_can_pay_there_and_no_plugin_on_says_to_enable_one(): void
@@ -194,10 +273,12 @@ final class PaymentSettingsScreenTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/paymentSettings')->assertOk()->getContent();
 
         self::assertMenuEntryIn($this->get('/admin/paymentSettings'), 'Payment settings', 'Financials');
-        foreach (['useSwitch', 'moveUp', 'moveDown', 'refundsPlugin', 'saveRefunds'] as $control) {
+        foreach (['useSwitch', 'priority', 'savePriorities', 'refundsPlugin', 'saveRefunds'] as $control) {
             InPlace::assertDisabledIn(InPlace::part($html, in_array($control, ['refundsPlugin', 'saveRefunds'], true) ? ShowPaymentSettings::REFUNDS : ShowPaymentSettings::USES), $control, ShowPaymentSettings::NO_PERMISSION);
         }
         $this->assertStringNotContainsString('for="refunds', $html, 'No label names the select where none is drawn.');
+        $this->assertStringNotContainsString('for="priority-', $html, 'No label names a priority where none is drawn.');
+        $this->assertStringNotContainsString('<select', InPlace::part($html, ShowPaymentSettings::USES), 'No priority can be chosen.');
         $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
         $control = $document->querySelector('#importedRefunds [data-testid="refundsPlugin"]');
         $this->assertInstanceOf(Element::class, $control);
@@ -261,8 +342,6 @@ final class PaymentSettingsScreenTest extends AdminScreenTestCase
         $presses = [
             'No, Single payments, for Second Pay' => [...$matrix, 'singlePayments' => [A::id('first'), A::id('second')]],
             'Yes, Membership dues and recurring charges, for First Pay' => [...$matrix, 'recurringCharges' => [A::id('second')]],
-            'Move up, Membership dues and recurring charges, for Second Pay' => [...$matrix, 'recurringCharges' => [A::id('second'), A::id('first')]],
-            'Move down, Membership dues and recurring charges, for First Pay' => [...$matrix, 'recurringCharges' => [A::id('second'), A::id('first')]],
         ];
 
         foreach ($presses as $words => $expected) {
@@ -273,7 +352,7 @@ final class PaymentSettingsScreenTest extends AdminScreenTestCase
             $this->assertSame(['value' => $expected], self::body($sent[count($sent) - 1]), $words.' sends the matrix as read with that one change.');
             $this->assertSame(self::USES_TAG, $sent[count($sent) - 1]['headers']['If-Match']);
         }
-        $this->assertCount(4, $this->api->callsTo('PUT', '/api/v1/settings/paymentsPluginUses'));
+        $this->assertCount(2, $this->api->callsTo('PUT', '/api/v1/settings/paymentsPluginUses'));
     }
 
     public function test_a_save_of_a_source_sends_the_fields_its_row_drew(): void
@@ -376,6 +455,53 @@ final class PaymentSettingsScreenTest extends AdminScreenTestCase
             $chosen = $select->querySelector('option[selected]');
             $fields[(string) $select->getAttribute('name')] = (string) $chosen?->getAttribute('value');
         }
+
+        return ['action' => (string) $form->getAttribute('action'), 'fields' => $fields];
+    }
+
+    /**
+     * The numbers a page draws chosen for each Yes of a column, in the order of the rows.
+     *
+     * @param  string  $html  The page, or a part of it.
+     * @param  string  $use  The column.
+     * @return list<string>
+     */
+    private static function priorities(string $html, string $use): array
+    {
+        $chosen = [];
+        foreach (HTMLDocument::createFromString('<!doctype html><body>'.$html, LIBXML_NOERROR)->querySelectorAll('select[data-testid="priority"][name^="priorities['.$use.']"]') as $select) {
+            $chosen[] = (string) $select->querySelector('option[selected]')?->getAttribute('value');
+        }
+
+        return $chosen;
+    }
+
+    /**
+     * The form of the priorities as the browser would send it, with some numbers changed: its address, its
+     * own fields and every Priority that names it, each with the number drawn chosen or the one given.
+     *
+     * @param  string  $html  The page.
+     * @param  array<string, array<string, string>>  $changes  The numbers chosen, by column and by the plugin's id.
+     * @return array{action: string, fields: array<string, mixed>}
+     */
+    private static function prioritiesForm(string $html, array $changes): array
+    {
+        $document = HTMLDocument::createFromString($html, LIBXML_NOERROR);
+        $form = $document->getElementById('paymentPriorities');
+        self::assertInstanceOf(Element::class, $form);
+        $fields = [];
+        foreach ($form->querySelectorAll('input[name]') as $input) {
+            $fields[(string) $input->getAttribute('name')] = (string) $input->getAttribute('value');
+        }
+        $priorities = [];
+        foreach ($document->querySelectorAll('select[form="paymentPriorities"]') as $select) {
+            if (preg_match('/^priorities\[([a-zA-Z]+)\]\[([^\]]+)\]$/', (string) $select->getAttribute('name'), $named) !== 1) {
+                self::fail('A Priority names its column and its plugin.');
+            }
+            [, $use, $id] = $named;
+            $priorities[$use][$id] = $changes[$use][$id] ?? (string) $select->querySelector('option[selected]')?->getAttribute('value');
+        }
+        $fields['priorities'] = $priorities;
 
         return ['action' => (string) $form->getAttribute('action'), 'fields' => $fields];
     }
