@@ -143,7 +143,11 @@ async function putMarkdown(page, text) {
     await switchTo(page, 'Markdown mode');
     const surface = surfaceOf(page);
     await surface.click();
-    await page.keyboard.press('ControlOrMeta+A');
+    // Select all only where there is something to replace: over an empty text the editor reads the paste
+    // as lines of their own and drops the line ends.
+    if ((await surface.textContent()) !== '') {
+        await page.keyboard.press('ControlOrMeta+A');
+    }
     await paste(surface, { 'text/plain': text });
     await expect.poll(() => surface.textContent()).toBe(text);
 }
@@ -193,8 +197,10 @@ async function openEditor(page, request, { files = false } = {}) {
         return {};
     }
     await page.getByLabel('Title').fill(`Laser cutter ${ownWord('doc')}`);
+    // A document is made with a text: an empty one is refused.
+    await putMarkdown(page, SAMPLE);
     await page.getByRole('button', { name: 'Create document' }).click();
-    await expect(page.getByTestId('notice').filter({ hasText: 'The document was created.' })).toBeVisible();
+    await expect(page.locator('[data-mh-notice]').filter({ hasText: 'The document was created.' })).toBeVisible();
     await addFile(page, await makePicture(page, { name: PICTURE, type: 'image/png', width: 40, height: 30 }));
     await addFile(page, { name: FILE, mimeType: 'text/plain', buffer: Buffer.from('Keep the lid closed.\n') });
     await page.getByTestId('editPage').click();
@@ -463,21 +469,21 @@ test('a text nobody changed is sent as it was loaded, so Save changes nothing an
     // Written in the Markdown view and saved from it, as typed: the rich text would write it otherwise.
     await putMarkdown(page, '# Hours\nBold <b>x</b>, a `tick`, ~~struck~~ & [tag:x].\n\n    indented');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByTestId('notice').filter({ hasText: 'The document was saved as version 2.' })).toBeVisible();
+    await expect(page.locator('[data-mh-notice]').filter({ hasText: 'The document was saved as version 2.' })).toBeVisible();
 
     await page.getByTestId('editPage').click();
     await expect(surfaceOf(page)).toBeVisible();
     await switchTo(page, 'Markdown mode');
     await switchTo(page, 'Rich text mode');
     await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByTestId('notice').filter({ hasText: 'Nothing was changed.' })).toBeVisible();
+    await expect(page.locator('[data-mh-notice]').filter({ hasText: 'Nothing was changed.' })).toBeVisible();
     await expect(page.getByTestId('version')).toContainText('Version 2,');
 
     await page.getByTestId('editPage').click();
     await expect(surfaceOf(page)).toBeVisible();
     await page.getByLabel('Show it in the menu').uncheck();
     await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByTestId('notice').filter({ hasText: 'The document was saved.' })).toBeVisible();
+    await expect(page.locator('[data-mh-notice]').filter({ hasText: 'The document was saved.' })).toBeVisible();
     await expect(page.getByTestId('version')).toContainText('Version 2,');
 });
 

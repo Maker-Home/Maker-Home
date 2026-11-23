@@ -16,7 +16,10 @@ export async function writeText(page, text) {
     await editor.getByTitle('Markdown mode').click();
     const surface = editor.getByRole('textbox', { name: 'Text', exact: true });
     await surface.click();
-    await page.keyboard.press('ControlOrMeta+A');
+    // Select all only where there is something to replace: over an empty text the editor drops a paste's line ends.
+    if ((await surface.textContent()) !== '') {
+        await page.keyboard.press('ControlOrMeta+A');
+    }
     await surface.evaluate((target, value) => {
         const data = new DataTransfer();
         data.setData('text/plain', value);

@@ -31,7 +31,7 @@ test('an admin creates a document for members, takes it off the menu and puts it
     await page.getByRole('button', { name: 'Create document' }).click();
 
     await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
-    await expect(page.getByTestId('notice').filter({ hasText: 'The document was created.' })).toBeVisible();
+    await expect(page.locator('[data-mh-notice]').filter({ hasText: 'The document was created.' })).toBeVisible();
     await expect(page.getByTestId('pageBody')).toContainText('Open every evening.');
     await expect(page.getByTestId('audience')).toHaveText('Members in good standing');
     await expect(page.getByTestId('inMenu')).toHaveText('In the menu, on Documents.');
@@ -40,13 +40,13 @@ test('an admin creates a document for members, takes it off the menu and puts it
     // The text was written in the Markdown view, and Edit opens it in rich text, which would write it otherwise: untouched, it is sent as it was loaded.
     await page.getByTestId('editPage').click();
     await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByTestId('notice').filter({ hasText: 'Nothing was changed.' })).toBeVisible();
+    await expect(page.locator('[data-mh-notice]').filter({ hasText: 'Nothing was changed.' })).toBeVisible();
     await expect(page.getByTestId('version')).toContainText('Version 1,');
 
     await page.getByTestId('editPage').click();
     await page.getByLabel('Show it in the menu').uncheck();
     await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByTestId('notice').filter({ hasText: 'The document was saved.' })).toBeVisible();
+    await expect(page.locator('[data-mh-notice]').filter({ hasText: 'The document was saved.' })).toBeVisible();
     await expect(page.getByTestId('inMenu')).toHaveText('Not in the menu.');
     await expect(page.getByTestId('version')).toContainText('Version 1,');
 
@@ -54,7 +54,7 @@ test('an admin creates a document for members, takes it off the menu and puts it
     await page.getByLabel('Show it in the menu').check();
     await page.getByLabel('Everyone', { exact: true }).check();
     await page.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByTestId('notice').filter({ hasText: 'The document was saved.' })).toBeVisible();
+    await expect(page.locator('[data-mh-notice]').filter({ hasText: 'The document was saved.' })).toBeVisible();
     await expect(page.getByTestId('inMenu')).toHaveText('In the menu, on Documents.');
     await expect(page.getByTestId('audience')).toHaveText('Everyone');
 
@@ -96,7 +96,7 @@ test('an admin creates a document that is a link, publishes its next address, an
     await modal.getByLabel('Web address').fill('https://video.example.org/shop-2');
     await modal.getByRole('button', { name: 'Save' }).click();
     await expect(modal).toBeHidden();
-    await expect(page.getByTestId('notice').filter({ hasText: 'The document was saved as version 2.' })).toBeVisible();
+    await expect(page.locator('[data-mh-notice]').filter({ hasText: 'The document was saved as version 2.' })).toBeVisible();
     await expect(page.getByTestId('linkAddress')).toHaveText('https://video.example.org/shop-2');
 
     const member = await browser.newContext();
