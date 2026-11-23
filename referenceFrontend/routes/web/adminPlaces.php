@@ -3,23 +3,21 @@
 /*
  * The admin pages of tools and areas (docs/design.md ACC-29, ACC-12): one set of controllers serves both,
  * each route saying which by its default `type`, and the acts of return to service and retire by `act`.
- * An area alone has weekly hours of its own (ACC-16), and its own requirements, agreements signed and the
- * ID check, set whole beside its certifications (ACC-30).
+ * A tool's or an area's one Edit holds its age rules (AGE-4), and an area's its weekly hours (ACC-16). An
+ * area alone has its own requirements, agreements signed and the ID check, set whole beside its
+ * certifications (ACC-30).
  * A press made on the list or on one's page comes back to the page it was made on
  * (App\Http\Middleware\BackToPlaces).
  */
 
 declare(strict_types=1);
 
+use App\Http\Controllers\Admin\Places\ChangePlace;
 use App\Http\Controllers\Admin\Places\ListPlaces;
 use App\Http\Controllers\Admin\Places\MarkPlace;
 use App\Http\Controllers\Admin\Places\PlaceAct;
 use App\Http\Controllers\Admin\Places\SavePlace;
-use App\Http\Controllers\Admin\Places\SetAgeLines;
-use App\Http\Controllers\Admin\Places\SetAreaHours;
 use App\Http\Controllers\Admin\Places\SetAreaRequirements;
-use App\Http\Controllers\Admin\Places\ShowAgeLines;
-use App\Http\Controllers\Admin\Places\ShowAreaHours;
 use App\Http\Controllers\Admin\Places\ShowAreaRequirements;
 use App\Http\Controllers\Admin\Places\ShowMarkPlace;
 use App\Http\Controllers\Admin\Places\ShowPlace;
@@ -38,7 +36,7 @@ foreach (['tool' => 'tools', 'area' => 'areas'] as $type => $plural) {
         Route::post('/', SavePlace::class)->defaults('type', $type)->name('add');
         Route::get('/{placeId}', ShowPlace::class)->defaults('type', $type)->where('placeId', $id)->name('show');
         Route::get('/{placeId}/edit', ShowPlaceForm::class)->defaults('type', $type)->where('placeId', $id)->name('edit');
-        Route::patch('/{placeId}', SavePlace::class)->defaults('type', $type)->where('placeId', $id)->name('change');
+        Route::patch('/{placeId}', ChangePlace::class)->defaults('type', $type)->where('placeId', $id)->name('change');
         Route::delete('/{placeId}', PlaceAct::class)->defaults('type', $type)->defaults('act', 'retire')->where('placeId', $id)->name('retire');
         if ($type === 'area') {
             Route::get('/{placeId}/delete', ShowRetireArea::class)->defaults('type', $type)->where('placeId', $id)->name('retire.confirm');
@@ -46,11 +44,7 @@ foreach (['tool' => 'tools', 'area' => 'areas'] as $type => $plural) {
         Route::get('/{placeId}/outOfService', ShowMarkPlace::class)->defaults('type', $type)->where('placeId', $id)->name('outOfService');
         Route::put('/{placeId}/outOfService', MarkPlace::class)->defaults('type', $type)->where('placeId', $id)->name('mark');
         Route::delete('/{placeId}/outOfService', PlaceAct::class)->defaults('type', $type)->defaults('act', 'returnToService')->where('placeId', $id)->name('returnToService');
-        Route::get('/{placeId}/ageLines/edit', ShowAgeLines::class)->defaults('type', $type)->where('placeId', $id)->name('ageLines.edit');
-        Route::put('/{placeId}/ageLines', SetAgeLines::class)->defaults('type', $type)->where('placeId', $id)->name('ageLines.set');
         if ($type === 'area') {
-            Route::get('/{placeId}/hours/edit', ShowAreaHours::class)->defaults('type', $type)->where('placeId', $id)->name('hours.edit');
-            Route::put('/{placeId}/hours', SetAreaHours::class)->defaults('type', $type)->where('placeId', $id)->name('hours.set');
             Route::get('/{placeId}/requirements/edit', ShowAreaRequirements::class)->defaults('type', $type)->where('placeId', $id)->name('requirements.edit');
             Route::put('/{placeId}/requirements', SetAreaRequirements::class)->defaults('type', $type)->where('placeId', $id)->name('requirements.set');
         }

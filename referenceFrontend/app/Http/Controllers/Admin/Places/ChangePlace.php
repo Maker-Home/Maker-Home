@@ -1,0 +1,332 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\Places;
+
+use App\ApiClient\AccessArea;
+use App\ApiClient\AgeLine;
+use App\ApiClient\ApiClient;
+use App\ApiClient\HardwareLocationType;
+use App\ApiClient\Omitted;
+use App\ApiClient\PermissionKey;
+use App\ApiClient\Refusal;
+use App\ApiClient\RefusalCode;
+use App\ApiClient\RefusalError;
+use App\ApiClient\SetAreaHoursRequest;
+use App\ApiClient\SetAreaHoursRequestHours;
+use App\ApiClient\ToolSessionMode;
+use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\CurrentPerson;
+use App\Services\Admin\FormOutcome;
+use App\Services\Admin\PlaceRequirements;
+use App\Services\Admin\Places;
+use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\FormInput;
+use App\Support\Admin\HoursInput;
+use App\Support\Admin\PlaceAgeWords;
+use App\Support\Admin\PlaceShown;
+use App\Support\Admin\PlaceWords;
+use App\Support\Admin\RecordTags;
+use App\Support\Admin\SeveralCallSave;
+use App\Support\Admin\ToolSessionWords;
+use App\Support\Api\ShownRefusal;
+use Illuminate\Contracts\Routing\UrlGenerator;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+/**
+ * `PATCH /admin/tools/{toolId}` and `PATCH /admin/areas/{areaId}`: save a tool's or an area's one Edit
+ * (docs/design.md ACC-29, ACC-16, AGE-4, PRM-13), sending each group only where what was typed differs from
+ * what the form was drawn with (the hidden fields {@see DRAWN_FACTS}, {@see DRAWN_AGE_LINES} and
+ * {@see DRAWN_HOURS}); a form sent with nothing changed calls nothing. Its calls go in this one order, each
+ * with the version tag the call before it answered ({@see SeveralCallSave}):
+ *
+ * 1. Age rules (setToolAgeLines or setAreaAgeLines): the line chosen for every band the group drew, sent
+ *    whole, each by the age its band starts at. It asks a recent reauthentication.
+ * 2. Hours, of an area alone (setAreaHours): every row not left blank, sent whole ({@see HoursInput}), none
+ *    being every hour. It asks a recent reauthentication.
+ *    Both go first, so nothing is saved before the dialog that confirms it is you, drawn over the form,
+ *    whose one answer sends the form again whole; neither is sent, and so no dialog is asked, where its
+ *    group was left as drawn.
+ * 3. Its own fields (changeTool or changeArea): the name, a tool's area and its Session and Time limit, an
+ *    area's Inside, sent only where it changed, and its address. A tool's area left at None is sent as none,
+ *    and so is an area's Inside left at Nothing, and an address left empty.
+ *
+ * Every group asks the permission to manage tools, or areas: the form draws Age rules and Hours disabled for
+ * anyone without it, so nothing of them arrives, and what is posted anyway is not read. A group posted
+ * without what it was drawn with is not sent, never read as cleared. A time limit that is not a whole
+ * number, a band with no line of the three, or a row whose day is none of the seven is refused before
+ * anything is sent. A refusal with nothing saved yet comes back to the form in the server's words, with what
+ * was typed, the tag it was sent with and the values as drawn ({@see RecordTags::keptFromSending()}), or,
+ * for a reauthentication, as its dialog; one after an earlier call saved comes back with the refusal at its
+ * field, a band's beside its band and a period's beside its row, and the line that the other changes were
+ * saved, with what was typed ({@see SeveralCallSave::refusedAfterSaving()}). A press of "+ Add hours" or a
+ * row's Remove sent with script off saves nothing and draws the form again with one row more or one row
+ * less ({@see FormOutcome::rowsChanged()}). Back to the page it was opened on (App\Http\Middleware\BackToPlaces).
+ */
+final readonly class ChangePlace
+{
+    /** The form's name on its page, the same as a new one's. */
+    public const string FORM = SavePlace::FORM;
+
+    /** The form's field that carries the bands of Age rules, each by the age it starts at. */
+    public const string AGE_LINES = 'ageLines';
+
+    /** Each band's field of the line chosen. */
+    public const string LINE = 'line';
+
+    /** The hidden field of the place's own fields the form was drawn with, as {@see facts()} writes them. */
+    public const string DRAWN_FACTS = 'drawnFacts';
+
+    /** The hidden field of the place's own line for each band as the form was drawn, as {@see ageLinesDrawn()} writes them. */
+    public const string DRAWN_AGE_LINES = 'drawnAgeLines';
+
+    /** The hidden field of an area's hours as the form was drawn, as {@see HoursInput::drawn()} writes them. */
+    public const string DRAWN_HOURS = 'drawnHours';
+
+    /** What the page says where a band was sent with no line it can send. */
+    private const string NOT_SENT = 'Some of what was entered needs another look.';
+
+    /**
+     * @param  ApiClient  $api  The API, for an area's hours.
+     * @param  Places  $places  The tools and areas.
+     * @param  UrlGenerator  $urls  The list and the form.
+     * @param  FormOutcome  $outcome  Where the browser goes next.
+     * @param  AdminFeedback  $feedback  A fault of the form found here, and the refusal of a later call.
+     * @param  RefusalsForPeople  $refusals  A refusal of a later call as a person reads it.
+     * @param  CurrentPerson  $access  Whether the person may manage the tool or the area.
+     */
+    public function __construct(
+        private ApiClient $api,
+        private Places $places,
+        private UrlGenerator $urls,
+        private FormOutcome $outcome,
+        private AdminFeedback $feedback,
+        private RefusalsForPeople $refusals,
+        private CurrentPerson $access,
+    ) {}
+
+    /**
+     * Send it.
+     *
+     * @param  Request  $request  The form's request.
+     */
+    public function __invoke(Request $request): RedirectResponse
+    {
+        $type = PlaceType::of($request);
+        $placeId = PlaceType::requiredId($request);
+        $routes = PlaceWords::routes($type);
+        $backTo = $this->urls->route($routes.'edit', ['placeId' => $placeId]);
+        $rows = $this->outcome->rowsChanged($request, self::FORM, $backTo);
+        if ($rows !== null) {
+            return $rows;
+        }
+        $tool = $type === HardwareLocationType::Tool;
+        $minutes = $tool ? FormInput::wholeNumberOf(trim(FormInput::text($request, SavePlace::SESSION_MINUTES))) : null;
+        if ($tool && $minutes === null) {
+            return SavePlace::notWholeMinutes($request, $this->feedback, $backTo);
+        }
+        $manages = $this->access->holds($tool ? PermissionKey::AccessToolManage : PermissionKey::AccessAreaManage);
+        $lines = $manages ? self::ageLinesToSet($request) : null;
+        if ($lines instanceof ShownRefusal) {
+            $this->feedback->refused($lines, self::FORM);
+            $request->flashExcept(['_token']);
+
+            return new RedirectResponse($backTo, 303);
+        }
+        $hours = $manages && ! $tool ? HoursInput::changed($request, self::DRAWN_HOURS) : null;
+        if ($hours instanceof Refusal) {
+            return $this->outcome->refused($request, $hours, 'setAreaHours', self::FORM, $backTo);
+        }
+        $facts = self::facts($request, $type) !== FormInput::text($request, self::DRAWN_FACTS);
+        if ($lines === null && $hours === null && ! $facts) {
+            return $this->outcome->done($request, $this->urls->route($routes.'index'), 'Nothing was changed.');
+        }
+        $etag = RecordTags::sent($request);
+        if ($etag === null) {
+            return $this->outcome->untagged($request, Places::operation('change', $type), self::FORM, $backTo);
+        }
+        $save = new SeveralCallSave($etag, ($lines === null ? 0 : 1) + ($hours === null ? 0 : 1) + ($facts ? 1 : 0));
+        $for = PlaceRequirements::pathParameters($type, $placeId);
+        if ($lines !== null) {
+            $ages = array_keys($lines);
+            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->places->setAgeLines($type, $placeId,
+                array_map(static fn (int $fromAge, AgeLine $line): array => ['fromAge' => $fromAge, 'line' => $line], $ages, array_values($lines)), $tag)));
+            if ($refused !== null) {
+                return $this->refused($request, $save, self::byAge($refused, $ages), Places::operation('setAgeLines', $type), $backTo, $for);
+            }
+        }
+        if ($hours !== null) {
+            $body = new SetAreaHoursRequest(array_map(
+                static fn (array $period): SetAreaHoursRequestHours => new SetAreaHoursRequestHours($period['dayOfWeek'], $period['opens'], $period['closes']), $hours['periods']));
+            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setAreaHours($placeId, $body, $tag)));
+            if ($refused !== null) {
+                return $this->refused($request, $save, HoursInput::byRow($refused, $hours['rows']), 'setAreaHours', $backTo, $for);
+            }
+        }
+        if ($facts) {
+            $areaId = FormInput::filled($request, 'areaId');
+            $changedArea = ! $tool && $areaId === FormInput::filled($request, 'drawnAreaId') ? Omitted::Field : $areaId;
+            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->places->changePlace($type, $placeId, FormInput::text($request, 'name'), $changedArea,
+                $tool ? null : SavePlace::address($request), $tag, SavePlace::sessionMode($request, $type), $minutes === null ? Omitted::Field : SavePlace::seconds($minutes))));
+            if ($refused !== null) {
+                return $this->refused($request, $save, $refused, Places::operation('change', $type), $backTo, null);
+            }
+        }
+
+        return $this->outcome->done($request, $this->urls->route($routes.'index'), PlaceWords::noun($type).' saved.');
+    }
+
+    /**
+     * A place's own fields, written the one way that what was typed is compared in: as the form draws them
+     * from the place as read, or, given the form's request, as they were typed.
+     *
+     * @param  PlaceShown|Request  $from  The place as read, or the form.
+     * @param  HardwareLocationType  $type  A tool or an area.
+     */
+    public static function facts(PlaceShown|Request $from, HardwareLocationType $type): string
+    {
+        $tool = $type === HardwareLocationType::Tool;
+        if ($from instanceof Request) {
+            $address = $tool ? null : SavePlace::address($from);
+            $fields = [
+                'name' => FormInput::text($from, 'name'),
+                'areaId' => FormInput::filled($from, 'areaId') ?? '',
+                'address' => $address === null ? null : [...$address->lines, $address->city, $address->region, $address->postalCode, $address->country],
+                'sessionMode' => $tool ? FormInput::text($from, SavePlace::SESSION_MODE) : '',
+                'sessionMinutes' => $tool ? trim(FormInput::text($from, SavePlace::SESSION_MINUTES)) : '',
+            ];
+        } else {
+            $address = $tool ? null : $from->ownAddress();
+            $lines = $address === null ? [] : array_values(array_filter(array_map(trim(...), $address->lines), static fn (string $line): bool => $line !== ''));
+            $parts = $address === null ? [] : array_map(trim(...), [$address->city, $address->region, $address->postalCode, $address->country]);
+            $mode = $from->sessionMode;
+            $fields = [
+                'name' => $from->name,
+                'areaId' => $from->area === null ? '' : $from->area->id,
+                'address' => $lines === [] && implode('', $parts) === '' ? null : [...$lines, ...$parts],
+                'sessionMode' => $tool ? ($mode instanceof ToolSessionMode ? $mode->value : ($mode ?? ToolSessionMode::OnAndOff->value)) : '',
+                'sessionMinutes' => $tool ? (string) ($from->sessionSeconds === null ? ToolSessionWords::NEW_MINUTES : intdiv($from->sessionSeconds, 60)) : '',
+            ];
+        }
+
+        return json_encode($fields, JSON_THROW_ON_ERROR | JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * A place's own line for each band, by the age each band starts at, as the group Age rules carries what
+     * it was drawn with: `0:alone 16:withGuardian 18:alone`.
+     *
+     * @param  PlaceShown  $place  The place as read, with its age lines.
+     */
+    public static function ageLinesDrawn(PlaceShown $place): string
+    {
+        $own = [];
+        foreach ($place->ageLines ?? [] as $band) {
+            $own[$band->fromAge] = PlaceAgeWords::value($band->line);
+        }
+        ksort($own);
+
+        return self::ageLinesSignature($own);
+    }
+
+    /**
+     * The line chosen for each band, by the age each band starts at, where the group Age rules was drawn and
+     * sent and what was chosen is not what it was drawn with; a refusal for the page where a band it drew has
+     * no line of the three, or the form names a band it did not draw.
+     *
+     * @param  Request  $request  The form.
+     * @return array<int, AgeLine>|ShownRefusal|null Null where there is nothing to send.
+     */
+    private static function ageLinesToSet(Request $request): array|ShownRefusal|null
+    {
+        $drawn = $request->input(self::DRAWN_AGE_LINES);
+        if (! is_string($drawn)) {
+            return null;
+        }
+        $bands = [];
+        foreach (array_filter(explode(' ', $drawn), static fn (string $band): bool => $band !== '') as $band) {
+            $bands[] = (int) explode(':', $band, 2)[0];
+        }
+        $sent = $request->input(self::AGE_LINES);
+        $sent = is_array($sent) ? $sent : [];
+        $lines = [];
+        $faults = [];
+        foreach (array_unique([...$bands, ...array_keys($sent)]) as $fromAge) {
+            $given = is_array($sent[$fromAge] ?? null) ? $sent[$fromAge] : [];
+            $line = AgeLine::tryFrom(is_string($given[self::LINE] ?? null) ? $given[self::LINE] : '');
+            if ($line === null || ! in_array($fromAge, $bands, true)) {
+                $faults[self::AGE_LINES.'.'.$fromAge.'.'.self::LINE] = 'Choose one of the three.';
+
+                continue;
+            }
+            $lines[(int) $fromAge] = $line;
+        }
+        if ($faults !== []) {
+            return new ShownRefusal(RefusalCode::Malformed->value, self::NOT_SENT, $faults);
+        }
+        ksort($lines);
+
+        return self::ageLinesSignature(array_map(static fn (AgeLine $line): string => $line->value, $lines)) === $drawn ? null : $lines;
+    }
+
+    /**
+     * Lines by the age each band starts at, as one text.
+     *
+     * @param  array<int, string>  $lines  Each band's line, by the age it starts at, in order.
+     */
+    private static function ageLinesSignature(array $lines): string
+    {
+        return implode(' ', array_map(static fn (int $fromAge, string $line): string => $fromAge.':'.$line, array_keys($lines), array_values($lines)));
+    }
+
+    /**
+     * The API's refusal with each band it names by its place in what was sent named instead by the age the
+     * band starts at, as the form's fields name it.
+     *
+     * @param  Refusal  $refusal  The API's refusal.
+     * @param  list<int>  $ages  The age each band sent starts at, in the order sent.
+     */
+    private static function byAge(Refusal $refusal, array $ages): Refusal
+    {
+        $error = $refusal->error;
+        $fields = [];
+        foreach ($error->fields as $field => $words) {
+            $named = preg_match('/^'.self::AGE_LINES.'\.(\d+)\.(\w+)$/', (string) $field, $at) === 1 && isset($ages[(int) $at[1]])
+                ? self::AGE_LINES.'.'.$ages[(int) $at[1]].'.'.$at[2] : (string) $field;
+            $fields[$named] = $words;
+        }
+
+        return new Refusal(new RefusalError($error->code, $error->message, $error->devMessage, $fields, $error->permission, $error->audience, $error->certifications,
+            $error->checkIn, $error->heldUp, $error->changeRequest, $error->seatFree, $error->reason, $error->total, $error->registrations, $error->blockedUntil, $error->opensAt));
+    }
+
+    /**
+     * Where a call is refused: back to the form, with the line that the other changes were saved where an
+     * earlier call saved ({@see SeveralCallSave::refusedAfterSaving()}), and otherwise as any refusal, with
+     * what was typed, or the dialog that confirms it is you where the call asks one.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  SeveralCallSave  $save  The calls made so far.
+     * @param  Refusal  $refused  The refusal, its fields named as the form names them.
+     * @param  string  $operation  The operation refused.
+     * @param  string  $backTo  The form's page.
+     * @param  ?array<string, string>  $reauthenticationFor  The place, for an operation that asks a reauthentication; null for one that never does.
+     */
+    private function refused(Request $request, SeveralCallSave $save, Refusal $refused, string $operation, string $backTo, ?array $reauthenticationFor): RedirectResponse
+    {
+        return $save->refusedAfterSaving($request, $this->feedback, $this->refusals->forPerson($refused, $operation), self::FORM, $backTo)
+            ?? $this->outcome->refused($request, $refused, $operation, self::FORM, $backTo, $reauthenticationFor);
+    }
+
+    /**
+     * The version tag an answer carries, or its refusal; empty for one given with none.
+     *
+     * @param  PlaceShown|AccessArea|Refusal  $answer  The API's answer.
+     */
+    private static function tagOf(PlaceShown|AccessArea|Refusal $answer): Refusal|string
+    {
+        return $answer instanceof Refusal ? $answer : ($answer->etag ?? '');
+    }
+}

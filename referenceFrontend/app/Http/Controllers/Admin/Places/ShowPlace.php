@@ -29,6 +29,13 @@ use Psr\Clock\ClockInterface;
  * disabled, saying what the person lacks, where moving what is inside asks a permission they do not hold:
  * deleting an area moves its tools and hardware, and nobody moves through it what they could not move by
  * itself (ACC-29, PRM-7).
+ *
+ * The page has one Edit ({@see ShowPlaceForm}, {@see ChangePlace}): its own fields, its age rules and an
+ * area's hours, which the Age rules and Hours cards show with no press of their own. What stays out of Edit,
+ * each for its reason: the Requires card's certifications, with Add and Remove on each, and an area's Edit
+ * requirements, are rows of other records, each added or removed by itself; Take out of service and Return
+ * to service are acts, with a reason people read, that stop and start the checks at the door; Delete is an
+ * act that ends the place and moves what is inside it.
  */
 final readonly class ShowPlace
 {
@@ -40,12 +47,6 @@ final readonly class ShowPlace
      * carries the place's version tag, which every save changes.
      */
     public const string REQUIRES = 'placeHead placeRequires';
-
-    /** The parts the Age rules card's save redraws: the card, and the head and the Requires card, whose boxes carry the place's version tag. */
-    public const string AGE_RULES = 'placeHead placeRequires placeAgeRules';
-
-    /** The parts the Hours card's save redraws: the card, and the head and the Requires card, whose boxes carry the place's version tag. */
-    public const string HOURS = 'placeHead placeRequires placeHours';
 
     /**
      * @param  Places  $places  The tools and areas.

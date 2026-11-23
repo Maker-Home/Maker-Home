@@ -5,10 +5,9 @@
     row each in words (App\Support\Admin\HoursWords), or "Every hour" where it has none; then, for each area
     above, "Also limited by" that area, named with a link to its page where the person may see areas, and
     its periods; then a line that says who the hours hold for. The card works out nothing: it draws what the
-    server answered. Edit hours in the head, for an area not deleted, opens the form in a modal
-    (admin.places.hoursForm), drawn disabled, with the kit's sentence, where $mayManage says the person
-    may not manage the area. The card is a part of the area's page (placeHours): the form's save redraws
-    it in place. It is drawn empty where the read left the hours out.
+    server answered. It has no press of its own: the hours are a group of the area's one Edit
+    (admin.places.form). The card is inside the area's page's body (placeHours), which Edit's save redraws
+    in place. It is drawn empty where the read left the hours out.
 --}}
 @inject('access', 'App\Services\Admin\CurrentPerson')
 @use('App\ApiClient\PermissionKey')
@@ -20,13 +19,6 @@
     <section id="placeHours" data-mh-part class="card" aria-labelledby="placeHoursTitle" data-testid="placeHours">
         <div class="card-header">
             <h2 class="card-title" id="placeHoursTitle">Hours</h2>
-            @if (! $place->retired)
-                <div class="card-actions">
-                    <x-permitted-action :when="$mayManage" label="Edit hours" testid="editHours">
-                        <a class="btn btn-outline-primary" href="{{ route('admin.areas.hours.edit', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Places\ShowPlace::HOURS }}" data-testid="editHours">Edit hours</a>
-                    </x-permitted-action>
-                </div>
-            @endif
         </div>
         <div class="card-body">
             @if ($place->hours === [])

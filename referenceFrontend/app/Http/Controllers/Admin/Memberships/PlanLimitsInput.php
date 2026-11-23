@@ -5,13 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Memberships;
 
 use App\ApiClient\AreaSummary;
-use App\ApiClient\HoursPeriod;
 use App\ApiClient\Plan;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetPlanAreasRequest;
 use App\ApiClient\SetPlanHoursRequest;
 use App\ApiClient\SetPlanHoursRequestHours;
-use App\ApiClient\Weekday;
 use App\Support\Admin\HoursInput;
 use Illuminate\Http\Request;
 
@@ -33,7 +31,7 @@ final readonly class PlanLimitsInput
     /** The field that carries the areas the group was drawn with, as {@see areasSignature()} writes them. */
     public const string DRAWN_AREAS = 'drawnAreas';
 
-    /** The field that carries the hours the group was drawn with, as {@see hoursSignature()} writes them. */
+    /** The field that carries the hours the group was drawn with, as {@see HoursInput::signature()} writes them. */
     public const string DRAWN_HOURS = 'drawnHours';
 
     /**
@@ -63,11 +61,7 @@ final readonly class PlanLimitsInput
             return $sent;
         }
 
-        return self::hoursSignature($plan === null ? [] : array_map(static fn (HoursPeriod $period): array => [
-            'dayOfWeek' => $period->dayOfWeek instanceof Weekday ? $period->dayOfWeek->value : $period->dayOfWeek,
-            'opens' => $period->opens,
-            'closes' => $period->closes,
-        ], $plan->hours));
+        return HoursInput::drawn($plan === null ? [] : $plan->hours);
     }
 
     /**
@@ -100,17 +94,9 @@ final readonly class PlanLimitsInput
      */
     public static function hoursToSet(Request $request): array|Refusal|null
     {
-        $drawn = $request->input(self::DRAWN_HOURS);
-        if (! is_string($drawn)) {
-            return null;
-        }
-        $sent = HoursInput::read($request);
-        if ($sent instanceof Refusal) {
+        $sent = HoursInput::changed($request, self::DRAWN_HOURS);
+        if (! is_array($sent)) {
             return $sent;
-        }
-        $typed = array_map(static fn (array $period): array => ['dayOfWeek' => $period['dayOfWeek']->value, 'opens' => $period['opens'], 'closes' => $period['closes']], $sent['periods']);
-        if (self::hoursSignature($typed) === $drawn) {
-            return null;
         }
 
         return ['body' => new SetPlanHoursRequest(array_map(
@@ -127,18 +113,5 @@ final readonly class PlanLimitsInput
         sort($areaIds);
 
         return implode(' ', $areaIds);
-    }
-
-    /**
-     * Periods as one text, in no order.
-     *
-     * @param  list<array{dayOfWeek: string, opens: string, closes: string}>  $periods  The periods.
-     */
-    private static function hoursSignature(array $periods): string
-    {
-        $each = array_map(static fn (array $period): string => $period['dayOfWeek'].' '.$period['opens'].' '.$period['closes'], $periods);
-        sort($each);
-
-        return implode(';', $each);
     }
 }

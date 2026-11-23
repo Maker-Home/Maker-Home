@@ -107,6 +107,59 @@ final class HoursInput
     }
 
     /**
+     * The periods to send where the group of hours was drawn and sent, and what was typed is not what it was
+     * drawn with: every row not left blank, whole, as {@see read()} gives them. A group drawn disabled sends
+     * nothing, not even the hours it was drawn with, so it is never sent; the order of the rows is no change,
+     * since the server keeps none.
+     *
+     * @param  Request  $request  The form.
+     * @param  string  $drawnField  The form's field that carries the hours the group was drawn with, as {@see signature()} writes them.
+     * @return array{periods: list<array{dayOfWeek: Weekday, opens: string, closes: string}>, rows: list<int>}|Refusal|null `malformed`, on its row, for a day that is none of the seven; null where there is nothing to send.
+     */
+    public static function changed(Request $request, string $drawnField): array|Refusal|null
+    {
+        $drawn = $request->input($drawnField);
+        if (! is_string($drawn)) {
+            return null;
+        }
+        $sent = self::read($request);
+        if ($sent instanceof Refusal) {
+            return $sent;
+        }
+        $typed = array_map(static fn (array $period): array => ['dayOfWeek' => $period['dayOfWeek']->value, 'opens' => $period['opens'], 'closes' => $period['closes']], $sent['periods']);
+
+        return self::signature($typed) === $drawn ? null : $sent;
+    }
+
+    /**
+     * Periods as the API answered them, as one text in no order, as a group of hours carries what it was
+     * drawn with.
+     *
+     * @param  list<HoursPeriod>  $periods  The periods.
+     */
+    public static function drawn(array $periods): string
+    {
+        return self::signature(array_map(static fn (HoursPeriod $period): array => [
+            'dayOfWeek' => $period->dayOfWeek instanceof Weekday ? $period->dayOfWeek->value : $period->dayOfWeek,
+            'opens' => $period->opens,
+            'closes' => $period->closes,
+        ], $periods));
+    }
+
+    /**
+     * Periods as one text, in no order.
+     *
+     * @param  list<array{dayOfWeek: string, opens: string, closes: string}>  $periods  The periods.
+     */
+    public static function signature(array $periods): string
+    {
+        $each = array_map(static fn (array $period): string => $period['dayOfWeek'].' '.$period['opens'].' '.$period['closes'], $periods);
+        sort($each);
+
+        return implode(';', $each);
+    }
+
+    /**
      * The API's refusal with each period it names by its place in what was sent named instead by the
      * place on the form of the row it came from, so it is drawn beside that row.
      *

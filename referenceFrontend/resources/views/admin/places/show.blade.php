@@ -14,15 +14,16 @@
     until when the session its key holds open runs, and under that card stands the Sessions card
     (admin.places.sessionsCard, from $sessions), ACC-9. The Requires card is
     admin.certifications.requiresCard's, and the Age rules card under it admin.places.ageRulesCard's. An
-    area's Hours card, after it, is admin.places.hoursCard's; a tool's page has none. An area's page loads
+    area's Hours card, after it, is admin.places.hoursCard's; a tool's page has none. The age rules and the
+    hours are groups of Edit, and their cards have no press of their own. An area's page loads
     formFits.js for the rows of its Edit requirements, which it opens in a modal.
 
     Its presses act in place. The page's parts are its head (#placeHead) and everything under it
     (#placeBody), which Edit's save, Take out of service's save and Return to service redraw
     (ShowPlace::WHOLE), a refusal of Return to service drawn at the top of the body. Return to service and
     the Requires card's Remove carry the place's version tag as it was read (App\Support\Admin\RecordTags),
-    which every save of the place changes, so the saves of the Requires, Age rules and Hours cards redraw
-    the head and the Requires card with their own (ShowPlace::REQUIRES, AGE_RULES, HOURS). An area's Delete opens
+    which every save of the place changes, so the saves of the Requires card redraw the head and the
+    Requires card with their own (ShowPlace::REQUIRES). An area's Delete opens
     its dialog (admin.places.retire), which asks where what is inside moves, draws a refusal in itself, and
     once done redraws both parts, the area drawn deleted. Each comes back here
     (App\Http\Middleware\BackToPlaces). Add hardware here leads to a page that shows the new hardware's
@@ -103,9 +104,9 @@
             </dl>
         </x-card>
         @include('admin.certifications.requiresCard', ['place' => $place, 'mayManage' => $mayManage])
-        @include('admin.places.ageRulesCard', ['place' => $place, 'mayManage' => $mayManage])
+        @include('admin.places.ageRulesCard', ['place' => $place])
         @if (! $tools)
-            @include('admin.places.hoursCard', ['place' => $place, 'mayManage' => $mayManage])
+            @include('admin.places.hoursCard', ['place' => $place])
         @endif
         @if (! $tools)
             <x-card title="Areas inside" id="placeInsideAreas" flush testid="placeInsideAreas">

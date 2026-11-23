@@ -16,21 +16,19 @@ use App\Services\Admin\Places;
 use App\Support\Admin\FormInput;
 use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\PlaceWords;
-use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/tools`, `PATCH /admin/tools/{toolId}` and the same for areas: add a tool or an area, or
- * change one (docs/design.md ACC-29, D285), from its form, and go back to the list. A tool's area left at
- * None is sent as none, and so is an area's Inside left at Nothing. An area's Inside is sent only where it
- * was changed, so a steward who renames their own area is not asked about the area above it. An address
- * left empty is sent as none. A tool's Session and Time limit are sent as `sessionMode` and `sessionSeconds`,
- * the minutes typed times sixty, and the server alone says what it takes of them (ACC-9); a time limit that
- * is not a whole number cannot be sent, and goes back to the form marked. A refusal goes back to the form
- * in the API's words, with what was typed.
+ * `POST /admin/tools` and `POST /admin/areas`: add a tool or an area (docs/design.md ACC-29, D285) from its
+ * form, and go back to the list; an edit is saved by {@see ChangePlace}. A tool's area left at None is sent
+ * as none, and so is an area's Inside left at Nothing. An address left empty is sent as none. A tool's
+ * Session and Time limit are sent as `sessionMode` and `sessionSeconds`, the minutes typed times sixty, and
+ * the server alone says what it takes of them (ACC-9); a time limit that is not a whole number cannot be
+ * sent, and goes back to the form marked. A refusal goes back to the form in the API's words, with what was
+ * typed.
  */
 final readonly class SavePlace
 {
@@ -68,50 +66,70 @@ final readonly class SavePlace
     /**
      * Send it.
      *
-     * @param  Request  $request  The form: `name`, `areaId`, for a tool its `sessionMode` and `sessionMinutes`, for an area the `drawnAreaId` it was drawn with and the `address`, and a new one's idempotency key or the tag an edit was drawn with.
+     * @param  Request  $request  The form: `name`, `areaId`, for a tool its `sessionMode` and `sessionMinutes`, for an area its `address`, and the form's idempotency key.
      */
     public function __invoke(Request $request): RedirectResponse
     {
         $type = PlaceType::of($request);
-        $placeId = PlaceType::id($request);
         $routes = PlaceWords::routes($type);
-        $name = FormInput::text($request, 'name');
-        $areaId = FormInput::filled($request, 'areaId');
-        $address = $type === HardwareLocationType::Area ? self::address($request) : null;
-        $changedArea = $type === HardwareLocationType::Area && $areaId === FormInput::filled($request, 'drawnAreaId') ? Omitted::Field : $areaId;
-        $backTo = $placeId === null ? $this->urls->route($routes.'new') : $this->urls->route($routes.'edit', ['placeId' => $placeId]);
+        $backTo = $this->urls->route($routes.'new');
         $tool = $type === HardwareLocationType::Tool;
-        $mode = $tool ? (ToolSessionMode::tryFrom(FormInput::text($request, self::SESSION_MODE)) ?? Omitted::Field) : Omitted::Field;
         $minutes = $tool ? FormInput::wholeNumberOf(FormInput::text($request, self::SESSION_MINUTES)) : null;
         if ($tool && $minutes === null) {
-            $this->feedback->refused(new ShownRefusal(RefusalCode::Malformed->value, 'Enter the time limit as a whole number of minutes.', [self::SESSION_SECONDS => 'Give a whole number of minutes.']), self::FORM);
-            $request->flashExcept(['_token']);
-
-            return new RedirectResponse($backTo, 303);
+            return self::notWholeMinutes($request, $this->feedback, $backTo);
         }
-        $seconds = $minutes === null ? Omitted::Field : $minutes * self::MINUTE;
-        if ($placeId === null) {
-            $saved = $this->places->create($type, $name, $areaId, $address, FormInput::text($request, IdempotencyKeys::FIELD), $mode, $seconds);
-        } else {
-            $etag = RecordTags::sent($request);
-            if ($etag === null) {
-                return $this->outcome->untagged($request, Places::operation('change', $type), self::FORM, $backTo);
-            }
-            $saved = $this->places->changePlace($type, $placeId, $name, $changedArea, $address, $etag, $mode, $seconds);
-        }
+        $saved = $this->places->create($type, FormInput::text($request, 'name'), FormInput::filled($request, 'areaId'), $tool ? null : self::address($request),
+            FormInput::text($request, IdempotencyKeys::FIELD), self::sessionMode($request, $type), $minutes === null ? Omitted::Field : self::seconds($minutes));
         if ($saved instanceof Refusal) {
-            return $this->outcome->refused($request, $saved, Places::operation($placeId === null ? 'create' : 'change', $type), self::FORM, $backTo);
+            return $this->outcome->refused($request, $saved, Places::operation('create', $type), self::FORM, $backTo);
         }
 
-        return $this->outcome->done($request, $this->urls->route($routes.'index'), $placeId === null ? PlaceWords::noun($type).' added.' : PlaceWords::noun($type).' saved.');
+        return $this->outcome->done($request, $this->urls->route($routes.'index'), PlaceWords::noun($type).' added.');
     }
 
     /**
-     * The address typed; null where every part of it was left empty.
+     * A time limit typed that is not a whole number of minutes: nothing is sent, and the form is drawn again
+     * with it marked and what was typed put back.
+     *
+     * @param  Request  $request  The form.
+     * @param  AdminFeedback  $feedback  Where the fault is kept for the form's page.
+     * @param  string  $backTo  The form's page.
+     */
+    public static function notWholeMinutes(Request $request, AdminFeedback $feedback, string $backTo): RedirectResponse
+    {
+        $feedback->refused(new ShownRefusal(RefusalCode::Malformed->value, 'Enter the time limit as a whole number of minutes.', [self::SESSION_SECONDS => 'Give a whole number of minutes.']), self::FORM);
+        $request->flashExcept(['_token']);
+
+        return new RedirectResponse($backTo, 303);
+    }
+
+    /**
+     * How a tool's sessions run, as chosen; left out for an area, or where nothing the server knows was chosen.
+     *
+     * @param  Request  $request  The form.
+     * @param  HardwareLocationType  $type  A tool or an area.
+     */
+    public static function sessionMode(Request $request, HardwareLocationType $type): ToolSessionMode|Omitted
+    {
+        return $type === HardwareLocationType::Tool ? (ToolSessionMode::tryFrom(FormInput::text($request, self::SESSION_MODE)) ?? Omitted::Field) : Omitted::Field;
+    }
+
+    /**
+     * The seconds in a whole number of minutes.
+     *
+     * @param  int  $minutes  The minutes.
+     */
+    public static function seconds(int $minutes): int
+    {
+        return $minutes * self::MINUTE;
+    }
+
+    /**
+     * An area's address typed; null where every part of it was left empty.
      *
      * @param  Request  $request  The form.
      */
-    private static function address(Request $request): ?PostalAddressInput
+    public static function address(Request $request): ?PostalAddressInput
     {
         $sent = FormInput::group($request, 'address');
         $text = static fn (mixed $value): string => is_string($value) ? trim($value) : '';

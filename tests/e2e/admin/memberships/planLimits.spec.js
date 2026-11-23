@@ -1,7 +1,7 @@
 // A plan's areas and hours and an area's hours (docs/design.md MEM-3, ACC-16), driven as an admin does,
 // on a desktop: the admin adds an area and a plan anyone can join, then in the plan's one Edit ticks the
 // area in the group Areas, fills the empty row of the group Hours with Monday 09:00 to 17:00, and saves
-// the plan once; the cards are redrawn in place. On the area's page Edit hours sets Saturday 10:00 to 24:00, and the card
+// the plan once; the cards are redrawn in place. On the area's page its one Edit sets Saturday 10:00 to 24:00 in the group Hours, and the card
 // says "Saturday 10:00 am – midnight". The join page then says the plan's areas and hours under its price.
 // The dialog that confirms it is the admin is answered only where it appears.
 //
@@ -85,9 +85,9 @@ test('an admin limits a plan to an area on Mondays, gives the area its hours, an
     await areas.getByRole('link', { name: areaName }).click();
     const card = page.getByTestId('placeHours');
     await expect(card).toContainText('Every hour');
-    await card.getByRole('link', { name: 'Edit hours' }).click();
+    await page.getByTestId('editPlace').click();
     await expect(modal).toBeVisible();
-    const areaRow = modal.getByTestId('hoursRow');
+    const areaRow = modal.getByTestId('placeHoursGroup').getByTestId('hoursRow');
     await areaRow.getByLabel('Day').selectOption({ label: 'Saturday' });
     await areaRow.getByLabel('Opens').fill('10:00');
     await areaRow.getByLabel('Closes').fill('24:00');

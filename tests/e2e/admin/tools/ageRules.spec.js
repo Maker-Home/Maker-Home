@@ -1,8 +1,8 @@
-// The Age rules card on a tool's page (docs/design.md AGE-4, PRM-13), driven as an admin does, on a
-// desktop and at 360 pixels: the admin adds a table saw, opens Edit age rules over its page, sets the
-// under-16 line to Not at all, its label saying who it shuts out, and saves; the card is redrawn in place
-// and says "Shut out" for that age. The dialog that confirms it is the admin is answered only where it
-// appears.
+// A tool's age rules (docs/design.md AGE-4, PRM-13), driven as an admin does, on a desktop and at 360
+// pixels: the admin adds a table saw, opens the tool's one Edit over its page, sets the under-16 line in its
+// group Age rules to Not at all, its label saying who it shuts out, and saves; the Age rules card, which has
+// no press of its own, is redrawn in place and says "Shut out" for that age. The dialog that confirms it is
+// the admin is answered only where it appears.
 //
 // The specs share one database, so the tool is named with a word of its own.
 
@@ -36,10 +36,11 @@ for (const width of [null, NARROWEST]) {
         await page.evaluate(() => {
             window.mhNotLoaded = true;
         });
-        await card.getByRole('link', { name: 'Edit age rules' }).click();
+        await expect(card.getByRole('link', { name: 'Edit age rules' })).toHaveCount(0);
+        await page.getByTestId('editPlace').click();
         await expect(modal).toBeVisible();
         await checkAccessibility(page);
-        const under16 = modal.getByRole('group', { name: 'Under 16' });
+        const under16 = modal.getByTestId('placeAgeLinesGroup').getByRole('group', { name: 'Under 16' });
         await under16.getByLabel('Not at all: shut out').check();
         await modal.getByRole('button', { name: 'Save' }).click();
 
