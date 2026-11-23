@@ -21,11 +21,13 @@ use Illuminate\Http\Request;
  * - The first call goes with the version tag the form was drawn with ({@see RecordTags::sent()}), and each
  *   call after it with the tag the call before it answered. Nothing is read again for a tag.
  * - Where a call is refused after an earlier one saved, the form is drawn again with the refusal at its field
- *   and, above it, {@see OTHERS_SAVED} ({@see refusedAfterSaving()}). Where a call was still to come and the
+ *   and, above it, {@see OTHERS_SAVED} ({@see refusedAfterSaving()}). Where what was typed was not all sent
+ *   (the refused call was one of {@see call()}, the last among them too, or a call was still to come) and the
  *   refusal is not of a version changed since, what was typed is kept, so nothing typed is dropped unsent;
  *   the values it was drawn with and its tag are read afresh, so a second press sends only what still
- *   differs. Otherwise it is drawn from the record as it now stands. Where nothing was saved yet, the form
- *   answers the refusal as any refusal, with what was typed.
+ *   differs. Otherwise (a file refused after every call saved, or a version changed since) it is drawn from
+ *   the record as it now stands. Where nothing was saved yet, the form answers the refusal as any refusal,
+ *   with what was typed.
  */
 final class SeveralCallSave
 {
@@ -40,6 +42,9 @@ final class SeveralCallSave
 
     /** How many calls were made. */
     private int $made = 0;
+
+    /** Whether a call of {@see call()} was refused, so what it carried was not saved. */
+    private bool $callRefused = false;
 
     /**
      * @param  string  $etag  The version tag the form was drawn with.
@@ -59,6 +64,8 @@ final class SeveralCallSave
         $this->made++;
         $answer = $call($this->etag);
         if ($answer instanceof Refusal) {
+            $this->callRefused = true;
+
             return $answer;
         }
         $this->etag = $answer;
@@ -97,9 +104,10 @@ final class SeveralCallSave
 
     /**
      * Where a call was refused after an earlier one saved: the way back to the form, with the refusal at its
-     * field and {@see OTHERS_SAVED} above it. Where a call was still to come and the refusal is not of a
-     * version changed since, what was typed is put back but the tag, so the form reads the tag and the values
-     * it was drawn with afresh; otherwise it is drawn from the record as it now stands.
+     * field and {@see OTHERS_SAVED} above it. Where a call of {@see call()} was refused or one was still to
+     * come, and the refusal is not of a version changed since, what was typed is put back but the tag, so the
+     * form reads the tag and the values it was drawn with afresh; otherwise it is drawn from the record as it
+     * now stands.
      *
      * @param  Request  $request  The form's request, what was typed.
      * @param  AdminFeedback  $feedback  Where the refusal and the sentence are kept for the form's page.
@@ -113,7 +121,7 @@ final class SeveralCallSave
         if (! $this->saved) {
             return null;
         }
-        if ($this->made < $this->calls && ! RecordTags::isStale($refusal->knownCode())) {
+        if (($this->callRefused || $this->made < $this->calls) && ! RecordTags::isStale($refusal->knownCode())) {
             $request->flashExcept(['_token', RecordTags::FIELD]);
         }
         $feedback->refused($refusal, $form);

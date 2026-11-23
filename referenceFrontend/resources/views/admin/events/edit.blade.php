@@ -44,7 +44,8 @@
     chosen when the page is drawn is another than This event.
 
     For a class, after Access, where $pay is given (App\Http\Controllers\Admin\InstructorPay\InstructorPayGroup),
-    the group Instructor pay (admin.instructorPay.fields, INS-3): From the course first, then the fields,
+    the group Instructor pay (admin.instructorPay.fields, INS-3), for a class whose attendance is submitted
+    only where none was set then, to be set once: From the course first, then the fields,
     sent by its own call only where it changed, and drawn disabled with the kit's sentence for a person who
     may not set the pay. For an event of a run it is offered for This event alone, as Access is.
 
@@ -54,7 +55,7 @@
 
     $othersSaved says a later call of the save was refused after an earlier one saved: the line that the
     other changes were saved stands above the fields and the refusal at its field. The fields are drawn as
-    typed where a call of what was typed was still to come, and otherwise from the event as it now stands
+    typed where what was typed was not all saved, and otherwise from the event as it now stands
     (App\Support\Admin\SeveralCallSave). The values each field carries as drawn are always the event's as
     it now stands. A refusal that kept nothing typed draws the fields from the event ($typedKept).
 --}}

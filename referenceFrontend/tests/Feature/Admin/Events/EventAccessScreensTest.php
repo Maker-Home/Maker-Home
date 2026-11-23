@@ -170,7 +170,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         ], $this->api->callsTo('PUT', self::API)[0]['body'], 'The access is sent whole, the window left as drawn to the second.');
     }
 
-    public function test_a_later_call_refused_draws_the_form_from_the_event_as_it_stands_and_says_the_other_changes_were_saved(): void
+    public function test_a_last_call_refused_after_an_earlier_one_saved_keeps_what_was_typed_and_says_the_other_changes_were_saved(): void
     {
         $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
         $this->scriptChoices();
@@ -191,7 +191,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $html = (string) $page->getContent();
         $page->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>', 'Bring gloves.</textarea>'], false);
         $this->assertStringContainsString($words, $html);
-        $this->assertMatchesRegularExpression('#name="access\[areaIds\]\[\]" value="'.A::id('classroom').'"\s+data-testid#', $html, 'The access is drawn as the event has it, not as it was sent.');
+        $this->assertMatchesRegularExpression('#name="access\[areaIds\]\[\]" value="'.A::id('classroom').'" checked#', $html, 'The access is drawn as it was typed, since it was not saved.');
         $this->assertStringContainsString('name="etag" value="'.e(self::TAG_ONE).'"', $html);
     }
 

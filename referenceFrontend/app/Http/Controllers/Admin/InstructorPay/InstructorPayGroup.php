@@ -17,8 +17,10 @@ use App\Support\Kit\NoPermission;
  * What the group Instructor pay of a course's Edit and of a class's Edit draws (docs/design.md INS-3,
  * admin/instructorPay/fields.blade.php). It is drawn only where the answer the form read carries the
  * arrangement, which the API gives only to a person who may read the pay of instructors, and on an event
- * only for a class that is not canceled and whose attendance is not submitted, since its pay can no longer
- * change then. It is filled from the arrangement in force, a class's course's where the class has none of
+ * only for a class that is not canceled. Once a class's attendance is submitted its pay no longer changes,
+ * with one exception (INS-3): where none was set then, it is set once, so the group is drawn for that alone,
+ * with no From the course, since a course's arrangement never reaches a class already submitted, and with
+ * the line that says it is set once ({@see PayArrangementWords::SET_ONCE}). It is filled from the arrangement in force, a class's course's where the class has none of
  * its own, and a flat fee for the class where nothing is set. A class's group opens with From the course,
  * ticked while the class follows its course, and a class taught by more than one has a percent for each
  * instructor, filled with the shares in force. It is drawn
@@ -40,7 +42,7 @@ final readonly class InstructorPayGroup
      * The group of a course's Edit.
      *
      * @param  Course  $course  The course, as readCourse answered it.
-     * @return ?array{drawn: array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, per: string, hours: string, percent: string, materialsFeeCounts: bool}, shares: list<array{personId: string, name: string, percent: string}>, fromCourse: ?bool, signature: string, currency: string, whyOff: ?string} Null where it is not drawn.
+     * @return ?array{drawn: array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, per: string, hours: string, percent: string, materialsFeeCounts: bool}, shares: list<array{personId: string, name: string, percent: string}>, fromCourse: ?bool, signature: string, currency: string, whyOff: ?string, once: bool} Null where it is not drawn.
      */
     public function ofCourse(Course $course): ?array
     {
@@ -48,24 +50,25 @@ final readonly class InstructorPayGroup
             return null;
         }
 
-        return $this->group(PayArrangementInput::drawn($course->payArrangement), [], null);
+        return $this->group(PayArrangementInput::drawn($course->payArrangement), [], null, false);
     }
 
     /**
      * The group of an event's Edit.
      *
      * @param  CalendarEvent  $event  The event, as readEvent answered it.
-     * @return ?array{drawn: array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, per: string, hours: string, percent: string, materialsFeeCounts: bool}, shares: list<array{personId: string, name: string, percent: string}>, fromCourse: ?bool, signature: string, currency: string, whyOff: ?string} Null where it is not drawn.
+     * @return ?array{drawn: array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, per: string, hours: string, percent: string, materialsFeeCounts: bool}, shares: list<array{personId: string, name: string, percent: string}>, fromCourse: ?bool, signature: string, currency: string, whyOff: ?string, once: bool} Null where it is not drawn.
      */
     public function ofEvent(CalendarEvent $event): ?array
     {
         $arrangement = $event->payArrangement;
-        if ($arrangement === null || $event->type !== EventType::ClassValue || $event->cancellation !== null || $event->attendanceSubmittedAt !== null) {
+        $submitted = $event->attendanceSubmittedAt !== null;
+        if ($arrangement === null || $event->type !== EventType::ClassValue || $event->cancellation !== null || ($submitted && $arrangement->type !== null)) {
             return null;
         }
         $shares = array_map(static fn (PayShare $share): array => ['personId' => $share->personId, 'name' => $share->name, 'percent' => (string) $share->percent], $arrangement->shares);
 
-        return $this->group(PayArrangementInput::drawn($arrangement), count($shares) > 1 ? $shares : [], $arrangement->fromCourse);
+        return $this->group(PayArrangementInput::drawn($arrangement), count($shares) > 1 ? $shares : [], $submitted ? null : $arrangement->fromCourse, $submitted);
     }
 
     /**
@@ -84,10 +87,11 @@ final readonly class InstructorPayGroup
      *
      * @param  array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, per: string, hours: string, percent: string, materialsFeeCounts: bool}  $drawn  Its fields.
      * @param  list<array{personId: string, name: string, percent: string}>  $shares  Each instructor's percent; empty where one teaches it, or for a course.
-     * @param  ?bool  $fromCourse  Whether a class follows its course; null for a course.
-     * @return array{drawn: array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, per: string, hours: string, percent: string, materialsFeeCounts: bool}, shares: list<array{personId: string, name: string, percent: string}>, fromCourse: ?bool, signature: string, currency: string, whyOff: ?string}
+     * @param  ?bool  $fromCourse  Whether a class follows its course; null for a course, and for a class submitted with none set.
+     * @param  bool  $once  Whether it is the one set of a class submitted with none set.
+     * @return array{drawn: array{type: string, flatAmount: string, hourlyAmount: string, perAttendeeAmount: string, per: string, hours: string, percent: string, materialsFeeCounts: bool}, shares: list<array{personId: string, name: string, percent: string}>, fromCourse: ?bool, signature: string, currency: string, whyOff: ?string, once: bool}
      */
-    private function group(array $drawn, array $shares, ?bool $fromCourse): array
+    private function group(array $drawn, array $shares, ?bool $fromCourse, bool $once): array
     {
         return [
             'drawn' => $drawn,
@@ -96,6 +100,7 @@ final readonly class InstructorPayGroup
             'signature' => PayArrangementInput::drawnSignature($drawn, $shares, $fromCourse === true),
             'currency' => $this->organization->organization()->currency ?? 'USD',
             'whyOff' => $this->access->holds(PermissionKey::MoneyPayArrangementSet) ? null : NoPermission::WORDS,
+            'once' => $once,
         ];
     }
 }

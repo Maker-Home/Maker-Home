@@ -42,13 +42,15 @@ use Illuminate\Http\Request;
  *    {@see PayArrangementInput}), the chosen type's fields alone, where the group Instructor pay was drawn and
  *    changed. Its answer carries no tag of the course, so it is the last call.
  *
- * Its own fields and its picture are sent only for a person who may manage courses, and the pay only for one
- * who may set it: the form draws each disabled for anyone else, so nothing of it arrives. A file that did not
- * arrive, a file with the tick, and an amount or a percent of the pay that cannot be read are refused before
- * anything is sent. A refusal with nothing saved yet comes back to the form in the server's words, with what
- * was typed; one after an earlier call saved comes back with the refusal at its field and the line that the
- * other changes were saved, with what was typed where a call of it was still to come, and otherwise drawn
- * from the course as it now stands ({@see SeveralCallSave::refusedAfterSaving()}).
+ * Its own fields, its tax classes and its picture are sent only for a person who may manage courses, and the
+ * pay only for one who may set it: the form draws each disabled for anyone else, so nothing of it arrives, and
+ * what is posted anyway is not read. A course has no From the course, so a box posted anyway is not read
+ * either. A file that did not arrive, a file with the tick, and an amount or a percent of the pay that cannot
+ * be read are refused before anything is sent. A refusal with nothing saved yet comes back to the form in the
+ * server's words, with what was typed, the picture's alone too; one after an earlier call saved comes back
+ * with the refusal at its field and the line that the other changes were saved, with what was typed where it
+ * was not saved, and otherwise drawn from the course as it now stands
+ * ({@see SeveralCallSave::refusedAfterSaving()}).
  */
 final readonly class ChangeCourse
 {
@@ -101,7 +103,7 @@ final readonly class ChangeCourse
         if ($pay instanceof Refusal) {
             return $this->unsendable($request, $pay, 'setCoursePayArrangement', $form, $picture);
         }
-        $lines = $this->taxClasses->toSetOnChange($request);
+        $lines = $manages ? $this->taxClasses->toSetOnChange($request) : [];
         $save = new SeveralCallSave($etag, count($lines) + ($change === null ? 0 : 1) + ($pay === null ? 0 : 1));
         foreach ($lines as $chosen) {
             $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setCourseTaxClass($courseId, $chosen['line'], $chosen['body'], $tag)));
@@ -125,6 +127,7 @@ final readonly class ChangeCourse
             $back = $save->refusedAfterSaving($request, $this->feedback, $sent, CreateCourse::FORM, $form);
             if ($back === null) {
                 $this->feedback->refused($sent, CreateCourse::FORM);
+                $request->flashExcept(['_token']);
             }
 
             return $back ?? new RedirectResponse($form, 303);
@@ -155,7 +158,7 @@ final readonly class ChangeCourse
         if (! PayArrangementInput::sent($request) || ! $this->access->holds(PermissionKey::MoneyPayArrangementSet)) {
             return null;
         }
-        $pay = PayArrangementInput::from($request);
+        $pay = PayArrangementInput::from($request, false);
         if (! $pay->changed()) {
             return null;
         }

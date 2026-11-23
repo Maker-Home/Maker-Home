@@ -241,6 +241,17 @@ final readonly class EventInput
     }
 
     /**
+     * Whether the change form was drawn for a class, as the event was read: the course it carries as drawn,
+     * under {@see DRAWN}, is one. A form that carries no drawn course was drawn for no class.
+     */
+    public function drawnForAClass(): bool
+    {
+        $drawn = $this->request->input(self::DRAWN.'.courseId');
+
+        return is_string($drawn) && $drawn !== '' && $drawn !== self::NO_COURSE;
+    }
+
+    /**
      * The event's meetings and place, with the reason for a move, and for an event of a run which of its
      * events take them, as the form's choice sent it.
      *

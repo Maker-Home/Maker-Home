@@ -101,13 +101,17 @@ final readonly class PayArrangementInput
     }
 
     /**
-     * The group as sent.
+     * The group as sent. A course has no From the course, so on a course a box sent anyway is not read.
      *
      * @param  Request  $request  The form.
+     * @param  bool  $ofAClass  Whether the group is a class's, which may follow its course.
      */
-    public static function from(Request $request): self
+    public static function from(Request $request, bool $ofAClass): self
     {
         $group = FormInput::group($request, self::GROUP);
+        if (! $ofAClass) {
+            unset($group[self::FROM_COURSE]);
+        }
         $text = static fn (string $field): string => is_string($group[$field] ?? null) ? $group[$field] : '';
         $typedCurrency = strtoupper($text(MoneyForms::CURRENCY));
         $currency = preg_match('/^[A-Z]{3}$/', $typedCurrency) === 1 ? $typedCurrency : 'USD';

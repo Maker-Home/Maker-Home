@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
+use App\Http\Controllers\Admin\InstructorPay\PayArrangementInput;
 use App\Http\Controllers\Admin\InstructorPay\PayArrangementWords;
 use App\Support\Admin\SeveralCallSave;
 use App\Support\Kit\NoPermission;
@@ -21,8 +22,10 @@ use Tests\Support\Admin\ContractAnswers as A;
  * the group Instructor pay of a course's Edit and of a class's Edit, drawn from the arrangement in force,
  * disabled and never sent without the permission to set it, sent only where it changed, last after the
  * record's own calls and with the tag the call before answered; From the course, which clears a class's own;
- * a field that cannot be read, which sends nothing; a refusal of the pay after an earlier call saved; the
- * group for This event alone of a run; and none once a class is canceled or its attendance submitted.
+ * a course reading no From the course; a field that cannot be read, which sends nothing; a refusal of the pay,
+ * or of the picture before it, which keeps what was typed; the pay sent only for a class as read that stays one;
+ * the group for This event alone of a run; none once a class is canceled or its attendance submitted with pay
+ * set; and, where none was set then, the group to set it once.
  */
 final class InstructorPayScreensTest extends EventsScreenTestCase
 {
@@ -359,7 +362,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $this->assertSame([self::COURSE_TAG], $this->tags());
     }
 
-    public function test_a_pay_refused_after_the_fields_saved_draws_the_form_from_the_course_with_the_refusal_at_its_field(): void
+    public function test_a_pay_refused_after_the_fields_saved_keeps_the_amount_typed_with_the_refusal_at_its_field(): void
     {
         $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseManage, PermissionKey::MoneyInstructorPayView, PermissionKey::MoneyPayArrangementSet);
         $this->scriptForms();
@@ -368,6 +371,7 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', self::COURSE_PATH, 200, self::courseWith(self::arrangement(self::flat()), ['etag' => self::TAG_ONE, 'name' => 'Sample course two']));
         $this->api->answer('PATCH', self::COURSE_PATH, 200, self::courseWith(self::arrangement(self::flat()), ['etag' => self::TAG_ONE, 'name' => 'Sample course two']));
         $this->api->answer('PUT', self::COURSE_PATH.'/payArrangement', 422, self::refused('currencyRefused', $words, ['amount' => $words]));
+        $this->api->answer('PUT', self::COURSE_PATH.'/payArrangement', 200, self::arrangement([...self::flat(), 'amount' => ['amount' => 7500, 'currency' => 'USD']]));
         $form = self::fieldsOf((string) $this->get(self::COURSE_PAGE.'/edit')->assertOk()->getContent(), 'courseForm');
 
         $this->from(self::COURSE_PAGE.'/edit')->patch(self::COURSE_PAGE, [...$form, 'name' => 'Sample course two', 'pay' => [...$form['pay'], 'flatAmount' => '75']])->assertRedirect(self::COURSE_PAGE.'/edit');
@@ -375,9 +379,94 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $this->assertSame(self::TAG_ONE, $this->api->callsTo('PUT', self::COURSE_PATH.'/payArrangement')[0]['headers']['If-Match'] ?? null);
         $page = $this->get(self::COURSE_PAGE.'/edit')->assertOk();
         $html = (string) $page->getContent();
-        $page->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>', 'value="Sample course two"', 'name="pay[flatAmount]" value="50.00"', $words], false);
+        $page->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>', 'value="Sample course two"', 'name="pay[flatAmount]" value="75"', $words], false);
         $this->assertMatchesRegularExpression('#is-invalid" id="course-pay-flatAmount"#', $html, 'The refusal is at the amount.');
         $this->assertStringContainsString('name="etag" value="'.e(self::TAG_ONE).'"', $html, 'The form carries the tag of the course as it now stands.');
+
+        $this->patch(self::COURSE_PAGE, self::fieldsOf($html, 'courseForm'))->assertRedirect(self::COURSE_PAGE);
+
+        $this->assertSame(['PATCH '.self::COURSE_PATH, 'PUT '.self::COURSE_PATH.'/payArrangement', 'PUT '.self::COURSE_PATH.'/payArrangement'], $this->changes(), 'A second press sends the pay alone, which still differs.');
+        $this->assertSame(self::TAG_ONE, $this->api->callsTo('PUT', self::COURSE_PATH.'/payArrangement')[1]['headers']['If-Match'] ?? null);
+    }
+
+    public function test_a_record_with_no_pay_set_saved_as_drawn_sends_nothing(): void
+    {
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseManage, PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage,
+            PermissionKey::MoneyInstructorPayView, PermissionKey::MoneyPayArrangementSet);
+        $this->scriptForms();
+        $this->api->fallback('GET', self::COURSE_PATH, 200, self::courseWith(self::arrangement()));
+        $this->api->fallback('GET', self::EVENT_PATH, 200, self::classWith(self::eventArrangement()));
+        $course = self::fieldsOf((string) $this->get(self::COURSE_PAGE.'/edit')->assertOk()->getContent(), 'courseForm');
+        $class = self::fieldsOf((string) $this->get(self::EVENT_PAGE.'/edit')->assertOk()->getContent(), 'eventFactsForm');
+
+        $this->patch(self::COURSE_PAGE, $course)->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch(self::EVENT_PAGE, $class)->assertSessionHas('admin.done', 'Nothing was changed.');
+
+        $this->assertSame('flat', $course['pay']['type'] ?? null, 'Nothing set opens on a flat fee.');
+        $this->assertSame([], $this->changes(), 'The flat fee it opens on is not sent unless it is typed in.');
+    }
+
+    public function test_a_course_reads_no_from_the_course_posted_anyway(): void
+    {
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseManage, PermissionKey::MoneyInstructorPayView, PermissionKey::MoneyPayArrangementSet);
+        $this->scriptForms();
+        $this->api->fallback('GET', self::COURSE_PATH, 200, self::courseWith(self::arrangement(self::flat())));
+        $form = self::fieldsOf((string) $this->get(self::COURSE_PAGE.'/edit')->assertOk()->getContent(), 'courseForm');
+
+        $this->patch(self::COURSE_PAGE, [...$form, 'pay' => [...$form['pay'], 'fromCourse' => '1']])->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->from(self::COURSE_PAGE.'/edit')->patch(self::COURSE_PAGE, [...$form, 'pay' => ['drawn' => $form['pay']['drawn'], 'currency' => 'USD', 'fromCourse' => '1', 'flatAmount' => '12.345']])
+            ->assertRedirect(self::COURSE_PAGE.'/edit');
+
+        $this->assertSame([], $this->changes(), 'The box neither changes the group nor passes over its faults.');
+        $this->get(self::COURSE_PAGE.'/edit')->assertOk()->assertSee('Choose a type.');
+    }
+
+    public function test_a_picture_refused_with_only_the_pay_changed_keeps_the_pay_typed(): void
+    {
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseManage, PermissionKey::MoneyInstructorPayView, PermissionKey::MoneyPayArrangementSet);
+        $this->scriptForms();
+        $words = 'This file is not a picture that can be used.';
+        $this->api->fallback('GET', self::COURSE_PATH, 200, self::courseWith(self::arrangement(self::flat())));
+        $this->api->answer('PUT', self::COURSE_PATH.'/picture', 422, self::refused('fileRefused', $words));
+        $form = self::fieldsOf((string) $this->get(self::COURSE_PAGE.'/edit')->assertOk()->getContent(), 'courseForm');
+
+        $this->from(self::COURSE_PAGE.'/edit')->patch(self::COURSE_PAGE, [...$form, 'picture' => UploadedFile::fake()->createWithContent('picture.png', "\x89PNG\r\n\x1a\npicture"),
+            'pay' => [...$form['pay'], 'flatAmount' => '75']])->assertRedirect(self::COURSE_PAGE.'/edit');
+
+        $this->assertSame(['PUT '.self::COURSE_PATH.'/picture'], $this->changes(), 'The pay is not sent after the picture is refused.');
+        $page = $this->get(self::COURSE_PAGE.'/edit')->assertOk();
+        $page->assertSeeInOrder([$words, 'name="pay[flatAmount]" value="75"'], false)->assertDontSee('data-testid="othersSaved"', false);
+    }
+
+    public function test_a_pay_refused_after_the_picture_saved_says_the_other_changes_were_saved(): void
+    {
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::EventsCourseManage, PermissionKey::MoneyInstructorPayView, PermissionKey::MoneyPayArrangementSet);
+        $this->scriptForms();
+        $words = 'Enter an amount in USD.';
+        $this->api->fallback('GET', self::COURSE_PATH, 200, self::courseWith(self::arrangement(self::flat())));
+        $this->api->answer('PUT', self::COURSE_PATH.'/picture', 200, self::courseWith(self::arrangement(self::flat()), ['etag' => self::TAG_ONE]));
+        $this->api->answer('PUT', self::COURSE_PATH.'/payArrangement', 422, self::refused('currencyRefused', $words, ['amount' => $words]));
+        $form = self::fieldsOf((string) $this->get(self::COURSE_PAGE.'/edit')->assertOk()->getContent(), 'courseForm');
+
+        $this->patch(self::COURSE_PAGE, [...$form, 'picture' => UploadedFile::fake()->createWithContent('picture.png', "\x89PNG\r\n\x1a\npicture"),
+            'pay' => [...$form['pay'], 'flatAmount' => '75']])->assertRedirect(self::COURSE_PAGE.'/edit');
+
+        $this->assertSame(['PUT '.self::COURSE_PATH.'/picture', 'PUT '.self::COURSE_PATH.'/payArrangement'], $this->changes());
+        $this->assertSame([self::COURSE_TAG, self::TAG_ONE], $this->tags(), 'The pay goes with the tag the picture answered.');
+        $this->get(self::COURSE_PAGE.'/edit')->assertOk()
+            ->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>', 'name="pay[flatAmount]" value="75"', $words], false);
+    }
+
+    public function test_a_person_who_may_not_manage_the_course_sends_no_tax_class_posted_anyway(): void
+    {
+        $this->holding(PermissionKey::EventsCourseView, PermissionKey::MoneyInstructorPayView, PermissionKey::MoneyPayArrangementSet, PermissionKey::MoneyTaxTableManage);
+        $this->api->answer('PUT', self::COURSE_PATH.'/payArrangement', 200, self::arrangement([...self::flat(), 'amount' => ['amount' => 7500, 'currency' => 'USD']]));
+
+        $this->patch(self::COURSE_PAGE, ['etag' => self::COURSE_TAG, 'drawn' => ['taxClasses' => ['classSeat' => '', 'materialsFee' => '']],
+            'taxClasses' => ['classSeat' => 'supplies', 'materialsFee' => 'supplies'], 'advisedBy' => 'The accountant',
+            'pay' => ['drawn' => 'flat|50.00|class', 'currency' => 'USD', 'type' => 'flat', 'flatAmount' => '75', 'per' => 'class']])->assertRedirect(self::COURSE_PAGE);
+
+        $this->assertSame(['PUT '.self::COURSE_PATH.'/payArrangement'], $this->changes(), 'The tax classes are sent only for a person who may manage the course.');
     }
 
     public function test_an_amount_that_cannot_be_read_sends_nothing(): void
@@ -455,22 +544,82 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $this->assertSame(self::EVENT_TAG, $this->api->callsTo('DELETE', self::EVENT_PATH.'/payArrangement')[0]['headers']['If-Match'] ?? null);
     }
 
-    public function test_a_pay_refused_after_the_facts_saved_says_the_other_changes_were_saved_in_the_servers_words(): void
+    public function test_a_pay_refused_after_the_facts_saved_keeps_the_amounts_and_percents_typed_and_says_the_other_changes_were_saved(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage, PermissionKey::MoneyInstructorPayView, PermissionKey::MoneyPayArrangementSet);
         $this->scriptForms();
-        $words = 'You can\'t change the instructor pay once attendance is submitted.';
-        $this->scriptEvent(self::eventArrangement(self::flat()));
-        $this->scriptEvent(self::eventArrangement(self::flat()), ['etag' => self::TAG_ONE], ['note' => 'Bring gloves.']);
-        $this->api->answer('PATCH', self::EVENT_PATH, 200, self::classWith(self::eventArrangement(self::flat()), ['etag' => self::TAG_ONE], ['note' => 'Bring gloves.']));
-        $this->api->answer('PUT', self::EVENT_PATH.'/payArrangement', 409, self::refused('attendanceSubmitted', $words));
+        $words = 'The percents must total 100.';
+        $arrangement = self::eventArrangement([...self::flat(), 'shares' => [self::share('ann', 'Ann Teacher', 50), self::share('bo', 'Bo Teacher', 50)]]);
+        $this->scriptEvent($arrangement);
+        $this->scriptEvent($arrangement, ['etag' => self::TAG_ONE], ['note' => 'Bring gloves.']);
+        $this->api->answer('PATCH', self::EVENT_PATH, 200, self::classWith($arrangement, ['etag' => self::TAG_ONE], ['note' => 'Bring gloves.']));
+        $this->api->answer('PUT', self::EVENT_PATH.'/payArrangement', 422, self::refused('unknownReference', $words, ['shares' => $words]));
         $form = self::fieldsOf((string) $this->get(self::EVENT_PAGE.'/edit')->assertOk()->getContent(), 'eventFactsForm');
 
-        $this->patch(self::EVENT_PAGE, [...$form, 'note' => 'Bring gloves.', 'pay' => [...$form['pay'], 'type' => 'perAttendee', 'perAttendeeAmount' => '7.25']])->assertRedirect(self::EVENT_PAGE.'/edit');
+        $this->patch(self::EVENT_PAGE, [...$form, 'note' => 'Bring gloves.', 'pay' => [...$form['pay'], 'type' => 'perAttendee', 'perAttendeeAmount' => '7.25',
+            'shares' => [A::id('ann') => '80', A::id('bo') => '30']]])->assertRedirect(self::EVENT_PAGE.'/edit');
 
         $page = $this->get(self::EVENT_PAGE.'/edit')->assertOk();
-        $page->assertSeeInOrder([e($words), 'data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>', 'Bring gloves.</textarea>', 'name="pay[type]" value="flat" checked'], false);
+        $html = (string) $page->getContent();
+        $page->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>', 'Bring gloves.</textarea>', 'name="pay[type]" value="perAttendee" checked',
+            'name="pay[perAttendeeAmount]" value="7.25"', 'name="pay[shares]['.A::id('ann').']" value="80"', 'name="pay[shares]['.A::id('bo').']" value="30"', $words], false);
+        $this->assertMatchesRegularExpression('#is-invalid" id="eventFacts-pay-share-0"#', $html, 'The refusal is at the percents.');
+        $this->assertStringContainsString('name="etag" value="'.e(self::TAG_ONE).'"', $html, 'The form carries the tag of the class as it now stands.');
         $page->assertDontSee('A developer\'s message the page never shows.');
+    }
+
+    public function test_a_percent_that_is_not_a_whole_number_sends_nothing(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage, PermissionKey::MoneyInstructorPayView, PermissionKey::MoneyPayArrangementSet);
+        $this->scriptForms();
+        $this->api->fallback('GET', self::EVENT_PATH, 200, self::classWith(self::eventArrangement([...self::flat(), 'shares' => [self::share('ann', 'Ann Teacher', 50), self::share('bo', 'Bo Teacher', 50)]])));
+        $form = self::fieldsOf((string) $this->get(self::EVENT_PAGE.'/edit')->assertOk()->getContent(), 'eventFactsForm');
+
+        $this->from(self::EVENT_PAGE.'/edit')->patch(self::EVENT_PAGE, [...$form, 'note' => 'Bring gloves.', 'pay' => [...$form['pay'], 'shares' => [A::id('ann') => '66.5', A::id('bo') => '33.5']]])
+            ->assertRedirect(self::EVENT_PAGE.'/edit');
+
+        $this->assertSame([], $this->changes(), 'Nothing is sent, the facts included.');
+        $this->get(self::EVENT_PAGE.'/edit')->assertOk()->assertSeeInOrder(['name="pay[shares]['.A::id('ann').']" value="66.5"', PayArrangementInput::SHARES_FAULT], false);
+    }
+
+    public function test_the_pay_is_sent_only_for_a_class_as_read_that_the_save_keeps_a_class(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage, PermissionKey::MoneyInstructorPayView, PermissionKey::MoneyPayArrangementSet);
+        $this->scriptForms();
+        $this->api->fallback('GET', self::EVENT_PATH, 200, self::classWith(self::eventArrangement(self::flat())));
+        $this->api->fallback('PATCH', self::EVENT_PATH, 200, self::classWith(self::eventArrangement(self::flat()), ['etag' => self::TAG_ONE]));
+        $form = self::fieldsOf((string) $this->get(self::EVENT_PAGE.'/edit')->assertOk()->getContent(), 'eventFactsForm');
+        $pay = [...$form['pay'], 'flatAmount' => '60'];
+
+        $this->patch(self::EVENT_PAGE, [...$form, 'courseId' => 'none', 'title' => 'Open evening', 'pay' => $pay])->assertRedirect(self::EVENT_PAGE);
+        $this->patch(self::EVENT_PAGE, [...$form, 'drawn' => [...$form['drawn'], 'courseId' => 'none'], 'note' => 'Bring gloves.', 'pay' => $pay])->assertRedirect(self::EVENT_PAGE);
+
+        $this->assertSame(['PATCH '.self::EVENT_PATH, 'PATCH '.self::EVENT_PATH], $this->changes(), 'A class made a general event, and a form drawn for a general event, send no pay.');
+    }
+
+    public function test_a_class_submitted_with_no_pay_set_draws_the_group_to_set_it_once(): void
+    {
+        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::MoneyInstructorPayView, PermissionKey::MoneyPayArrangementSet);
+        $this->scriptForms();
+        $kept = self::eventArrangement(['shares' => [self::share('ann', 'Ann Teacher', 50), self::share('bo', 'Bo Teacher', 50)]]);
+        $this->api->fallback('GET', self::EVENT_PATH, 200, self::classWith($kept, ['state' => 'published', 'publishedAt' => self::at('-3 days')], ['attendanceSubmittedAt' => self::at('-1 hour')]));
+        $this->api->answer('PUT', self::EVENT_PATH.'/payArrangement', 200, self::eventArrangement([...self::flat(), 'shares' => [self::share('ann', 'Ann Teacher', 60), self::share('bo', 'Bo Teacher', 40)]]));
+
+        $this->get(self::EVENT_PAGE)->assertOk()->assertSee('href="'.self::EVENT_PAGE.'/edit" data-mh-modal', false);
+        $html = (string) $this->get(self::EVENT_PAGE.'/edit')->assertOk()->getContent();
+
+        $this->assertFalse(self::element($html, 'fieldset[data-testid="instructorPayGroup"]')->hasAttribute('disabled'));
+        $this->assertStringContainsString('data-testid="paySetOnce">'.e(PayArrangementWords::SET_ONCE).'</p>', $html);
+        $this->assertStringNotContainsString('pay[fromCourse]', $html, 'A course\'s arrangement never reaches a class already submitted.');
+        $form = self::fieldsOf($html, 'eventFactsForm');
+
+        $this->patch(self::EVENT_PAGE, $form)->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->patch(self::EVENT_PAGE, [...$form, 'pay' => [...$form['pay'], 'flatAmount' => '80', 'shares' => [A::id('ann') => '60', A::id('bo') => '40']]])
+            ->assertRedirect(self::EVENT_PAGE)->assertSessionHas('admin.done', 'The event was changed.');
+
+        $this->assertSame(['PUT '.self::EVENT_PATH.'/payArrangement'], $this->changes());
+        $this->assertSame(['type' => 'flat', 'amount' => ['amount' => 8000, 'currency' => 'USD'], 'per' => 'class',
+            'shares' => [['personId' => A::id('ann'), 'percent' => 60], ['personId' => A::id('bo'), 'percent' => 40]]], $this->api->callsTo('PUT', self::EVENT_PATH.'/payArrangement')[0]['body'] ?? null);
     }
 
     public function test_for_an_event_of_a_run_the_group_is_for_this_event_alone_and_a_range_sends_no_pay(): void
@@ -516,18 +665,22 @@ final class InstructorPayScreensTest extends EventsScreenTestCase
         $this->scriptForms();
         $this->scriptEvent(self::eventArrangement(self::flat()));
         $this->scriptEvent(self::eventArrangement(self::flat()), ['state' => 'published', 'publishedAt' => self::at('-3 days')], ['attendanceSubmittedAt' => self::at('-1 hour')]);
+        $this->scriptEvent(self::eventArrangement(), ['state' => 'canceled', 'publishedAt' => self::at('-3 days')], ['cancellation' => ['canceledAt' => self::at('-1 hour'), 'reason' => 'The instructor is ill.']]);
         $this->api->answer('PATCH', self::EVENT_PATH, 200, self::classWith(self::eventArrangement(self::flat())));
 
         $html = (string) $this->get(self::EVENT_PAGE.'/edit')->assertOk()->getContent();
         $submitted = (string) $this->get(self::EVENT_PAGE.'/edit')->assertOk()->getContent();
+        $canceled = (string) $this->get(self::EVENT_PAGE.'/edit')->assertOk()->getContent();
 
         $this->assertTrue(self::element($html, 'fieldset[data-testid="instructorPayGroup"]')->hasAttribute('disabled'));
         $this->assertStringContainsString('data-testid="instructorPayNoPermission">'.NoPermission::WORDS.'</div>', $html);
-        $this->assertStringNotContainsString('data-testid="instructorPayGroup"', $submitted, 'A class whose attendance is submitted cannot change its pay.');
+        $this->assertStringNotContainsString('data-testid="instructorPayGroup"', $submitted, 'A class whose attendance is submitted with pay set cannot change its pay.');
+        $this->assertStringNotContainsString('data-testid="instructorPayGroup"', $canceled, 'A canceled class cannot change its pay, though none was set.');
         $form = self::fieldsOf($html, 'eventFactsForm');
         $this->assertArrayNotHasKey('pay', $form);
 
-        $this->patch(self::EVENT_PAGE, [...$form, 'note' => 'Bring gloves.', 'pay' => ['drawn' => '', 'type' => 'none']])->assertRedirect(self::EVENT_PAGE);
+        $this->patch(self::EVENT_PAGE, [...$form, 'note' => 'Bring gloves.', 'pay' => ['drawn' => 'flat|50.00|class', 'currency' => 'USD', 'type' => 'flat', 'flatAmount' => '75', 'per' => 'class']])
+            ->assertRedirect(self::EVENT_PAGE);
 
         $this->assertSame(['PATCH '.self::EVENT_PATH], $this->changes(), 'A group sent anyway is not sent on.');
     }

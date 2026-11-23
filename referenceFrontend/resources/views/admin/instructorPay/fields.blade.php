@@ -11,7 +11,9 @@
     fault is drawn on its field (`pay.amount` on the chosen type's). After a refusal of the form that kept
     what was typed, the fields hold it; otherwise they hold the arrangement as it stands. The whole group
     is drawn disabled with the kit's sentence where $pay['whyOff'] says so, so none of it is sent; $off
-    disables it too, for an event of a run while another range than This event is chosen.
+    disables it too, for an event of a run while another range than This event is chosen. Where
+    $pay['once'] says it is the one set of a class whose attendance was submitted with none set (INS-3),
+    a line under the legend says so, and From the course is not drawn.
 --}}
 @use('App\Http\Controllers\Admin\InstructorPay\PayArrangementInput')
 @use('App\Http\Controllers\Admin\InstructorPay\PayArrangementWords')
@@ -40,6 +42,9 @@
 @endphp
 <fieldset class="mb-3" @disabled($pay['whyOff'] !== null || ($off ?? false)) @if (isset($shownWhen)) data-mh-shown-when="{{ $shownWhen }}"@endif data-testid="instructorPayGroup">
     <legend class="form-label">Instructor pay</legend>
+    @if ($pay['once'])
+        <p class="form-hint" data-testid="paySetOnce">{{ PayArrangementWords::SET_ONCE }}</p>
+    @endif
     <input type="hidden" name="{{ $group }}[{{ PayArrangementInput::DRAWN }}]" value="{{ $pay['signature'] }}">
     <input type="hidden" name="{{ $group }}[{{ MoneyForms::CURRENCY }}]" value="{{ $pay['currency'] }}">
     @if ($fromCourse !== null)

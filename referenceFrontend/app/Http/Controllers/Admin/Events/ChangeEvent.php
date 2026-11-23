@@ -56,8 +56,8 @@ use Illuminate\Http\Request;
  * read, and a file that did not arrive or a file with the tick, are refused before anything is sent. A
  * refusal with nothing saved yet comes back to the form in the server's words, with what was typed; one
  * after an earlier call saved comes back with the refusal at its field and the line that the other changes
- * were saved, with what was typed where a call of it was still to come, and otherwise drawn from the event
- * as it now stands ({@see SeveralCallSave::refusedAfterSaving()}). For an event of a run that is posted, its
+ * were saved, with what was typed where it was not saved, and otherwise drawn from the event as it now
+ * stands ({@see SeveralCallSave::refusedAfterSaving()}). For an event of a run that is posted, its
  * tax classes and its picture are this event's alone.
  */
 final readonly class ChangeEvent
@@ -118,7 +118,7 @@ final readonly class ChangeEvent
         if ($access instanceof Refusal) {
             return $this->unsendable($request, $access, 'setEventAccess', $form, $general ? $picture : null);
         }
-        $pay = $this->payToSet($request, $input);
+        $pay = $this->payToSet($request, $input, $general);
         if ($pay instanceof Refusal) {
             return $this->unsendable($request, $pay, 'setEventPayArrangement', $form, null);
         }
@@ -203,22 +203,27 @@ final readonly class ChangeEvent
 
     /**
      * How the instructors of a class are paid, to send: the group Instructor pay where the form drew it, the
-     * person may set it, This event is the range chosen or no range is asked, and what was sent differs from
-     * what the form drew. From the course ticked clears the class's own; otherwise the fields are set.
+     * person may set it, the event was a class as it was read and is not made a general event by the save,
+     * This event is the range chosen or no range is asked, and what was sent differs from what the form drew.
+     * From the course ticked clears the class's own; otherwise the fields are set. A general event's picture
+     * goes after its other calls, and the pay's answer carries no tag, so the pay and the picture never go
+     * in one save.
      *
      * @param  Request  $request  The form's request.
      * @param  EventInput  $input  The form's other fields.
+     * @param  bool  $general  Whether the save sends the event's fields as a general event's, its picture among them.
      * @return PayArrangementInput|Refusal|null Malformed, on its field, for an amount or a percent that cannot
      *                                          be sent; null where there is nothing to send.
      */
-    private function payToSet(Request $request, EventInput $input): PayArrangementInput|Refusal|null
+    private function payToSet(Request $request, EventInput $input, bool $general): PayArrangementInput|Refusal|null
     {
         $range = $input->range();
         if (! PayArrangementInput::sent($request) || ! $this->person->holds(PermissionKey::MoneyPayArrangementSet)
+            || ! $input->drawnForAClass() || $general
             || ($range instanceof EventRange && $range !== EventRange::ThisEvent)) {
             return null;
         }
-        $pay = PayArrangementInput::from($request);
+        $pay = PayArrangementInput::from($request, true);
         if (! $pay->changed()) {
             return null;
         }
