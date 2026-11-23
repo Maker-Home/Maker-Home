@@ -1,14 +1,14 @@
 // The admins' event screens, driven as an admin schedules (docs/design.md W-39 as far as the first slice
 // of events goes, W-54, EVT-15), on a desktop: a class of a course made in the modal over the list, in a
 // area, of a category, on a day and a time typed in the organization's zone, its prices and seats read
-// from its course, its location changed from Edit, published and seen by a visitor on the public
-// calendar; then moved from Times and location, with its reason, and canceled, with its own. An open night
-// repeated weekly from Times and location is on the public calendar each week, and its run's end is on its page. An area held for
+// from its course, its location in Edit, published and seen by a visitor on the public
+// calendar; then moved in Edit, with its reason, and canceled, with its own. An open night
+// repeated weekly from Edit is on the public calendar each week, and its run's end is on its page. An area held for
 // a private use is on the admins' list, one press from Views, steps from its page and is on no public
 // page. At 360 pixels, an instructor of an open night is found by their address, named on its page and
 // taken off. The forms each pass the checks every page owes, by their own address, with script on.
 // The presses of an event's page act in place (public/assets/parts.js): a mark set on the window before
-// Publish, Times and location, Cancel and Remove survives each, so the page was not loaded again, and each says
+// Publish, Edit, Cancel and Remove survives each, so the page was not loaded again, and each says
 // what it did in the notice.
 
 import { runFixture } from '../../helpers/fixtures.js';
@@ -48,13 +48,12 @@ test('an admin schedules a class of a course, publishes it, sees it on the publi
     await expect(page.getByTestId('nonmemberPrice')).not.toHaveText('None stated');
     await openAdminPage(page, eventPath);
 
-    // Edit draws the course's prices and seats read only, and leads to the form that changes the location.
+    // Edit draws the course's prices and seats read only, and its date and time and location after them.
     await page.getByRole('link', { name: 'Edit', exact: true }).click();
     const edit = page.getByTestId('modalDialog').getByTestId('eventFactsForm');
     await expect(edit.getByTestId('classPricesAndSeats')).toContainText('Edit them on the course');
-    await expect(edit.getByTestId('eventLocationWords')).not.toHaveText('No location yet');
-    await edit.getByRole('link', { name: 'Change the location' }).click();
-    await expect(page.getByTestId('eventMeetingsForm').first()).toBeVisible();
+    await expect(edit.getByTestId('dateAndTime')).toBeVisible();
+    await expect(edit.getByLabel('Location', { exact: true })).not.toHaveValue('');
     await openAdminPage(page, eventPath);
     await markTheWindow(page);
 
@@ -68,15 +67,16 @@ test('an admin schedules a class of a course, publishes it, sees it on the publi
     await visitor.goto('/');
     await expect(visitor.locator(`a[href$="/events/${eventId}"]`).first()).toBeAttached();
 
-    await page.getByRole('link', { name: 'Times and location' }).click();
-    const move = page.getByTestId('modalDialog').getByTestId('eventMeetingsForm');
+    await page.getByRole('link', { name: 'Edit', exact: true }).click();
+    const move = page.getByTestId('modalDialog').getByTestId('eventFactsForm');
+    await expect(move.getByLabel('Reason')).toBeHidden();
     await move.getByLabel('Starts').first().fill(typedTime(4, '18:00'));
     await move.getByLabel('Ends').first().fill(typedTime(4, '20:00'));
     await move.getByLabel('Reason').fill('The room was needed that evening.');
-    await move.getByRole('button', { name: 'Save', exact: true }).click();
-    await expect(page.getByTestId('notice').filter({ hasText: 'The times and the location were saved.' })).toBeVisible();
+    await move.getByRole('button', { name: 'Save the changes', exact: true }).click();
+    await expect(page.getByTestId('notice').filter({ hasText: 'The event was changed.' })).toBeVisible();
     await expect(page.getByTestId('moved')).toContainText('The room was needed that evening.');
-    expect(await notLoaded(page), 'the save of Times and location closes the modal into the page redrawn in place').toBe(true);
+    expect(await notLoaded(page), 'the save of Edit closes the modal into the page redrawn in place').toBe(true);
 
     await page.getByTestId('cancelBox').locator('summary').click();
     const cancel = page.getByTestId('modalDialog');
@@ -96,14 +96,14 @@ test('an open night repeated weekly is on the public calendar each week and its 
     const nightPath = `/admin/events/${night.event.publicId}`;
     await signInAsAdmin(page, request, { ...AS_ADMIN, path: nightPath });
 
-    await page.getByRole('link', { name: 'Times and location' }).click();
+    await page.getByRole('link', { name: 'Edit', exact: true }).click();
     const dialog = page.getByTestId('modalDialog');
     await expect(dialog.getByLabel('Repeat', { exact: true })).toHaveValue('');
     await expect(dialog.getByTestId('repeatEnds')).toBeHidden();
     await dialog.getByLabel('Repeat', { exact: true }).selectOption('weekly');
     await dialog.getByLabel('After').check();
     await dialog.getByLabel('Occurrences').fill('3');
-    await dialog.getByRole('button', { name: 'Save', exact: true }).click();
+    await dialog.getByRole('button', { name: 'Save the changes', exact: true }).click();
     await expect(page.getByTestId('notice').filter({ hasText: 'Created 2 events.' })).toBeVisible();
     await expect(page.getByTestId('runRule')).toContainText(', 3 times');
 

@@ -87,16 +87,11 @@ final class EventPageInPlaceTest extends EventsScreenTestCase
         $this->signedInToManage();
         $this->scriptPage(['state' => 'published', 'publishedAt' => self::at('-1 day')]);
         $html = (string) $this->get(self::PAGE)->assertOk()->getContent();
-        foreach (['setMeetings', 'editEvent'] as $opener) {
-            $this->assertMatchesRegularExpression('#data-mh-modal data-mh-target="'.ShowEvent::WHOLE.'" data-testid="'.$opener.'"#', $html, $opener.' names the whole page.');
-        }
+        $this->assertMatchesRegularExpression('#data-mh-modal data-mh-target="'.ShowEvent::WHOLE.'" data-testid="editEvent"#', $html, 'Edit names the whole page.');
         $this->assertMatchesRegularExpression('#data-mh-modal data-mh-page data-testid="duplicateEvent"#', $html, 'Duplicate saves into the new event\'s page.');
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeats', 201, ['items' => [self::managed()]]);
 
-        $meeting = self::managed()['meetings'][0];
-        $row = ['id' => self::MEETING, 'etag' => '"r32e036570a59b1af4e01c27c06b2f916"', 'startsAt' => self::typed($meeting['startsAt']), 'endsAt' => self::typed($meeting['endsAt']), 'shownStartsAt' => $meeting['startsAt'], 'shownEndsAt' => $meeting['endsAt']];
-        $place = ['type' => 'area', 'areaId' => self::AREA, 'onlineLink' => '', 'words' => ''];
-        $this->call('PUT', self::PAGE.'/meetings', ['etag' => self::EVENT_TAG, 'idempotencyKey' => str_repeat('b', 32), 'meetings' => [$row], 'place' => $place, 'drawn' => ['place' => $place], 'repeat' => 'daily', 'recurrence' => ['count' => '2'], 'ends' => 'after'], [], [], InPlace::fromModal(self::PAGE))
+        $this->call('PATCH', self::PAGE, [...self::unchangedEdit(self::managed()), 'idempotencyKey' => str_repeat('b', 32), 'repeat' => 'daily', 'recurrence' => ['count' => '2'], 'ends' => 'after'], [], [], InPlace::fromModal(self::PAGE))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
         $read = $this->read(ShowEvent::WHOLE);
 

@@ -1,5 +1,5 @@
 {{--
-    One row of the times form's meetings (admin.events.meetings, drawn by <x-repeater>): Starts and Ends,
+    One row of an event's meetings (admin.events.dateAndTime, drawn by <x-repeater>): Starts and Ends,
     each a date and a time in the organization's zone. A row of a meeting the event has keeps the
     meeting's id, so the meeting keeps its row when it moves, and the moments it was drawn with, so a time
     sent back as drawn keeps its moment where the clocks repeat an hour. $place is the row's place, or

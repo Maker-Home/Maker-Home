@@ -6,6 +6,7 @@ namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
 use Carbon\CarbonImmutable;
+use Dom\HTMLDocument;
 use Tests\Feature\Admin\AdminScreenTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers;
@@ -144,6 +145,30 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
     }
 
     /**
+     * The event's one Edit as the browser sends it with nothing changed, for a class as {@see managed()}
+     * answers it: its facts as drawn, each meeting's row as drawn, its place in Area one, and beside them
+     * the values they were drawn with, the event's tag and the idempotency key its repeat is sent with.
+     *
+     * @param  array<string, mixed>  $event  The event as readEvent answered it.
+     * @return array<string, mixed>
+     */
+    protected static function unchangedEdit(array $event): array
+    {
+        $facts = ['title' => 'Safety class one', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => self::COURSE,
+            'private' => '0', 'registration' => 'here', 'waiverAsked' => '1', 'note' => ''];
+        $rows = [];
+        $ids = [];
+        foreach ($event['meetings'] as $meeting) {
+            $rows[] = ['id' => $meeting['id'], 'etag' => '"re96c2db34cd09470fc9ec11307ebb444"', 'startsAt' => self::typed($meeting['startsAt']), 'endsAt' => self::typed($meeting['endsAt']), 'shownStartsAt' => $meeting['startsAt'], 'shownEndsAt' => $meeting['endsAt']];
+            $ids[] = $meeting['id'];
+        }
+        $place = ['type' => 'area', 'areaId' => self::AREA, 'onlineLink' => '', 'words' => ''];
+
+        return [...$facts, 'categoryIds' => [self::CATEGORY], 'type' => 'class', 'etag' => $event['etag'], 'idempotencyKey' => '0123456789abcdef0123456789abcdef',
+            'meetings' => $rows, 'place' => $place, 'drawn' => [...$facts, 'place' => $place, 'meetingIds' => $ids]];
+    }
+
+    /**
      * The calendar part's one meeting, started an hour ago, so attendance can be submitted now.
      *
      * @return array{meetings: list<array<string, string>>}
@@ -248,5 +273,53 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
     protected static function refused(string $code, string $message, array $fields = []): array
     {
         return ['error' => ['code' => $code, 'message' => $message, 'devMessage' => 'A developer\'s message the page never shows.', 'fields' => $fields === [] ? new \stdClass : $fields]];
+    }
+
+    /**
+     * A local time the clocks skip in the organization's zone, as a date-and-time field sends it: half
+     * an hour into the next hour the clocks go forward, found from the zone's own changes from now on.
+     */
+    protected static function skipped(): string
+    {
+        $zone = new \DateTimeZone(self::ZONE);
+        $now = time();
+        foreach ($zone->getTransitions($now, $now + 400 * 86400) ?: [] as $index => $transition) {
+            if ($index > 0 && $transition['isdst'] === true) {
+                return gmdate('Y-m-d\TH:i', $transition['ts'] + $transition['offset'] - 3600 + 1800);
+            }
+        }
+        self::fail('The zone changes its clocks within a year.');
+    }
+
+    /**
+     * What the event's Edit sends as a page draws it: every field of the form that is not disabled, a box
+     * or a choice only where it is checked, a select's chosen option and a text area's text, read from the
+     * page as the browser reads it. A repeater's template holds no field the form sends.
+     *
+     * @param  string  $html  The page.
+     * @return array<string, mixed>
+     */
+    protected static function editAsDrawn(string $html): array
+    {
+        $form = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('form[data-testid="eventFactsForm"]');
+        self::assertNotNull($form, 'The page draws the form.');
+        $pairs = [];
+        foreach ($form->querySelectorAll('input, select, textarea') as $field) {
+            $type = $field->getAttribute('type') ?? 'text';
+            if (! $field->hasAttribute('name') || $field->hasAttribute('disabled') || $field->closest('fieldset[disabled]') !== null || $field->closest('template') !== null
+                || in_array($type, ['file', 'submit'], true) || (in_array($type, ['checkbox', 'radio'], true) && ! $field->hasAttribute('checked'))) {
+                continue;
+            }
+            $value = match ($field->tagName) {
+                'TEXTAREA' => (string) $field->textContent,
+                'SELECT' => (string) (($field->querySelector('option[selected]') ?? $field->querySelector('option'))?->getAttribute('value') ?? ''),
+                default => (string) ($field->getAttribute('value') ?? ''),
+            };
+            $pairs[] = rawurlencode((string) $field->getAttribute('name')).'='.rawurlencode($value);
+        }
+        parse_str(implode('&', $pairs), $fields);
+
+        /** @var array<string, mixed> $fields Each field by its name, nested as PHP reads a form. */
+        return $fields;
     }
 }

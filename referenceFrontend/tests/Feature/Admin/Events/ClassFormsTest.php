@@ -11,7 +11,7 @@ use Tests\Support\Admin\ContractAnswers as A;
  * The event forms where a class follows its course (docs/design.md EVT-1, EVT-15, EVT-29, R570): a
  * class's form draws its course's prices, materials fee, seats and duration read only, from readCourse,
  * with a link to the course, and sends none of them; a class's form asks none of what is its course's,
- * and New event hides a general event's own facts, prices and seats while a course is chosen; Edit shows the event's location and leads to the form that changes it; and the
+ * and New event hides a general event's own facts, prices and seats while a course is chosen; and the
  * first meeting is asked as "Date and time".
  */
 final class ClassFormsTest extends EventsScreenTestCase
@@ -33,7 +33,7 @@ final class ClassFormsTest extends EventsScreenTestCase
         $page->assertSee('data-mh-shown-when="courseId:'.self::COURSE.'"', false)->assertSee('name="guestLimit"', false);
         $page->assertDontSee('data-testid="ownPricesAndSeats"', false)->assertDontSee('name="prices[member]"', false)->assertDontSee('name="seats"', false);
         $this->assertSame(
-            ['/api/v1/tokens/current', '/api/v1/events/'.self::EVENT, '/api/v1/courses/'.self::COURSE, '/api/v1/eventCategories', '/api/v1/courses', '/api/v1/eventPublishers'],
+            ['/api/v1/tokens/current', '/api/v1/events/'.self::EVENT, '/api/v1/courses/'.self::COURSE, '/api/v1/eventCategories', '/api/v1/courses', '/api/v1/eventAreas', '/api/v1/eventPublishers'],
             array_column($this->api->callsBesideTheOrganization(), 'path'),
             'The class\'s form reads its course once, beside what it read before.',
         );
@@ -193,39 +193,6 @@ final class ClassFormsTest extends EventsScreenTestCase
         $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'courseId' => self::COURSE])->assertRedirect('http://localhost/admin/events/new');
 
         $this->get('/admin/events/new')->assertOk()->assertSee($words);
-    }
-
-    public function test_edit_shows_the_location_and_change_the_location_opens_the_times_form(): void
-    {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
-        $this->scriptChoices();
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
-
-        $page = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
-
-        $html = (string) $page->getContent();
-        $this->assertLessThan(strpos($html, 'name="courseId"'), strpos($html, 'data-testid="eventLocation"'), 'The location is at the top, above the fields.');
-        $page->assertSee('<span class="form-label d-block">Location</span>', false)->assertSee('<span data-testid="eventLocationWords">Area one</span>', false);
-        $page->assertSee('<a href="http://localhost/admin/events/'.self::EVENT.'/meetings" data-mh-modal data-mh-page data-testid="changeLocation">Change the location</a>', false);
-        $page->assertDontSee('Its times and its location are changed with Times and location.');
-    }
-
-    public function test_a_published_events_change_the_location_opens_times_and_location_and_one_that_is_over_has_no_link(): void
-    {
-        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
-        $this->scriptChoices();
-        $published = self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $published);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $published);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-9 days')], ['over' => true, 'place' => null]));
-
-        $edit = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
-        $move = $this->get('/admin/events/'.self::EVENT.'/meetings')->assertOk();
-        $over = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
-
-        $edit->assertSee('data-testid="changeLocation">Change the location</a>', false);
-        $move->assertSee('id="eventMeetingsTitle">Times and location</h', false)->assertSee('>Reason</label>', false)->assertDontSee('Move the event');
-        $over->assertSee('<span data-testid="eventLocationWords">No location yet</span>', false)->assertDontSee('data-testid="changeLocation"', false);
     }
 
     public function test_new_event_asks_the_date_and_time_with_its_hints_and_how_it_repeats_under_them(): void

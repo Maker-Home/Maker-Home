@@ -30,7 +30,7 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/events/{eventId}`: one event as readEvent answers it, a draft or a private one
  * among them (docs/design.md W-39, W-54, EVT-8, EVT-15), led by what can be done to it now: publish,
- * move or give it its times and place, cancel, repeat, change its facts, and start a new event from it,
+ * cancel, edit it, its times, place and how it repeats among its fields, and start a new event from it,
  * each offered only for a state that takes it ({@see EventActions}) and drawn disabled for a person the
  * API does not say may manage events. Below them, everything the server holds for it: its type, its text, its meetings, who
  * teaches it ({@see EventInstructorCard}) and, for a class, how they are paid ({@see InstructorPayCard}), its place with the online link, who it is for, how a person comes, its seats and prices, what it asks, a
@@ -61,11 +61,11 @@ use Illuminate\Http\Response;
  * Publishing and canceling are each an "are you sure" box on this page; canceling asks its reason there.
  * Each carries an idempotency key, so a second press does it once.
  *
- * The event has one Edit, which holds every field of its own, its access and, for a class, how its
- * instructors are paid ({@see ShowChangeEvent}); it is enabled for a person who may manage events or set a
- * class's pay ({@see InstructorPayGroup}), and its form draws disabled what the person may not change. The
- * forms beside it, and why each is a form of its own:
- * - Times and location: moving a published event is told to the people registered, with its reason.
+ * The event has one Edit, which holds every field of its own, its times, location and how it repeats, its
+ * access and, for a class, how its instructors are paid ({@see ShowChangeEvent}); it is enabled for a person
+ * who may manage events or set a class's pay ({@see InstructorPayGroup}), and its form draws disabled what
+ * the person may not change. An event with no meeting yet offers Give it a time, which opens the same Edit.
+ * The forms beside it, and why each is a form of its own:
  * - The instructors' Add and Remove: rows, each saved at once, and an add gives a person the class's roster.
  * - Publish: an act, which puts the event on the calendar.
  * - Cancel: an act, which tells the people registered and refunds them.
@@ -81,8 +81,8 @@ final readonly class ShowEvent
 
     /**
      * The parts a change of the event itself redraws (public/assets/parts.js): its head, with its actions
-     * and the boxes of Publish and Cancel, and everything under it. Publish, Cancel and the saves of Edit,
-     * Times and location, Give it a time and Repeat name them.
+     * and the boxes of Publish and Cancel, and everything under it. Publish, Cancel, and Edit and Give it a
+     * time, which open the one Edit, name them.
      */
     public const string WHOLE = 'eventHead eventBody';
 

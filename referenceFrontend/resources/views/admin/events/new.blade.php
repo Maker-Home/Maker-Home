@@ -17,9 +17,9 @@
     event started from has it, and Advised by empty: the new event takes none of the classes of the event
     it starts from, so a person who may not set them is drawn the class of each line's type. $areas, $categories and $courses are what the API gave,
     or a ShownRefusal each; $idempotencyKey is the key the form sends, so a second press makes no second
-    event, and $repeatKey the key its repeat is sent with. Under the times, how it repeats
-    (admin.events.repeatFields), worded from the start as it was typed, so one Save makes a repeating
-    event. A double booking is shown as a warning at the place and the times, with Save anyway beside
+    event, and $repeatKey the key its repeat is sent with. Its date and time with how it repeats under
+    them, one group (admin.events.dateAndTime), worded from the start as it was typed, so one Save makes a
+    repeating event. A double booking is shown as a warning at the place and the times, with Save anyway beside
     Save (admin.events.doubleBooking). Last, its picture (EVT-42): the kit's one picture field
     (<x-photo-field>, with public/assets/camera.js), not required, so the form is sent as a file, for a
     general event alone. A class's description and picture are its course's: where the course is known as
@@ -110,12 +110,7 @@
         ])
         @include('admin.events.place', ['form' => $form, 'values' => $values, 'areas' => $areas, 'keptArea' => null, 'leftLabel' => $from !== null ? 'As in the event it starts from' : 'Not yet'])
         @include('admin.events.doubleBooking', ['refusal' => $refusal])
-        <fieldset class="mb-3" data-testid="dateAndTime">
-            <legend class="form-label">Date and time</legend>
-            @include('admin.shared.field', ['form' => $form, 'field' => 'meetings.0.startsAt', 'name' => 'meetings[0][startsAt]', 'label' => 'Starts', 'type' => 'datetime-local', 'hint' => 'Left empty, the event has no time yet.'])
-            @include('admin.shared.field', ['form' => $form, 'field' => 'meetings.0.endsAt', 'name' => 'meetings[0][endsAt]', 'label' => 'Ends', 'type' => 'datetime-local', 'hint' => 'For a class, leave it empty to use the course\'s duration.'])
-            @include('admin.events.repeatFields', ['form' => $form, 'start' => $typedStart, 'dayFrom' => 'meetings[0][startsAt]', 'onRepeat' => null, 'ofRun' => false])
-        </fieldset>
+        @include('admin.events.dateAndTime', ['form' => $form, 'rows' => null, 'start' => $typedStart, 'ofRun' => false])
         @if ($listingChoices !== null)
             @include('admin.events.listings.choices', ['form' => $form, 'courses' => $courses, 'leftGeneral' => $from !== null && $from->course === null, 'drawn' => false])
         @endif

@@ -24,6 +24,11 @@
 // workday, a day from Monday to Friday; numbered, the first to the fourth such weekday of its month;
 // fifth, a fifth one, or no day; last, the last such weekday of its month. Where the option chosen is
 // hidden, the one its data-mh-instead names is chosen.
+// One more shows a field only once others of its form are changed, as an event's Reason for a move is asked
+// only where a time or the place changed. An element marked data-mh-shown-on-change="meetings place" is
+// hidden while every field of its form whose name is one of those, or starts with one of them and a
+// bracket, holds what it held when the element was first seen, and shown once one does not: a row added
+// with nothing typed in it is no change, and a row removed is one. With script off it stands as drawn.
 'use strict';
 
 (() => {
@@ -138,6 +143,44 @@
         }
     };
 
+    /** What the fields named by each element marked data-mh-shown-on-change held when it was first seen. */
+    const firstSeen = new WeakMap();
+
+    /**
+     * What the fields of a form named by a list of names hold, in one string: each field with a value, by
+     * name, a radio button or a check box only where it is chosen.
+     *
+     * @param {HTMLFormElement} form The form.
+     * @param {string[]} names The names, each a field's own or the start of a group's.
+     * @returns {string}
+     */
+    const heldBy = (form, names) => Array.from(form.elements)
+        .filter((field) => (field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)
+            && names.some((name) => field.name === name || field.name.startsWith(name + '['))
+            && field.value !== ''
+            && !(field instanceof HTMLInputElement && (field.type === 'radio' || field.type === 'checkbox') && !field.checked))
+        .map((field) => field.name + '=' + field.value)
+        .join('\n');
+
+    /**
+     * Show each element marked data-mh-shown-on-change under a root once a field it names has changed.
+     *
+     * @param {ParentNode} root Where to look.
+     */
+    const changes = (root) => {
+        for (const element of root.querySelectorAll('[data-mh-shown-on-change]')) {
+            const form = element.closest('form');
+            if (!form) {
+                continue;
+            }
+            const held = heldBy(form, (element.getAttribute('data-mh-shown-on-change') || '').split(' ').filter((name) => name !== ''));
+            if (!firstSeen.has(element)) {
+                firstSeen.set(element, held);
+            }
+            element.hidden = held === firstSeen.get(element);
+        }
+    };
+
     /**
      * Say each marked select's options in the number's form, and give each marked number field the
      * number its choice lists, under a root.
@@ -186,18 +229,22 @@
         }
         days(document);
         follow(document, null);
+        changes(document);
     });
     document.addEventListener('change', (event) => {
         days(document);
         apply(document);
         follow(document, event.target instanceof Element ? event.target : null);
+        changes(document);
     });
     new MutationObserver(() => {
         days(document);
         apply(document);
         follow(document, null);
+        changes(document);
     }).observe(document.body, { childList: true, subtree: true });
     days(document);
     apply(document);
     follow(document, null);
+    changes(document);
 })();

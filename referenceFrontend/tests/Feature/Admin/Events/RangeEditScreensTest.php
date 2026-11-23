@@ -48,7 +48,7 @@ final class RangeEditScreensTest extends EventsScreenTestCase
 
         self::assertAdminPage($page);
         $html = (string) $page->getContent();
-        $page->assertSeeInOrder(['data-testid="rangeChoice"', '>This event</label>', '>This and following events<span class="visually-hidden">, Nothing left to change</span></label>', '>All events</label>', 'data-testid="eventLocation"'], false);
+        $page->assertSeeInOrder(['data-testid="rangeChoice"', '>This event</label>', '>This and following events<span class="visually-hidden">, Nothing left to change</span></label>', '>All events</label>', 'data-testid="eventOwnFields"', 'data-testid="eventTimes"'], false);
         $this->assertMatchesRegularExpression('#data-testid="range-thisAndFollowing" title="Nothing left to change">\s*<input[^>]*value="thisAndFollowing"\s+disabled>#', $html);
         $page->assertSee('name="range" value="allEvents" data-mh-shown-when="range:allEvents" data-testid="saveRange-allEvents">Save 4 events</button>', false)->assertSee('<button type="submit" class="btn btn-primary" data-mh-shown-when="range:thisEvent">Save</button>', false);
         $page->assertDontSee('saveRange-thisAndFollowing', false)->assertDontSee('Save the changes')->assertDontSee('Each event gets')->assertDontSee('registered people');

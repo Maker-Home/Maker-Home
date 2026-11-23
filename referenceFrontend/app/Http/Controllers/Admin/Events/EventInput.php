@@ -81,7 +81,7 @@ final readonly class EventInput
     /** The field the button Save anyway sends, to save a double booking (EVT-25). */
     public const string DOUBLE_BOOKING = 'allowDoubleBooking';
 
-    /** The field under {@see DRAWN} that lists the id of each meeting the times form drew, so one removed is seen. */
+    /** The field under {@see DRAWN} that lists the id of each meeting the form drew, so one removed is seen. */
     public const string MEETING_IDS = 'meetingIds';
 
     /** The field of when a repeat ends ({@see RepeatEnd}). */
@@ -238,6 +238,15 @@ final readonly class EventInput
         $course = $this->text('courseId');
 
         return $course === self::NO_COURSE || ($course === '' && $this->text(self::TYPE) !== self::CLASS_TYPE);
+    }
+
+    /**
+     * Whether the form drew the event's times and location, which it carries its place as drawn beside, under
+     * {@see DRAWN}: Edit draws them for an event that is not over, and for a person who may change them.
+     */
+    public function timesDrawn(): bool
+    {
+        return is_string($this->request->input(self::DRAWN.'.place.type'));
     }
 
     /**
@@ -432,10 +441,11 @@ final readonly class EventInput
     }
 
     /**
-     * Whether the times form changes the event's times or its place: a row added, a meeting the form drew
+     * Whether Edit changes the event's times or its place: a row added, a meeting the form drew
      * (its id under {@see DRAWN}) whose row was removed, a time sent
-     * that is not the moment the row was drawn with, or a fact of the place that is not as drawn, under
-     * {@see DRAWN}. Where it changes neither, the form sends no times, so a repeat added moves nothing
+     * that is not the moment the row was drawn with, or a place whose type, or the one fact that type takes,
+     * is not as drawn, under {@see DRAWN}: a fact typed under another type than the one chosen is not sent,
+     * so it changes nothing. Where it changes neither, the form sends no times, so a repeat added moves nothing
      * and tells nobody (docs/design.md EVT-15). A time that cannot be read counts as changed, so it is
      * judged on its field.
      */
@@ -474,13 +484,14 @@ final readonly class EventInput
                 }
             }
         }
-        foreach (['place.type', 'place.areaId', 'place.onlineLink', 'place.words'] as $field) {
-            if ($this->changed($field)) {
-                return true;
-            }
-        }
+        $fact = match ($this->text('place.type')) {
+            EventPlaceType::Area->value => 'place.areaId',
+            EventPlaceType::Online->value => 'place.onlineLink',
+            EventPlaceType::Elsewhere->value => 'place.words',
+            default => null,
+        };
 
-        return false;
+        return $this->changed('place.type') || ($fact !== null && $this->changed($fact));
     }
 
     /**
@@ -854,7 +865,7 @@ final readonly class EventInput
     }
 
     /**
-     * One cell of a row of the times form, as text.
+     * One cell of a row of the meetings Edit sends, as text.
      *
      * @param  array<array-key, mixed>  $row  The row as sent.
      * @param  string  $cell  The cell's name.

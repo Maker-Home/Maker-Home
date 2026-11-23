@@ -1,7 +1,7 @@
 {{--
     The form that changes an event's facts (App\Http\Controllers\Admin\Events\ShowChangeEvent, W-39 step
     5): admin.events.facts, drawn with what the server holds now, and beside each field, under `drawn`,
-    the value it was drawn with, so only what is typed otherwise is sent. $event is the event as
+    the value it was drawn with, so only what is typed otherwise is sent. It is the event's one Edit. $event is the event as
     readEvent answered it; $categories and $courses what the API gave,
     or a ShownRefusal each; $classCourse a class's course as readCourse answered it, or a ShownRefusal, or
     null for a general event; $classTaxClasses its course's tax classes drawn read only
@@ -9,11 +9,28 @@
     (App\Http\Controllers\Admin\Events\EventTaxClasses::choices()), or null for a class, chosen as the
     event has them; $etag the event's version tag as this view read it (App\Support\Admin\RecordTags),
     which the save sends back. A class's form asks only what is its own, and draws its course's facts, its
-    prices and its seats read only. A published event is not offered private, and keeps its course. Its
-    times and location are the times form's: the form shows the location at its top, with Change the
-    location, which opens that form (a move, for a published event) as a page of its own, since a modal
-    opens no second one from inside it, while the event is not over. It is a
+    prices and its seats read only. A published event is not offered private, and keeps its course. It is a
     form's own page (<x-modal-page>, sent as a file), opened in a modal from the event's page.
+
+    After the facts, while $timesOpen says the event is not over, its times and location (EVT-15, EVT-8):
+    Date and time (admin.events.dateAndTime), a row for each meeting with how it repeats under them, worded
+    from the first row's start, and for an event of a run its rule, disabled; then Location
+    (admin.events.place), offered from $areas and the area it holds already; and for a published event the
+    Reason for a move, which people read on the calendar. The Reason is marked data-mh-shown-on-change
+    (public/assets/formFits.js), so with script it is shown once a time or the place is changed, and with
+    script off it is always shown; drawn again after a sending, it is shown. The group carries, under
+    `drawn`, the place and each meeting's id as drawn, so Save sends the times only where they or the place
+    changed, and the idempotency key ($idempotencyKey) its repeat is sent with. Each time is drawn and typed
+    in the organization's zone, through App\Services\Admin\OrganizationTime, and each row carries the moment
+    it was drawn with, so a time sent back as drawn keeps its moment where the clocks repeat an hour. A
+    double booking is shown as a warning at the place, with Save anyway beside Save
+    (admin.events.doubleBooking, admin.events.saveAnyway). Where $timesSaved says the times were saved
+    before a later call was refused, or the new event's repeat was refused, the rows and the place are drawn
+    as the event holds them, the rule as sent; $notices are what the form then says above it. The rows and
+    the place are drawn as typed only where they were sent back with a refusal, and otherwise, after a
+    refusal that kept nothing typed, from the event. The group is
+    drawn disabled with the kit's sentence where $mayManage is false, and nothing of it is sent. An event
+    that is over shows its location alone.
 
     After the fields, its picture (EVT-42): the picture it has, drawn small from the admin's own address,
     the kit's one picture field (<x-photo-field>, with public/assets/camera.js), and, where it has one, the
@@ -49,15 +66,18 @@
     sent by its own call only where it changed, and drawn disabled with the kit's sentence for a person who
     may not set the pay. For an event of a run it is offered for This event alone, as Access is.
 
-    The event's own fields, its listings and its picture are drawn disabled with the kit's sentence where
+    The event's own fields, its times and location, its listings and its picture are drawn disabled with the kit's sentence where
     $mayManage is false, so a person who may set the pay alone opens the form for that and sends nothing
     else.
 
     $othersSaved says a later call of the save was refused after an earlier one saved: the line that the
     other changes were saved stands above the fields and the refusal at its field. The fields are drawn as
     typed where what was typed was not all saved, and otherwise from the event as it now stands
-    (App\Support\Admin\SeveralCallSave). The values each field carries as drawn are always the event's as
-    it now stands. A refusal that kept nothing typed draws the fields from the event ($typedKept).
+    (App\Support\Admin\SeveralCallSave). The values each field carries as drawn are the event's as it now
+    stands, but where the form is drawn again from what was sent with its tag
+    (App\Support\Admin\RecordTags::keptFromSending(), nothing saved): there the place and the meetings' ids
+    go back as they were sent, as Access does, so a second press sends only what the person changed. A
+    refusal that kept nothing typed of the form draws the fields from the event ($typedKept).
 --}}
 @use('App\ApiClient\Course')
 @use('App\ApiClient\EventRange')
@@ -73,6 +93,8 @@
 @use('App\Support\Admin\SeveralCallSave')
 @use('App\Support\Kit\NoPermission')
 @use('App\Support\Admin\MoneyAmount')
+@use('App\ApiClient\RefusalCode')
+@use('App\Support\Admin\Events\RepeatStart')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
 @php
     $form = ChangeEvent::FORM;
@@ -102,16 +124,53 @@
         ];
     }
     $published = $event->publishedAt !== null;
-    $placeOpen = ! $event->over && $event->cancellation === null;
     $refusal = $faults->refusalFor($form);
+    $doubleBooked = $refusal?->knownCode() === RefusalCode::AreaClash;
     $canceled = $event->state === EventState::Canceled;
     $pictureOnly = ! $canceled && EventPictureInput::isOfThePicture($refusal);
-    $typedKept = is_array(old()) && old() !== [];
+    $typedKept = is_array(old(EventInput::DRAWN));
     $accessWhyOff = $mayChangeAccess ? null : NoPermission::WORDS;
     $ownWhyOff = $mayManage ? null : NoPermission::WORDS;
     $runRanges = $event->ranges !== null && $event->ranges->thisAndFollowing !== null ? $event->ranges : null;
     $sentRange = $refusal !== null ? old(EventInput::RANGE) : null;
     $otherRange = $runRanges !== null && in_array($sentRange, [EventRange::ThisAndFollowing->value, EventRange::AllEvents->value], true);
+    $cells = ['id', 'startsAt', 'endsAt', 'shownStartsAt', 'shownEndsAt'];
+    $timesTyped = $faults->form === $form && ! $timesSaved && is_array(old('meetings'));
+    $rows = [];
+    foreach ($timesTyped ? array_values(old('meetings')) : [] as $sent) {
+        $sent = is_array($sent) ? $sent : [];
+        $rows[] = array_map(static fn (string $cell): string => is_string($sent[$cell] ?? null) ? $sent[$cell] : '', array_combine($cells, $cells));
+    }
+    foreach ($timesTyped ? [] : $event->meetings as $meeting) {
+        $rows[] = ['id' => $meeting->id, 'startsAt' => $organization->forField($meeting->startsAt), 'endsAt' => $organization->forField($meeting->endsAt), 'shownStartsAt' => $meeting->startsAt->format(\DateTimeInterface::ATOM), 'shownEndsAt' => $meeting->endsAt->format(\DateTimeInterface::ATOM)];
+    }
+    $place = $event->place;
+    $placeValues = [
+        'place.type' => $place === null ? '' : ($place->type instanceof \BackedEnum ? $place->type->value : $place->type),
+        'place.areaId' => $place?->area?->id ?? '',
+        'place.onlineLink' => $event->onlineLink ?? '',
+        'place.words' => $place?->words ?? '',
+    ];
+    $ofRun = $event->firstOfRunId !== null || $event->runEndsOn !== null || $event->recurrence !== null || $runRanges !== null;
+    $firstDay = $event->meetings === [] ? null : (\DateTimeImmutable::createFromFormat('!Y-m-d', $event->meetings[0]->day) ?: null);
+    $typedFirst = $timesTyped && is_string(old('meetings.0.startsAt')) ? old('meetings.0.startsAt') : null;
+    $start = $typedFirst !== null
+        ? RepeatStart::typed($typedFirst, $organization->zone())
+        : ($event->meetings === [] ? null : RepeatStart::of($event->meetings[0]->startsAt, $organization->zone()));
+    $placeTyped = ! $timesSaved && is_array(old('place'));
+    $timesFaults = $placeTyped ? $faults : new \App\Support\Admin\FormFaults();
+    $sentDrawn = \App\Support\Admin\RecordTags::keptFromSending(request(), $form) ? old(EventInput::DRAWN) : null;
+    $sentPlace = is_array($sentDrawn) && is_array($sentDrawn['place'] ?? null) ? $sentDrawn['place'] : null;
+    $drawnPlace = $placeValues;
+    $drawnMeetingIds = array_map(static fn ($meeting): string => $meeting->id, $event->meetings);
+    if ($sentPlace !== null) {
+        foreach (array_keys($placeValues) as $field) {
+            $sentValue = $sentPlace[substr($field, strlen('place.'))] ?? null;
+            $drawnPlace[$field] = is_string($sentValue) ? $sentValue : '';
+        }
+        $drawnMeetingIds = array_values(array_filter(is_array($sentDrawn[EventInput::MEETING_IDS] ?? null) ? $sentDrawn[EventInput::MEETING_IDS] : [], is_string(...)));
+    }
+    $isMove = $event->state === EventState::Published;
     $pictureWhen = null;
     $classCourses = [];
     if ($isClass) {
@@ -133,17 +192,18 @@
     <x-modal-page title="Edit the event" id="changeEvent" testid="eventFactsForm" :save="$runRanges !== null ? 'Save' : 'Save the changes'" method="patch" files
                   :back="route('admin.events.show', ['eventId' => $event->id])"
                   :action="route('admin.events.change', ['eventId' => $event->id])"
-                  :refusal="$pictureOnly ? null : $refusal" :etag="$etag"
+                  :refusal="$pictureOnly || $doubleBooked ? null : $refusal" :etag="$etag"
                   :saveShownWhen="$runRanges !== null ? 'range:'.EventRange::ThisEvent->value : null">
-        @if ($runRanges !== null)
-            <x-slot:actions>
+        <x-slot:actions>
+            @if ($runRanges !== null)
                 @foreach ([EventRange::ThisAndFollowing->value => $runRanges->thisAndFollowing, EventRange::AllEvents->value => $runRanges->allEvents] as $range => $rangeCount)
                     @if ($rangeCount !== null && $rangeCount->events > 0)
                         <button type="submit" class="btn btn-primary" name="{{ EventInput::RANGE }}" value="{{ $range }}" data-mh-shown-when="range:{{ $range }}" data-testid="saveRange-{{ $range }}">Save {{ $rangeCount->events === 1 ? '1 event' : $rangeCount->events.' events' }}</button>
                     @endif
                 @endforeach
-            </x-slot:actions>
-        @endif
+            @endif
+            @include('admin.events.saveAnyway', ['refusal' => $refusal])
+        </x-slot:actions>
         <x-slot:line>{{ $event->title }}</x-slot:line>
         @if ($runRanges !== null)
             @include('admin.events.rangeChoice', ['form' => $form, 'ranges' => $runRanges, 'nothingLeft' => 'Nothing left to change', 'thisEventOpen' => ! $canceled])
@@ -151,10 +211,9 @@
         @if ($othersSaved)
             <div class="alert alert-info" role="status" data-testid="othersSaved">{{ SeveralCallSave::OTHERS_SAVED }}</div>
         @endif
-        <div class="mb-3" data-testid="eventLocation">
-            <span class="form-label d-block">Location</span>
-            <p class="mb-0"><span data-testid="eventLocationWords">{{ EventWords::place($event->place) }}</span>@if ($placeOpen) · <a href="{{ route('admin.events.meetings', ['eventId' => $event->id]) }}" data-mh-modal data-mh-page data-testid="changeLocation">Change the location</a>@endif</p>
-        </div>
+        @foreach ($notices as $notice)
+            <div class="alert alert-warning" role="alert" data-testid="savedNotice">{{ $notice }}</div>
+        @endforeach
         @foreach ($values as $field => $value)
             <input type="hidden" name="{{ EventInput::DRAWN }}{{ collect(explode('.', $field))->map(fn (string $part): string => '['.$part.']')->implode('') }}" value="{{ $value }}">
         @endforeach
@@ -171,6 +230,35 @@
             'classCourse' => $classCourse, 'ownPrices' => ! $isClass, 'taxChoices' => $taxChoices, 'classTaxClasses' => $classTaxClasses, 'typedKept' => $typedKept,
         ])
         </fieldset>
+        @if ($timesOpen)
+            <fieldset @disabled($ownWhyOff !== null) data-testid="eventTimes">
+                <input type="hidden" name="{{ \App\Support\Admin\IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
+                @foreach ($drawnPlace as $field => $value)
+                    <input type="hidden" name="{{ EventInput::DRAWN }}{{ collect(explode('.', $field))->map(fn (string $part): string => '['.$part.']')->implode('') }}" value="{{ $value }}">
+                @endforeach
+                @foreach ($drawnMeetingIds as $meetingId)
+                    <input type="hidden" name="{{ EventInput::DRAWN }}[{{ EventInput::MEETING_IDS }}][]" value="{{ $meetingId }}">
+                @endforeach
+                @include('admin.events.dateAndTime', ['form' => $form, 'rows' => $rows, 'start' => $start, 'ofRun' => $ofRun, 'rule' => $event->recurrence, 'ruleDay' => $firstDay])
+                <div data-testid="eventPlace">
+                    @include('admin.events.place', ['form' => $form, 'values' => $placeValues, 'areas' => $areas, 'keptArea' => $place?->area, 'leftLabel' => null, 'placeTyped' => $placeTyped])
+                    @include('admin.events.doubleBooking', ['refusal' => $refusal])
+                    @if ($isMove)
+                        <div data-testid="moveReason"@if ($faults->form !== $form) data-mh-shown-on-change="meetings place"@endif>
+                            @include('admin.shared.field', ['form' => $form, 'field' => 'reason', 'name' => 'reason', 'label' => 'Reason', 'type' => 'textarea', 'hint' => 'Asked where a time or the location changes. People read it on the calendar, beside the event.', 'faults' => $timesFaults])
+                        </div>
+                    @endif
+                </div>
+                @if ($ownWhyOff !== null)
+                    <div class="form-hint mb-3" data-testid="eventTimesNoPermission">{{ $ownWhyOff }}</div>
+                @endif
+            </fieldset>
+        @else
+            <div class="mb-3" data-testid="eventLocation">
+                <span class="form-label d-block">Location</span>
+                <p class="mb-0" data-testid="eventLocationWords">{{ EventWords::place($event->place) }}</p>
+            </div>
+        @endif
         @if ($accessChoices !== null)
             <div data-mh-shown-when="registration:{{ EventRegistration::Here->value }}" data-testid="eventEditAccess">
                 @if ($runRanges !== null)

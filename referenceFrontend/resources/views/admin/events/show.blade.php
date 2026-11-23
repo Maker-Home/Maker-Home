@@ -5,7 +5,8 @@
     any other way, Back alone, to the list with nothing set. The page is led by its actions as $actions
     offers them for the event's state (App\Support\Admin\Events\EventActions), each drawn disabled where
     $mayManage says the person may not manage events: Publish and Cancel are "are you sure" boxes, Cancel
-    with its reason, and the rest open their forms in a modal. Below, the summary beside the event's
+    with its reason, and the rest open their forms in a modal. An event with no meeting yet offers Give it
+    a time under Meetings, which opens Edit, where its times are set. Below, the summary beside the event's
     text, meetings, who teaches it (admin/events/instructors.blade.php), for a class where $pay is given how
     they are paid (admin/instructorPay/card.blade.php, set in Edit, which $editEnabled enables too for a person
     who may set the pay), place and what it asks, every word from what
@@ -30,8 +31,8 @@
     the boxes of Publish and Cancel (#eventHead), and everything under it (#eventBody), which holds the
     summary (#eventSummaryCard), who teaches it (#eventInstructors), how they are paid (#instructorPay),
     who is registered (#registrantsList), who is waiting (#eventWaitlist) and the seats held
-    (#eventHolds), with the Access card (#eventAccess) and the Access log (#eventAccessLog). Each press names its parts by a set of ShowEvent: Publish, Cancel and the saves of
-    Edit, Times and location (or Move), Give it a time and Repeat the whole page (WHOLE); a registration's
+    (#eventHolds), with the Access card (#eventAccess) and the Access log (#eventAccessLog). Each press names its parts by a set of ShowEvent: Publish, Cancel and the save of
+    Edit, opened from Edit or Give it a time, the whole page (WHOLE); a registration's
     Cancel the list, the summary's seats, the waiting list and the seats held (REGISTRATIONS); Release
     the seats held and the summary (HOLDS); the instructors' Add and Remove the instructors with their pay
     (INSTRUCTORS); the log's pager the log. Duplicate's save leads to the new event's page, so it is a page of its own. A refusal
@@ -90,11 +91,6 @@
                         <p class="mb-2">It goes on the calendar for {{ strtolower(EventWords::audience($event->whoCanCome->audience)) }}.</p>
                         <p class="mb-0">A published event is never taken back: from then on it can only be canceled.</p>
                     </x-confirm-action>
-                </x-permitted-action>
-            @endif
-            @if ($actions->meetings)
-                <x-permitted-action :when="$mayManage" label="Times and location" testid="setMeetings">
-                    <a class="btn btn-outline-secondary" href="{{ route('admin.events.meetings', ['eventId' => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::WHOLE }}" data-testid="setMeetings">Times and location</a>
                 </x-permitted-action>
             @endif
             @if ($actions->edit)
@@ -247,7 +243,7 @@
                         @if ($actions->meetings)
                             <x-slot:action>
                                 <x-permitted-action :when="$mayManage" label="Give it a time" testid="giveTime">
-                                    <a class="btn btn-outline-secondary" href="{{ route('admin.events.meetings', ['eventId' => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::WHOLE }}" data-testid="giveTime">Give it a time</a>
+                                    <a class="btn btn-outline-secondary" href="{{ route('admin.events.edit', ['eventId' => $event->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Events\ShowEvent::WHOLE }}" data-testid="giveTime">Give it a time</a>
                                 </x-permitted-action>
                             </x-slot:action>
                         @endif

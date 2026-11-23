@@ -1,7 +1,6 @@
 {{--
-    How an event repeats, as one part of the forms that give its day and times (EVT-15): the form that
-    makes an event (admin/events/new.blade.php) and its times and location (admin/events/meetings.blade.php)
-    draw it directly under the times, as the usual calendars draw it.
+    How an event repeats, as one part of the group that gives its day and times (EVT-15,
+    admin/events/dateAndTime.blade.php), drawn directly under the times, as the usual calendars draw it.
 
     "Repeat" is one select: "Does not repeat", first and chosen, then the usual rules worked out from the
     first meeting's day (App\Support\Admin\Events\RepeatPreset), then Custom…, which alone shows the custom
@@ -19,7 +18,7 @@
     $form is the form's name; $start the first meeting's day in the organization's time zone
     (App\Support\Admin\Events\RepeatStart), as drawn or as typed, or null; $dayFrom the field of the first
     start. The server's words on any part of the recurrence are drawn on its field, or under "Repeat" where
-    the field is not drawn, and so is $onRepeat, a refusal of the repeat that names no field, or null.
+    the field is not drawn.
 
     For an event of a run ($ofRun), the rule cannot be changed: "Repeat" is drawn disabled with the run's
     rule ($rule, as readEvent answered it, worded from $ruleDay) and its end under it, and the few words
@@ -76,7 +75,6 @@
     $presetFault = $custom
         ? $fault(EventInput::REPEAT)
         : $fault(EventInput::REPEAT, 'recurrence', 'recurrence.frequency', 'recurrence.interval', 'recurrence.byDay', 'recurrence.byMonthDay', EventInput::MONTHLY);
-    $presetFault ??= $doubleBooked ? null : ($onRepeat ?? null);
     $everyFault = $custom ? $fault('recurrence.interval', 'recurrence.frequency', 'recurrence') : null;
     $weekdayFault = $custom && $frequency === RecurrenceFrequency::Weekly ? $fault('recurrence.byDay') : null;
     $monthlyFault = $custom && $frequency === RecurrenceFrequency::Monthly ? $fault(EventInput::MONTHLY, 'recurrence.byMonthDay', 'recurrence.byDay') : null;

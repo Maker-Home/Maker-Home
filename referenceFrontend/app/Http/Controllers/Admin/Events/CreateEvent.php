@@ -45,10 +45,11 @@ use Illuminate\Http\Request;
  * Where the form's Repeat chose a rule, the event is repeated last (repeatEvent, EVT-15), once its tax
  * classes and picture are set, so its repeats take them, with the form's second idempotency key
  * ({@see REPEAT_KEY}). A rule that cannot be sent is refused with the rest of the form, before anything is
- * made. Where the repeat alone is refused, the event stands: the browser goes to its times and location
- * form, which draws the rule as sent and the refusal on Repeat, under the notice that the event was
- * created and does not repeat yet ({@see SetEventMeetings::SAVED}), and whose Save sends the repeat
- * alone with the key it was sent with.
+ * made. Where the repeat alone is refused, the event stands: the browser goes to its Edit, which draws its
+ * times as created, the rule as sent and the refusal on Repeat, under the notice that the event was created
+ * and does not repeat yet ({@see ChangeEvent::TIMES_SAVED}), and whose Save sends the repeat alone with the
+ * key it was sent with. Only the rule and that key are kept for it: the rest of the form is drawn from the
+ * event as the server made it.
  */
 final readonly class CreateEvent
 {
@@ -58,7 +59,7 @@ final readonly class CreateEvent
     /** The field of the idempotency key the repeat is sent with, apart from the event's own. */
     public const string REPEAT_KEY = 'repeatIdempotencyKey';
 
-    /** What the times and location form says above it where the new event's repeat was refused. */
+    /** What the event's Edit says above it where the new event's repeat was refused. */
     public const string NOT_REPEATED = 'The event was created. It does not repeat yet.';
 
     /**
@@ -132,13 +133,13 @@ final readonly class CreateEvent
             $repeatKey = FormInput::text($request, self::REPEAT_KEY);
             $repeats = $this->api->repeatEvent($made->id, $repeat, $repeatKey);
             if ($repeats instanceof Refusal) {
-                $this->feedback->keep(SetEventMeetings::SAVED, ['words' => self::NOT_REPEATED]);
-                // The times form sends the repeat again with the key it was sent with, where its outcome is not known.
-                $request->merge([IdempotencyKeys::FIELD => $repeatKey]);
+                $this->feedback->keep(ChangeEvent::TIMES_SAVED, ['words' => self::NOT_REPEATED]);
+                // Edit sends the repeat again with the key it was sent with, where its outcome is not known.
+                $request->replace([...$request->only([EventInput::REPEAT, EventInput::REPEAT_ENDS, EventInput::MONTHLY, 'recurrence']), IdempotencyKeys::FIELD => $repeatKey]);
 
-                return $this->outcome->refused($request, $repeats, 'repeatEvent', SetEventMeetings::FORM, $this->urls->route('admin.events.meetings', ['eventId' => $made->id]));
+                return $this->outcome->refused($request, ChangeEvent::onRepeat($repeats), 'repeatEvent', ChangeEvent::FORM, $this->urls->route('admin.events.edit', ['eventId' => $made->id]));
             }
-            $repeated = SetEventMeetings::repeated($repeat, $repeats);
+            $repeated = ChangeEvent::repeated($repeat, $repeats);
         }
         if ($notSaved || $sent instanceof ShownRefusal) {
             if ($repeated !== null) {

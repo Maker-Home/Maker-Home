@@ -16,6 +16,8 @@ use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Events\EventChoices;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\Events\EventActions;
+use App\Support\Admin\IdempotencyKeys;
 use App\Support\Admin\RecordTags;
 use App\Support\Admin\SeveralCallSave;
 use Illuminate\Contracts\View\Factory;
@@ -23,14 +25,24 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/events/{eventId}/edit`: the form that changes an event's facts (changeEvent, docs/design.md
- * W-39 step 5): its title, text, categories, course, who it is for, how a person comes, its prices and
- * seats, and whether it asks the waiver, drawn with what the server holds now. A class's prices,
- * materials fee, seats and duration are its course's, drawn read only as readCourse answers them, with
- * the tax class of its course's lines where the course's answer gives them ({@see CourseTaxClasses::forClass()}).
- * A class's form adds readCourse, and readTaxTable for the classes' names where the course sets a line apart. Its times and its place are another form's, the one writer of them; the
- * form shows the place, and leads to that form. A published event is not offered private. The form
- * carries the values it was drawn with, so only what is typed otherwise is sent ({@see EventInput}).
+ * `GET /admin/events/{eventId}/edit`: the event's one Edit (docs/design.md W-39 step 5, EVT-15), drawn with
+ * what the server holds now: its title, text, categories, course, who it is for, how a person comes, its
+ * prices and seats, and whether it asks the waiver. A class's prices, materials fee, seats and duration are
+ * its course's, drawn read only as readCourse answers them, with the tax class of its course's lines where
+ * the course's answer gives them ({@see CourseTaxClasses::forClass()}). A class's form adds readCourse, and
+ * readTaxTable for the classes' names where the course sets a line apart. A published event is not offered
+ * private. The form carries the values it was drawn with, so only what is typed otherwise is sent
+ * ({@see EventInput}).
+ *
+ * After the facts, for an event that is not over, its Date and time, each meeting a row with how it repeats
+ * under them, as New event asks them, and its Location, offered from the areas in use and the one it holds
+ * already, read by listEventAreas for a person who may manage events; a published event adds the Reason,
+ * which people read on the calendar beside a move. The form carries the idempotency key its repeat is sent
+ * with. Where its times were saved and a later call refused ({@see ChangeEvent::TIMES_SAVED}), or a new
+ * event's repeat was refused ({@see CreateEvent}), the times and location are drawn as the event holds them
+ * and the rule as sent, with what the new event's page would have said of its picture or tax classes. An
+ * event that is over shows its location alone.
+ *
  * After the fields stands its picture ({@see EventPictureInput}): the one it has, the field that sets
  * another, and the tick that removes it. Then where it is posted ({@see ListingChoices}), as its listings say.
  * A general event's form also asks the tax class of its seat and of its materials fee
@@ -44,15 +56,15 @@ use Illuminate\Http\Response;
  * the server checks them against. For a class, after Access stands the group Instructor pay
  * ({@see InstructorPayGroup}, INS-3), where readEvent gives the arrangement: From the course first, then the
  * fields, drawn disabled with the kit's sentence for a person who may not set the pay. The event's own
- * fields, its listings and its picture are drawn disabled for a person who may not manage events, so a
- * person who may set the pay alone opens the form for that. After a later call of the save was refused, the
- * form says that the other changes were saved ({@see SeveralCallSave}).
+ * fields, its times and location, its listings and its picture are drawn disabled for a person who may not
+ * manage events, so a person who may set the pay alone opens the form for that. After a later call of the
+ * save was refused, the form says that the other changes were saved ({@see SeveralCallSave}).
  */
 final readonly class ShowChangeEvent
 {
     /**
      * @param  ApiClient  $api  The API.
-     * @param  EventChoices  $choices  The categories and courses to choose from.
+     * @param  EventChoices  $choices  The categories, courses and areas to choose from.
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  Makes a refusal of the course fit to show.
      * @param  Factory  $views  Blade.
@@ -63,6 +75,7 @@ final readonly class ShowChangeEvent
      * @param  EventAccessChoices  $accessChoices  The areas and tools a registration may open.
      * @param  CurrentPerson  $person  Whether the person may manage events, and so change the event and its access.
      * @param  InstructorPayGroup  $pay  A class's group Instructor pay.
+     * @param  IdempotencyKeys  $keys  The key the repeat is sent with.
      */
     public function __construct(
         private ApiClient $api,
@@ -77,6 +90,7 @@ final readonly class ShowChangeEvent
         private EventAccessChoices $accessChoices,
         private CurrentPerson $person,
         private InstructorPayGroup $pay,
+        private IdempotencyKeys $keys,
     ) {}
 
     /**
@@ -99,6 +113,9 @@ final readonly class ShowChangeEvent
         $courseId = $event->course?->id;
         $read = $courseId === null ? null : $this->api->readCourse($courseId);
         $course = $read instanceof Refusal ? $this->refusals->forPerson($read, 'readCourse') : $read;
+        $mayManage = $this->person->holds(PermissionKey::EventsEventManage);
+        $timesOpen = (new EventActions($event))->meetings;
+        $timesSaved = $this->feedback->kept(ChangeEvent::TIMES_SAVED);
 
         return new Response($this->views->make('admin.events.edit', [
             'classCourse' => $course,
@@ -110,6 +127,11 @@ final readonly class ShowChangeEvent
             'accessChoices' => $event->access === null ? null : $this->accessChoices->around($event->access, self::firstMeetingSeconds($event)),
             'mayChangeAccess' => $this->person->holds(PermissionKey::EventsEventManage),
             'mayManage' => $this->person->holds(PermissionKey::EventsEventManage),
+            'timesOpen' => $timesOpen,
+            'areas' => $timesOpen && $mayManage ? $this->choices->areas() : [],
+            'idempotencyKey' => $this->keys->forForm($request, ChangeEvent::FORM),
+            'timesSaved' => $timesSaved !== null,
+            'notices' => array_values(array_filter([$timesSaved['words'] ?? null, EventPictureInput::notSaved($this->feedback), EventTaxClasses::notSaved($this->feedback)], is_string(...))),
             'pay' => $this->pay->ofEvent($event),
             'listingChoices' => $this->listings->forChange($event),
             'taxChoices' => $courseId === null ? $this->taxClasses->choices() : null,

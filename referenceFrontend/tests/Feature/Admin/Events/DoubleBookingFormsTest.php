@@ -41,21 +41,31 @@ final class DoubleBookingFormsTest extends EventsScreenTestCase
         $this->assertSame($first['meetings'] ?? null, $again['meetings'] ?? null);
     }
 
-    public function test_the_times_form_that_clashes_offers_save_anyway_which_sends_the_meetings_again(): void
+    public function test_times_that_clash_in_edit_save_nothing_after_and_save_anyway_sends_the_form_again_with_the_double_booking_allowed(): void
     {
         $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
         $this->scriptChoices();
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
+        $event = self::managed();
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 409, self::refused('areaClash', self::WORDS, ['meetings' => self::WORDS]));
-        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, self::managed());
-        $typed = ['meetings' => [['startsAt' => self::typed(self::at('+5 days'))]], 'place' => ['type' => 'area', 'areaId' => self::AREA], 'etag' => self::EVENT_TAG];
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $event);
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
+        $typed = [...self::unchangedEdit($event), 'note' => 'Bring gloves.'];
+        $typed['meetings'][0]['startsAt'] = self::typed(self::at('+5 days'));
 
-        $this->put('/admin/events/'.self::EVENT.'/meetings', $typed)->assertRedirect('http://localhost/admin/events/'.self::EVENT.'/meetings');
-        $page = $this->get('/admin/events/'.self::EVENT.'/meetings')->assertOk();
-        $this->put('/admin/events/'.self::EVENT.'/meetings', [...$typed, 'allowDoubleBooking' => '1'])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
+        $fresh = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
+        $this->patch('/admin/events/'.self::EVENT, $typed)->assertRedirect('http://localhost/admin/events/'.self::EVENT.'/edit');
+        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'Nothing after the times is saved.');
+        $page = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
+        $this->patch('/admin/events/'.self::EVENT, [...$typed, 'allowDoubleBooking' => '1'])->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
-        $page->assertSee('data-testid="doubleBooking"', false)->assertSee(self::WORDS)->assertSee('name="allowDoubleBooking" value="1"', false);
-        $this->assertTrue(((array) $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings')[1]['body'])['allowDoubleBooking'] ?? null);
+        $fresh->assertDontSee('Save anyway')->assertDontSee('data-testid="doubleBooking"', false);
+        $page->assertSee('data-testid="doubleBooking"', false)->assertSee(self::WORDS)->assertSee('data-testid="saveAnyway">Save anyway</button>', false)->assertDontSee('data-testid="refusal"', false);
+        $page->assertSee('value="'.self::typed(self::at('+5 days')).'"', false)->assertSee('Bring gloves.');
+        $calls = $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/meetings');
+        $this->assertArrayNotHasKey('allowDoubleBooking', (array) $calls[0]['body']);
+        $this->assertTrue(((array) $calls[1]['body'])['allowDoubleBooking'] ?? null);
+        $this->assertSame(['note' => 'Bring gloves.'], $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT)[0]['body'] ?? null, 'Save anyway saves the rest after the times.');
     }
 
     public function test_a_repeat_that_clashes_after_the_times_were_saved_comes_back_with_the_times_as_saved_and_save_anyway_sends_the_repeat_alone(): void
@@ -68,19 +78,19 @@ final class DoubleBookingFormsTest extends EventsScreenTestCase
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/meetings', 200, $event);
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeats', 409, self::refused('areaClash', self::WORDS, ['recurrence' => self::WORDS]));
         $this->api->answer('POST', '/api/v1/events/'.self::EVENT.'/repeats', 201, ['items' => [self::managed()]]);
-        $row = ['id' => self::MEETING, 'etag' => '"r3f8299141881be8683681c030ccbfd4f"', 'shownStartsAt' => $meeting['startsAt'], 'shownEndsAt' => $meeting['endsAt']];
-        $place = ['place' => ['type' => 'area', 'areaId' => self::AREA, 'onlineLink' => '', 'words' => ''], 'drawn' => ['place' => ['type' => 'area', 'areaId' => self::AREA, 'onlineLink' => '', 'words' => '']]];
         $repeat = ['repeat' => 'weekly', 'recurrence' => ['count' => '2'], 'ends' => 'after'];
+        $moved = [...self::unchangedEdit($event), 'idempotencyKey' => self::KEY, ...$repeat];
+        $moved['meetings'][0]['startsAt'] = self::typed(self::at('+3 days'));
+        $moved['meetings'][0]['endsAt'] = '';
 
-        $this->put('/admin/events/'.self::EVENT.'/meetings', ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY, 'meetings' => [[...$row, 'startsAt' => self::typed(self::at('+3 days')), 'endsAt' => '']], ...$place, ...$repeat])
-            ->assertRedirect('http://localhost/admin/events/'.self::EVENT.'/meetings');
-        $page = $this->get('/admin/events/'.self::EVENT.'/meetings')->assertOk();
+        $this->patch('/admin/events/'.self::EVENT, $moved)->assertRedirect('http://localhost/admin/events/'.self::EVENT.'/edit');
+        $page = $this->get('/admin/events/'.self::EVENT.'/edit')->assertOk();
         $key = [];
         preg_match('/name="idempotencyKey" value="([0-9a-f]{32})"/', (string) $page->getContent(), $key);
-        $this->put('/admin/events/'.self::EVENT.'/meetings', ['etag' => self::EVENT_TAG, 'idempotencyKey' => $key[1] ?? '', 'meetings' => [[...$row, 'startsAt' => self::typed($meeting['startsAt']), 'endsAt' => self::typed($meeting['endsAt'])]], ...$place, ...$repeat, 'allowDoubleBooking' => '1'])
+        $this->patch('/admin/events/'.self::EVENT, [...self::unchangedEdit($event), 'idempotencyKey' => $key[1] ?? '', ...$repeat, 'allowDoubleBooking' => '1'])
             ->assertRedirect('http://localhost/admin/events/'.self::EVENT);
 
-        $page->assertSee('data-testid="savedNotice">The times and location were saved. The event does not repeat yet.</div>', false);
+        $page->assertSee('data-testid="othersSaved">The other changes were saved.</div>', false);
         $page->assertSee('data-testid="doubleBooking"', false)->assertSee(self::WORDS)->assertSee('data-testid="saveAnyway">Save anyway</button>', false)->assertDontSee('data-testid="refusal"', false);
         $page->assertSee('value="'.self::typed($meeting['startsAt']).'"', false)->assertDontSee('value="'.self::typed(self::at('+3 days')).'"', false);
         $this->assertMatchesRegularExpression('/name="recurrence\[count\]" value="2"/', (string) $page->getContent(), 'The rule is kept as sent.');

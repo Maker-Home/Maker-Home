@@ -63,7 +63,7 @@ final class EventPagesTest extends EventsScreenTestCase
         foreach (['/meetings', '?from=', '/edit', 'action="http://localhost/admin/events/'.self::EVENT.'/'] as $action) {
             $page->assertDontSee($action, false);
         }
-        foreach (['publishBox', 'setMeetings', 'editEvent', 'duplicateEvent', 'cancelBox'] as $testid) {
+        foreach (['publishBox', 'editEvent', 'duplicateEvent', 'cancelBox'] as $testid) {
             self::assertControlDisabled($page, $testid);
         }
         $page->assertSee('Safety class one')->assertSee('data-testid="state">Draft', false);
@@ -90,7 +90,7 @@ final class EventPagesTest extends EventsScreenTestCase
         }
     }
 
-    public function test_a_draft_offers_publish_times_and_place_change_start_from_and_cancel(): void
+    public function test_a_draft_offers_publish_edit_start_from_and_cancel_and_no_press_of_its_own_for_its_times(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
@@ -99,14 +99,14 @@ final class EventPagesTest extends EventsScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSee('data-testid="publishBox"', false)->assertSee('data-testid="cancelBox"', false);
-        $page->assertSee('>Times and location</a>', false)->assertSee('>Edit</a>', false)->assertDontSee('>Repeat</a>', false);
+        $page->assertDontSee('Times and location')->assertDontSee('data-testid="setMeetings"', false)->assertSee('>Edit</a>', false)->assertDontSee('>Repeat</a>', false);
         $page->assertSee('href="http://localhost/admin/events/new?from='.self::EVENT.'" data-mh-modal data-mh-page data-testid="duplicateEvent">Duplicate', false);
         $page->assertSee('$20.00')->assertSee('$35.00')->assertSee('6 left of 6')->assertSee('You sign the liability waiver.');
         $page->assertSee('From 0 to 17: attends with a guardian')->assertSee('A first line.<br>', false);
         $page->assertSee(self::shown(self::at('+2 days')))->assertSee(self::shown(self::at('+2 days +2 hours')));
     }
 
-    public function test_a_published_event_is_given_its_times_and_location_or_canceled_and_never_published_again(): void
+    public function test_a_published_event_is_edited_or_canceled_and_never_published_again(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 hour')], [
@@ -115,7 +115,7 @@ final class EventPagesTest extends EventsScreenTestCase
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
-        $page->assertDontSee('data-testid="publishBox"', false)->assertSee('>Times and location</a>', false)->assertDontSee('>Move</a>', false)->assertSee('data-testid="cancelBox"', false);
+        $page->assertDontSee('data-testid="publishBox"', false)->assertSee('>Edit</a>', false)->assertDontSee('>Move</a>', false)->assertSee('data-testid="cancelBox"', false);
         $page->assertSee('Moved after it was published')->assertSee('The room was needed.');
     }
 
@@ -126,7 +126,7 @@ final class EventPagesTest extends EventsScreenTestCase
 
         $page = $this->get('/admin/events/'.self::EVENT)->assertOk();
 
-        $page->assertDontSee('data-testid="publishBox"', false)->assertSee('>Times and location</a>', false)->assertSee('data-testid="cancelBox"', false);
+        $page->assertDontSee('data-testid="publishBox"', false)->assertSee('>Edit</a>', false)->assertSee('data-testid="cancelBox"', false);
         $page->assertSee('Private: only admins see it')->assertSeeInOrder(['<dt>Registration</dt>', 'Not needed: just show up'], false)->assertDontSee('How a person comes');
     }
 
@@ -228,7 +228,6 @@ final class EventPagesTest extends EventsScreenTestCase
             'the event' => ['GET', $event, []],
             'a new event from another' => ['GET', '/admin/events/new?from='.self::EVENT, []],
             'edit the event' => ['GET', $event.'/edit', []],
-            'times and location' => ['GET', $event.'/meetings', []],
             'mark as posted' => ['GET', $event.'/listings/'.A::id('publisher').'/posting', []],
             'a change request' => ['GET', $event.'/changeRequests/'.A::id('changeRequest'), []],
             'the roster' => ['GET', $event.'/attendance', []],
