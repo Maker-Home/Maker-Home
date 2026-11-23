@@ -66,7 +66,7 @@ final class SampleSetWholeTest extends TestCase
             $this->assertLessThan(180, $firstSeconds);
             $this->assertLessThan(20, $secondSeconds);
             $made = array_combine(array_map(static fn (ChapterCount $count): string => $count->chapter, $first), array_map(static fn (ChapterCount $count): int => $count->made, $first));
-            $this->assertSame(150, $made['people']);
+            $this->assertSame(151, $made['people'], 'The roster\'s 150 people, and the second sample sign-in.');
             $this->assertEqualsWithDelta(185, $made['events'], 15);
             $this->assertEqualsWithDelta(760, DB::table('invoices')->count(), 60);
             $this->assertEqualsWithDelta(730, DB::table('payments')->count(), 60);
@@ -103,8 +103,9 @@ final class SampleSetWholeTest extends TestCase
     private function assertQueues(): void
     {
         $samples = DB::table('contact_points')->where('type', ContactPointType::Email->value)->where('value', 'like', '%.sample@'.SampleSetWords::EMAIL_DOMAIN)->pluck('person_id')->all();
+        // The cases the admins follow, and the two of the month before still open.
         $expected = [
-            QueueKey::PaymentsToRecover->value => 5,
+            QueueKey::PaymentsToRecover->value => 5 + 2,
             QueueKey::Disputes->value => 0,
             QueueKey::PaymentsWithNoMember->value => 2,
             QueueKey::ExpiredItems->value => 4,
@@ -117,7 +118,7 @@ final class SampleSetWholeTest extends TestCase
             $this->assertCount($count, $about, $key);
         }
         $quiet = $this->app->make(QueueDeclarations::class)->find(QueueKey::GoneQuiet)?->reader()->items() ?? [];
-        $this->assertCount(2, $quiet, 'The two quiet keys.');
+        $this->assertCount(2 + 1, $quiet, 'The two quiet keys, and the sample reader\'s, which expects a call every half minute and no reader makes in a load.');
         $security = $this->app->make(QueueDeclarations::class)->find(QueueKey::SecurityEvents)?->reader()->items() ?? [];
         $this->assertCount(2, $security, 'The two runs of wrong passwords.');
     }
@@ -134,6 +135,7 @@ final class SampleSetWholeTest extends TestCase
             $person = (new Person)->newQuery()->whereKey((int) $key)->sole();
             $expected = match (true) {
                 $sample->suspended => Standing::Suspended,
+                $sample->assignment === SamplePerson::TO_BE_PAID => Standing::Pending,
                 $sample->standing === SamplePerson::GOOD, $sample->standing === SamplePerson::ASSIGNED, $sample->household !== null && $sample->standing === null => null,
                 $sample->standing === SamplePerson::GRACE => Standing::Grace,
                 $sample->standing === SamplePerson::LAPSED => Standing::Lapsed,
@@ -149,11 +151,12 @@ final class SampleSetWholeTest extends TestCase
             $counted[$standing->value ?? 'none'] = ($counted[$standing->value ?? 'none'] ?? 0) + 1;
         }
         $this->assertSame(3, $counted[Standing::Suspended->value] ?? 0);
-        // A household's people stand with its membership: one household each in grace and lapsed.
-        $this->assertSame(85, $counted[Standing::Good->value] ?? 0);
+        // A household's people stand with its membership: one household each in grace and lapsed. The two
+        // assigned a membership to be paid wait on its first term, beside the four whose joining is not finished.
+        $this->assertSame(83, $counted[Standing::Good->value] ?? 0);
         $this->assertSame(8 + 2, $counted[Standing::Grace->value] ?? 0);
         $this->assertSame(10 + 2, $counted[Standing::Lapsed->value] ?? 0);
-        $this->assertSame(4, $counted[Standing::Pending->value] ?? 0);
+        $this->assertSame(4 + 2, $counted[Standing::Pending->value] ?? 0);
         $this->assertSame(36, $counted['none'] ?? 0);
     }
 

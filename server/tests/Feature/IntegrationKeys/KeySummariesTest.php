@@ -20,6 +20,7 @@ use App\Support\Notifications\NotificationCatalogue;
 use App\Support\SettingDeclarations;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\PersonFixture;
 use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use PHPUnit\Framework\Attributes\Group;
@@ -210,14 +211,17 @@ final class KeySummariesTest extends IntegrationKeysTestCase
     public function test_an_address_nobody_confirmed_is_told_the_short_ids_and_counts_and_no_name(): void
     {
         $admin = $this->admin([Area::System->value => Level::Manage]);
-        $this->app->make(SystemAdmins::class)->make($admin['person']);
+        // A person who signs in is written to at their sign-in address or one they confirmed (MEM-21), so
+        // the address nobody confirmed is that of a system admin with no sign-in.
+        $unconfirmed = $this->app->make(PersonFixture::class)->person();
+        $this->app->make(SystemAdmins::class)->make($unconfirmed);
         $made = $this->makeKey($admin['headers'], ['system.integrationKey.view'], ['name' => 'Typed by its maker '.$this->ids->next()->value]);
         $shortId = $this->shortIdsOf([$made['id']])[$made['id']];
 
         $this->travelTo(CarbonImmutable::now('UTC')->addDay()->startOfDay()->addHours(KeySummaries::SENT_FROM_HOUR));
         $this->runJob();
 
-        $sent = $this->summariesOf($admin['person']->id);
+        $sent = $this->summariesOf($unconfirmed->id);
         $this->assertCount(1, $sent);
         $parameters = json_decode($sent[0]->parameters, true);
         $this->assertIsArray($parameters);

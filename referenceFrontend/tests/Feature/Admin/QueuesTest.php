@@ -31,6 +31,15 @@ final class QueuesTest extends AdminTestCase
 
     private const string ITEMS = '/api/v1/queues/guardianMissing/items';
 
+    #[\Override]
+    protected function setUp(): void
+    {
+        parent::setUp();
+        // The clock stands still where it is, so a moment an answer carries and the same moment as the page
+        // shows it, each built from now, fall in the same minute.
+        $this->freezeTime();
+    }
+
     public function test_a_queues_items_show_their_person_who_took_them_and_their_notes(): void
     {
         $this->holding();

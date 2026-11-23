@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace Tests\Feature\TeachingOffers;
 
 use App\Contracts\Notifications\Notifier;
+use App\Contracts\People\PersonRecords;
 use App\Enums\Catalogue\HookName;
 use App\Listeners\Notifications\SendHookNotifications;
 use App\Models\Courses\Course;
 use App\Models\Events\Event;
-use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Services\Events\EventInstructors;
 use App\Services\Hooks\HookOutbox;
@@ -199,6 +199,6 @@ final class TeacherNeededPostsTest extends TeachingOffersTestCase
      */
     private function emailOf(Person $person): string
     {
-        return (string) (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('for_messages', true)->where('type', 'email')->value('value');
+        return (string) $this->app->make(PersonRecords::class)->email($person)?->value;
     }
 }

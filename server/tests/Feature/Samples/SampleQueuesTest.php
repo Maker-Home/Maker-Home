@@ -86,6 +86,9 @@ final class SampleQueuesTest extends ApiTestCase
     #[Group('slow')]
     public function test_a_second_load_on_the_same_day_leaves_every_queue_as_it_was(): void
     {
+        // The clock stands still where it is, so a key expected to call every half minute, the sample
+        // reader's, does not go quiet between the two reads by the time the load takes.
+        $this->freezeTime();
         $before = $this->everyQueue();
 
         $this->load();

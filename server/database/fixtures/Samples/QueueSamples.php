@@ -51,9 +51,11 @@ use Illuminate\Database\ConnectionInterface;
  * A load makes what is not there: a holder of a locker, a person listed as not to be sent to, a person
  * with a code, a key of its name and a payment of its reference are left as they are; a guardian is taken
  * off only while the household's payer is the young member's guardian; and a run of wrong passwords is
- * counted only where none the queue still shows is. It touches nobody the set did not make.
+ * counted only where none the queue still shows is. It touches nobody the set did not make. It keeps a
+ * payment awaiting a decision for more than one payer, so the loader runs its writes each in its own
+ * transaction ({@see SampleChapterOfManyPayers}).
  */
-final readonly class QueueSamples implements SampleChapter
+final readonly class QueueSamples implements SampleChapterOfManyPayers
 {
     /** The lockers given and left to expire, by roster number: when, as a share of the walk; null for two months before the real now. */
     private const array LOCKERS = [2 => 0.0, 41 => 0.0, 15 => null, 16 => null];

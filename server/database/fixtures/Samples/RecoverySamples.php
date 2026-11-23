@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Database\Fixtures\Samples;
 
 use App\Contracts\Memberships\MembershipStandings;
+use App\Contracts\NamedLock;
 use App\Contracts\Recovery\RecoveryCases;
 use App\Contracts\Recovery\RecoveryOpening;
 use App\Enums\Ledger\InvoiceLineType;
@@ -22,6 +23,7 @@ use App\Models\Recovery\RecoveryHold;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerReader;
 use App\Services\Memberships\GraceExtensionWriter;
+use App\Services\Payments\PaymentMethods;
 use App\Services\Recovery\RecoveryCaseNotes;
 use App\Services\Recovery\RecoveryClosures;
 use App\Services\Recovery\RecoveryHolds;
@@ -109,6 +111,9 @@ final readonly class RecoverySamples implements SampleChapter
     /** How many days on from a hold the member promised to pay. */
     private const int PROMISED_IN_DAYS = 3;
 
+    /** How long a past month's case waits for its payer's payment-methods lock, in seconds. */
+    private const float LOCK_WAIT_SECONDS = 10.0;
+
     /**
      * @param  RecoveryCases  $cases  Opens each case.
      * @param  RecoveryReader  $reader  Each case and where it stands.
@@ -120,6 +125,7 @@ final readonly class RecoverySamples implements SampleChapter
      * @param  Ledger  $money  Raises what the past month's cases are for, and takes their payments.
      * @param  RecoveryClosures  $closures  Closes the case left unpaid.
      * @param  ConnectionInterface  $database  The transaction a closing is made in.
+     * @param  NamedLock  $locks  The payer's payment-methods lock, taken before a past month's invoice.
      */
     public function __construct(
         private RecoveryCases $cases,
@@ -132,6 +138,7 @@ final readonly class RecoverySamples implements SampleChapter
         private Ledger $money,
         private RecoveryClosures $closures,
         private ConnectionInterface $database,
+        private NamedLock $locks,
     ) {}
 
     /**
@@ -258,6 +265,7 @@ final readonly class RecoverySamples implements SampleChapter
      * @param  string  $day  The day it is raised and due, `Y-m-d`.
      *
      * @throws \LogicException When the invoice or the case is refused.
+     * @throws \RuntimeException When another write of the payer's money holds their lock past the wait.
      */
     private function openPast(SampleContext $context, SamplePerson $sample, int $amount, string $day): ?RecoveryCase
     {
@@ -265,6 +273,11 @@ final readonly class RecoverySamples implements SampleChapter
         $originKey = 'sample:recovery:'.$sample->number;
         if (! $person instanceof Person || (new Invoice)->newQuery()->where('origin_key', $originKey)->exists()) {
             return null;
+        }
+        // The case asks its payer's payment-methods lock, which comes before the ledger lock the invoice
+        // takes in the ledger's one order, so it is taken first, as a renewal that opens a case takes it.
+        if (! $this->locks->takeForTransaction(PaymentMethods::personLock($person->id), self::LOCK_WAIT_SECONDS)) {
+            throw new \RuntimeException('Another write of a sample payer\'s money took too long.');
         }
         $forId = PublicId::fromBits(substr(hash('sha256', $originKey, true), 0, 16))->value;
         $invoice = $this->money->raise(new NewInvoice(
