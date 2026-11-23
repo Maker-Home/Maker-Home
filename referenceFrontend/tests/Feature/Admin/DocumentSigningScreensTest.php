@@ -308,7 +308,7 @@ final class DocumentSigningScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('data-mh-notice data-testid="done">Sample liability waiver no longer needs to be signed.</div>', $cleared);
         $this->assertStringContainsString(e($words), InPlace::part($refused, ShowDocument::SIGNING_CARD));
         $this->assertSame([self::TAG, self::NEWER], array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, $this->api->callsTo('DELETE', '/api/v1/documents/'.A::id('waiverxxxxxxxxxxxxxxxx').'/signing')));
-        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::TAG).'">', InPlace::part($refused, ShowDocument::SIGNING_CARD), 'The box Stop requiring signing carries the document\'s tag.');
+        $this->assertStringContainsString('<input type="hidden" name="etag" value="'.e(self::NEWER).'">', InPlace::part($refused, ShowDocument::SIGNING_CARD), 'The box Stop requiring signing carries the tag it was refused with, so a press again over a change made meanwhile is refused.');
     }
 
     public function test_an_agreements_publish_form_asks_whether_everyone_signs_again_unticked_with_a_day_from_tomorrow_in_the_organizations_time(): void

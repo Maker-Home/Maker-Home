@@ -147,6 +147,23 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
             .'.*value="'.A::id('gamma').'"\s*>.*name="documentPositions\['.A::id('gamma').'\]" value=""#s', $html);
     }
 
+    public function test_after_a_refusal_the_frontend_made_the_courses_edit_goes_back_with_the_tag_and_the_documents_it_was_first_drawn_with(): void
+    {
+        $this->signInHolding(self::COURSES);
+        $this->api->fallback('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
+        $this->api->fallback('GET', '/api/v1/courses/'.A::id('course'), 200, CourseAnswers::course('course', ['etag' => '"r9999999999999999999999999999dddd"',
+            'documents' => [self::summary('rules', 'Shop rules', true), self::summary('handout', 'Handout', false)]]));
+        $this->api->fallback('GET', '/api/v1/documents', 200, A::list([self::heading('rules', 'Shop rules'), self::heading('handout', 'Handout')]));
+        $first = ['documentIdsDrawn' => '1', 'documentIdsCarried' => A::id('rules'), 'documentIds' => [A::id('rules')], 'documentPositions' => [A::id('rules') => '1']];
+
+        $this->from(url($this->coursePage().'/edit'))->patch($this->coursePage(), [...self::courseForm(['memberPrice' => 'abc']), ...$first])->assertRedirect($this->coursePage().'/edit');
+        $html = (string) $this->get($this->coursePage().'/edit')->assertOk()->getContent();
+
+        $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/courses/'.A::id('course')), 'The frontend refuses the price before sending anything.');
+        $this->assertStringContainsString('name="etag" value="'.e(CourseAnswers::ETAG).'"', $html, 'The form drawn again carries the tag it was sent with.');
+        $this->assertStringContainsString('name="documentIdsCarried" value="'.A::id('rules').'"', $html, 'And the documents as they were first drawn.');
+    }
+
     public function test_a_certifications_card_lists_its_documents_offers_new_document_and_no_other_press_and_the_old_form_is_gone(): void
     {
         $this->signInHolding(self::STEWARD);

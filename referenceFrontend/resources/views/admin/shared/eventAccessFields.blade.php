@@ -26,7 +26,8 @@
     the window does. Where the doors' list is drawn disabled, each door's unlock is drawn disabled with it
     and carried as it is. A refusal at a door's unlock is drawn under its line. After a refused save
     every field is drawn as it was sent, and a refusal that names a place is drawn at that place in the
-    server's words.
+    server's words; where the form goes on carrying the tag it was sent with
+    (App\Support\Admin\RecordTags::keptFromSending()), what the group was drawn with is the one sent too.
 --}}
 @use('App\Support\Admin\EventAccessWords')
 @use('App\Support\Admin\Events\EventAccessFields as F')
@@ -112,7 +113,7 @@
     <p class="form-hint mt-0">{{ EventAccessWords::NOTHING_OPENS }}</p>
     <input type="hidden" name="{{ $group }}[{{ F::SENT }}]" value="1">
     @if ($accessDrawn)
-        <input type="hidden" name="{{ $group }}[{{ F::DRAWN }}]" value="{{ F::signature($set) }}">
+        <input type="hidden" name="{{ $group }}[{{ F::DRAWN }}]" value="{{ $old !== null && is_string($old[F::DRAWN] ?? null) && \App\Support\Admin\RecordTags::keptFromSending(request(), $accessForm) ? $old[F::DRAWN] : F::signature($set) }}">
     @endif
 
     <fieldset class="mb-3" data-testid="eventAccessAreas" @disabled(! is_array($areas))>

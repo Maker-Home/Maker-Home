@@ -1,7 +1,7 @@
 // A plan's areas and hours and an area's hours (docs/design.md MEM-3, ACC-16), driven as an admin does,
-// on a desktop: the admin adds an area and a plan anyone can join, opens Edit areas over the plan's page,
-// ticks the area and saves, then Edit hours, fills the empty row with Monday 09:00 to 17:00 and saves;
-// each card is redrawn in place. On the area's page Edit hours sets Saturday 10:00 to 24:00, and the card
+// on a desktop: the admin adds an area and a plan anyone can join, then in the plan's one Edit ticks the
+// area in the group Areas, fills the empty row of the group Hours with Monday 09:00 to 17:00, and saves
+// the plan once; the cards are redrawn in place. On the area's page Edit hours sets Saturday 10:00 to 24:00, and the card
 // says "Saturday 10:00 am – midnight". The join page then says the plan's areas and hours under its price.
 // The dialog that confirms it is the admin is answered only where it appears.
 //
@@ -70,23 +70,17 @@ test('an admin limits a plan to an area on Mondays, gives the area its hours, an
         window.mhNotLoaded = true;
     });
 
-    await areas.getByRole('link', { name: 'Edit areas' }).click();
-    await expect(modal).toBeVisible();
-    await checkAccessibility(page);
-    await modal.getByLabel(areaName).check();
-    await save(page, admin);
-    await expect(areas.getByRole('link', { name: areaName })).toBeVisible();
-
-    await hours.getByRole('link', { name: 'Edit hours' }).click();
-    await expect(modal).toBeVisible();
-    await checkAccessibility(page);
-    const row = modal.getByTestId('hoursRow');
+    const edit = page.getByTestId('planForm');
+    await edit.getByTestId('planAreasGroup').getByLabel(areaName).check();
+    const row = edit.getByTestId('planHoursGroup').getByTestId('hoursRow');
     await row.getByLabel('Day').selectOption({ label: 'Monday' });
     await row.getByLabel('Opens').fill('09:00');
     await row.getByLabel('Closes').fill('17:00');
-    await save(page, admin);
+    await checkAccessibility(page);
+    await edit.getByRole('button', { name: 'Save the plan' }).click();
+    await expect(areas.getByRole('link', { name: areaName })).toBeVisible();
     await expect(hours.getByTestId('hoursPeriod')).toHaveText(['Monday 9:00 am – 5:00 pm']);
-    expect(await page.evaluate(() => window.mhNotLoaded === true), 'each save redraws its card in place').toBe(true);
+    expect(await page.evaluate(() => window.mhNotLoaded === true), 'the save redraws the cards in place').toBe(true);
 
     await areas.getByRole('link', { name: areaName }).click();
     const card = page.getByTestId('placeHours');

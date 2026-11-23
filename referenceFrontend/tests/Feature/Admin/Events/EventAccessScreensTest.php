@@ -293,6 +293,27 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $page->assertSeeInOrder(['value="'.A::id('classroom').'"', 'data-testid="eventAccessPlaceFault">'.$words.'</div>', 'data-testid="eventAccessUnlock"'], false);
     }
 
+    public function test_after_a_refusal_the_frontend_made_the_form_goes_back_with_the_tag_and_the_access_it_was_first_drawn_with(): void
+    {
+        $this->scriptGeneral();
+        $narrowed = self::access();
+        $narrowed['areas'] = [$narrowed['areas'][0]];
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::TAG_TWO, 'access' => $narrowed]));
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 412, self::refused('changedSinceRead', self::CHANGED_SINCE));
+        $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
+
+        $this->patch(self::PAGE, [...$form, 'note' => 'Bring gloves.', 'access' => [...$form['access'], 'startsBeforeMinutes' => '500']])->assertRedirect(self::EDIT);
+        $this->assertSame([], $this->changes(), 'The frontend refuses the window before sending anything.');
+        $again = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
+        $this->patch(self::PAGE, [...$again, 'access' => [...$again['access'], 'startsBeforeMinutes' => '30']])->assertRedirect(self::EDIT);
+
+        $this->assertSame(self::EVENT_TAG, $again['etag'], 'The form drawn again carries the tag it was sent with.');
+        $this->assertSame($form['access']['drawn'], $again['access']['drawn'], 'And the access as it was first drawn.');
+        $this->assertSame(['PATCH /api/v1/events/'.self::EVENT], $this->changes(), 'The access the person did not change is not sent.');
+        $this->assertSame(self::EVENT_TAG, $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT)[0]['headers']['If-Match'] ?? null, 'The second press goes with the first tag, so the change made meanwhile refuses it.');
+    }
+
     public function test_a_window_or_an_unlock_that_cannot_be_sent_makes_no_call_the_tax_class_included(): void
     {
         $this->scriptGeneral();

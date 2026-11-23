@@ -8,7 +8,8 @@
     position, with "Must be signed" beside one that must be; or the list's refusal, drawn in the server's
     words in place of the ticks, and then nothing of the group is sent and the record keeps what it carries.
     $carried is what the record carries as it was read (CarriedDocuments::carried()), which the form sends
-    back so that the documents go only where they changed. $form names the form whose refusal names a
+    back so that the documents go only where they changed; where the form goes on carrying the tag it was
+    sent with (App\Support\Admin\RecordTags::keptFromSending()), the one it was sent with. $form names the form whose refusal names a
     document by its place among those sent. $signedInOrder says the record is a course, whose check-in asks
     those of its documents that must be signed to be signed in this order. With script on,
     public/assets/orderRows.js hides the positions and draws Move up and Move down on each ticked row.
@@ -23,7 +24,7 @@
         <x-refusal :refusal="$rows" />
     @else
         <input type="hidden" name="{{ CarriedDocuments::DRAWN }}" value="1">
-        <input type="hidden" name="{{ CarriedDocuments::CARRIED }}" value="{{ $carried }}">
+        <input type="hidden" name="{{ CarriedDocuments::CARRIED }}" value="{{ \App\Support\Admin\RecordTags::keptFromSending(request(), $form) && is_string(old(CarriedDocuments::CARRIED)) ? old(CarriedDocuments::CARRIED) : $carried }}">
         @if ($rows === [])
             <p class="text-secondary mb-0" data-testid="noDocumentsToChoose">There is no document to choose.</p>
         @else

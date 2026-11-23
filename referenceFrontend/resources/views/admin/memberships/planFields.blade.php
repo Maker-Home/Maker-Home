@@ -4,12 +4,14 @@
     units of its currency and sent in minor units, the grace period typed in days and sent in seconds.
     $plan is the plan they start from, or null for a new one. With $drawn true the form also carries each
     value the page was drawn with, so that only what was typed otherwise is sent
-    (App\Http\Controllers\Admin\Memberships\PlanInput::toChange()).
+    (App\Http\Controllers\Admin\Memberships\PlanInput::toChange()): where the form is drawn again from
+    what was sent with its tag (App\Support\Admin\RecordTags::keptFromSending()), the values it was sent with.
 --}}
 @use('App\ApiClient\PlanTerm')
 @use('App\Support\Admin\MembershipWords')
 @use('App\Support\Admin\MoneyAmount')
 @use('App\Http\Controllers\Admin\Memberships\PlanInput')
+@use('App\Support\Admin\RecordTags')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
 @php
     // The currency is the organization's, set once in Settings: a plan's own stands where it has a price already.
@@ -26,15 +28,16 @@
     $graceDays = $plan === null ? '' : (string) intdiv($plan->gracePeriodSeconds, PlanInput::DAY);
 @endphp
 @if (($drawn ?? false) && $plan !== null)
-    <input type="hidden" name="{{ PlanInput::DRAWN }}[name]" value="{{ $plan->name }}">
-    <input type="hidden" name="{{ PlanInput::DRAWN }}[price][amount]" value="{{ $price }}">
-    <input type="hidden" name="{{ PlanInput::DRAWN }}[price][currency]" value="{{ $plan->price->currency }}">
-    <input type="hidden" name="{{ PlanInput::DRAWN }}[term]" value="{{ $term }}">
-    <input type="hidden" name="{{ PlanInput::DRAWN }}[peopleCovered]" value="{{ $plan->peopleCovered }}">
-    <input type="hidden" name="{{ PlanInput::DRAWN }}[gracePeriodDays]" value="{{ $graceDays }}">
-    <input type="hidden" name="{{ PlanInput::DRAWN }}[description]" value="{{ $plan->description ?? '' }}">
-    @foreach (PlanInput::FLAGS as $field)
-        <input type="hidden" name="{{ PlanInput::DRAWN }}[{{ $field }}]" value="{{ $plan->{$field} ? '1' : '0' }}">
+    @php
+        // Drawn again from what was sent with its tag, the form carries the values it was sent with as drawn.
+        $sentDrawn = RecordTags::keptFromSending(request(), $form) ? old(PlanInput::DRAWN) : null;
+        $drawnValues = is_array($sentDrawn) ? \Illuminate\Support\Arr::dot($sentDrawn) : [
+            'name' => $plan->name, 'price.amount' => $price, 'price.currency' => $plan->price->currency, 'term' => $term,
+            'peopleCovered' => (string) $plan->peopleCovered, 'gracePeriodDays' => $graceDays, 'description' => $plan->description ?? '',
+        ] + array_combine(PlanInput::FLAGS, array_map(static fn (string $field): string => $plan->{$field} ? '1' : '0', PlanInput::FLAGS));
+    @endphp
+    @foreach ($drawnValues as $key => $value)
+        <input type="hidden" name="{{ PlanInput::DRAWN }}[{{ implode('][', explode('.', (string) $key)) }}]" value="{{ is_scalar($value) ? $value : '' }}">
     @endforeach
 @endif
 @include('admin.shared.field', ['field' => 'name', 'name' => 'name', 'label' => 'Name', 'required' => true, 'autocomplete' => 'off', 'value' => $plan?->name ?? ''])

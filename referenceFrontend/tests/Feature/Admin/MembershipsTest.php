@@ -484,16 +484,16 @@ final class MembershipsTest extends AdminTestCase
 
         $html = (string) $page->getContent();
         $this->assertSame(1, substr_count($html, 'data-mh-modal-body'));
-        $this->assertSame(1, preg_match('#<section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="New plan".*?</section>#s', $html, $found));
+        $this->assertSame(1, preg_match('#<section class="mh-modal-page[^"]*" data-mh-modal-body[^>]*data-mh-modal-title="New plan".*?</section>#s', $html, $found));
         $body = $found[0] ?? '';
         $this->assertStringContainsString('action="http://localhost/admin/plans" data-testid="planForm">', $body);
         $this->assertStringContainsString('<a class="btn btn-link" href="http://localhost/admin/plans" data-mh-modal-close>Cancel</a>', $body);
-        $this->assertSame(1, substr_count($body, 'type="submit"'), 'One Save.');
+        $this->assertSame(1, preg_match_all('#<button type="submit"(?![^>]*(data-mh-repeater|mh-modal__default))[^>]*>#', (string) preg_replace('#<template.*?</template>#s', '', $body)), 'One Save, beside the buttons that add and remove a row of hours and the hidden one that Enter presses.');
         $this->assertStringContainsString('>Create the plan</button>', $body);
         $this->assertMatchesRegularExpression('/name="idempotencyKey" value="[0-9a-f]{32}"/', $body);
         $this->assertStringContainsString('<legend class="form-label">Renews</legend>', $body);
         $this->assertStringContainsString('<span>Every month</span>', $body);
-        $this->assertStringNotContainsString('<select', $body, 'The term is asked as plain choices.');
+        $this->assertDoesNotMatchRegularExpression('#<select[^>]*name="term"#', $body, 'The term is asked as plain choices.');
         $this->assertStringNotContainsString('data-mh-modal-refusal', $body);
         self::assertEveryFormCarriesTheToken($page);
         self::assertNothingInline($page);
@@ -541,7 +541,7 @@ final class MembershipsTest extends AdminTestCase
         $this->assertLessThan(strpos($html, 'data-testid="plan"'), strpos($html, 'data-testid="planMemberships"'), 'The action leads, ahead of the plan.');
         $page->assertSee('data-testid="price">$25.00 a year</dd>', false)->assertSee('Every year')->assertSee('3 people')->assertSee('Assigned by an admin');
         self::assertControlDisabled($page, 'savePlan');
-        $this->assertMatchesRegularExpression('/data-testid="planForm" data-mh-target="planEdit planHead planSummary">\s*<input[^>]*name="_token"[^>]*>\s*<input type="hidden" name="etag"[^>]*>\s*<fieldset disabled>/', (string) $page->getContent(), 'The plan\'s fields are drawn inside a disabled fieldset.');
+        $this->assertMatchesRegularExpression('/data-testid="planForm" data-mh-target="'.ShowPlan::PLAN.'">\s*<input[^>]*name="_token"[^>]*>\s*<input type="hidden" name="etag"[^>]*>\s*<fieldset disabled>/', (string) $page->getContent(), 'The plan\'s fields are drawn inside a disabled fieldset.');
     }
 
     public function test_ending_a_membership_early_is_an_are_you_sure_box_drawn_open_again_after_a_refusal(): void
@@ -661,6 +661,7 @@ final class MembershipsTest extends AdminTestCase
         });
         $this->assertControlsDisabledNotLeftOut('/admin/plans/'.self::PLAN, $plans, function (): void {
             $this->api->answer('GET', '/api/v1/plans/'.self::PLAN, 200, self::plan(self::PLAN));
+            $this->api->always('GET', '/api/v1/areas', 200, self::page([]));
         });
         $change = ['id' => 'ChangeChangeChange0001', 'etag' => '"radd1e9c427741cae62753bdbc3371954"', 'membershipId' => self::MEMBERSHIP, 'fromPlan' => ['id' => self::PLAN, 'etag' => '"r38098c168531f31e44ed792be83ebceb"', 'name' => 'Sample plan'],
             'toPlan' => ['id' => 'PlanPlanPlanPlanPlan02', 'etag' => '"r61775fbb8b451e079998629624a69335"', 'name' => 'Family'], 'state' => 'scheduled', 'effectiveOn' => self::on('+21 days'),

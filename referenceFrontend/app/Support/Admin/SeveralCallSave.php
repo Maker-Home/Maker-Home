@@ -121,7 +121,7 @@ final class SeveralCallSave
         if (! $this->saved) {
             return null;
         }
-        if (($this->callRefused || $this->made < $this->calls) && ! RecordTags::isStale($refusal->knownCode())) {
+        if (! RecordTags::isStale($refusal->knownCode()) && ($this->callRefused || $this->made < $this->calls)) {
             $request->flashExcept(['_token', RecordTags::FIELD]);
         }
         $feedback->refused($refusal, $form);

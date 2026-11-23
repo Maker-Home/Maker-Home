@@ -13,8 +13,8 @@ use Tests\TestCase;
 
 /**
  * The version a form was drawn from (docs/design.md API-26, App\Support\Admin\RecordTags): the tag a form
- * carries is the record's as the view read it, or, after a sending of the same form whose outcome is not
- * known, the tag that was sent; an empty one for a record given with none. The controller reads it back as
+ * carries is the record's as the view read it, or, after a refusal of the same form that put back what was
+ * sent with its tag, the tag that was sent; an empty one for a record given with none. The controller reads it back as
  * sent, null only where the form has no such field. The kit draws it beside the forgery token, in a form's
  * own page, in a box that asks first and in a form a view writes itself.
  */
@@ -32,14 +32,18 @@ final class KitRecordTagTest extends TestCase
         $this->assertSame('', RecordTags::forForm($this->page(), 'sample', null));
     }
 
-    public function test_after_a_sending_whose_outcome_is_not_known_or_a_stale_save_the_tag_sent_is_put_back_and_after_any_other_refusal_the_records(): void
+    public function test_after_any_refusal_of_the_form_the_tag_sent_is_put_back_and_after_another_forms_or_with_none_put_back_the_records(): void
     {
         $this->assertSame(self::SENT, RecordTags::forForm($this->page('unavailable', 'sample'), 'sample', self::TAG), 'Pressing again repeats that sending.');
         $this->assertSame(self::SENT, RecordTags::forForm($this->page('idempotencyKeyInFlight', 'sample'), 'sample', self::TAG));
         $this->assertSame(self::TAG, RecordTags::forForm($this->page('unavailable', 'other'), 'sample', self::TAG), 'Another form\'s refusal leaves this one\'s tag as read.');
         $this->assertSame(self::SENT, RecordTags::forForm($this->page('changedSinceRead', 'sample'), 'sample', self::TAG), 'After a change made since, the tag sent, so a press again is refused again.');
         $this->assertSame(self::SENT, RecordTags::forForm($this->page('ifMatchNeeded', 'sample'), 'sample', self::TAG));
-        $this->assertSame(self::TAG, RecordTags::forForm($this->page('fileRefused', 'sample'), 'sample', self::TAG), 'After any other refusal, the record as it now stands.');
+        $this->assertSame(self::SENT, RecordTags::forForm($this->page('fileRefused', 'sample'), 'sample', self::TAG), 'After any other refusal with what was sent put back, the tag sent, so a press again over a change made meanwhile is refused.');
+        $this->assertSame(self::SENT, RecordTags::forForm($this->page('malformed', 'sample'), 'sample', self::TAG), 'A refusal the frontend made itself, before sending, the same.');
+        $this->assertTrue(RecordTags::keptFromSending($this->page('malformed', 'sample'), 'sample'), 'The values the form carries as drawn come back from what was sent too.');
+        $this->assertFalse(RecordTags::keptFromSending($this->page('malformed', 'other'), 'sample'));
+        $this->assertSame(self::TAG, RecordTags::forForm($this->page('fileRefused', 'sample', false), 'sample', self::TAG), 'Where an earlier call saved and the tag was not put back, the record as it now stands.');
     }
 
     public function test_after_the_key_was_used_already_with_other_details_the_tag_sent_is_put_back_with_the_key(): void
@@ -77,13 +81,14 @@ final class KitRecordTagTest extends TestCase
      *
      * @param  ?string  $code  The code of the refusal that sending was answered with; null for none.
      * @param  ?string  $form  The form it answered.
+     * @param  bool  $tagPutBack  Whether the sending put back the tag it was sent with, as every refusal with nothing saved does.
      */
-    private function page(?string $code = null, ?string $form = null): Request
+    private function page(?string $code = null, ?string $form = null, bool $tagPutBack = true): Request
     {
         $session = new Store('sample', new ArraySessionHandler(10));
         if ($code !== null) {
             $session->put(AdminFeedback::REFUSAL, ['form' => $form, 'code' => $code, 'message' => 'Refused.', 'fields' => []]);
-            $session->put('_old_input', ['etag' => self::SENT]);
+            $session->put('_old_input', $tagPutBack ? ['etag' => self::SENT] : ['name' => 'Typed']);
         }
         $request = Request::create('/page');
         $request->setLaravelSession($session);
