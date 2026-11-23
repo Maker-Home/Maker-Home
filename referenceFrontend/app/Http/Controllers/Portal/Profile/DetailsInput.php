@@ -13,8 +13,9 @@ use Illuminate\Http\Request;
 
 /**
  * The portal's details form as `changePerson` takes it (docs/design.md POR-9, MEM-13): the legal name,
- * the display name, the email address messages go to, the phone, the postal address and the emergency
- * contact. The inputs are named as the operation names its fields (`postalAddress[city]`), so a field the
+ * the display name, the email address of a person with no sign-in, as a child's is, the phone, the postal
+ * address and the emergency contact. One's own form, for a person who signs in, carries no email: it is
+ * changed on its own page, and a separate address for messages on its own form ({@see SetMessageEmail}). The inputs are named as the operation names its fields (`postalAddress[city]`), so a field the
  * API finds at fault is marked on its input. Each name is sent only where it was typed otherwise than the
  * page was drawn with, which the form carries under {@see DRAWN}, so an unchanged legal name is never
  * sent where the API would refuse a change of it. The email address and the phone are sent only where the

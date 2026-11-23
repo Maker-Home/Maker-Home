@@ -31,8 +31,9 @@ final class SignInAddressFormTest extends SignInSecurityTestCase
         self::assertPortalPage($page);
         $this->assertSame(['operationId' => 'requestOwnSignInAddressChange', 'pathParameters' => ['personId' => $this->personId]], $this->api->callsTo('POST', '/api/v1/frontendReauthentications')[0]['body']);
         $page->assertSee('data-testid="signInAddressForm"', false)->assertSee('You sign in with member@example.org.');
-        $page->assertSee('<h1 class="page-title">Change your sign-in email</h1>', false)->assertSee('We send a link to the new address. The change happens once you open that link.');
-        $page->assertSee('New email address')->assertSee('Current password')->assertSee('Recovery code')->assertSee('>Change sign-in email</button>', false);
+        $page->assertSee('<h1 class="page-title">Change your email</h1>', false)->assertSee('A new email</h2>', false)->assertSee('We send a link to the new address. Your email changes once you open that link.');
+        $page->assertSee('New email address')->assertSee('Current password')->assertSee('Recovery code')->assertSee('>Change email</button>', false);
+        $page->assertSee('href="http://localhost/portal/security/signIn"', false)->assertDontSee('name="from"', false);
         $page->assertDontSee('Change the address you sign in with.')->assertDontSee('data-testid="reauthentication-action"', false)->assertDontSee('data-testid="undoPending"', false);
     }
 
@@ -45,6 +46,7 @@ final class SignInAddressFormTest extends SignInSecurityTestCase
 
         self::assertPortalPage($page);
         $page->assertSee('data-testid="undoPending"', false)->assertSee('datetime="2030-01-20T12:00:00Z"', false);
+        $page->assertSee('You changed your email a short while ago. That change can still be undone from the link we sent to your old address. You can change it again after');
         $page->assertDontSee('data-testid="signInAddressForm"', false);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/frontendReauthentications'));
     }
@@ -62,8 +64,24 @@ final class SignInAddressFormTest extends SignInSecurityTestCase
         $this->assertSame(['way' => 'recoveryCode', 'answer' => self::RECOVERY_CODE, 'passwordInUse' => self::PASSWORD_IN_USE], $this->api->callsTo('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers')[0]['body']);
         $this->assertSame(['address' => 'new@example.org'], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/ownSignInAddressChanges')[0]['body']);
         $done = $this->get('/portal/security/signIn');
-        $done->assertSee('We sent a link to the new address. Your sign-in email changes once you open that link.')->assertDontSee('new@example.org');
+        $done->assertSee('We sent a link to the new address. Your email changes once you open that link.')->assertDontSee('new@example.org');
         $this->assertKeptNowhere([self::PASSWORD_IN_USE, self::RECOVERY_CODE]);
+    }
+
+    public function test_opened_from_the_profile_it_leads_back_there_and_says_the_link_was_sent_there(): void
+    {
+        $this->signInAsMember();
+        $this->scriptSecurity();
+        $this->scriptReauthentication(['recoveryCode']);
+        $this->api->answer('POST', '/api/v1/frontendReauthentications/'.$this->reauthenticationId.'/answers', 204);
+        $this->api->answer('POST', '/api/v1/people/'.$this->personId.'/ownSignInAddressChanges', 202);
+
+        $page = $this->get('/portal/security/signInAddress?from=profile');
+        $answer = $this->post('/portal/security/signInAddress', ['from' => 'profile', 'reauthenticationId' => $this->reauthenticationId, 'ways' => ['recoveryCode'], 'address' => 'new@example.org', 'passwordInUse' => self::PASSWORD_IN_USE, 'recoveryCode' => self::RECOVERY_CODE]);
+
+        $page->assertSee('href="http://localhost/portal/profile"', false)->assertSee('<input type="hidden" name="from" value="profile">', false);
+        $answer->assertStatus(303)->assertRedirect('http://localhost/portal/profile');
+        $this->assertSame(['address' => 'new@example.org'], $this->api->callsTo('POST', '/api/v1/people/'.$this->personId.'/ownSignInAddressChanges')[0]['body']);
     }
 
     public function test_a_refused_change_comes_back_with_the_address_and_nothing_secret(): void

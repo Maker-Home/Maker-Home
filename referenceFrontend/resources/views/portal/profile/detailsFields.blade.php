@@ -7,7 +7,10 @@
     check's day where it could be read ($acceptedOn). While the old member system still keeps the details
     (MIG-25), the fields changePerson refuses for such a record, the legal name, the email address and the
     phone, are drawn disabled with their value and not sent, each saying so; a legal name an ID check
-    accepted keeps that check's hint. What was typed comes
+    accepted keeps that check's hint. On one's own form, for a person who signs in, Email is the address
+    they sign in with, drawn disabled and never sent, whose hint links the page that changes it
+    ($changeEmail), since the email is not one of the details (POR-9, MEM-21); a child's, and that of a
+    person with no sign-in, is the address their messages go to, changed here. What was typed comes
     back after a refusal of this form (portal.shared.field). The form around them is the page's
     <x-modal-page> (portal.profile.edit).
 --}}
@@ -26,10 +29,11 @@
         $imported => $importedHint,
         default => PersonNames::LEGAL_HINT,
     };
+    $signsIn = $own && $person->signInAddress !== null;
     $emailHint = match (true) {
         $imported => $importedHint,
-        $own => 'We send messages here. Your sign-in email is set under Sign-in and security.',
-        default => 'Messages to them go here.',
+        $own => 'We send your messages here.',
+        default => 'We send their messages here.',
     };
 @endphp
 @if (! $imported)
@@ -38,7 +42,15 @@
 <input type="hidden" name="{{ DetailsInput::DRAWN }}[displayName]" value="{{ $person->displayName }}">
 @include('portal.shared.field', ['field' => 'legalName', 'name' => 'legalName', 'label' => PersonNames::LEGAL_LABEL, 'autocomplete' => 'name', 'required' => ! $locked && ! $imported, 'disabled' => $locked || $imported, 'maxlength' => PersonNames::MAX_LENGTH, 'hint' => $legalHint, 'value' => $person->legalName ?? ''])
 @include('portal.shared.field', ['field' => 'displayName', 'name' => 'displayName', 'label' => PersonNames::DISPLAY_LABEL, 'autocomplete' => 'nickname', 'required' => true, 'maxlength' => PersonNames::MAX_LENGTH, 'hint' => PersonNames::DISPLAY_HINT_CHANGE, 'value' => $person->displayName])
-@include('portal.shared.field', ['field' => 'email', 'name' => 'email', 'label' => 'Email for messages', 'type' => 'email', 'autocomplete' => 'email', 'disabled' => $imported, 'hint' => $emailHint, 'value' => $person->email ?? ''])
+@if ($signsIn)
+    <div class="mb-3">
+        <label class="form-label" for="{{ $form }}-signInEmail">{{ \App\Support\Portal\EmailLines::EMAIL }}</label>
+        <input type="email" class="form-control" id="{{ $form }}-signInEmail" value="{{ $person->signInAddress }}" disabled aria-describedby="{{ $form }}-signInEmail-hint">
+        <div class="form-hint" id="{{ $form }}-signInEmail-hint" data-testid="signInEmailHint">{{ \App\Support\Portal\EmailLines::forMessages($person) === null ? 'You sign in with this address and we send your messages to it.' : 'You sign in with this address.' }} <a href="{{ $changeEmail }}">Change your email</a></div>
+    </div>
+@else
+    @include('portal.shared.field', ['field' => 'email', 'name' => 'email', 'label' => \App\Support\Portal\EmailLines::EMAIL, 'type' => 'email', 'autocomplete' => 'email', 'disabled' => $imported, 'hint' => $emailHint, 'value' => $person->email ?? ''])
+@endif
 @include('portal.shared.field', ['field' => 'phone', 'name' => 'phone', 'label' => 'Phone', 'type' => 'tel', 'autocomplete' => 'tel', 'disabled' => $imported, 'hint' => $imported ? $importedHint : null, 'value' => $person->phone ?? ''])
 <fieldset class="mb-3">
     <legend class="form-label">Postal address</legend>

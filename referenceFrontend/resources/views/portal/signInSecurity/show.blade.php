@@ -1,6 +1,6 @@
 {{--
     How the person signs in (App\Http\Controllers\Portal\SignInSecurity\ShowSignInSecurity), the first tab
-    of the strip the sign-in and security pages share: three rows, the sign-in email, the password and the
+    of the strip the sign-in and security pages share: three rows, the email they sign in with, the password and the
     second factors, each with what `readSignInSecurity` answers of it and its own button to the page that
     changes it. Those pages hold sign-in secrets, so each is a page of its own and never a modal. A change
     made on one of them comes back here with the sentence that says so. The card is a part
@@ -16,11 +16,11 @@
             <div class="list-group-item">
                 <div class="row align-items-center g-2">
                     <div class="col-12 col-sm">
-                        <div class="fw-bold">Sign-in email</div>
+                        <div class="fw-bold">Email</div>
                         <div class="text-secondary text-break" data-testid="signInAddress">{{ $security->signInAddress ?? 'None' }}</div>
                     </div>
                     <div class="col-12 col-sm-auto">
-                        <a class="btn btn-outline-primary btn-sm" href="{{ route('portal.security.signInAddress') }}">Change your sign-in email</a>
+                        <a class="btn btn-outline-primary btn-sm" href="{{ route('portal.security.signInAddress') }}">Change your email</a>
                     </div>
                 </div>
             </div>

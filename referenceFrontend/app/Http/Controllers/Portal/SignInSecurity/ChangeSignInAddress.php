@@ -24,7 +24,9 @@ use Illuminate\Http\Request;
  * that a link was sent and what opening it does, and never whether the address is someone's.
  *
  * A refusal goes back to the form in the server's words, with the field at fault marked and only the
- * address typed put back: the password in use and the answer are secrets and are kept nowhere.
+ * address typed put back: the password in use and the answer are secrets and are kept nowhere. A form
+ * opened from the profile's Change carries {@see FROM_FIELD}, and goes back to its page and on to the
+ * profile in place of Sign-in and security.
  */
 final readonly class ChangeSignInAddress
 {
@@ -36,6 +38,15 @@ final readonly class ChangeSignInAddress
 
     /** The new address's field, as the operation names it. */
     public const string ADDRESS_FIELD = 'address';
+
+    /** The field, and the page's query, that names the page the form was opened from. */
+    public const string FROM_FIELD = 'from';
+
+    /** {@see FROM_FIELD} of a form opened from the profile. */
+    public const string FROM_PROFILE = 'profile';
+
+    /** What the page the form goes on to says once the link is sent. */
+    public const string SENT = 'We sent a link to the new address. Your email changes once you open that link.';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -57,7 +68,8 @@ final readonly class ChangeSignInAddress
      */
     public function __invoke(Request $request): RedirectResponse
     {
-        $backTo = $this->urls->route('portal.security.signInAddress');
+        $fromProfile = FormInput::text($request, self::FROM_FIELD) === self::FROM_PROFILE;
+        $backTo = $this->urls->route('portal.security.signInAddress', $fromProfile ? [self::FROM_FIELD => self::FROM_PROFILE] : []);
         $address = FormInput::text($request, self::ADDRESS_FIELD);
         $putBack = [self::ADDRESS_FIELD];
         $token = $this->person->token();
@@ -73,6 +85,6 @@ final readonly class ChangeSignInAddress
             return $this->forms->back($request, $this->forms->shown($asked, self::OPERATION), self::FORM, $backTo, $putBack);
         }
 
-        return $this->forms->done($this->urls->route('portal.security.signIn'), 'We sent a link to the new address. Your sign-in email changes once you open that link.');
+        return $this->forms->done($this->urls->route($fromProfile ? 'portal.profile' : 'portal.security.signIn'), self::SENT);
     }
 }

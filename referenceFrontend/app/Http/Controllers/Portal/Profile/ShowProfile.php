@@ -13,20 +13,24 @@ use App\ApiClient\Person;
 use App\ApiClient\PersonAgreement;
 use App\ApiClient\PersonAgreementList;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Portal\SignInSecurity\ChangeSignInAddress;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalAnswers;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\MembershipWords;
+use App\Support\Admin\RecordTags;
 use App\Support\Portal\AgreementDays;
 use App\Support\Portal\CertificationLines;
+use App\Support\Portal\EmailLines;
 use App\Support\Portal\MinorSignatures;
 use App\Support\Portal\PictureData;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
@@ -59,8 +63,17 @@ use Illuminate\Http\Response;
  * permission's short words as the holding gives them (`carriedPermissions`). Five calls, with the read of
  * the record that carries the agreements.
  *
+ * The email, for a person who signs in, is one line, Email, the address they sign in with and are written
+ * to, and is not a field of Edit your details (POR-9, MEM-21): its Change, the separate address for
+ * messages and that address's Change and Remove stand apart from that form because each save does what the
+ * record's save does not. A change of the email asks a reauthentication of its own and sends a link to the
+ * new address, on a page of its own since it asks for the password ({@see ChangeSignInAddress}); a
+ * separate address is sent its confirming link ({@see SetMessageEmail}); and Remove moves where the
+ * messages go ({@see RemoveMessageEmail}). Which lines are drawn is {@see EmailLines}.
+ *
  * Every press acts in place (public/assets/parts.js), and each form opens in the modal: Edit your details
- * and Add one redraw the two cards of details, the photo's and the fields' ({@see self::DETAILS}), and each
+ * and Add one redraw the two cards of details, the photo's and the fields' ({@see self::DETAILS}), Send
+ * messages to a different address, its Change and Remove the card of contact details, and each
  * signing page opened from Agreements that card ({@see self::AGREEMENTS}).
  */
 final readonly class ShowProfile
@@ -88,7 +101,7 @@ final readonly class ShowProfile
      * @param  Factory  $views  Blade.
      * @param  OrganizationTime  $time  The day a signature was given or a certification revoked, in the organization's time.
      * @param  RefusalsForPeople  $refusals  A refusal of the agreements or the certifications, as the card shows it.
-     * @param  UrlGenerator  $urls  The page that signs an agreement, and a refresher course's page.
+     * @param  UrlGenerator  $urls  The page that signs an agreement, a refresher course's page, and the page that changes the email.
      */
     public function __construct(
         private ApiClient $api,
@@ -103,8 +116,10 @@ final readonly class ShowProfile
 
     /**
      * The page.
+     *
+     * @param  Request  $request  The request, with what the last press left.
      */
-    public function __invoke(): Response
+    public function __invoke(Request $request): Response
     {
         // The page draws the agreements beside the record, so they come with it in one call.
         $this->person->drawsAgreements();
@@ -121,6 +136,8 @@ final readonly class ShowProfile
         return new Response($this->views->make('portal.profile.show', [
             'person' => $record,
             'faults' => FormFaults::fromSession($this->session),
+            'changeEmail' => $this->urls->route('portal.security.signInAddress', [ChangeSignInAddress::FROM_FIELD => ChangeSignInAddress::FROM_PROFILE]),
+            'removeEtag' => RecordTags::forForm($request, RemoveMessageEmail::FORM, $record->etag),
             'agreements' => $agreements instanceof PersonAgreementList ? array_map(fn (PersonAgreement $agreement): array => $this->agreementLine($agreement, $record->displayName), $agreements->items) : [],
             'agreementsRefused' => $agreements instanceof Refusal ? $this->refusals->forPerson($agreements, 'listPersonAgreements') : null,
             'photo' => $photo instanceof FileAnswer ? PictureData::of($photo) : null,

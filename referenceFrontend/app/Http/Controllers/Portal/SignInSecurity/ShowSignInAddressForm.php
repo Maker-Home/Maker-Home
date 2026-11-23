@@ -14,6 +14,7 @@ use App\Support\Admin\FormFaults;
 use App\Support\Portal\PortalRefusals;
 use Illuminate\Contracts\Session\Session;
 use Illuminate\Contracts\View\Factory;
+use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
@@ -24,12 +25,13 @@ use Illuminate\Http\Response;
  * (`beginReauthentication` for `requestOwnSignInAddressChange`), and the form carries its ways beside the new
  * address, so one post gives the reauthentication and asks the change ({@see ChangeSignInAddress}). Where the post
  * before gave the reauthentication and the change was refused, no reauthentication is begun and the page says the one given
- * still counts. After a refusal only the address typed is put back.
+ * still counts. After a refusal only the address typed is put back. Opened from the profile's Change
+ * ({@see ChangeSignInAddress::FROM_FIELD}), its way back is the profile, and the form carries that on.
  */
 final readonly class ShowSignInAddressForm
 {
     /** The page's title. */
-    public const string TITLE = 'Change your sign-in email';
+    public const string TITLE = 'Change your email';
 
     /**
      * @param  ApiClient  $api  The API.
@@ -50,8 +52,10 @@ final readonly class ShowSignInAddressForm
 
     /**
      * The page.
+     *
+     * @param  Request  $request  The request, which may name the page it was opened from.
      */
-    public function __invoke(): Response
+    public function __invoke(Request $request): Response
     {
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
@@ -73,6 +77,7 @@ final readonly class ShowSignInAddressForm
             'security' => $security,
             'reauthentication' => $reauthentication,
             'faults' => FormFaults::fromSession($this->session),
+            'fromProfile' => $request->query(ChangeSignInAddress::FROM_FIELD) === ChangeSignInAddress::FROM_PROFILE,
         ])->render());
     }
 }

@@ -28,7 +28,8 @@ use Illuminate\Http\Request;
  * `PATCH /portal/profile`: change one's own details, the values of the fields the organization defines
  * for itself and the photo with the form's one Save (docs/design.md POR-9, MEM-13). The contact details,
  * the emergency contact and Use my Gravatar go first, as one change (`changePerson`), each part as the form
- * holds it, a part left empty as none. Once they are saved, More about you, where the form drew any of
+ * holds it, a part left empty as none; the email of a person who signs in is not among them, since its
+ * change and a separate address for messages each save apart ({@see ShowProfile}). Once they are saved, More about you, where the form drew any of
  * its fields: every value it held, each by its field's key, trimmed, an empty one cleared
  * (`setPersonProfileFields`), all set or none. Then the photo: a file chosen is kept as the person's photo
  * (`setPersonPhoto`), its bytes as they came, which the API reads the type of and refuses where it is no

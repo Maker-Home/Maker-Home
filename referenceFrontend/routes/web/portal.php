@@ -2,7 +2,7 @@
 
 /*
  * The member portal: a signed-in person's own pages, made for a phone first (docs/design.md section 12).
- * Every route here passes the sign-in door: the home, the profile with a guardian's page for each child,
+ * Every route here passes the sign-in door: the home, the profile with the form of a separate address for messages and a guardian's page for each child,
  * and the security page. App\Providers\PortalServiceProvider adds their menu entries. The manifest, the
  * service worker and the offline page, which a browser fetches with nobody signed in, are
  * routes/web/portalShell.php.
@@ -11,8 +11,11 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Portal\Home\ShowHome;
+use App\Http\Controllers\Portal\Profile\RemoveMessageEmail;
+use App\Http\Controllers\Portal\Profile\SetMessageEmail;
 use App\Http\Controllers\Portal\Profile\ShowChild;
 use App\Http\Controllers\Portal\Profile\ShowChildForm;
+use App\Http\Controllers\Portal\Profile\ShowMessageEmailForm;
 use App\Http\Controllers\Portal\Profile\ShowProfile;
 use App\Http\Controllers\Portal\Profile\ShowProfileForm;
 use App\Http\Controllers\Portal\Profile\UpdateChild;
@@ -33,6 +36,9 @@ Route::prefix('portal')->middleware(RequireSignIn::ALIAS)->name('portal.')->grou
     Route::get('/profile', ShowProfile::class)->name('profile');
     Route::get('/profile/edit', ShowProfileForm::class)->name('profile.edit');
     Route::patch('/profile', UpdateProfile::class)->name('profile.update');
+    Route::get('/profile/messageEmail', ShowMessageEmailForm::class)->name('profile.messageEmail');
+    Route::put('/profile/messageEmail', SetMessageEmail::class)->name('profile.messageEmail.set');
+    Route::delete('/profile/messageEmail', RemoveMessageEmail::class)->name('profile.messageEmail.remove');
     Route::get('/profile/children/{personId}', ShowChild::class)->where('personId', $id)->name('profile.child');
     Route::get('/profile/children/{personId}/edit', ShowChildForm::class)->where('personId', $id)->name('profile.child.edit');
     Route::patch('/profile/children/{personId}', UpdateChild::class)->where('personId', $id)->name('profile.updateChild');

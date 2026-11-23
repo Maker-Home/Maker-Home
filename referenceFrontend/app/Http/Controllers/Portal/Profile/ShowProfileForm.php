@@ -12,6 +12,7 @@ use App\ApiClient\ProfileField;
 use App\ApiClient\ProfileFieldList;
 use App\ApiClient\ProfileFieldVisibility;
 use App\ApiClient\Refusal;
+use App\Http\Controllers\Portal\SignInSecurity\ChangeSignInAddress;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
@@ -36,7 +37,8 @@ use Illuminate\Http\Response;
  * refusal, from what was typed. While the old member system still keeps the details, the fields it
  * brings are drawn disabled and the rest can be changed (MIG-25). Where an ID check accepted the
  * legal name (MEM-13), the person's own checks are read for the day of the check that accepted it, which
- * the locked field names.
+ * the locked field names. For a person who signs in, the email is drawn disabled and never sent, with a
+ * link to the page that changes it, since the email is not one of the details (POR-9, MEM-21).
  *
  * Under the details, More about you (`listProfileFields`): one text field for each field in use whose
  * value a person sees of themselves, those seen wherever their name is and those seen as their contact
@@ -102,6 +104,7 @@ final readonly class ShowProfileForm
             'etag' => RecordTags::forForm($request, UpdateProfile::FORM, $record->etag),
             'action' => $this->urls->route('portal.profile.update'),
             'back' => $profile,
+            'changeEmail' => $this->urls->route('portal.security.signInAddress', [ChangeSignInAddress::FROM_FIELD => ChangeSignInAddress::FROM_PROFILE]),
             'faults' => FormFaults::fromSession($this->session),
             'photo' => $photo instanceof FileAnswer ? PictureData::of($photo) : null,
             'photoRemovable' => $record->hasPhoto === true,

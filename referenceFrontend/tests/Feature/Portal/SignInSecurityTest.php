@@ -23,8 +23,8 @@ final class SignInSecurityTest extends SignInSecurityTestCase
         self::assertPortalPage($page);
         $page->assertSee('data-testid="signInSecurity"', false)->assertSee('member@example.org')->assertSee('You have a password.');
         $page->assertSee('href="http://localhost/portal/security/password"', false)->assertSee('Change your password');
-        $page->assertSee('href="http://localhost/portal/security/signInAddress"', false)->assertSee('Change your sign-in email');
-        $page->assertSee('Sign-in email')->assertSee('href="http://localhost/portal/security/secondFactors"', false);
+        $page->assertSee('href="http://localhost/portal/security/signInAddress"', false)->assertSee('>Change your email</a>', false);
+        $page->assertSee('<div class="fw-bold">Email</div>', false)->assertDontSee('Sign-in email')->assertSee('href="http://localhost/portal/security/secondFactors"', false);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/frontendReauthentications'), 'Reading asks no reauthentication.');
     }
 

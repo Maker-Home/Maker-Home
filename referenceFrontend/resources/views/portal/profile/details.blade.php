@@ -6,8 +6,26 @@
     changed here yet. The two cards are the parts profileDetails and profileContact, which a change of the
     details redraws in place (ShowProfile::DETAILS, ShowChild::DETAILS); Add one opens the form in the
     modal and names the parts of the page it stands on.
+
+    The first line is Email (App\Support\Portal\EmailLines). On one's own profile, for a person who signs in,
+    it is the address they sign in with, and its Change leads to the page that changes it, a page of its own
+    since it asks for the password ($changeEmail). Under it either the link Send messages to a different
+    address, which opens its form in the modal (portal.profile.messageEmail), or, where they set one, the
+    line Email for messages, marked Not confirmed with where the messages go meanwhile until its link is
+    opened, with Change, the same modal, and Remove, which acts in place with the record's tag
+    ($removeEtag), its refusal drawn in this card. While the old member system keeps the details, the link,
+    Change and Remove are drawn disabled with the reason. A child's line, and that of a person with no
+    sign-in, is the address set for their messages, changed on the form of the details.
 --}}
+@use('App\Http\Controllers\Portal\Profile\RemoveMessageEmail')
+@use('App\Http\Controllers\Portal\Profile\ShowMessageEmailForm')
+@use('App\Support\Portal\EmailLines')
 @php
+    $signsIn = $own && $person->signInAddress !== null;
+    $forMessages = $own ? EmailLines::forMessages($person) : null;
+    $kept = $person->inChargeElsewhere === true;
+    $messageForm = route('portal.profile.messageEmail');
+    $removeRefusal = $own ? $faults->refusalFor(RemoveMessageEmail::FORM) : null;
     $address = $person->postalAddress;
     $contact = $person->emergencyContact;
     $relationship = $contact !== null && is_string($contact->relationship) && $contact->relationship !== '' ? $contact->relationship : null;
@@ -17,9 +35,47 @@
     @if ($person->inChargeElsewhere === true)
         <p class="text-secondary" data-testid="detailsElsewhere">{{ $own ? 'Your' : 'Their' }} legal name, date of birth, email and phone are still kept in the old member system, so they can't be changed here yet.</p>
     @endif
+    @if ($removeRefusal !== null)
+        <x-refusal :refusal="$removeRefusal" />
+    @endif
     <dl class="row mb-0">
-        <dt class="col-12 col-sm-5">Email for messages</dt>
-        <dd class="col-12 col-sm-7" data-testid="detailsEmail">{{ $person->email ?? 'None' }}</dd>
+        <dt class="col-12 col-sm-5">{{ EmailLines::EMAIL }}</dt>
+        <dd class="col-12 col-sm-7" data-testid="detailsEmail">
+            <span class="text-break">{{ ($own ? EmailLines::email($person) : $person->email) ?? 'None' }}</span>
+            @if ($signsIn)
+                <a class="btn btn-outline-primary btn-sm ms-2" href="{{ $changeEmail }}" data-testid="changeEmail">Change</a>
+            @endif
+            @if ($signsIn && $forMessages === null)
+                <div class="mt-1">
+                    <x-permitted-action :when="! $kept" :label="ShowMessageEmailForm::TITLE" testid="addMessageEmail" small :words="EmailLines::KEPT_ELSEWHERE">
+                        <a href="{{ $messageForm }}" data-mh-modal data-mh-target="profileDetails" data-testid="addMessageEmail">{{ ShowMessageEmailForm::TITLE }}</a>
+                    </x-permitted-action>
+                </div>
+            @endif
+        </dd>
+        @if ($forMessages !== null)
+            <dt class="col-12 col-sm-5">{{ EmailLines::FOR_MESSAGES }}</dt>
+            <dd class="col-12 col-sm-7" data-testid="detailsEmailForMessages">
+                <span class="text-break">{{ $forMessages }}</span>
+                @if (EmailLines::waits($person))
+                    <span class="badge bg-warning-lt" data-testid="emailNotConfirmed">{{ EmailLines::NOT_CONFIRMED }}</span>
+                    <div class="text-secondary" data-testid="emailWaiting">{{ EmailLines::waiting($person->signInAddress ?? '', $forMessages) }}</div>
+                @endif
+                <div class="d-flex flex-wrap gap-2 mt-1">
+                    <x-permitted-action :when="! $kept" label="Change" testid="changeMessageEmail" small :words="EmailLines::KEPT_ELSEWHERE">
+                        <a class="btn btn-outline-primary btn-sm" href="{{ $messageForm }}" data-mh-modal data-mh-target="profileDetails" data-testid="changeMessageEmail">Change</a>
+                    </x-permitted-action>
+                    <x-permitted-action :when="! $kept" label="Remove" testid="removeMessageEmail" small :words="EmailLines::KEPT_ELSEWHERE">
+                        <form method="post" action="{{ route('portal.profile.messageEmail.remove') }}" data-mh-target="profileDetails" data-testid="removeMessageEmail">
+                            @csrf
+                            @method('DELETE')
+                            <x-record-tag :etag="$removeEtag" />
+                            <button type="submit" class="btn btn-outline-danger btn-sm">Remove</button>
+                        </form>
+                    </x-permitted-action>
+                </div>
+            </dd>
+        @endif
         <dt class="col-12 col-sm-5">Phone</dt>
         <dd class="col-12 col-sm-7" data-testid="detailsPhone">{{ $person->phone ?? 'None' }}</dd>
         <dt class="col-12 col-sm-5">Postal address</dt>

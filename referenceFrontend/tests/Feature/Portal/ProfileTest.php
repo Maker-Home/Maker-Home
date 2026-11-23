@@ -93,7 +93,7 @@ final class ProfileTest extends PortalTestCase
         $page->assertSee('action="http://localhost/portal/profile" enctype="multipart/form-data"', false)->assertSee('data-testid="detailsForm">', false)->assertSee('name="_method" value="PATCH"', false);
         $page->assertSee('value="member@example.org"', false)->assertSee('value="+15555550100"', false);
         $page->assertSee('value="1 Sample Street"', false)->assertSee('value="Sample Contact"', false)->assertSee('value="Friend"', false);
-        $page->assertSee('We send messages here. Your sign-in email is set under Sign-in and security.')->assertSee('The two-letter code, such as US.');
+        $page->assertSee('The two-letter code, such as US.');
         $page->assertSee('<a class="btn btn-link" href="http://localhost/portal/profile" data-mh-modal-close>Cancel</a>', false);
         $this->assertSame(1, substr_count(self::bodyOf($html), 'type="submit"'), 'One Save.');
         $page->assertSee('>Save the details</button>', false)->assertDontSee('type="password"', false);
@@ -108,7 +108,6 @@ final class ProfileTest extends PortalTestCase
 
         $response = $this->from('/portal/profile/edit')->patch('/portal/profile', [
             'etag' => self::MEMBER_TAG,
-            'email' => 'new@example.org',
             'phone' => '',
             'postalAddress' => ['lines' => ['2 New Street', '', ''], 'city' => 'New City', 'region' => 'New Region', 'postalCode' => '11111', 'country' => 'US'],
             'emergencyContact' => ['name' => 'New Contact', 'phone' => '+15555550111', 'relationship' => ''],
@@ -116,7 +115,6 @@ final class ProfileTest extends PortalTestCase
 
         $response->assertRedirect('http://localhost/portal/profile');
         $this->assertSame([
-            'email' => 'new@example.org',
             'phone' => null,
             'postalAddress' => ['lines' => ['2 New Street'], 'city' => 'New City', 'region' => 'New Region', 'postalCode' => '11111', 'country' => 'US'],
             'emergencyContact' => ['name' => 'New Contact', 'phone' => '+15555550111'],
@@ -138,7 +136,7 @@ final class ProfileTest extends PortalTestCase
             'email' => 'member@example.org',
         ])->assertRedirect('http://localhost/portal/profile');
 
-        $form->assertSeeInOrder(['>Legal name</label>', 'value="Sample Member Legal"', 'As your government ID shows it.', '>Display name</label>', 'value="Sample"', 'What other people see.', 'Email for messages'], false);
+        $form->assertSeeInOrder(['>Legal name</label>', 'value="Sample Member Legal"', 'As your government ID shows it.', '>Display name</label>', 'value="Sample"', 'What other people see.', '>Email</label>'], false);
         $form->assertSee('name="drawn[legalName]" value="Sample Member Legal"', false)->assertSee('name="drawn[displayName]" value="Sample"', false);
         $this->assertMatchesRegularExpression('#name="legalName"\s+value="Sample Member Legal" autocomplete="name"\s+maxlength="200"\s+required#', (string) $form->getContent());
         $body = $this->api->callsTo('PATCH', '/api/v1/people/'.$this->personId)[0]['body'];
@@ -184,9 +182,9 @@ final class ProfileTest extends PortalTestCase
     public function test_a_refusal_comes_back_to_the_forms_own_page_in_the_apis_words_with_the_field_marked(): void
     {
         $this->signInReadEveryTime();
-        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['email' => 'This is not an email address.']));
+        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['phone' => 'This is not a phone number.']));
 
-        $response = $this->from('/portal/profile')->patch('/portal/profile', ['email' => 'not an address', 'phone' => '+15555550100', 'etag' => self::MEMBER_TAG], self::FROM_MODAL);
+        $response = $this->from('/portal/profile')->patch('/portal/profile', ['phone' => 'not a number', 'etag' => self::MEMBER_TAG], self::FROM_MODAL);
 
         $response->assertStatus(303)->assertRedirect('http://localhost/portal/profile/edit');
         $page = $this->get('/portal/profile/edit', self::FROM_MODAL);
@@ -194,10 +192,10 @@ final class ProfileTest extends PortalTestCase
         $body = self::bodyOf((string) $page->getContent());
         $this->assertMatchesRegularExpression('#<div class="mh-modal__refusal" data-mh-modal-refusal tabindex="-1">\s*<div class="alert alert-danger" role="alert" data-testid="refusal" data-code="malformed">#', $body);
         $this->assertStringContainsString('Some of what was entered needs another look.', $body);
-        $this->assertStringContainsString('This is not an email address.', $body);
+        $this->assertStringContainsString('This is not a phone number.', $body);
         $this->assertStringNotContainsString('A developer\'s message the page never shows.', $body);
-        $this->assertStringContainsString('value="not an address"', $body);
-        $this->assertMatchesRegularExpression('/<input type="email" class="form-control is-invalid" id="details-email"/', $body);
+        $this->assertStringContainsString('value="not a number"', $body);
+        $this->assertMatchesRegularExpression('/<input type="tel" class="form-control is-invalid" id="details-phone"/', $body);
     }
 
     public function test_details_the_old_member_system_keeps_are_shown_whole_and_the_rest_offered_to_change(): void
@@ -222,10 +220,10 @@ final class ProfileTest extends PortalTestCase
         $html = self::bodyOf((string) $form->getContent());
         $hint = 'Kept in the old member system. It can&#039;t be changed here yet.';
         $this->assertMatchesRegularExpression('#name="legalName"\s+value="Sample Member Legal"[^>]*disabled#', $html);
-        $this->assertMatchesRegularExpression('#name="email"\s+value="member@example.org"[^>]*disabled#', $html);
+        $this->assertMatchesRegularExpression('#id="details-signInEmail" value="member@example.org" disabled#', $html);
         $this->assertMatchesRegularExpression('#name="phone"\s+value="\+15555550100"[^>]*disabled#', $html);
-        $this->assertSame(3, substr_count($html, $hint), 'Each field the old member system keeps says so.');
-        $this->assertSame(3, substr_count($html, ' disabled'), 'Only those three are disabled.');
+        $this->assertSame(2, substr_count($html, $hint), 'Each field the old member system keeps says so.');
+        $this->assertSame(3, substr_count($html, ' disabled'), 'Only those two and the email are disabled.');
         $this->assertStringNotContainsString('name="drawn[legalName]"', $html);
         $this->assertMatchesRegularExpression('#name="displayName"[^>]*required#', $html);
         $this->assertStringContainsString('name="postalAddress[city]"', $html);
@@ -263,6 +261,132 @@ final class ProfileTest extends PortalTestCase
         $this->assertStringContainsString('data-mh-modal-refusal', $body);
         $this->assertStringContainsString('data-code="inChargeElsewhere"', $body);
         $this->assertStringContainsString(e($words), $body);
+    }
+
+    public function test_the_profile_has_one_line_email_with_change_and_the_link_to_a_different_address(): void
+    {
+        $this->signInAsMember();
+
+        $response = $this->get('/portal/profile');
+
+        self::assertPortalPage($response);
+        $details = InPlace::part((string) $response->getContent(), 'profileDetails');
+        $this->assertMatchesRegularExpression('#<dt class="col-12 col-sm-5">Email</dt>\s*<dd class="col-12 col-sm-7" data-testid="detailsEmail">\s*<span class="text-break">member@example.org</span>#', $details);
+        $this->assertStringContainsString('href="http://localhost/portal/security/signInAddress?from=profile" data-testid="changeEmail">Change</a>', $details);
+        $this->assertStringContainsString('<a href="http://localhost/portal/profile/messageEmail" data-mh-modal="" data-mh-target="profileDetails" data-testid="addMessageEmail">Send messages to a different address</a>', $details);
+        $this->assertStringNotContainsString('Email for messages', $details);
+    }
+
+    public function test_the_edit_form_draws_the_email_disabled_with_the_way_to_change_it_and_sends_none(): void
+    {
+        $this->signInReadEveryTime();
+        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId));
+
+        $html = self::bodyOf((string) $this->get('/portal/profile/edit')->assertOk()->getContent());
+        $this->from('/portal/profile/edit')->patch('/portal/profile', ['etag' => self::MEMBER_TAG, 'displayName' => 'Sample Member', 'phone' => '+15555550100'])
+            ->assertRedirect('http://localhost/portal/profile');
+
+        $this->assertMatchesRegularExpression('#<label class="form-label" for="details-signInEmail">Email</label>\s*<input type="email" class="form-control" id="details-signInEmail" value="member@example.org" disabled#', $html);
+        $this->assertStringContainsString('You sign in with this address and we send your messages to it. <a href="http://localhost/portal/security/signInAddress?from=profile">Change your email</a>', $html);
+        $this->assertStringNotContainsString('name="email"', $html);
+        $body = $this->api->callsTo('PATCH', '/api/v1/people/'.$this->personId)[0]['body'];
+        $this->assertIsArray($body);
+        $this->assertArrayNotHasKey('email', $body, 'The form sends no email.');
+    }
+
+    public function test_a_person_with_no_sign_in_reads_one_line_email_and_changes_it_on_the_form(): void
+    {
+        $this->signInReadEveryTime(['signInAddress' => null, 'email' => 'messages@example.org']);
+        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId));
+
+        $details = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), 'profileDetails');
+        $form = $this->get('/portal/profile/edit')->assertOk();
+        $this->from('/portal/profile/edit')->patch('/portal/profile', ['etag' => self::MEMBER_TAG, 'email' => 'new@example.org'])->assertRedirect('http://localhost/portal/profile');
+
+        $this->assertStringContainsString('messages@example.org', $details);
+        $this->assertStringNotContainsString('data-testid="changeEmail"', $details);
+        $this->assertStringNotContainsString('data-testid="addMessageEmail"', $details);
+        $form->assertSee('>Email</label>', false)->assertSee('name="email"', false)->assertSee('We send your messages here.');
+        $this->assertSame('new@example.org', $this->api->callsTo('PATCH', '/api/v1/people/'.$this->personId)[0]['body']['email'] ?? null);
+    }
+
+    public function test_the_modal_saves_a_separate_address_and_the_line_says_it_is_not_confirmed_yet(): void
+    {
+        $this->signInReadEveryTime();
+        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId, ['email' => 'other@example.org', 'emailConfirmed' => false]));
+
+        $page = $this->get('/portal/profile/messageEmail');
+        $modal = $this->get('/portal/profile/messageEmail', self::FROM_MODAL);
+        $saved = $this->from('/portal/profile')->put('/portal/profile/messageEmail', ['email' => 'other@example.org', 'etag' => self::MEMBER_TAG], self::FROM_MODAL);
+
+        self::assertPortalPage($page);
+        $page->assertSee('<section class="mh-modal-page" data-mh-modal-body data-mh-modal-title="Send messages to a different address"', false);
+        $page->assertSee('You still sign in with member@example.org.')->assertSee('>Email for messages</label>', false)->assertSee('name="email"', false)->assertSee('>Save</button>', false);
+        $page->assertSee('name="_method" value="PUT"', false)->assertSee('name="etag" value="'.e(self::MEMBER_TAG).'"', false);
+        $this->assertSame(self::bodyOf((string) $page->getContent()), self::bodyOf((string) $modal->getContent()));
+        $saved->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/profile');
+        $calls = $this->api->callsTo('PATCH', '/api/v1/people/'.$this->personId);
+        $this->assertSame(['email' => 'other@example.org'], $calls[0]['body']);
+        $this->assertSame(self::MEMBER_TAG, $calls[0]['headers']['If-Match'] ?? null);
+        $this->drawAfresh();
+        $this->signInAsMember(['email' => 'other@example.org', 'emailConfirmed' => false]);
+        $html = (string) $this->get('/portal/profile', InPlace::read('profileDetails'))->assertOk()->getContent();
+        $details = InPlace::part($html, 'profileDetails');
+        $this->assertStringContainsString('data-mh-notice data-testid="done">We sent a link to other@example.org. Your messages go there once you open it.</div>', $html);
+        $this->assertMatchesRegularExpression('#<dt class="col-12 col-sm-5">Email for messages</dt>\s*<dd class="col-12 col-sm-7" data-testid="detailsEmailForMessages">\s*<span class="text-break">other@example.org</span>\s*<span class="badge bg-warning-lt" data-testid="emailNotConfirmed">Not confirmed</span>#', $details);
+        $this->assertStringContainsString('We send your messages to member@example.org until you open the link we sent to other@example.org.', $details);
+        $this->assertStringContainsString('<a class="btn btn-outline-primary btn-sm" href="http://localhost/portal/profile/messageEmail" data-mh-modal="" data-mh-target="profileDetails" data-testid="changeMessageEmail">Change</a>', $details);
+        $this->assertStringNotContainsString('data-testid="addMessageEmail"', $details);
+    }
+
+    public function test_a_confirmed_separate_address_reads_without_the_mark_and_its_form_starts_from_it(): void
+    {
+        $this->signInReadEveryTime(['email' => 'other@example.org', 'emailConfirmed' => true]);
+
+        $details = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), 'profileDetails');
+        $form = $this->get('/portal/profile/messageEmail')->assertOk();
+
+        $this->assertStringContainsString('<span class="text-break">other@example.org</span>', $details);
+        $this->assertStringNotContainsString('Not confirmed', $details);
+        $this->assertStringNotContainsString('until you open the link', $details);
+        $this->assertStringContainsString('data-testid="removeMessageEmail"', $details);
+        $form->assertSee('value="other@example.org"', false);
+    }
+
+    public function test_remove_sends_the_messages_to_the_sign_in_address_again_in_place(): void
+    {
+        $this->signInAsMember(['email' => 'other@example.org', 'emailConfirmed' => true]);
+        $this->api->answer('PATCH', '/api/v1/people/'.$this->personId, 200, self::personAnswer($this->personId));
+
+        $form = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), 'profileDetails');
+        $this->call('DELETE', '/portal/profile/messageEmail', ['etag' => self::MEMBER_TAG], [], [], InPlace::pressed('profileDetails', url('/portal/profile')))
+            ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, 'http://localhost/portal/profile');
+
+        $this->assertStringContainsString('<form method="post" action="http://localhost/portal/profile/messageEmail" data-mh-target="profileDetails" data-testid="removeMessageEmail">', $form);
+        $this->assertStringContainsString('name="_method" value="DELETE"', $form);
+        $this->assertSame(['email' => null], $this->api->callsTo('PATCH', '/api/v1/people/'.$this->personId)[0]['body']);
+        $this->drawAfresh();
+        $this->signInAsMember();
+        $html = (string) $this->get('/portal/profile', InPlace::read('profileDetails'))->assertOk()->getContent();
+        $details = InPlace::part($html, 'profileDetails');
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Your messages go to member@example.org again.</div>', $html);
+        $this->assertStringNotContainsString('Email for messages', $details);
+        $this->assertStringContainsString('data-testid="addMessageEmail"', $details);
+    }
+
+    public function test_while_the_old_member_system_keeps_the_details_the_separate_address_controls_are_drawn_disabled(): void
+    {
+        $this->signInAsMember(['inChargeElsewhere' => true, 'email' => 'imported@example.org', 'emailConfirmed' => true]);
+        $withSeparate = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), 'profileDetails');
+        $this->drawAfresh();
+        $this->signInAsMember(['inChargeElsewhere' => true]);
+        $withNone = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), 'profileDetails');
+
+        $this->assertStringContainsString('<span class="text-break">imported@example.org</span>', $withSeparate);
+        InPlace::assertDisabledIn($withSeparate, 'changeMessageEmail', 'Kept in the old member system');
+        InPlace::assertDisabledIn($withSeparate, 'removeMessageEmail', 'Kept in the old member system');
+        InPlace::assertDisabledIn($withNone, 'addMessageEmail', 'Kept in the old member system');
+        $this->assertStringContainsString('data-testid="changeEmail">Change</a>', $withNone);
     }
 
     public function test_no_emergency_contact_says_so_and_offers_to_add_one(): void
@@ -303,13 +427,15 @@ final class ProfileTest extends PortalTestCase
         $page = $this->get('/portal/profile/children/'.$child);
         self::assertPortalPage($page);
         $page->assertSee('Sample Child')->assertSee('+15555550142')->assertSee('Their relationship to your child');
+        $page->assertSeeInOrder(['<dt class="col-12 col-sm-5">Email</dt>', 'member@example.org'], false)->assertDontSee('Email for messages')->assertDontSee('data-testid="changeEmail"', false);
         $page->assertSee('href="http://localhost/portal/profile/children/'.$child.'/edit" data-mh-modal data-mh-target="childHead profileDetails profileContact" data-testid="editDetails">Edit their details</a>', false);
         $page->assertSee('href="http://localhost/portal/profile"', false)->assertDontSee('data-testid="childDetailsForm"', false);
 
         $form = $this->get('/portal/profile/children/'.$child.'/edit');
         self::assertPortalPage($form);
         $form->assertSee('value="+15555550142"', false)->assertSee('data-testid="childDetailsForm"', false)->assertSee('For Sample Child');
-        $form->assertSee('action="http://localhost/portal/profile/children/'.$child.'"', false)->assertSee('Messages to them go here.');
+        $form->assertSee('action="http://localhost/portal/profile/children/'.$child.'"', false)->assertSee('We send their messages here.');
+        $form->assertSee('>Email</label>', false)->assertSee('name="email"', false);
         $form->assertSee('<a class="btn btn-link" href="http://localhost/portal/profile/children/'.$child.'" data-mh-modal-close>Cancel</a>', false);
 
         $saved = $this->from('/portal/profile/children/'.$child.'/edit')->patch('/portal/profile/children/'.$child, ['email' => '', 'phone' => '+15555550143', 'etag' => self::MEMBER_TAG]);
