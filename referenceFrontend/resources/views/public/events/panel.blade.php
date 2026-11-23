@@ -2,7 +2,7 @@
     The event's panel (App\Http\Controllers\Public\Events\ShowEvent), one <x-event-panel>, which marks the
     modal's body itself and asks the modal to show this page's own address while it is open
     (data-mh-modal-address, public/assets/modal.js), and to draw in itself what follows a press of its
-    forms, the signing of the waiver among them, so the page under the modal is not drawn again
+    forms, the signing of an agreement among them, so the page under the modal is not drawn again
     (data-mh-modal-stays). Its close link leads to the calendar.
 
     Across the top: the first mark and any further categories, the title, the event's picture where it has

@@ -1,9 +1,8 @@
 {{--
     What the member's side of an event's panel offers to sign (public/events/memberSide.blade.php), from
     $side->toSign, each agreement the server names as still to sign, in its order
-    (App\Http\Controllers\Public\Events\MemberSide). One alone is drawn as the liability waiver always was
-    (<x-register.waiver>), in the waiver's words, or in the same words by the agreement's title. More than
-    one: "Before the class, sign:" and each by its title with Sign it, each opening its own page, which
+    (App\Http\Controllers\Public\Events\MemberSide). One alone is drawn as an offer of its own
+    (<x-register.to-sign>), in words that name it by its title. More than one: "Before the class, sign:" and each by its title with Sign it, each opening its own page, which
     comes back to this side, in the panel's modal over the calendar and in the modal over the event's own
     page (ShowEvent::YOURS), as the nonmember's side draws the agreements of a purchase. Nothing is ever a
     tick, and the side's button that registers does not depend on it (docs/design.md AGR-5). $reminder is
@@ -12,9 +11,9 @@
 @use('App\Http\Controllers\Public\Events\MemberSide')
 @if (count($side->toSign) === 1)
     @if ($reminder)
-        <x-register.waiver :href="$side->toSign[0]['href']" :sentence="$side->oneToSignWords(true)" :button="false" data-testid="eventWaiverReminder" />
+        <x-register.to-sign :href="$side->toSign[0]['href']" :sentence="$side->oneToSignWords(true)" :button="false" data-testid="eventToSignOneReminder" />
     @else
-        <x-register.waiver :href="$side->toSign[0]['href']" :sentence="$side->oneToSignWords(false)" :after="MemberSide::SIGN_LATER_WORDS" data-testid="eventWaiver" />
+        <x-register.to-sign :href="$side->toSign[0]['href']" :sentence="$side->oneToSignWords(false)" :after="MemberSide::SIGN_LATER_WORDS" data-testid="eventToSignOne" />
     @endif
 @else
     <div class="mb-3" data-testid="{{ $reminder ? 'eventToSignReminder' : 'eventToSign' }}">

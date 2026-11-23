@@ -39,8 +39,8 @@ use Illuminate\Http\Request;
  * `POST /events/{eventId}/registrations`: the person signed in registers for an event from its panel
  * (docs/design.md EVT-3, EVT-12, AGE-6, `registerForEvent`), themselves, or, as a guardian, the children
  * they tick, with or without themselves; with the saved card, or with another card typed at the checkout
- * page ({@see self::withAnotherCard()}). Nothing is signed here: whether they have signed the waiver
- * holds nothing back, and it is signed on its own page (docs/design.md AGR-5). Where there is something
+ * page ({@see self::withAnotherCard()}). Nothing is signed here: whether they have signed what the event
+ * asks holds nothing back, and each is signed on its own page (docs/design.md AGR-5). Where there is something
  * to pay, the server charges their saved card; the frontend sends no amount and no card.
  *
  * The form carries the idempotency key its page drew, so a second press registers once, and a press sent

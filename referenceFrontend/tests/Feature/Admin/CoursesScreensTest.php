@@ -586,7 +586,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $page->assertSee('data-testid="retireCourse"', false)->assertSee('The classes already created from it keep its name and everything they took from it.');
         $page->assertSee('What it is, who can attend, its prices, its duration and its seats apply to every class of it, those on the calendar included. A person already registered keeps their seat and what they paid.');
         $page->assertSee('Prices and seats, for every class of it')->assertDontSee('What its classes start from')->assertDontSee('No default');
-        $page->assertSee('<dd class="col-6" data-testid="waiverAsked">Yes</dd>', false)->assertSee('<dd class="col-6" data-testid="categories">None</dd>', false);
+        $page->assertSee('<dd class="col-6" data-testid="agreementsAsked">Yes</dd>', false)->assertSee('<dd class="col-6" data-testid="categories">None</dd>', false);
         $page->assertSee('<dd class="col-6" data-testid="courseWhoCanCome-audience">Members only</dd>', false);
         $page->assertDontSee('data-testid="classes"', false);
         $page->assertSee('<dd class="col-5" data-testid="memberPrice">Free</dd>', false);
@@ -675,7 +675,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('A course does not require a certification it grants.', substr($html, $start, (int) strpos($html, '</fieldset>', $start) - $start));
     }
 
-    public function test_the_edit_form_draws_who_can_come_as_one_section_of_rows_of_one_type_with_the_categories_and_the_waiver(): void
+    public function test_the_edit_form_draws_who_can_come_as_one_section_of_rows_of_one_type_with_the_categories_and_whether_agreements_are_required(): void
     {
         $this->signInHolding([self::VIEW, self::MANAGE]);
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members', ['categories' => [['id' => A::id('sewing'), 'etag' => '"rdffc9dc176fdf5ebf3ff9ecbefcc112b"', 'name' => 'Sewing']]]));
@@ -683,9 +683,9 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/courses/'.A::id('members').'/edit')->getContent();
 
         $start = (int) strpos($html, 'data-testid="courseWhoCanCome"');
-        $section = substr($html, $start, (int) strpos($html, 'name="waiverAsked"', $start) - $start);
+        $section = substr($html, $start, (int) strpos($html, 'name="agreementsAsked"', $start) - $start);
         $this->assertStringContainsString('<legend class="form-label">Who can attend</legend>', $html);
-        $this->assertSame(7, substr_count($html, '<fieldset class="mh-choices'), 'One row for who it is for, one for each band, the roster, its scope and the waiver.');
+        $this->assertSame(7, substr_count($html, '<fieldset class="mh-choices'), 'One row for who it is for, one for each band, the roster, its scope and whether agreements are required.');
         foreach (['Members and nonmembers', 'Under 13', '13 to 17', '18 and over'] as $row) {
             $this->assertStringContainsString('<legend class="form-label">'.$row.'</legend>', $section);
         }
@@ -698,7 +698,8 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->assertStringNotContainsString('<select', $withoutTax, 'No dropdown.');
         $this->assertStringContainsString('name="categoryIds[]" value="'.A::id('sewing').'" checked', $html);
         $this->assertMatchesRegularExpression('#name="categoryIds\[\]" value="'.A::id('woodwork').'"\s*>#', $html, 'A category the course does not name is offered unticked.');
-        $this->assertStringContainsString('name="waiverAsked" value="1" checked', $html);
+        $this->assertStringContainsString('name="agreementsAsked" value="1" checked', $html);
+        $this->assertMatchesRegularExpression('#Agreements required</legend>.*?name="agreementsAsked".*?<div class="form-hint">Each class asks the agreements of the place it is held in, and none online\. The doors there ask them either way\.</div>#s', $html);
         $this->assertStringNotContainsString('/ageLines', $html, 'No save of its own for the age lines.');
     }
 
@@ -721,21 +722,21 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->get('/admin/courses/new')->assertSee('so a price cannot be sent now');
     }
 
-    public function test_who_can_come_the_categories_and_the_waiver_are_saved_with_the_rest_of_the_form_and_only_where_changed(): void
+    public function test_who_can_come_the_categories_and_whether_agreements_are_required_are_saved_with_the_rest_of_the_form_and_only_where_changed(): void
     {
         $this->signInHolding([self::VIEW, self::MANAGE]);
         $this->api->answer('PATCH', $this->coursePath('two'), 200, self::twoPrices('two'));
         $drawn = 'members 0:notAtAll 13:withGuardian 18:alone';
         $group = ['audience' => 'members', 'ageLines' => [['fromAge' => '0', 'line' => 'notAtAll'], ['fromAge' => '13', 'line' => 'withGuardian'], ['fromAge' => '18', 'line' => 'alone']]];
-        $kept = [...self::edited([]), 'whoCanCome' => $group, 'whoCanComeDrawn' => $drawn, 'waiverAsked' => '1', 'categoryIds' => [A::id('sewing')]];
-        $kept['drawn'] = [...$kept['drawn'], 'waiverAsked' => '1', 'categoryIds' => A::id('sewing')];
+        $kept = [...self::edited([]), 'whoCanCome' => $group, 'whoCanComeDrawn' => $drawn, 'agreementsAsked' => '1', 'categoryIds' => [A::id('sewing')]];
+        $kept['drawn'] = [...$kept['drawn'], 'agreementsAsked' => '1', 'categoryIds' => A::id('sewing')];
 
         $this->patch('/admin/courses/'.A::id('two'), $kept)->assertSessionHas(AdminFeedback::DONE, 'Nothing was changed.');
-        $this->patch('/admin/courses/'.A::id('two'), [...$kept, 'whoCanCome' => [...$group, 'audience' => 'everyone', 'ageLines' => [...array_slice($group['ageLines'], 0, 1), ['fromAge' => '13', 'line' => 'alone'], $group['ageLines'][2]]], 'waiverAsked' => '0', 'categoryIds' => [A::id('woodwork'), A::id('sewing')]]);
+        $this->patch('/admin/courses/'.A::id('two'), [...$kept, 'whoCanCome' => [...$group, 'audience' => 'everyone', 'ageLines' => [...array_slice($group['ageLines'], 0, 1), ['fromAge' => '13', 'line' => 'alone'], $group['ageLines'][2]]], 'agreementsAsked' => '0', 'categoryIds' => [A::id('woodwork'), A::id('sewing')]]);
 
         $this->assertSame([[
             'categoryIds' => [A::id('woodwork'), A::id('sewing')],
-            'waiverAsked' => false,
+            'agreementsAsked' => false,
             'whoCanCome' => ['audience' => 'everyone', 'ageLines' => [['fromAge' => 0, 'line' => 'notAtAll'], ['fromAge' => 13, 'line' => 'alone'], ['fromAge' => 18, 'line' => 'alone']]],
         ]], array_column($this->api->callsTo('PATCH', $this->coursePath('two')), 'body'));
     }
@@ -998,7 +999,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $scope = self::between($html, 'data-testid="courseRosterScope"', 'data-testid="courseEditableFields"');
         $this->assertMatchesRegularExpression('#name="rosterScope" value="registered" checked\s*>\s*<span>People registered for their classes</span>#', $scope);
         $this->assertMatchesRegularExpression('#name="rosterScope" value="notCompleted"\s*>\s*<span>Members who have not completed the course</span>#', $scope);
-        $fields = self::between($html, 'data-testid="courseEditableFields"', 'name="waiverAsked"');
+        $fields = self::between($html, 'data-testid="courseEditableFields"', 'name="agreementsAsked"');
         $this->assertStringContainsString('data-testid="noEditableFields"', $fields);
         foreach (['Private photo', 'Date of birth', 'Emergency contact', 'Skills'] as $name) {
             $this->assertStringContainsString('<span class="form-check-label">'.$name.'</span>', $fields);
@@ -1020,7 +1021,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $html = (string) $this->get('/admin/courses/'.A::id('two').'/edit')->assertOk()->getContent();
         $this->assertStringContainsString('name="drawn[rosterScope]" value="registered"', $html);
         $this->assertStringContainsString('name="drawn[instructorEditableFields]" value="privatePhoto dateOfBirth"', $html);
-        $fields = self::between($html, 'data-testid="courseEditableFields"', 'name="waiverAsked"');
+        $fields = self::between($html, 'data-testid="courseEditableFields"', 'name="agreementsAsked"');
         $this->assertSame(2, substr_count($fields, 'data-testid="removeEditableField"'));
         $this->assertStringContainsString('<span>Private photo</span>', $fields);
         $this->assertStringContainsString('<span class="form-check-label">Emergency contact</span>', $fields);
@@ -1048,7 +1049,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $scope = self::between($html, 'data-testid="courseRosterScope"', 'data-testid="courseEditableFields"');
         $this->assertMatchesRegularExpression('#<fieldset class="mh-choices" disabled(="disabled")?>#', $scope);
         $this->assertStringContainsString(NoPermission::WORDS, $scope);
-        $fields = self::between($html, 'data-testid="courseEditableFields"', 'name="waiverAsked"');
+        $fields = self::between($html, 'data-testid="courseEditableFields"', 'name="agreementsAsked"');
         $this->assertMatchesRegularExpression('#data-testid="courseEditableFields" disabled#', $fields);
         $this->assertStringContainsString(NoPermission::WORDS, $fields);
     }
@@ -1058,7 +1059,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->signInHolding([self::VIEW, self::MANAGE, 'members.privatePhoto.set']);
         $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
 
-        $fields = self::between((string) $this->get('/admin/courses/'.A::id('members').'/edit')->assertOk()->getContent(), 'data-testid="addEditableField"', 'name="waiverAsked"');
+        $fields = self::between((string) $this->get('/admin/courses/'.A::id('members').'/edit')->assertOk()->getContent(), 'data-testid="addEditableField"', 'name="agreementsAsked"');
 
         $this->assertMatchesRegularExpression('#value="privatePhoto" data-testid="addEditableFieldChoice"\s*>#', $fields);
         $this->assertMatchesRegularExpression('#value="dateOfBirth" data-testid="addEditableFieldChoice"\s*disabled#', $fields);

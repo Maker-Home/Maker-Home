@@ -30,7 +30,7 @@ function daysFromToday(days) {
 
 test('an admin makes a document, requires signing, publishes version 2 with a day, and a member signs it from the profile', async ({ page, request, browser }) => {
     await signInAsAdmin(page, request, AS_ADMIN);
-    const title = `Waiver ${ownWord('agr')}`;
+    const title = `Agreement ${ownWord('agr')}`;
     const modal = page.getByTestId('modalDialog');
 
     await page.getByRole('link', { name: 'Create document' }).click();

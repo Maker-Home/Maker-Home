@@ -9,7 +9,7 @@
  * child. Open to a visitor and to a person signed in, joining a full event's waiting list. Behind the
  * sign-in door, the member's forms: registering, with the discount code and the donation chosen on
  * the panel before it, canceling a registration, leaving the waiting list and
- * taking the seat it offers; a member signs the waiver on a page of its own (routes/web/portalAgreements.php).
+ * taking the seat it offers; a member signs each agreement on a page of its own (routes/web/portalAgreements.php).
  */
 
 declare(strict_types=1);

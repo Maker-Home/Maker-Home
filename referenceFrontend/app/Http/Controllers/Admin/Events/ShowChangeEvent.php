@@ -28,7 +28,7 @@ use Illuminate\Http\Response;
 /**
  * `GET /admin/events/{eventId}/edit`: the event's one Edit (docs/design.md W-39 step 5, EVT-15), drawn with
  * what the server holds now: its title, text, categories, course, who it is for, how a person comes, its
- * prices and seats, and whether it asks the waiver. A class's prices, materials fee, seats and duration are
+ * prices and seats, and whether it asks agreements. A class's prices, materials fee, seats and duration are
  * its course's, drawn read only as readCourse answers them, with the tax class of its course's lines where
  * the course's answer gives them ({@see CourseTaxClasses::forClass()}). A class's form adds readCourse, and
  * readTaxTable for the classes' names where the course sets a line apart. A published event is not offered

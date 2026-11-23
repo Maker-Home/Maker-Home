@@ -30,7 +30,7 @@ final class RangeEditScreensTest extends EventsScreenTestCase
 
     /** What a class's edit form sends back as it was drawn. */
     private const array DRAWN = ['title' => 'Safety class one', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => self::COURSE,
-        'private' => '0', 'registration' => 'here', 'waiverAsked' => '1', 'note' => ''];
+        'private' => '0', 'registration' => 'here', 'agreementsAsked' => '1', 'note' => ''];
 
     public function test_edit_of_an_event_of_a_run_offers_three_plain_choices_the_button_carries_the_count_and_the_choice_is_sent(): void
     {

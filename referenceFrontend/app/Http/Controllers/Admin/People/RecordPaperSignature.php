@@ -113,7 +113,7 @@ final readonly class RecordPaperSignature
             }
         }
 
-        return $this->outcome->done($request, $person, 'The paper waiver was recorded with its scan.');
+        return $this->outcome->done($request, $person, 'The paper signature was recorded with its scan.');
     }
 
     /**

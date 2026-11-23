@@ -15,7 +15,7 @@ use App\Support\Events\ShownEventPicture;
  */
 final readonly class CalendarEvent
 {
-    /** @var list<string> Its age marks, each in the server's words, as a small plain mark; the waiver and the rest are said on its page. */
+    /** @var list<string> Its age marks, each in the server's words, as a small plain mark; what it asks to be signed and the rest are said on its page. */
     public array $asks;
 
     /** @var list<string> What it asks that the person lacks, each as a small amber mark. */

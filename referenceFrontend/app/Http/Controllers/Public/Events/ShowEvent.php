@@ -75,7 +75,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * Opened by its address, the page is the panel, and a press on it is a step of registering or paying
  * and loads it again, but for the presses of the waiting list, which act in place (public/assets/parts.js):
  * the member's Join and Leave redraw the member's side and the facts ({@see self::WAITLIST}), a visitor's
- * Join the nonmember's side ({@see self::NONMEMBER_WAITLIST}), and signing the waiver from the member's
+ * Join the nonmember's side ({@see self::NONMEMBER_WAITLIST}), and signing an agreement from the member's
  * side, in the modal over the page, redraws that side ({@see self::YOURS}). The calendar under the panel
  * names the panel's side and facts beside its own parts ({@see self::CALENDAR_YOURS},
  * {@see self::CALENDAR_NONMEMBER}), so closing a modal opened from it after a press redraws the panel
@@ -118,7 +118,7 @@ final readonly class ShowEvent
     /** The same for a visitor: the calendar's parts, and the panel's nonmember's side and facts. */
     public const string CALENDAR_NONMEMBER = CalendarShown::PARTS.' '.self::NONMEMBER_WAITLIST.' '.self::ABOUT;
 
-    /** The member's side, which signing the waiver from it redraws on the event's own page. */
+    /** The member's side, which signing an agreement from it redraws on the event's own page. */
     public const string YOURS = 'eventYours';
 
     /** The panel's documents, whose marks say what is still the person's to sign: a part, always drawn, empty where there are none. */

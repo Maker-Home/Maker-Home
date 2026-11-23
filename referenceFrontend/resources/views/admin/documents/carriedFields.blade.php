@@ -19,7 +19,7 @@
 @php($chosenAt = 0)
 <fieldset class="mb-3" data-testid="carriedDocumentsField" data-mh-order>
     <legend class="form-label">Documents</legend>
-    <p class="form-hint mt-0">Documents people get with it, such as {{ $signedInOrder ? 'handouts or a waiver' : 'a tool\'s procedure' }}. They are shown in this order, up to {{ CarriedDocuments::MOST }}.@if ($signedInOrder) Those marked Must be signed are signed at check-in, in this order.@endif</p>
+    <p class="form-hint mt-0">Documents people get with it, such as {{ $signedInOrder ? 'handouts or an agreement' : 'a tool\'s procedure' }}. They are shown in this order, up to {{ CarriedDocuments::MOST }}.@if ($signedInOrder) Those marked Must be signed are signed at check-in, in this order.@endif</p>
     @if ($rows instanceof ShownRefusal)
         <x-refusal :refusal="$rows" />
     @else

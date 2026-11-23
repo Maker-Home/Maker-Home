@@ -88,7 +88,7 @@ final readonly class RegistrationsReader
      * Each carries its registration's version tag as `yours` gives it, which Cancel sends back, with no
      * read of its own.
      *
-     * @return list<array{registrationId: string, registrationTag: string, eventId: string, title: string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, toSign: list<array{documentId: string, title: string, href: string, waiver: bool}>, started: bool}>|ShownRefusal
+     * @return list<array{registrationId: string, registrationTag: string, eventId: string, title: string, href: string, when: string, where: ?string, paying: bool, cancelable: bool, givenBack: string, restsOn: list<RegistrationRestsOn>, heldUp: list<HeldUpRegistration>, documents: list<DocumentSummary>, links: list<EventLink>, toSign: list<array{documentId: string, title: string, href: string}>, started: bool}>|ShownRefusal
      */
     public function coming(): array|ShownRefusal
     {

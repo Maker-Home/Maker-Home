@@ -2,14 +2,14 @@
     A person's agreements, on their page (App\Http\Controllers\Admin\People\ShowPerson, AGR-2, AGR-3, AGR-7):
     $agreements is the include `agreements` of the person's read, the first page of where they stand in
     each agreement: null where the admin may not be given it, which draws the card's head alone where
-    they may still record a paper waiver, and no card otherwise ($shown says which); an IncludeStatus where it waits or could not
+    they may still record a paper signature, and no card otherwise ($shown says which); an IncludeStatus where it waits or could not
     be read, and otherwise the page. Each agreement is a row with its status, and each of its signatures a
     row under it, the newest first, with its version, the day it was signed, where, and a paper one's
     scan to download; one made at a check-in tablet says, with its place, the type of credential the person
     was checked in by as the server recorded it, or that none was shown, and, where the read gives the person
     who pointed the tablet at the class, names them as a link to their page; an agreement never signed says so. A signature is never changed or removed, so no
     row offers either. For a person under 18 ($personName), the first row of an agreement says who has
-    signed its two parts (App\Support\Portal\MinorSignatures). Record a paper waiver opens its form in a modal, and, for a paper signature without
+    signed its two parts (App\Support\Portal\MinorSignatures). Record a paper signature opens its form in a modal, and, for a paper signature without
     its scan, Attach the scan opens its own; each is drawn disabled without $mayRecord. A scan the API refused when the paper was recorded
     is shown here, in its words. $zone is the organization's time zone, which the days are in. The card
     is the part personAgreements, drawn empty and hidden where there is no card, and each save redraws it
@@ -47,11 +47,11 @@
     <section id="personAgreements" data-mh-part class="card" aria-labelledby="agreementsTitle" data-testid="agreements">
         <div class="card-header">
             <h2 class="card-title" id="agreementsTitle">Agreements</h2>
-            <div class="card-actions"><x-permitted-action :when="$mayRecord" label="Record a paper waiver" testid="recordPaper"><a class="btn btn-outline-primary" href="{{ route('admin.people.paperSignatures.create', ['personId' => $personId]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::AGREEMENTS }}" data-testid="recordPaper">Record a paper waiver</a></x-permitted-action></div>
+            <div class="card-actions"><x-permitted-action :when="$mayRecord" label="Record a paper signature" testid="recordPaper"><a class="btn btn-outline-primary" href="{{ route('admin.people.paperSignatures.create', ['personId' => $personId]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\People\ShowPerson::AGREEMENTS }}" data-testid="recordPaper">Record a paper signature</a></x-permitted-action></div>
         </div>
         @if ($scanRefused !== null)
             <div class="card-body" data-testid="scanNotAttached">
-                <p>The paper waiver was recorded, but its scan was not attached. Attach it below.</p>
+                <p>The paper signature was recorded, but its scan was not attached. Attach it below.</p>
                 <x-refusal :refusal="$scanRefused" />
             </div>
         @endif

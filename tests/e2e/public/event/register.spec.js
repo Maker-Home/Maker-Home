@@ -1,6 +1,6 @@
 // A member registers for an event from its panel and cancels (docs/design.md EVT-3, EVT-7, EVT-12, POR-8),
-// on the events the memberRegisterScreens fixture makes: a free class, a priced class that asks the
-// waiver, which is signed on its own page and never by a tick, and a full one, whose waiting list a member
+// on the events the memberRegisterScreens fixture makes: a free class, a priced class that asks an
+// agreement, which is signed on its own page and never by a tick, and a full one, whose waiting list a member
 // joins and leaves at 360 pixels (EVT-31). The rest is done at 360 pixels and on a wide screen, and with script off, where the panel is the box at the top of the event's
 // own page and the "are you sure" box opens in place. Each
 // flow is proven twice: by the panel as it is drawn again, and by the member's page of registrations,
@@ -81,7 +81,7 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
             await expect(page.getByTestId('nothingComing')).toBeVisible();
         });
 
-        test('a member signs the waiver on its own page, comes back, registers and pays for a priced class with their saved card, and cancels', async ({ page, request }) => {
+        test('a member signs an agreement on its own page, comes back, registers and pays for a priced class with their saved card, and cancels', async ({ page, request }) => {
             const { events, member } = await makeAndSignIn(page, request);
             expect(member.card, 'the stage reads the development payment plugin').toBe(true);
             await openPage(page, pathOf(events.pricedClass));
@@ -89,7 +89,7 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
 
             await expect(side).toContainText('$160.00');
             await expect(side.getByRole('radio', { name: /ending 4242$/ })).toBeChecked();
-            await expect(side.getByTestId('eventWaiver')).toContainText('You have not signed the liability waiver yet.');
+            await expect(side.getByTestId('eventToSignOne')).toContainText('You have not signed Liability waiver yet.');
             await expect(side.getByRole('checkbox')).toHaveCount(0);
             await expect(page.getByTestId('eventTerms')).toHaveText('Cancel up to a day before for a full refund.');
             await checkAccessibility(page);
@@ -103,7 +103,7 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
             await page.getByRole('button', { name: 'Sign' }).click();
 
             await expect(page.getByTestId('eventDone')).toHaveText('Signed. It is kept on your profile.');
-            await expect(page.getByTestId('eventWaiver'), 'signed, the panel says nothing of the waiver').toHaveCount(0);
+            await expect(page.getByTestId('eventToSignOne'), 'signed, the panel asks nothing more').toHaveCount(0);
             await page.getByTestId('eventRegisterMember').getByRole('button', { name: 'Register and pay $160.00' }).click();
 
             const registered = page.getByTestId('eventYoursMark');

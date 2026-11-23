@@ -1,7 +1,7 @@
 {{--
     A course's fields for the form 'course', named as the course operations name them, but the length,
     typed in minutes and sent in seconds (App\Http\Controllers\Admin\Courses\CourseInput): what it is, its
-    name, text and categories; its rules, who can come (<x-who-can-come>) and the waiver, which every class
+    name, text and categories; its rules, who can come (<x-who-can-come>) and whether agreements are required, which every class
     of it follows; and its prices, materials fee, duration and seats, which every class of it takes. $course is the course they
     start from, or null for a new one; $currency is the organization's currency, which every price is typed
     in and which the form carries; $categories the categories the API lists, or a ShownRefusal. With a
@@ -40,7 +40,7 @@
         CourseInput::LENGTH => $course->lengthSeconds === null ? '' : (string) intdiv($course->lengthSeconds, CourseInput::MINUTE),
         'seats' => $course->seats === null ? '' : (string) $course->seats,
         CourseInput::CATEGORIES => implode(' ', array_map(static fn (\App\ApiClient\CalendarNamed $category): string => $category->id, $course->categories)),
-        CourseInput::WAIVER => $course->waiverAsked ? '1' : '0',
+        CourseInput::AGREEMENTS => $course->agreementsAsked ? '1' : '0',
         CourseInput::ROSTER_TYPE => $course->rosterType,
     ];
     $certificationIds = static fn (array $named): array => array_map(static fn (\App\ApiClient\CertificationSummary $certification): string => $certification->id, $named);
@@ -64,7 +64,7 @@
     foreach ($course?->categories ?? [] as $category) {
         $offered[$category->id] ??= $category->name;
     }
-    $waiver = $refused && is_string(old(CourseInput::WAIVER)) ? old(CourseInput::WAIVER) : ($course === null || $course->waiverAsked ? '1' : '0');
+    $agreements = $refused && is_string(old(CourseInput::AGREEMENTS)) ? old(CourseInput::AGREEMENTS) : ($course === null || $course->agreementsAsked ? '1' : '0');
     $categoryFault = $faults->fieldFor($form, CourseInput::CATEGORIES);
     $rosterChoices = [];
     foreach ($rosterTypes instanceof \App\Support\Api\ShownRefusal ? [] : $rosterTypes as $rosterType) {
@@ -153,8 +153,8 @@
 </div>
 @include('admin.courses.rosterScopeFields')
 <div class="mb-3">
-    <x-choices :name="CourseInput::WAIVER" :id="$form.'-waiverAsked'" label="Waiver required" :value="$waiver" :choices="['1' => 'Yes', '0' => 'No']" />
-    <div class="form-hint">For every class of it.</div>
+    <x-choices :name="CourseInput::AGREEMENTS" :id="$form.'-agreementsAsked'" label="Agreements required" :value="$agreements" :choices="['1' => 'Yes', '0' => 'No']" />
+    <div class="form-hint">Each class asks the agreements of the place it is held in, and none online. The doors there ask them either way.</div>
 </div>
 <fieldset class="mb-1">
     <legend class="form-label">Prices{{ $currency !== '' ? ', in '.$currency : '' }}</legend>

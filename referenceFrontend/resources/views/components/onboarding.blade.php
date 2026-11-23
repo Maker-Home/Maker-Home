@@ -9,7 +9,7 @@
     heading level, as <x-card> takes it.
 
         <x-onboarding id="onboarding" :done="2" :of="5">
-            <x-onboarding.step id="stepAgreements" :mark="\App\Enums\OnboardingMark::Done" title="Agreements" line="Waiver signed at 9:58, on their phone" />
+            <x-onboarding.step id="stepAgreements" :mark="\App\Enums\OnboardingMark::Done" title="Agreements" line="Signed at 9:58, on their phone" />
         </x-onboarding>
 
     Classes: .mh-onboarding, .mh-onboarding__count.

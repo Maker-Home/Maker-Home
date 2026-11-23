@@ -25,8 +25,8 @@ use App\Support\Portal\NoShowAppealWords;
  *
  * - {@see REGISTER}: the person may register: who is coming where they are a guardian and the event takes a child, the saved card as
  *   the chosen row and another card under it, or another card alone where none is saved, and one button whose words carry the amount ("Register and pay $160"), or "Register"
- *   where there is nothing to pay. Where the server names the waiver as still to sign, the side says so
- *   and offers to sign it now, on its own page, or to register and sign it later; the button is the same.
+ *   where there is nothing to pay. Where the server names an agreement as still to sign, the side says so
+ *   by its title and offers to sign it now, on its own page, or to register and sign it later; the button is the same.
  *   Where there is something to pay and the person was not let in with an event walk-in code, the
  *   discount code and the donation line (docs/design.md PAY-17, PAY-18), and, with a code or a donation
  *   kept, the quote's lines and total; every figure is the quote's.
@@ -39,7 +39,7 @@ use App\Support\Portal\NoShowAppealWords;
  *   that says what is given back, nothing given back included. Where the server says they may cancel no
  *   more (`yours.registration.mayCancel`), one sentence says it is too late in place of the button. The
  *   registration says what it rests on and what depends on it (CERT-5), and where later registrations
- *   rest on it the box warns that it cancels them too, and its button says so. Straight after registering without having signed the waiver, the
+ *   rest on it the box warns that it cancels them too, and its button says so. Straight after registering with an agreement still to sign, the
  *   confirmation reminds them once, with the way to sign it. Where the class is over and they were marked
  *   a no-show (`yours.registration.noShow`, EVT-21), the side says "No-show", or "Excused", and beside it Appeal while
  *   it may be appealed and no appeal is on file, or the appeal's status once one is (EVT-22).
@@ -106,14 +106,8 @@ final readonly class MemberSide
     /** The legend of the ways to pay drawn under the choice of the card, which carries "Pay with" itself. */
     public const string PLUGIN_LEGEND = 'Payment company';
 
-    /** What the side says where the waiver is still to sign. */
-    public const string TO_SIGN_WORDS = 'You have not signed the liability waiver yet.';
-
-    /** What the side says of signing the waiver later. */
+    /** What the side says of signing the one agreement later. */
     public const string SIGN_LATER_WORDS = 'You can also register now and sign it later. You need to sign it before the class.';
-
-    /** What the confirmation says where the waiver is still to sign. */
-    public const string REMINDER_WORDS = 'You still need to sign the liability waiver before the class.';
 
     /** What the side says above the list where more than one agreement is still to sign. */
     public const string TO_SIGN_MANY_WORDS = 'Before the class, sign:';
@@ -165,7 +159,7 @@ final readonly class MemberSide
      * @param  ?string  $missing  What keeps the person from registering, in the server's words; null where nothing does.
      * @param  ?string  $registrationId  The person's registration; null where they hold none.
      * @param  ?string  $method  The saved card, as its row says it ("Visa ending 4242"); null where none is drawn.
-     * @param  list<array{documentId: string, title: string, href: string, waiver: bool}>  $toSign  Each agreement the server names as still to sign, in its order: its document, its title, the page that signs it, which comes back to this panel, and whether it is the liability waiver; empty where nothing is offered.
+     * @param  list<array{documentId: string, title: string, href: string}>  $toSign  Each agreement the server names as still to sign, in its order: its document, its title, the page that signs it, which comes back to this panel; empty where nothing is offered.
      * @param  ?string  $button  What the button says; null where there is no button.
      * @param  list<array{id: string, name: string, own: bool}>  $who  Who may come, where the person is a
      *                                                                 guardian: themselves first, then
@@ -276,20 +270,29 @@ final readonly class MemberSide
     }
 
     /**
-     * What the side says of the one agreement still to sign: the liability waiver's words where it is
-     * the waiver, and otherwise the same sentence by the agreement's title; for the confirmation's
-     * reminder ($reminder) the reminder's.
+     * What the side says of the one agreement still to sign, by its title; for the confirmation's
+     * reminder ($reminder) the reminder's. Empty where nothing is still to sign.
      *
      * @param  bool  $reminder  Whether it is the confirmation's reminder.
      */
     public function oneToSignWords(bool $reminder): string
     {
         $sign = $this->toSign[0] ?? null;
-        if ($sign === null || $sign['waiver']) {
-            return $reminder ? self::REMINDER_WORDS : self::TO_SIGN_WORDS;
-        }
 
-        return $reminder ? 'You still need to sign '.$sign['title'].' before the class.' : 'You have not signed '.$sign['title'].' yet.';
+        return $sign === null ? '' : self::toSignWords($sign['title'], $reminder);
+    }
+
+    /**
+     * What a side says of one agreement still to sign, by the title the server gives it: "You have not
+     * signed Membership agreement yet.", or, for the confirmation's reminder ($reminder), "You still need
+     * to sign Membership agreement before the class."
+     *
+     * @param  string  $title  The agreement's title, as the server names it.
+     * @param  bool  $reminder  Whether it is the confirmation's reminder.
+     */
+    public static function toSignWords(string $title, bool $reminder): string
+    {
+        return $reminder ? 'You still need to sign '.$title.' before the class.' : 'You have not signed '.$title.' yet.';
     }
 
     /**

@@ -15,7 +15,7 @@
         @if ($confirmed && $outcome === ConfirmAddress::NOT_MATCHED)
             <p class="mb-0" data-testid="confirmAddressNotMatched">This link no longer matches the registration.</p>
         @elseif ($confirmed && $outcome === 'linked')
-            <p data-testid="confirmAddressGave">This registration is now on the account you already had. Details typed with it were not copied to your account. To add them, or a child registered with you, ask an admin. If the class asks for a waiver, sign it after you sign in.</p>
+            <p data-testid="confirmAddressGave">This registration is now on the account you already had. Details typed with it were not copied to your account. To add them, or a child registered with you, ask an admin. If the class asks you to sign an agreement, sign it after you sign in.</p>
             <a class="btn btn-primary" href="{{ route('signIn.start', ['returnTo' => '/portal/registrations'], false) }}" data-testid="confirmAddressSignIn">Sign in</a>
         @elseif ($confirmed && $outcome === 'notLinked')
             <p class="mb-0" data-testid="confirmAddressGave">To change or cancel this registration, use the link in your confirmation email.</p>

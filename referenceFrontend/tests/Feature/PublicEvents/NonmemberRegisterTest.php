@@ -150,7 +150,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
         $until = CarbonImmutable::now('UTC')->addMinutes(10)->format('g:i a');
         $this->assertInOrder($side, ['<h2 class="mh-register__title" id="eventNonmemberTitle">'.NonmemberSide::HELD_TITLE.'</h2>', 'Until '.$until.'. After that it is released for someone else.', 'Free',
-            NonmemberSide::TO_SIGN_WORDS, 'Liability waiver, for you',
+            'This class requires each attendee to sign Liability waiver. Sign it now, on its own page, or later.', 'Liability waiver, for you',
             'href="/events/'.$this->eventId.'/purchases/'.$this->purchaseId.'/agreements/liabilityWaiverxxxxxxx/versions/3/attendees/0" data-mh-modal="" data-mh-page="">Sign it now</a>',
             e(NonmemberSide::SIGN_LATER_WORDS), NonmemberSide::FINISH, NonmemberSide::LET_GO_BUTTON]);
         $this->assertInOrder($side, [e('We will send your confirmation to visitor@example.org. It is the only way to reach this registration.'), '>Change it</button>', NonmemberSide::FINISH]);
@@ -556,7 +556,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->post($old.'/signature', ['nameAsSigned' => 'Sample Parent'])->assertStatus(301)->assertRedirect('/events/'.$this->eventId);
     }
 
-    public function test_the_waivers_page_draws_its_version_as_typed_reading_no_mark_or_with_the_marks(): void
+    public function test_an_agreements_page_draws_its_version_as_typed_reading_no_mark_or_with_the_marks(): void
     {
         $this->scriptEvent(['agreementsAsked' => true, 'waiverAsked' => true]);
         $this->hold(1);
@@ -573,7 +573,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->assertInOrder($marks, ['<h3 class="mt-3">A heading</h3>', '<li>An item</li>', '<em>emphasis</em>']);
     }
 
-    public function test_the_waivers_page_of_a_version_given_as_a_pdf_draws_its_title_size_and_link_above_the_form(): void
+    public function test_an_agreements_page_of_a_version_given_as_a_pdf_draws_its_title_size_and_link_above_the_form(): void
     {
         $this->scriptEvent(['agreementsAsked' => true, 'waiverAsked' => true]);
         $this->hold(1);
@@ -586,7 +586,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->assertInOrder($html, ['data-testid="openVersionPdf"', 'data-testid="purchaseAgreementForm"', '>Sign</button>']);
     }
 
-    public function test_the_waiver_signed_now_is_signed_on_its_own_page_and_the_panel_then_says_signed(): void
+    public function test_an_agreement_signed_now_is_signed_on_its_own_page_and_the_panel_then_says_signed(): void
     {
         $this->scriptEvent(['agreementsAsked' => true, 'waiverAsked' => true]);
         $this->hold(1);
@@ -675,7 +675,7 @@ final class NonmemberRegisterTest extends PortalTestCase
         $this->assertStringNotContainsString('type="checkbox"', $side, 'An agreement is never a tick.');
     }
 
-    public function test_a_buyer_under_18_is_told_a_parent_or_guardian_signs_the_waiver_and_is_offered_no_signing(): void
+    public function test_a_buyer_under_18_is_told_a_parent_or_guardian_signs_each_agreement_by_its_title_and_is_offered_no_signing(): void
     {
         $this->scriptEvent(['agreementsAsked' => true, 'waiverAsked' => true, 'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null]]);
         $this->hold(0);
@@ -683,7 +683,7 @@ final class NonmemberRegisterTest extends PortalTestCase
 
         $side = $this->side();
 
-        $this->assertInOrder($side, [e(NonmemberSide::GUARDIAN_SIGNS_WORDS), '>'.NonmemberSide::FINISH.'</button>']);
+        $this->assertInOrder($side, [e('A parent or guardian signs Liability waiver for you. Bring one when you attend.'), '>'.NonmemberSide::FINISH.'</button>']);
         $this->assertStringNotContainsString('Sign it now', $side);
         $this->assertStringNotContainsString(e(NonmemberSide::SIGN_LATER_WORDS), $side);
     }

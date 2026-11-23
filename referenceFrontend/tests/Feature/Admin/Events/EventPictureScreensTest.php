@@ -87,7 +87,7 @@ final class EventPictureScreensTest extends EventsScreenTestCase
     private static function unchanged(): array
     {
         $drawn = ['title' => 'Safety class one', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => 'none',
-            'private' => '0', 'registration' => 'none', 'waiverAsked' => '1', 'note' => ''];
+            'private' => '0', 'registration' => 'none', 'agreementsAsked' => '1', 'note' => ''];
 
         return [...$drawn, 'categoryIds' => [self::CATEGORY], 'type' => '', 'drawn' => $drawn, 'etag' => self::EVENT_TAG];
     }

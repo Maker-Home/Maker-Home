@@ -17,7 +17,7 @@ use Illuminate\Http\Request;
 
 /**
  * `GET /admin/courses/new`: the form for a new course (docs/design.md EVT-1, EVT-5, R570), its own page,
- * which the list opens in a modal: its name, text, categories, who it is for, the waiver and the usual
+ * which the list opens in a modal: its name, text, categories, who it is for, whether agreements are required and the usual
  * arrangements of a class and its roster type, the categories from listEventCategories and the roster types
  * from listRosterTypes, starting on the standard roster. Its prices are typed in the organization's currency, as readOrganization
  * answers it. Whether the person may make one is the API's answer when the form is sent. The form carries

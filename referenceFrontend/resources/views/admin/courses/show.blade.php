@@ -9,7 +9,7 @@
     small from the admin's own address; Edit's form sets and removes it. $pictureNotSaved is the notice
     that stays, where the course was just created and its picture refused; $taxClassesNotSaved the one where a
     tax class of its lines was refused. Under its description, its rules, which every class of it follows from the moment they change:
-    its categories, who can come (<x-who-can-come>, read only here), the waiver and its roster type
+    its categories, who can come (<x-who-can-come>, read only here), whether agreements are required and its roster type
     ($roster: "Roster: Onboarding", or the sentence for a type that is not installed), and under it its
     roster scope and the fields its instructors can edit ($editableFields, or "None"). Then its certifications:
     what completing a class of it grants, what it refreshes and what a person must hold to register, each
@@ -137,8 +137,8 @@
                 <dl class="row">
                     <dt class="col-6">Categories</dt>
                     <dd class="col-6" data-testid="categories">{{ $course->categories === [] ? 'None' : implode(', ', array_map(static fn (\App\ApiClient\CalendarNamed $category): string => $category->name, $course->categories)) }}</dd>
-                    <dt class="col-6">Waiver required</dt>
-                    <dd class="col-6" data-testid="waiverAsked">{{ $course->waiverAsked ? 'Yes' : 'No' }}</dd>
+                    <dt class="col-6">Agreements required</dt>
+                    <dd class="col-6" data-testid="agreementsAsked">{{ $course->agreementsAsked ? 'Yes' : 'No' }}</dd>
                 </dl>
                 <p data-testid="rosterType">{{ $roster }}</p>
                 <dl class="row">
@@ -223,7 +223,7 @@
                     <h2 class="card-title" id="courseDocumentsTitle">Documents</h2>
                 </div>
                 <div class="card-body">
-                    @include('admin.documents.carriedList', ['documents' => $course->documents, 'empty' => 'No documents. Documents people get with this course, such as handouts or a waiver to sign, are listed here.'])
+                    @include('admin.documents.carriedList', ['documents' => $course->documents, 'empty' => 'No documents. Documents people get with this course, such as handouts or an agreement to sign, are listed here.'])
                 </div>
             </section>
             <section id="courseChannel" data-mh-part class="card mt-3" aria-labelledby="courseChannelTitle" data-testid="courseChannel">

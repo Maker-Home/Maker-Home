@@ -1,7 +1,7 @@
 // Everything that follows a press on an event's panel stays in the panel (docs/design.md EVT-3, EVT-7,
 // AGR-5), on the events the memberRegisterScreens fixture makes. Opened from a line of the calendar, the
 // panel is the modal over the calendar: registering, the wait for the charge, "You are registered", the
-// waiver signed on its own page and coming back, and canceling are each drawn in the same modal, the
+// agreement signed on its own page and coming back, and canceling are each drawn in the same modal, the
 // page under it is never loaded again and no sentence is put at the top of it. Keep my registration
 // closes the "are you sure" box alone. Once the panel closes after a press in it, the calendar under it
 // draws its marks again in place (public/assets/parts.js): the line of the class registered for says so,
@@ -102,7 +102,7 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
             await expectPageUnderKept(page);
         });
 
-        test('the waiver signed on its own page in the modal comes back to the panel, and paying waits in it', async ({ page, request }) => {
+        test('the agreement signed on its own page in the modal comes back to the panel, and paying waits in it', async ({ page, request }) => {
             const events = await makeAndSignIn(page, request);
             const modal = await openPanel(page, events.pricedClass);
 
@@ -114,7 +114,7 @@ for (const [name, width] of [['at 360 pixels', NARROWEST], ['on a wide screen', 
             await modal.getByRole('button', { name: 'Sign' }).click();
 
             await expect(modal.getByTestId('eventDone')).toHaveText('Signed. It is kept on your profile.');
-            await expect(modal.getByTestId('eventWaiver')).toHaveCount(0);
+            await expect(modal.getByTestId('eventToSignOne')).toHaveCount(0);
             await modal.getByRole('button', { name: 'Register and pay $160.00' }).click();
 
             const registered = modal.getByTestId('eventYoursMark');

@@ -110,7 +110,7 @@ final readonly class ShowPerson
     /** Check ID: the ID check card and the legal name in the head, which a check accepts. */
     public const string IDENTITY = 'identityChecks personHead';
 
-    /** Record a paper waiver and Attach the scan: the Agreements card. */
+    /** Record a paper signature and Attach the scan: the Agreements card. */
     public const string AGREEMENTS = 'personAgreements';
 
     /**

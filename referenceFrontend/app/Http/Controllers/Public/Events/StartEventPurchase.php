@@ -37,7 +37,7 @@ use Illuminate\Http\Request;
  * straight on: to the checkout page, as a member's "Another card" does, where there is something to pay,
  * or back to the event's page with the purchase completed where nothing is owed. Where the purchase asks an
  * agreement that is not signed, it goes back to the event's page, whose held step offers it, since the
- * waiver is still offered before paying. A refusal of the start goes back to the page in the server's
+ * agreement is still offered before paying. A refusal of the start goes back to the page in the server's
  * words, with what was typed put back; a refusal of the checkout or of completing it is drawn on the held
  * step.
  *

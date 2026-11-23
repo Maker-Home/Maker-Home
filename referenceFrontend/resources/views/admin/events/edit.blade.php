@@ -115,7 +115,7 @@
         'registration' => $event->registration instanceof \BackedEnum ? $event->registration->value : (string) $event->registration,
         'guestLimit' => (string) ($event->guestLimit ?? 0),
         'waitlistMode' => $event->waitlistMode instanceof \BackedEnum ? $event->waitlistMode->value : (string) ($event->waitlistMode ?? ''),
-        'waiverAsked' => $event->waiverAsked ? '1' : '0',
+        'agreementsAsked' => $event->agreementsAsked ? '1' : '0',
         'note' => $event->note ?? '',
     ];
     $isClass = $event->course !== null;

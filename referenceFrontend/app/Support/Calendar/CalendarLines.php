@@ -30,8 +30,8 @@ use App\Support\Events\ShownEventPicture;
  *   and the count, "Class · 4 Wednesdays" where every meeting is on one weekday and "Class · 4 meetings"
  *   otherwise, the count alone for a general event; else its first category, or "Class".
  * - **More marks:** two more of its categories at most, then "Moved" and "Canceled".
- * - **What it asks:** its age marks alone, in the server's words ("Ages 16 and up"); the waiver, which
- *   nearly every event asks, and being for members are said on the event's page.
+ * - **What it asks:** its age marks alone, in the server's words ("Ages 16 and up"); the agreements,
+ *   which nearly every event asks, and being for members are said on the event's page.
  * - **The price:** the one the caller pays, with the member's small under it for anyone else, "member
  *   price" under it for a member who pays something, and "Free" alone where it is zero. None where
  *   sign-up is elsewhere.

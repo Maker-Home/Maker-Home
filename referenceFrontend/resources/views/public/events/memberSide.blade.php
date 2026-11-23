@@ -49,7 +49,7 @@
     money back and changes the panel's mark, facts and side, are pages of their own (data-mh-page): each
     is sent once by the person's own press, and on the event's own page it loads the page again. Over the
     calendar the panel's modal draws their answers itself. The buttons of the waiting list act in place
-    (public/events/waitlistButtons.blade.php), and so does signing the waiver from here.
+    (public/events/waitlistButtons.blade.php), and so does signing an agreement from here.
 
     The refusal of the last press is drawn at the top of the side in the server's words, and what the
     last press did above it, unless it only repeats the panel's mark or the side's sentence, so "You are

@@ -155,7 +155,7 @@ abstract class EventsScreenTestCase extends AdminScreenTestCase
     protected static function unchangedEdit(array $event): array
     {
         $facts = ['title' => 'Safety class one', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => self::COURSE,
-            'private' => '0', 'registration' => 'here', 'waiverAsked' => '1', 'note' => ''];
+            'private' => '0', 'registration' => 'here', 'agreementsAsked' => '1', 'note' => ''];
         $rows = [];
         $ids = [];
         foreach ($event['meetings'] as $meeting) {

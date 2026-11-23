@@ -323,7 +323,7 @@ final class RegistrationLinksTest extends PortalTestCase
     public static function outcomes(): array
     {
         return [
-            'linked' => [['confirmedAt' => A::MOMENT, 'account' => 'linked'], [ConfirmAddress::DONE, 'This registration is now on the account you already had. Details typed with it were not copied to your account. To add them, or a child registered with you, ask an admin. If the class asks for a waiver, sign it after you sign in.', '>Sign in</a>'], 'Send me a sign-in link'],
+            'linked' => [['confirmedAt' => A::MOMENT, 'account' => 'linked'], [ConfirmAddress::DONE, 'This registration is now on the account you already had. Details typed with it were not copied to your account. To add them, or a child registered with you, ask an admin. If the class asks you to sign an agreement, sign it after you sign in.', '>Sign in</a>'], 'Send me a sign-in link'],
             'not linked' => [['confirmedAt' => A::MOMENT, 'account' => 'notLinked'], [ConfirmAddress::DONE, 'To change or cancel this registration, use the link in your confirmation email.'], 'data-testid="confirmAddressSignIn"'],
             'no longer matches' => [['confirmedAt' => null, 'account' => 'notLinked'], ['This link no longer matches the registration.'], ConfirmAddress::DONE],
         ];

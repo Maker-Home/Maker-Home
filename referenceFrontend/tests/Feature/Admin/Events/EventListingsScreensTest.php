@@ -122,7 +122,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
     private static function created(array $listing): array
     {
         return ['idempotencyKey' => self::KEY, 'title' => 'Open evening', 'courseId' => 'none', 'whoCanCome' => ['audience' => 'everyone'], 'private' => '0', 'registration' => 'here',
-            'waiverAsked' => '1', 'place' => ['type' => ''], ...($listing === [] ? [] : ['listing' => $listing])];
+            'agreementsAsked' => '1', 'place' => ['type' => ''], ...($listing === [] ? [] : ['listing' => $listing])];
     }
 
     /**
@@ -228,7 +228,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
         $this->holding(PermissionKey::EventsEventManage);
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $drawn = ['title' => 'Safety class one', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => self::COURSE,
-            'private' => '0', 'registration' => 'here', 'waiverAsked' => '1', 'note' => ''];
+            'private' => '0', 'registration' => 'here', 'agreementsAsked' => '1', 'note' => ''];
         $form = [...$drawn, 'type' => 'class', 'drawn' => $drawn];
         $place = static fn (?string $ticked, string $drawnAs): array => ['shown' => ['class' => '1'], 'default' => ['class' => '1', 'generalEvent' => '0'], 'drawn' => $drawnAs,
             'posted' => $ticked === null ? [] : ['class' => $ticked]];
@@ -249,7 +249,7 @@ final class EventListingsScreensTest extends EventsScreenTestCase
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/payArrangement', 422, self::refused('currencyRefused', 'Give the amount in US dollars.', ['amount' => 'Give the amount in US dollars.']));
         $drawn = ['title' => 'Safety class one', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => self::COURSE,
-            'private' => '0', 'registration' => 'here', 'waiverAsked' => '1', 'note' => ''];
+            'private' => '0', 'registration' => 'here', 'agreementsAsked' => '1', 'note' => ''];
         $pay = ['drawn' => '', 'currency' => 'USD', 'type' => 'flat', 'flatAmount' => '75', 'per' => 'class'];
         $board = ['shown' => ['class' => '1'], 'default' => ['class' => '1', 'generalEvent' => '0'], 'drawn' => '0', 'posted' => ['class' => '1']];
 

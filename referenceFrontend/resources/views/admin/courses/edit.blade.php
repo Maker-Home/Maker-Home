@@ -35,7 +35,7 @@
                   :back="route('admin.courses.show', ['courseId' => $course->id])"
                   :action="route('admin.courses.change', ['courseId' => $course->id])"
                   :refusal="$pictureOnly ? null : $refusal" :etag="$etag">
-        <x-slot:line>{{ $course->name }}. What it is, who can attend, the waiver, its prices, its duration and its seats apply to every class of it. A person already registered keeps their seat and what they paid.</x-slot:line>
+        <x-slot:line>{{ $course->name }}. What it is, who can attend, whether agreements are required, its prices, its duration and its seats apply to every class of it. A person already registered keeps their seat and what they paid.</x-slot:line>
         @if ($othersSaved)
             <div class="alert alert-info" role="status" data-testid="othersSaved">{{ $othersSaved }}</div>
         @endif

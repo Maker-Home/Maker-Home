@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\CheckInToSign;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\PersonSummary;
 use App\ApiClient\Refusal;
@@ -18,8 +19,8 @@ use App\Support\Api\ShownRefusal;
 
 /**
  * Who is registered for an event, for the admins' page of it (docs/design.md ADM-1, EVT-3,
- * `listEventRegistrations`): each person by name, how their registration stands and whether they are
- * current in the waiver the event asks, the first registered first, canceled ones included, a page at a
+ * `listEventRegistrations`): each person by name, how their registration stands and what the event asks
+ * that they still have to sign, the first registered first, canceled ones included, a page at a
  * time. It is read only for a person the API says may see every registration; Add a person and Cancel are
  * drawn disabled for one it says may not manage them, and Send a new pass for one it says may not send a
  * registration a new class pass (EVT-33). The server leaves out a person the admin may not be given.
@@ -117,16 +118,13 @@ final readonly class EventRegistrants
     }
 
     /**
-     * Whether the person is current in the waiver, in plain words.
+     * What the person still has to sign, by title, joined with commas: "Membership agreement, Shop rules",
+     * or "Nothing" where nothing is left or the event asks nothing.
      *
-     * @param  ?bool  $current  The server's answer; null where the event asks none.
+     * @param  list<CheckInToSign>  $toSign  The documents the server says they still have to sign, in order.
      */
-    public static function waiver(?bool $current): string
+    public static function toSign(array $toSign): string
     {
-        return match ($current) {
-            true => 'Signed',
-            false => 'Not signed',
-            null => 'Not required',
-        };
+        return $toSign === [] ? 'Nothing' : implode(', ', array_map(static fn (CheckInToSign $document): string => $document->title, $toSign));
     }
 }

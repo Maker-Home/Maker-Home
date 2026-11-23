@@ -63,9 +63,9 @@ final class ClassFormsTest extends EventsScreenTestCase
         $page->assertDontSee('id="event-courseId"', false)->assertDontSee('None: a general event');
         $page->assertSee('<input type="hidden" name="courseId" value="'.self::COURSE.'">', false);
         $page->assertSee('<p class="mb-0">A class of <a href="http://localhost/admin/courses/'.self::COURSE.'">Sample course</a>.</p>', false);
-        $page->assertSeeInOrder(['data-testid="classCourseFacts">', '<strong>Sample course</strong>', 'What the course teaches.', 'Categories: Sample category. Waiver required: yes.', 'Edit it on the course</a>'], false);
+        $page->assertSeeInOrder(['data-testid="classCourseFacts">', '<strong>Sample course</strong>', 'What the course teaches.', 'Categories: Sample category. Agreements required: yes.', 'Edit it on the course</a>'], false);
         $page->assertSee('data-testid="classPricesAndSeats">', false)->assertDontSee('data-mh-shown-when="courseId', false)->assertDontSee('data-testid="courseFactsLine"', false)->assertSee('They are set on the course, for every class of it. <a href="http://localhost/admin/courses/'.self::COURSE.'">Edit them on the course</a>.', false);
-        foreach (['name="title"', 'name="description"', 'name="categoryIds[]"', 'name="whoCanCome[audience]"', 'name="waiverAsked"', 'name="prices[member]"', 'name="prices[nonmember]"', 'name="prices[materialsFee]"', 'name="seats"', 'data-testid="generalFacts"', 'data-testid="ownPricesAndSeats"'] as $asked) {
+        foreach (['name="title"', 'name="description"', 'name="categoryIds[]"', 'name="whoCanCome[audience]"', 'name="agreementsAsked"', 'name="prices[member]"', 'name="prices[nonmember]"', 'name="prices[materialsFee]"', 'name="seats"', 'data-testid="generalFacts"', 'data-testid="ownPricesAndSeats"'] as $asked) {
             $page->assertDontSee($asked, false);
         }
         $page->assertSee('name="guestLimit"', false)->assertSee('name="note"', false)->assertSee('name="registration"', false)->assertSee('name="private"', false);
@@ -81,8 +81,8 @@ final class ClassFormsTest extends EventsScreenTestCase
 
         $page->assertSeeInOrder([
             'name="courseId"',
-            '<p class="form-hint mb-3" data-testid="courseFactsLine" data-mh-shown-when="courseId:'.self::COURSE.'">Its name, description, categories, who can attend, waiver, prices, duration and seats are the course&#039;s.</p>',
-            '<div data-testid="generalFacts" data-mh-shown-when="courseId:none">', 'name="title"', 'name="description"', 'name="categoryIds[]"', 'name="whoCanCome[audience]"', 'name="waiverAsked"',
+            '<p class="form-hint mb-3" data-testid="courseFactsLine" data-mh-shown-when="courseId:'.self::COURSE.'">Its name, description, categories, who can attend, whether agreements are required, prices, duration and seats are the course&#039;s.</p>',
+            '<div data-testid="generalFacts" data-mh-shown-when="courseId:none">', 'name="title"', 'name="description"', 'name="categoryIds[]"', 'name="whoCanCome[audience]"', 'name="agreementsAsked"',
             'data-testid="ownPricesAndSeats" data-mh-shown-when="courseId:none"', 'name="prices[member]"', 'name="prices[nonmember]"', 'name="prices[materialsFee]"', 'name="seats"',
         ], false);
         $page->assertDontSee('data-testid="classCourseFacts"', false)->assertDontSee('data-testid="classPricesAndSeats"', false);
@@ -121,7 +121,7 @@ final class ClassFormsTest extends EventsScreenTestCase
         $this->api->answer('POST', '/api/v1/events', 201, self::managed());
         $typed = [
             'idempotencyKey' => self::KEY, 'courseId' => self::COURSE, 'registration' => 'here', 'title' => 'Typed first', 'description' => 'Typed too.',
-            'categoryIds' => [self::CATEGORY], 'whoCanCome' => ['audience' => 'members'], 'waiverAsked' => '0',
+            'categoryIds' => [self::CATEGORY], 'whoCanCome' => ['audience' => 'members'], 'agreementsAsked' => '0',
             'prices' => ['member' => '5', 'nonmember' => '10', 'materialsFee' => '2'], 'seats' => '8', 'guestLimit' => '1', 'note' => 'Bring a pencil.',
         ];
 
@@ -140,12 +140,12 @@ final class ClassFormsTest extends EventsScreenTestCase
 
         $this->post('/admin/events', [
             'idempotencyKey' => self::KEY, 'courseId' => 'none', 'registration' => 'here', 'title' => 'Open night', 'description' => 'Come and make.',
-            'categoryIds' => [self::CATEGORY], 'whoCanCome' => ['audience' => 'members'], 'waiverAsked' => '0', 'prices' => ['member' => '5', 'materialsFee' => '2'], 'seats' => '8',
+            'categoryIds' => [self::CATEGORY], 'whoCanCome' => ['audience' => 'members'], 'agreementsAsked' => '0', 'prices' => ['member' => '5', 'materialsFee' => '2'], 'seats' => '8',
         ])->assertRedirect();
 
         $body = $this->api->callsTo('POST', '/api/v1/events')[0]['body'];
         $this->assertIsArray($body);
-        $this->assertSame(['Open night', 'Come and make.', [self::CATEGORY], false, 8], [$body['title'] ?? null, $body['description'] ?? null, $body['categoryIds'] ?? null, $body['waiverAsked'] ?? null, $body['seats'] ?? null]);
+        $this->assertSame(['Open night', 'Come and make.', [self::CATEGORY], false, 8], [$body['title'] ?? null, $body['description'] ?? null, $body['categoryIds'] ?? null, $body['agreementsAsked'] ?? null, $body['seats'] ?? null]);
         $this->assertSame('members', $body['whoCanCome']['audience'] ?? null);
         $this->assertSame(['member' => ['amount' => 500, 'currency' => 'USD'], 'materialsFee' => ['amount' => 200, 'currency' => 'USD']], $body['prices'] ?? null);
     }

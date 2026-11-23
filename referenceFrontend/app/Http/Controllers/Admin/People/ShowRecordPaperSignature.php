@@ -32,7 +32,7 @@ use Illuminate\Http\Response;
 final readonly class ShowRecordPaperSignature
 {
     /** The page's title. */
-    public const string TITLE = 'Record a paper waiver';
+    public const string TITLE = 'Record a paper signature';
 
     /** The most agreements offered: the largest page the API gives. */
     private const int AGREEMENTS = 200;

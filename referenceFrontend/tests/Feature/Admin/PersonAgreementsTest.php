@@ -12,7 +12,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * A person's agreements on their page, and a waiver signed on paper recorded there with its scan
+ * A person's agreements on their page, and an agreement signed on paper recorded there with its scan
  * (docs/design.md AGR-2, AGR-3, AGR-7, AGR-8): the card lists each agreement with its status and each
  * signature with its version, day and place, and a paper one's scan to download; the form records the
  * paper with the idempotency key its page drew and then attaches the scan's bytes; a scan refused after
@@ -57,7 +57,7 @@ final class PersonAgreementsTest extends AdminTestCase
         $page = $this->get(self::PAGE)->assertOk();
 
         $this->assertSame(['include' => 'agreements,identityChecks,certificationHoldings'], $this->api->callsTo('GET', self::PERSON)[0]['query'], 'The agreements are read with the person, in the one call.');
-        $page->assertSeeInOrder(['Agreements', 'Record a paper waiver', 'Agreement', 'Status', 'Version', 'Signed', 'Where', 'Scan',
+        $page->assertSeeInOrder(['Agreements', 'Record a paper signature', 'Agreement', 'Status', 'Version', 'Signed', 'Where', 'Scan',
             'Liability waiver', 'Current', '2', self::shownDay('-3 days'), 'Paper', 'Download',
             'Portal',
             'Tool rules', 'Not current', 'Paper', 'Attach the scan',
@@ -179,7 +179,7 @@ final class PersonAgreementsTest extends AdminTestCase
         $reader->assertSee('data-testid="agreements"', false)->assertSee('Liability waiver');
         self::assertControlDisabled($reader, 'recordPaper');
         self::assertControlDisabled($reader, 'attachScan');
-        $none->assertDontSee('data-testid="agreements"', false)->assertDontSee('Record a paper waiver');
+        $none->assertDontSee('data-testid="agreements"', false)->assertDontSee('Record a paper signature');
     }
 
     public function test_agreements_that_wait_for_a_reauthentication_say_so_in_their_card(): void
@@ -202,7 +202,7 @@ final class PersonAgreementsTest extends AdminTestCase
         $this->assertSame(['signing' => 'true', 'limit' => '200'], $this->api->callsTo('GET', '/api/v1/documents')[0]['query']);
         $this->assertSame(['include' => 'agreements'], $this->api->callsTo('GET', self::PERSON)[0]['query'], 'The form reads the person with their agreements, for the parts they take.');
         $form->assertSee('enctype="multipart/form-data"', false)->assertSee('data-testid="paperSignatureForm"', false);
-        $form->assertSeeInOrder(['Record a paper waiver', 'For Sample Child.', 'Agreement', 'Choose an agreement', 'Liability waiver', 'Tool rules',
+        $form->assertSeeInOrder(['Record a paper signature', 'For Sample Child.', 'Agreement', 'Choose an agreement', 'Liability waiver', 'Tool rules',
             'Version', 'Current versions: Liability waiver 3, Tool rules 1.', 'Date signed', "The member's signature", 'Name as signed', "A parent or guardian's signature", 'Not on record', 'Sample Guardian', 'Name as signed', 'Scan', 'Record it'], false);
         $form->assertSee('name="scan"', false)->assertSee('accept="application/pdf,image/jpeg,image/png"', false);
         $this->assertSame(1, preg_match('/name="idempotencyKey" value="[0-9a-f]{32}"/', (string) $form->getContent()));
@@ -245,7 +245,7 @@ final class PersonAgreementsTest extends AdminTestCase
         $this->api->answer('PUT', '/api/v1/agreementSignatures/'.self::UNSCANNED.'/scan', 200, self::signature(self::UNSCANNED, 'paper', 2, true, self::at('-1 day')));
 
         $this->post(self::PAGE.'/paperSignatures', [...self::typed(), 'idempotencyKey' => $key, 'scan' => UploadedFile::fake()->createWithContent('waiver.pdf', self::PDF)])
-            ->assertRedirect('http://localhost'.self::PAGE)->assertSessionHas('admin.done', 'The paper waiver was recorded with its scan.');
+            ->assertRedirect('http://localhost'.self::PAGE)->assertSessionHas('admin.done', 'The paper signature was recorded with its scan.');
 
         $recorded = $this->api->callsTo('POST', self::PERSON.'/paperSignatures');
         $this->assertCount(1, $recorded);
@@ -340,7 +340,7 @@ final class PersonAgreementsTest extends AdminTestCase
             ->assertRedirect('http://localhost'.self::PAGE)->assertSessionMissing('admin.done');
         $page = $this->get(self::PAGE)->assertOk();
 
-        $page->assertSeeInOrder(['data-testid="scanNotAttached"', 'The paper waiver was recorded, but its scan was not attached.', 'That file is not a PDF, JPEG or PNG.', 'Attach the scan'], false);
+        $page->assertSeeInOrder(['data-testid="scanNotAttached"', 'The paper signature was recorded, but its scan was not attached.', 'That file is not a PDF, JPEG or PNG.', 'Attach the scan'], false);
         $this->assertCount(1, $this->api->callsTo('POST', self::PERSON.'/paperSignatures'));
     }
 
@@ -385,7 +385,7 @@ final class PersonAgreementsTest extends AdminTestCase
         $refused->assertSee('There is nothing here.');
     }
 
-    public function test_a_paper_waiver_and_a_scan_saved_from_their_modals_redraw_the_card_in_place(): void
+    public function test_a_paper_signature_and_a_scan_saved_from_their_modals_redraw_the_card_in_place(): void
     {
         $this->holding(PermissionKey::MembersPersonView, PermissionKey::MembersAgreementView, PermissionKey::MembersAgreementRecordPaper);
         $kept = self::signature(self::UNSCANNED, 'paper', 2, true, self::at('-1 day'));
@@ -406,7 +406,7 @@ final class PersonAgreementsTest extends AdminTestCase
 
         $this->assertStringContainsString('data-mh-target="'.ShowPerson::AGREEMENTS.'" data-testid="recordPaper"', $card);
         $this->assertStringContainsString('data-testid="downloadScan"', InPlace::part($recorded, ShowPerson::AGREEMENTS));
-        $this->assertStringContainsString('data-mh-notice data-testid="done">The paper waiver was recorded with its scan.</div>', $recorded);
+        $this->assertStringContainsString('data-mh-notice data-testid="done">The paper signature was recorded with its scan.</div>', $recorded);
         $this->assertStringContainsString('data-mh-notice data-testid="done">The scan was attached.</div>', $attached);
     }
 

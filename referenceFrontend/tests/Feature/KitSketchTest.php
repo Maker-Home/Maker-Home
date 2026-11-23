@@ -249,7 +249,7 @@ final class KitSketchTest extends TestCase
 
         $this->assertStringContainsString('data-testid="accountMenu"', $html);
         $this->assertStringNotContainsString('data-testid="signInLink"', $html);
-        $this->assertSeeInOrderIn($panel, ['Class · 4 Wednesdays', 'Another sample class', 'When', 'From ', 'Location', 'Room two', 'mh-register--one', 'Register', 'As Sample Person', '$160', 'member price', 'mh-choices--stacked', 'Card ending 4242', 'Another card', 'liability waiver', 'Register and pay $160', 'Cancel up to two days before for a full refund.']);
+        $this->assertSeeInOrderIn($panel, ['Class · 4 Wednesdays', 'Another sample class', 'When', 'From ', 'Location', 'Room two', 'mh-register--one', 'Register', 'As Sample Person', '$160', 'member price', 'mh-choices--stacked', 'Card ending 4242', 'Another card', 'You have not signed Membership agreement yet.', 'Register and pay $160', 'Cancel up to two days before for a full refund.']);
         $this->assertSame(2, substr_count($panel, '<div class="mh-fact">'));
         foreach (['type="password"', 'mh-register__rule', 'mh-modal__jump', 'mh-modal__foot', 'Not a member? Register here'] as $absent) {
             $this->assertStringNotContainsString($absent, $panel);

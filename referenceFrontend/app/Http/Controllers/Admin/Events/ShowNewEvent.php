@@ -24,7 +24,7 @@ use Illuminate\Http\Response;
  * `GET /admin/events/new`: the form that makes an event (createEvent, docs/design.md W-39 steps 1 and
  * 2, W-54): a class of a course or a general event, its title, its categories as boxes that can each be
  * ticked, who it is for, how a person comes, its place, its first meeting, its prices and seats, and
- * whether it asks the waiver. It opens in a modal over the list, and is a page of its own with script
+ * whether it asks agreements. It opens in a modal over the list, and is a page of its own with script
  * off.
  *
  * Picking a course fills nothing here: a class's prices, materials fee, duration and seats are its

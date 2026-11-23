@@ -32,7 +32,7 @@ use Illuminate\Http\Request;
 
 /**
  * A course form's fields as the course operations take them (createCourse, changeCourse): its name, text,
- * categories, who can come ({@see WhoCanComeForm}), the waiver, the certifications it grants and those it
+ * categories, who can come ({@see WhoCanComeForm}), whether agreements are required, the certifications it grants and those it
  * requires before registering, its roster type, its roster scope and the fields its instructors can edit, and the prices, materials fee, length and seats every class of it takes,
  * saved together. A group of certifications is sent whole, and on a change only where its ticks changed. A price is typed in whole units of the organization's
  * currency, which the form carries as the page drew it from readOrganization ({@see CURRENCY}), and is sent
@@ -107,8 +107,8 @@ final readonly class CourseInput
     /** The field that says the list was drawn to be chosen, so that one drawn disabled sends nothing. */
     public const string EDITABLE_SENT = 'editableFieldsSent';
 
-    /** The field the waiver is chosen in, `1` or `0`. */
-    public const string WAIVER = 'waiverAsked';
+    /** The field that says whether every class of the course asks the agreements of its place, `1` or `0`. */
+    public const string AGREEMENTS = 'agreementsAsked';
 
     /** Seconds in a minute: the length is typed in minutes. */
     public const int MINUTE = 60;
@@ -142,7 +142,7 @@ final readonly class CourseInput
             return $access;
         }
         $currency = $this->currency();
-        $waiver = FormInput::text($this->request, self::WAIVER);
+        $agreements = FormInput::text($this->request, self::AGREEMENTS);
         $rosterType = FormInput::text($this->request, self::ROSTER_TYPE);
         $rosterScope = RosterScope::tryFrom(FormInput::text($this->request, self::ROSTER_SCOPE));
         $editable = $this->editableFields();
@@ -159,7 +159,7 @@ final readonly class CourseInput
             $read['lengthSeconds'] ?? Omitted::Field,
             $read['seats'] ?? Omitted::Field,
             FormInput::values($this->request, self::CATEGORIES) === [] ? Omitted::Field : FormInput::values($this->request, self::CATEGORIES),
-            waiverAsked: $waiver === '' ? Omitted::Field : $waiver === '1',
+            agreementsAsked: $agreements === '' ? Omitted::Field : $agreements === '1',
             grantedCertificationIds: FormInput::values($this->request, self::GRANTED) === [] ? Omitted::Field : FormInput::values($this->request, self::GRANTED),
             requiredCertificationIds: FormInput::values($this->request, self::REQUIRED) === [] ? Omitted::Field : FormInput::values($this->request, self::REQUIRED),
             whoCanCome: $whoCanCome ?? Omitted::Field,
@@ -200,7 +200,7 @@ final readonly class CourseInput
         }
         $currency = $this->currency();
         $categories = FormInput::values($this->request, self::CATEGORIES);
-        $waiver = FormInput::text($this->request, self::WAIVER);
+        $agreements = FormInput::text($this->request, self::AGREEMENTS);
         $rosterType = FormInput::text($this->request, self::ROSTER_TYPE);
         $rosterScope = RosterScope::tryFrom(FormInput::text($this->request, self::ROSTER_SCOPE));
         $editable = $this->editableFields();
@@ -218,7 +218,7 @@ final readonly class CourseInput
             $changed(self::LENGTH) ? $read['lengthSeconds'] : Omitted::Field,
             $changed('seats') ? $read['seats'] : Omitted::Field,
             $this->categoriesChanged($categories) ? $categories : Omitted::Field,
-            waiverAsked: $waiver !== '' && $changed(self::WAIVER) ? $waiver === '1' : Omitted::Field,
+            agreementsAsked: $agreements !== '' && $changed(self::AGREEMENTS) ? $agreements === '1' : Omitted::Field,
             grantedCertificationIds: $this->ticksChanged(self::GRANTED) ? FormInput::values($this->request, self::GRANTED) : Omitted::Field,
             requiredCertificationIds: $this->ticksChanged(self::REQUIRED) ? FormInput::values($this->request, self::REQUIRED) : Omitted::Field,
             whoCanCome: $whoCanCome !== null && WhoCanComeForm::changed($this->request, $whoCanCome) ? $whoCanCome : Omitted::Field,

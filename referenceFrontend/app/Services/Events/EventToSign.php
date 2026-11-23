@@ -27,27 +27,20 @@ final readonly class EventToSign
 
     /**
      * Each agreement the server names as still to sign, in its order, with its document id, its title as
-     * the server names it, and the page that signs it. It is the liability waiver where the event asks
-     * the waiver and its `documents` do not list that document, since the course's own agreements are
-     * listed there.
+     * the server names it, and the page that signs it, which comes back to the event.
      *
-     * @param  CalendarEvent  $event  The event, with the documents its course carries.
+     * @param  CalendarEvent  $event  The event the pages come back to.
      * @param  list<CalendarToSign>  $asked  What the server says is still to sign.
-     * @return list<array{documentId: string, title: string, href: string, waiver: bool}>
+     * @return list<array{documentId: string, title: string, href: string}>
      */
     public function of(CalendarEvent $event, array $asked): array
     {
-        $listed = [];
-        foreach ($event->documents ?? [] as $document) {
-            $listed[$document->id] = true;
-        }
         $signs = [];
         foreach ($asked as $sign) {
             $signs[] = [
                 'documentId' => $sign->documentId,
                 'title' => $sign->title,
                 'href' => $this->urls->route('portal.agreements.sign', ['documentId' => $sign->documentId, 'versionNumber' => $sign->versionNumber, AgreementReturn::EVENT => $event->id], false),
-                'waiver' => ! isset($listed[$sign->documentId]) && $event->waiverAsked === true,
             ];
         }
 
@@ -59,7 +52,7 @@ final readonly class EventToSign
      * empty where it answers nothing of theirs.
      *
      * @param  CalendarEvent  $event  The event, as the server answered it to the person.
-     * @return list<array{documentId: string, title: string, href: string, waiver: bool}>
+     * @return list<array{documentId: string, title: string, href: string}>
      */
     public function yours(CalendarEvent $event): array
     {

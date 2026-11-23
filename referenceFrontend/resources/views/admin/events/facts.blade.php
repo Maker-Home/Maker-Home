@@ -2,7 +2,7 @@
     An event's facts, as the form that makes an event and the form that changes one both ask them
     (App\Http\Controllers\Admin\Events\EventInput; docs/design.md EVT-1, R570). First its course or none.
     A general event, which has no course, then states what it is and its rules: its title, its text, its
-    categories as boxes that can each be ticked, who can come (<x-who-can-come>) and the waiver. A class
+    categories as boxes that can each be ticked, who can come (<x-who-can-come>) and whether agreements are required. A class
     states none of those, since they are its course's: where the course is known as the form is drawn they
     are drawn read only, with a link to the course where they are changed, from $class, the class as the API
     answered it, or, on Schedule a class, from $classCourse; and none is asked.
@@ -132,7 +132,7 @@
             <div class="invalid-feedback">{{ $fault('courseId') }}</div>
         @endif
         <div class="form-hint" id="{{ $form }}-courseId-hint">
-            A class is what its course is: its name, text, categories, who can attend, the waiver, its prices, its duration and its seats are the course's, and change on the course.
+            A class is what its course is: its name, text, categories, who can attend, whether agreements are required, its prices, its duration and its seats are the course's, and change on the course.
             @if ($form !== 'event')
                 The course changes only until the event is published.
             @endif
@@ -144,7 +144,7 @@
 @endif
 
 @if ($courseLineWhen !== null)
-    <p class="form-hint mb-3" data-testid="courseFactsLine" data-mh-shown-when="{{ $courseLineWhen }}">Its name, description, categories, who can attend, waiver, prices, duration and seats are the course's.</p>
+    <p class="form-hint mb-3" data-testid="courseFactsLine" data-mh-shown-when="{{ $courseLineWhen }}">Its name, description, categories, who can attend, whether agreements are required, prices, duration and seats are the course's.</p>
 @endif
 @if ($isClass || $scheduledCourse !== null)
     @php
@@ -160,7 +160,7 @@
             @foreach (array_filter(explode("\n", (string) $facts->description), static fn (string $line): bool => trim($line) !== '') as $line)
                 <p class="text-secondary mb-1">{{ $line }}</p>
             @endforeach
-            <p class="mb-2">Categories: {{ ($facts->categories ?? []) === [] ? 'none' : implode(', ', array_map(static fn ($category): string => $category->name, $facts->categories ?? [])) }}. Waiver required: {{ $facts->waiverAsked ? 'yes' : 'no' }}.</p>
+            <p class="mb-2">Categories: {{ ($facts->categories ?? []) === [] ? 'none' : implode(', ', array_map(static fn ($category): string => $category->name, $facts->categories ?? [])) }}. Agreements required: {{ $facts->agreementsAsked ? 'yes' : 'no' }}.</p>
             <x-who-can-come :form="$form" :faults="$faults" :group="$facts->whoCanCome" :read-only="true" :course="$factsCourseId === null ? null : route('admin.courses.show', ['courseId' => $factsCourseId])" testid="classWhoCanCome" />
         @endif
     </section>
@@ -195,10 +195,11 @@
         <x-who-can-come :form="$form" :faults="$faults" :group="$group" testid="eventWhoCanCome" />
 
         <div class="mb-3">
-            <x-choices name="waiverAsked" id="{{ $form }}-waiverAsked" label="Waiver required" :value="$now('waiverAsked')" :choices="['1' => 'Yes', '0' => 'No']" />
-            @if ($fault('waiverAsked') !== null)
-                <div class="invalid-feedback d-block">{{ $fault('waiverAsked') }}</div>
+            <x-choices name="agreementsAsked" id="{{ $form }}-agreementsAsked" label="Agreements required" :value="$now('agreementsAsked')" :choices="['1' => 'Yes', '0' => 'No']" />
+            @if ($fault('agreementsAsked') !== null)
+                <div class="invalid-feedback d-block" data-testid="agreementsAskedRefused">{{ $fault('agreementsAsked') }}</div>
             @endif
+            <div class="form-hint">The event asks the agreements of the place it is held in, and none online. The doors there ask them either way. An event that asks them takes no guests.</div>
             @if ($fromLabel !== null)
                 <div class="form-hint">{{ $fromLabel }}</div>
             @endif
@@ -303,7 +304,7 @@
             @include('admin.shared.field', ['form' => $form, 'field' => 'seats', 'name' => 'seats', 'label' => 'Seats', 'type' => 'number', 'value' => $values['seats'] ?? '', 'hint' => 'How many people may attend. An instructor never takes a seat. '.($fromLabel !== null ? 'Left empty, it is as in the event it starts from.' : 'Empty is no limit.')])
         </div>
     @endif
-    @include('admin.shared.field', ['form' => $form, 'field' => 'guestLimit', 'name' => 'guestLimit', 'label' => 'Guests each person may bring', 'type' => 'number', 'value' => $values['guestLimit'] ?? '', 'hint' => 'From 0 to 8. Each guest takes a seat and is not named. Only an event that is free, requires no waiver and is open to every age alone takes guests.'])
+    @include('admin.shared.field', ['form' => $form, 'field' => 'guestLimit', 'name' => 'guestLimit', 'label' => 'Guests each person may bring', 'type' => 'number', 'value' => $values['guestLimit'] ?? '', 'hint' => 'From 0 to 8. Each guest takes a seat and is not named. Only an event that is free, requires no agreements and is open to every age alone takes guests.'])
     <div class="mb-3" data-testid="waitlistModeChoices">
         <x-choices name="waitlistMode" id="{{ $form }}-waitlistMode" label="When a seat frees" :value="$now('waitlistMode')" :choices="EventWords::WAITLIST_MODES" />
         @if ($fault('waitlistMode') !== null)

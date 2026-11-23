@@ -30,7 +30,7 @@ use Psr\Clock\ClockInterface;
  * `GET /admin/courses/{courseId}`: one course (docs/design.md EVT-1, EVT-5, AGE-4, R570, readCourse),
  * retired or not, leading with what can be done to it, drawn disabled for a person who may not manage
  * courses: Edit, in a modal, and Retire, behind a box that asks first. It shows what it is and its rules, its categories, who
- * can come, the waiver and its roster type, and its prices, materials fee, duration and seats, which every class of it
+ * can come, whether agreements are required and its roster type, and its prices, materials fee, duration and seats, which every class of it
  * follows, a price not set told apart from zero. Its roster type is said by the name listRosterTypes
  * gives, read only where the course's type is declared, and by its key, with the sentence that its classes
  * use the standard roster, where it is not ({@see RosterTypeWords}). Under them stand its coming classes, each a link to its

@@ -15,14 +15,14 @@ use Tests\Support\InPlace;
 
 /**
  * Who is registered, on the admins' page of an event (docs/design.md ADM-1, EVT-7): each person with how
- * their registration stands and whether they signed the waiver, drawn only for an admin the API says may
+ * their registration stands and what they still have to sign, drawn only for an admin the API says may
  * see every registration; Add a person and Cancel offered only to one it says may manage them; finding
  * the person, the form that registers them in a modal, what it sends, and a cancel with its reason. Under
  * a row, what its registration rests on and what depends on it (CERT-5).
  */
 final class RegistrantsScreensTest extends EventsScreenTestCase
 {
-    public function test_an_admin_who_may_see_registrations_sees_each_with_its_state_and_waiver_and_the_actions_disabled(): void
+    public function test_an_admin_who_may_see_registrations_sees_each_with_its_state_and_what_is_left_to_sign_and_the_actions_disabled(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll);
         $this->scriptPage();
@@ -30,7 +30,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $page = $this->get('/admin/events/'.self::EVENT);
 
         self::assertAdminPage($page);
-        $page->assertSeeInOrder(['Who is registered', 'Guests', 'Sample Member', 'Registered', '2', 'Signed', 'Second Person', 'Waiting for payment', 'Not signed', 'Gone Person', 'Canceled', 'Not required']);
+        $page->assertSeeInOrder(['Who is registered', 'Guests', 'To sign', 'Sample Member', 'Registered', '2', 'data-testid="registrantToSign" data-label="To sign">Nothing</td>', 'Second Person', 'Waiting for payment', 'data-testid="registrantToSign" data-label="To sign">Liability waiver, Laser safety rules</td>', 'Gone Person', 'Canceled', 'data-testid="registrantToSign" data-label="To sign">Nothing</td>'], false);
         self::assertControlDisabled($page, 'addRegistrant');
         self::assertControlDisabled($page, 'cancelRegistrant');
         $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="cancelRegistrant"'), 'A canceled registration draws no cancel.');
@@ -226,7 +226,7 @@ final class RegistrantsScreensTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['state' => 'published', 'publishedAt' => self::at('-1 day')]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/registrations', 200, A::list([
             ['id' => A::id('first'), 'etag' => '"r202a155f97e2597f80e930ad7854a596"', 'person' => A::personSummary('member', 'Sample Member'), 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'toSign' => [], 'createdAt' => A::MOMENT, 'guestCount' => 2, 'passIssuedAt' => null, 'hasPhoto' => true, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$first],
-            ['id' => A::id('second'), 'etag' => '"rdc32e1c3f29ab33d85a69bb8de768065"', 'person' => A::personSummary('second', 'Second Person'), 'state' => 'awaitingPayment', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [], 'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => []],
+            ['id' => A::id('second'), 'etag' => '"rdc32e1c3f29ab33d85a69bb8de768065"', 'person' => A::personSummary('second', 'Second Person'), 'state' => 'awaitingPayment', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liabilityWaiver'), 'title' => 'Liability waiver', 'stillToSign' => ['person'], 'signers' => ['person']], ['documentId' => A::id('laserRules'), 'title' => 'Laser safety rules', 'stillToSign' => ['person'], 'signers' => ['person']]], 'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => []],
             ['id' => A::id('third'), 'etag' => '"rf70ec38e416a6311d8827699cecea13b"', 'person' => A::personSummary('gone', 'Gone Person'), 'state' => 'canceled', 'waiverCurrent' => null, 'waiverStillToSign' => null, 'waiverSigners' => null, 'toSign' => [], 'createdAt' => A::MOMENT, 'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => []],
         ]));
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT.'/purchases', 200, A::list([]));

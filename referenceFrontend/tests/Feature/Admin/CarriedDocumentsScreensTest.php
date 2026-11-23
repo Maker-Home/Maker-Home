@@ -60,7 +60,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $this->assertSame(1, substr_count($carrying, 'Must be signed'));
         $this->assertStringNotContainsString('<a ', preg_replace('#<li .*?</li>#s', '', $carrying) ?? '', 'The card draws no press of its own.');
         $this->assertStringNotContainsString('Choose documents', $carrying);
-        $this->assertStringContainsString('No documents. Documents people get with this course, such as handouts or a waiver to sign, are listed here.', $none);
+        $this->assertStringContainsString('No documents. Documents people get with this course, such as handouts or an agreement to sign, are listed here.', $none);
         $this->get($this->coursePage().'/documents')->assertNotFound();
         $this->put($this->coursePage().'/documents', ['documentIds' => [A::id('handout')]])->assertStatus(405);
     }
@@ -82,7 +82,7 @@ final class CarriedDocumentsScreensTest extends AdminScreenTestCase
         $group = substr($html, (int) strpos($html, 'data-testid="carriedDocumentsField"'));
         $group = substr($group, 0, (int) strpos($group, '</fieldset>'));
         $this->assertStringContainsString('<legend class="form-label">Documents</legend>', $group);
-        $this->assertStringContainsString('such as handouts or a waiver. They are shown in this order, up to 20. Those marked Must be signed are signed at check-in, in this order.', $group);
+        $this->assertStringContainsString('such as handouts or an agreement. They are shown in this order, up to 20. Those marked Must be signed are signed at check-in, in this order.', $group);
         $this->assertStringNotContainsString('Gone sheet', $group);
         $this->assertSame(2, substr_count($group, 'checked'));
         $this->assertMatchesRegularExpression('#value="'.A::id('rules').'" checked>.*value="'.A::id('handout').'" checked>.*value="'.A::id('alpha').'"\s*>.*value="'.A::id('beta').'"\s*>#s', $group);

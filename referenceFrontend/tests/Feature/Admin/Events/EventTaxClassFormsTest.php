@@ -36,7 +36,7 @@ final class EventTaxClassFormsTest extends EventsScreenTestCase
     /** The values the change form of the general event below is drawn with. */
     private const array DRAWN = ['title' => 'Open evening', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => 'none',
         'private' => '0', 'registration' => 'here', 'seats' => '6', 'guestLimit' => '0', 'prices' => ['member' => '20.00', 'nonmember' => '35.00', 'materialsFee' => ''],
-        'waiverAsked' => '1', 'note' => '', 'taxClasses' => ['classSeat' => '', 'materialsFee' => 'supplies']];
+        'agreementsAsked' => '1', 'note' => '', 'taxClasses' => ['classSeat' => '', 'materialsFee' => 'supplies']];
 
     /**
      * A general event whose materials fee is set apart in Supplies, as readEvent answers it.

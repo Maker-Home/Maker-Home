@@ -39,7 +39,7 @@ final class KitOnboardingTest extends TestCase
 
     public function test_each_mark_has_its_own_icon_and_its_word_read_before_the_steps_name(): void
     {
-        $done = (string) $this->blade('<x-onboarding.step id="stepDone" :mark="\App\Enums\OnboardingMark::Done" title="Agreements" line="Waiver signed at 9:58, on their phone" />');
+        $done = (string) $this->blade('<x-onboarding.step id="stepDone" :mark="\App\Enums\OnboardingMark::Done" title="Agreements" line="Signed at 9:58, on their phone" />');
         $toDo = (string) $this->blade('<x-onboarding.step id="stepToDo" :mark="\App\Enums\OnboardingMark::ToDo" title="ID and legal name" />');
 
         $this->assertSeeInOrderIn($done, [
@@ -47,7 +47,7 @@ final class KitOnboardingTest extends TestCase
             'icon-tabler-circle-check',
             '<span class="visually-hidden">Done: </span>',
             '<span class="mh-onboarding__name">Agreements</span>',
-            '<span class="mh-onboarding__line" data-testid="onboardingStepLine">Waiver signed at 9:58, on their phone</span>',
+            '<span class="mh-onboarding__line" data-testid="onboardingStepLine">Signed at 9:58, on their phone</span>',
         ]);
         $this->assertSeeInOrderIn($toDo, [
             '<span class="mh-onboarding__mark" data-testid="onboardingStepMark">',
@@ -101,7 +101,7 @@ final class KitOnboardingTest extends TestCase
 
     public function test_a_row_without_an_action_has_no_button(): void
     {
-        $html = (string) $this->blade('<x-onboarding.step id="stepAgreements" mark="done" title="Agreements" line="Waiver signed at 9:58, on their phone" />');
+        $html = (string) $this->blade('<x-onboarding.step id="stepAgreements" mark="done" title="Agreements" line="Signed at 9:58, on their phone" />');
 
         $this->assertStringNotContainsString('mh-onboarding__action', $html);
         $this->assertStringNotContainsString('<a ', $html);
@@ -135,7 +135,7 @@ final class KitOnboardingTest extends TestCase
         $this->assertSame(6, substr_count($html, 'class="list-group-item mh-onboarding__step"'), 'Five rows, and the step with More.');
         $this->assertSeeInOrderIn($html, [
             'data-testid="sampleOnboardingCount">2 of 5 done</p>',
-            'data-testid="sampleStepAgreements"', 'Done: ', 'Agreements', 'Waiver signed at 9:58, on their phone',
+            'data-testid="sampleStepAgreements"', 'Done: ', 'Agreements', 'Signed at 9:58, on their phone',
             'data-testid="sampleStepIdentity"', 'To do: ', 'ID and legal name', 'Not checked yet.', '<a class="btn btn-primary" href="'.$form.'" data-testid="sampleStepIdentityAction">Check ID</a>',
             'data-testid="sampleStepPhoto"', 'Done: ', 'Private photo', 'Photo taken at 10:03 by Sample Staff', 'disabled title="'.NoPermission::WORDS.'" data-testid="sampleStepPhotoAction">Replace',
             'data-testid="sampleStepCard"', 'To do: ', 'Access card', 'This person is a child on a plan who has never signed in, so they get no card.', 'data-testid="sampleStepCardAction">Assign card</a>',

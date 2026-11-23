@@ -51,7 +51,7 @@
         'courseId' => $course ?? EventInput::NO_COURSE,
         'private' => $hold ? '1' : '0',
         'registration' => $hold ? EventRegistration::None->value : EventRegistration::Here->value,
-        'waiverAsked' => '1',
+        'agreementsAsked' => '1',
         'place.type' => $hold ? EventPlaceType::Area->value : '',
         'waitlistMode' => $organization->organization()?->waitlistMode->value ?? '',
     ];

@@ -2,7 +2,7 @@
 // CNT-7, AGR-5), signs the agreement from the confirmation on the event's panel, on its own page and
 // never by a tick, comes back to the panel, which then asks nothing more of it, and opens the handout
 // from the class's Documents. At 360 pixels. The class is the memberRegisterScreens fixture's
-// `courseAgreementClass`: a free class that asks no waiver, of a course carrying "{word} safety rules",
+// `courseAgreementClass`: a free class that asks no agreement of its place, of a course carrying "{word} safety rules",
 // which must be signed, and "{word} handout", each titled with the spec's own word.
 //
 // The specs share one database, so each names what it makes with a word of its own.
@@ -30,12 +30,12 @@ test('a member registers for a class, signs its course\'s agreement from the pan
     await checkNoSidewaysScroll(page);
 
     const side = page.getByTestId('eventRegisterMember');
-    await expect(side.getByTestId('eventWaiver')).toContainText(`You have not signed ${word} safety rules yet.`);
+    await expect(side.getByTestId('eventToSignOne')).toContainText(`You have not signed ${word} safety rules yet.`);
     await expect(side.getByRole('checkbox'), 'an agreement is never a tick').toHaveCount(0);
     await side.getByRole('button', { name: 'Register', exact: true }).click();
     await expect(page.getByTestId('eventYoursMark')).toBeVisible();
-    await expect(page.getByTestId('eventWaiverReminder')).toContainText(`You still need to sign ${word} safety rules before the class.`);
-    await page.getByTestId('eventWaiverReminder').getByRole('link', { name: 'Sign it now' }).click();
+    await expect(page.getByTestId('eventToSignOneReminder')).toContainText(`You still need to sign ${word} safety rules before the class.`);
+    await page.getByTestId('eventToSignOneReminder').getByRole('link', { name: 'Sign it now' }).click();
 
     await expect(page.getByTestId('agreementText')).toBeVisible();
     await checkAccessibility(page);
@@ -44,7 +44,7 @@ test('a member registers for a class, signs its course\'s agreement from the pan
     await page.getByRole('button', { name: 'Sign' }).click();
 
     await expect(page.getByTestId('eventDone')).toHaveText('Signed. It is kept on your profile.');
-    await expect(page.getByTestId('eventWaiverReminder'), 'signed, the panel asks nothing more').toHaveCount(0);
+    await expect(page.getByTestId('eventToSignOneReminder'), 'signed, the panel asks nothing more').toHaveCount(0);
 
     await openPage(page, `/events/${made.event.publicId}`);
     await page.getByTestId('eventDocuments').getByRole('link', { name: `${word} handout` }).click();

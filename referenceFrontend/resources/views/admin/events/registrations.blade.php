@@ -2,7 +2,7 @@
     Who is registered, on the admins' page of an event (admin/events/show.blade.php, ADM-1), drawn only
     for an admin the API says may see every registration ($registrants['shown'],
     App\Http\Controllers\Admin\Events\EventRegistrants): each person by name, how their registration
-    stands, how many guests they bring, whether they have signed the waiver, and when they registered, the first registered first, a
+    stands, how many guests they bring, what they still have to sign, and when they registered, the first registered first, a
     page at a time. "Add a person", which opens the search for them in a modal and then the form in the
     same modal, whose save redraws the card as a Cancel does, and on
     each registration not canceled "Cancel", an "are you sure" box with a reason, each drawn disabled for an
@@ -66,7 +66,7 @@
         @elseif ($registrants['list']->items === [])
             <div class="card-body"><x-empty icon="user" testid="noRegistrants">Nobody is registered yet.</x-empty></div>
         @else
-            <x-table label="Who is registered" :headings="['Name', 'Status', 'Guests', 'Waiver', 'Registered', 'Cancel']" :actions="true">
+            <x-table label="Who is registered" :headings="['Name', 'Status', 'Guests', 'To sign', 'Registered', 'Cancel']" :actions="true">
                 @foreach ($registrants['list']->items as $registrant)
                     <tr id="registrant-{{ $registrant->id }}" data-testid="registrant">
                         <td>
@@ -83,7 +83,7 @@
                         </td>
                         <td>{{ EventRegistrants::state($registrant->state) }}@if (EventRegistrants::refundOwed($registrant) !== null)<span class="d-block text-secondary" data-testid="registrantRefundOwed">@if (isset($registrants['paymentOf'][$registrant->id]))<a href="{{ route('admin.payments.show', ['paymentId' => $registrants['paymentOf'][$registrant->id]]) }}">{{ EventRegistrants::refundOwed($registrant) }}</a>@else{{ EventRegistrants::refundOwed($registrant) }}@endif</span>@endif @foreach (AttendanceWords::ofRegistrant($registrant, $organizationTime->zone()) as $attendanceWord)<span class="d-block text-secondary" data-testid="registrantAttendance">{{ $attendanceWord }}</span>@endforeach</td>
                         <td data-testid="registrantGuests">{{ $registrant->guestCount }}</td>
-                        <td>{{ EventRegistrants::waiver($registrant->waiverCurrent) }}</td>
+                        <td data-testid="registrantToSign">{{ EventRegistrants::toSign($registrant->toSign) }}</td>
                         <td><x-moment :at="$registrant->createdAt" /></td>
                         <td>
                             @if (isset($passKeys[$registrant->id]))

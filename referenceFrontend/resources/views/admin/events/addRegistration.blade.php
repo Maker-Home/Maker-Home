@@ -30,7 +30,7 @@
         </div>
         <x-choices name="charge" id="addRegistrationCharge" label="What they pay" stacked
                    :choices="['none' => 'Nothing: they attend at no charge', 'invoice' => 'Their price: an invoice is left for them to pay']" :value="old('charge', 'none')" />
-        <p class="form-hint mb-0">Nobody's saved card is charged. Every check of registering runs, and the person must have signed the waiver where the event requires it.</p>
+        <p class="form-hint mb-0">Nobody's saved card is charged. Every check of registering runs.</p>
         @if ($required !== [])
             <p class="form-hint mt-2 mb-0" data-testid="addRegistrationRequired">Requires: {{ implode(', ', $required) }}.</p>
         @endif

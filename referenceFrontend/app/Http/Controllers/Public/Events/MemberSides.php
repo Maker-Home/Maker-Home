@@ -99,7 +99,7 @@ use Psr\Clock\ClockInterface;
  *   never lifts a block.
  *
  * - **An event walk-in** (EVT-40): for a person an instructor lets in with a code, whether they may
- *   register, what is missing and the waiver still to sign are the code's read's `yours`, which counts
+ *   register, what is missing and the agreements still to sign are the code's read's `yours`, which counts
  *   what the code lifts; nothing of the waiting list is drawn, and they register alone. The amount on the
  *   button is the code's read's own `price`, the seat and the materials fee together
  *   ({@see WalkInCodes::amount()}), with no quote, and the form carries it back, so the press charges the
@@ -295,7 +295,7 @@ final readonly class MemberSides
      * @param  ?ShownRefusal  $refusal  The refusal of the last press.
      * @param  ?string  $done  What the last press did.
      * @param  bool  $paid  Whether registering has something to pay.
-     * @param  list<array{documentId: string, title: string, href: string, waiver: bool}>  $toSign  Each agreement still to sign, with the page that signs it ({@see EventToSign::of()}); empty for none offered.
+     * @param  list<array{documentId: string, title: string, href: string}>  $toSign  Each agreement still to sign, with the page that signs it ({@see EventToSign::of()}); empty for none offered.
      * @param  bool  $children  Whether a guardian chooses who is coming.
      * @param  ?string  $waitlistEntryId  Their place on the waiting list whose seat is open to them; null for none.
      * @param  ?Money  $walkInAmount  For a person let in with an event walk-in code, what registering charges
@@ -489,7 +489,7 @@ final readonly class MemberSides
      * @param  ?string  $givenBack  What canceling now gives back.
      * @param  ?string  $registeredLine  When and where, for a person registered.
      * @param  ?string  $registrationId  The person's registration.
-     * @param  list<array{documentId: string, title: string, href: string, waiver: bool}>  $toSign  Each agreement still to sign, with the page that signs it, coming back here; empty for none offered.
+     * @param  list<array{documentId: string, title: string, href: string}>  $toSign  Each agreement still to sign, with the page that signs it, coming back here; empty for none offered.
      * @param  bool  $mayCancel  Whether the server says the person may cancel their registration now.
      * @param  bool  $paid  Whether registering has something to pay.
      * @param  list<RegistrationRestsOn>  $restsOn  What their confirmed registration rests on, as `yours` answers it.

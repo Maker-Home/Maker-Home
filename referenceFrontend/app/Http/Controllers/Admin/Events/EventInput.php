@@ -52,7 +52,7 @@ use Illuminate\Http\Request;
  * where one is named (decision 24 of the events plan). The frontend fills nothing itself. What does not
  * fit is not sent: no price and no seat limit where people just come or sign up elsewhere, no
  * nonmember's price for an event for members, and for a class none of its course's facts, its title,
- * text, categories, who can come, waiver, prices, materials fee and seats, which the server refuses for a
+ * text, categories, who can come, whether agreements are required, prices, materials fee and seats, which the server refuses for a
  * class (EVT-1, R570), whatever the form held when script was off.
  *
  * A time is typed as a day and a time of day where the organization is, and read into a moment in UTC
@@ -138,7 +138,7 @@ final readonly class EventInput
             return $meetings;
         }
         $place = $this->createPlace($faults);
-        $waiver = $general ? $this->yesOrNo('waiverAsked', $faults) : null;
+        $agreements = $general ? $this->yesOrNo('agreementsAsked', $faults) : null;
         $private = $this->yesOrNo('private', $faults);
         if ($faults !== []) {
             return self::malformed($faults);
@@ -162,7 +162,7 @@ final readonly class EventInput
             guestLimit: $guests ?? Omitted::Field,
             waitlistMode: $waitlistMode instanceof WaitlistMode && $this->changed('waitlistMode') ? $waitlistMode : Omitted::Field,
             prices: $prices ?? Omitted::Field,
-            waiverAsked: $waiver ?? Omitted::Field,
+            agreementsAsked: $agreements ?? Omitted::Field,
             whoCanCome: $whoCanCome ?? Omitted::Field,
             fromEventId: $this->text('fromEventId') === '' ? Omitted::Field : $this->text('fromEventId'),
             place: $place ?? Omitted::Field,
@@ -191,7 +191,7 @@ final readonly class EventInput
         $whoCanCome = $general ? WhoCanComeForm::read($this->request, $faults) : null;
         $audience = $whoCanCome?->audience;
         $registration = $this->choice('registration', EventRegistration::class, $faults);
-        $waiver = $general ? $this->yesOrNo('waiverAsked', $faults) : null;
+        $agreements = $general ? $this->yesOrNo('agreementsAsked', $faults) : null;
         $private = $this->yesOrNo('private', $faults);
         $fits = $this->fits($registration);
         $ownPrices = $fits && $general && $this->text(self::TYPE) !== self::CLASS_TYPE;
@@ -220,7 +220,7 @@ final readonly class EventInput
             guestLimit: $guests !== null && $this->changed('guestLimit') ? $guests : Omitted::Field,
             waitlistMode: $waitlistMode instanceof WaitlistMode && $this->changed('waitlistMode') ? $waitlistMode : Omitted::Field,
             prices: $prices,
-            waiverAsked: $waiver !== null && $this->changed('waiverAsked') ? $waiver : Omitted::Field,
+            agreementsAsked: $agreements !== null && $this->changed('agreementsAsked') ? $agreements : Omitted::Field,
             whoCanCome: $whoCanCome !== null && WhoCanComeForm::changed($this->request, $whoCanCome) ? $whoCanCome : Omitted::Field,
             listingChoices: $alone ? ListingChoices::toChange($this->request, $general) : Omitted::Field,
             access: $access,
@@ -232,10 +232,10 @@ final readonly class EventInput
     }
 
     /**
-     * Whether the form is for a general event, whose own title, text, categories, who can come and waiver
-     * it sends: the course chosen is none, or, left as it would be, the event it is drawn for or starts
-     * from is a general event, as the page says in {@see TYPE}. A class sends none of them, since they are
-     * its course's, its description and picture among them.
+     * Whether the form is for a general event, which sends its own title, text, categories, who can come
+     * and whether agreements are required: the course chosen is none, or, left as it would be, the event it
+     * is drawn for or starts from is a general event, as the page says in {@see TYPE}. A class sends none
+     * of them, since they are its course's, its description and picture among them.
      */
     public function isGeneral(): bool
     {

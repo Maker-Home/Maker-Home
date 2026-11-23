@@ -31,7 +31,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $page->assertSee('name="whoCanCome[audience]" value="everyone" checked', false)->assertSee('name="registration" value="here" checked', false);
         $page->assertSee('<legend class="form-label">Registration</legend>', false)->assertSeeInOrder(['Required: people register here', 'Not needed: just show up', 'It is free.', 'On another site: sign-up is elsewhere', 'Say where in the event&#039;s text.'], false);
         $page->assertDontSee('How a person comes')->assertDontSee('Registers here')->assertDontSee('Just comes')->assertDontSee('Signs up elsewhere');
-        $page->assertSee('name="waiverAsked" value="1" checked', false)->assertSee('name="place[type]" value="" checked', false)->assertSee('name="private" value="0" checked', false);
+        $page->assertSee('name="agreementsAsked" value="1" checked', false)->assertSee('name="place[type]" value="" checked', false)->assertSee('name="private" value="0" checked', false);
         $page->assertSee('data-mh-shown-when="registration:here"', false)->assertSee('<legend class="form-label">Who can attend</legend>', false)->assertSee('name="note"', false);
         $page->assertSee('value="none" selected', false)->assertDontSee('name="audience"', false);
         $page->assertSee('<script src="/assets/formFits.js?v=', false);
@@ -86,7 +86,23 @@ final class EventFormsTest extends EventsScreenTestCase
         $page->assertSee('Starting from Safety class one')->assertSee('name="fromEventId" value="'.self::EVENT.'"', false);
         $page->assertSee('As in the event it starts from');
         $page->assertSee('data-testid="classCourseFacts"', false)->assertSee('name="type" value="class"', false)->assertDontSee('name="title"', false);
-        $page->assertDontSee('value="here" checked', false)->assertDontSee('value="here" checked', false)->assertDontSee('name="waiverAsked" value="1" checked', false);
+        $page->assertDontSee('value="here" checked', false)->assertDontSee('value="here" checked', false)->assertDontSee('name="agreementsAsked" value="1" checked', false);
+    }
+
+    public function test_a_refusal_of_whether_agreements_are_required_is_drawn_beside_the_choice_with_its_hint(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage);
+        $this->scriptChoices();
+        $words = 'An event that asks agreements takes no guests.';
+        $this->api->answer('POST', '/api/v1/events', 422, self::refused('guestsNotAllowed', $words, ['agreementsAsked' => $words]));
+
+        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'courseId' => 'none', 'title' => 'Open night', 'registration' => 'here', 'agreementsAsked' => '1', 'guestLimit' => '2'])
+            ->assertRedirect('http://localhost/admin/events/new');
+        $page = $this->get('/admin/events/new')->assertOk();
+
+        $this->assertSame(true, $this->api->callsTo('POST', '/api/v1/events')[0]['body']['agreementsAsked'] ?? null);
+        $page->assertSeeInOrder(['Agreements required', 'name="agreementsAsked" value="1" checked', 'data-testid="agreementsAskedRefused">'.$words.'</div>',
+            'The event asks the agreements of the place it is held in, and none online. The doors there ask them either way. An event that asks them takes no guests.'], false);
     }
 
     public function test_a_new_event_is_sent_with_its_times_read_where_the_organization_is_and_its_prices_in_minor_units(): void
@@ -98,7 +114,7 @@ final class EventFormsTest extends EventsScreenTestCase
 
         $this->post('/admin/events', [
             'idempotencyKey' => self::KEY, 'title' => 'Safety evening', 'courseId' => 'none', 'description' => '', 'categoryIds' => [self::CATEGORY],
-            'whoCanCome' => ['audience' => 'everyone'], 'private' => '0', 'note' => 'Bring shoes.', 'registration' => 'here', 'waiverAsked' => '1',
+            'whoCanCome' => ['audience' => 'everyone'], 'private' => '0', 'note' => 'Bring shoes.', 'registration' => 'here', 'agreementsAsked' => '1',
             'prices' => ['member' => '20', 'nonmember' => '35.50', 'materialsFee' => ''], 'seats' => '6',
             'place' => ['type' => 'area', 'areaId' => self::AREA, 'onlineLink' => 'https://x.example.org', 'words' => 'Not sent'],
             'meetings' => [['startsAt' => self::typed($starts), 'endsAt' => self::typed($ends)]],
@@ -109,7 +125,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->assertSame([
             'title' => 'Safety evening', 'categoryIds' => [self::CATEGORY], 'courseId' => null, 'private' => false, 'note' => 'Bring shoes.', 'registration' => 'here',
             'seats' => 6, 'prices' => ['member' => ['amount' => 2000, 'currency' => 'USD'], 'nonmember' => ['amount' => 3550, 'currency' => 'USD']],
-            'waiverAsked' => true, 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => []], 'place' => ['type' => 'area', 'areaId' => self::AREA],
+            'agreementsAsked' => true, 'whoCanCome' => ['audience' => 'everyone', 'ageLines' => []], 'place' => ['type' => 'area', 'areaId' => self::AREA],
             'meetings' => [['startsAt' => substr($starts, 0, 16).':00Z', 'endsAt' => substr($ends, 0, 16).':00Z']],
         ], $call['body']);
     }
@@ -121,7 +137,7 @@ final class EventFormsTest extends EventsScreenTestCase
 
         $this->post('/admin/events', [
             'idempotencyKey' => self::KEY, 'title' => 'Typed with script off', 'courseId' => self::COURSE, 'description' => 'Not sent', 'categoryIds' => [self::CATEGORY],
-            'whoCanCome' => ['audience' => 'members'], 'waiverAsked' => '0',
+            'whoCanCome' => ['audience' => 'members'], 'agreementsAsked' => '0',
             'prices' => ['member' => '', 'nonmember' => '', 'materialsFee' => ''], 'seats' => '', 'place' => ['type' => ''],
             'meetings' => [['startsAt' => '', 'endsAt' => '']],
         ])->assertRedirect();
@@ -214,7 +230,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed());
         $drawn = ['title' => 'Safety class one', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => self::COURSE,
-            'private' => '0', 'registration' => 'here', 'waiverAsked' => '1', 'note' => ''];
+            'private' => '0', 'registration' => 'here', 'agreementsAsked' => '1', 'note' => ''];
         $class = [...$drawn, 'type' => 'class', 'drawn' => $drawn, 'etag' => self::EVENT_TAG];
 
         $page = $this->get('/admin/events/'.self::EVENT.'/edit');
@@ -226,7 +242,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $html = (string) $page->getContent();
         $page->assertSee('name="private" value="0" checked', false);
         $page->assertSee('data-testid="classCourseFacts"', false)->assertSee('href="http://localhost/admin/courses/'.self::COURSE.'">Edit it on the course</a>', false);
-        foreach (['name="title"', 'name="description"', 'name="categoryIds[]"', 'name="whoCanCome[audience]"', 'name="waiverAsked"', 'name="prices[', 'name="seats"', 'name="drawn[prices]', 'name="drawn[seats]"'] as $absent) {
+        foreach (['name="title"', 'name="description"', 'name="categoryIds[]"', 'name="whoCanCome[audience]"', 'name="agreementsAsked"', 'name="prices[', 'name="seats"', 'name="drawn[prices]', 'name="drawn[seats]"'] as $absent) {
             $this->assertStringNotContainsString($absent, $html, 'A class\'s form offers none of its course\'s facts: '.$absent);
         }
         $calls = $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT);
@@ -242,7 +258,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $general);
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $general);
         $drawn = ['title' => 'Open evening', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => 'none',
-            'private' => '0', 'registration' => 'here', 'seats' => '6', 'prices' => ['member' => '20.00', 'nonmember' => '35.00', 'materialsFee' => ''], 'waiverAsked' => '1', 'note' => ''];
+            'private' => '0', 'registration' => 'here', 'seats' => '6', 'prices' => ['member' => '20.00', 'nonmember' => '35.00', 'materialsFee' => ''], 'agreementsAsked' => '1', 'note' => ''];
         $group = ['audience' => 'everyone', 'ageLines' => [['fromAge' => '0', 'line' => 'withGuardian'], ['fromAge' => '18', 'line' => 'alone']]];
         $form = [...$drawn, 'categoryIds' => [self::CATEGORY], 'whoCanCome' => $group, 'whoCanComeDrawn' => 'everyone 0:withGuardian 18:alone', 'drawn' => $drawn, 'etag' => self::EVENT_TAG];
 
@@ -263,7 +279,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $general);
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $general);
         $drawn = ['title' => 'Open evening', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => 'none',
-            'private' => '0', 'registration' => 'here', 'seats' => '6', 'guestLimit' => '2', 'prices' => ['member' => '20.00', 'nonmember' => '35.00', 'materialsFee' => ''], 'waiverAsked' => '1', 'note' => ''];
+            'private' => '0', 'registration' => 'here', 'seats' => '6', 'guestLimit' => '2', 'prices' => ['member' => '20.00', 'nonmember' => '35.00', 'materialsFee' => ''], 'agreementsAsked' => '1', 'note' => ''];
         $form = [...$drawn, 'categoryIds' => [self::CATEGORY], 'drawn' => $drawn, 'etag' => self::EVENT_TAG];
 
         $html = (string) $this->get('/admin/events/'.self::EVENT.'/edit')->getContent();
@@ -284,9 +300,9 @@ final class EventFormsTest extends EventsScreenTestCase
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, $general);
         $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, $general);
         $created = ['idempotencyKey' => self::KEY, 'title' => 'Open evening', 'courseId' => 'none', 'categoryIds' => [self::CATEGORY], 'whoCanCome' => ['audience' => 'everyone'],
-            'private' => '0', 'registration' => 'here', 'waiverAsked' => '1', 'place' => ['type' => ''], 'meetings' => [['startsAt' => self::typed(self::at('+3 days')), 'endsAt' => '']]];
+            'private' => '0', 'registration' => 'here', 'agreementsAsked' => '1', 'place' => ['type' => ''], 'meetings' => [['startsAt' => self::typed(self::at('+3 days')), 'endsAt' => '']]];
         $drawn = ['title' => 'Open evening', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => 'none',
-            'private' => '0', 'registration' => 'here', 'seats' => '6', 'guestLimit' => '0', 'waitlistMode' => 'inTurn', 'prices' => ['member' => '20.00', 'nonmember' => '35.00', 'materialsFee' => ''], 'waiverAsked' => '1', 'note' => ''];
+            'private' => '0', 'registration' => 'here', 'seats' => '6', 'guestLimit' => '0', 'waitlistMode' => 'inTurn', 'prices' => ['member' => '20.00', 'nonmember' => '35.00', 'materialsFee' => ''], 'agreementsAsked' => '1', 'note' => ''];
 
         $new = (string) $this->get('/admin/events/new')->getContent();
         $this->post('/admin/events', [...$created, 'waitlistMode' => 'everyone', 'drawn' => ['waitlistMode' => 'everyone']]);

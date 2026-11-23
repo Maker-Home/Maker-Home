@@ -30,7 +30,7 @@
                             <label class="form-label" for="sketchGuestEmail">Email address</label>
                             <input type="email" class="form-control" id="sketchGuestEmail" name="email" autocomplete="email">
                         </div>
-                        <x-register.waiver :href="$here" :sentence="\App\Http\Controllers\Public\Events\MemberSide::TO_SIGN_WORDS" :after="\App\Http\Controllers\Public\Events\MemberSide::SIGN_LATER_WORDS" />
+                        <x-register.to-sign :href="$here" :sentence="\App\Http\Controllers\Public\Events\MemberSide::toSignWords('Membership agreement', false)" :after="\App\Http\Controllers\Public\Events\MemberSide::SIGN_LATER_WORDS" />
                         <button type="button" class="btn btn-primary w-100">Continue to payment</button>
                         <p class="mh-register__after">Your seat is held while you pay. Your confirmation comes by email.</p>
                     </div>
