@@ -149,7 +149,7 @@ The server notices a reader that goes quiet, but not one that's running with a f
 
 ## On the bench
 
-`standInServer` answers in the member system's place. It answers the access check, the read of who is calling and ending a session field for field as the real server does, orders updates and serves their files as it does, and plays what the server doesn't have yet: classes, demonstrations and health reports. It holds one piece of hardware, the bench reader, and takes any key it hasn't refused as that reader's. On the Pi, `sudo sh install.sh --standin` installs it as a service too. It's for a bench only and never belongs on a reader at a real door. Its flags live in `/etc/default/makerhome-standin`:
+`standInServer` answers in the member system's place. It answers the access check, the read of who is calling and ending a session field for field as the real server does, orders updates, serves their files and takes health reports as it does, and plays what the server doesn't have yet: classes and demonstrations. It holds one piece of hardware, the bench reader, and takes any key it hasn't refused as that reader's. On the Pi, `sudo sh install.sh --standin` installs it as a service too. It's for a bench only and never belongs on a reader at a real door. Its flags live in `/etc/default/makerhome-standin`:
 
 | Flag | What it does |
 |---|---|

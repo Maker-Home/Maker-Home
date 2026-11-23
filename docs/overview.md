@@ -25,7 +25,7 @@
 
 The Requirement column gives the requirement, decision, section or question in `design.md`. The tables use the words its section 4 defines: the portal is the member page, a tool is a machine, hardware is what the hackerspace attaches to a tool or places in the building, a certification is a sign-off, and a slice is a part of a phase that can be built and used before the rest of the phase.
 
-In the whole section, built: 287 of 353. Partly built: 28. Not started: 38.
+In the whole section, built: 288 of 353. Partly built: 28. Not started: 37.
 
 ### Members and plans
 Built: 26 of 33.
@@ -171,7 +171,7 @@ Built: 11 of 14.
 | Regular use counts as a refresher | Later | Useful | question 24 | |
 
 ### Access to tools and areas
-Built: 23 of 36.
+Built: 24 of 36.
 
 | Feature | When | Why | Requirement | Built |
 |---|---|---|---|---|
@@ -203,7 +203,7 @@ Built: 23 of 36.
 | What a piece of hardware shows while it waits, typed by an admin; and a demonstration, in which a reader plays by itself and lets nobody in | Launch | Asked | HW-9 | ✓ |
 | Who is in the building: a safety roster of everyone inside, each by name with no exception, so that in an emergency it is known who is inside. Only a wall display showing it and whoever holds the permission read it: an admin given it, their personal token, or a key given it | Launch | Asked | HW-10, SEC-67 | ✓ |
 | A wall display: hardware of its own, a program on its own device with a full-screen kiosk browser, showing on a TV the screen chosen for it on the Hardware page: who's here, or the events to come. Its key reads only what its screen needs, and the browser never holds it | Launch | Asked | HW-14, HW-9, HW-10 | ✓ |
-| A reader updates itself from the server: an admin uploads a release on the Hardware page and orders one reader or all to run it. A reader checks the server's signature, puts its old program back where the new one fails, and reports a failure | Launch | Asked | HW-15 | |
+| A reader updates itself from the server: an admin uploads a release on the Hardware page and orders one reader or all to run it. A reader checks the server's signature, puts its old program back where the new one fails, and reports a failure | Launch | Asked | HW-15 | ✓ |
 | Room kept for a tool's power lock-out, a usage sensor and hardware that only reports | Later | Asked | HW-2 | |
 | Every rate limit class also limits failures, by a much lower number | Launch | Asked | SEC-7 | ✓ |
 | Chosen behavior when the network is down | Later | Safe | ACC-11 | |

@@ -376,6 +376,7 @@ Scheduled jobs run on Laravel's scheduler, with two additions of this project's 
   ```
   mh config generate-key                 Generate the master encryption key for the environment
   mh signIn make-signing-key [--replace] Make the key pair that signs people's tokens. With --replace, replace it: every token and personal token stops at once
+  mh hardware make-release-key --type=<type> [--replace]  Make the key a type of hardware's releases are signed with, and print its public half. Where the type has one, print its public half and change nothing. With --replace, replace it: every piece of that type then refuses every release until the new public half is installed on it by hand (docs/design.md HW-15)
   mh api generate                        Write api/openapi.json from the code, and then the reference frontend's client from that file. It takes no option. It writes nothing and fails when an operation declares too little
   mh api release --confirm               Make the committed contract the released one, api/openapi.released.json. Refused unless the committed file is what the code generates. Also refused where it would break a client of the contract already released. Run only when the project lead asks
   mh update [--for=<id>]                 Pull the code, install the packages, apply pending migrations and restart the workers. In production it is made for a person, first takes a backup, stops if the backup fails, and records the version it leaves (docs/design.md OPS-5)
