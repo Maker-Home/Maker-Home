@@ -82,6 +82,25 @@ final class ChildRegistrationsTest extends PortalTestCase
         $this->assertSame(2, substr_count($part, 'data-testid="childStillToSignItem"'));
     }
 
+    public function test_a_childs_registration_lists_its_classs_links_after_the_courses_documents_and_one_not_given_them_none(): void
+    {
+        $child = $this->signInAsGuardian();
+        $handout = ['id' => A::id('handout'), 'etag' => '"r2651627d33251f3497a575f4bac93c51"', 'title' => 'Laser handout', 'mustBeSigned' => false, 'linkAddress' => null];
+        $this->api->answer('GET', '/api/v1/people/'.$child.'/eventRegistrations', 200, A::list([
+            self::registration('coming', 'A coming class', ['eventStartsAt' => self::at('+5 days'), 'documents' => [$handout], 'links' => [['title' => 'Laser slides', 'address' => 'https://slides.example.org/laser']]]),
+            self::registration('past', 'A past class', ['documents' => [], 'links' => [['title' => 'Laser video', 'address' => 'https://video.example.org/laser']]]),
+            self::registration('untold', 'An untold class', ['eventStartsAt' => self::at('+6 days'), 'documents' => [$handout]]),
+        ]));
+
+        $part = InPlace::part((string) $this->get('/portal/profile/children/'.$child.'/registrations')->assertOk()->getContent(), ShowChildRegistrations::LIST);
+
+        $this->assertInOrder($part, ['A coming class', 'data-testid="registrationDocuments"', '>Laser handout</a>',
+            '<a href="https://slides.example.org/laser" target="_blank" rel="noopener noreferrer" data-testid="registrationDocumentsClassLink">Laser slides</a> <span class="text-secondary small" data-testid="externalLinkHost">slides.example.org, opens in a new tab</span>',
+            'An untold class', 'Past and canceled', 'A past class',
+            '<a href="https://video.example.org/laser" target="_blank" rel="noopener noreferrer" data-testid="registrationDocumentsClassLink">Laser video</a>']);
+        $this->assertSame(2, substr_count($part, 'data-testid="registrationDocumentsClassLink"'), 'A registration the server gives no links draws none.');
+    }
+
     public function test_a_class_under_way_that_has_not_ended_still_shows_what_is_left_to_sign_among_the_past(): void
     {
         $child = $this->signInAsGuardian();

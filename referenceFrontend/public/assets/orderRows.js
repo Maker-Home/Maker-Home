@@ -11,7 +11,13 @@
 // form is. It is only an enhancement: with script off every field shows and the positions typed set the
 // order. It works on a list drawn in the page and on one a modal shows (each time the dialog shows nodes,
 // mh:modal-shown), loaded by the Edit's own page and by each page that opens it in a modal: a course's
-// and a certification's. It stores nothing and talks to no address.
+// and a certification's.
+//
+// A list of rows with no tick, as the kit's list of like rows draws one with `ordered` (<x-repeater>, a
+// class's links), holds every row in its order: Move up and Move down show on each only where there are two
+// or more, a row the list adds (mh:rows-changed) gains them and goes last, and a row's title for the
+// buttons' names is the value of its field marked data-mh-order-title-field, as it was when they were
+// drawn. It stores nothing and talks to no address.
 'use strict';
 
 (() => {
@@ -42,7 +48,18 @@
      * @param {Element} row The row.
      * @returns {boolean}
      */
-    const ticked = (row) => tickOf(row)?.checked === true;
+    const ticked = (row) => {
+        const tick = tickOf(row);
+        return tick === null ? true : tick.checked;
+    };
+
+    /**
+     * Whether a list's rows are all in its order, having no tick.
+     *
+     * @param {Element} list The list.
+     * @returns {boolean}
+     */
+    const untickable = (list) => rowsOf(list).every((row) => tickOf(row) === null);
 
     /**
      * One of a row's two buttons.
@@ -61,6 +78,7 @@
      */
     const number = (list) => {
         const chosen = rowsOf(list).filter(ticked);
+        const single = untickable(list) && chosen.length < 2;
         for (const row of rowsOf(list)) {
             const at = chosen.indexOf(row);
             const field = row.querySelector('[data-mh-order-position] input');
@@ -71,7 +89,7 @@
             }
             const moves = row.querySelector('[data-mh-order-moves]');
             if (moves instanceof HTMLElement) {
-                moves.hidden = at < 0;
+                moves.hidden = at < 0 || single;
             }
             const up = buttonOf(row, 'up');
             const down = buttonOf(row, 'down');
@@ -109,29 +127,41 @@
     };
 
     /**
-     * Draw the buttons on every list under a root not drawn yet, and hide its fields of position.
+     * Draw the buttons on each row of a list that has none yet, hide its fields of position, and number it.
+     *
+     * @param {Element} list The list.
+     */
+    const draw = (list) => {
+        list.setAttribute('data-mh-order-drawn', '');
+        for (const row of rowsOf(list)) {
+            if (row.querySelector('[data-mh-order-moves]')) {
+                continue;
+            }
+            const position = row.querySelector('[data-mh-order-position]');
+            if (position instanceof HTMLElement) {
+                position.hidden = true;
+            }
+            const field = row.querySelector('[data-mh-order-title-field]');
+            const title = row.getAttribute('data-mh-order-title') || (field instanceof HTMLInputElement ? field.value : '');
+            const moves = document.createElement('span');
+            moves.className = 'mh-order-row__moves';
+            moves.setAttribute('data-mh-order-moves', '');
+            moves.append(button('Move up', title, 'up'), button('Move down', title, 'down'));
+            row.append(moves);
+        }
+        number(list);
+    };
+
+    /**
+     * Draw the buttons on every list under a root not drawn yet.
      *
      * @param {ParentNode} root Where to look.
      */
     const apply = (root) => {
         for (const list of root.querySelectorAll('[data-mh-order]')) {
-            if (list.hasAttribute('data-mh-order-drawn')) {
-                continue;
+            if (!list.hasAttribute('data-mh-order-drawn')) {
+                draw(list);
             }
-            list.setAttribute('data-mh-order-drawn', '');
-            for (const row of rowsOf(list)) {
-                const position = row.querySelector('[data-mh-order-position]');
-                if (position instanceof HTMLElement) {
-                    position.hidden = true;
-                }
-                const title = row.getAttribute('data-mh-order-title') || '';
-                const moves = document.createElement('span');
-                moves.className = 'mh-order-row__moves';
-                moves.setAttribute('data-mh-order-moves', '');
-                moves.append(button('Move up', title, 'up'), button('Move down', title, 'down'));
-                row.append(moves);
-            }
-            number(list);
         }
     };
 
@@ -176,6 +206,13 @@
         }
         number(list);
         tick.focus();
+    });
+
+    document.addEventListener('mh:rows-changed', (event) => {
+        const list = event.target instanceof Element ? event.target.closest('[data-mh-order]') : null;
+        if (list) {
+            draw(list);
+        }
     });
 
     document.addEventListener('mh:modal-shown', () => apply(document));

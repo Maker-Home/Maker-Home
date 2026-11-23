@@ -6,8 +6,12 @@
 // place written in for the template's mark in each field's name, id and label, and puts the focus on its
 // first field; Remove takes its row out, puts the focus on the row after it, or on Add, and leaves one
 // empty row where it took the last. With script off both are buttons of the form that send it back, and
-// the server draws it again with one row more or one row less. Nothing is built from text: the row is a
-// copy of the template's nodes. It keeps nothing and talks to no address.
+// the server draws it again with one row more or one row less. A list that takes no more than so many rows
+// (data-mh-repeater-most) has Add disabled while it holds that many, described by the words marked
+// data-mh-repeater-most-words, which show only then; an Add withheld for want of the permission
+// (data-mh-repeater-withheld) stays disabled. Nothing is built from text: the row is a copy of the
+// template's nodes. After each Add and Remove the list sends the event mh:rows-changed, which bubbles, for
+// a script that works on its rows. It keeps nothing and talks to no address.
 'use strict';
 
 (() => {
@@ -49,6 +53,32 @@
         return row instanceof HTMLElement ? row : null;
     };
 
+    /**
+     * Disable Add where the list holds as many rows as it takes, and show the words that say so; enable it
+     * again, and hide them, below that.
+     *
+     * @param {HTMLElement} list The list.
+     */
+    const limit = (list) => {
+        const most = Number(list.getAttribute('data-mh-repeater-most'));
+        const add = list.querySelector(':scope > [data-mh-repeater-add]');
+        if (!most || !(add instanceof HTMLButtonElement) || add.hasAttribute('data-mh-repeater-withheld')) {
+            return;
+        }
+        const rows = list.querySelector(':scope > [data-mh-repeater-rows]');
+        const full = (rows ? rows.querySelectorAll(':scope > [data-mh-repeater-row]').length : 0) >= most;
+        const words = list.querySelector(':scope > [data-mh-repeater-most-words]');
+        add.disabled = full;
+        if (words instanceof HTMLElement) {
+            words.hidden = !full;
+            if (full) {
+                add.setAttribute('aria-describedby', words.id);
+            } else {
+                add.removeAttribute('aria-describedby');
+            }
+        }
+    };
+
     document.addEventListener('click', (event) => {
         const target = event.target instanceof Element ? event.target : null;
         const button = target ? target.closest('[data-mh-repeater-add], [data-mh-repeater-remove]') : null;
@@ -59,6 +89,8 @@
         event.preventDefault();
         if (button.hasAttribute('data-mh-repeater-add')) {
             const row = addRow(list);
+            limit(list);
+            list.dispatchEvent(new CustomEvent('mh:rows-changed', { bubbles: true }));
             const field = row ? row.querySelector(FOCUSABLE) : null;
             if (field instanceof HTMLElement) {
                 field.focus();
@@ -74,6 +106,8 @@
         if (!list.querySelector('[data-mh-repeater-row]')) {
             next = addRow(list);
         }
+        limit(list);
+        list.dispatchEvent(new CustomEvent('mh:rows-changed', { bubbles: true }));
         const field = next ? next.querySelector(FOCUSABLE) : list.querySelector(':scope > [data-mh-repeater-add]');
         if (field instanceof HTMLElement) {
             field.focus();

@@ -4852,6 +4852,12 @@ dialog.mh-badge-dialog::backdrop {
     margin-bottom: 1rem;
 }
 
+/* A list in order (<x-repeater> with `ordered`): Move up and Move down stand beside Remove. */
+.mh-repeater__row > .mh-order-row__moves {
+    flex: none;
+    margin-bottom: 1rem;
+}
+
 @media (width < 36rem) {
     .mh-repeater__row {
         flex-wrap: wrap;

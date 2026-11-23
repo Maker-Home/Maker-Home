@@ -15,6 +15,12 @@
     member's side and the documents (ShowEvent::SIGNED), and elsewhere it is a link to the page;
     `lines`, one small line for each, with no heading, as under a certification; or `inline`, one line of
     text, "Documents: {title}, {title}", for a page's head to place.
+
+    $links, where the place is a class's, are the links the class lists of its own (App\ApiClient\EventLink,
+    EVT-11), as the server gave them to this reader: each drawn after the course's documents, in the same
+    list and the same way, by its title opening its address in a new tab with the host beside it
+    (<x-external-link>), each named `{$testid}ClassLink`. Null or empty where the server gave none, as to a
+    reader not registered, and then nothing of them is drawn: a class with neither draws nothing at all.
 --}}
 @php
     $layout ??= 'list';
@@ -27,14 +33,18 @@
         $signs[$sign['documentId']] ??= $sign['href'];
     }
     $documents ??= [];
+    $links ??= [];
 @endphp
-@if ($documents !== [])
+@if ($documents !== [] || $links !== [])
     @if ($layout === 'inline')
-        <span data-testid="{{ $testid }}">Documents: @foreach ($documents as $document)@if (! $loop->first), @endif<x-external-link :title="$document->title" :address="$document->linkAddress" :testid="$testid.'Link'"><a href="{{ route('portal.documents.show', ['documentId' => $document->id]) }}" data-testid="{{ $testid }}Link">{{ $document->title }}</a></x-external-link>@endforeach</span>
+        <span data-testid="{{ $testid }}">Documents: @foreach ([...$documents, ...$links] as $item)@php($classLink = $item instanceof \App\ApiClient\EventLink)@if (! $loop->first), @endif<x-external-link :title="$item->title" :address="$classLink ? $item->address : $item->linkAddress" :testid="$testid.($classLink ? 'ClassLink' : 'Link')">@unless ($classLink)<a href="{{ route('portal.documents.show', ['documentId' => $item->id]) }}" data-testid="{{ $testid }}Link">{{ $item->title }}</a>@endunless</x-external-link>@endforeach</span>
     @elseif ($layout === 'lines')
         <div data-testid="{{ $testid }}">
             @foreach ($documents as $document)
                 <div class="small"><x-external-link :title="$document->title" :address="$document->linkAddress" :testid="$testid.'Link'"><a href="{{ route('portal.documents.show', ['documentId' => $document->id]) }}" data-testid="{{ $testid }}Link">{{ $document->title }}</a></x-external-link></div>
+            @endforeach
+            @foreach ($links as $link)
+                <div class="small"><x-external-link :title="$link->title" :address="$link->address" :testid="$testid.'ClassLink'" /></div>
             @endforeach
         </div>
     @else
@@ -55,6 +65,9 @@
                             @endif
                         @endif
                     </li>
+                @endforeach
+                @foreach ($links as $link)
+                    <li data-testid="{{ $testid }}Item"><x-external-link :title="$link->title" :address="$link->address" :testid="$testid.'ClassLink'" /></li>
                 @endforeach
             </ul>
         </div>

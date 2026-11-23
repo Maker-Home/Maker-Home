@@ -87,7 +87,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * the person may ask: the server refuses where they may not, in its own words at the top. Beside them,
  * while the class is not canceled, Message the class, opening its form ({@see ShowClassMessage}), drawn
  * disabled where the class's own answer says the person may not message its people now
- * (`yours.mayMessage`); and for a class, Edit the course ({@see CourseTextEntry}), drawn disabled for a
+ * (`yours.mayMessage`); Links, opening the form of the class's own links ({@see ShowClassLinks}), drawn
+ * disabled where the class's own answer says the person may not set them now (`yours.maySetLinks`); and for
+ * a class, Edit the course ({@see CourseTextEntry}), drawn disabled for a
  * person not on the course's list of instructors.
  *
  * Whether the person may take the attendance is the class's own answer (`yours.mayTakeAttendance`),
@@ -131,6 +133,9 @@ final readonly class ShowTeachingCard
 
     /** The part the class's requests redraw: the card's foot, with Ask to move, Ask to cancel and a request that waits. */
     public const string FOOT = 'cardFoot';
+
+    /** The parts of the card a save of the class's links redraws: the head, where they are shown, and the foot. */
+    public const string LINKS = 'cardHead cardFoot';
 
     /** The parts Submit attendance redraws: the whole card, the summary first, since a submitted card offers nothing more to press. */
     public const string WHOLE = 'cardFacts cardEarly cardTime cardScan cardCodes cardRoster cardSubmit cardFoot';
@@ -258,6 +263,7 @@ final readonly class ShowTeachingCard
             'tour' => $screen->offersTour(),
             'tablets' => $this->tablets->of($eventId, 'portal.teaching'),
             'message' => $this->message($event),
+            'linksAct' => $this->links($event),
             'editCourse' => $this->courseText->of($event),
         ])->render());
     }
@@ -594,6 +600,25 @@ final readonly class ShowTeachingCard
         return [
             'address' => $this->urls->route('portal.teaching.message', ['eventId' => $event->id]),
             'allowed' => $event->yours?->mayMessage === true,
+        ];
+    }
+
+    /**
+     * Links: where the form of the class's own links is, and whether the person may set them now, as the
+     * class's own answer says (`yours.maySetLinks`).
+     *
+     * @param  CalendarEvent  $event  The class.
+     * @return ?array{address: string, allowed: bool} Null for a canceled class, whose links are not set.
+     */
+    private function links(CalendarEvent $event): ?array
+    {
+        if ($event->cancellation !== null) {
+            return null;
+        }
+
+        return [
+            'address' => $this->urls->route('portal.teaching.links', ['eventId' => $event->id]),
+            'allowed' => $event->yours?->maySetLinks === true,
         ];
     }
 

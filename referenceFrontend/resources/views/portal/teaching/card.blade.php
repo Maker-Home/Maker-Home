@@ -4,8 +4,8 @@
     in a column on the left with the roster on the right, so its buttons sit by the names (.mh-teach).
 
     The top: the title, one line of when and where ($whenWhere), under it the class's documents, the ones
-    its course carries that the server gives, as one line "Documents: {title}, {title}", each a link
-    (portal.documents.carried), the meetings as a choice by date
+    its course carries that the server gives and then the class's own links, as one line "Documents:
+    {title}, {title}", each a link (portal.documents.carried), the meetings as a choice by date
     ($meetings, for a class of several), and the summary ($summary, #cardFacts): "0 of 4 here" large,
     the guests, how many wait on the waiver in amber, or wait to sign where the course asks more, how many completed, the person's own times muted;
     once attendance is submitted, "Attendance submitted" in green with the counts in their place. Above
@@ -36,8 +36,9 @@
     behind a box that counts what is about to be submitted (#submitCounts). Under it the card of the
     check-in tablets (hardware.tablet.card, #checkInTablets), whose presses redraw it alone. At the very foot, under a rule
     and quiet: the notice of a request that waits ($pending) with its reason, the day it was asked and
-    Withdraw, the two buttons ($ask), each opening its form in the modal, and Message the class
-    ($message, portal.teaching.messageAct), before Edit the course.
+    Withdraw, the two buttons ($ask), each opening its form in the modal, Message the class
+    ($message, portal.teaching.messageAct) and Links ($linksAct, portal.teaching.linksAct), before Edit the
+    course.
 
     Every press acts in place (public/assets/parts.js). The card's parts, each drawn always, empty where it
     shows nothing, so a press can name it: the place of a press too early (#cardEarly); the summary
@@ -48,7 +49,7 @@
     press, More and its sheet, Show code to sign and the code to sign's buttons the roster's
     (ShowTeachingCard::ROSTER); a scan, the scan's Check in and the walk-in's buttons the roster's with
     the scan panel (SCAN); Start class and End class the top (TIME); Withdraw and Ask to move and Ask to
-    cancel the foot (FOOT), but Move and Cancel class, made at once ($ask['atOnce']), whose saved form
+    cancel the foot (FOOT), Links the head and the foot (LINKS), but Move and Cancel class, made at once ($ask['atOnce']), whose saved form
     leads to the page drawn whole; Submit attendance all of them (WHOLE). A meeting chosen redraws them
     all, with the header (#cardHead), whose line says when the meeting is, and the choice (#meetingChips),
     at the meeting's own address. End class, Submit attendance and
@@ -110,11 +111,15 @@
     $tablets ??= null;
     $editCourse ??= null;
     $message ??= null;
+    $linksAct ??= null;
 @endphp
 <x-layouts.portal :title="$event->title">
     <x-slot:scripts>
         @if ($scan !== null && $permitted && $practice === null)
             <script src="/assets/portal/scan.js?v={{ (int) filemtime(public_path('assets/portal/scan.js')) }}" defer></script>
+        @endif
+        @if (($linksAct['allowed'] ?? false) === true)
+            <script src="/assets/orderRows.js?v={{ (int) filemtime(public_path('assets/orderRows.js')) }}" defer></script>
         @endif
         @if ($walkIn !== null || ($signing ?? null) !== null)
             <script src="/assets/portal/walkIn.js?v={{ (int) filemtime(public_path('assets/portal/walkIn.js')) }}" defer></script>
@@ -136,8 +141,8 @@
         <x-tour.offer :tour="TeachingCardTour::tour()" :href="route('portal.teaching.practice.tour')" class="mb-3">{{ TeachingCardTour::OFFER }}</x-tour.offer>
     @endif
     <x-page-header :title="$event->title" :back="$back" back-label="Classes" part="cardHead">@if ($whenWhere !== '')<span data-testid="classWhen">{{ $whenWhere }}</span>@endif
-        @if (($event->documents ?? []) !== [])
-            <span class="d-block">@include('portal.documents.carried', ['documents' => $event->documents, 'layout' => 'inline', 'testid' => 'classDocuments'])</span>
+        @if (($event->documents ?? []) !== [] || ($event->links ?? []) !== [])
+            <span class="d-block">@include('portal.documents.carried', ['documents' => $event->documents ?? [], 'links' => $event->links ?? [], 'layout' => 'inline', 'testid' => 'classDocuments'])</span>
         @endif
         @if ($practice === null && $tour)
             <x-slot:actions><x-tour.again :tour="TeachingCardTour::tour()" :href="route('portal.teaching.practice.tour')" /></x-slot:actions>
@@ -319,7 +324,7 @@
             @endif
 
             <div id="cardFoot" data-mh-part>
-                @if ($pending !== null || $ask !== null || $refused['foot'] !== null || $message !== null || $editCourse !== null)
+                @if ($pending !== null || $ask !== null || $refused['foot'] !== null || $message !== null || $linksAct !== null || $editCourse !== null)
                     <div class="mh-teach__foot" data-testid="classActs">
                         @if ($refused['foot'] !== null)
                             <div data-testid="footRefused"><x-refusal :refusal="$refused['foot']" /></div>
@@ -350,6 +355,7 @@
                             </div>
                         @endif
                         @include('portal.teaching.messageAct')
+                        @include('portal.teaching.linksAct')
                         @include('portal.teaching.editCourseAct')
                     </div>
                 @endif

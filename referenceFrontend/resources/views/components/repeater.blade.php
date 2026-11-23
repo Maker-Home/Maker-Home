@@ -16,25 +16,36 @@
     the values of an empty row; `row` the view that draws one row's fields, given `place`, `row` (its
     values) and everything in `with`; `testid` names each row for the tests. `disabled` is the id of the
     sentence that says why the person cannot add a row (the kit's sentence for a permission they lack):
-    "+ Add" is then drawn disabled and described by it; null where they can.
+    "+ Add" is then drawn disabled and described by it; null where they can. `most`, where the list takes
+    no more than so many rows, draws "+ Add" disabled once it holds that many, with `mostWords` under it
+    saying so, and the script does the same as rows are added and removed; null for no limit. `ordered`
+    marks each row for public/assets/orderRows.js, which draws Move up and Move down on each where there
+    are two or more, and keeps each row's field of position (inside data-mh-order-position) in step; the
+    row's title for those buttons' names is its field marked data-mh-order-title-field.
 --}}
-@props(['name', 'thing', 'rows', 'blank', 'row', 'with' => [], 'testid' => null, 'disabled' => null])
+@props(['name', 'thing', 'rows', 'blank', 'row', 'with' => [], 'testid' => null, 'disabled' => null, 'most' => null, 'mostWords' => null, 'ordered' => false])
 @php
     // Each row's view is given only what its form passes in `with`: the props are kept under names of the
     // list's own and taken out of the scope the rows are drawn in, so that none reaches one of its fields.
-    $repeater = ['name' => $name, 'thing' => $thing, 'blank' => $blank, 'view' => $row, 'with' => $with, 'testid' => $testid, 'disabled' => $disabled];
+    $repeater = ['name' => $name, 'thing' => $thing, 'blank' => $blank, 'view' => $row, 'with' => $with, 'testid' => $testid, 'disabled' => $disabled, 'most' => $most, 'mostWords' => $mostWords, 'ordered' => $ordered];
     $shown = $rows === [] ? [0 => $blank] : $rows;
     $next = max(array_map(intval(...), array_keys($shown))) + 1;
-    unset($name, $thing, $rows, $blank, $row, $with, $testid, $disabled);
+    $full = $repeater['most'] !== null && count($shown) >= $repeater['most'];
+    $mostId = $repeater['name'].'Most';
+    $addDescribedBy = $repeater['disabled'] ?? ($full ? $mostId : null);
+    unset($name, $thing, $rows, $blank, $row, $with, $testid, $disabled, $most, $mostWords, $ordered);
 @endphp
-<div class="mh-repeater" data-mh-repeater="{{ $repeater['name'] }}" data-mh-repeater-next="{{ $next }}">
+<div class="mh-repeater" data-mh-repeater="{{ $repeater['name'] }}" data-mh-repeater-next="{{ $next }}"@if ($repeater['most'] !== null) data-mh-repeater-most="{{ $repeater['most'] }}"@endif @if ($repeater['ordered']) data-mh-order @endif>
     <div class="mh-repeater__rows" data-mh-repeater-rows>
         @foreach ($shown as $place => $values)
-            @include('components.repeater.row', ['repeaterName' => $repeater['name'], 'repeaterPlace' => (string) $place, 'repeaterValues' => $values, 'repeaterView' => $repeater['view'], 'repeaterWith' => $repeater['with'], 'repeaterTestid' => $repeater['testid']])
+            @include('components.repeater.row', ['repeaterName' => $repeater['name'], 'repeaterPlace' => (string) $place, 'repeaterValues' => $values, 'repeaterView' => $repeater['view'], 'repeaterWith' => $repeater['with'], 'repeaterTestid' => $repeater['testid'], 'repeaterOrdered' => $repeater['ordered']])
         @endforeach
     </div>
     <template data-mh-repeater-template>
-        @include('components.repeater.row', ['repeaterName' => $repeater['name'], 'repeaterPlace' => \App\Support\Kit\Repeater::PLACE, 'repeaterValues' => $repeater['blank'], 'repeaterView' => $repeater['view'], 'repeaterWith' => $repeater['with'], 'repeaterTestid' => $repeater['testid']])
+        @include('components.repeater.row', ['repeaterName' => $repeater['name'], 'repeaterPlace' => \App\Support\Kit\Repeater::PLACE, 'repeaterValues' => $repeater['blank'], 'repeaterView' => $repeater['view'], 'repeaterWith' => $repeater['with'], 'repeaterTestid' => $repeater['testid'], 'repeaterOrdered' => $repeater['ordered']])
     </template>
-    <button type="submit" class="btn btn-outline-primary" name="{{ \App\Support\Kit\Repeater::FIELD }}" value="add {{ $repeater['name'] }}" formnovalidate data-mh-repeater-add{!! $repeater['disabled'] === null ? '' : ' disabled aria-describedby="'.e($repeater['disabled']).'"' !!}>+ Add {{ $repeater['thing'] }}</button>
+    <button type="submit" class="btn btn-outline-primary" name="{{ \App\Support\Kit\Repeater::FIELD }}" value="add {{ $repeater['name'] }}" formnovalidate data-mh-repeater-add{!! $repeater['disabled'] === null && ! $full ? '' : ' disabled aria-describedby="'.e($addDescribedBy).'"' !!}{!! $repeater['disabled'] !== null && $repeater['most'] !== null ? ' data-mh-repeater-withheld' : '' !!}>+ Add {{ $repeater['thing'] }}</button>
+    @if ($repeater['most'] !== null && $repeater['mostWords'] !== null)
+        <p class="form-hint mb-0" id="{{ $mostId }}" data-mh-repeater-most-words data-testid="{{ $mostId }}"{{ $full ? '' : ' hidden' }}>{{ $repeater['mostWords'] }}</p>
+    @endif
 </div>

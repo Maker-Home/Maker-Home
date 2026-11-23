@@ -11,7 +11,8 @@
  * at the address of the roster it was pressed on (App\Http\Middleware\BackToRoster).
  * Schedule a class is its form and the press that sends it, which lands on the new class's roster.
  * Ask to move and Ask to cancel are each a form, which one press sends, and Withdraw takes back a request
- * still waiting; each lands on the class's roster. Point here and Release, on the card of the check-in
+ * still waiting; each lands on the class's roster. Links is the form that sets the class's own links and
+ * the press that sends them whole, which lands on the class's roster. Point here and Release, on the card of the check-in
  * tablets (HW-11), point a tablet at the class and release it, and land there too.
  * The practice class (POR-21) is its card under `portal/teaching/practice`, with a person's sheet, one route
  * for each form the real card sends, the press that stands for a person signing the waiver, Start over, and
@@ -53,9 +54,11 @@ use App\Http\Controllers\Portal\Teaching\RequestChange;
 use App\Http\Controllers\Portal\Teaching\ScanCode;
 use App\Http\Controllers\Portal\Teaching\ScheduleClass;
 use App\Http\Controllers\Portal\Teaching\SendClassMessage;
+use App\Http\Controllers\Portal\Teaching\SetClassLinks;
 use App\Http\Controllers\Portal\Teaching\ShowApplyToTeach;
 use App\Http\Controllers\Portal\Teaching\ShowAskToCancel;
 use App\Http\Controllers\Portal\Teaching\ShowAskToMove;
+use App\Http\Controllers\Portal\Teaching\ShowClassLinks;
 use App\Http\Controllers\Portal\Teaching\ShowClassMessage;
 use App\Http\Controllers\Portal\Teaching\ShowMarkCompleted;
 use App\Http\Controllers\Portal\Teaching\ShowOfferToTeach;
@@ -147,6 +150,8 @@ Route::prefix('portal/teaching')->middleware([RequireSignIn::ALIAS, BackToRoster
     Route::delete('/{eventId}/changeRequests/{eventChangeRequestId}', WithdrawChangeRequest::class)->where([...$event, 'eventChangeRequestId' => $id])->name('.changeRequests.withdraw');
     Route::get('/{eventId}/message', ShowClassMessage::class)->where($event)->name('.message');
     Route::post('/{eventId}/message', SendClassMessage::class)->where($event)->name('.message.send');
+    Route::get('/{eventId}/links', ShowClassLinks::class)->where($event)->name('.links');
+    Route::put('/{eventId}/links', SetClassLinks::class)->where($event)->name('.links.set');
     Route::put('/{eventId}/checkInTablets/{hardwareId}', PointCheckInTablet::class)->where([...$event, 'hardwareId' => $id])->defaults(CheckInTabletsCard::BACK_TO, 'portal.teaching.class')->name('.checkInTablets.point');
     Route::delete('/{eventId}/checkInTablets/{hardwareId}', ReleaseCheckInTablet::class)->where([...$event, 'hardwareId' => $id])->defaults(CheckInTabletsCard::BACK_TO, 'portal.teaching.class')->name('.checkInTablets.release');
 });

@@ -76,7 +76,7 @@
     @endif
     @inject('eventToSign', 'App\Services\Events\EventToSign')
     <div id="{{ \App\Http\Controllers\Public\Events\ShowEvent::DOCUMENTS }}" data-mh-part>
-        @include('portal.documents.carried', ['documents' => $event->documents ?? [], 'heading' => 'Documents', 'toSign' => $eventToSign->yours($event), 'started' => $event->started === true, 'inPanel' => true, 'testid' => 'eventDocuments'])
+        @include('portal.documents.carried', ['documents' => $event->documents ?? [], 'links' => $event->links ?? [], 'heading' => 'Documents', 'toSign' => $eventToSign->yours($event), 'started' => $event->started === true, 'inPanel' => true, 'testid' => 'eventDocuments'])
     </div>
     <x-slot:facts>
         <div id="{{ \App\Http\Controllers\Public\Events\ShowEvent::ABOUT }}" data-mh-part>

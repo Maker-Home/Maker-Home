@@ -63,7 +63,7 @@
                     <li class="list-group-item" data-testid="comingRegistration">
                         <p class="mb-1"><a class="fw-bold" href="{{ $row['href'] }}">{{ $row['title'] }}</a></p>
                         <p class="mb-2 text-secondary">{{ $row['where'] !== null && $row['where'] !== '' ? $row['when'].' · '.$row['where'] : $row['when'] }}</p>
-                        @include('portal.documents.carried', ['documents' => $row['documents'], 'toSign' => $row['toSign'], 'started' => $row['started'], 'testid' => 'registrationDocuments'])
+                        @include('portal.documents.carried', ['documents' => $row['documents'], 'links' => $row['links'], 'toSign' => $row['toSign'], 'started' => $row['started'], 'testid' => 'registrationDocuments'])
                         @include('portal.documents.stillToSign', ['toSign' => $row['toSign'], 'testid' => 'registrationStillToSign'])
                         @if (($bringing[$row['registrationId']] ?? null) !== null)
                             <p class="mb-2" data-testid="comingBringing">{{ $bringing[$row['registrationId']] }}</p>

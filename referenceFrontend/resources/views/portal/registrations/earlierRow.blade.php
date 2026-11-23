@@ -21,7 +21,7 @@
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 <tr data-testid="earlierRegistration">
     <td><a href="{{ route('events.event', ['eventId' => $registration->eventId]) }}">{{ $registration->eventTitle }}</a>@include('portal.registrations.onItsWay', ['restsOn' => $registration->restsOn, 'heldUp' => $registration->heldUp])
-        @include('portal.documents.carried', ['documents' => $registration->documents ?? [], 'layout' => 'lines', 'testid' => 'registrationDocuments'])
+        @include('portal.documents.carried', ['documents' => $registration->documents ?? [], 'links' => $registration->links ?? [], 'layout' => 'lines', 'testid' => 'registrationDocuments'])
         @include('portal.documents.stillToSign', ['toSign' => $signs[$registration->id] ?? [], 'testid' => 'earlierStillToSign'])</td>
     <td>{{ $registration->person->name }}@if (Guests::words($registration->guestCount) !== null)<span class="d-block text-secondary" data-testid="earlierBringing">{{ Guests::words($registration->guestCount) }}</span>@endif</td>
     <td>{{ RegistrationsReader::stateWords($registration->state) }}@if (RegistrationsReader::refundOwedWords($registration) !== null)<span class="d-block text-secondary" data-testid="earlierRefundOwed">{{ RegistrationsReader::refundOwedWords($registration) }}</span>@endif @foreach (AttendanceWords::of($registration, $moments->zone()) as $attendanceWord)<span class="d-block text-secondary" data-testid="earlierAttendance">{{ $attendanceWord }}</span>@endforeach

@@ -84,6 +84,29 @@ final class RegistrationsTest extends PortalTestCase
         $this->assertStringNotContainsString('/portal/documents/'.A::id('laserVideo'), $html);
     }
 
+    public function test_a_registration_lists_its_classs_links_after_the_courses_documents_and_one_not_given_them_none(): void
+    {
+        $this->signInAsMember();
+        $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
+        $handout = ['id' => A::id('handout'), 'etag' => '"r2651627d33251f3497a575f4bac93c51"', 'title' => 'Laser handout', 'mustBeSigned' => false, 'linkAddress' => null];
+        $yours = ['registration' => C::yoursRegistration(A::id('coming'), mayCancel: false), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false];
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['etag' => '"r0bd3a7035dd1756929184056c6fb6a0a"', 'documents' => [$handout], 'priceFor' => 'member', 'started' => false,
+            'links' => [['title' => 'Laser slides', 'address' => 'https://slides.example.org/laser']], 'yours' => $yours])]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+            self::registration('coming', 'Coming class', 'confirmed'),
+            ['documents' => [$handout], 'links' => [['title' => 'Laser video', 'address' => 'https://video.example.org/laser']]] + self::registration('old', 'An old class', 'confirmed'),
+            ['documents' => [$handout]] + self::registration('untold', 'An untold class', 'confirmed'),
+        ]));
+
+        $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
+        $coming = InPlace::part($html, 'comingList');
+        $earlier = InPlace::part($html, 'earlierList');
+
+        $this->assertMatchesRegularExpression('#Coming class.*>Laser handout</a>.*<a href="https://slides\.example\.org/laser" target="_blank" rel="noopener noreferrer" data-testid="registrationDocumentsClassLink">Laser slides</a> <span class="text-secondary small" data-testid="externalLinkHost">slides\.example\.org, opens in a new tab</span>#s', $coming);
+        $this->assertMatchesRegularExpression('#An old class.*>Laser handout</a>.*data-testid="registrationDocumentsClassLink">Laser video</a>.*An untold class#s', $earlier);
+        $this->assertSame(1, substr_count($earlier, 'data-testid="registrationDocumentsClassLink"'), 'A registration the server gives no links draws none.');
+    }
+
     public function test_each_registration_of_a_class_lists_the_documents_its_course_carries_with_what_is_still_to_sign_marked(): void
     {
         $this->signInAsMember();
