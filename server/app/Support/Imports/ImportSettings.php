@@ -30,7 +30,7 @@ use App\Support\SettingDeclaration;
  * queue's `retry_after` is above the most, so a run still working is never taken by a second worker. And
  * how many days a run and its lists are kept.
  *
- * How a member brought by the import is asked for a waiver not on file and for their ID check (MIG-24):
+ * How a member brought by the import is asked for the agreements not on file and the ID check (MIG-24):
  * whether they are asked at all, off until an admin turns it on, how many days apart the notices of each are, from {@see LEAST_REMINDER_DAYS} to
  * {@see MOST_REMINDER_DAYS}, and how many of each are sent in all, from {@see LEAST_REMINDER_COUNT} to
  * {@see MOST_REMINDER_COUNT}, the first notice among them.
@@ -66,9 +66,10 @@ final readonly class ImportSettings
 
     /**
      * Whether members brought by the import are asked for what they lack. Turned on, each day every member
-     * brought by the import who has no waiver on file or no ID check on record starts being asked for it by
-     * email or chat message, with reminders, until they have done it or are no longer a member. Off, nobody
-     * is asked and nothing is sent; turned on again, each person's reminders go on from where they stopped.
+     * brought by the import who has an agreement the areas at the top list not on file, or no ID check on
+     * record where they list it, starts being asked for it by email or chat message, with reminders, until
+     * they have done it or are no longer a member. Off, nobody is asked and nothing is sent; turned on
+     * again, each person's reminders go on from where they stopped.
      */
     public const string ASKING_ENABLED = 'importedMembersAskingEnabled';
 

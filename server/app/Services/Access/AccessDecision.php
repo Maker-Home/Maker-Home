@@ -114,7 +114,7 @@ use App\Support\Memberships\PersonStanding;
  * is asked. The ID check is never asked here. It is asked of every credential, a class pass and a
  * registration as of a membership. While the move from the import source is under way (MIG-24), a member
  * not current in them whose record came from the import and who is in good standing is not refused for
- * them before the day the setting {@see AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM} names, whatever
+ * them before the day the setting {@see AccessSettings::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM} names, whatever
  * the credential, and the answer says the agreements were not asked; with no day set, and for anyone else,
  * they are asked as above.
  *
@@ -524,7 +524,7 @@ final readonly class AccessDecision
      */
     private function notAskedYet(Person $person, \DateTimeImmutable $at, ?Standing $standing): bool
     {
-        $from = $this->settings->text(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM);
+        $from = $this->settings->text(AccessSettings::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM);
 
         return $from !== '' && $standing === Standing::Good && $this->days->dayOf($at) < $from && $this->imports->cameFromImport($person);
     }

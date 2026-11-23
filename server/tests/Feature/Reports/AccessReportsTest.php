@@ -277,7 +277,7 @@ final class AccessReportsTest extends ReportsTestCase
             'checked_at' => $at->utc(),
             'tool_id' => $place['tool_id'] ?? null,
             'area_id' => $place['area_id'] ?? null,
-            'waiver_not_asked' => false,
+            'agreements_not_asked' => false,
         ]))->save()));
     }
 

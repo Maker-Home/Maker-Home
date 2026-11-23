@@ -130,7 +130,6 @@ final readonly class AccessCheck
      * @param  ClockInterface  $clock  The moment of the check.
      * @param  LoggerInterface  $log  Where each answer is logged.
      * @param  EventDays  $days  The moment of the check on the organization's clock, for the words.
-     * @param  WaiverNotAskedColumn  $waiverColumn  Whether the record keeps whether the waiver was not asked yet.
      * @param  ToolSessions  $sessions  The sessions at a tool.
      * @param  NamedLock  $locks  Puts two state reads of one key one after the other.
      * @param  ConnectionResolverInterface  $connections  The connection whose transaction holds that lock. Its default connection is asked at each call.
@@ -143,7 +142,6 @@ final readonly class AccessCheck
         private ClockInterface $clock,
         private LoggerInterface $log,
         private EventDays $days,
-        private WaiverNotAskedColumn $waiverColumn,
         private ToolSessions $sessions,
         private NamedLock $locks,
         private ConnectionResolverInterface $connections,
@@ -362,7 +360,7 @@ final readonly class AccessCheck
             'tool_id' => null,
             'area_id' => $area->id,
             'class_pass_id' => null,
-            ...($this->waiverColumn->isThere() ? ['waiver_not_asked' => false] : []),
+            'agreements_not_asked' => false,
             'rule_plugin' => null,
             'rule_code' => null,
             'event_id' => $unlock->eventKey,
@@ -419,7 +417,7 @@ final readonly class AccessCheck
             'tool_id' => $place instanceof Tool ? $place->id : null,
             'area_id' => $place instanceof Area ? $place->id : null,
             'class_pass_id' => $type === AccessCredentialType::ClassPass ? $credentialKey : null,
-            ...($this->waiverColumn->isThere() ? ['waiver_not_asked' => $answer->agreementsNotAsked] : []),
+            'agreements_not_asked' => $answer->agreementsNotAsked,
             'rule_plugin' => $answer->firstRuleRefusal()?->plugin,
             'rule_code' => $answer->firstRuleRefusal()?->code(),
         ]);

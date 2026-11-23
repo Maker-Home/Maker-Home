@@ -21,7 +21,7 @@ use App\Support\Refusal;
  * brings that person's details from the older link alone and counts the other record refused
  * ({@see PeopleImport}), so two runs never write the two records over each other.
  *
- * Each notice sent that asked the person merged for a waiver or their ID check moves too (MIG-24), and
+ * Each notice sent that asked the person merged for the agreements or their ID check moves too (MIG-24), and
  * one whose number the person kept has of the same notice already is dropped, so the kept person's
  * reminders go on from their own. Until that table is there, there is none to move.
  */

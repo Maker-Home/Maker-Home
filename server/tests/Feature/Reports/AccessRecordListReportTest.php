@@ -548,7 +548,7 @@ final class AccessRecordListReportTest extends ReportsTestCase
             'checked_at' => $at->utc(),
             'tool_id' => $place['tool_id'],
             'area_id' => $place['area_id'],
-            'waiver_not_asked' => false,
+            'agreements_not_asked' => false,
         ]))->save()));
     }
 

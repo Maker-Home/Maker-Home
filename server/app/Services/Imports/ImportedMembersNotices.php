@@ -14,31 +14,32 @@ use App\Support\Notifications\Wording;
 
 /**
  * The notices that ask a member brought by the import for what they lack (docs/design.md MIG-24, MEM-18,
- * AGR-8, NTF-1, NTF-3): the waiver, where none is on file for them, with a link to sign its current
- * version, and their ID check, where none is on record. A person under 18 is asked for the waiver with
- * words of their own, that they and a parent or guardian sign it, and each guardian on record of theirs is
- * asked to sign it for them, each while their own part is still to sign. The ID check carries no link: it
- * is made in person. Each is about the person's own record, so none can be turned off. The part sends
- * them by itself ({@see ImportedMembersAsked}), so none names a hook.
+ * AGR-8, NTF-1, NTF-3): the agreements the areas at the top list that are not on file for them, in one
+ * notice that names each with a link to sign its current version, and their ID check, where the areas at the
+ * top list it and none is on record. A person under 18 is asked for the agreements with words of their own,
+ * that they and a parent or guardian sign each, and each guardian on record of theirs is asked to sign each
+ * for them, each while their own part is still to sign. The ID check carries no link: it is made in person.
+ * Each is about the person's own record, so none can be turned off. The part sends them by itself
+ * ({@see ImportedMembersAsked}), so none names a hook.
  */
 final class ImportedMembersNotices
 {
-    /** A member brought by the import is asked to sign the waiver. */
-    public const string WAIVER_ASKED = 'imports.waiverAsked';
+    /** A member brought by the import is asked to sign the agreements not on file for them. */
+    public const string AGREEMENTS_ASKED = 'imports.agreementsAsked';
 
-    /** A person under 18 brought by the import is asked to sign the waiver with a parent or guardian. */
-    public const string WAIVER_ASKED_MINOR = 'imports.waiverAskedMinor';
+    /** A person under 18 brought by the import is asked to sign the agreements not on file for them with a parent or guardian. */
+    public const string AGREEMENTS_ASKED_MINOR = 'imports.agreementsAskedMinor';
 
-    /** A guardian on record is asked to sign the waiver for a person under 18 brought by the import. */
-    public const string WAIVER_ASKED_GUARDIAN = 'imports.waiverAskedGuardian';
+    /** A guardian on record is asked to sign the agreements not on file for a person under 18 brought by the import. */
+    public const string AGREEMENTS_ASKED_GUARDIAN = 'imports.agreementsAskedGuardian';
 
     /** A member brought by the import is asked to bring a photo ID for their ID check. */
     public const string IDENTITY_CHECK_ASKED = 'imports.identityCheckAsked';
 
-    /** The parameter that links to the page that signs the waiver's current version. */
-    public const string SIGN_LINK = 'signLink';
+    /** The parameter that lists each agreement still to sign, one a line: its title, then the link to the page that signs its current version. */
+    public const string TO_SIGN = 'toSign';
 
-    /** The parameter that says from which day the doors ask for the waiver; empty where no such day is still to come. */
+    /** The parameter that says from which day the doors ask for the agreements; empty where no such day is still to come. */
     public const string DOORS_ASK_FROM = 'doorsAskFrom';
 
     /** The parameter that names the child, in a guardian's notice. */
@@ -50,8 +51,8 @@ final class ImportedMembersNotices
     /** The made-up values a preview and a test send are filled with. */
     private const array SAMPLES = [
         ...NoticeValues::SAMPLES,
-        self::SIGN_LINK => 'https://members.example.org/portal/agreements/3vQ8mW2pK7rT1xY5zB9nC4/versions/2',
-        self::DOORS_ASK_FROM => ' From Monday, the doors ask for it.',
+        self::TO_SIGN => "Shop safety rules: https://members.example.org/portal/agreements/3vQ8mW2pK7rT1xY5zB9nC4/versions/2\nCode of conduct: https://members.example.org/portal/agreements/7kD2fH9sL4qW8eR1tY6uP3/versions/1",
+        self::DOORS_ASK_FROM => ' From Monday, the doors ask for them.',
     ];
 
     /**
@@ -61,18 +62,18 @@ final class ImportedMembersNotices
      */
     public static function entries(): array
     {
-        $waiver = 'Hello {name}. {organization} keeps the waiver on file for every member, and yours is not on file yet.{doorsAskFrom} Sign it here: {signLink}';
-        $under18 = 'Hello {name}. {organization} keeps the waiver on file for every member, and yours is not on file yet. You and a parent or guardian sign it.{noGuardian}{doorsAskFrom} Sign it here: {signLink}';
-        $guardian = 'Hello {name}. {organization} keeps the waiver on file for every member, and the one for {child} is not on file yet. You and {child} sign it.{doorsAskFrom} Sign for {child} here: {signLink}';
+        $agreements = "Hello {name}. {organization} keeps a signed copy of each of its agreements for every member, and these of yours are not on file yet.{doorsAskFrom} Sign each here:\n{toSign}";
+        $under18 = "Hello {name}. {organization} keeps a signed copy of each of its agreements for every member, and these of yours are not on file yet. You and a parent or guardian sign each.{noGuardian}{doorsAskFrom} Sign each here:\n{toSign}";
+        $guardian = "Hello {name}. {organization} keeps a signed copy of each of its agreements for every member, and these for {child} are not on file yet. You and {child} sign each.{doorsAskFrom} Sign for {child} here:\n{toSign}";
         $identity = 'Hello {name}. {organization} checks every member\'s ID once, in person. Bring a photo ID the next time you are at the space and ask for your ID check.';
 
         return [
-            self::entry(self::WAIVER_ASKED, [Wording::long('Please sign the waiver', $waiver), Wording::short($waiver)], self::SAMPLES, NoticeValues::TYPED),
-            self::entry(self::WAIVER_ASKED_MINOR, [Wording::long('Please sign the waiver with a parent or guardian', $under18), Wording::short($under18)], [...self::SAMPLES, self::NO_GUARDIAN => PersonUnder18OfSignAgainDue::NO_GUARDIAN_WORDS], NoticeValues::TYPED),
+            self::entry(self::AGREEMENTS_ASKED, [Wording::long('Please sign the agreements', $agreements), Wording::short($agreements)], self::SAMPLES, NoticeValues::TYPED),
+            self::entry(self::AGREEMENTS_ASKED_MINOR, [Wording::long('Please sign the agreements with a parent or guardian', $under18), Wording::short($under18)], [...self::SAMPLES, self::NO_GUARDIAN => PersonUnder18OfSignAgainDue::NO_GUARDIAN_WORDS], NoticeValues::TYPED),
             self::entry(
-                self::WAIVER_ASKED_GUARDIAN,
-                [Wording::long('Please sign the waiver for {child}', $guardian), Wording::short($guardian)],
-                [...self::SAMPLES, self::CHILD => 'Sample Child', self::SIGN_LINK => 'https://members.example.org/portal/profile/children/sampleChild/agreements/3vQ8mW2pK7rT1xY5zB9nC4/versions/2'],
+                self::AGREEMENTS_ASKED_GUARDIAN,
+                [Wording::long('Please sign the agreements for {child}', $guardian), Wording::short($guardian)],
+                [...self::SAMPLES, self::CHILD => 'Sample Child', self::TO_SIGN => "Shop safety rules: https://members.example.org/portal/profile/children/sampleChild/agreements/3vQ8mW2pK7rT1xY5zB9nC4/versions/2\nCode of conduct: https://members.example.org/portal/profile/children/sampleChild/agreements/7kD2fH9sL4qW8eR1tY6uP3/versions/1"],
                 [...NoticeValues::TYPED, self::CHILD => 'the person you are on record for'],
             ),
             self::entry(self::IDENTITY_CHECK_ASKED, [Wording::long('Please bring a photo ID for your ID check', $identity), Wording::short($identity)], NoticeValues::SAMPLES, NoticeValues::TYPED),

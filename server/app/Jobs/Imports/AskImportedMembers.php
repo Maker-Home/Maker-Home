@@ -11,8 +11,8 @@ use App\Support\Scheduling\JobParameter;
 use Psr\Log\LoggerInterface;
 
 /**
- * Every day, asks each member brought by the import for a waiver not on file and for their ID check, with
- * reminders the setting `importedMembersReminderDays` apart, up to the setting
+ * Every day, asks each member brought by the import for the agreements not on file and the ID check that
+ * the areas at the top list, with reminders the setting `importedMembersReminderDays` apart, up to the setting
  * `importedMembersReminderCount` of each (docs/design.md MIG-24, MEM-18), once an admin turns the setting
  * `importedMembersAskingEnabled` on; until then it does nothing. It decides nothing derived: who
  * lacks what, and who is a member, is worked out at each run, and nobody is refused anything by it. Safe
@@ -36,7 +36,7 @@ final readonly class AskImportedMembers implements SchedulableJob
     #[\Override]
     public static function description(): string
     {
-        return 'Asks each member brought by the import for a waiver not on file and for their ID check, with reminders.';
+        return 'Asks each member brought by the import for the agreements not on file and the ID check that the areas at the top list, with reminders.';
     }
 
     /**

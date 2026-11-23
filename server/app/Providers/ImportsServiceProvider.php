@@ -48,7 +48,7 @@ use Illuminate\Support\ServiceProvider;
  * its holder of references to people for a merge, registers the mirror as a schedulable job, adds what an
  * import source's page shows of its runs, and
  * schedules the daily purge of old runs (R88). It declares the notices that ask each member brought by
- * the import for a waiver not on file and for their ID check, with the checks of their two settings, and
+ * the import for the agreements not on file and for their ID check, with the checks of their two settings, and
  * registers and schedules daily the job that sends them (MIG-24). It schedules no mirror itself: which source is mirrored,
  * and how often, is a person's choice (OPS-12).
  */

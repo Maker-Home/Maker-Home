@@ -325,7 +325,7 @@ final class BuildingRosterTest extends CertificationsTestCase
                 'checked_at' => $at,
                 'tool_id' => $place instanceof Tool ? $place->id : null,
                 'area_id' => $place instanceof Area ? $place->id : null,
-                'waiver_not_asked' => false,
+                'agreements_not_asked' => false,
             ]))->save();
         });
     }

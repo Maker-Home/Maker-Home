@@ -11,19 +11,22 @@ use App\Contracts\SettingsReader;
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Memberships\Standing;
+use App\Enums\Requirements\RequirementType;
 use App\Enums\WorkingTable;
 use App\Models\Documents\Document;
+use App\Models\Documents\DocumentVersion;
 use App\Models\Imports\ImportLink;
 use App\Models\People\Person;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Agreements\PersonUnder18OfSignAgainDue;
 use App\Services\Agreements\SignerOfSignAgainDue;
+use App\Services\Areas\AreaRequirements;
 use App\Services\Audit\WorkingStore;
 use App\Services\IdentityChecks\IdentityChecks;
 use App\Services\Memberships\MembershipDays;
-use App\Services\Registrations\RegistrationChecks;
 use App\Support\Access\AccessSettings;
+use App\Support\Areas\AreaChain;
 use App\Support\Imports\ImportSettings;
 use App\Support\Memberships\MembershipFacts;
 use App\Support\Notifications\MessageNotYetSent;
@@ -39,17 +42,21 @@ use Psr\Log\LoggerInterface;
  * Asks each member brought by the import for what they lack, with reminders (docs/design.md MIG-24,
  * MEM-18, AGR-8, NTF-1, NTF-4, P6). Who is asked is worked out at each run, as things stand then: a
  * person whose record came from the import, by a live link ({@see ImportedAccessPeople}), not merged,
- * whose membership stands in good standing or in grace. They are asked for the waiver, the agreement the
- * setting `eventWaiverAgreement` names, while they are not current in it, and for their ID check while
- * none is on record ({@see IdentityChecks::latestOf()}). One who signs, whose ID is checked, or whose
- * membership ends is asked nothing more from that run on. Where no waiver is named, nobody is asked for
- * one, since there is nothing to sign.
+ * whose membership stands in good standing or in grace. They are asked for what the areas at the top list
+ * (ACC-30), read once a run ({@see AreaRequirements}): for each agreement listed that must be signed and is
+ * not retired while they are not current in it, all in one notice that names each with its link, and for
+ * their ID check, where the list has it, while none is on record ({@see IdentityChecks::latestOf()}). One who
+ * signs, whose ID is checked, or whose membership ends is asked nothing more from that run on. Where the
+ * areas at the top list no agreement, nobody is asked for one; where they list no ID check, nobody is asked
+ * for it; an install with no area asks nothing.
  *
  * The first notice of each goes at the first run once the person is asked; each next one once the
  * setting `importedMembersReminderDays` has passed since the last, in the organization's days; and no
- * more than the setting `importedMembersReminderCount` of each in all. A person under 18 is asked with
- * words of their own while their own part is still to sign, and each guardian on record of theirs while
- * the guardian's part is, by the one reading of who still signs ({@see AgreementSignatures::partsOfEach()}).
+ * more than the setting `importedMembersReminderCount` of each in all. The agreements' notice is one count
+ * whatever it names, so a person whose count is spent is told nothing of an agreement listed later. A
+ * person under 18 is asked with words of their own for each agreement while their own part is still to
+ * sign, and each guardian on record of theirs for each while the guardian's part is, by the one reading of
+ * who still signs ({@see AgreementSignatures::partsOfEach()}).
  *
  * Each notice sent is working state, kept in `imported_member_notices` by person, notice and number, and
  * written once it was handed to the notifier, which sends nothing twice for one origin: so a run tried
@@ -78,9 +85,9 @@ final readonly class ImportedMembersAsked
      * @param  ImportedMemberNoticesTable  $table  Whether the notices sent are kept yet.
      * @param  ImportLinkColumns  $links  Which links still lead to their people.
      * @param  MembershipStandings  $standings  Where each person stands now.
-     * @param  RegistrationChecks  $checks  Which agreement is the waiver.
-     * @param  AgreementDocuments  $book  The waiver's current version.
-     * @param  AgreementSignatures  $signatures  Who still signs the waiver for each person.
+     * @param  AreaRequirements  $areas  What the areas at the top list.
+     * @param  AgreementDocuments  $book  The current version of each agreement listed.
+     * @param  AgreementSignatures  $signatures  Who still signs each agreement listed for each person.
      * @param  IdentityChecks  $identityChecks  Whose ID check is on record.
      * @param  Guardianships  $guardianships  The guardians on record.
      * @param  Notifier  $notifier  Sends each notice.
@@ -94,7 +101,7 @@ final readonly class ImportedMembersAsked
         private ImportedMemberNoticesTable $table,
         private ImportLinkColumns $links,
         private MembershipStandings $standings,
-        private RegistrationChecks $checks,
+        private AreaRequirements $areas,
         private AgreementDocuments $book,
         private AgreementSignatures $signatures,
         private IdentityChecks $identityChecks,
@@ -117,14 +124,23 @@ final readonly class ImportedMembersAsked
             return 0;
         }
         $now = $this->days->now();
-        $waiver = $this->checks->waiverAgreement();
+        $atTheTop = new AreaChain([]);
+        $agreements = $this->areas->agreementsAt($atTheTop);
+        $identityAsked = false;
+        foreach ($this->areas->ofChains([$atTheTop])[0] as $listed) {
+            $identityAsked = $identityAsked || $listed->requirement->type === RequirementType::IdentityCheck;
+        }
+        if ($agreements === [] && ! $identityAsked) {
+            return 0;
+        }
+        $versions = $this->book->currentVersions($agreements);
         $sent = 0;
         $people = Person::query()->whereNull('merged_into_person_id')
             ->whereIn('id', $this->links->live(ImportLink::query())->where('type', ImportLinkType::Person->value)->select('person_id'));
-        $people->chunkById(self::CHUNK, function (Collection $chunk) use ($now, $waiver, &$sent): void {
+        $people->chunkById(self::CHUNK, function (Collection $chunk) use ($now, $agreements, $versions, $identityAsked, &$sent): void {
             /** @var list<Person> $all */
             $all = array_values($chunk->all());
-            $sent += $this->askEach($all, $now, $waiver);
+            $sent += $this->askEach($all, $now, $agreements, $versions, $identityAsked);
         });
 
         return $sent;
@@ -135,10 +151,12 @@ final readonly class ImportedMembersAsked
      *
      * @param  list<Person>  $people  The people.
      * @param  \DateTimeImmutable  $now  The time now.
-     * @param  ?Document  $waiver  The waiver; null where none is named.
+     * @param  list<Document>  $agreements  The agreements the areas at the top list; empty for none.
+     * @param  array<int, DocumentVersion>  $versions  The current version of each, by its row key.
+     * @param  bool  $identityAsked  Whether the areas at the top list the ID check.
      * @return int How many were sent.
      */
-    private function askEach(array $people, \DateTimeImmutable $now, ?Document $waiver): int
+    private function askEach(array $people, \DateTimeImmutable $now, array $agreements, array $versions, bool $identityAsked): int
     {
         $standings = $this->standings->peopleNow($people);
         $members = array_values(array_filter($people, static fn (Person $person): bool => in_array($standings[$person->id] ?? null, [Standing::Good, Standing::Grace], true)));
@@ -146,26 +164,18 @@ final readonly class ImportedMembersAsked
             return 0;
         }
         $keys = array_map(static fn (Person $person): int => $person->id, $members);
-        $checked = $this->identityChecks->latestOf($keys);
-        $parts = [];
-        if ($waiver !== null) {
-            $asked = [];
-            foreach ($members as $member) {
-                $asked[$member->id] = [$member, $waiver];
-            }
-            $parts = $this->signatures->partsOfEach($asked, $now);
-        }
+        $checked = $identityAsked ? $this->identityChecks->latestOf($keys) : [];
+        $missing = $this->missingOfEach($members, $agreements, $now);
         $before = $this->sentBefore($keys);
         $sent = 0;
         foreach ($members as $member) {
-            $stillToSign = $parts[$member->id]['stillToSign'] ?? [];
-            if ($waiver !== null && $stillToSign !== [] && $this->due($before[$member->id][ImportedMembersNotices::WAIVER_ASKED] ?? null, $now)) {
-                $under18 = in_array(AgreementSigner::Guardian, $parts[$member->id]['signers'], true);
-                $sent += $this->sendOnce($member, ImportedMembersNotices::WAIVER_ASKED, $before, $now, function (string $origin) use ($member, $waiver, $under18, $stillToSign): void {
-                    $this->askForWaiver($member, $waiver, $under18, $stillToSign, $origin);
+            $theirs = $missing[$member->id] ?? [];
+            if ($theirs !== [] && $this->due($before[$member->id][ImportedMembersNotices::AGREEMENTS_ASKED] ?? null, $now)) {
+                $sent += $this->sendOnce($member, ImportedMembersNotices::AGREEMENTS_ASKED, $before, $now, function (string $origin) use ($member, $theirs, $versions): void {
+                    $this->askForAgreements($member, $theirs, $versions, $origin);
                 });
             }
-            if (! isset($checked[$member->id]) && $this->due($before[$member->id][ImportedMembersNotices::IDENTITY_CHECK_ASKED] ?? null, $now)) {
+            if ($identityAsked && ! isset($checked[$member->id]) && $this->due($before[$member->id][ImportedMembersNotices::IDENTITY_CHECK_ASKED] ?? null, $now)) {
                 $sent += $this->sendOnce($member, ImportedMembersNotices::IDENTITY_CHECK_ASKED, $before, $now, function (string $origin) use ($member): void {
                     $this->notifier->send(ImportedMembersNotices::IDENTITY_CHECK_ASKED, new NotificationTarget(Recipient::person($member), $this->values($member)), $origin);
                 });
@@ -173,6 +183,37 @@ final readonly class ImportedMembersAsked
         }
 
         return $sent;
+    }
+
+    /**
+     * The agreements each of some people is not current in, with the parts each takes and who still signs
+     * it, read for them all at once.
+     *
+     * @param  list<Person>  $members  The people.
+     * @param  list<Document>  $agreements  The agreements listed.
+     * @param  \DateTimeImmutable  $now  The time now.
+     * @return array<int, list<array{agreement: Document, signers: list<AgreementSigner>, stillToSign: non-empty-list<AgreementSigner>}>> By the person's row key, in the agreements' order; a person current in each is left out.
+     */
+    private function missingOfEach(array $members, array $agreements, \DateTimeImmutable $now): array
+    {
+        if ($agreements === []) {
+            return [];
+        }
+        $asked = [];
+        foreach ($members as $member) {
+            foreach ($agreements as $agreement) {
+                $asked[] = [$member, $agreement];
+            }
+        }
+        $missing = [];
+        foreach ($this->signatures->partsOfEach($asked, $now) as $index => $parts) {
+            [$member, $agreement] = $asked[$index];
+            if ($parts['stillToSign'] !== []) {
+                $missing[$member->id][] = ['agreement' => $agreement, 'signers' => $parts['signers'], 'stillToSign' => $parts['stillToSign']];
+            }
+        }
+
+        return $missing;
     }
 
     /**
@@ -226,47 +267,66 @@ final readonly class ImportedMembersAsked
     }
 
     /**
-     * Ask for the waiver: an adult by the one notice; a person under 18 with words of their own while their
-     * own part is still to sign, and each guardian on record of theirs while the guardian's part is.
+     * Ask for the agreements not on file, in one notice that names each with the link to sign its current
+     * version: an adult by the one notice; a person under 18 with words of their own, naming those whose own
+     * part is still to sign, and each guardian on record of theirs, naming those whose guardian's part is.
      *
      * @param  Person  $member  The person asked.
-     * @param  Document  $waiver  The waiver.
-     * @param  bool  $under18  Whether its parts are a person under 18's.
-     * @param  list<AgreementSigner>  $stillToSign  Who still signs it.
+     * @param  non-empty-list<array{agreement: Document, signers: list<AgreementSigner>, stillToSign: non-empty-list<AgreementSigner>}>  $missing  The agreements they are not current in.
+     * @param  array<int, DocumentVersion>  $versions  The current version of each agreement listed, by its row key.
      * @param  string  $origin  What makes a repeat a repeat.
      *
      * @throws MessageNotYetSent When a transport could not take a message now.
      */
-    private function askForWaiver(Person $member, Document $waiver, bool $under18, array $stillToSign, string $origin): void
+    private function askForAgreements(Person $member, array $missing, array $versions, string $origin): void
     {
-        $version = $this->book->currentVersions([$waiver])[$waiver->id];
         $doors = $this->doorsAskFrom();
-        $own = $this->link(SignerOfSignAgainDue::SIGN_PATH.$waiver->public_id.'/versions/'.$version->number);
-        if (! $under18) {
-            $this->notifier->send(ImportedMembersNotices::WAIVER_ASKED, new NotificationTarget(Recipient::person($member), [...$this->values($member), ImportedMembersNotices::DOORS_ASK_FROM => $doors, ImportedMembersNotices::SIGN_LINK => $own]), $origin);
+        $own = fn (Document $agreement): string => $this->link(SignerOfSignAgainDue::SIGN_PATH.$agreement->public_id.'/versions/'.$versions[$agreement->id]->number);
+        if (! in_array(AgreementSigner::Guardian, $missing[0]['signers'], true)) {
+            $this->notifier->send(ImportedMembersNotices::AGREEMENTS_ASKED, new NotificationTarget(Recipient::person($member), [
+                ...$this->values($member),
+                ImportedMembersNotices::DOORS_ASK_FROM => $doors,
+                ImportedMembersNotices::TO_SIGN => $this->toSign($missing, $versions, $own),
+            ]), $origin);
 
             return;
         }
         $guardians = $this->guardianships->guardiansOf($member);
-        if (in_array(AgreementSigner::Person, $stillToSign, true)) {
-            $this->notifier->send(ImportedMembersNotices::WAIVER_ASKED_MINOR, new NotificationTarget(Recipient::person($member), [
+        $byThem = array_values(array_filter($missing, static fn (array $each): bool => in_array(AgreementSigner::Person, $each['stillToSign'], true)));
+        if ($byThem !== []) {
+            $this->notifier->send(ImportedMembersNotices::AGREEMENTS_ASKED_MINOR, new NotificationTarget(Recipient::person($member), [
                 ...$this->values($member),
                 ImportedMembersNotices::NO_GUARDIAN => $guardians === [] ? PersonUnder18OfSignAgainDue::NO_GUARDIAN_WORDS : '',
                 ImportedMembersNotices::DOORS_ASK_FROM => $doors,
-                ImportedMembersNotices::SIGN_LINK => $own,
+                ImportedMembersNotices::TO_SIGN => $this->toSign($byThem, $versions, $own),
             ]), $origin);
         }
-        if (in_array(AgreementSigner::Guardian, $stillToSign, true)) {
-            $forChild = $this->link(self::CHILD_PATH.$member->public_id.'/agreements/'.$waiver->public_id.'/versions/'.$version->number);
-            foreach ($guardians as $guardian) {
-                $this->notifier->send(ImportedMembersNotices::WAIVER_ASKED_GUARDIAN, new NotificationTarget(Recipient::person($guardian), [
-                    ...$this->values($guardian),
-                    ImportedMembersNotices::CHILD => $member->display_name,
-                    ImportedMembersNotices::DOORS_ASK_FROM => $doors,
-                    ImportedMembersNotices::SIGN_LINK => $forChild,
-                ]), $origin);
-            }
+        $byGuardian = array_values(array_filter($missing, static fn (array $each): bool => in_array(AgreementSigner::Guardian, $each['stillToSign'], true)));
+        if ($byGuardian === []) {
+            return;
         }
+        $forChild = fn (Document $agreement): string => $this->link(self::CHILD_PATH.$member->public_id.'/agreements/'.$agreement->public_id.'/versions/'.$versions[$agreement->id]->number);
+        $lines = $this->toSign($byGuardian, $versions, $forChild);
+        foreach ($guardians as $guardian) {
+            $this->notifier->send(ImportedMembersNotices::AGREEMENTS_ASKED_GUARDIAN, new NotificationTarget(Recipient::person($guardian), [
+                ...$this->values($guardian),
+                ImportedMembersNotices::CHILD => $member->display_name,
+                ImportedMembersNotices::DOORS_ASK_FROM => $doors,
+                ImportedMembersNotices::TO_SIGN => $lines,
+            ]), $origin);
+        }
+    }
+
+    /**
+     * The list of agreements a notice names, one a line: the title of its current version, then its link.
+     *
+     * @param  list<array{agreement: Document, signers: list<AgreementSigner>, stillToSign: non-empty-list<AgreementSigner>}>  $missing  The agreements.
+     * @param  array<int, DocumentVersion>  $versions  The current version of each, by its row key.
+     * @param  \Closure(Document): string  $link  The link that signs one.
+     */
+    private function toSign(array $missing, array $versions, \Closure $link): string
+    {
+        return implode("\n", array_map(static fn (array $each): string => $versions[$each['agreement']->id]->title.': '.$link($each['agreement']), $missing));
     }
 
     /**
@@ -302,19 +362,19 @@ final readonly class ImportedMembersAsked
     }
 
     /**
-     * From which day the doors ask the waiver of a member brought by the import, in words, where the
-     * setting `importedMembersWaiverAskedFrom` names a day still to come; empty otherwise, since from then
-     * they ask it already.
+     * From which day the doors ask the agreements of a member brought by the import, in words, where the
+     * setting `importedMembersAgreementsAskedFrom` names a day still to come; empty otherwise, since from
+     * then they ask them already.
      */
     private function doorsAskFrom(): string
     {
-        $from = $this->settings->text(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM);
+        $from = $this->settings->text(AccessSettings::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM);
         $day = $from === '' ? false : \DateTimeImmutable::createFromFormat('!Y-m-d', $from);
         if ($day === false || $from <= $this->days->today()) {
             return '';
         }
 
-        return ' From '.$day->format(self::DAY_WORDS).', the doors ask for it.';
+        return ' From '.$day->format(self::DAY_WORDS).', the doors ask for them.';
     }
 
     /**

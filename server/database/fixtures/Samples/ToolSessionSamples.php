@@ -248,7 +248,7 @@ final readonly class ToolSessionSamples implements SampleChapter
             'tool_id' => $tool->id,
             'area_id' => null,
             'class_pass_id' => null,
-            'waiver_not_asked' => false,
+            'agreements_not_asked' => false,
         ]);
         $record->save();
 

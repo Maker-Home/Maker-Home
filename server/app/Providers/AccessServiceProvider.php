@@ -26,7 +26,6 @@ use App\Services\Access\ScanActivitySource;
 use App\Services\Access\ToolSessionActivitySource;
 use App\Services\Access\ToolSessionPathResolver;
 use App\Services\Access\ToolSessionsTable;
-use App\Services\Access\WaiverNotAskedColumn;
 use App\Services\Activity\ActivitySources;
 use App\Services\Areas\AreaAccessHours;
 use App\Support\Access\AccessSettings;
@@ -47,17 +46,17 @@ use Psr\Clock\ClockInterface;
  * which doors are outside doors, what it reads of certifications ({@see AccessCertificationReader}) and
  * of age lines ({@see PlaceAgeLines}), the hours of areas ({@see AreaAccessHours}), and who is present ({@see AccessRecordPresence}), declares how long a
  * guardian's scan counts as their being present, how long a person stays on the roster of who is in the
- * building, from when imported members are asked for the waiver, and the longest an event keeps a door unlocked ({@see AccessSettings}), registers its holder of references to people for a merge, and gives the scan
+ * building, from when imported members are asked for the agreements, and the longest an event keeps a door unlocked ({@see AccessSettings}), registers its holder of references to people for a merge, and gives the scan
  * lines and the tool session lines of a person's activity, and resolves a tool session named in a path. It schedules the job that
- * announces, every minute, the end of each tool session whose limit passed with no end heard ({@see AnnounceEndedToolSessions}). The waiver it reads is given by the registrations part. The types of
+ * announces, every minute, the end of each tool session whose limit passed with no end heard ({@see AnnounceEndedToolSessions}). The types of
  * credential add their resolvers to the registry from their own parts; this part adds none.
  */
 final class AccessServiceProvider extends ServiceProvider
 {
     /**
      * Bind which doors are outside doors, what the decider reads of certifications, of age lines and of areas' hours, the
-     * one answers of whether the age lines' tables, the record's waiver column and the tool sessions'
-     * table are there yet, and the one function of who is present.
+     * one answers of whether the age lines' tables and the tool sessions' table are there yet, and the
+     * one function of who is present.
      */
     #[\Override]
     public function register(): void
@@ -67,7 +66,6 @@ final class AccessServiceProvider extends ServiceProvider
         $this->app->bind(AccessAgeLines::class, PlaceAgeLines::class);
         $this->app->bind(AccessHours::class, AreaAccessHours::class);
         $this->app->singleton(AgeLineTables::class);
-        $this->app->singleton(WaiverNotAskedColumn::class);
         $this->app->singleton(ToolSessionsTable::class);
         $this->app->singleton(AccessPresence::class, AccessRecordPresence::class);
     }
@@ -86,7 +84,7 @@ final class AccessServiceProvider extends ServiceProvider
         }
         $checks = $this->app->make(SettingChecks::class);
         $checks->add(AccessSettings::GUARDIAN_PRESENCE_SECONDS, SettingChecks::between(AccessSettings::FEWEST_GUARDIAN_PRESENCE_SECONDS, AccessSettings::MOST_GUARDIAN_PRESENCE_SECONDS));
-        $checks->add(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, AccessSettings::importedWaiverDayProblem(...));
+        $checks->add(AccessSettings::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM, AccessSettings::importedAgreementsDayProblem(...));
         $checks->add(AccessSettings::BUILDING_PRESENCE_SECONDS, SettingChecks::between(AccessSettings::FEWEST_BUILDING_PRESENCE_SECONDS, AccessSettings::MOST_BUILDING_PRESENCE_SECONDS));
         $checks->add(AccessSettings::DOOR_UNLOCK_MAX_SECONDS, SettingChecks::atLeast(AccessSettings::FEWEST_DOOR_UNLOCK_MAX_SECONDS));
         $this->app->make(PersonReferenceHolders::class)->register(fn (): PersonReferenceHolder => $this->app->make(AccessReferenceHolder::class));

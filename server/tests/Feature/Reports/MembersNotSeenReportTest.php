@@ -151,7 +151,7 @@ final class MembersNotSeenReportTest extends ReportsTestCase
             'reason' => null,
             'checked_at' => now()->subDays($daysAgo)->utc(),
             'area_id' => $area->id,
-            'waiver_not_asked' => false,
+            'agreements_not_asked' => false,
         ]))->save()));
     }
 

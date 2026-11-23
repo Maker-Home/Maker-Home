@@ -50,7 +50,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?int $tool_id The tool the hardware that asked was located at then, or the tool an ask named; null where it was not, or nothing located asked.
  * @property ?int $area_id The area the hardware that asked was located at then, or the area an ask named; null where it was not, or nothing located asked.
  * @property ?int $class_pass_id The class pass shown, which names its registration (EVT-37); null for every other credential.
- * @property bool $waiver_not_asked Whether the waiver was not asked, of a member who came from the import before the day they are asked for it (MIG-24); false for every other check.
+ * @property bool $agreements_not_asked Whether the agreements the place requires were not asked, of a member who came from the import before the day they are asked for them (MIG-24); false for every other check.
  * @property ?string $rule_plugin The name of the plugin whose rule refused the check first, denying or failing (ACC-2 step 8); null where no rule refused it.
  * @property ?string $rule_code That rule's own reason code; null where it failed, and where no rule refused the check.
  * @property ?int $event_id The event a door was kept unlocked for, on an unlock entry alone; null on every check.
@@ -59,7 +59,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property CarbonImmutable $updated_at
  */
 #[Table('access_records')]
-#[Fillable(['integration_key_id', 'action', 'person_id', 'credential_type', 'allowed', 'reason', 'checked_at', 'tool_id', 'area_id', 'class_pass_id', 'waiver_not_asked', 'rule_plugin', 'rule_code', 'event_id', 'unlocked_until'])]
+#[Fillable(['integration_key_id', 'action', 'person_id', 'credential_type', 'allowed', 'reason', 'checked_at', 'tool_id', 'area_id', 'class_pass_id', 'agreements_not_asked', 'rule_plugin', 'rule_code', 'event_id', 'unlocked_until'])]
 final class AccessRecord extends Model implements AuditedRecord
 {
     use Audited, KeptAsWritten {
@@ -95,7 +95,7 @@ final class AccessRecord extends Model implements AuditedRecord
             'tool_id' => AuditClass::Sensitive,
             'area_id' => AuditClass::Sensitive,
             'class_pass_id' => AuditClass::Sensitive,
-            'waiver_not_asked' => AuditClass::Ordinary,
+            'agreements_not_asked' => AuditClass::Ordinary,
             'rule_plugin' => AuditClass::Ordinary,
             'rule_code' => AuditClass::Ordinary,
             'event_id' => AuditClass::Ordinary,
@@ -152,7 +152,7 @@ final class AccessRecord extends Model implements AuditedRecord
             'action' => AccessAction::class,
             'credential_type' => AccessCredentialType::class,
             'allowed' => 'boolean',
-            'waiver_not_asked' => 'boolean',
+            'agreements_not_asked' => 'boolean',
             'reason' => AccessReason::class,
             'checked_at' => 'immutable_datetime',
             'unlocked_until' => 'immutable_datetime',

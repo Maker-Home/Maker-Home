@@ -171,7 +171,7 @@ final class JoiningFunnelReportTest extends CertificationReportsTestCase
             'reason' => null,
             'checked_at' => now()->utc(),
             'area_id' => $area->id,
-            'waiver_not_asked' => false,
+            'agreements_not_asked' => false,
         ]))->save()));
     }
 

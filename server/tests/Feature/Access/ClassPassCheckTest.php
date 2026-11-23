@@ -270,7 +270,7 @@ final class ClassPassCheckTest extends AreasTestCase
         foreach ($rows as $name => $row) {
             try {
                 DB::transaction(static function () use ($row): void {
-                    (new AccessRecord([...$row, 'action' => AccessAction::Start, 'allowed' => false, 'reason' => AccessReason::CredentialUnknown, 'checked_at' => CarbonImmutable::now()->utc(), 'waiver_not_asked' => false]))->save();
+                    (new AccessRecord([...$row, 'action' => AccessAction::Start, 'allowed' => false, 'reason' => AccessReason::CredentialUnknown, 'checked_at' => CarbonImmutable::now()->utc(), 'agreements_not_asked' => false]))->save();
                 });
                 $this->fail("The database kept {$name}.");
             } catch (QueryException $refused) {
@@ -483,12 +483,12 @@ final class ClassPassCheckTest extends AreasTestCase
         $this->travelTo($start->subMinutes(10));
 
         $this->assertSame('agreementMissing', $this->scan($text, $atDoor['key'])->json('reason'), 'With no day set, the pass is asked.');
-        $this->app->make(SettingFixture::class)->set(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, $this->app->make(MembershipDays::class)->dayOf($start->addDays(7)));
+        $this->app->make(SettingFixture::class)->set(AccessSettings::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM, $this->app->make(MembershipDays::class)->dayOf($start->addDays(7)));
         $this->app->make(StoredSettings::class)->refresh();
         $this->assertTrue($this->scan($text, $atDoor['key'])->json('allowed'), 'Before the day, the grace is the member\'s, whatever the credential.');
-        $this->assertTrue($this->stored(AccessRecord::class)->where('person_id', $person->id)->orderByDesc('id')->firstOrFail()->waiver_not_asked);
+        $this->assertTrue($this->stored(AccessRecord::class)->where('person_id', $person->id)->orderByDesc('id')->firstOrFail()->agreements_not_asked);
         // The stored settings outlive a test, so the day is emptied again.
-        $this->app->make(SettingFixture::class)->set(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, '');
+        $this->app->make(SettingFixture::class)->set(AccessSettings::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM, '');
     }
 
     public function test_a_registration_refunded_whole_stops_its_pass_and_its_members_badge_and_a_part_refund_stops_neither(): void

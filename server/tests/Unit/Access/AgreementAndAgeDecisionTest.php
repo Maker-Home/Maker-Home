@@ -203,7 +203,7 @@ final class AgreementAndAgeDecisionTest extends TestCase
         $this->assertSame([AccessReason::AgreementMissing], $this->ask($door)->reasons, 'With no day set, everyone is asked.');
         $this->assertSame([], $this->steps->imports->asked, 'And the import is not read.');
 
-        $this->steps->settings->set(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, '2033-05-19');
+        $this->steps->settings->set(AccessSettings::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM, '2033-05-19');
         $passed = $this->ask($door);
         $this->assertSame([true, true], [$passed->allowed, $passed->agreementsNotAsked], 'Before the day: let in, and the agreements were not asked.');
         $this->assertSame(['Welcome', 'Go ahead'], self::lines($passed));
@@ -219,10 +219,10 @@ final class AgreementAndAgeDecisionTest extends TestCase
         $this->assertSame([[AccessReason::AgeLimit], false], [$young->reasons, $young->agreementsNotAsked], 'The age step is untouched, and a refusal says nothing of the agreements not asked.');
         $this->given(AgeLine::Alone, AgeLine::Alone, AgeLine::Alone);
 
-        $this->steps->settings->set(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, $day);
+        $this->steps->settings->set(AccessSettings::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM, $day);
         $this->assertSame([[AccessReason::AgreementMissing], false], [$this->ask($door)->reasons, $this->ask($door)->agreementsNotAsked], 'On the day itself, asked.');
 
-        $this->steps->settings->set(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, '2033-05-19');
+        $this->steps->settings->set(AccessSettings::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM, '2033-05-19');
         foreach ([[Standing::Grace, [AccessReason::AgreementMissing]], [Standing::Lapsed, [AccessReason::MembershipLapsed, AccessReason::AgreementMissing]], [Standing::Pending, [AccessReason::MembershipPending, AccessReason::AgreementMissing]]] as [$standing, $reasons]) {
             $this->standings->standing = $standing;
             $this->assertSame($reasons, $this->ask($door)->reasons, $standing->value.': only good standing is passed over.');

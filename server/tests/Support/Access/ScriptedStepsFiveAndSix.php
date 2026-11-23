@@ -66,7 +66,7 @@ final readonly class ScriptedStepsFiveAndSix
         $this->presence = new ScriptedAccessPresence;
         $this->settings = new StaticSettings([
             AccessSettings::GUARDIAN_PRESENCE_SECONDS => AccessSettings::DEFAULT_GUARDIAN_PRESENCE_SECONDS,
-            AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM => '',
+            AccessSettings::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM => '',
             AccessSettings::DOOR_UNLOCK_MAX_SECONDS => AccessSettings::DEFAULT_DOOR_UNLOCK_MAX_SECONDS,
             PeopleSettings::TIME_ZONE => SystemSettings::DEFAULT_ORGANIZATION_TIME_ZONE,
         ]);

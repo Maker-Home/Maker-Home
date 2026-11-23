@@ -362,7 +362,7 @@ final class AccessCardUseReportsTest extends AreasTestCase
             'checked_at' => ($at ?? CarbonImmutable::now())->utc(),
             'tool_id' => $place['tool_id'],
             'area_id' => $place['area_id'],
-            'waiver_not_asked' => false,
+            'agreements_not_asked' => false,
         ]))->save());
     }
 

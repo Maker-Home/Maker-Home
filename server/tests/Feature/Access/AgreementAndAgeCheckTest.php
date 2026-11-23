@@ -20,12 +20,9 @@ use App\Models\Imports\ImportLink;
 use App\Models\Integrations\PluginRecord;
 use App\Models\People\Person;
 use App\Models\Tools\Tool;
-use App\Services\Access\AccessCheck;
 use App\Services\Access\AccessDecision;
-use App\Services\Access\WaiverNotAskedColumn;
 use App\Services\Areas\AreaRequirements;
 use App\Services\Areas\Areas;
-use App\Services\Audit\MigrationWindow;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Settings\SettingsStore;
 use App\Services\Settings\StoredSettings;
@@ -42,10 +39,8 @@ use Database\Fixtures\AccessCheckFixture;
 use Database\Fixtures\MembershipFixture;
 use Database\Fixtures\SettingFixture;
 use Database\Fixtures\WaiverFixture;
-use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\Feature\Certifications\CertificationsTestCase;
@@ -94,7 +89,7 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
         $this->waivers = $this->app->make(WaiverFixture::class);
         $this->waiver = $this->waivers->waiver();
         // The stored settings outlive a test, so the day another test set is not read here.
-        $this->setting(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, '');
+        $this->setting(AccessSettings::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM, '');
         $this->keeper = $this->keeper();
     }
 
@@ -226,50 +221,24 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
         $days = $this->app->make(MembershipDays::class);
 
         $this->assertSame(['agreementMissing', 'Not signed yet', 'Sign on your phone'], $this->lines($this->scan($this->badgeOf($imported), $reader)), 'With no day set, everyone is asked the shop\'s own.');
-        $this->assertFalse($this->lastRecordOf($imported)->waiver_not_asked);
+        $this->assertFalse($this->lastRecordOf($imported)->agreements_not_asked);
 
-        $this->setting(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, CarbonImmutable::parse($days->today())->addDays(70)->format('Y-m-d'));
+        $this->setting(AccessSettings::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM, CarbonImmutable::parse($days->today())->addDays(70)->format('Y-m-d'));
         $this->assertSame([true, 'Go ahead'], $this->lines($this->scan($this->badgeOf($imported), $reader), 'allowed', 'line2'), 'Before the day, a badge of an imported member in good standing, not current in the shop\'s own.');
-        $this->assertTrue($this->lastRecordOf($imported)->waiver_not_asked, 'The record says the agreements were not asked.');
+        $this->assertTrue($this->lastRecordOf($imported)->agreements_not_asked, 'The record says the agreements were not asked.');
         $this->assertSame('agreementMissing', $this->scan($this->badgeOf($local), $reader)->json('reason'), 'A person not from the import is always asked.');
 
         $this->travel(60)->days();
         $this->assertSame([AccessReason::MembershipLapsed, AccessReason::AgreementMissing], $this->ask($lapsing, $this->areaOf($door), CarbonImmutable::now()->toDateTimeImmutable())->reasons, 'Not in good standing: refused for standing, as ever, and asked for the agreements.');
         $this->assertSame(['membershipLapsed', []], $this->lines($this->scan($this->badgeOf($lapsing), $reader), 'reason', 'missingAgreements'), 'Refused for standing: the check names no agreement, which would be a second fact about the person.');
-        $this->assertFalse($this->lastRecordOf($lapsing)->waiver_not_asked);
+        $this->assertFalse($this->lastRecordOf($lapsing)->agreements_not_asked);
 
-        $this->setting(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, $days->today());
+        $this->setting(AccessSettings::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM, $days->today());
         $fresh = $this->member($this->born(34));
         $this->brought($fresh);
         $this->assertSame('agreementMissing', $this->scan($this->badgeOf($fresh), $reader)->json('reason'), 'On the day itself, asked.');
-        $this->assertFalse($this->lastRecordOf($fresh)->waiver_not_asked);
-        $this->setting(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, '');
-    }
-
-    public function test_a_check_is_answered_and_recorded_while_the_records_waiver_column_is_pending(): void
-    {
-        $reader = $this->readerAt('area', $this->area($this->keeper['headers']));
-        $person = $this->member($this->born(34));
-        $window = $this->app->make(MigrationWindow::class);
-
-        DB::beginTransaction();
-        try {
-            $window->during(static function (): void {
-                DB::statement('ALTER TABLE access_records DROP COLUMN waiver_not_asked');
-            });
-            $this->app->instance(WaiverNotAskedColumn::class, new WaiverNotAskedColumn($this->app->make(ConnectionResolverInterface::class)));
-            // A route keeps the controller it made, so each is made again and asks the column afresh, as a new process would.
-            foreach (Route::getRoutes()->getRoutes() as $route) {
-                $route->flushController();
-            }
-            $this->app->forgetInstance(AccessCheck::class);
-
-            $this->assertTrue($this->scan($this->badgeOf($person), $reader)->json('allowed'));
-            $this->assertSame(1, DB::table('access_records')->where('person_id', $person->id)->count(), 'Recorded without the column.');
-        } finally {
-            DB::rollBack();
-            $this->app->instance(WaiverNotAskedColumn::class, new WaiverNotAskedColumn($this->app->make(ConnectionResolverInterface::class)));
-        }
+        $this->assertFalse($this->lastRecordOf($fresh)->agreements_not_asked);
+        $this->setting(AccessSettings::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM, '');
     }
 
     public function test_the_record_says_the_agreements_were_not_asked_only_where_the_check_let_the_member_in(): void
@@ -283,14 +252,14 @@ final class AgreementAndAgeCheckTest extends CertificationsTestCase
         $this->brought($uncertified);
         $this->brought($certified);
         $this->grant($this->keeper['headers'], $certified, $certification)->assertStatus(200);
-        $this->setting(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, CarbonImmutable::parse($this->app->make(MembershipDays::class)->today())->addDays(7)->format('Y-m-d'));
+        $this->setting(AccessSettings::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM, CarbonImmutable::parse($this->app->make(MembershipDays::class)->today())->addDays(7)->format('Y-m-d'));
         $reader = $this->readerAt('tool', $saw);
 
         $this->assertSame('certificationMissing', $this->scan($this->badgeOf($uncertified), $reader)->json('reason'));
-        $this->assertFalse($this->lastRecordOf($uncertified)->waiver_not_asked, 'Refused for another step: nobody was let past the agreements.');
+        $this->assertFalse($this->lastRecordOf($uncertified)->agreements_not_asked, 'Refused for another step: nobody was let past the agreements.');
         $this->assertTrue($this->scan($this->badgeOf($certified), $reader)->json('allowed'));
-        $this->assertTrue($this->lastRecordOf($certified)->waiver_not_asked, 'Let in without the agreements.');
-        $this->setting(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, '');
+        $this->assertTrue($this->lastRecordOf($certified)->agreements_not_asked, 'Let in without the agreements.');
+        $this->setting(AccessSettings::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM, '');
     }
 
     public function test_where_no_area_up_the_chain_has_a_reader_the_refusal_says_to_ask_an_admin(): void

@@ -234,7 +234,7 @@ enum WorkingTable: string
             // The billing switch part.
             self::SourceRollWrites => 'What the hourly write of the import source\'s roll did for each person, written once for each state, so the queue shows it (MIG-42).',
             // The imports part.
-            self::ImportedMemberNotices => 'Which notice asking a member brought by the import for a waiver or their ID check was sent, and its number, so each is sent once and the reminders are spaced (MIG-24).',
+            self::ImportedMemberNotices => 'Which notice asking a member brought by the import for the agreements or their ID check was sent, and its number, so each is sent once and the reminders are spaced (MIG-24).',
             // The access part.
             self::ToolSessionEndAnnouncements => 'Which tool sessions had their end announced, by whatever ended them or by their limit passing, so each end is announced once (ACC-9).',
             // The hardware part.

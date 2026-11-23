@@ -11,8 +11,9 @@ use App\Support\SettingDeclaration;
 /**
  * The settings of the access decision (docs/design.md AGE-5, MIG-24, ACC-2 steps 5 and 6): how long before
  * a check a guardian's allowed scan at the same area still counts as their being present; and the day from
- * which a member whose record came from the import is asked for the waiver at doors and tools, empty to
- * start, so everyone is asked. Before that day such a member in good standing is not refused for the waiver.
+ * which a member whose record came from the import is asked, at doors and tools, for the agreements a place
+ * requires, empty to start, so everyone is asked. Before that day such a member in good standing is not
+ * refused for an agreement.
  * And how long after their last allowed scan in the building a person stays on the roster of who is in the
  * building (HW-10, R592). And the longest an event keeps a door unlocked by itself (EVT-39).
  */
@@ -24,8 +25,8 @@ final readonly class AccessSettings
     /** How many seconds after their last allowed scan in the building a person stays on the roster of who is in it. */
     public const string BUILDING_PRESENCE_SECONDS = 'buildingPresenceSeconds';
 
-    /** The day, `Y-m-d` on the organization's days, from which a member who came from the import is asked for the waiver at doors and tools; empty for every day. */
-    public const string IMPORTED_MEMBERS_WAIVER_ASKED_FROM = 'importedMembersWaiverAskedFrom';
+    /** The day, `Y-m-d` on the organization's days, from which a member who came from the import is asked, at doors and tools, for the agreements a place requires; empty for every day. */
+    public const string IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM = 'importedMembersAgreementsAskedFrom';
 
     /** The longest an event keeps a door unlocked by itself, in seconds: a longer time is refused at its save. */
     public const string DOOR_UNLOCK_MAX_SECONDS = 'doorUnlockMaxSeconds';
@@ -63,19 +64,19 @@ final readonly class AccessSettings
     {
         return [
             new SettingDeclaration(self::GUARDIAN_PRESENCE_SECONDS, SettingType::Integer, self::DEFAULT_GUARDIAN_PRESENCE_SECONDS),
-            new SettingDeclaration(self::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, SettingType::Text, ''),
+            new SettingDeclaration(self::IMPORTED_MEMBERS_AGREEMENTS_ASKED_FROM, SettingType::Text, ''),
             new SettingDeclaration(self::BUILDING_PRESENCE_SECONDS, SettingType::Integer, self::DEFAULT_BUILDING_PRESENCE_SECONDS),
             new SettingDeclaration(self::DOOR_UNLOCK_MAX_SECONDS, SettingType::Integer, self::DEFAULT_DOOR_UNLOCK_MAX_SECONDS),
         ];
     }
 
     /**
-     * What is wrong with a value of the day imported members are asked for the waiver from; null when
+     * What is wrong with a value of the day imported members are asked for the agreements from; null when
      * nothing is. It is a day written `Y-m-d`, or empty.
      *
      * @param  string|int|bool|array<array-key, mixed>  $value  The value.
      */
-    public static function importedWaiverDayProblem(string|int|bool|array $value): ?string
+    public static function importedAgreementsDayProblem(string|int|bool|array $value): ?string
     {
         return is_string($value) && ($value === '' || AgreementsSettings::isDay($value)) ? null : 'A day written Y-m-d, or empty for none.';
     }
