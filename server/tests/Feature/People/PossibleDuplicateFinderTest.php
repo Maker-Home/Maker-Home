@@ -9,6 +9,7 @@ use App\Contracts\People\PersonRecords;
 use App\Contracts\People\PossibleDuplicates;
 use App\Contracts\People\SignInAddresses;
 use App\Enums\People\DuplicateReason;
+use App\Support\People\DetailsChange;
 use App\Support\People\NewPerson;
 use App\Support\People\PossibleDuplicate;
 use App\Support\People\PostalAddress;
@@ -83,8 +84,10 @@ final class PossibleDuplicateFinderTest extends PeopleTestCase
         $address = 'former-'.bin2hex(random_bytes(4)).'@example.org';
         $signIns = $this->app->make(SignInAddresses::class);
         $first = $this->people->create(new NewPerson('First Person'));
-        $signIns->changeOwn($first, $address);
         $signIns->changeOwn($first, 'later-'.bin2hex(random_bytes(4)).'@example.org');
+        // A change of the sign-in address takes the old point with it (MEM-21), so the address is kept as a separate, confirmed one.
+        $this->people->changeDetails($first, new DetailsChange(changesEmail: true, email: $address));
+        $this->assertTrue($this->people->confirmEmail($first, $address));
         $second = $this->people->create(new NewPerson('Second Person'));
         $signIns->changeOwn($second, $address);
 

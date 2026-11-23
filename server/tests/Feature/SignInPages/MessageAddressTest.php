@@ -48,7 +48,7 @@ final class MessageAddressTest extends SignInPagesTestCase
         $this->assertSame('/signIn/messageAddressConfirmed', $this->pathOf($this->browse('POST', '/signIn/confirmMessageAddress')));
         $this->assertSame('/signIn/messageAddressConfirmed', $this->pathOf($this->browse('POST', '/signIn/confirmMessageAddress')), 'A second press says it is done.');
 
-        $this->assertNotNull($this->app->make(PersonRecords::class)->email($person)?->confirmed_at);
+        $this->assertNotNull($this->app->make(PersonRecords::class)->messageEmail($person)?->confirmed_at);
         $this->announceEmailChanged($person);
         $this->assertCount(1, $this->notifier->to(SignInPagesNotices::MESSAGE_ADDRESS_LINK, $typed), 'A confirmed address is sent no link again.');
     }
@@ -65,7 +65,7 @@ final class MessageAddressTest extends SignInPagesTestCase
         $this->cookie = null;
         $this->browse('GET', $link);
         $this->assertSame('/signIn/messageAddressConfirmed', $this->pathOf($this->browse('POST', '/signIn/confirmMessageAddress')));
-        $this->assertNull($this->app->make(PersonRecords::class)->email($person)?->confirmed_at, 'Nothing is confirmed for the typist.');
+        $this->assertNull($this->app->make(PersonRecords::class)->messageEmail($person)?->confirmed_at, 'Nothing is confirmed for the typist.');
     }
 
     public function test_an_address_changed_after_its_link_went_is_not_confirmed_by_it(): void
@@ -79,7 +79,7 @@ final class MessageAddressTest extends SignInPagesTestCase
         $this->cookie = null;
         $this->browse('GET', $link);
         $this->assertSame('/signIn/linkNotWorking', $this->pathOf($this->browse('POST', '/signIn/confirmMessageAddress')));
-        $this->assertNull($this->app->make(PersonRecords::class)->email($person)?->confirmed_at);
+        $this->assertNull($this->app->make(PersonRecords::class)->messageEmail($person)?->confirmed_at);
     }
 
     public function test_no_link_goes_where_the_email_did_not_change_or_to_a_sign_in_address(): void
@@ -112,12 +112,12 @@ final class MessageAddressTest extends SignInPagesTestCase
         $people = $this->app->make(PersonRecords::class);
         $person = $this->people->withSignIn();
         $typed = $this->typedFor($person);
-        $this->assertNull($people->email($person)?->confirmed_at);
+        $this->assertNull($people->messageEmail($person)?->confirmed_at);
         $announced = count($this->hooks->announced);
 
         DB::transaction(static fn (): Person|Refusal => $people->changeDetails($person, new DetailsChange(changesEmail: true, email: $typed, emailConfirmed: true)));
 
-        $this->assertNotNull($people->email($person)?->confirmed_at, 'The source vouches for the address it gives.');
+        $this->assertNotNull($people->messageEmail($person)?->confirmed_at, 'The source vouches for the address it gives.');
         $this->assertSame($announced, count($this->hooks->announced), 'An address that did not change announces nothing.');
     }
 

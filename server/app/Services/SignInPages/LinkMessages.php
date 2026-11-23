@@ -164,7 +164,7 @@ final readonly class LinkMessages
      */
     public function sendMessageAddressWhileUnconfirmed(Person $person, string $ask): void
     {
-        $point = $this->people->email($person);
+        $point = $this->people->messageEmail($person);
         if ($point === null || $point->for_sign_in || $point->confirmed_at !== null) {
             return;
         }

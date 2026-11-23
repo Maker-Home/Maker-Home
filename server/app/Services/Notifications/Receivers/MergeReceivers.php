@@ -53,7 +53,8 @@ final readonly class MergeReceivers implements NotificationReceivers
         $change = $changeId === null ? null : $this->signIns->findChange($changeId);
         $targets = [];
         $told = [mb_strtolower((string) $this->people->email($kept)?->value)];
-        foreach ([$change?->previous_address, $change?->address, $this->signIns->of($kept)?->value] as $address) {
+        // A sign-in handed over with no change moves nothing, so the address on record is told too, confirmed or not (MEM-21).
+        foreach ([$change?->previous_address, $change?->address, $this->signIns->of($kept)?->value, $change === null ? $this->people->messageEmail($kept)?->value : null] as $address) {
             if ($address !== null && ! in_array(mb_strtolower($address), $told, true)) {
                 $targets[] = new NotificationTarget(Recipient::personAt($kept, $address), $values);
                 $told[] = mb_strtolower($address);

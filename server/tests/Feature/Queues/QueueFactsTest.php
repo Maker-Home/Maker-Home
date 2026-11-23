@@ -8,6 +8,8 @@ use App\Contracts\Memberships\Memberships;
 use App\Contracts\Notifications\ChatAccounts;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\Households;
+use App\Contracts\People\PersonRecords;
+use App\Contracts\People\SignInAddresses;
 use App\Contracts\SettingsReader;
 use App\Enums\Backups\BackupOutcome;
 use App\Enums\Backups\BackupRunType;
@@ -215,6 +217,24 @@ final class QueueFactsTest extends QueuesTestCase
         $this->assertSame(['type' => 'person', 'id' => $person->public_id], ApiTestCase::withoutTags($listed[$person->public_id]['record'] ?? null));
         $this->assertArrayNotHasKey($reachable->public_id, $listed);
         $this->assertArrayNotHasKey($person->public_id, $tied, 'A chat account that works reaches them.');
+    }
+
+    public function test_the_address_that_counts_for_unreachable_is_the_one_messages_are_sent_to(): void
+    {
+        $manager = $this->manager();
+        $worker = $this->worker();
+        $this->giveQueue(QueueKey::Unreachable, [$worker['role']], $manager['headers']);
+        $records = $this->app->make(PersonRecords::class);
+        $listedSecond = $this->people->withSignIn();
+        $listedSignIn = $this->people->withSignIn();
+        $list = $this->app->make(DoNotSendList::class);
+        $this->assertTrue(DB::transaction(fn (): bool => $list->add((string) $records->messageEmail($listedSecond)?->value, NotWorkingReason::Bounced, null)));
+        $this->assertTrue(DB::transaction(fn (): bool => $list->add((string) $this->app->make(SignInAddresses::class)->of($listedSignIn)?->value, NotWorkingReason::Bounced, null)));
+
+        $items = $this->itemsOf(QueueKey::Unreachable, $worker['headers']);
+
+        $this->assertArrayNotHasKey($listedSecond->public_id, $items, 'An unconfirmed second address is sent nothing, so its listing reaches nobody (MEM-21).');
+        $this->assertArrayHasKey($listedSignIn->public_id, $items, 'Their messages go to the sign-in address, which is listed.');
     }
 
     public function test_a_young_person_leaves_guardian_missing_on_turning_18(): void

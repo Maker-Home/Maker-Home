@@ -6,6 +6,7 @@ namespace Tests\Feature\Reports;
 
 use App\Contracts\ActorContext;
 use App\Contracts\Notifications\Notifier;
+use App\Contracts\People\PersonRecords;
 use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\Level;
@@ -20,7 +21,6 @@ use App\Http\Requests\Reports\CreateSavedViewRequest;
 use App\Http\Requests\Reports\ListSavedViewsRequest;
 use App\Http\Requests\Reports\RunReportRequest;
 use App\Listeners\JobQueue\ActAsQueuedJob;
-use App\Models\People\ContactPoint;
 use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Services\Audit\AuditedConnection;
@@ -134,7 +134,7 @@ abstract class ReportsTestCase extends MembershipsTestCase
      */
     protected function emailOf(Person $person): string
     {
-        return (string) (new ContactPoint)->newQuery()->where('person_id', $person->id)->where('for_messages', true)->where('type', 'email')->value('value');
+        return (string) $this->app->make(PersonRecords::class)->email($person)?->value;
     }
 
     /**

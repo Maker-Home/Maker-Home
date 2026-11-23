@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Feature\Notifications;
 
 use App\Contracts\People\PersonMerger;
+use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\HookName;
 use App\Enums\People\SignInAddressOutcome;
@@ -26,6 +27,7 @@ final class SecurityNoticeTest extends NotificationsTestCase
         $this->transport();
         $chat = $this->transport(['carriesChat']);
         $person = $this->people->withSignIn();
+        $this->assertTrue($this->app->make(PersonRecords::class)->confirmEmail($person, $this->emailOf($person)), 'A separate address takes messages once its link is pressed (MEM-21).');
         $account = $this->tieChat($person, $chat);
         $signIns = $this->app->make(SignInAddresses::class);
         $old = (string) $signIns->of($person)?->value;
@@ -51,7 +53,9 @@ final class SecurityNoticeTest extends NotificationsTestCase
         $this->transport();
         $chat = $this->transport(['carriesChat']);
         $kept = $this->people->withSignIn();
+        $this->assertTrue($this->app->make(PersonRecords::class)->confirmEmail($kept, $this->emailOf($kept)), 'A separate address takes messages once its link is pressed (MEM-21).');
         $merged = $this->people->withSignIn();
+        $this->assertTrue($this->app->make(PersonRecords::class)->confirmEmail($merged, $this->emailOf($merged)), 'A separate address takes messages once its link is pressed (MEM-21).');
         $released = (string) $this->app->make(SignInAddresses::class)->of($merged)?->value;
         $this->tieChat($merged, $chat);
         $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $merged->public_id]));

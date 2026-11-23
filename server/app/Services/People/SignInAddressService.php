@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\People;
 
 use App\Contracts\NamedLock;
+use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\People\SignInAddresses;
 use App\Contracts\SettingsReader;
 use App\Enums\Catalogue\RefusalCode;
@@ -36,11 +37,14 @@ use Psr\Clock\ClockInterface;
  * merged and two changes of one person take turns; then it takes a named lock on the address, ignoring
  * case, for the rest of its transaction, and reads whether another person signs in with it, so two
  * people asking for one address at once cannot both be told it is free; the unique index behind it
- * refuses whatever gets past. The new address becomes a confirmed email point of the person, the one
- * messages go to as well when they have none. The point it replaces loses its sign-in mark and is an
- * ordinary point from then on, which the next edit of the person's details may rewrite or remove; so
- * the change is written as a {@see SignInAddressChange} holding the old address, which the notice to
- * it (MSG-2) and the undo (MEM-21) read, and which ties an ID check to the one change it allowed. The
+ * refuses whatever gets past. The new address becomes a confirmed email point of the person. Where
+ * their messages went to the old address, they move with it: the mark leaves the old point before the
+ * new one takes it, since a person has one point for messages of a type; a separate address for messages
+ * is left alone, and so is the import's while its source is in charge of the person (MIG-25). An undo
+ * always ends with the messages on the restored address and removes any separate address, whenever it
+ * was added, since adding one asks no reauthentication. The point replaced, left with no mark, is
+ * removed; so the change is written as a {@see SignInAddressChange} holding the old address, which the
+ * notice to it (MSG-2) and the undo (MEM-21) read, and which ties an ID check to the one change it allowed. The
  * record of a person's own change names the sign-in session they made it in, which the sign-in part keeps
  * when it ends their others (SEC-21); a change made for them names none. The hook carries none of it
  * (R89): the sign-in part reads it from the record, and so does its check of whether a session is live.
@@ -67,6 +71,9 @@ final readonly class SignInAddressService implements SignInAddresses
      * @param  SettingsReader  $settings  How long an ID check holds.
      * @param  KeyColumns  $keyColumns  Writes who saw the ID: an admin, or an integration key.
      * @param  ResponsiblePerson  $responsible  Whether the one who saw it is the person, or a key's maker is.
+     * @param  \Closure(): ContactDetailsCharge  $charge  Gives, at its first use in a call, whether the import
+     *                                                    source is in charge of a person, whose answer reads
+     *                                                    their sign-in in turn.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -78,6 +85,7 @@ final readonly class SignInAddressService implements SignInAddresses
         private SettingsReader $settings,
         private KeyColumns $keyColumns,
         private ResponsiblePerson $responsible,
+        private \Closure $charge,
     ) {}
 
     /**
@@ -392,17 +400,31 @@ final readonly class SignInAddressService implements SignInAddresses
         if ($taken && $confirms) {
             return SignInAddressOutcome::Taken;
         }
+        $message = $this->messagePoint($person);
+        if ($message !== null && $message->id === $old?->id) {
+            $message = $old;
+        }
+        $moves = $undoes !== null || $this->messagesFollow($person, $old, $message);
         if ($old !== null && ! $taken) {
             $old->for_sign_in = false;
             $old->save();
         }
-        $hasMessageEmail = ContactPoint::query()->where('person_id', $person->id)
-            ->where('type', ContactPointType::Email->value)->where('for_messages', true)->exists();
         $point = ContactPoint::query()->where('person_id', $person->id)->where('type', ContactPointType::Email->value)
             ->whereRaw('lower(value) = lower(?)', [$address])->orderBy('id')->first()
             ?? new ContactPoint(['person_id' => $person->id, 'type' => ContactPointType::Email, 'for_messages' => false, 'not_working_reason' => null]);
         if ($taken) {
-            return $this->keepForMessages($person, $point, $address, $hasMessageEmail);
+            return $this->keepForMessages($person, $point, $address, $message !== null);
+        }
+        $emailChanged = $moves && ($message === null || $message->id !== $point->id);
+        $removed = false;
+        if ($emailChanged && $message !== null) {
+            // The mark leaves its point before the new one takes it: a person has one point for messages.
+            $message->for_messages = false;
+            $message->save();
+            if ($message !== $old) {
+                $message->delete();
+                $removed = true;
+            }
         }
         $point->fill([
             'value' => $address,
@@ -414,18 +436,64 @@ final readonly class SignInAddressService implements SignInAddresses
         } elseif (! $point->exists) {
             $point->confirmed_at = null;
         }
-        if (! $hasMessageEmail) {
+        if ($moves) {
             $point->for_messages = true;
         }
         $point->save();
+        if ($old !== null && ! $old->for_sign_in && ! $old->for_messages) {
+            $old->delete();
+            $removed = true;
+        }
+        if ($removed) {
+            // A removed point names its person no longer, and what follows a change must still hear of them.
+            $person->touch();
+        }
         $session = $check === null && $signInSessionId !== null
             ? SignInSession::query()->where('public_id', $signInSessionId->value)->where('person_id', $person->id)->value('id')
             : null;
         // A first sign-in address replaces none, so no browser could be signed in with the one before.
         $change = $this->record($person, $old?->value, $address, $check, is_int($session) ? $session : null, $old !== null, $undoes);
-        $this->hooks->signInAddressChanged($person, $point, $change, $check, ! $hasMessageEmail);
+        $this->hooks->signInAddressChanged($person, $point, $change, $check, $emailChanged);
 
         return SignInAddressOutcome::Changed;
+    }
+
+    /**
+     * Whether a change of the person's sign-in address would send their messages to the new address too.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function movesMessages(Person $person): bool
+    {
+        return $this->messagesFollow($person, $this->of($person), $this->messagePoint($person));
+    }
+
+    /**
+     * Whether the messages follow a change of the sign-in address: they go to it and the import source
+     * is not in charge of the person, or they go nowhere yet.
+     *
+     * @param  Person  $person  The person.
+     * @param  ?ContactPoint  $signIn  Their sign-in address now; null for none.
+     * @param  ?ContactPoint  $message  Their point marked for messages; null for none.
+     */
+    private function messagesFollow(Person $person, ?ContactPoint $signIn, ?ContactPoint $message): bool
+    {
+        if ($message === null) {
+            return true;
+        }
+
+        return $signIn !== null && $message->id === $signIn->id && ! ($this->charge)()->isInChargeElsewhere($person);
+    }
+
+    /**
+     * The person's email point marked for messages, confirmed or not.
+     *
+     * @param  Person  $person  The person.
+     */
+    private function messagePoint(Person $person): ?ContactPoint
+    {
+        return ContactPoint::query()->where('person_id', $person->id)->where('type', ContactPointType::Email->value)->where('for_messages', true)->first();
     }
 
     /**
@@ -493,6 +561,17 @@ final readonly class SignInAddressService implements SignInAddresses
     {
         return SignInAddressChange::query()->where('person_id', $person->id)->where('ends_other_sessions', true)
             ->orderByDesc('created_at')->orderByDesc('id')->first();
+    }
+
+    /**
+     * The person's latest change of their sign-in address of any type.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function latestChange(Person $person): ?SignInAddressChange
+    {
+        return SignInAddressChange::query()->where('person_id', $person->id)->orderByDesc('created_at')->orderByDesc('id')->first();
     }
 
     /**

@@ -71,7 +71,7 @@ final readonly class SecurityNotices
                 'Hello {name}. The address you sign in to your {organization} account with was changed at {when}. This message goes to the old address and the new one. If you did not ask for it, tell an admin immediately.',
                 SignInAddressChangeReceivers::class, everywhere: true),
             self::notice('security.messageAddressChanged', HookName::PersonUpdated, 'The address for your messages was changed',
-                'Hello {name}. The email address your {organization} messages go to was changed at {when}. This message goes to that address and to the one you sign in with. If you did not change it, tell an admin immediately.',
+                'Hello {name}. The email address your {organization} messages go to was changed at {when}. If you did not change it, tell an admin immediately.',
                 MessageAddressChangeReceivers::class),
             self::notice('security.secondFactorSetUp', HookName::SecondFactorSetUp, 'A second factor was set up',
                 'Hello {name}. A second factor was set up on your {organization} account at {when}. If it was not you, tell an admin immediately.'),

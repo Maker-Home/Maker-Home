@@ -155,7 +155,7 @@ final class PersonRecordServiceTest extends PeopleTestCase
         $this->assertSame(1, $this->entries('contactPoint', $point->public_id, 'updated'));
     }
 
-    public function test_removing_the_email_messages_go_to_keeps_the_sign_in_address(): void
+    public function test_removing_the_email_messages_go_to_sends_them_to_the_sign_in_address(): void
     {
         $person = $this->fixture->person();
         $signIn = 'only-'.bin2hex(random_bytes(4)).'@example.org';
@@ -165,7 +165,7 @@ final class PersonRecordServiceTest extends PeopleTestCase
 
         $this->people->changeDetails($person, new DetailsChange(changesEmail: true));
 
-        $this->assertNull($this->people->email($person));
+        $this->assertSame($signIn, $this->people->email($person)->value, 'A person who signs in is written at that address where they set no other (MEM-21).');
         $this->assertSame($signIn, $this->app->make(SignInAddresses::class)->of($person)?->value);
     }
 

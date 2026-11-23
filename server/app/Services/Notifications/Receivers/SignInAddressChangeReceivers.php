@@ -60,7 +60,8 @@ final readonly class SignInAddressChangeReceivers implements NotificationReceive
         }
         $targets = [];
         $told = [mb_strtolower((string) $this->people->email($person)?->value)];
-        foreach ($change === null || $change->person_id !== $person->id ? [] : [$change->previous_address, $change->address] as $address) {
+        // A first sign-in address moves nothing, so the address on record is told too, confirmed or not (MEM-21).
+        foreach ($change === null || $change->person_id !== $person->id ? [] : [$change->previous_address ?? $this->people->messageEmail($person)?->value, $change->address] as $address) {
             if ($address !== null && ! in_array(mb_strtolower($address), $told, true)) {
                 $targets[] = new NotificationTarget(Recipient::personAt($person, $address), $values);
                 $told[] = mb_strtolower($address);

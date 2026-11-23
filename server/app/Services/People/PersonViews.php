@@ -296,10 +296,11 @@ final readonly class PersonViews
      */
     private function built(Person $person, Caller $caller, PersonStanding $standing, ?Plan $plan, ?ContactPoint $phone, bool $mayBeTexted, ?PersonWhole $whole, ?\DateTimeImmutable $blockedUntil, bool $legalNameLocked, ?PrivatePhotoView $privatePhoto, ?bool $under18, ?GivenPhoto $photo, ?array $classesSeen, array $seenBeyondClass, ?PersonReferralFacts $referrals): PersonView
     {
-        $email = $this->people->email($person);
+        $email = $this->people->messageEmail($person);
+        $sentTo = $this->people->email($person);
         $points = [];
-        if ($email !== null) {
-            $points[] = new ReachablePoint(Channel::Email, null, null, $email->value, $this->doNotSend->reasonFor($email->value) ?? $email->not_working_reason, null);
+        if ($sentTo !== null) {
+            $points[] = new ReachablePoint(Channel::Email, null, null, $sentTo->value, $this->doNotSend->reasonFor($sentTo->value) ?? $sentTo->not_working_reason, null);
         }
         $suspension = $this->suspensions->current($person);
         $suspendedBy = $suspension?->suspended_by_person_id === null ? null : Person::query()->whereKey($suspension->suspended_by_person_id)->first();

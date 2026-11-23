@@ -7,6 +7,7 @@ namespace Tests\Feature\Notifications;
 use App\Contracts\NamedLock;
 use App\Contracts\Notifications\NotificationPreferences;
 use App\Contracts\Notifications\Notifier;
+use App\Contracts\People\PersonRecords;
 use App\Contracts\People\SignInAddresses;
 use App\Enums\Catalogue\HookName;
 use App\Enums\Integrations\DeliveryReportType;
@@ -215,6 +216,7 @@ final class SendPathTest extends NotificationsTestCase
     {
         $this->transport();
         $person = $this->people->withSignIn();
+        $this->assertTrue($this->app->make(PersonRecords::class)->confirmEmail($person, $this->emailOf($person)), 'A separate address takes messages once its link is pressed (MEM-21).');
         $signIns = $this->app->make(SignInAddresses::class);
         $old = (string) $signIns->of($person)?->value;
         $new = 'changed-'.bin2hex(random_bytes(4)).'@example.org';

@@ -72,11 +72,11 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     #[Visibility(VisibilityClass::Profile)] #[Derived]
     public bool $legalNameLocked;
 
-    /** @var ?string The address messages are sent to. It need not be the sign-in address. */
+    /** @var ?string The email address the person set for their messages. For a person who signs in it is their sign-in address unless they added a separate address for messages, which takes their messages once the link sent to it confirms it (`emailConfirmed`); until then their messages still go to the sign-in address. For a person with no sign-in it is the address messages go to. Null where there is none. */
     #[Visibility(VisibilityClass::Profile)] #[Format(StringFormat::Email)]
     public ?string $email;
 
-    /** @var bool Whether the address messages are sent to is known to be the person's: it is their sign-in address, it was confirmed by the link sent to it, or the import brought it. False where there is none. While it is false, messages to it leave out what the person typed and are capped for the day, and a new link can be asked for (sendEmailConfirmationLink, SEC-14). */
+    /** @var bool Whether `email` is known to be the person's: it is their sign-in address, it was confirmed by the link sent to it, or the import brought it. False where there is none. While it is false a new link can be asked for (sendEmailConfirmationLink, SEC-14). For a person who signs in, the address is sent only that link meanwhile, and their messages go to their sign-in address; for a person with no sign-in, messages to it leave out what the person typed and are capped for the day. */
     #[Visibility(VisibilityClass::Profile)] #[Derived]
     public bool $emailConfirmed;
 

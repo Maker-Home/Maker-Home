@@ -166,8 +166,11 @@ final readonly class PersonListing
                 $inner->where('display_name', 'ilike', $pattern);
                 if ($filter->searchesProfile) {
                     $inner->orWhere('legal_name', 'ilike', $pattern);
+                    // An address finds a person by the address they sign in with and by a separate one for messages (MEM-21).
                     $inner->orWhereIn('id', ContactPoint::query()->select('person_id')
-                        ->where('type', ContactPointType::Email->value)->where('for_messages', true)->where('value', 'ilike', $pattern));
+                        ->where('type', ContactPointType::Email->value)
+                        ->where(static fn (Builder $marked): Builder => $marked->where('for_messages', true)->orWhere('for_sign_in', true))
+                        ->where('value', 'ilike', $pattern));
                 }
             });
         }

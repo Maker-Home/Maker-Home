@@ -6,6 +6,7 @@ namespace Tests\Feature\People;
 
 use App\Contracts\IntegrationKeyVerifier;
 use App\Contracts\People\PersonRecords;
+use App\Contracts\People\SignInAddresses;
 use App\Contracts\People\Suspensions;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\KeyPermissions;
@@ -52,6 +53,17 @@ final class ListPeopleTest extends PeopleOperationsTestCase
         $byView = $this->callOperation('GET', '/api/v1/people?search='.urlencode($word), headers: $this->signedIn($this->staff(Level::View)))->assertStatus(200);
         $this->assertEqualsCanonicalizing([$named->public_id, $mailed->public_id], $byView->json('items.*.id'), 'Every admin who can look a person up sees their email address, and so finds by it.');
         $this->assertArrayHasKey('email', (array) $byView->json('items.0'));
+    }
+
+    public function test_a_search_by_email_finds_a_person_by_the_address_they_sign_in_with_beside_a_separate_one(): void
+    {
+        $as = $this->signedIn($this->staff(Level::Edit));
+        $person = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
+        $signIn = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
+
+        $found = $this->callOperation('GET', '/api/v1/people?search='.urlencode($signIn), headers: $as)->assertStatus(200);
+
+        $this->assertSame([$person->public_id], $found->json('items.*.id'));
     }
 
     public function test_a_search_finds_a_legal_name_and_the_list_sorts_by_either_name_for_an_admin_who_sees_them(): void

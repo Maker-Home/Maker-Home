@@ -24,6 +24,9 @@ use App\Support\Refusal;
  * written as a {@see SignInAddressChange}, holding the address replaced where no later edit reaches it,
  * and announces `signInAddress.changed` naming the new point and that record, so the notice reaches the
  * old address, the undo can restore it, and the person's other sign-in sessions end (MSG-2, SEC-21). A
+ * person who signs in has one email address: where their messages go to it, a change moves them to the
+ * new address in the same transaction, and an undo always ends with them on the restored address, any
+ * separate address removed (MEM-21). A
  * person merged into another is not found here: a write about them throws {@see RecordGone}, which the
  * operation answers as not found. An address already used by another person is answered
  * {@see SignInAddressOutcome::Taken}, which the operation answers exactly as a change, so nobody learns
@@ -214,4 +217,24 @@ interface SignInAddresses
      * @param  Person  $person  The person.
      */
     public function latestChangeEndingSessions(Person $person): ?SignInAddressChange;
+
+    /**
+     * The person's latest change of their sign-in address of any type, the first and an undo among them;
+     * null when there is none. Its two addresses stay known to be the person's, so the notice of it and
+     * the undo's link reach the old address whatever else is on the record (MEM-21).
+     *
+     * @param  Person  $person  The person.
+     */
+    public function latestChange(Person $person): ?SignInAddressChange;
+
+    /**
+     * Whether a change of the person's sign-in address made now would send their messages to the new
+     * address too (MEM-21): where their messages go to their sign-in address and the import source is
+     * not in charge of their details (MIG-25), or where they have no address for messages at all. A
+     * separate address for messages is left where it is, and so is the address of a person with no
+     * sign-in address yet, whose first one moves nothing.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function movesMessages(Person $person): bool;
 }

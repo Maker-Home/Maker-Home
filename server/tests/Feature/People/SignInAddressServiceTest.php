@@ -101,7 +101,7 @@ final class SignInAddressServiceTest extends PeopleTestCase
         });
     }
 
-    public function test_a_new_sign_in_address_replaces_the_old_which_stays_to_be_told(): void
+    public function test_a_new_sign_in_address_replaces_the_old_whose_point_goes_and_whose_change_keeps_it_to_be_told(): void
     {
         $person = $this->fixture->withSignIn();
         $old = $this->signIns->of($person);
@@ -112,9 +112,7 @@ final class SignInAddressServiceTest extends PeopleTestCase
 
         $new = $this->signIns->of($person);
         $this->assertNotSame($old->id, $new?->id);
-        $kept = $this->stored(ContactPoint::class)->whereKey($old->id)->firstOrFail();
-        $this->assertFalse($kept->for_sign_in);
-        $this->assertSame($old->value, $kept->value);
+        $this->assertNull($this->stored(ContactPoint::class)->whereKey($old->id)->first(), 'The old point, left with no mark, is removed (MEM-21).');
         $signIns = array_filter($this->app->make(PersonRecords::class)->contactPoints($person), static fn (ContactPoint $point): bool => $point->for_sign_in);
         $this->assertCount(1, $signIns);
         $this->assertSame($old->value, $this->announcedChange()->previous_address);

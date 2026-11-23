@@ -74,13 +74,14 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $signIn = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
         $intruders = 'elsewhere-'.bin2hex(random_bytes(4)).'@example.org';
         DB::transaction(fn (): Person|Refusal => $this->app->make(PersonRecords::class)->changeDetails($person, new DetailsChange(changesEmail: true, email: $intruders)));
+        $this->assertTrue($this->app->make(PersonRecords::class)->confirmEmail($person, $intruders), 'Until its link is pressed the address takes nothing but that link (MEM-21).');
 
         $this->listen($this->hook(HookName::PasswordChanged, ['personId' => $person->public_id]));
 
         $this->assertCount(1, $this->outbox->to($intruders));
         $this->assertCount(1, $this->outbox->to($signIn), 'The sign-in address hears of it as well.');
         $this->assertStringContainsString('Hello '.$person->display_name.'.', $this->outbox->to($signIn)[0]->text, 'The sign-in address is the person\'s, so it carries their name.');
-        $this->assertStringContainsString('Hello there.', $this->outbox->to($intruders)[0]->text, 'An address nobody confirmed carries nothing a person typed.');
+        $this->assertStringContainsString('Hello '.$person->display_name.'.', $this->outbox->to($intruders)[0]->text, 'A confirmed address is known to be the person\'s.');
     }
 
     public function test_a_first_sign_in_address_of_a_new_account_tells_nobody_and_one_given_after_an_id_check_or_a_change_tells_as_before(): void
@@ -114,7 +115,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
     public function test_a_changed_message_address_is_told_to_the_sign_in_address_and_another_change_tells_nobody(): void
     {
         $this->transport();
-        $person = $this->people->withSignIn();
+        $person = $this->confirmed($this->people->withSignIn());
         $signIn = (string) $this->app->make(SignInAddresses::class)->of($person)?->value;
 
         $this->listen($this->hook(HookName::PersonUpdated, ['personId' => $person->public_id], ['phone']));
@@ -157,7 +158,7 @@ final class NoticeReceiversTest extends NotificationsTestCase
     public function test_a_merge_that_keeps_the_merged_records_sign_in_tells_both_sign_in_addresses(): void
     {
         $this->transport();
-        $kept = $this->people->withSignIn();
+        $kept = $this->confirmed($this->people->withSignIn());
         $merged = $this->people->withSignIn();
         $signIns = $this->app->make(SignInAddresses::class);
         [$keptsOwn, $mergedsOwn] = [(string) $signIns->of($kept)?->value, (string) $signIns->of($merged)?->value];
@@ -577,6 +578,19 @@ final class NoticeReceiversTest extends NotificationsTestCase
         $this->assertSame(HookName::PersonMerged, $hook);
 
         return $about;
+    }
+
+    /**
+     * A person whose typed address for messages had its link pressed, so it takes their messages and is
+     * told as theirs whether or not they sign in (MEM-21, SEC-14).
+     *
+     * @param  Person  $person  The person.
+     */
+    private function confirmed(Person $person): Person
+    {
+        $this->assertTrue($this->app->make(PersonRecords::class)->confirmEmail($person, $this->emailOf($person)));
+
+        return $person;
     }
 
     /**

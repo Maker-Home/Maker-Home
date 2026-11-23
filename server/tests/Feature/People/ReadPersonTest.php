@@ -61,6 +61,17 @@ final class ReadPersonTest extends PeopleOperationsTestCase
             ->assertJsonPath('contactPoints.0.address', $email)->assertJsonPath('contactPoints.0.working', false)->assertJsonPath('contactPoints.0.notWorkingReason', 'bounced');
     }
 
+    public function test_a_typed_second_address_of_a_person_who_signs_in_reads_as_email_not_confirmed_while_they_are_reached_at_the_sign_in_address(): void
+    {
+        $person = $this->asSomeone(fn (): Person => $this->fixture->withSignIn());
+
+        $response = $this->callOperation('GET', '/api/v1/people/'.$person->public_id, headers: $this->signedIn($person))->assertStatus(200);
+
+        $this->assertNotSame($response->json('signInAddress'), $response->json('email'));
+        $this->assertFalse($response->json('emailConfirmed'));
+        $this->assertSame($response->json('signInAddress'), $response->json('contactPoints.0.address'), 'Their messages go to the sign-in address until the second is confirmed (MEM-21).');
+    }
+
     public function test_a_personal_token_reads_the_same_record(): void
     {
         $person = $this->person();

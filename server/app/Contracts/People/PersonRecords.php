@@ -66,7 +66,10 @@ interface PersonRecords
 
     /**
      * Change the details sent and leave the rest (MEM-13). An email address sent is the one messages go
-     * to, never the sign-in address, which is changed only through {@see SignInAddresses} (MEM-21). A
+     * to, never the sign-in address, which is changed only through {@see SignInAddresses} (MEM-21): for a
+     * person who signs in, a separate address for messages, and none, or their sign-in address itself in
+     * any case of letters, sends their messages to the sign-in address again and removes the separate one.
+     * No email address sent ever gives a point the sign-in mark, nor changes the sign-in address. A
      * change that changes nothing writes and announces nothing. A legal name other than the one stored is
      * refused whole while the name is locked. An age saved is refused whole while a date of birth is on
      * record, and while the column that keeps it is not there yet.
@@ -173,11 +176,23 @@ interface PersonRecords
     public function contactPoints(Person $person): array;
 
     /**
-     * The address messages go to, or null when there is none.
+     * The address messages go to, or null when there is none (MEM-21, SEC-14). For a person who signs in
+     * it is the address they set for messages once that is confirmed, and until then, or where they set
+     * none, their sign-in address: an address they typed and nobody proved is sent its confirming link
+     * and nothing else. For a person with no sign-in it is the address they set, confirmed or not.
      *
      * @param  Person  $person  The person.
      */
     public function email(Person $person): ?ContactPoint;
+
+    /**
+     * The address the person set for their messages, confirmed or not, as their record shows it: their
+     * sign-in address where their messages go there, a separate address they added, or null for none.
+     * Where messages are sent is {@see email()}'s answer.
+     *
+     * @param  Person  $person  The person.
+     */
+    public function messageEmail(Person $person): ?ContactPoint;
 
     /**
      * The address messages go to of each of some people, as {@see email()} answers for one, in one read.

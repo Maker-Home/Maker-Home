@@ -6,6 +6,7 @@ namespace App\Services\Notifications;
 
 use App\Contracts\Notifications\TextConsents;
 use App\Contracts\People\PersonRecords;
+use App\Contracts\People\SignInAddresses;
 use App\Enums\Notifications\Channel;
 use App\Enums\People\ContactPointType;
 use App\Models\People\Person;
@@ -21,8 +22,8 @@ use App\Support\Notifications\Recipient;
  * other channel, that number, not known to be the person's, since the text confirms it. An email address
  * alone, that is no person's, goes by email and nothing else, and is never known to be anyone's (SEC-14).
  * An email address is known to be the person's when it is one of their contact points that
- * was confirmed or that they sign in with; any other, an address named that is no longer on file among
- * them, is not (R80). It is the one decider of that, for the address a chat account is matched by too.
+ * was confirmed or that they sign in with, or either address of their latest change of sign-in address;
+ * any other, an address named that is no longer on file among them, is not (R80, MEM-21). It is the one decider of that, for the address a chat account is matched by too.
  * Whether the address is on the do-not-send list is not asked here.
  */
 final readonly class Destinations
@@ -32,12 +33,14 @@ final readonly class Destinations
      * @param  ChatAccountService  $chatAccounts  A person's chat accounts.
      * @param  MessageTransports  $transports  Which transports are in use.
      * @param  TextConsents  $textConsents  The number a person may be texted at.
+     * @param  SignInAddresses  $signInAddresses  A person's latest change of sign-in address.
      */
     public function __construct(
         private PersonRecords $people,
         private ChatAccountService $chatAccounts,
         private MessageTransports $transports,
         private TextConsents $textConsents,
+        private SignInAddresses $signInAddresses,
     ) {}
 
     /**
@@ -137,7 +140,9 @@ final readonly class Destinations
 
     /**
      * Whether an email address is one known to be the person's: a contact point of theirs, ignoring case,
-     * that was confirmed or that they sign in with.
+     * that was confirmed or that they sign in with; or either address of their latest change of sign-in
+     * address, so the notice of it and the undo's link reach the old address whatever is left on the
+     * record and whatever else it was sent that day (MEM-21).
      *
      * @param  Person  $person  The person.
      * @param  string  $address  The address.
@@ -149,7 +154,8 @@ final readonly class Destinations
                 return true;
             }
         }
+        $change = $this->signInAddresses->latestChange($person);
 
-        return false;
+        return $change !== null && in_array(mb_strtolower($address), [mb_strtolower((string) $change->previous_address), mb_strtolower($change->address)], true);
     }
 }

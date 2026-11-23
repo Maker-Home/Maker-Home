@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Queues\Facts;
 
+use App\Contracts\People\PersonRecords;
 use App\Contracts\Queues\QueueReader;
 use App\Enums\Notifications\Channel;
 use App\Enums\Queues\QueueRecordType;
@@ -19,7 +20,7 @@ use Illuminate\Database\Query\Builder;
 
 /**
  * The items of the unreachable queue (docs/design.md QUE-3, NTF-6, MSG-6): each person whose email
- * address for messages is on the do-not-send list and who has no other channel that works, as the
+ * address their messages are sent to ({@see PersonRecords::email()}) is on the do-not-send list and who has no other channel that works, as the
  * notifications part's one decider of channels ({@see ChannelChoice}) answers it. A person leaves the
  * queue when their address comes off the list, when they are given another address, and when they are
  * tied to a chat account that works. The fact holds since the address went on the list. Every read costs
@@ -29,8 +30,9 @@ final readonly class Unreachable implements QueueReader
 {
     /**
      * @param  ChannelChoice  $channels  Says whether a channel works for a person.
+     * @param  PersonRecords  $records  Where a person's messages are sent by email.
      */
-    public function __construct(private ChannelChoice $channels) {}
+    public function __construct(private ChannelChoice $channels, private PersonRecords $records) {}
 
     /**
      * Every person who cannot be reached.
@@ -73,10 +75,12 @@ final readonly class Unreachable implements QueueReader
     {
         $listed = DoNotSendAddress::query()->select('created_at')->whereRaw('lower(do_not_send_addresses.address) = lower(contact_points.value)')->limit(1);
         $points = ContactPoint::query()
-            ->select(['person_id'])
+            ->select(['person_id', 'value'])
             ->selectSub($listed, 'listed_at')
             ->where('type', 'email')
-            ->where('for_messages', true)
+            ->where(static function (EloquentBuilder $marked): void {
+                $marked->where('for_messages', true)->orWhere('for_sign_in', true);
+            })
             ->whereExists(static function (Builder $list): void {
                 $list->selectRaw('1')->from('do_not_send_addresses')->whereRaw('lower(do_not_send_addresses.address) = lower(contact_points.value)');
             })
@@ -85,13 +89,24 @@ final readonly class Unreachable implements QueueReader
             })
             ->orderBy('person_id')
             ->toBase()->get();
-        $listedAt = [];
+        $listedPoints = [];
         foreach ($points as $point) {
-            /** @var object{person_id: int|string, listed_at: string} $point */
-            $listedAt[(int) $point->person_id] = (string) $point->listed_at;
+            /** @var object{person_id: int|string, value: string, listed_at: string} $point */
+            $listedPoints[(int) $point->person_id][mb_strtolower($point->value)] = (string) $point->listed_at;
         }
-        /** @var list<Person> $people */
-        $people = array_values(Person::query()->whereKey(array_keys($listedAt))->whereNull('merged_into_person_id')->orderBy('id')->get()->all());
+        /** @var list<Person> $candidates */
+        $candidates = array_values(Person::query()->whereKey(array_keys($listedPoints))->whereNull('merged_into_person_id')->orderBy('id')->get()->all());
+        // A listed address counts only where the person's messages are sent to it (MEM-21).
+        $sentTo = $this->records->emailsOf($candidates);
+        $listedAt = [];
+        $people = [];
+        foreach ($candidates as $person) {
+            $at = $listedPoints[$person->id][mb_strtolower((string) ($sentTo[$person->id] ?? null)?->value)] ?? null;
+            if ($at !== null) {
+                $listedAt[$person->id] = $at;
+                $people[] = $person;
+            }
+        }
         $reached = [];
         foreach (Channel::cases() as $channel) {
             if (! $channel->isShared()) {

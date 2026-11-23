@@ -19,6 +19,7 @@ use App\Support\PublicId;
 use App\Support\Refusal;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Psr\Clock\ClockInterface;
 
 /**
@@ -28,7 +29,9 @@ use Psr\Clock\ClockInterface;
  * A person has at most one email address and one phone number that messages go to. Changing one to an
  * address the person already has another point for moves the mark to that point, so a sign-in address
  * is also where messages go when the person says so; a point that is the sign-in address is never
- * removed here, only no longer used for messages. Changing an address in place clears its confirmation
+ * removed or rewritten here, only no longer used for messages. For a person who signs in, an email
+ * address of their own for messages is a separate one: until it is confirmed their messages still go
+ * to the sign-in address, and removing it puts them back there (MEM-21). Changing an address in place clears its confirmation
  * and its reason for not working, which belonged to the old address. An address typed here is
  * confirmed when its owner presses the link the sign-in pages send it, and a phone number when its owner
  * types back the code texted to it; one an import brought counts as
@@ -186,7 +189,7 @@ final readonly class PersonRecordService implements PersonRecords
                 $person->setAttribute('stated_age', $change->statedAge?->value);
             }
             $changed = $this->fillNames($person, $change->legalName, $change->displayName, null);
-            if ($change->changesEmail && $this->setMessagePoint($person, ContactPointType::Email, $change->email, $change->emailConfirmed)) {
+            if ($change->changesEmail && $this->setMessageEmail($person, $change->email, $change->emailConfirmed)) {
                 $changed[] = 'email';
             }
             if ($change->changesPhone && $this->setMessagePoint($person, ContactPointType::Phone, $change->phone)) {
@@ -432,11 +435,23 @@ final readonly class PersonRecordService implements PersonRecords
     #[\Override]
     public function email(Person $person): ?ContactPoint
     {
+        return $this->emailsOf([$person])[$person->id] ?? null;
+    }
+
+    /**
+     * The address the person set for their messages, confirmed or not.
+     *
+     * @param  Person  $person  The person.
+     */
+    #[\Override]
+    public function messageEmail(Person $person): ?ContactPoint
+    {
         return $this->messagePoint($person, ContactPointType::Email);
     }
 
     /**
-     * The address messages go to of each of some people.
+     * The address messages go to of each of some people: the point marked for messages, where it is
+     * confirmed, is the sign-in address, or the person has no sign-in address; else the sign-in address.
      *
      * @param  list<Person>  $people  The people.
      * @return array<int, ContactPoint> By the people's row keys.
@@ -447,11 +462,28 @@ final readonly class PersonRecordService implements PersonRecords
         if ($people === []) {
             return [];
         }
-        $points = [];
+        $messages = [];
+        $signIns = [];
         $query = ContactPoint::query()->whereIn('person_id', array_map(static fn (Person $person): int => $person->id, $people))
-            ->where('type', ContactPointType::Email->value)->where('for_messages', true)->orderBy('id');
+            ->where('type', ContactPointType::Email->value)
+            ->where(static fn (Builder $marked): Builder => $marked->where('for_messages', true)->orWhere('for_sign_in', true))
+            ->orderBy('id');
         foreach ($query->get() as $point) {
-            $points[$point->person_id] ??= $point;
+            if ($point->for_messages) {
+                $messages[$point->person_id] ??= $point;
+            }
+            if ($point->for_sign_in) {
+                $signIns[$point->person_id] ??= $point;
+            }
+        }
+        $points = [];
+        foreach ($people as $person) {
+            $message = $messages[$person->id] ?? null;
+            $signIn = $signIns[$person->id] ?? null;
+            $point = $signIn === null || $message?->confirmed_at !== null ? $message : $signIn;
+            if ($point !== null) {
+                $points[$person->id] = $point;
+            }
         }
 
         return $points;
@@ -547,6 +579,43 @@ final readonly class PersonRecordService implements PersonRecords
     private function messagePoint(Person $person, ContactPointType $type): ?ContactPoint
     {
         return ContactPoint::query()->where('person_id', $person->id)->where('type', $type->value)->where('for_messages', true)->first();
+    }
+
+    /**
+     * Make an address the one messages go to by email, or remove it (MEM-21). For a person who signs in,
+     * none, or their sign-in address in any case of letters, puts their messages on the sign-in address
+     * and removes a separate one; the sign-in address itself is never rewritten here.
+     *
+     * @param  Person  $person  The person, saved and held.
+     * @param  ?string  $value  The address; null for none.
+     * @param  bool  $confirmed  Whether a new address counts as confirmed, as one an import brought does.
+     * @return bool Whether the address messages are set to go to changed.
+     */
+    private function setMessageEmail(Person $person, ?string $value, bool $confirmed): bool
+    {
+        $signIn = ContactPoint::query()->where('person_id', $person->id)->where('for_sign_in', true)->first();
+        if ($signIn === null || ($value !== null && mb_strtolower($value) !== mb_strtolower($signIn->value))) {
+            return $this->setMessagePoint($person, ContactPointType::Email, $value, $confirmed);
+        }
+        if ($confirmed && $signIn->confirmed_at === null) {
+            // The import vouches for the address it gives, which then counts as confirmed (R120).
+            $signIn->confirmed_at = CarbonImmutable::instance($this->clock->now())->utc();
+        }
+        $current = $this->messagePoint($person, ContactPointType::Email);
+        if ($current?->id === $signIn->id) {
+            if ($signIn->isDirty()) {
+                $signIn->save();
+            }
+
+            return false;
+        }
+        if ($current !== null) {
+            $this->retire($person, $current);
+        }
+        $signIn->for_messages = true;
+        $signIn->save();
+
+        return true;
     }
 
     /**

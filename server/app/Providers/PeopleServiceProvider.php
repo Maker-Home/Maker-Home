@@ -100,6 +100,10 @@ final class PeopleServiceProvider extends ServiceProvider
     {
         $this->app->singleton(PersonRecords::class, PersonRecordService::class);
         $this->app->singleton(SignInAddresses::class, SignInAddressService::class);
+        // Whether the import is in charge reads the sign-in pages, which read the sign-in address, so the
+        // service asks for it at its use and not when it is made.
+        $this->app->when(SignInAddressService::class)->needs(\Closure::class)
+            ->give(static fn (Application $app): \Closure => static fn (): ContactDetailsCharge => $app->make(ContactDetailsCharge::class));
         $this->app->bind(AddressOnFile::class, OnFileAddresses::class);
         $this->app->singleton(PossibleDuplicates::class, PossibleDuplicateFinder::class);
         $this->app->singleton(PersonMerger::class, PersonMergeService::class);

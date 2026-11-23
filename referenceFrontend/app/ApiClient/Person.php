@@ -19,8 +19,8 @@ final readonly class Person
      * @param  string  $displayName  The name other people see: a copy of the legal name until the person changes it.
      * @param  string|null  $legalName  The name as the person's government ID shows it, used on agreements, invoices and receipts.
      * @param  bool|null  $legalNameLocked  Whether an ID check accepted the legal name. Once it has, only an admin who may correct names changes it. Derived (MEM-13).
-     * @param  string|null  $email  The address messages are sent to. It need not be the sign-in address.
-     * @param  bool|null  $emailConfirmed  Whether the address messages are sent to is known to be the person's: it is their sign-in address, it was confirmed by the link sent to it, or the import brought it. False where there is none. While it is false, messages to it leave out what the person typed and are capped for the day, and a new link can be asked for (sendEmailConfirmationLink, SEC-14).
+     * @param  string|null  $email  The email address the person set for their messages. For a person who signs in it is their sign-in address unless they added a separate address for messages, which takes their messages once the link sent to it confirms it (`emailConfirmed`); until then their messages still go to the sign-in address. For a person with no sign-in it is the address messages go to. Null where there is none.
+     * @param  bool|null  $emailConfirmed  Whether `email` is known to be the person's: it is their sign-in address, it was confirmed by the link sent to it, or the import brought it. False where there is none. While it is false a new link can be asked for (sendEmailConfirmationLink, SEC-14). For a person who signs in, the address is sent only that link meanwhile, and their messages go to their sign-in address; for a person with no sign-in, messages to it leave out what the person typed and are capped for the day.
      * @param  string|null  $phone  Their phone number.
      * @param  PostalAddress|null  $postalAddress  Where they live.
      * @param  EmergencyContact|null  $emergencyContact  Who to call in an emergency.

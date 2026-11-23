@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\SignIn;
 
+use App\Contracts\People\SignInAddresses;
 use App\Enums\SignInPages\LinkType;
 use App\Http\Requests\SignInPages\PressRequest;
+use App\Services\SignInPages\SignInAccounts;
 use App\Services\SignInPages\SignInAddressRequests;
 use App\Services\SignInPages\SignInLinks;
 use App\Support\SignInPages\OpenedLink;
@@ -20,7 +22,9 @@ use Illuminate\Routing\Redirector;
 /**
  * The page the link sent to a new sign-in address opens (docs/design.md MEM-21, SEC-32): it says which
  * address is about to become the sign-in address, and the press confirms it from that address, which
- * makes the change, and sends the undo's link to the old address once it is made. It signs nobody in. A
+ * makes the change, and sends the undo's link to the old address once it is made. It signs nobody in. It
+ * says that messages will go to the new address too only where the change will move them, which is read
+ * from the person's record alone, so it reads the same whether or not another person has the address. A
  * change to an address another person signs in with is answered exactly as one that was made. A second
  * press from the same browser moments later is answered as the first was, and confirms nothing again.
  */
@@ -31,12 +35,16 @@ final readonly class ConfirmAddressPage extends SignInPageController
      * @param  Redirector  $redirect  Sends the browser on.
      * @param  SignInLinks  $links  The link the browser opened.
      * @param  SignInAddressRequests  $requests  Confirms the change.
+     * @param  SignInAccounts  $accounts  Finds the person the link names.
+     * @param  SignInAddresses  $signInAddresses  Whether the change will move the person's messages too.
      */
     public function __construct(
         Factory $views,
         Redirector $redirect,
         private SignInLinks $links,
         private SignInAddressRequests $requests,
+        private SignInAccounts $accounts,
+        private SignInAddresses $signInAddresses,
     ) {
         parent::__construct($views, $redirect);
     }
@@ -53,7 +61,12 @@ final readonly class ConfirmAddressPage extends SignInPageController
             return $this->onTo(SignInPagesAddresses::LINK_NOT_WORKING);
         }
 
-        return $this->page('signIn.confirmAddress', ['address' => (string) $link->new_address]);
+        $person = $this->accounts->byKey($link->person_id);
+
+        return $this->page('signIn.confirmAddress', [
+            'address' => (string) $link->new_address,
+            'messagesMove' => $person !== null && $this->signInAddresses->movesMessages($person),
+        ]);
     }
 
     /**

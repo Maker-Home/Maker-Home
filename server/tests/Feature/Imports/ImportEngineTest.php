@@ -161,6 +161,48 @@ final class ImportEngineTest extends ImportsTestCase
         $this->assertSame('A New Name', $this->stored(Person::class)->whereKey($onRecord->id)->sole()->display_name);
     }
 
+    public function test_the_source_s_new_address_takes_the_messages_of_a_person_it_keeps_and_leaves_the_sign_in_address(): void
+    {
+        $source = $this->source();
+        $email = 'sedge-'.$this->tail().'@example.org';
+        $this->held->hold($source->name(), self::personRecord('s1', 'Sedge Sample', [ImportFields::EMAIL => $email]));
+        $this->importFrom($source);
+        $sedge = $this->linked($source->recordId, ImportLinkType::Person, 's1', Person::class);
+        $this->assertSame($email, $this->app->make(SignInAddresses::class)->of($sedge)?->value);
+        $moved = 'sedge-moved-'.$this->tail().'@example.org';
+
+        $this->held->clear($source->name());
+        $this->held->hold($source->name(), self::personRecord('s1', 'Sedge Sample', [ImportFields::EMAIL => $moved]));
+        $this->importFrom($source);
+
+        $records = $this->app->make(PersonRecords::class);
+        $this->assertSame($moved, $records->messageEmail($sedge)?->value);
+        $this->assertNotNull($records->messageEmail($sedge)->confirmed_at, 'The source vouches for the address it gives.');
+        $this->assertSame($moved, $records->email($sedge)?->value, 'Its messages go to the address the source gives (MEM-21, MIG-25).');
+        $this->assertSame($email, $this->app->make(SignInAddresses::class)->of($sedge)?->value, 'The import never moves a sign-in address.');
+    }
+
+    public function test_while_the_source_is_in_charge_an_admins_change_of_the_sign_in_address_leaves_the_messages_on_its_address(): void
+    {
+        $source = $this->source();
+        $email = 'rush-'.$this->tail().'@example.org';
+        $this->held->hold($source->name(), self::personRecord('r1', 'Rush Sample', [ImportFields::EMAIL => $email]));
+        $this->importFrom($source);
+        $rush = $this->linked($source->recordId, ImportLinkType::Person, 'r1', Person::class);
+        $this->assertTrue($this->app->make(ContactDetailsCharge::class)->isInChargeElsewhere($rush), 'The source is in charge of a person it brought who set no password here.');
+        $signIns = $this->app->make(SignInAddresses::class);
+        $this->assertFalse($signIns->movesMessages($rush));
+        $new = 'rush-new-'.$this->tail().'@example.org';
+        $admin = $this->app->make(PersonRecords::class)->create(new NewPerson('Sample Admin'));
+        $check = $signIns->recordIdSeen($rush, 'Passport', ActedBy::person($admin), $new, false);
+        $this->assertNotInstanceOf(Refusal::class, $check);
+
+        $signIns->changeForAnother($rush, $new, $check);
+
+        $this->assertSame($new, $signIns->of($rush)?->value);
+        $this->assertSame($email, $this->app->make(PersonRecords::class)->email($rush)?->value, 'The messages stay on the address the source gives (MIG-25).');
+    }
+
     public function test_the_source_s_one_name_is_the_legal_name_and_a_display_name_the_person_chose_stays(): void
     {
         $source = $this->source();

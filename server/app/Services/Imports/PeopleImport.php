@@ -565,7 +565,7 @@ final readonly class PeopleImport
             $person = $this->people->correctDateOfBirth($person, self::dayOf($imported->dateOfBirth));
             $written = true;
         }
-        $email = $this->people->email($person);
+        $email = $this->people->messageEmail($person);
         $changesEmail = $imported->email !== null && ($email?->value !== $imported->email || $email->confirmed_at === null);
         if ($imported->email !== null && $email !== null && mb_strtolower($email->value) !== mb_strtolower($imported->email)) {
             // The address a match was found by changes, so the match goes and the run asks by the new one (R242).

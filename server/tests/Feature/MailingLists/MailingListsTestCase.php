@@ -195,7 +195,7 @@ abstract class MailingListsTestCase extends MembershipsTestCase
     protected function knownAddress(Person $person): string
     {
         $people = $this->app->make(PersonRecords::class);
-        $email = (string) $people->email($person)?->value;
+        $email = (string) $people->messageEmail($person)?->value;
         $this->assertTrue($people->confirmEmail($person, $email));
 
         return mb_strtolower($email);
