@@ -44,7 +44,7 @@ use App\Support\PublicId;
  * and, read by its id, the words that say who it is for, with `whole` false; every other field is left
  * out, so nothing of its seats, price, place, text, terms or registering is given, but to a caller who
  * teaches it: they are told `yours`, what concerns teaching it and, of registering, what is so for them as
- * for any person outside its audience (EVT-11). Every field left out of the short answer is one the
+ * for any person outside its audience (EVT-11), and, where they may set its links, whether it is one of a run. Every field left out of the short answer is one the
  * contract marks as one that may be absent.
  *
  * A caller who reads every event, the admins who run events (docs/design.md ADM-1, EVT-26, EVT-29), is
@@ -101,6 +101,7 @@ final readonly class CalendarEvent
      * @param  ?EventPicture  $picture  Its picture, which its page and the calendar show, read by its own operation as a file at the event's address: a general event's own, and a class's its course's, under the course picture's id; left out for none, and of the short answer.
      * @param  ?list<DocumentSummary>  $documents  The documents a class's course carries, such as a handout, that the caller may read, in the course's order, beside its course's picture: empty where there are none or the caller may read none; left out for a general event, and of the short answer (CNT-7).
      * @param  ?list<EventLink>  $links  The links it lists of its own, such as an instructor's slides or a video, in order, after its course's documents: given to a person whose registration for it is confirmed and not canceled, the guardian of such a person under 18, the people named to teach it and a caller who reads every event, and once it is canceled to the last alone; empty where it lists none, and left out for every other caller and of the short answer (EVT-11).
+     * @param  ?bool  $inRun  Whether it is one of a repeating run, so that a change of its links may reach this and following events or all events (EVT-15): true where its run holds another event, or it keeps a recurrence that has made no other event yet. Given to a caller who reads every event, and to one who may set its links now (`yours.maySetLinks`), the short answer to its instructor included; left out for every other caller, who is told nothing of a run (EVT-11).
      * @param  ?PendingChangeRequest  $pendingChangeRequest  The request to move or cancel it that waits for an admin, by its id and type, to an instructor of the class and an admin who runs events; left out where none waits, and for any other caller.
      * @param  ?list<CertificationSummary>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class: its course's, by name; empty for a general event, and left out of the short answer.
      * @param  ?list<CertificationSummary>  $grantedCertifications  The certifications completing a class grants: its course's, by name; empty for a general event or a course that grants none, and left out of the short answer.
@@ -165,6 +166,7 @@ final readonly class CalendarEvent
         #[MayBeLeftOut] public ?EventPicture $picture = null,
         #[MayBeLeftOut] public ?array $documents = null,
         #[MayBeLeftOut] public ?array $links = null,
+        #[MayBeLeftOut] public ?bool $inRun = null,
         #[ShownWith(Permission::EventsEventViewAll, countsAsUse: false)] #[Derived] public ?EventState $state = null,
         #[ShownWith(Permission::EventsEventViewAll, countsAsUse: false)] public ?bool $private = null,
         #[ShownWith(Permission::EventsEventViewAll, countsAsUse: false)] public ?string $onlineLink = null,

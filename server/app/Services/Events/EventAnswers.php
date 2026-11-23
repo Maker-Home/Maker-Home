@@ -191,6 +191,7 @@ final readonly class EventAnswers
             forWhom: $byId ? $outside->message : null,
             yours: $teaching[$event->id] ?? null,
             teachingClosedAt: $closed[$event->id] ?? null,
+            inRun: ($teaching[$event->id] ?? null)?->maySetLinks === true ? self::inRun($event) : null,
         ), $events);
     }
 
@@ -388,6 +389,8 @@ final readonly class EventAnswers
                 picture: isset($pictures[$event->id]) ? EventPicture::of(...$pictures[$event->id]) : null,
                 documents: $event->course_id === null || $presentedTo === null ? null : $documents[$event->course_id] ?? [],
                 links: in_array($event->id, $linked, true) ? $links[$event->id] ?? [] : null,
+                // Told to whoever may set its links, who chooses how far a change reaches, and to the admins (EVT-11, EVT-15).
+                inRun: ($facts !== null || (isset($yours[$event->id]) && self::mayMessage($event, $setters))) ? self::inRun($event) : null,
                 state: $facts?->state,
                 private: $facts?->private,
                 onlineLink: $facts?->onlineLink,
@@ -732,6 +735,17 @@ final readonly class EventAnswers
     private static function mayMessage(Event $event, array $messagers): bool
     {
         return $event->canceled_at === null && in_array($event->id, $messagers, true);
+    }
+
+    /**
+     * Whether an event is one of a repeating run, read from its own row: a repeat names its run's first
+     * event, and that first event keeps the run's recurrence, one that has made no other event yet included.
+     *
+     * @param  Event  $event  The event.
+     */
+    private static function inRun(Event $event): bool
+    {
+        return $event->first_of_run_event_id !== null || $event->recurrence !== null;
     }
 
     /**

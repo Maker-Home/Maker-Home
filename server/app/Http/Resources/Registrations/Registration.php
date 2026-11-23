@@ -11,6 +11,7 @@ use App\Enums\EventGround\Attendance;
 use App\Enums\EventGround\RegistrationState;
 use App\Enums\Events\EventPriceFor;
 use App\Http\Resources\Calendar\CalendarToSign;
+use App\Http\Resources\Courses\CourseSummary;
 use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\Events\EventLink;
 use App\Http\Resources\Memberships\Money;
@@ -67,6 +68,7 @@ final readonly class Registration implements PersonRecordAnswer, ShownForRecord
      * @param  ?Money  $refundOwed  For one canceled with its event, or after it, what was paid for it and is not refunded yet: the treasurer refunds it (EVT-8). Null where nothing is owed back, a refund under way included. Given only to a caller who may see the person's money.
      * @param  PublicId  $personId  Who is registered, whose record it is, whether named or not.
      * @param  ?RegistrationRecord  $record  The registration the permission of a field shown with one is asked of; null where the caller is to be given none of them.
+     * @param  ?CourseSummary  $course  The course its class teaches, by its id and name: given by the list of a person's registrations, as the portal reads it, beside the course's documents and under the same rule; null for a general event and in every other answer (CNT-7).
      * @param  ?list<DocumentSummary>  $documents  The documents its class's course carries, such as a handout, that the caller may read, in the course's order: given by the list of a person's registrations, as the portal reads it, for a class, and empty where there are none; null for a general event and in every other answer (CNT-7).
      * @param  ?list<CalendarToSign>  $toSign  What its event asks its person to sign that they are not current in now, worked out at the moment of the answer: the waiver where it asks it, then each agreement its course asks, each by its document, its current version and that version's title, as the event's own `yours.toSign` gives them to the person. For a person under 18 a document is named while either their own part or a guardian's is missing. Given by the list of a person's registrations, and only to a caller who may read that person's agreements, as the read of them decides it: the person, their guardian, and a role that reads agreements; for one not canceled whose event has not ended, and empty for any other there and where nothing is left. Null to any other caller, and in every other answer (AGR-5, CNT-7).
      * @param  ?list<EventLink>  $links  The links its event lists of its own, such as an instructor's slides or a video, in order: given by the list of a person's registrations, as the portal reads it, to a caller given the event's links, as the event's own answer gives them, and empty where there are none; null to any other caller, a person whose registration for it is canceled among them, and in every other answer (EVT-11).
@@ -104,6 +106,7 @@ final readonly class Registration implements PersonRecordAnswer, ShownForRecord
         #[Visibility(VisibilityClass::Money)] #[Derived] public ?Money $refundOwed,
         private PublicId $personId,
         private ?RegistrationRecord $record = null,
+        #[Visibility(VisibilityClass::Name)] public ?CourseSummary $course = null,
         #[Visibility(VisibilityClass::Name)] public ?array $documents = null,
         #[Visibility(VisibilityClass::Name)] #[Derived] public ?array $toSign = null,
         #[Visibility(VisibilityClass::Name)] public ?array $links = null,

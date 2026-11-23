@@ -14,6 +14,7 @@ use App\Enums\Catalogue\TokenScope;
 use App\Enums\EventGround\RegistrationState;
 use App\Http\Resources\Calendar\CalendarToSign;
 use App\Http\Resources\Certifications\CertificationSummary;
+use App\Http\Resources\Courses\CourseSummary;
 use App\Http\Resources\Memberships\Money;
 use App\Http\Resources\Payments\PaymentsCharge;
 use App\Http\Resources\Registrations\AttendeeSummary;
@@ -158,7 +159,8 @@ final readonly class RegistrationAnswers
         }
         $events = Event::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->event_id, $registrations))))->get()->keyBy('id');
         $people = $this->people($registrations);
-        $titles = array_map(static fn (EventRuleSet $set): string => $set->title, $this->rules->of(array_values($events->all())));
+        $sets = $this->rules->of(array_values($events->all()));
+        $titles = array_map(static fn (EventRuleSet $set): string => $set->title, $sets);
         $meetings = $this->events->meetingsOf(array_values($events->all()));
         $terms = $this->terms->of($registrations, $events->all(), $meetings);
         $now = $this->days->now();
@@ -172,12 +174,14 @@ final readonly class RegistrationAnswers
         $owed = $this->refundsNotMade->owedOfEach($registrations);
         $courseKeys = array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, array_values($events->all())), static fn (?int $key): bool => $key !== null)));
         $documents = $presentedTo === null || $courseKeys === [] ? [] : $this->documents->ofCourses($courseKeys, $presentedTo);
+        // Each class's course, named where its documents are given, from what was read of it already (CNT-7).
+        $courses = $presentedTo === null ? [] : self::coursesOf($sets);
         // The links each event lists of its own, by the one rule of who is given them (EVT-11), read for the page at once.
         $linked = $presentedTo === null ? [] : $this->links->givenTo($presentedTo, array_values($events->all()));
         $links = $this->links->of($linked);
         $toSign = $presentedTo === null ? [] : $this->toSignOf($registrations, $events->all(), $people, $meetings, $presentedTo);
 
-        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign, $linked, $links): RegistrationAnswer {
+        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign, $linked, $links, $courses): RegistrationAnswer {
             $event = $events->get($registration->event_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $event instanceof Event || $person === null) {
@@ -221,11 +225,32 @@ final readonly class RegistrationAnswers
                 ($owed[$registration->id] ?? null) === null ? null : Money::of($owed[$registration->id]),
                 $person->publicId(),
                 $registration,
+                $presentedTo === null || $event->course_id === null ? null : $courses[$event->id] ?? null,
                 $presentedTo === null || $event->course_id === null ? null : $documents[$event->course_id] ?? [],
                 isset($toSign[$registration->id]) ? array_map(CalendarToSign::of(...), $toSign[$registration->id]) : null,
                 in_array($event->id, $linked, true) ? $links[$event->id] ?? [] : null,
             );
         }, $registrations);
+    }
+
+    /**
+     * The course each class teaches, by its id and name, from the facts already read of it: no statement
+     * more, whatever the number of registrations.
+     *
+     * @param  array<int, EventRuleSet>  $sets  What each event is, by its row key.
+     * @return array<int, CourseSummary> By the row keys of the classes; a general event has none.
+     */
+    private static function coursesOf(array $sets): array
+    {
+        $courses = [];
+        foreach ($sets as $key => $set) {
+            $id = $set->course === null ? null : PublicId::fromText($set->course->id);
+            if ($set->course !== null && $id instanceof PublicId) {
+                $courses[$key] = new CourseSummary($id, $set->course->name);
+            }
+        }
+
+        return $courses;
     }
 
     /**

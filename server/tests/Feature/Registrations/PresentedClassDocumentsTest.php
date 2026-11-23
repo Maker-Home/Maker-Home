@@ -31,15 +31,15 @@ use PHPUnit\Framework\Attributes\Group;
 /**
  * What a class presents of its course's documents (docs/design.md CNT-7, EVT-1): a class's page answers the
  * documents its course carries that the caller may read, beside its course's picture, and a person's registration
- * for it, as the portal lists them, answers the same; a general event answers none, nor does the short answer of
- * a class for members to a caller outside it, and every other answer of a registration answers null. A list costs the same statements however many classes and documents it holds.
+ * for it, as the portal lists them, answers the same with the course it teaches by its id and name; a general event answers none, nor does the short answer of
+ * a class for members to a caller outside it, and every other answer of a registration answers null, its course as its documents. A list costs the same statements however many classes and documents it holds.
  *
  * Its test of the statements takes seconds, so it is in the group slow, which the default run leaves out and a
  * landing runs: `mh test phpunit integration --group slow`.
  */
 final class PresentedClassDocumentsTest extends AttendanceTestCase
 {
-    public function test_a_class_and_a_registration_for_it_present_the_course_s_documents_the_caller_may_read(): void
+    public function test_a_class_and_a_registration_for_it_present_the_course_s_documents_the_caller_may_read_and_the_registration_names_its_course(): void
     {
         $class = $this->aClass(5);
         [$forEveryone, $forMembers, $forRole] = [$this->handout(null), $this->handout(new PeopleSetChoice(PeopleSetKey::GoodStanding)), $this->handout(new PeopleSetChoice(PeopleSetKey::RoleHolders, $this->roleId()))];
@@ -56,7 +56,21 @@ final class PresentedClassDocumentsTest extends AttendanceTestCase
         $this->assertSame([$forMembers->public_id, $forEveryone->public_id], $this->ids((array) $listed->json('items.0.documents')), 'The registration, as the portal lists it.');
         $this->assertSame('Handout', substr((string) $listed->json('items.0.documents.0.title'), 0, 7));
         $this->callOperation('GET', '/api/v1/events/'.$general->public_id, headers: $asMember)->assertStatus(200)->assertJsonMissingPath('documents');
-        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $asMember)->assertStatus(200)->assertJsonPath('documents', null);
+        $this->callOperation('GET', '/api/v1/eventRegistrations/'.$registration->public_id, headers: $asMember)->assertStatus(200)->assertJsonPath('documents', null)->assertJsonPath('course', null);
+
+        // The row names the class's course beside its documents, and a general event's names none.
+        $course = $this->courseOf($class);
+        $freeEvening = $this->eventWithAgeLines([], $this->at(7));
+        $this->registered($freeEvening, $person);
+        $rows = [];
+        foreach ((array) $this->callOperation('GET', '/api/v1/people/'.$person->public_id.'/eventRegistrations', headers: $asMember)->assertStatus(200)->json('items') as $item) {
+            $this->assertIsArray($item);
+            $this->assertArrayHasKey('course', $item);
+            $rows[(string) $item['eventId']] = $item;
+        }
+        $this->assertSame(['id' => $course->public_id, 'name' => $course->name], self::withoutTags($rows[$class->public_id]['course']));
+        $this->assertNull($rows[$freeEvening->public_id]['course'], 'A general event teaches no course.');
+        $this->assertNull($rows[$freeEvening->public_id]['documents']);
     }
 
     #[Group('slow')]

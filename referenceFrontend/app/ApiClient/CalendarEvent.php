@@ -56,6 +56,7 @@ final readonly class CalendarEvent
      * @param  EventPicture|null  $picture  Its picture, which its page and the calendar show, read by its own operation as a file at the event's address: a general event's own, and a class's its course's, under the course picture's id; left out for none, and of the short answer.
      * @param  list<DocumentSummary>|null  $documents  The documents a class's course carries, such as a handout, that the caller may read, in the course's order, beside its course's picture: empty where there are none or the caller may read none; left out for a general event, and of the short answer (CNT-7).
      * @param  list<EventLink>|null  $links  The links it lists of its own, such as an instructor's slides or a video, in order, after its course's documents: given to a person whose registration for it is confirmed and not canceled, the guardian of such a person under 18, the people named to teach it and a caller who reads every event, and once it is canceled to the last alone; empty where it lists none, and left out for every other caller and of the short answer (EVT-11).
+     * @param  bool|null  $inRun  Whether it is one of a repeating run, so that a change of its links may reach this and following events or all events (EVT-15): true where its run holds another event, or it keeps a recurrence that has made no other event yet. Given to a caller who reads every event, and to one who may set its links now (`yours.maySetLinks`), the short answer to its instructor included; left out for every other caller, who is told nothing of a run (EVT-11).
      * @param  EventState|string|null  $state  Where it stands, worked out from its moments; given only to a caller who reads every event.
      * @param  bool|null  $private  Whether it is a private use of an area, canceled or not; given only to a caller who reads every event.
      * @param  string|null  $onlineLink  The link of an online event; null for any other event. Given only to a caller who reads every event.
@@ -118,6 +119,7 @@ final readonly class CalendarEvent
         public ?EventPicture $picture,
         public ?array $documents,
         public ?array $links,
+        public ?bool $inRun,
         public EventState|string|null $state,
         public ?bool $private,
         public ?string $onlineLink,
@@ -190,6 +192,7 @@ final readonly class CalendarEvent
             picture: ($data['picture'] ?? null) === null ? null : EventPicture::fromArray(Decode::asObject($data['picture'] ?? null)),
             documents: ($data['documents'] ?? null) === null ? null : array_map(static fn (mixed $item): DocumentSummary => DocumentSummary::fromArray(Decode::asObject($item)), Decode::asList($data['documents'] ?? null)),
             links: ($data['links'] ?? null) === null ? null : array_map(static fn (mixed $item): EventLink => EventLink::fromArray(Decode::asObject($item)), Decode::asList($data['links'] ?? null)),
+            inRun: ($data['inRun'] ?? null) === null ? null : Decode::asBool($data['inRun'] ?? null),
             state: ($data['state'] ?? null) === null ? null : Decode::caseOrValue(EventState::class, Decode::asString($data['state'] ?? null)),
             private: ($data['private'] ?? null) === null ? null : Decode::asBool($data['private'] ?? null),
             onlineLink: ($data['onlineLink'] ?? null) === null ? null : Decode::asString($data['onlineLink'] ?? null),
@@ -261,6 +264,7 @@ final readonly class CalendarEvent
         $fields['picture'] = $this->picture === null ? null : $this->picture->toArray();
         $fields['documents'] = $this->documents === null ? null : array_map(static fn (DocumentSummary $item): array => $item->toArray(), $this->documents);
         $fields['links'] = $this->links === null ? null : array_map(static fn (EventLink $item): array => $item->toArray(), $this->links);
+        $fields['inRun'] = $this->inRun;
         $fields['state'] = $this->state === null ? null : ($this->state instanceof EventState ? $this->state->value : $this->state);
         $fields['private'] = $this->private;
         $fields['onlineLink'] = $this->onlineLink;

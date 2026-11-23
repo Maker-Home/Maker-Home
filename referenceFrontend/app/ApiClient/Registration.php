@@ -45,6 +45,7 @@ final readonly class Registration
      * @param  RegistrationNoShow|null  $noShow  Where it stands on the no-show policy's ladder (EVT-21): whether it counts, its step, and when it was acknowledged and excused. Null unless attendance is noShow.
      * @param  NoShowExcuse|null  $noShowExcuse  Why an admin excused it as a no-show, and who did; null where it is not excused. Given to its person, a guardian reading for them, and a caller who reads blocks from registering for that person.
      * @param  Money|null  $refundOwed  For one canceled with its event, or after it, what was paid for it and is not refunded yet: the treasurer refunds it (EVT-8). Null where nothing is owed back, a refund under way included. Given only to a caller who may see the person's money.
+     * @param  CourseSummary|null  $course  The course its class teaches, by its id and name: given by the list of a person's registrations, as the portal reads it, beside the course's documents and under the same rule; null for a general event and in every other answer (CNT-7).
      * @param  list<DocumentSummary>|null  $documents  The documents its class's course carries, such as a handout, that the caller may read, in the course's order: given by the list of a person's registrations, as the portal reads it, for a class, and empty where there are none; null for a general event and in every other answer (CNT-7).
      * @param  list<CalendarToSign>|null  $toSign  What its event asks its person to sign that they are not current in now, worked out at the moment of the answer: the waiver where it asks it, then each agreement its course asks, each by its document, its current version and that version's title, as the event's own `yours.toSign` gives them to the person. For a person under 18 a document is named while either their own part or a guardian's is missing. Given by the list of a person's registrations, and only to a caller who may read that person's agreements, as the read of them decides it: the person, their guardian, and a role that reads agreements; for one not canceled whose event has not ended, and empty for any other there and where nothing is left. Null to any other caller, and in every other answer (AGR-5, CNT-7).
      * @param  list<EventLink>|null  $links  The links its event lists of its own, such as an instructor's slides or a video, in order: given by the list of a person's registrations, as the portal reads it, to a caller given the event's links, as the event's own answer gives them, and empty where there are none; null to any other caller, a person whose registration for it is canceled among them, and in every other answer (EVT-11).
@@ -81,6 +82,7 @@ final readonly class Registration
         public ?RegistrationNoShow $noShow,
         public ?NoShowExcuse $noShowExcuse,
         public ?Money $refundOwed,
+        public ?CourseSummary $course,
         public ?array $documents,
         public ?array $toSign,
         public ?array $links,
@@ -127,6 +129,7 @@ final readonly class Registration
             noShow: (Decode::field($data, 'noShow')) === null ? null : RegistrationNoShow::fromArray(Decode::asObject(Decode::field($data, 'noShow'))),
             noShowExcuse: ($data['noShowExcuse'] ?? null) === null ? null : NoShowExcuse::fromArray(Decode::asObject($data['noShowExcuse'] ?? null)),
             refundOwed: ($data['refundOwed'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['refundOwed'] ?? null)),
+            course: ($data['course'] ?? null) === null ? null : CourseSummary::fromArray(Decode::asObject($data['course'] ?? null)),
             documents: ($data['documents'] ?? null) === null ? null : array_map(static fn (mixed $item): DocumentSummary => DocumentSummary::fromArray(Decode::asObject($item)), Decode::asList($data['documents'] ?? null)),
             toSign: ($data['toSign'] ?? null) === null ? null : array_map(static fn (mixed $item): CalendarToSign => CalendarToSign::fromArray(Decode::asObject($item)), Decode::asList($data['toSign'] ?? null)),
             links: ($data['links'] ?? null) === null ? null : array_map(static fn (mixed $item): EventLink => EventLink::fromArray(Decode::asObject($item)), Decode::asList($data['links'] ?? null)),
@@ -172,6 +175,7 @@ final readonly class Registration
         $fields['noShow'] = $this->noShow === null ? null : $this->noShow->toArray();
         $fields['noShowExcuse'] = $this->noShowExcuse === null ? null : $this->noShowExcuse->toArray();
         $fields['refundOwed'] = $this->refundOwed === null ? null : $this->refundOwed->toArray();
+        $fields['course'] = $this->course === null ? null : $this->course->toArray();
         $fields['documents'] = $this->documents === null ? null : array_map(static fn (DocumentSummary $item): array => $item->toArray(), $this->documents);
         $fields['toSign'] = $this->toSign === null ? null : array_map(static fn (CalendarToSign $item): array => $item->toArray(), $this->toSign);
         $fields['links'] = $this->links === null ? null : array_map(static fn (EventLink $item): array => $item->toArray(), $this->links);

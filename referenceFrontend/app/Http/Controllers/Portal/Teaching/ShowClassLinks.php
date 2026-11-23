@@ -24,7 +24,7 @@ use Illuminate\Http\Response;
  * ({@see ShowTeachingCard}). It shows the course's documents, read only, since no instructor changes them,
  * then lists the class's own links, each with Edit, Remove, and Move up and Move down where there are two or
  * more, and Add link under them, twenty at most ({@see self::MOST}); Save sends the list whole
- * ({@see SetClassLinks}). For a class of a run, as the class's answer says it is (`runEndsOn`), the form
+ * ({@see SetClassLinks}). For a class of a run, as the class's answer says it is (`inRun`), the form
  * leads with the three choices: This event, This and following events, All events. Where the class's answer
  * says the person may not set its links now (`yours.maySetLinks`), the page says only that, with the way
  * back, and draws no field.
@@ -75,7 +75,7 @@ final readonly class ShowClassLinks
             return $this->answers->refusedPage($event, 'readEvent', self::TITLE);
         }
         $faults = FormFaults::fromSession($this->session);
-        $ofRun = $event->runEndsOn !== null;
+        $ofRun = $event->inRun === true;
         $chosen = self::chosenRange($request, $faults);
         $refusal = $faults->refusalFor(SetClassLinks::FORM);
         $rangeFault = $faults->fieldFor(SetClassLinks::FORM, SetClassLinks::RANGE);
