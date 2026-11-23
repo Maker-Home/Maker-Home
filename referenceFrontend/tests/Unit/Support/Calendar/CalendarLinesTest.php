@@ -150,23 +150,15 @@ final class CalendarLinesTest extends TestCase
         $this->assertSame(['Sample category'], self::marks($line), 'Its category follows as a plain mark.');
     }
 
-    public function test_an_event_whose_sign_up_is_elsewhere_states_no_price_and_says_so_and_its_place_is_its_words(): void
+    public function test_an_event_at_a_place_elsewhere_that_nobody_registers_for_needs_no_sign_up_and_its_place_is_its_words(): void
     {
-        $line = self::line(C::event('fair', 'A fair', self::at(3), [
-            'etag' => '"r0fc766fba869ffbad52d24d797b4e0d4"',
-            'type' => 'generalEvent',
-            'course' => null,
-            'registration' => 'elsewhere',
+        $line = self::line(C::dropIn('fair', 'A fair', self::at(3), [
             'place' => ['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'At a hall across town'],
-            'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
-            'prices' => ['member' => null, 'nonmember' => null, 'materialsFee' => null],
         ]));
 
-        $this->assertNull($line->price);
-        $this->assertNull($line->otherPrice);
-        $this->assertSame('Sign-up is elsewhere', $line->seatsWords);
+        $this->assertSame('No sign-up needed', $line->seatsWords);
+        $this->assertSame(CalendarSeats::NoSignUp, $line->seats);
         $this->assertSame('At a hall across town', $line->place);
-        $this->assertSame(CalendarTone::Plain, $line->typeTone);
     }
 
     public function test_an_online_event_is_online_and_one_with_no_place_says_when_alone(): void

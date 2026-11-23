@@ -638,7 +638,7 @@ enum RefusalCode: string
     /** The person holds a registration for the event already, which has not been canceled (EVT-3). */
     case AlreadyRegistered = 'alreadyRegistered';
 
-    /** Nobody registers for the event here: it is one to just come to, or one run elsewhere, whose description says how (EVT-28). */
+    /** Nobody registers for the event here: it is one to just come to (EVT-28). */
     case RegistrationNotHere = 'registrationNotHere';
 
     /** The registration holds no class pass that works, so there is none to send again: a pass is given only with a seat priced as a nonmember's (EVT-33). */

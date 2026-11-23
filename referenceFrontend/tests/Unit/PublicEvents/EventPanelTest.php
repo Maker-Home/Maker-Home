@@ -51,16 +51,6 @@ final class EventPanelTest extends TestCase
         $this->assertSame(EventPanel::JUST_COME, $panel->line);
     }
 
-    public function test_an_event_whose_sign_up_is_elsewhere_says_so_and_has_no_seats_fact(): void
-    {
-        $panel = self::panel(['registration' => 'elsewhere', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null], 'place' => ['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'The front hall']]);
-
-        $this->assertFalse($panel->sides);
-        $this->assertSame(EventPanel::ELSEWHERE, $panel->line);
-        $this->assertSame(['When', 'Location'], array_column($panel->facts, 'label'));
-        $this->assertSame('The front hall', $panel->facts[1]['value']);
-    }
-
     public function test_a_series_on_one_weekday_counts_that_weekday_and_on_several_counts_its_meetings(): void
     {
         $weekly = self::panel(['meetings' => [self::meeting('2030-01-02T18:00:00Z'), self::meeting('2030-01-09T18:00:00Z'), self::meeting('2030-01-16T18:00:00Z')]]);

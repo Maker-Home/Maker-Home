@@ -110,7 +110,6 @@ final readonly class CalendarEventBody
         $how = match ($listing->registration) {
             EventRegistration::Here => 'Register and pay: ',
             EventRegistration::None => 'Free, no registration needed. Details: ',
-            EventRegistration::Elsewhere => 'Details: ',
         };
         $text = implode('<br>', array_map(self::escaped(...), preg_split('/\r\n|\r|\n/', $listing->text) ?: [$listing->text]));
         $link = self::escaped($listing->link);

@@ -28,8 +28,7 @@
     confirmed, the mark "You are registered" after the others, as the kit's sample panel draws it, the one
     place the panel says it; for an event whose waiting list is open, the nonmember's side joins it with the
     email address and the member's side with a press, and a person on it reads their place or the seat
-    offered on the member's side (public/events/waitlistButtons.blade.php); one line in place of the sides for an event nobody registers for or
-    whose sign-up is elsewhere; or nothing.
+    offered on the member's side (public/events/waitlistButtons.blade.php); one line in place of the sides for an event nobody registers for; or nothing.
 
     $event is readEvent's answer, $panel its words, $signedIn whether a person is signed in, $personName
     their name as readPerson answers it, $side the member's side (null for a visitor, or where no sides

@@ -36,7 +36,7 @@ use Illuminate\Validation\Validator;
 #[Describes(WhoCanComeFields::FROM_AGE_WORDS, field: 'whoCanCome.ageLines.*.fromAge')]
 #[Describes(WhoCanComeFields::LINE_WORDS, field: 'whoCanCome.ageLines.*.line')]
 #[NamedInput(WhoCanComeFields::FIELD, WhoCanComeFields::SCHEMA)]
-#[Describes('How a person comes. With none its prices are zero and it has no seat limit; with elsewhere it states none.', field: 'registration')]
+#[Describes('How a person comes. With none its prices are zero and it has no seat limit.', field: 'registration')]
 #[Describes('How many people may attend a general event; null for no limit. A class is never sent it: that is refused with setOnTheCourse.', field: 'seats')]
 #[Describes('A general event\'s prices sent change, each in the organization\'s currency; null for none stated. A class is never sent one: that is refused with setOnTheCourse.', field: 'prices')]
 #[Describes('A member\'s price.', field: 'prices.member')]

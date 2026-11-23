@@ -33,10 +33,8 @@ use App\Support\Events\ShownEventPicture;
  * - **What it asks:** its age marks alone, in the server's words ("Ages 16 and up"); the agreements,
  *   which nearly every event asks, and being for members are said on the event's page.
  * - **The price:** the one the caller pays, with the member's small under it for anyone else, "member
- *   price" under it for a member who pays something, and "Free" alone where it is zero. None where
- *   sign-up is elsewhere.
- * - **The seats:** "No sign-up needed", nothing where there is no limit, the number left, "Full", or "Sign-up
- *   is elsewhere".
+ *   price" under it for a member who pays something, and "Free" alone where it is zero.
+ * - **The seats:** "No sign-up needed", nothing where there is no limit, the number left, or "Full".
  * - **The button:** "Register", as the main type of button, where the server's `yours` says the
  *   signed-in caller may register; "Details" otherwise, and always for a visitor.
  * - **Registered:** the line carries "You are registered" where `yours` names a registration of the
@@ -204,9 +202,6 @@ final class CalendarLines
         if ($event->cancellation !== null) {
             return [null, CalendarSeats::NoSignUp];
         }
-        if ($event->registration === EventRegistration::Elsewhere) {
-            return ['Sign-up is elsewhere', CalendarSeats::NoSignUp];
-        }
         $left = $event->seats->left ?? 0;
         $leftWords = $left === 1 ? '1 seat left' : $left.' seats left';
 
@@ -224,13 +219,10 @@ final class CalendarLines
      *
      * @param  Answer  $event  The event.
      * @param  bool  $member  Whether the server says the caller pays the member's price.
-     * @return ?string Null where sign-up is elsewhere, or the price is not stated.
+     * @return ?string Null where the price is not stated.
      */
     private static function price(Answer $event, bool $member): ?string
     {
-        if ($event->registration === EventRegistration::Elsewhere) {
-            return null;
-        }
         $own = $member ? $event->prices?->member : $event->prices?->nonmember;
 
         return $own === null ? null : self::amount($own);
@@ -239,8 +231,8 @@ final class CalendarLines
     /**
      * The line small under the price: "member price" for a member, once, under the amount they pay, and
      * none under "Free", which says all there is; for anyone else, the member's price,
-     * "members $160.00" or "members free". None for an event nobody registers for or whose sign-up is
-     * elsewhere, nor where both prices are free.
+     * "members $160.00" or "members free". None for an event nobody registers for, nor where both prices
+     * are free.
      *
      * @param  Answer  $event  The event.
      * @param  bool  $member  Whether the server says the caller pays the member's price.

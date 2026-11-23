@@ -55,7 +55,7 @@ final readonly class PublicEventScreensFixture
     /**
      * One event of each state the event's page draws, from tomorrow on: a class for everyone with two
      * prices and a materials fee; a class for everyone that is free for members; an open night nobody
-     * registers for; an event at a place elsewhere whose sign-up is elsewhere; a class of four weekly
+     * registers for; an event at a place elsewhere that a person just comes to; a class of four weekly
      * meetings; a class for members; a class that was canceled, with its reason; a draft; and a private
      * booking of an area.
      *
@@ -83,7 +83,7 @@ final readonly class PublicEventScreensFixture
             'twoPriceClass' => $this->events->twoPriceClass($area, $category, $twoPrices, $day(1, 18)),
             'freeForMembers' => $this->events->event('Sample class', [$category], EventFixture::area($area), $day(2, 14), ['courseId' => $freeForMembers->id]),
             'openNight' => $this->events->openNights($area, $category, $day(3, 22), 1)[0],
-            'elsewhere' => $this->events->event('Outside fair', [$category], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'The parking lot'), $day(4, 15), ['registration' => EventRegistration::Elsewhere, 'description' => 'A fair nearby. Its own site sells the tickets.']),
+            'elsewhere' => $this->events->event('Outside fair', [$category], new EventPlaceInput(EventPlaceType::Elsewhere, words: 'The parking lot'), $day(4, 15), ['registration' => EventRegistration::None, 'description' => 'A fair nearby, out in the parking lot. Just come.']),
             'series' => $this->events->event('Four evenings', [$category], EventFixture::area($classroom), $day(1, 22), ['courseId' => $twoPrices->id], 150, 4),
             'forMembers' => $this->events->membersClass($classroom, $category, $membersCourse, $day(2, 18)),
             'canceled' => $canceled,

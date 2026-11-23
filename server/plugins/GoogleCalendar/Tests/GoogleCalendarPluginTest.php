@@ -127,11 +127,9 @@ final class GoogleCalendarPluginTest extends EventPublisherInterfaceConformance
     {
         $plugin = $this->harness->plugin();
         $plugin->post($this->listing('come-none', 1, registration: EventRegistration::None));
-        $plugin->post($this->listing('come-elsewhere', 1, registration: EventRegistration::Elsewhere));
 
         $descriptions = array_map(static fn (Request $request): string => (string) ($request->data()['description'] ?? ''), $this->harness->google->calendarRequests('POST'));
         $this->assertStringEndsWith('<br><br>Free, no registration needed. Details: <a href="https://members.example.org/events/come-none">https://members.example.org/events/come-none</a>', $descriptions[0]);
-        $this->assertStringEndsWith('<br><br>Details: <a href="https://members.example.org/events/come-elsewhere">https://members.example.org/events/come-elsewhere</a>', $descriptions[1]);
     }
 
     /**

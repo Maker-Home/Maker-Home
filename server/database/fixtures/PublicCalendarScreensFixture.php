@@ -27,7 +27,7 @@ use Psr\Clock\ClockInterface;
  * class for members with four seats, a class with two prices and a materials fee, a free public meetup
  * every other week, a members' social, two work days, an online class and a private booking. With it: a
  * second class for members with six seats and a price, a class of four meetings a week apart, a night
- * that was canceled, and a fair elsewhere whose sign-up is elsewhere. Areas, categories and courses are
+ * that was canceled, and a fair at a place elsewhere that a person just comes to. Areas, categories and courses are
  * new for each call, with a random tail on every name, so what one spec makes never meets another's, and
  * nothing clashes with what another made. A category no event names gives a calendar that matches
  * nothing. The caller sets who is acting.
@@ -91,7 +91,7 @@ final readonly class PublicCalendarScreensFixture
             'pricedMembersClass' => $this->events->event('Safety class two', [$category], EventFixture::area($classroom), $from->modify('+10 days 18 hours'), ['courseId' => $this->facts($this->courses->forMembers(6, 1000))->id, 'audience' => EventAudience::Members]),
             'fourMeetings' => $this->events->event('Class of four meetings', [$category, $other], EventFixture::area($classroom), $from->modify('+8 days 18 hours'), ['courseId' => $twoPrices->id], 150, 4),
             'canceledNight' => $canceled,
-            'fairElsewhere' => $this->events->event('Fair elsewhere', [$other], new EventPlaceInput(EventPlaceType::Elsewhere, words: self::ELSEWHERE), $from->modify('+11 days 10 hours'), ['registration' => EventRegistration::Elsewhere]),
+            'fairElsewhere' => $this->events->event('Fair elsewhere', [$other], new EventPlaceInput(EventPlaceType::Elsewhere, words: self::ELSEWHERE), $from->modify('+11 days 10 hours'), ['registration' => EventRegistration::None]),
         ];
     }
 

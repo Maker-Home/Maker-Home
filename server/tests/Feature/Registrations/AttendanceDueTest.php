@@ -114,7 +114,7 @@ final class AttendanceDueTest extends AttendanceTestCase
         $this->registered($canceled);
         $this->assertInstanceOf(Event::class, $this->app->make(EventBook::class)->cancel($canceled, 'The instructor is away.'));
         $draft = $this->events->event('Draft class', [$this->category], EventFixture::area($this->ground->area()), $this->at(3), ['courseId' => $this->ground->membersCourse($this->money(0), 10)->id], publish: false);
-        $elsewhere = $this->events->event('Meetup', [$this->category], EventFixture::area($this->ground->area()), $this->at(3), ['registration' => EventRegistration::None]);
+        $nobodyRegisters = $this->events->event('Meetup', [$this->category], EventFixture::area($this->ground->area()), $this->at(3), ['registration' => EventRegistration::None]);
         $none = $this->aClass();
         $member = $this->member(null);
         $registration = $this->registered($none, $member);
@@ -122,7 +122,7 @@ final class AttendanceDueTest extends AttendanceTestCase
 
         $this->runAt($this->dueAt($none)->modify('+1 day'));
 
-        foreach (['canceled' => $canceled, 'draft' => $draft, 'elsewhere' => $elsewhere, 'no confirmed registration' => $none] as $what => $event) {
+        foreach (['canceled' => $canceled, 'draft' => $draft, 'nobody registers' => $nobodyRegisters, 'no confirmed registration' => $none] as $what => $event) {
             $this->assertSame(0, $this->announcedAbout($event), $what);
             $this->assertNull($this->item($event), $what);
         }

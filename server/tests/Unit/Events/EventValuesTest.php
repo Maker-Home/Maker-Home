@@ -31,13 +31,6 @@ final class EventValuesTest extends TestCase
         $this->assertSame([0, 0, null, null], [$settled->memberPrice?->amount, $settled->nonmemberPrice?->amount, $settled->materialsFee, $settled->seats]);
     }
 
-    public function test_an_event_signed_up_for_elsewhere_states_no_price_and_no_limit(): void
-    {
-        $settled = self::facts(EventRegistration::Elsewhere)->settled('XXX', EventAudience::Everyone);
-
-        $this->assertSame([null, null, null, null], [$settled->memberPrice, $settled->nonmemberPrice, $settled->materialsFee, $settled->seats]);
-    }
-
     public function test_an_event_for_members_or_a_private_one_states_no_nonmembers_price(): void
     {
         foreach ([[EventAudience::Members, false], [EventAudience::Everyone, true]] as [$audience, $private]) {
@@ -67,7 +60,6 @@ final class EventValuesTest extends TestCase
         $this->assertSame([500, 900, 100, 6], $amounts(EventFacts::pricesAndSeats(EventRegistration::Here, false, EventAudience::Everyone, 'XXX', $member, $nonmember, $fee, 6)));
         $this->assertSame([0, 0, null, null], $amounts(EventFacts::pricesAndSeats(EventRegistration::None, false, EventAudience::Everyone, 'XXX', $member, $nonmember, $fee, 6)));
         $this->assertSame([0, null, null, null], $amounts(EventFacts::pricesAndSeats(EventRegistration::None, false, EventAudience::Members, 'XXX', $member, $nonmember, $fee, 6)));
-        $this->assertSame([null, null, null, null], $amounts(EventFacts::pricesAndSeats(EventRegistration::Elsewhere, false, EventAudience::Everyone, 'XXX', $member, $nonmember, $fee, 6)));
         $this->assertSame([500, null, 100, 6], $amounts(EventFacts::pricesAndSeats(EventRegistration::Here, true, EventAudience::Everyone, 'XXX', $member, $nonmember, $fee, 6)));
         $general = self::facts(EventRegistration::Here)->settled('XXX', EventAudience::Members);
         $this->assertSame($amounts(EventFacts::pricesAndSeats(EventRegistration::Here, false, EventAudience::Members, 'XXX', $member, $nonmember, $fee, 6)), [$general->memberPrice?->amount, $general->nonmemberPrice?->amount, $general->materialsFee?->amount, $general->seats]);

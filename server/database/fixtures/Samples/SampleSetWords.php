@@ -180,8 +180,6 @@ final class SampleSetWords
             'description' => 'The classroom is booked for the day.'],
         'miniMakerMarket' => ['title' => 'Mini Maker Market', 'category' => 'specialEvent', 'registration' => 'none', 'elsewhere' => 'The parking lot', 'weekday' => 6, 'start' => '09:00', 'minutes' => 180, 'weeks' => [6],
             'description' => 'Members sell what they make, out front in the parking lot. Come and browse.'],
-        'outsideListing' => ['title' => 'Bayside Makers Showcase', 'category' => 'specialEvent', 'registration' => 'elsewhere', 'elsewhere' => 'An outside venue', 'weekday' => 6, 'start' => '09:00', 'minutes' => 480, 'weeks' => [8],
-            'description' => 'We have a table at this showcase of local makers. Tickets are sold by its organizers on their own site.'],
         'woodshopSafety' => ['title' => 'Basic Woodshop Safety', 'course' => 'woodshopSafety', 'category' => 'signOff', 'registration' => 'here', 'area' => 'woodShop', 'weekday' => 6, 'start' => '10:00', 'minutes' => 180, 'every' => 1,
             'states' => [2 => ['canceled', 'The instructor is away this week. Please choose another Saturday.']]],
         'laserOrientation' => ['title' => 'Laser Cutter Orientation', 'course' => 'laserOrientation', 'category' => 'signOff', 'registration' => 'here', 'area' => 'laserShop', 'weekday' => 6, 'start' => '14:00', 'minutes' => 150, 'every' => 2,

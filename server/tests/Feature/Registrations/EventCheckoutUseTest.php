@@ -95,17 +95,15 @@ final class EventCheckoutUseTest extends WaitlistTestCase
         $this->assertSame([null, null], $this->checkoutOf($this->readEvent($event)));
     }
 
-    public function test_an_event_registered_for_elsewhere_or_not_at_all_says_nothing_of_a_checkout(): void
+    public function test_an_event_nobody_registers_for_says_nothing_of_a_checkout(): void
     {
-        foreach ([EventRegistration::Elsewhere, EventRegistration::None] as $registration) {
-            $event = $this->openClass();
-            $changed = $this->app->make(EventBook::class)->change($event, new EventInput(['registration'], registration: $registration));
-            $this->assertInstanceOf(Event::class, $changed);
+        $event = $this->openClass();
+        $changed = $this->app->make(EventBook::class)->change($event, new EventInput(['registration'], registration: EventRegistration::None));
+        $this->assertInstanceOf(Event::class, $changed);
 
-            $read = $this->readEvent($event);
-            $this->assertSame($registration->value, $read->json('registration'));
-            $this->assertSame([null, null], $this->checkoutOf($read));
-        }
+        $read = $this->readEvent($event);
+        $this->assertSame(EventRegistration::None->value, $read->json('registration'));
+        $this->assertSame([null, null], $this->checkoutOf($read));
     }
 
     public function test_the_short_answer_says_nothing_of_a_checkout(): void

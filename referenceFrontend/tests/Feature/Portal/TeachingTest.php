@@ -217,7 +217,7 @@ final class TeachingTest extends PortalTestCase
         $this->api->answer('GET', '/api/v1/events', 200, A::list([
             self::taught('nextWeek', 'Laser cutting', $this->now->modify('+6 days')->setTime(18, 0)),
             $this->tonight(),
-            self::taught('elsewhere', 'Taught elsewhere', $this->now->modify('+2 days'), 1, false, ['registration' => 'elsewhere']),
+            self::taught('elsewhere', 'Taught elsewhere', $this->now->modify('+2 days'), 1, false, ['registration' => 'none']),
         ]));
 
         $page = $this->get('/portal/classes');

@@ -14,8 +14,8 @@ use Tests\Support\MemoryLogger;
  * The calendar on the three pages that draw it, the visitor's home, the member's home and `/events`, fed
  * by listEvents and listEventCategories as scripted here on a mix shaped like what the organization runs:
  * an open night and a public meetup that a person just comes to, a class with two prices and a materials
- * fee, an online class, a class of four meetings, a night that was canceled and a fair whose sign-up is
- * elsewhere; and for a member, the classes for members at the member's price. Every word of a line is
+ * fee, an online class, a class of four meetings, a night that was canceled and a fair at a place
+ * elsewhere that a person just comes to; and for a member, the classes for members at the member's price. Every word of a line is
  * from the answer; each chip is passed to the server; nothing is filtered, counted or priced here; and a
  * calendar the server could not give says it cannot be shown, never that nothing is on. The month and
  * the week of a calendar that is not filtered draw each time an area is taken by a private event, as
@@ -65,10 +65,10 @@ final class CalendarPagesTest extends PortalTestCase
                 'etag' => '"rf65557562dfa356ca26777567666264c"',
                 'type' => 'generalEvent',
                 'course' => null,
-                'registration' => 'elsewhere',
+                'registration' => 'none',
                 'place' => ['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'At a hall across town'],
                 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
-                'prices' => ['member' => null, 'nonmember' => null, 'materialsFee' => null],
+                'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null],
             ]),
         ];
     }
@@ -129,7 +129,7 @@ final class CalendarPagesTest extends PortalTestCase
         $response->assertSeeInOrder(['Drop-in', 'Another category', 'Meetup one', 'No sign-up needed']);
         $response->assertSee('Class · 4 '.self::at(4)->format('l').'s');
         $response->assertSeeInOrder(['Drop-in', 'Canceled', 'Canceled night']);
-        $response->assertSeeInOrder(['Fair elsewhere', 'At a hall across town', 'Sign-up is elsewhere']);
+        $response->assertSeeInOrder(['Fair elsewhere', 'At a hall across town', 'No sign-up needed']);
         $response->assertSee('mh-seats mh-seats--few', false);
         $html = (string) $response->getContent();
         $this->assertSame(7, substr_count($html, '>Details</span>'), 'Every card has its one button, and it reads Details.');

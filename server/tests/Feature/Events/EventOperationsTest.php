@@ -198,7 +198,7 @@ final class EventOperationsTest extends EventsTestCase
             ->assertStatus(422)->assertJsonPath('error.code', 'unknownReference')->assertJsonStructure(['error' => ['fields' => ['fromEventId']]]);
     }
 
-    public function test_an_event_nobody_registers_for_is_free_with_no_seats_and_one_signed_up_for_elsewhere_states_no_price(): void
+    public function test_an_event_nobody_registers_for_is_free_with_no_seats(): void
     {
         [, $as] = $this->admin();
         $category = $this->ground->category();
@@ -207,11 +207,20 @@ final class EventOperationsTest extends EventsTestCase
         $none = $this->callOperationFromRead('POST', '/api/v1/events', ['title' => 'Just come', 'categoryIds' => [$category->id], 'registration' => 'none', 'seats' => 20, 'prices' => ['member' => ['amount' => 500, 'currency' => $this->money(0)->currency]]], $key())->assertStatus(201);
         $none->assertJsonPath('prices.member.amount', 0)->assertJsonPath('prices.nonmember.amount', 0)->assertJsonPath('prices.materialsFee', null)
             ->assertJsonPath('seats', ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null]);
-        $elsewhere = $this->callOperationFromRead('POST', '/api/v1/events', ['title' => 'A fair', 'categoryIds' => [$category->id], 'registration' => 'elsewhere', 'place' => ['type' => 'elsewhere', 'words' => 'The parking lot'], 'prices' => ['member' => ['amount' => 500, 'currency' => $this->money(0)->currency]]], $key())->assertStatus(201);
-        $elsewhere->assertJsonPath('prices', ['member' => null, 'nonmember' => null, 'materialsFee' => null])->assertJsonPath('place', ['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'The parking lot']);
         $members = $this->callOperationFromRead('POST', '/api/v1/events', ['title' => 'For members', 'categoryIds' => [$category->id], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []], 'prices' => ['nonmember' => ['amount' => 500, 'currency' => $this->money(0)->currency]]], $key())->assertStatus(201);
         $members->assertJsonPath('prices.nonmember', null);
         $this->assertContains(['type' => 'membersOnly', 'words' => 'It is for members only.'], ApiTestCase::withoutTags((array) $members->json('asks')));
+    }
+
+    public function test_an_event_is_registered_for_here_or_by_nobody_and_nothing_else(): void
+    {
+        [, $as] = $this->admin();
+        $category = $this->ground->category();
+
+        $this->callOperationFromRead('POST', '/api/v1/events', ['title' => 'A fair', 'categoryIds' => [$category->id], 'registration' => 'elsewhere'], [...$as, 'Idempotency-Key' => 'event-'.$this->unknownId()->value])
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['registration']]]);
+        $this->callOperation('GET', '/api/v1/events?'.$this->span($category->id).'&registration=elsewhere', headers: $as)
+            ->assertStatus(400)->assertJsonPath('error.code', 'malformed')->assertJsonStructure(['error' => ['fields' => ['registration']]]);
     }
 
     public function test_publishing_asks_a_whole_event_and_announces_once(): void

@@ -50,7 +50,7 @@ use Illuminate\Http\Request;
  *
  * A field left empty is sent as no value at all, so the server fills it: from the event it starts from
  * where one is named (decision 24 of the events plan). The frontend fills nothing itself. What does not
- * fit is not sent: no price and no seat limit where people just come or sign up elsewhere, no
+ * fit is not sent: no price and no seat limit where people just come, no
  * nonmember's price for an event for members, and for a class none of its course's facts, its title,
  * text, categories, who can come, whether agreements are required, prices, materials fee and seats, which the server refuses for a
  * class (EVT-1, R570), whatever the form held when script was off.

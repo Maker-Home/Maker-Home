@@ -103,9 +103,8 @@ final readonly class EventFacts
     /**
      * An event's prices and seats as how a person comes and who it is for leave them, the one rule for a
      * general event's own and a class's course's (EVT-1, EVT-5, P6): an event nobody registers for takes
-     * no payment, so its prices are zero, it has no materials fee and no seat limit; an event a person signs
-     * up for elsewhere states no price and no limit here; and an event for members, or a private one,
-     * states no nonmember's price.
+     * no payment, so its prices are zero, it has no materials fee and no seat limit; and an event for members,
+     * or a private one, states no nonmember's price.
      *
      * @param  EventRegistration  $registration  How a person comes.
      * @param  bool  $private  Whether it is private.
@@ -121,7 +120,6 @@ final readonly class EventFacts
     {
         [$member, $nonmember, $materials, $seats] = match ($registration) {
             EventRegistration::None => [new Money(0, $currency), new Money(0, $currency), null, null],
-            EventRegistration::Elsewhere => [null, null, null, null],
             EventRegistration::Here => [$member, $nonmember, $materials, $seats],
         };
         if ($audience !== EventAudience::Everyone || $private) {

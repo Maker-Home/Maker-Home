@@ -587,9 +587,7 @@ final readonly class RegistrationChecks
             return new Refusal(RefusalCode::RegistrationClosed, 'Registration opens once the event is published.', 'The event is a draft.');
         }
         if ($event->registration !== EventRegistration::Here) {
-            return new Refusal(RefusalCode::RegistrationNotHere, $event->registration === EventRegistration::None
-                ? 'Nobody registers for this event. Just come.'
-                : 'This event is run elsewhere. Its description says how to sign up.', "The event's registration is {$event->registration->value}.");
+            return new Refusal(RefusalCode::RegistrationNotHere, 'Nobody registers for this event. Just come.', "The event's registration is {$event->registration->value}.");
         }
         if ($walkIn) {
             return null;

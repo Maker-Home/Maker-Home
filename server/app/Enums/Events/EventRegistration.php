@@ -14,7 +14,4 @@ enum EventRegistration: string
 
     /** Nobody registers: a person just comes, and it is free. */
     case None = 'none';
-
-    /** A person signs up somewhere else, as the description says; no price is stated here. */
-    case Elsewhere = 'elsewhere';
 }

@@ -243,7 +243,7 @@ Built: 26 of 34.
 | Requirements checked at registration, with the way forward | Launch | Asked | EVT-12 | ✓ |
 | Series and repeating events, and an event started from an earlier one, which is how every event is made today | Launch | WA | EVT-15 | ✓ |
 | An event recurs as on a standard calendar: daily, weekly on chosen days, monthly or yearly, ending on a date, after a count or never. The day, the times and how it repeats are one form. An admin cancels, reschedules or changes this event, this and following events, or all events | Launch | Asked | EVT-15 | ✓ |
-| Drop-in events with no registration, and events the hackerspace lists and does not run, where a person signs up elsewhere | Launch | WA | EVT-28 | ✓ |
+| Drop-in events with no registration | Launch | WA | EVT-28 | ✓ |
 | Categories, online events, and events held in an area of the hackerspace: the same record that its doors and tools belong to, so a place is entered once | Launch | WA | EVT-29, EVT-25 | ✓ |
 | Two events in one area at the same time are warned of as a double booking, and the person scheduling may go on; an area booked for a private use, which the public calendar shows as a block that says "Private event", with its area and times and nothing else | Launch | Asked | EVT-25, EVT-26 | ✓ |
 | Posted to a Slack channel and Google Calendar by program, and to social media as prepared text for an admin to post | Launch | Asked | EVT-13, EVT-38 | ✓ |
@@ -625,7 +625,7 @@ The hackerspace uses nearly every feature of Wild Apricot, so every row below ha
 | Members-only events, which a visitor is asked to log in to see | Replaced: EVT-12. A visitor sees one by its title, day and time, marked as for members (EVT-2) |
 | Waitlists | Replaced: EVT-6, EVT-31 |
 | An event made by copying an earlier one, which is how every event is made today | Replaced: EVT-15 |
-| Free events answered by an RSVP, events nobody registers for, and outside events listed with registration off | Replaced: EVT-5, EVT-28 |
+| Free events answered by an RSVP, events nobody registers for, and outside events listed with registration off | Replaced: EVT-5, EVT-28. An outside event is listed as an event nobody registers for, and its description says how to sign up |
 | A host's ticket on each class, opened by a code, which puts the instructor on the roster in a seat | Replaced: the instructors are recorded on the class (EVT-11). A host's ticket is brought across as an instructor of the event, never as a seat (MIG-6) |
 | A room booked for a private use, posted as an event | Replaced: EVT-26 |
 | Event calendar feed | Replaced: EVT-14 |

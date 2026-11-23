@@ -23,7 +23,7 @@ use Tests\Support\InPlace;
  * readEvent as the scripted answers give it: for a visitor the two sides, each with its price, the
  * nonmember's form, the member's sign-in that comes back to the event, and the closing line under both;
  * for a person signed in one side with the price the server says they pay; one line in place of the sides
- * for an event nobody registers for and for one whose sign-up is elsewhere; the facts, what it asks, a
+ * for an event nobody registers for; the facts, what it asks, a
  * move and a canceling; an event for members answered in its short form, with its title, when it is, the
  * server's sentence and, for a visitor, the two sides, the reasons to join where they are written, the plans joined online with the way to joining
  * and the sign-in, and for a person signed in outside its audience the plans alone, and nothing else of it; a
@@ -129,26 +129,23 @@ final class EventPageTest extends PortalTestCase
         $this->assertStringNotContainsString('<form', $panel);
         $this->assertStringNotContainsString('I am a member', $panel);
         $this->assertStringNotContainsString('Free', $panel);
-        $this->assertStringNotContainsString('elsewhere', $panel);
     }
 
-    public function test_an_event_whose_sign_up_is_elsewhere_says_so_draws_its_place_as_plain_text_and_says_nothing_of_coming_along(): void
+    public function test_an_event_at_a_place_elsewhere_that_nobody_registers_for_draws_its_place_as_plain_text_and_says_to_just_come(): void
     {
         $this->scriptEvent([
             'etag' => '"ra1b0236748347f1587b02ac1df1e04b0"',
             'type' => 'generalEvent', 'course' => null,
             'place' => ['type' => 'elsewhere', 'area' => null, 'address' => null, 'words' => 'The <b>parking</b> lot'],
-            'registration' => 'elsewhere', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
-            'prices' => ['member' => null, 'nonmember' => null, 'materialsFee' => null],
+            'registration' => 'none', 'seats' => ['limit' => null, 'left' => null, 'standing' => 'notNeeded', 'waitlistOpen' => false, 'reservedForWaitlistUntil' => null],
+            'prices' => ['member' => self::money(0), 'nonmember' => self::money(0), 'materialsFee' => null],
         ]);
 
         $panel = self::part(self::assertPublicEventPage($this->get($this->path())), 'eventPanel');
 
         $this->assertStringContainsString('The &lt;b&gt;parking&lt;/b&gt; lot', $panel);
-        $this->assertStringContainsString('<p data-testid="eventWay">Sign-up for this is elsewhere. The description says how.</p>', $panel);
-        $this->assertStringNotContainsString('Just come', $panel);
-        $this->assertStringNotContainsString('No sign-up needed', $panel);
-        $this->assertStringNotContainsString('Seats', $panel);
+        $this->assertStringContainsString('<p data-testid="eventWay">No sign-up needed. Just come.</p>', $panel);
+        $this->assertStringNotContainsString('data-testid="eventRegister"', $panel);
         $this->assertStringNotContainsString('<form', $panel);
     }
 

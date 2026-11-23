@@ -153,14 +153,12 @@ final class ClassFollowsCourseTest extends EventsTestCase
             $this->events->event('General free', [$category], self::elsewhere(), $at(1), ['prices.member' => $this->money(0), 'prices.nonmember' => $this->money(0)]),
             $this->events->event('General priced', [$category], self::elsewhere(), $at(2), ['prices.member' => $this->money(500), 'prices.nonmember' => $this->money(800)]),
             $this->events->event('General nobody registers', [$category], self::elsewhere(), $at(3), ['registration' => EventRegistration::None]),
-            $this->events->event('General elsewhere', [$category], self::elsewhere(), $at(4), ['registration' => EventRegistration::Elsewhere]),
             $this->events->event('Class priced', [$category], self::elsewhere(), $at(5), ['courseId' => $course(1000, 2000, null)->id]),
             $this->events->event('Class free', [$category], self::elsewhere(), $at(6), ['courseId' => $course(0, 0, null)->id]),
             $this->events->event('Class nonmembers pay', [$category], self::elsewhere(), $at(8), ['courseId' => $course(0, 500, 0)->id]),
             $this->events->event('Class for members with a nonmember price', [$category], self::elsewhere(), $at(9), ['courseId' => $course(0, 500, null, EventAudience::Members)->id]),
             $this->events->event('Class with a fee', [$category], self::elsewhere(), $at(10), ['courseId' => $course(0, 0, 200)->id]),
             $this->events->event('Class priced nobody registers', [$category], self::elsewhere(), $at(11), ['courseId' => $course(1000, 2000, 300)->id, 'registration' => EventRegistration::None]),
-            $this->events->event('Class priced elsewhere', [$category], self::elsewhere(), $at(12), ['courseId' => $course(0, 0, null)->id, 'registration' => EventRegistration::Elsewhere]),
         ];
 
         $free = $this->listed($this->span($category->id).'&free=true', $as);
@@ -176,7 +174,7 @@ final class ClassFollowsCourseTest extends EventsTestCase
         foreach ($made as $event) {
             $answer = $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200);
             $amount = static fn (string $path): ?int => $answer->json($path) === null ? null : (int) $answer->json($path.'.amount');
-            $read[$event->public_id] = $answer->json('registration') !== 'elsewhere' && $amount('prices.member') === 0 && in_array($amount('prices.nonmember'), [null, 0], true) && in_array($amount('prices.materialsFee'), [null, 0], true);
+            $read[$event->public_id] = $amount('prices.member') === 0 && in_array($amount('prices.nonmember'), [null, 0], true) && in_array($amount('prices.materialsFee'), [null, 0], true);
         }
         $this->assertEqualsCanonicalizing(array_keys(array_filter($read)), $free);
         $this->assertEqualsCanonicalizing(array_keys(array_filter($read, static fn (bool $isFree): bool => ! $isFree)), $notFree);

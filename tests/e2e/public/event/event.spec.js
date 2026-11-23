@@ -2,7 +2,7 @@
 // events the publicEventScreens fixture makes: each state passes the accessibility check and fits 360
 // pixels; for a visitor the two sides stand side by side on a wide screen and one above the other at 360
 // pixels, each with its price, the nonmember's form on one and the sign-in on the other; a sign-in from the member's side comes back to the event, which then shows the member's side
-// alone; an event nobody registers for and one whose sign-up is elsewhere each say so on one line; an
+// alone; an open night and a fair held elsewhere, which nobody registers for, each say so on one line; an
 // event for members draws its title, when it is, the server's sentence, and the plans with the way to join beside the
 // sign-in; a draft and a private booking are not
 // found. Opened from a line of the calendar it is the modal over the calendar, showing its own address,
@@ -133,7 +133,7 @@ test('a refused sign-in comes back to the event with the server\'s words and an 
     await checkAccessibility(page);
 });
 
-test('an open night says no sign-up is needed, and an event whose sign-up is elsewhere says so', async ({ page, request }) => {
+test('an open night and a fair held elsewhere each say no sign-up is needed', async ({ page, request }) => {
     const events = await makeEvents(request);
 
     await openPage(page, pathOf(events.openNight));
@@ -141,7 +141,7 @@ test('an open night says no sign-up is needed, and an event whose sign-up is els
     await expect(page.getByTestId('eventRegister')).toHaveCount(0);
 
     await openPage(page, pathOf(events.elsewhere));
-    await expect(page.getByTestId('eventWay')).toHaveText('Sign-up for this is elsewhere. The description says how.');
+    await expect(page.getByTestId('eventWay')).toHaveText('No sign-up needed. Just come.');
     await expect(page.getByTestId('eventFacts')).toContainText('The parking lot');
 });
 

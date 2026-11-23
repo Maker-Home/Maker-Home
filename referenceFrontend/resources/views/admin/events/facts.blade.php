@@ -90,7 +90,6 @@
     $registrationChoices = [
         EventRegistration::Here->value => ['Required: people register here', null],
         EventRegistration::None->value => ['Not needed: just show up', 'It is free.'],
-        EventRegistration::Elsewhere->value => ['On another site: sign-up is elsewhere', 'Say where in the event\'s text.'],
     ];
     $isClass = $class !== null;
     $courseChosen = ! ($courseFixed && $keptCourse !== null) && ! $courseKnown;

@@ -17,7 +17,7 @@ The key is stored encrypted and never shown again once it is entered. If it is l
 
 ## What is posted
 
-Each date of a listing is one calendar event. It carries the title, the place's words, the start and the end, and the listing's text, then a last line that says how a person comes ("Register and pay", "Free, no registration needed" or "Details") with the link to the event's page here. No attendee, reminder, attachment or picture is sent, and Google sends nobody an update.
+Each date of a listing is one calendar event. It carries the title, the place's words, the start and the end, and the listing's text, then a last line that says how a person comes ("Register and pay" or "Free, no registration needed") with the link to the event's page here. No attendee, reminder, attachment or picture is sent, and Google sends nobody an update.
 
 A change makes each event say what the event says now. It puts back an event deleted by hand in the calendar, and deletes the events of dates no longer listed. A cancel deletes every event of the listing. It is asked both when the event is canceled and when the calendar is switched off for an event that still stands, so nothing is left marked canceled.
 

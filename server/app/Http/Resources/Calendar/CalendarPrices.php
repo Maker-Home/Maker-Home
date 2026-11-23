@@ -9,8 +9,7 @@ use App\Http\Resources\Memberships\Money;
 /**
  * An event's prices as it states them (docs/design.md EVT-5; decision 15 of the plan), each before tax and
  * before any discount, given to every caller: a member's, a nonmember's and a materials fee. Zero is free,
- * and none is not stated: an event for members states no nonmember's price, and one a person signs up for
- * elsewhere states none at all.
+ * and none is not stated: an event for members states no nonmember's price.
  */
 final readonly class CalendarPrices
 {

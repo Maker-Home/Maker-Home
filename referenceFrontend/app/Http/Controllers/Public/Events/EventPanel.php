@@ -32,8 +32,7 @@ use App\Support\Admin\MoneyAmount;
  * Class and never Course.
  *
  * Under the top, the panel draws the two sides only where people register here and the event is neither
- * canceled nor over; one line in place of them for an event nobody registers for, or whose sign-up is
- * elsewhere; and nothing for one that is canceled or over, whose sentence stands in the top. What the
+ * canceled nor over; one line in place of them for an event nobody registers for; and nothing for one that is canceled or over, whose sentence stands in the top. What the
  * nonmember's side holds for a visitor is {@see NonmemberSide}; what the member's side holds for a person
  * signed in is {@see MemberSide}. An event for members that the server answers
  * in its short form is its title and when it is alone ({@see self::forMembers()}).
@@ -42,9 +41,6 @@ final readonly class EventPanel
 {
     /** The line in place of the sides for an event nobody registers for. */
     public const string JUST_COME = 'No sign-up needed. Just come.';
-
-    /** The line in place of the sides for an event whose sign-up is elsewhere. */
-    public const string ELSEWHERE = 'Sign-up for this is elsewhere. The description says how.';
 
     /** The one mark of an event for members that the server answers in its short form. */
     public const string FOR_MEMBERS = 'For members';
@@ -141,7 +137,6 @@ final readonly class EventPanel
             line: match (true) {
                 ! $open => null,
                 $registration === EventRegistration::None => self::JUST_COME,
-                $registration === EventRegistration::Elsewhere => self::ELSEWHERE,
                 default => null,
             },
             nonmemberPrice: self::price($prices?->nonmember),

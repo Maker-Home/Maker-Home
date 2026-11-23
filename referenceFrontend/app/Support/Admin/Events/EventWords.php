@@ -107,7 +107,6 @@ final class EventWords
         return match ($registration) {
             EventRegistration::Here => 'Required: people register here',
             EventRegistration::None => 'Not needed: just show up',
-            EventRegistration::Elsewhere => 'On another site: sign-up is elsewhere',
             default => Words::of($registration),
         };
     }

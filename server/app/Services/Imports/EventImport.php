@@ -370,8 +370,7 @@ final readonly class EventImport
 
     /**
      * How a person comes to an event the import brings: where either price is given, they register here,
-     * and a price not given is not offered; where neither is, nobody registers. The import never makes an
-     * event that a person signs up for somewhere else.
+     * and a price not given is not offered; where neither is, nobody registers.
      *
      * @param  ?int  $memberPrice  The member's price given, in minor units; null for none.
      * @param  ?int  $nonmemberPrice  The nonmember's price given, in minor units; null for none.

@@ -52,7 +52,7 @@ test('a visitor\'s home shows what anyone can just come to and the classes with 
     await expect(priced).toContainText('seats left');
     await expect(card(page, made.fourMeetings)).toContainText(/Class · 4 \w+days/);
     await expect(card(page, made.canceledNight)).toContainText('Canceled');
-    await expect(card(page, made.fairElsewhere)).toContainText('Sign-up is elsewhere');
+    await expect(card(page, made.fairElsewhere)).toContainText('No sign-up needed');
     for (const hidden of [made.membersClass, made.pricedMembersClass, made.membersSocial, made.privateBooking, ...made.workDays]) {
         await expect(card(page, hidden)).toHaveCount(0);
     }

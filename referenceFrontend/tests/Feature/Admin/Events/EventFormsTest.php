@@ -29,7 +29,7 @@ final class EventFormsTest extends EventsScreenTestCase
         $page->assertSee('data-mh-modal-body', false)->assertSee('data-testid="eventForm"', false)->assertSee('Create the event');
         $page->assertSeeInOrder(['>Area one</option>', '>Wood shop</option>'], false)->assertSee('Sample category')->assertSee('A class of Sample course')->assertSee('None: a general event');
         $page->assertSee('name="whoCanCome[audience]" value="everyone" checked', false)->assertSee('name="registration" value="here" checked', false);
-        $page->assertSee('<legend class="form-label">Registration</legend>', false)->assertSeeInOrder(['Required: people register here', 'Not needed: just show up', 'It is free.', 'On another site: sign-up is elsewhere', 'Say where in the event&#039;s text.'], false);
+        $page->assertSee('<legend class="form-label">Registration</legend>', false)->assertSeeInOrder(['Required: people register here', 'Not needed: just show up', 'It is free.'], false)->assertDontSee('On another site');
         $page->assertDontSee('How a person comes')->assertDontSee('Registers here')->assertDontSee('Just comes')->assertDontSee('Signs up elsewhere');
         $page->assertSee('name="agreementsAsked" value="1" checked', false)->assertSee('name="place[type]" value="" checked', false)->assertSee('name="private" value="0" checked', false);
         $page->assertSee('data-mh-shown-when="registration:here"', false)->assertSee('<legend class="form-label">Who can attend</legend>', false)->assertSee('name="note"', false);
@@ -163,12 +163,10 @@ final class EventFormsTest extends EventsScreenTestCase
 
         $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'title' => 'Open night', 'registration' => 'none', 'prices' => $prices, 'seats' => '8'])->assertRedirect();
         $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'title' => 'Members class', 'whoCanCome' => ['audience' => 'members'], 'registration' => 'here', 'prices' => $prices])->assertRedirect();
-        $this->post('/admin/events', ['idempotencyKey' => self::KEY, 'title' => 'A fair', 'registration' => 'elsewhere', 'prices' => $prices, 'place' => ['type' => 'elsewhere', 'words' => 'The fair grounds']])->assertRedirect();
 
         $calls = $this->api->callsTo('POST', '/api/v1/events');
         $this->assertSame(['title' => 'Open night', 'registration' => 'none'], $calls[0]['body']);
         $this->assertSame(['title' => 'Members class', 'registration' => 'here', 'prices' => ['member' => ['amount' => 500, 'currency' => 'USD'], 'materialsFee' => ['amount' => 200, 'currency' => 'USD']], 'whoCanCome' => ['audience' => 'members', 'ageLines' => []]], $calls[1]['body']);
-        $this->assertSame(['title' => 'A fair', 'registration' => 'elsewhere', 'place' => ['type' => 'elsewhere', 'words' => 'The fair grounds']], $calls[2]['body']);
     }
 
     public function test_a_time_the_clocks_skip_is_refused_on_its_field_and_nothing_is_sent(): void
