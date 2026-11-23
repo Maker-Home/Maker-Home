@@ -27,7 +27,10 @@ use Psr\Clock\ClockInterface;
  * whether everyone must sign again and by which day, tomorrow or later in the organization's time zone.
  * Edit asks first its Type, Text or PDF (AGR-1): with PDF, a PDF file in place of the text and its marks,
  * and no Preview; only an agreement can be a PDF, so on any other document PDF is drawn disabled and why.
- * The form for a new document asks no Type.
+ * The form for a new document asks its Type too, Text, PDF, drawn disabled with the same words, or Link
+ * (CNT-7): with Link, the web address in place of the text, its marks and Preview. A document that is a
+ * link is edited as its title and its web address alone, with no Type, since a link stays a link, and the
+ * Edit of any other document offers no Link.
  * A new document of a certification is drawn on the same form from the certification's page, its audience
  * starting at the holders of that certification, and asks nothing of the menu, since it is made not in it.
  * The audience form, for Change, asks who can read the document and nothing else.
@@ -74,7 +77,7 @@ final readonly class DocumentForm
      *
      * @param  ?Document  $document  The document edited, as it stands; null for a new one.
      * @param  DocumentInput  $input  What the form holds.
-     * @param  bool  $preview  Whether to show the text as members see it; never while Type is PDF.
+     * @param  bool  $preview  Whether to show the text as members see it; never while Type is PDF or Link, nor for a link.
      * @param  ?string  $idempotencyKey  The key the form sends: a new document's, or its new version's.
      * @param  ?string  $etag  The tag of the document an edit's form was drawn with ({@see RecordTags}); null for a new document.
      * @param  ?Certification  $certification  The certification a new document is made for (createCertificationDocument); null for any other.
@@ -89,7 +92,7 @@ final readonly class DocumentForm
             'certification' => $certification,
             'input' => $input,
             'choices' => $document === null ? $this->audiences->choices() : null,
-            'preview' => $preview && $input->bodyType === DocumentInput::TEXT ? VersionBody::of($input->body, self::SAVED_FORMAT, $fileIds) : null,
+            'preview' => $preview && $input->bodyType === DocumentInput::TEXT && $document?->linkAddress === null ? VersionBody::of($input->body, self::SAVED_FORMAT, $fileIds) : null,
             'files' => array_column(array_map(static fn (DocumentFile $file): array => ['id' => $file->id, 'file' => $file], $files), 'file', 'id'),
             'idempotencyKey' => $idempotencyKey,
             'etag' => $etag,

@@ -64,6 +64,26 @@ final class RegistrationsTest extends PortalTestCase
         $this->assertSame('true', $calls[count($calls) - 1]['query']['coming']);
     }
 
+    public function test_a_document_that_is_a_link_is_listed_on_a_registration_as_a_link_that_opens_in_a_new_tab(): void
+    {
+        $this->signInAsMember();
+        $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
+        $video = ['id' => A::id('laserVideo'), 'etag' => '"r7a2b3c4d5e6f708192a3b4c5d6e7f809"', 'title' => 'Laser basics video', 'mustBeSigned' => false, 'linkAddress' => 'https://video.example.org/laser'];
+        $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('comingEvent', 'Coming class', $starts, ['etag' => '"r0bd3a7035dd1756929184056c6fb6a0a"', 'documents' => [$video], 'priceFor' => 'member', 'started' => false,
+            'yours' => ['registration' => C::yoursRegistration(A::id('coming'), mayCancel: false), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false]])]));
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/eventRegistrations', 200, A::list([
+            self::registration('coming', 'Coming class', 'confirmed'),
+            ['documents' => [$video]] + self::registration('old', 'An old class', 'confirmed'),
+        ]));
+
+        $html = (string) $this->get('/portal/registrations')->assertOk()->getContent();
+
+        $link = '<a href="https://video.example.org/laser" target="_blank" rel="noopener noreferrer" data-testid="registrationDocumentsLink">Laser basics video</a> <span class="text-secondary small" data-testid="externalLinkHost">video.example.org, opens in a new tab</span>';
+        $this->assertStringContainsString($link, InPlace::part($html, 'comingList'));
+        $this->assertStringContainsString($link, InPlace::part($html, 'earlierList'));
+        $this->assertStringNotContainsString('/portal/documents/'.A::id('laserVideo'), $html);
+    }
+
     public function test_each_registration_of_a_class_lists_the_documents_its_course_carries_with_what_is_still_to_sign_marked(): void
     {
         $this->signInAsMember();

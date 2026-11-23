@@ -31,6 +31,10 @@ use Illuminate\Http\Request;
  * version is sent only where the title or the text differs from the document as it stands, and an
  * audience only where it differs, so an audience left as it was is not sent again, even where it names a
  * role since retired.
+ *
+ * A document that is a link (CNT-7) is made with Type Link, its title and a web address in place of the
+ * text, and a version of it is its title and its web address alone, since a link stays a link: the Type
+ * sent is not read for a document that is a link, and Link sent for any other document is not one.
  */
 final readonly class DocumentInput
 {
@@ -61,7 +65,7 @@ final readonly class DocumentInput
     /** The field of the record an audience names, as the operations name it in a refusal. */
     public const string RECORD_FIELD = 'audience.recordId';
 
-    /** The field of Edit's Type, {@see TEXT} or {@see PDF}: whether the version is written as text or given as a PDF. */
+    /** The field of the Type, {@see TEXT}, {@see PDF} or {@see LINK}: whether the version is written as text, given as a PDF, or a new document is a link. */
     public const string BODY_TYPE = 'bodyType';
 
     /** The Type of a version written as text. */
@@ -69,6 +73,12 @@ final readonly class DocumentInput
 
     /** The Type of a version given as a PDF, and the field of the PDF file chosen. */
     public const string PDF = 'pdf';
+
+    /** The Type of a new document that is a link: a title and a web address. */
+    public const string LINK = 'link';
+
+    /** The field of a link's web address, as the operations name it. */
+    public const string LINK_ADDRESS = 'linkAddress';
 
     /** The field of the PDF, as the operation names it in a refusal. */
     public const string PDF_BASE64 = 'pdfBase64';
@@ -81,7 +91,8 @@ final readonly class DocumentInput
      * @param  string  $roleId  The role chosen, or empty.
      * @param  string  $certificationId  The certification chosen, or empty.
      * @param  bool  $inMenu  Whether a new document is to be shown in the menu.
-     * @param  string  $bodyType  Edit's Type: {@see TEXT}, or {@see PDF} for a version given as a PDF.
+     * @param  string  $bodyType  The Type: {@see TEXT}, {@see PDF} for a version given as a PDF, or {@see LINK} for a link.
+     * @param  string  $linkAddress  The web address typed, for a link; empty for any other.
      */
     public function __construct(
         public string $title,
@@ -92,6 +103,7 @@ final readonly class DocumentInput
         public string $certificationId,
         public bool $inMenu,
         public string $bodyType = self::TEXT,
+        public string $linkAddress = '',
     ) {}
 
     /**
@@ -109,13 +121,18 @@ final readonly class DocumentInput
             FormInput::text($request, self::ROLE),
             FormInput::text($request, self::CERTIFICATION),
             FormInput::text($request, self::IN_MENU) === '1',
-            FormInput::text($request, self::BODY_TYPE) === self::PDF ? self::PDF : self::TEXT,
+            match (FormInput::text($request, self::BODY_TYPE)) {
+                self::PDF => self::PDF,
+                self::LINK => self::LINK,
+                default => self::TEXT,
+            },
+            FormInput::text($request, self::LINK_ADDRESS),
         );
     }
 
     /**
      * The forms as a document stands: what Edit and Change start from, Type at PDF where the version it
-     * stands at is given as a PDF.
+     * stands at is given as a PDF, and at Link, with its address, for a document that is a link.
      *
      * @param  Document  $document  The document.
      */
@@ -128,7 +145,8 @@ final readonly class DocumentInput
             $choice === PeopleSetKey::OnPlan->value ? $recordId : '',
             $choice === PeopleSetKey::RoleHolders->value ? $recordId : '',
             $choice === PeopleSetKey::CertificationHolders->value ? $recordId : '',
-            $document->inMenu, $document->bodyFormat === DocumentBodyFormat::Pdf ? self::PDF : self::TEXT);
+            $document->inMenu, $document->linkAddress !== null ? self::LINK : ($document->bodyFormat === DocumentBodyFormat::Pdf ? self::PDF : self::TEXT),
+            $document->linkAddress ?? '');
     }
 
     /**
@@ -163,7 +181,8 @@ final readonly class DocumentInput
     }
 
     /**
-     * The new document, as createDocument takes it, with whether it is shown in the menu.
+     * The new document, as createDocument takes it, with whether it is shown in the menu: its text, or, with
+     * Type Link, its web address in place of the text.
      *
      * @return CreateDocumentRequest|ShownRefusal `malformed`, on the plan, the role or the certification, for
      *                                            one of them chosen as the audience with none named.
@@ -175,9 +194,11 @@ final readonly class DocumentInput
             return $audience;
         }
 
-        return new CreateDocumentRequest(title: $this->title, body: $this->body,
+        $link = $this->bodyType === self::LINK;
+
+        return new CreateDocumentRequest(title: $this->title,
             audience: $audience === null ? null : new CreateDocumentRequestAudience(ChangeDocumentRequestAudienceSet::from($audience[0]->value), $audience[1] ?? Omitted::Field),
-            inMenu: $this->inMenu);
+            body: $link ? Omitted::Field : $this->body, linkAddress: $link ? $this->linkAddress : Omitted::Field, inMenu: $this->inMenu);
     }
 
     /**
@@ -202,14 +223,19 @@ final readonly class DocumentInput
     /**
      * The new version of a document, as publishDocumentVersion takes it: the title and the text whole, where
      * either differs from the document as it stands, or where it stands at a PDF; for an agreement, the day by which everyone must sign it
-     * again, where one is given. The version it was drawn from goes as the document's tag, beside it.
+     * again, where one is given. The version it was drawn from goes as the document's tag, beside it. For a
+     * document that is a link, the title and the web address alone, where either differs.
      *
      * @param  Document  $document  The document as it stands.
      * @param  ?string  $signAgainBy  The day everyone who signed an earlier version must sign this one by; null for none.
-     * @return ?PublishDocumentVersionRequest Null where neither differs from a document written as text.
+     * @return ?PublishDocumentVersionRequest Null where neither differs from a document written as text or a link.
      */
     public function toVersion(Document $document, ?string $signAgainBy = null): ?PublishDocumentVersionRequest
     {
+        if ($document->linkAddress !== null) {
+            return $this->title === $document->title && $this->linkAddress === $document->linkAddress ? null
+                : new PublishDocumentVersionRequest(title: $this->title, linkAddress: $this->linkAddress);
+        }
         if ($document->bodyFormat !== DocumentBodyFormat::Pdf && $this->title === $document->title && rtrim($this->body, "\n") === rtrim($document->body ?? '', "\n")) {
             return null;
         }

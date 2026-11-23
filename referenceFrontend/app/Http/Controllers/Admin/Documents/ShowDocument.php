@@ -42,6 +42,11 @@ use Illuminate\Http\Response;
  * is shown ({@see self::MENU}), with a refusal in that card; Require signing, Change signing and Stop requiring
  * signing redraw every card ({@see self::SIGNING}), with a refusal of Stop requiring signing in the Signing
  * card. Delete goes on to the list, a page of its own.
+ *
+ * A document that is a link (`linkAddress`) is never signed and holds no file: in place of its text it
+ * shows its whole address and Open link, which opens it in a new tab, and it draws neither Files, nor
+ * Signing, nor Add file; the parts of Files and Signing are left empty, so its presses name the same
+ * parts as any document's.
  */
 final readonly class ShowDocument
 {

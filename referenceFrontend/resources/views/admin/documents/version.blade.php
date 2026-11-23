@@ -4,7 +4,9 @@
     agreement to sign it again the day by which they must (AGR-3), its text as members saw it, drawn as
     that version is drawn ($text, <x-version-body>), and every file the document held then, by name, type and size. A file
     whose bytes are still kept ($files, by id) is a link that saves it, and its picture is drawn; one whose
-    bytes are not kept says so. A link leads to the version before.
+    bytes are not kept says so. A version of a document that is a link draws, in place of its text and its
+    files, the address it gave the link as text, and Open link, which opens it in a new tab (<x-open-link>).
+    A link leads to the version before.
 --}}
 @use('App\Http\Controllers\Admin\Documents\DocumentWords')
 @use('App\Support\Admin\MembershipWords')
@@ -24,6 +26,11 @@
     @if ($version->signAgainBy !== null)
         <p data-testid="agreementSignAgainBy">Everyone who signed an earlier version must sign this one by {{ MembershipWords::day($version->signAgainBy) }}.</p>
     @endif
+    @if ($version->linkAddress !== null)
+    <x-card title="Link" id="versionLinkTitle" testid="versionLink">
+        <x-open-link :address="$version->linkAddress" />
+    </x-card>
+    @else
     <x-card title="As members saw it" id="versionBodyTitle" testid="versionBody">
         <x-version-body :body="$text" :files="$files" :address="$address" empty="The document has no text, only its title and its files." />
     </x-card>
@@ -49,6 +56,7 @@
             </x-table>
         @endif
     </x-card>
+    @endif
     @if ($version->number > 1)
         <nav class="btn-list mt-3" aria-label="Other versions">
             <a class="btn btn-outline-primary" href="{{ route('admin.documents.version', ['documentId' => $version->documentId, 'versionNumber' => $version->number - 1]) }}" data-testid="earlierVersion">Version {{ $version->number - 1 }}</a>

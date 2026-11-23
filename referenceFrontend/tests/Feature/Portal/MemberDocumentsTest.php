@@ -11,7 +11,8 @@ use Tests\Support\Admin\ContractAnswers as A;
  * those in the menu that the person may read, from one call, in the member's menu as Documents; one
  * document with its text drawn from the server's marks, a script typed into it shown as text, and its
  * files; a document for others refused in the server's words; and a file given as an attachment that is
- * never shown as a page.
+ * never shown as a page; a document that is a link listed as one, opening its address in a new tab, and its
+ * own page with the whole address and Open link in place of a text and files.
  */
 final class MemberDocumentsTest extends PortalTestCase
 {
@@ -93,6 +94,37 @@ final class MemberDocumentsTest extends PortalTestCase
         $this->assertStringContainsString('&lt;script&gt;alert(&#039;typed&#039;)&lt;/script&gt; [this](javascript:alert(1))', $html, 'A script and a link of another scheme show as typed.');
         $this->assertStringNotContainsString("<script>alert('typed')", $html);
         $this->assertStringContainsString('<img class="img-fluid rounded" src="'.url('/portal/documents/'.A::id('page').'/files/'.A::id('mapFile')).'" alt="the map">', $html);
+    }
+
+    public function test_a_link_is_listed_as_a_link_that_opens_its_address_in_a_new_tab(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/documents', 200, A::list([
+            ['id' => A::id('page'), 'etag' => '"r437ba922af4f0859c3e005b1dc7ab8db"', 'title' => 'Sample shop rules', 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1,
+                'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => null, 'yours' => ['mayChange' => false]],
+            ['id' => A::id('supplier'), 'etag' => '"r5f2a8c1d3e4b6a7980c1d2e3f4a5b6c7"', 'title' => 'Wood supplier', 'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1,
+                'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => 'https://wood.example.org/catalog', 'yours' => ['mayChange' => false]],
+        ]));
+
+        $html = (string) $this->get('/portal/documents')->assertOk()->getContent();
+
+        $this->assertStringContainsString('<a href="'.url('/portal/documents/'.A::id('page')).'">Sample shop rules</a>', $html);
+        $this->assertStringContainsString('<a href="https://wood.example.org/catalog" target="_blank" rel="noopener noreferrer" data-testid="pageLink">Wood supplier</a> <span class="text-secondary small" data-testid="externalLinkHost">wood.example.org, opens in a new tab</span>', $html);
+        $this->assertStringNotContainsString('/portal/documents/'.A::id('supplier'), $html, 'A link leads to its address, not to a page of its own.');
+    }
+
+    public function test_a_links_own_page_draws_its_whole_address_and_open_link_in_place_of_a_text_and_files(): void
+    {
+        $this->signInAsMember();
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('supplier'), 200, ['id' => A::id('supplier'), 'etag' => '"r5f2a8c1d3e4b6a7980c1d2e3f4a5b6c7"', 'title' => 'Wood supplier', 'body' => '', 'bodyFormat' => 'link',
+            'audience' => null, 'inMenu' => true, 'signing' => null, 'version' => 1, 'changedAt' => A::MOMENT, 'retiredAt' => null, 'linkAddress' => 'https://wood.example.org/catalog', 'yours' => ['mayChange' => false], 'files' => []]);
+
+        $page = $this->get('/portal/documents/'.A::id('supplier'));
+
+        self::assertPortalPage($page);
+        $page->assertSeeInOrder(['Wood supplier', 'Link', 'https://wood.example.org/catalog', 'Open link', 'wood.example.org, opens in a new tab']);
+        $page->assertSee('<a class="btn btn-primary" href="https://wood.example.org/catalog" target="_blank" rel="noopener noreferrer" data-testid="openLink">Open link</a>', false);
+        $page->assertDontSee('data-testid="pageBody"', false)->assertDontSee('data-testid="pageFiles"', false);
     }
 
     public function test_a_document_for_others_is_refused_in_the_servers_words(): void

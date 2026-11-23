@@ -1,7 +1,7 @@
 {{--
     The documents a course or a certification carries, in the card Documents of its page (CNT-7):
     $documents as the record's read gives them, in their order, each title a link to the document's admin
-    page, with "Must be signed" beside one that must be; where it carries none, $empty, the page's sentence
+    page, where it is managed, with "Must be signed" beside one that must be and "Link" beside one that is a link; where it carries none, $empty, the page's sentence
     of what the card is for.
 --}}
 @if ($documents === [])
@@ -11,6 +11,9 @@
         @foreach ($documents as $carried)
             <li data-testid="carriedDocument">
                 <a href="{{ route('admin.documents.show', ['documentId' => $carried->id]) }}">{{ $carried->title }}</a>
+                @if ($carried->linkAddress !== null)
+                    <span class="badge bg-secondary-lt ms-1" data-testid="carriedIsLink">Link</span>
+                @endif
                 @if ($carried->mustBeSigned)
                     <span class="badge bg-warning-lt ms-1" data-testid="mustBeSigned">Must be signed</span>
                 @endif

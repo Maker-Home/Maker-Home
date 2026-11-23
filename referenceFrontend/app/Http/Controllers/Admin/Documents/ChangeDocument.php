@@ -47,6 +47,9 @@ use Illuminate\Http\Response;
  * {@see DocumentForm::PDF_MOST_BYTES} sends nothing and is answered on the field. A version answered at the
  * number the document stood at, the same PDF and title, says nothing was changed. The file is never kept:
  * after any refusal the form comes back without it, to be chosen again. Preview with PDF shows no preview.
+ *
+ * A document that is a link stays one (CNT-7): its save publishes its title and its web address alone, and
+ * a Type sent with it is not read.
  */
 final readonly class ChangeDocument
 {
@@ -103,7 +106,7 @@ final readonly class ChangeDocument
             return new RedirectResponse($backTo, 303);
         }
         $shown = $this->urls->route('admin.documents.show', ['documentId' => $documentId]);
-        $version = $input->bodyType === DocumentInput::PDF ? $this->pdfVersion($input, $this->uploads->read($file, self::CHOOSE_PDF), $signAgainBy) : $input->toVersion($document, $signAgainBy);
+        $version = $input->bodyType === DocumentInput::PDF && $document->linkAddress === null ? $this->pdfVersion($input, $this->uploads->read($file, self::CHOOSE_PDF), $signAgainBy) : $input->toVersion($document, $signAgainBy);
         if ($version instanceof ShownRefusal) {
             $this->feedback->refused($version, DocumentForm::FORM);
             $request->flashExcept(['_token']);

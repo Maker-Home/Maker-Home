@@ -2,7 +2,8 @@
     The documents a course or a certification carries, as another record presents them to the reader
     (docs/design.md CNT-7): a class's page, a registration, a holding of a certification, and the
     instructor's card and the admin's attendance page. Each is a link to the document's own page in the
-    portal (portal.documents.show) by its title. Every document is one the server gave this reader, in its
+    portal (portal.documents.show) by its title, and a document that is a link is drawn as one
+    (<x-external-link>): its title opens its address in a new tab, with the host beside it. Every document is one the server gave this reader, in its
     order: the page draws what it is given and guesses nothing. Nothing is drawn where there is none.
 
     Given $documents, the list of App\ApiClient\DocumentSummary; $testid, what names the list for the
@@ -29,11 +30,11 @@
 @endphp
 @if ($documents !== [])
     @if ($layout === 'inline')
-        <span data-testid="{{ $testid }}">Documents: @foreach ($documents as $document)@if (! $loop->first), @endif<a href="{{ route('portal.documents.show', ['documentId' => $document->id]) }}" data-testid="{{ $testid }}Link">{{ $document->title }}</a>@endforeach</span>
+        <span data-testid="{{ $testid }}">Documents: @foreach ($documents as $document)@if (! $loop->first), @endif<x-external-link :title="$document->title" :address="$document->linkAddress" :testid="$testid.'Link'"><a href="{{ route('portal.documents.show', ['documentId' => $document->id]) }}" data-testid="{{ $testid }}Link">{{ $document->title }}</a></x-external-link>@endforeach</span>
     @elseif ($layout === 'lines')
         <div data-testid="{{ $testid }}">
             @foreach ($documents as $document)
-                <div class="small"><a href="{{ route('portal.documents.show', ['documentId' => $document->id]) }}" data-testid="{{ $testid }}Link">{{ $document->title }}</a></div>
+                <div class="small"><x-external-link :title="$document->title" :address="$document->linkAddress" :testid="$testid.'Link'"><a href="{{ route('portal.documents.show', ['documentId' => $document->id]) }}" data-testid="{{ $testid }}Link">{{ $document->title }}</a></x-external-link></div>
             @endforeach
         </div>
     @else
@@ -44,7 +45,7 @@
             <ul class="list-unstyled mb-0">
                 @foreach ($documents as $document)
                     <li data-testid="{{ $testid }}Item">
-                        <a href="{{ route('portal.documents.show', ['documentId' => $document->id]) }}" data-testid="{{ $testid }}Link">{{ $document->title }}</a>
+                        <x-external-link :title="$document->title" :address="$document->linkAddress" :testid="$testid.'Link'"><a href="{{ route('portal.documents.show', ['documentId' => $document->id]) }}" data-testid="{{ $testid }}Link">{{ $document->title }}</a></x-external-link>
                         @if (isset($signs[$document->id]))
                             <span class="text-secondary">·</span>
                             @if ($inPanel)

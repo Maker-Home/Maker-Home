@@ -2,7 +2,9 @@
 // development site's samples: a document for members created through the modal over the list, which
 // goes on to the new document's page; then taken off the menu and put back, and who can read it changed,
 // each acting in place (public/assets/parts.js), so a mark set on the window before it survives and a
-// notice says what was done; and last a member, in a browser of their own, reads it from Documents.
+// notice says what was done; and last a member, in a browser of their own, reads it from Documents. A
+// document that is a link is made with Type Link, given a new address by Edit, and found on Documents as a
+// link that opens in a new tab.
 //
 // The specs share one database, so each names what it makes with a word of its own.
 
@@ -82,5 +84,48 @@ test('an admin creates a document for members, takes it off the menu and puts it
     await memberPage.getByRole('link', { name: title }).click();
     await expect(memberPage.getByRole('heading', { level: 1, name: title })).toBeVisible();
     await expect(memberPage.getByTestId('pageBody')).toContainText('Open every evening.');
+    await member.close();
+});
+
+test('an admin creates a document that is a link, publishes its next address, and a member finds it on Documents as a link that opens in a new tab', async ({ page, request, browser }) => {
+    await signInAsAdmin(page, request, AS_ADMIN);
+    const title = `Shop video ${ownWord('link')}`;
+    const modal = page.getByTestId('modalDialog');
+
+    await page.getByRole('link', { name: 'Create document' }).click();
+    await expect(modal).toBeVisible();
+    await expect(modal.getByLabel('Web address')).toBeHidden();
+    await modal.getByLabel('Link', { exact: true }).check();
+    await expect(modal.getByLabel('Body')).toBeHidden();
+    await expect(modal.getByRole('button', { name: 'Preview' })).toBeHidden();
+    await modal.getByLabel('Title').fill(title);
+    await modal.getByLabel('Web address').fill('https://video.example.org/shop');
+    await checkAccessibility(page);
+    await modal.getByRole('button', { name: 'Create document' }).click();
+
+    await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible();
+    await expect(page.getByTestId('linkAddress')).toHaveText('https://video.example.org/shop');
+    await expect(page.getByTestId('openLink')).toHaveAttribute('target', '_blank');
+    await expect(page.getByTestId('openLink')).toHaveAttribute('rel', 'noopener noreferrer');
+    await expect(page.getByTestId('pageFiles')).toHaveCount(0);
+    await expect(page.getByTestId('documentSigning')).toHaveCount(0);
+    await checkAccessibility(page);
+
+    await page.getByTestId('editPage').click();
+    await expect(modal).toBeVisible();
+    await expect(modal.getByLabel('Body')).toHaveCount(0);
+    await modal.getByLabel('Web address').fill('https://video.example.org/shop-2');
+    await modal.getByRole('button', { name: 'Save' }).click();
+    await expect(modal).toBeHidden();
+    await expect(page.getByTestId('notice').filter({ hasText: 'The document was saved as version 2.' })).toBeVisible();
+    await expect(page.getByTestId('linkAddress')).toHaveText('https://video.example.org/shop-2');
+
+    const member = await browser.newContext();
+    const memberPage = await member.newPage();
+    await signInAsPortalMember(memberPage, request, '/portal/documents');
+    const link = memberPage.getByRole('link', { name: title });
+    await expect(link).toHaveAttribute('href', 'https://video.example.org/shop-2');
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(memberPage.getByText('video.example.org, opens in a new tab')).toBeVisible();
     await member.close();
 });

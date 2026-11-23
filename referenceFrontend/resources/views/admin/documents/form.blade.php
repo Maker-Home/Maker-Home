@@ -26,6 +26,13 @@
     sent. Only an agreement can be a PDF: on any other document PDF is drawn disabled with
     DocumentForm::PDF_ONLY_AGREEMENT and Text is chosen. A form's own page (<x-modal-page>), which the list
     or the document's page opens in a modal; a document edited sends it as multipart form data, for the file.
+
+    A new document ($creating, not a certification's) asks first its Type, Text, PDF or Link (CNT-7): PDF
+    is drawn disabled with the same words, since a new document is never an agreement, and Link asks the
+    Web address in place of the body, its marks and Preview, which formFits.js shows while it is chosen. A
+    document that is a link ($link) is edited as a title and a web address alone, with no Type, since a link
+    stays a link: no body, no files and no Preview. A text or PDF document's Edit offers no Link. The
+    server's refusal of the address is drawn at the field in its words.
 --}}
 @use('App\Http\Controllers\Admin\Documents\DocumentForm')
 @use('App\Http\Controllers\Admin\Documents\DocumentInput')
@@ -34,11 +41,19 @@
 @php
     $form = DocumentForm::FORM;
     $agreement = $document?->signing !== null;
+    $link = $document?->linkAddress !== null;
+    $creating = $document === null && $certification === null;
     $title = $document === null ? ($certification === null ? 'Create document' : 'New document') : ($agreement ? 'Publish a new version of '.$document->title : 'Edit '.$document->title);
     $fromPlain = $agreement && $document->bodyFormat === \App\ApiClient\DocumentBodyFormat::Plain;
     $save = $document === null ? 'Create document' : ($agreement ? 'Publish version '.($document->version + 1) : 'Save');
     $inMenu = $faults->form === $form ? old(DocumentInput::IN_MENU, $input->inMenu ? '1' : '0') === '1' : $input->inMenu;
-    $bodyType = $agreement ? ($faults->form === $form ? old(DocumentInput::BODY_TYPE, $input->bodyType) : $input->bodyType) : DocumentInput::TEXT;
+    $chosen = $faults->form === $form ? old(DocumentInput::BODY_TYPE, $input->bodyType) : $input->bodyType;
+    $bodyType = match (true) {
+        $link => DocumentInput::LINK,
+        $agreement => $chosen === DocumentInput::PDF ? DocumentInput::PDF : DocumentInput::TEXT,
+        $creating => $chosen === DocumentInput::LINK ? DocumentInput::LINK : DocumentInput::TEXT,
+        default => DocumentInput::TEXT,
+    };
     $pdfFault = $faults->fieldFor($form, DocumentInput::PDF) ?? $faults->fieldFor($form, DocumentInput::PDF_BASE64);
     $address = static fn (string $fileId): string => $document === null ? '' : route('admin.documents.file', ['documentId' => $document->id, 'fileId' => $fileId]);
 @endphp
@@ -50,7 +65,7 @@
                   :back="$document !== null ? route('admin.documents.show', ['documentId' => $document->id]) : ($certification !== null ? route('admin.certifications.show', ['certificationId' => $certification->id]) : route('admin.documents.index'))"
                   :action="$document !== null ? route('admin.documents.change', ['documentId' => $document->id]) : ($certification !== null ? route('admin.certifications.documents.store', ['certificationId' => $certification->id]) : route('admin.documents.store'))"
                   :refusal="$faults->refusalFor($form)" :etag="$etag" :files="$document !== null">
-        <x-slot:line>{{ $document === null ? ($certification !== null ? 'For '.$certification->name.'. It is kept as version 1, not in the menu, and added last to its documents. Its files are added from its page once it is created.' : 'It is kept as version 1. Its files are added from its page once it is created.') : ($agreement ? 'It takes effect immediately, and people sign it from then on.' : 'Saving keeps the document as version '.($document->version + 1).'. Every earlier version is kept.') }}</x-slot:line>
+        <x-slot:line>{{ $document === null ? ($certification !== null ? 'For '.$certification->name.'. It is kept as version 1, not in the menu, and added last to its documents. Its files are added from its page once it is created.' : 'It is kept as version 1. A text\'s files are added from its page once it is created.') : ($agreement ? 'It takes effect immediately, and people sign it from then on.' : 'Saving keeps the document as version '.($document->version + 1).'. Every earlier version is kept.') }}</x-slot:line>
         @if ($document !== null && in_array($faults->refusalFor($form)?->knownCode(), [\App\ApiClient\RefusalCode::ChangedSinceRead, \App\ApiClient\RefusalCode::IfMatchNeeded], true))
             <p class="mb-3"><a href="{{ route('admin.documents.show', ['documentId' => $document->id]) }}" target="_blank" rel="noopener" data-testid="openCurrentVersion">Open the current version</a></p>
         @endif
@@ -65,11 +80,11 @@
         @if ($idempotencyKey !== null)
             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $idempotencyKey }}">
         @endif
-        @if ($document !== null)
+        @if (($document !== null && ! $link) || $creating)
             <fieldset class="mb-3" data-testid="bodyType">
                 <legend class="form-label">Type</legend>
                 <label class="form-check form-check-inline">
-                    <input class="form-check-input" type="radio" name="{{ DocumentInput::BODY_TYPE }}" value="{{ DocumentInput::TEXT }}" @checked($bodyType !== DocumentInput::PDF) data-testid="bodyTypeText">
+                    <input class="form-check-input" type="radio" name="{{ DocumentInput::BODY_TYPE }}" value="{{ DocumentInput::TEXT }}" @checked($bodyType === DocumentInput::TEXT) data-testid="bodyTypeText">
                     <span class="form-check-label">Text</span>
                 </label>
                 <label class="form-check form-check-inline">
@@ -77,12 +92,25 @@
                            @if (! $agreement) aria-describedby="{{ $form }}-bodyType-hint" @endif data-testid="bodyTypePdf">
                     <span class="form-check-label">PDF</span>
                 </label>
+                @if ($creating)
+                    <label class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="{{ DocumentInput::BODY_TYPE }}" value="{{ DocumentInput::LINK }}" @checked($bodyType === DocumentInput::LINK) data-testid="bodyTypeLink">
+                        <span class="form-check-label">Link</span>
+                    </label>
+                @endif
                 @if (! $agreement)
                     <div class="form-hint" id="{{ $form }}-bodyType-hint">{{ DocumentForm::PDF_ONLY_AGREEMENT }}</div>
                 @endif
             </fieldset>
         @endif
         @include('admin.shared.field', ['form' => $form, 'field' => DocumentInput::TITLE, 'name' => DocumentInput::TITLE, 'label' => 'Title', 'required' => true, 'autocomplete' => 'off', 'value' => $input->title])
+        @if ($link || $creating)
+            <div @if ($creating) data-mh-shown-when="{{ DocumentInput::BODY_TYPE }}:{{ DocumentInput::LINK }}" @endif data-testid="linkAddressField">
+                @include('admin.shared.field', ['form' => $form, 'field' => DocumentInput::LINK_ADDRESS, 'name' => DocumentInput::LINK_ADDRESS, 'label' => 'Web address', 'required' => $link, 'autocomplete' => 'off', 'maxlength' => 2000,
+                    'value' => $input->linkAddress, 'testid' => 'linkAddress', 'hint' => 'It starts with http:// or https://, and opens in a new tab.'])
+            </div>
+        @endif
+        @if (! $link)
         @if ($agreement)
             <div class="mb-3" data-mh-shown-when="{{ DocumentInput::BODY_TYPE }}:{{ DocumentInput::PDF }}">
                 <label class="form-label required" for="{{ $form }}-pdf">PDF file</label>
@@ -115,6 +143,7 @@
                 </div>
             @endif
         </div>
+        @endif
         @if ($document === null)
             @include('admin.documents.audienceFields', ['form' => $form, 'input' => $input, 'choices' => $choices])
         @endif
@@ -128,9 +157,11 @@
                 <div class="form-hint" id="documentInMenuHint">Members find it on Documents in their menu. Left off, it is still read at its own address.</div>
             </div>
         @endif
+        @if (! $link)
         <div class="mb-3" data-mh-shown-when="{{ DocumentInput::BODY_TYPE }}:{{ DocumentInput::TEXT }}">
             <button type="submit" class="btn btn-outline-secondary" name="{{ DocumentInput::PREVIEW }}" value="1" data-testid="preview">Preview</button>
         </div>
+        @endif
         @if ($agreement)
             @include('admin.documents.signAgain', ['form' => $form, 'tomorrow' => $tomorrow])
         @endif

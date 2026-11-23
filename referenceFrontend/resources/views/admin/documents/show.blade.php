@@ -28,6 +28,11 @@
     its version is drawn ($text, <x-version-body>), its Edit reads Publish version and the number it
     publishes, and since an agreement is read by everyone and holds no file, its Change and Add file are
     drawn disabled with the words that say so, and its Files card says it has none.
+
+    A document that is a link ($link) holds no text, no file and is never signed: its card Link draws its
+    whole address as text and Open link, which opens it in a new tab (<x-open-link>), with Edit, which
+    publishes its next version, a title and a web address, and the version in its foot; the cards Files
+    and Signing are not drawn, and each leaves its part empty, so every press names the same parts.
 --}}
 @use('App\Http\Controllers\Admin\Documents\ChangeDocumentMenu')
 @use('App\Http\Controllers\Admin\Documents\ClearDocumentSigning')
@@ -42,6 +47,7 @@
     $mayChange = $document->yours->mayChange;
     $open = $document->retiredAt === null;
     $agreement = $document->signing !== null;
+    $link = $document->linkAddress !== null;
 @endphp
 <x-layouts.admin :title="$document->title">
     <x-slot:scripts>
@@ -95,6 +101,7 @@
                         @endif
                     </div>
                 </section>
+                @if (! $link)
                 <section id="{{ \App\Http\Controllers\Admin\Documents\ShowDocument::SIGNING_CARD }}" data-mh-part class="card mt-3" aria-labelledby="documentSigningTitle" data-testid="documentSigning">
                     <div class="card-header">
                         <h2 class="card-title" id="documentSigningTitle">Signing</h2>
@@ -125,10 +132,13 @@
                         @endif
                     </div>
                 </section>
+                @else
+                <div id="{{ \App\Http\Controllers\Admin\Documents\ShowDocument::SIGNING_CARD }}" data-mh-part></div>
+                @endif
             </x-slot:side>
             <section id="documentText" data-mh-part class="card" aria-labelledby="documentTextTitle" data-testid="pageBody">
                 <div class="card-header">
-                    <h2 class="card-title" id="documentTextTitle">Text</h2>
+                    <h2 class="card-title" id="documentTextTitle">{{ $link ? 'Link' : 'Text' }}</h2>
                     @if ($open)
                         <div class="card-actions">
                             @php($edit = $agreement ? 'Publish version '.($document->version + 1) : 'Edit')
@@ -139,10 +149,15 @@
                     @endif
                 </div>
                 <div class="card-body">
-                    <x-version-body :body="$text" :files="$files" :address="$address" empty="The document has no text, only its title and its files." />
+                    @if ($link)
+                        <x-open-link :address="$document->linkAddress" />
+                    @else
+                        <x-version-body :body="$text" :files="$files" :address="$address" empty="The document has no text, only its title and its files." />
+                    @endif
                 </div>
                 <div class="card-footer text-secondary" data-testid="version">Version {{ $document->version }}, saved <x-moment :at="$document->changedAt" /></div>
             </section>
+            @if (! $link)
             <x-card title="Files" id="documentFilesTitle" part="documentFiles" testid="pageFiles" flush class="mt-3">
                 @if ($faults->refusalFor(RemoveDocumentFile::FORM) !== null)
                     <div class="card-body pb-0">@include('admin.shared.formRefusal', ['form' => RemoveDocumentFile::FORM])</div>
@@ -170,6 +185,9 @@
                     </x-table>
                 @endif
             </x-card>
+            @else
+            <div id="documentFiles" data-mh-part></div>
+            @endif
         </x-split>
     </x-tab-panel>
 </x-layouts.admin>

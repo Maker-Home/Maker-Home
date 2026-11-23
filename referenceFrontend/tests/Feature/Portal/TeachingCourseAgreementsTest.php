@@ -61,6 +61,19 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
         $this->assertStringContainsString('1 waiting to sign', InPlace::part($html, 'cardFacts'));
     }
 
+    public function test_a_document_that_is_a_link_is_named_under_the_cards_head_as_a_link_that_opens_in_a_new_tab(): void
+    {
+        $this->signInTeaching();
+        $this->scriptClass([], ['documents' => [['id' => A::id('handout'), 'etag' => '"ra426f763c68a523455ca4e457d33e03c"', 'title' => 'Laser handout', 'mustBeSigned' => false, 'linkAddress' => null],
+            ['id' => A::id('laserVideo'), 'etag' => '"r7a2b3c4d5e6f708192a3b4c5d6e7f809"', 'title' => 'Laser basics video', 'mustBeSigned' => false, 'linkAddress' => 'https://video.example.org/laser']]]);
+        $this->scriptRequests([]);
+
+        $head = InPlace::part((string) $this->get(self::card())->assertOk()->getContent(), 'cardHead');
+
+        $this->assertStringContainsString('<span data-testid="classDocuments">Documents: <a href="http://localhost/portal/documents/'.A::id('handout').'" data-testid="classDocumentsLink">Laser handout</a>, '
+            .'<a href="https://video.example.org/laser" target="_blank" rel="noopener noreferrer" data-testid="classDocumentsLink">Laser basics video</a> <span class="text-secondary small" data-testid="externalLinkHost">video.example.org, opens in a new tab</span></span>', $head);
+    }
+
     public function test_where_the_waiver_alone_is_left_the_group_and_the_row_are_worded_as_they_always_were(): void
     {
         $this->signInTeaching();

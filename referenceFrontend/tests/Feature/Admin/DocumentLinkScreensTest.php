@@ -1,0 +1,213 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use App\Http\Controllers\Admin\Documents\DocumentForm;
+use App\Http\Controllers\Admin\Documents\ShowDocument;
+use Tests\Support\Admin\ContractAnswers as A;
+use Tests\Support\InPlace;
+
+/**
+ * A document that is a link on the admin's document screens (docs/design.md CNT-7), with the client faked:
+ * the new document's Type, Text, PDF drawn disabled and Link, which asks a web address in place of the
+ * text and sends it alone; the server's refusal of the address drawn at its field; the link's page, its
+ * whole address and Open link, with no files, no signing and no Add file; its Edit, a title and a web
+ * address that publish its next version; a text document's Edit, which offers no Link; the badge Link on
+ * the list; and a version of a link.
+ */
+final class DocumentLinkScreensTest extends AdminScreenTestCase
+{
+    /** The permissions of a person who looks after documents. */
+    private const array MANAGER = ['messages.document.viewAll', 'messages.document.manage'];
+
+    /** The version tag of the link as the API answers it. */
+    private const string TAG = '"r3a1b2c3d4e5f60718293a4b5c6d7e8f9"';
+
+    /** The address the link sends a person to. */
+    private const string ADDRESS = 'https://video.example.org/laser-basics';
+
+    /**
+     * The laser's video, a document that is a link, as the API gives it.
+     *
+     * @param  array<string, mixed>  $fields  Fields to put in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function link(array $fields = []): array
+    {
+        return ['id' => A::id('laserVideo'), 'etag' => self::TAG, 'title' => 'Laser basics video', 'body' => '', 'bodyFormat' => 'link', 'pdf' => null,
+            'audience' => ['set' => 'goodStanding', 'recordId' => null], 'inMenu' => true, 'signing' => null, 'version' => 2, 'changedAt' => A::MOMENT, 'retiredAt' => null,
+            'linkAddress' => self::ADDRESS, 'yours' => ['mayChange' => true], 'audienceInUse' => true, 'files' => [], ...$fields];
+    }
+
+    /** The link's page. */
+    private static function page(): string
+    {
+        return '/admin/documents/'.A::id('laserVideo');
+    }
+
+    /** Answer the three lists the audience choice is made from. */
+    private function answerChoices(): void
+    {
+        $this->api->answer('GET', '/api/v1/plans', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/roles', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([]));
+    }
+
+    public function test_the_create_form_offers_text_pdf_drawn_disabled_and_link_which_asks_the_web_address(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->answerChoices();
+
+        $form = $this->get('/admin/documents/new');
+
+        self::assertAdminPage($form);
+        $form->assertSeeInOrder(['Type', 'Text', 'PDF', 'Link', DocumentForm::PDF_ONLY_AGREEMENT, 'Title', 'Web address', 'It starts with http:// or https://, and opens in a new tab.', 'Body', 'Who can read it', 'Show it in the menu', 'Preview']);
+        $html = (string) $form->getContent();
+        $this->assertMatchesRegularExpression('/name="bodyType" value="text" checked/', $html);
+        $this->assertMatchesRegularExpression('/name="bodyType" value="pdf"\s+disabled/', $html);
+        $this->assertMatchesRegularExpression('/name="bodyType" value="link"\s+data-testid="bodyTypeLink"/', $html, 'Link is offered, and not chosen to start.');
+        $this->assertMatchesRegularExpression('/<div\s+data-mh-shown-when="bodyType:link"\s+data-testid="linkAddressField">/', $html, 'The web address is shown while Link is chosen.');
+        $this->assertStringContainsString('name="linkAddress"', $html);
+    }
+
+    public function test_creating_a_link_sends_its_title_and_web_address_in_place_of_the_text_and_goes_to_its_page(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->answer('POST', '/api/v1/documents', 201, self::link(['version' => 1]));
+
+        $sent = $this->post('/admin/documents', ['bodyType' => 'link', 'title' => 'Laser basics video', 'linkAddress' => self::ADDRESS, 'body' => 'Typed before Link was chosen.',
+            'audience' => 'goodStanding', 'inMenu' => '1', 'idempotencyKey' => str_repeat('k', 32)]);
+
+        $sent->assertRedirect(self::page());
+        $call = $this->api->callsTo('POST', '/api/v1/documents')[0];
+        $this->assertSame(['title' => 'Laser basics video', 'audience' => ['set' => 'goodStanding'], 'linkAddress' => self::ADDRESS, 'inMenu' => true], $call['body']);
+        $this->assertSame(str_repeat('k', 32), $call['headers']['Idempotency-Key']);
+    }
+
+    public function test_an_address_the_server_refuses_is_drawn_at_its_field_in_its_words_with_link_still_chosen(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->answerChoices();
+        $this->api->answer('POST', '/api/v1/documents', 400, A::refusal('malformed', 'Enter a web address that starts with http:// or https://.', ['linkAddress' => 'Enter a web address that starts with http:// or https://.']));
+
+        $this->assertBackWithRefusal($this->post('/admin/documents', ['bodyType' => 'link', 'title' => 'Laser basics video', 'linkAddress' => 'video.example.org', 'audience' => 'goodStanding', 'inMenu' => '1', 'idempotencyKey' => str_repeat('k', 32)]),
+            '/admin/documents/new', 'Enter a web address that starts with http:// or https://.', 'document-linkAddress');
+        $this->post('/admin/documents', ['bodyType' => 'link', 'title' => 'Laser basics video', 'linkAddress' => 'video.example.org', 'audience' => 'goodStanding', 'inMenu' => '1', 'idempotencyKey' => str_repeat('k', 32)]);
+        $html = (string) $this->get('/admin/documents/new')->getContent();
+        $this->assertMatchesRegularExpression('/name="bodyType" value="link" checked/', $html);
+        $this->assertStringContainsString('value="video.example.org"', $html);
+    }
+
+    public function test_a_links_page_draws_its_whole_address_and_open_link_and_no_files_signing_or_add_file(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('laserVideo'), 200, self::link());
+
+        $page = $this->get(self::page());
+
+        self::assertAdminPage($page);
+        $html = (string) $page->getContent();
+        $text = InPlace::part($html, 'documentText');
+        $this->assertStringContainsString('>Link</h2>', $text);
+        $this->assertStringContainsString('data-testid="linkAddress">'.self::ADDRESS.'</p>', $text);
+        $this->assertStringContainsString('<a class="btn btn-primary" href="'.self::ADDRESS.'" target="_blank" rel="noopener noreferrer" data-testid="openLink">Open link</a>', $text);
+        $this->assertStringContainsString('video.example.org, opens in a new tab', $text);
+        $this->assertStringContainsString('data-mh-target="'.ShowDocument::TEXT.'" data-testid="editPage">Edit</a>', $text);
+        $this->assertMatchesRegularExpression('#Version 2, saved <time#', $text);
+        foreach (['pageFiles', 'documentSigning', 'addFile'] as $testid) {
+            $page->assertDontSee('data-testid="'.$testid.'"', false);
+        }
+        $this->assertStringContainsString('data-mh-target="'.ShowDocument::MENU.'" data-testid="changeMenu"', InPlace::part($html, 'documentMenu'));
+        $this->assertStringContainsString('data-mh-target="'.ShowDocument::AUDIENCE.'" data-testid="changeAudience"', InPlace::part($html, 'documentAudience'));
+        $this->assertSame(1, substr_count($html, 'href="'.self::ADDRESS.'"'), 'Nothing but Open link holds the address.');
+    }
+
+    public function test_a_person_who_may_not_change_the_link_is_shown_edit_disabled(): void
+    {
+        $this->signInHolding(['messages.document.viewAll']);
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('laserVideo'), 200, self::link(['yours' => ['mayChange' => false]]));
+
+        $page = $this->get(self::page());
+
+        self::assertControlDisabled($page, 'editPage');
+        $page->assertSee('data-testid="openLink"', false);
+    }
+
+    public function test_a_links_edit_asks_its_title_and_web_address_alone_and_publishes_them_as_its_next_version(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('laserVideo'), 200, self::link());
+        $this->api->answer('POST', '/api/v1/documents/'.A::id('laserVideo').'/versions', 201, self::link(['version' => 3, 'linkAddress' => 'https://video.example.org/laser-basics-2']));
+
+        $form = $this->get(self::page().'/edit');
+
+        self::assertAdminPage($form);
+        $form->assertSeeInOrder(['Edit Laser basics video', 'Saving keeps the document as version 3.', 'Title', 'Web address', 'Save']);
+        $form->assertSee('value="'.self::ADDRESS.'"', false)->assertSee('<input type="hidden" name="etag" value="'.e(self::TAG).'">', false);
+        foreach (['name="bodyType"', 'name="body"', 'data-testid="preview"', 'data-testid="pageMarks"', 'name="pdf"', 'name="audience"', 'name="inMenu"'] as $absent) {
+            $form->assertDontSee($absent, false);
+        }
+
+        $sent = $this->patch(self::page(), ['title' => 'Laser basics video', 'linkAddress' => 'https://video.example.org/laser-basics-2', 'bodyType' => 'pdf', 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32)]);
+
+        $sent->assertRedirect(self::page());
+        $call = $this->api->callsTo('POST', '/api/v1/documents/'.A::id('laserVideo').'/versions')[0];
+        $this->assertSame(['title' => 'Laser basics video', 'linkAddress' => 'https://video.example.org/laser-basics-2'], $call['body'], 'A link stays a link: a Type sent is not read.');
+        $this->assertSame(self::TAG, $call['headers']['If-Match'] ?? null);
+        $this->assertSame(str_repeat('k', 32), $call['headers']['Idempotency-Key'] ?? null);
+        $this->assertSame('The document was saved as version 3.', session('admin.done'));
+    }
+
+    public function test_a_links_edit_with_nothing_changed_sends_nothing(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('laserVideo'), 200, self::link());
+
+        $this->patch(self::page(), ['title' => 'Laser basics video', 'linkAddress' => self::ADDRESS, 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32)])->assertRedirect(self::page());
+
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('laserVideo').'/versions'));
+        $this->assertSame('Nothing was changed.', session('admin.done'));
+    }
+
+    public function test_a_text_documents_edit_offers_no_link_and_sends_its_text_as_before(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $text = self::link(['id' => A::id('rules'), 'title' => 'Sample shop rules', 'body' => "Read it.\n", 'bodyFormat' => 'markdown', 'linkAddress' => null]);
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('rules'), 200, $text);
+        $this->api->answer('POST', '/api/v1/documents/'.A::id('rules').'/versions', 201, ['version' => 3] + $text);
+
+        $form = $this->get('/admin/documents/'.A::id('rules').'/edit');
+
+        $form->assertSeeInOrder(['Type', 'Text', 'PDF', 'Title', 'Body', 'Preview', 'Save'])->assertDontSee('data-testid="bodyTypeLink"', false)->assertDontSee('name="linkAddress"', false);
+        $this->patch('/admin/documents/'.A::id('rules'), ['bodyType' => 'link', 'title' => 'Sample shop rules', 'body' => 'Read it twice.', 'linkAddress' => self::ADDRESS, 'etag' => self::TAG, 'idempotencyKey' => str_repeat('k', 32)]);
+        $this->assertSame(['title' => 'Sample shop rules', 'body' => 'Read it twice.'], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('rules').'/versions')[0]['body'], 'Link sent for a text is not one.');
+    }
+
+    public function test_the_list_marks_a_link_and_its_title_leads_to_its_page_here(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->answer('GET', '/api/v1/documents', 200, A::list([self::link()]));
+
+        $page = $this->get('/admin/documents');
+
+        self::assertAdminPage($page);
+        $page->assertSee('<a href="'.url(self::page()).'">Laser basics video</a> <span class="badge bg-secondary-lt" data-testid="pageIsLink">Link</span>', false);
+        $page->assertDontSee('href="'.self::ADDRESS.'"', false);
+    }
+
+    public function test_a_version_of_a_link_draws_its_address_and_open_link_in_place_of_its_text_and_files(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('laserVideo').'/versions/1', 200, ['etag' => '"r6e1d2f3a4b5c6d7e8f9a0b1c2d3e4f5a"', 'documentId' => A::id('laserVideo'), 'number' => 1, 'title' => 'Laser basics video',
+            'body' => '', 'bodyFormat' => 'link', 'linkAddress' => 'https://video.example.org/old', 'pdf' => null, 'files' => [], 'madeByPersonId' => A::id('writer'), 'signAgainBy' => null, 'createdAt' => A::MOMENT]);
+
+        $page = $this->get(self::page().'/versions/1');
+
+        self::assertAdminPage($page);
+        $page->assertSeeInOrder(['Laser basics video, version 1', 'Link', 'https://video.example.org/old', 'Open link']);
+        $page->assertSee('href="https://video.example.org/old" target="_blank" rel="noopener noreferrer" data-testid="openLink"', false);
+        $page->assertDontSee('data-testid="versionFiles"', false)->assertDontSee('data-testid="versionBody"', false);
+    }
+}
