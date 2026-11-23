@@ -51,7 +51,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
 
     public function test_the_menu_offers_announcements_after_broadcasts_to_a_person_who_may_read_broadcasts(): void
     {
-        $this->signInHolding(['messages.broadcast.view', 'messages.channel.view']);
+        $this->signInHolding(['messages.broadcast.view', 'messages.directorySync.view']);
         $this->api->answer('GET', '/api/v1/announcements', 200, A::list([]));
 
         $offered = $this->get('/admin/announcements')->assertOk();

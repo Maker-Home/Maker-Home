@@ -249,7 +249,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
             $this->api->answer('GET', $this->coursePath('members'), 200, self::course('members'));
             $this->api->answer('GET', $this->coursePath('members').'/instructors', 200, self::instructors());
             $this->api->fallback('GET', '/api/v1/events', 200, A::list([]));
-            $this->api->fallback('GET', '/api/v1/automaticChannels', 200, A::list([]));
+            $this->api->fallback('GET', '/api/v1/directorySyncs', 200, A::list([]));
         }, ['scheduleClass', 'addCourseChannel']);
     }
 
@@ -838,7 +838,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', $this->coursePath('members'), 200, self::course('members'));
 
         foreach (['', '/'.A::id('members'), '/'.A::id('members').'/edit', '/'.A::id('members').'/instructors/new'] as $page) {
-            $this->signInHolding(['members.directory.search']);
+            $this->signInHolding(['members.websiteDirectory.search']);
             $refused = $this->get('/admin/courses'.$page);
 
             self::assertAdminPage($refused, 403);
@@ -1111,7 +1111,7 @@ final class CoursesScreensTest extends AdminScreenTestCase
      */
     private static function profileField(string $key, string $name): array
     {
-        return ['key' => $key, 'etag' => '"r4d7533d3649fbad0b8bd13d119433cab"', 'name' => $name, 'visibility' => 'profile', 'inDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+        return ['key' => $key, 'etag' => '"r4d7533d3649fbad0b8bd13d119433cab"', 'name' => $name, 'visibility' => 'profile', 'inWebsiteDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
     }
 
     /**

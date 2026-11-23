@@ -140,7 +140,7 @@ final class CurrentPerson
     /**
      * Whether the person holds a permission beyond what their standing gives: one the catalogue does not
      * mark as held in good standing, so one only a role gives (docs/design.md PRM-11, DIR-2). A member in
-     * good standing who holds no role holds the directory's search, and nothing that leads to the admin
+     * good standing who holds no role holds the website directory's search, and nothing that leads to the admin
      * pages.
      */
     public function holdsRolePermission(): bool

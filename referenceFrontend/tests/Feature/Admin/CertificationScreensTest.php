@@ -115,12 +115,12 @@ final class CertificationScreensTest extends AdminScreenTestCase
 
     public function test_a_certifications_page_names_its_course_s_channel_and_says_people_are_removed_from_it_where_they_are(): void
     {
-        $this->signInHolding(['certifications.certification.view', 'messages.channel.view']);
+        $this->signInHolding(['certifications.certification.view', 'messages.directorySync.view']);
         $id = A::id('laser');
         $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter', [
             'course' => ['id' => A::id('basics'), 'etag' => '"r9655c4ed73af4eb60d53ba3688e9493b"', 'name' => 'Laser basics'], 'removesFromCourseChannel' => true,
         ]));
-        $this->api->answer('GET', '/api/v1/automaticChannels', 200, A::list([[
+        $this->api->answer('GET', '/api/v1/directorySyncs', 200, A::list([[
             'id' => A::id('basicsChannel'), 'etag' => '"rffbeb1a2f010a2c7e38f588ae201048d"', 'pluginId' => A::id('chatPlugin'), 'place' => 'C0BASICS', 'name' => 'laser-basics', 'private' => false,
             'peopleSet' => ['set' => 'completedCourse', 'record' => ['id' => A::id('basics'), 'etag' => '"r9655c4ed73af4eb60d53ba3688e9493b"', 'name' => 'Laser basics']],
             'removesPeople' => true, 'syncedAt' => null, 'problem' => null, 'createdAt' => A::MOMENT,
@@ -129,7 +129,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $page = $this->get('/admin/certifications/'.$id);
 
         $page->assertSeeInOrder(['Course', 'Laser basics', 'Course channel', 'laser-basics', 'People are removed from the channel when this certification expires or is revoked.']);
-        $this->assertSame(['set' => 'completedCourse', 'recordId' => A::id('basics'), 'limit' => '10'], $this->api->callsTo('GET', '/api/v1/automaticChannels')[0]['query']);
+        $this->assertSame(['set' => 'completedCourse', 'recordId' => A::id('basics'), 'limit' => '10'], $this->api->callsTo('GET', '/api/v1/directorySyncs')[0]['query']);
     }
 
     public function test_a_viewer_of_certifications_alone_is_shown_no_holders_and_drawn_edit_and_delete_disabled(): void
@@ -258,7 +258,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
             $this->api->fallback('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('main', 'Main building')]));
             $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/people', 200, A::list([]));
-            $this->api->fallback('GET', '/api/v1/automaticChannels', 200, A::list([]));
+            $this->api->fallback('GET', '/api/v1/directorySyncs', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
         };
 

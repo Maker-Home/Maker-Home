@@ -16,8 +16,8 @@ use Illuminate\Support\Facades\DB;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Psr\Clock\ClockInterface;
 use Psr\Log\LoggerInterface;
-use Tests\Support\Channels\KeepingTransport;
-use Tests\Support\Channels\KeptPlaces;
+use Tests\Support\DirectorySyncs\KeepingTransport;
+use Tests\Support\DirectorySyncs\KeptPlaces;
 use Tests\Support\Integrations\FakeMessageTransportPlugin;
 use Tests\Support\Notifications\RecordingTransport;
 

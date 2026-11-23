@@ -19,7 +19,7 @@ use App\Support\Scheduling\JobParameter;
  * hash of each one's address alone, and keeps each picture, or the answer that there is none, for seven
  * days ({@see PersonGravatars}). Each run first removes what was kept of people who may no longer be
  * looked up. It decides nothing derived: who is due is worked out from what is on file at each run, and a
- * second run inside seven days asks nobody again. The directory part's service provider schedules it every
+ * second run inside seven days asks nobody again. The person profile part's service provider schedules it every
  * ten minutes; it takes no parameters, so a person may also schedule it, or run it by hand. It is not a
  * queued job: the scheduler runs it in the tick, and a run started while another is at work finds the
  * first's lock and asks nobody.

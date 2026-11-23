@@ -411,7 +411,7 @@ final class ProfileMoreTest extends PortalTestCase
      */
     private function answerFields(): void
     {
-        $field = static fn (string $key, string $name, string $visibility): array => ['key' => $key, 'etag' => '"r4d7533d3649fbad0b8bd13d119433cab"', 'name' => $name, 'visibility' => $visibility, 'inDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+        $field = static fn (string $key, string $name, string $visibility): array => ['key' => $key, 'etag' => '"r4d7533d3649fbad0b8bd13d119433cab"', 'name' => $name, 'visibility' => $visibility, 'inWebsiteDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
         $this->api->answer('GET', '/api/v1/profileFields', 200, A::list([$field('skills', 'Skills', 'name'), $field('shirt', 'Shirt size', 'profile'), $field('notes', 'Admin notes', 'admin')]));
     }
 

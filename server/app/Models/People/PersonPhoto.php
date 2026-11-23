@@ -21,7 +21,7 @@ use Illuminate\Database\Eloquent\Model;
  * files under the purpose {@see PersonPhotos::PURPOSE}. A person has at most one. The picture itself is
  * reached only through this record, and the record is removed only after its file
  * ({@see PersonPhotos::remove()}). It is part of its person's profile (MEM-13), so it says whose it is,
- * and its file is given to a caller who sees that class of the person; it shows in the directory only
+ * and its file is given to a caller who sees that class of the person; it shows in the website directory only
  * where its person chose so (DIR-1).
  *
  * @property int $id

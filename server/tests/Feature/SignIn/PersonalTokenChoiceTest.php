@@ -180,9 +180,9 @@ final class PersonalTokenChoiceTest extends RegistrationsTestCase
         $member = $this->member();
         $read = $this->tokenOf($member, [TokenScope::MembersRead]);
 
-        $this->callOperation('GET', '/api/v1/directoryListings?words=Sample', headers: $read)->assertStatus(200);
-        $this->assertContains(Permission::MembersDirectorySearch->value, $this->callOperation('GET', '/api/v1/tokens/current', headers: $read)->assertStatus(200)->json('permissionsHeld'));
-        $this->assertNotContains(Permission::MembersDirectorySearch->value, $this->callOperation('GET', '/api/v1/tokens/current', headers: $this->tokenOf($member, [TokenScope::EventsRead]))->json('permissionsHeld'));
+        $this->callOperation('GET', '/api/v1/websiteDirectoryListings?words=Sample', headers: $read)->assertStatus(200);
+        $this->assertContains(Permission::MembersWebsiteDirectorySearch->value, $this->callOperation('GET', '/api/v1/tokens/current', headers: $read)->assertStatus(200)->json('permissionsHeld'));
+        $this->assertNotContains(Permission::MembersWebsiteDirectorySearch->value, $this->callOperation('GET', '/api/v1/tokens/current', headers: $this->tokenOf($member, [TokenScope::EventsRead]))->json('permissionsHeld'));
     }
 
     public function test_making_a_token_keeps_the_choice_in_the_catalogues_order_and_refuses_what_the_person_could_not_use_saying_which(): void

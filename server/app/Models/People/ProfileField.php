@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A field the organization defines for people's profiles (docs/design.md MEM-13): its key, its name, who
- * sees a person's value of it, and whether a member may show their value in the directory and be found
+ * sees a person's value of it, and whether a member may show their value in the website directory and be found
  * by it there (DIR-1, DIR-3). A field is retired, never removed: a retired field takes no value, shows
  * none and keeps its key, and the values written before stay as they were. Written only through
  * {@see ProfileFields}.
@@ -27,13 +27,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $key Chosen by an admin, lowerCamelCase, never changed.
  * @property string $name
  * @property ProfileFieldVisibility $visibility
- * @property bool $in_directory Whether a member may show their value in the directory.
+ * @property bool $in_website_directory Whether a member may show their value in the website directory.
  * @property ?CarbonImmutable $retired_at When it was retired; null while it is in use.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('profile_fields')]
-#[Fillable(['key', 'name', 'visibility', 'in_directory', 'retired_at'])]
+#[Fillable(['key', 'name', 'visibility', 'in_website_directory', 'retired_at'])]
 final class ProfileField extends Model implements AuditedRecord
 {
     use Audited;
@@ -53,7 +53,7 @@ final class ProfileField extends Model implements AuditedRecord
             'key' => AuditClass::Ordinary,
             'name' => AuditClass::Ordinary,
             'visibility' => AuditClass::Ordinary,
-            'in_directory' => AuditClass::Ordinary,
+            'in_website_directory' => AuditClass::Ordinary,
             'retired_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -72,12 +72,12 @@ final class ProfileField extends Model implements AuditedRecord
     }
 
     /**
-     * Whether a member may show a value of it in the directory now: it is in use, offered there, and of a
+     * Whether a member may show a value of it in the website directory now: it is in use, offered there, and of a
      * class that may be shown there.
      */
-    public function showsInDirectory(): bool
+    public function showsInWebsiteDirectory(): bool
     {
-        return $this->retired_at === null && $this->in_directory && $this->visibility->mayBeShownInDirectory();
+        return $this->retired_at === null && $this->in_website_directory && $this->visibility->mayBeShownInWebsiteDirectory();
     }
 
     /**
@@ -90,7 +90,7 @@ final class ProfileField extends Model implements AuditedRecord
     {
         return [
             'visibility' => ProfileFieldVisibility::class,
-            'in_directory' => 'boolean',
+            'in_website_directory' => 'boolean',
             'retired_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',

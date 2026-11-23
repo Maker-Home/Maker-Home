@@ -89,9 +89,9 @@ enum WorkingTable: string
     case BroadcastRecipients = 'broadcast_recipients';
 
     // The channels part.
-    case ChannelSyncMarks = 'channel_sync_marks';
-    case AutomaticChannelAdditions = 'automatic_channel_additions';
-    case AutomaticChannelRefusals = 'automatic_channel_refusals';
+    case DirectorySyncMarks = 'directory_sync_marks';
+    case DirectorySyncAdditions = 'directory_sync_additions';
+    case DirectorySyncRefusals = 'directory_sync_refusals';
 
     // The shadow billing part.
     case ShadowCharges = 'shadow_charges';
@@ -205,9 +205,9 @@ enum WorkingTable: string
             // The broadcasts part.
             self::BroadcastRecipients => 'A broadcast\'s recipients as worked out for a send, so each is worked out once; what was handed over is on each message\'s record (MSG-4, MSG-8).',
             // The channels part.
-            self::ChannelSyncMarks => 'When each automatic channel was last checked against its set of people (SLK-4).',
-            self::AutomaticChannelAdditions => 'Which qualifying people an automatic channel\'s run found in it or added, so a person who leaves by choice is not put back; deleted when they stop qualifying (SLK-4).',
-            self::AutomaticChannelRefusals => 'Which additions and removals the chat service did not allow in an automatic channel, so the role is told once and a refused removal waits behind the others (SLK-4).',
+            self::DirectorySyncMarks => 'When each directory sync was last checked against its set of people (SLK-4).',
+            self::DirectorySyncAdditions => 'Which qualifying people a directory sync\'s run found in it or added, so a person who leaves by choice is not put back; deleted when they stop qualifying (SLK-4).',
+            self::DirectorySyncRefusals => 'Which additions and removals the chat service did not allow in a directory sync, so the role is told once and a refused removal waits behind the others (SLK-4).',
             // The shadow billing part.
             self::ShadowCharges => 'What would have been charged on a day for what the import source bills, while nothing is charged (MIG-15).',
             // The payment reports part.

@@ -34,7 +34,7 @@ use Illuminate\Support\Facades\DB;
 use Tests\Feature\Registrations\RegistrationsTestCase;
 
 /**
- * The four sets of people a computed list, a page and an automatic channel follow beside the four of
+ * The four sets of people a computed list, a page and a directory sync follow beside the four of
  * membership and roles (docs/design.md MSG-3, CNT-1, CERT-6, CERT-11, AGE-8, SLK-12): the holders of one
  * certification, the people registered for one event, the instructors, and the people who completed one
  * course. Each is asked who is in it now and at a moment, whether it can be chosen with a record, and the

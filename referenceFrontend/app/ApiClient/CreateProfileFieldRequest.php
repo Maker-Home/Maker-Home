@@ -15,13 +15,13 @@ final readonly class CreateProfileFieldRequest
      * @param  string  $key  The key that names it in a path: a lower-case letter, then letters and digits. It never changes, and a retired field keeps it.
      * @param  string  $name  Its name, as a person reads it.
      * @param  ProfileFieldVisibility  $visibility  Who sees a person's value of it.
-     * @param  bool|Omitted  $inDirectory  True to let a member show their value in the directory and be found by it there. Refused for a field only admins see.
+     * @param  bool|Omitted  $inWebsiteDirectory  True to let a member show their value in the website directory and be found by it there. Refused for a field only admins see.
      */
     public function __construct(
         public string $key,
         public string $name,
         public ProfileFieldVisibility $visibility,
-        public bool|Omitted $inDirectory = Omitted::Field,
+        public bool|Omitted $inWebsiteDirectory = Omitted::Field,
     ) {}
 
     /**
@@ -37,7 +37,7 @@ final readonly class CreateProfileFieldRequest
             key: Decode::asString(Decode::field($data, 'key')),
             name: Decode::asString(Decode::field($data, 'name')),
             visibility: Decode::case(ProfileFieldVisibility::class, Decode::asString(Decode::field($data, 'visibility'))),
-            inDirectory: array_key_exists('inDirectory', $data) ? (Decode::asBool($data['inDirectory'])) : Omitted::Field,
+            inWebsiteDirectory: array_key_exists('inWebsiteDirectory', $data) ? (Decode::asBool($data['inWebsiteDirectory'])) : Omitted::Field,
         );
     }
 
@@ -52,8 +52,8 @@ final readonly class CreateProfileFieldRequest
         $fields['key'] = $this->key;
         $fields['name'] = $this->name;
         $fields['visibility'] = $this->visibility->value;
-        if ($this->inDirectory !== Omitted::Field) {
-            $fields['inDirectory'] = $this->inDirectory;
+        if ($this->inWebsiteDirectory !== Omitted::Field) {
+            $fields['inWebsiteDirectory'] = $this->inWebsiteDirectory;
         }
 
         return $fields;

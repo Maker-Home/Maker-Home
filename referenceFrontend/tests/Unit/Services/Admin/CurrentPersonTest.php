@@ -49,11 +49,11 @@ final class CurrentPersonTest extends TestCase
 
     public function test_only_a_permission_beyond_what_standing_gives_counts_as_one_a_role_gives(): void
     {
-        $member = $this->holding([PermissionKey::MembersDirectorySearch->value]);
-        $admin = $this->holding([PermissionKey::MembersDirectorySearch->value, PermissionKey::SystemQueueWork->value]);
+        $member = $this->holding([PermissionKey::MembersWebsiteDirectorySearch->value]);
+        $admin = $this->holding([PermissionKey::MembersWebsiteDirectorySearch->value, PermissionKey::SystemQueueWork->value]);
         $nobody = $this->holding([]);
 
-        $this->assertFalse($member->holdsRolePermission(), 'Searching the directory is held by standing alone.');
+        $this->assertFalse($member->holdsRolePermission(), 'Searching the website directory is held by standing alone.');
         $this->assertTrue($admin->holdsRolePermission());
         $this->assertFalse($nobody->holdsRolePermission());
     }

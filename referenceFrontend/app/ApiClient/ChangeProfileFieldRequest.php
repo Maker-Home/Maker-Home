@@ -16,12 +16,12 @@ final readonly class ChangeProfileFieldRequest
      *
      * @param  string|Omitted  $name  Its name, as a person reads it.
      * @param  ProfileFieldVisibility|Omitted  $visibility  Who sees a person's value of it from now on, the values set before included. A class wider than the field's is refused while it has values; a narrower one is taken.
-     * @param  bool|Omitted  $inDirectory  Whether a member may show their value in the directory. A field that is, or would be, one only admins see is refused as malformed naming this field while it is offered there.
+     * @param  bool|Omitted  $inWebsiteDirectory  Whether a member may show their value in the website directory. A field that is, or would be, one only admins see is refused as malformed naming this field while it is offered there.
      */
     public function __construct(
         public string|Omitted $name = Omitted::Field,
         public ProfileFieldVisibility|Omitted $visibility = Omitted::Field,
-        public bool|Omitted $inDirectory = Omitted::Field,
+        public bool|Omitted $inWebsiteDirectory = Omitted::Field,
     ) {}
 
     /**
@@ -36,7 +36,7 @@ final readonly class ChangeProfileFieldRequest
         return new self(
             name: array_key_exists('name', $data) ? (Decode::asString($data['name'])) : Omitted::Field,
             visibility: array_key_exists('visibility', $data) ? (Decode::case(ProfileFieldVisibility::class, Decode::asString($data['visibility']))) : Omitted::Field,
-            inDirectory: array_key_exists('inDirectory', $data) ? (Decode::asBool($data['inDirectory'])) : Omitted::Field,
+            inWebsiteDirectory: array_key_exists('inWebsiteDirectory', $data) ? (Decode::asBool($data['inWebsiteDirectory'])) : Omitted::Field,
         );
     }
 
@@ -54,8 +54,8 @@ final readonly class ChangeProfileFieldRequest
         if ($this->visibility !== Omitted::Field) {
             $fields['visibility'] = $this->visibility->value;
         }
-        if ($this->inDirectory !== Omitted::Field) {
-            $fields['inDirectory'] = $this->inDirectory;
+        if ($this->inWebsiteDirectory !== Omitted::Field) {
+            $fields['inWebsiteDirectory'] = $this->inWebsiteDirectory;
         }
 
         return $fields;

@@ -7,8 +7,8 @@ namespace App\Contracts\PeopleSets;
 use App\Enums\PeopleSets\PeopleSetKey;
 
 /**
- * A set of people whose record says whether it only grows (docs/design.md SLK-4, SLK-12): an automatic
- * channel that follows a set that only grows adds people and removes nobody. A set without this reading is
+ * A set of people whose record says whether it only grows (docs/design.md SLK-4, SLK-12): a directory
+ * sync that follows a set that only grows adds people and removes nobody. A set without this reading is
  * answered by its key alone ({@see PeopleSetKey::onlyGrows()}). A set that reads so that loses people names
  * who left it, and only they are removed.
  */

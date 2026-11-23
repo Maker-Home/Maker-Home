@@ -754,8 +754,8 @@ final readonly class RouteWalk
     public static function notNamingPerson(): array
     {
         return [
-            'readDirectoryEntry' => 'The directory shows a listed member to every member in good standing, who may see no one\'s name by a role, so the directory itself decides whom it gives (DIR-1 to DIR-4).',
-            'readDirectoryPhoto' => 'The directory shows a listed member\'s photo to every member in good standing, who may see no one\'s name by a role, so the directory itself decides whose photo it gives (DIR-1 to DIR-4).',
+            'readWebsiteDirectoryEntry' => 'The website directory shows a listed member to every member in good standing, who may see no one\'s name by a role, so the website directory itself decides whom it gives (DIR-1 to DIR-4).',
+            'readWebsiteDirectoryPhoto' => 'The website directory shows a listed member\'s photo to every member in good standing, who may see no one\'s name by a role, so the website directory itself decides whose photo it gives (DIR-1 to DIR-4).',
             'changeSavedView' => 'A saved view is reached only by the person who saved it, by the relationship own, so the step for records answers anyone else\'s view as not found and its maker always sees their own name.',
             'readEventWaitlistEntry' => 'A place on a waitlist may be an address\'s alone, with no person to name: it is reached by its person through own, by its own link, or by a role that manages events, and the person it holds is given only where the caller may see their name (EVT-31).',
             'leaveEventWaitlist' => 'A place on a waitlist may be an address\'s alone, with no person to name: it is reached by its person through own, by its own link, or by a role that manages events, and the person it holds is given only where the caller may see their name (EVT-31).',

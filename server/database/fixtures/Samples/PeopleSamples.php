@@ -20,7 +20,6 @@ use App\Models\People\Person;
 use App\Models\Permissions\Role;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
-use App\Services\Directory\DirectoryListings;
 use App\Services\Notifications\NotificationPreferenceBook;
 use App\Services\People\PersonListing;
 use App\Services\People\PersonPhotos;
@@ -30,11 +29,11 @@ use App\Services\Permissions\RoleGrantService;
 use App\Services\Permissions\RoleService;
 use App\Services\SignInPages\Passwords;
 use App\Services\SignInPages\SignInAccounts;
+use App\Services\WebsiteDirectory\WebsiteDirectoryListings;
 use App\Support\ActedBy;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
-use App\Support\Directory\ListingChoices;
 use App\Support\Memberships\NewMembership;
 use App\Support\Notifications\NotificationCatalogue;
 use App\Support\Notifications\NotificationEntry;
@@ -43,6 +42,7 @@ use App\Support\People\PersonFilter;
 use App\Support\People\ProfileFieldValueToSet;
 use App\Support\Refusal;
 use App\Support\SignInPages\SampleAdmin;
+use App\Support\WebsiteDirectory\ListingChoices;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\SampleAdminFixture;
 
@@ -53,7 +53,7 @@ use Database\Fixtures\SampleAdminFixture;
  * young people tied to them as their guardian; a person who took a class just before it. As each is made
  * they sign the liability waiver, a guardian for a young person, and a member the member agreement, but
  * for six. Six sign in with the sample admin's password, five members hold a starting role, forty are in
- * the directory with values of the organization's profile fields, ten of them with a photo, five have the
+ * the website directory with values of the organization's profile fields, ten of them with a photo, five have the
  * private photo the organization took in person and twenty changed a notification preference. Three members are
  * suspended part way through the walk. A person who is there already is left as they are, but for what an earlier load did not make.
  * At the end of each load it makes the second sample sign-in where they are not there yet, a member of
@@ -76,7 +76,7 @@ final readonly class PeopleSamples implements SampleChapter
      * @param  Memberships  $memberships  Opens and gives the memberships.
      * @param  RoleService  $roles  The starting roles.
      * @param  RoleGrantService  $grants  Gives them.
-     * @param  DirectoryListings  $directory  The directory.
+     * @param  WebsiteDirectoryListings  $websiteDirectory  The website directory.
      * @param  ProfileFields  $fields  The values of the profile fields.
      * @param  PersonPhotos  $photos  The photos.
      * @param  PersonPrivatePhotos  $privatePhotos  The private photos.
@@ -98,7 +98,7 @@ final readonly class PeopleSamples implements SampleChapter
         private Memberships $memberships,
         private RoleService $roles,
         private RoleGrantService $grants,
-        private DirectoryListings $directory,
+        private WebsiteDirectoryListings $websiteDirectory,
         private ProfileFields $fields,
         private PersonPhotos $photos,
         private PersonPrivatePhotos $privatePhotos,
@@ -405,7 +405,7 @@ final readonly class PeopleSamples implements SampleChapter
     }
 
     /**
-     * Put a member in the directory, with a value of each profile field shown, and a photo where they
+     * Put a member in the website directory, with a value of each profile field shown, and a photo where they
      * have one.
      *
      * @param  SamplePerson  $sample  The person.
@@ -429,7 +429,7 @@ final readonly class PeopleSamples implements SampleChapter
         }
         $shown = array_values(array_map(static fn (ProfileFieldValueToSet $value): string => $value->fieldKey, array_filter($values, static fn (ProfileFieldValueToSet $value): bool => SampleSetWords::PROFILE_FIELDS[$value->fieldKey][2] === true)));
         sort($shown);
-        self::accepted($this->directory->choose($person, new ListingChoices(true, $photo, false, $shown)));
+        self::accepted($this->websiteDirectory->choose($person, new ListingChoices(true, $photo, false, $shown)));
     }
 
     /**

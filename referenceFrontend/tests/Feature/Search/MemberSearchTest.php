@@ -61,7 +61,7 @@ final class MemberSearchTest extends PortalTestCase
         $page = $this->get('/portal/search?search=sam+sample');
 
         $page->assertOk()->assertSee('data-testid="nothingFound"', false);
-        $page->assertDontSee('/portal/directory', false)->assertDontSee('member directory');
+        $page->assertDontSee('/portal/directory', false)->assertDontSee('website directory');
     }
 
     public function test_go_to_offers_the_members_own_menu(): void

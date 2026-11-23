@@ -464,9 +464,9 @@ final readonly class RestSamples implements SampleChapter
     private function fieldsMade(): int
     {
         $made = 0;
-        foreach (SampleSetWords::PROFILE_FIELDS as $key => [$name, $visibility, $inDirectory]) {
+        foreach (SampleSetWords::PROFILE_FIELDS as $key => [$name, $visibility, $inWebsiteDirectory]) {
             if ($this->fields->find($key) === null) {
-                self::accepted($this->fields->create(new NewProfileField($key, $name, ProfileFieldVisibility::from($visibility), $inDirectory)));
+                self::accepted($this->fields->create(new NewProfileField($key, $name, ProfileFieldVisibility::from($visibility), $inWebsiteDirectory)));
                 $made++;
             }
         }

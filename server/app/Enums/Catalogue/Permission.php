@@ -630,35 +630,35 @@ enum Permission: string
      */
     case MembersLinkTokenEnd = 'members.linkToken.end';
 
-    // The directory part.
+    // The website directory part.
 
     /**
-     * Define the fields a member may fill in on their profile and their directory entry.
+     * Define the fields a member may fill in on their profile and their website directory entry.
      *
-     * @summary Define the fields of profiles and the directory
+     * @summary Define the fields of profiles and the website directory
      *
      * @see docs/design.md POR-9, DIR-1
      */
     case MembersProfileFieldManage = 'members.profileField.manage';
 
     /**
-     * Choose whether one is in the directory and what it shows of one.
+     * Choose whether one is in the website directory and what it shows of one.
      *
-     * @summary Choose what the directory shows of you
+     * @summary Choose what the website directory shows of you
      *
      * @see docs/design.md DIR-1
      */
-    case MembersDirectoryOwn = 'members.directory.own';
+    case MembersWebsiteDirectoryOwn = 'members.websiteDirectory.own';
 
     /**
-     * Search the member directory. Every person in good standing or in their grace period has it, and no API
+     * Search the website directory. Every person in good standing or in their grace period has it, and no API
      * key does.
      *
-     * @summary Search the member directory
+     * @summary Search the website directory
      *
      * @see docs/design.md DIR-2
      */
-    case MembersDirectorySearch = 'members.directory.search';
+    case MembersWebsiteDirectorySearch = 'members.websiteDirectory.search';
 
     /**
      * Keep a person's private photo, taken by the organization in person, in place of the one before. Apart. Nothing
@@ -1238,22 +1238,22 @@ enum Permission: string
     // The channels part.
 
     /**
-     * Read the automatic channels and who is in each.
+     * Read the directory syncs.
      *
-     * @summary View the automatic chat channels and their members
+     * @summary View the directory syncs
      *
      * @see docs/design.md SLK-4
      */
-    case MessagesChannelView = 'messages.channel.view';
+    case MessagesDirectorySyncView = 'messages.directorySync.view';
 
     /**
-     * Create, change or retire an automatic channel.
+     * Add a directory sync, or stop one.
      *
-     * @summary Create, edit or retire an automatic chat channel
+     * @summary Add a directory sync and stop one
      *
      * @see docs/design.md SLK-4
      */
-    case MessagesChannelManage = 'messages.channel.manage';
+    case MessagesDirectorySyncManage = 'messages.directorySync.manage';
 
     // The pages part.
 
@@ -2304,10 +2304,10 @@ enum Permission: string
             self::MembersHandOverStart,
             self::MembersHandOverUse,
             self::MembersLinkTokenEnd => Area::Members,
-            // The directory part.
+            // The website directory part.
             self::MembersProfileFieldManage,
-            self::MembersDirectoryOwn,
-            self::MembersDirectorySearch,
+            self::MembersWebsiteDirectoryOwn,
+            self::MembersWebsiteDirectorySearch,
             self::MembersPrivatePhotoSet => Area::Members,
             self::MembersCourseFieldSet => Area::Members,
             // The app data part.
@@ -2383,8 +2383,8 @@ enum Permission: string
             self::MessagesBroadcastWrite,
             self::MessagesBroadcastSend => Area::Messages,
             // The channels part.
-            self::MessagesChannelView,
-            self::MessagesChannelManage => Area::Messages,
+            self::MessagesDirectorySyncView,
+            self::MessagesDirectorySyncManage => Area::Messages,
             // The pages part.
             self::MessagesDocumentRead,
             self::MessagesDocumentViewAll,
@@ -2582,10 +2582,10 @@ enum Permission: string
             self::MembersHandOverStart => Level::Edit,
             self::MembersHandOverUse,
             self::MembersLinkTokenEnd => Level::None,
-            // The directory part.
+            // The website directory part.
             self::MembersProfileFieldManage => Level::Manage,
-            self::MembersDirectoryOwn,
-            self::MembersDirectorySearch => Level::None,
+            self::MembersWebsiteDirectoryOwn,
+            self::MembersWebsiteDirectorySearch => Level::None,
             self::MembersPrivatePhotoSet => null,
             self::MembersCourseFieldSet => null,
             // The app data part.
@@ -2663,8 +2663,8 @@ enum Permission: string
             self::MessagesBroadcastWrite,
             self::MessagesBroadcastSend => Level::Edit,
             // The channels part.
-            self::MessagesChannelView => Level::View,
-            self::MessagesChannelManage => Level::Manage,
+            self::MessagesDirectorySyncView => Level::View,
+            self::MessagesDirectorySyncManage => Level::Manage,
             // The pages part.
             self::MessagesDocumentRead => Level::None,
             self::MessagesDocumentViewAll => Level::View,
@@ -2827,8 +2827,8 @@ enum Permission: string
             // The hand-overs part.
             self::MembersHandOverUse,
             self::MembersLinkTokenEnd => [Relationship::ScopeSubject],
-            // The directory part.
-            self::MembersDirectoryOwn => [Relationship::Own],
+            // The website directory part.
+            self::MembersWebsiteDirectoryOwn => [Relationship::Own],
             // The app data part.
             self::MembersAppDataOwn => [Relationship::Own],
             // The services part.
@@ -2990,8 +2990,8 @@ enum Permission: string
             self::SystemLogView => true,
             // The agreements part.
             self::MembersAgreementView => true,
-            // The directory part.
-            self::MembersDirectorySearch => true,
+            // The website directory part.
+            self::MembersWebsiteDirectorySearch => true,
             // The services part.
             self::MembersRecurringItemView,
             self::MembersRecurringItemList,
@@ -3023,7 +3023,7 @@ enum Permission: string
             // The mailing lists part.
             self::MessagesListViewMembers => true,
             // The channels part.
-            self::MessagesChannelView => true,
+            self::MessagesDirectorySyncView => true,
             // The reports part: running a report reads the people it is about.
             self::ReportsReportRun => true,
             // The access part: the check names only the holder of the code shown, by a short name.
@@ -3113,7 +3113,7 @@ enum Permission: string
     public function heldInGoodStanding(): bool
     {
         return match ($this) {
-            self::MembersDirectorySearch => true,
+            self::MembersWebsiteDirectorySearch => true,
             // The referrals part: for one's own record alone ({@see heldInGoodStandingForOwnRecordAlone()}).
             self::MembersReferralOwn => true,
             // The access part.

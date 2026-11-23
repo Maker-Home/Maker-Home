@@ -46,7 +46,7 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Declared on a route beside its rate limit class, and only for a class that counts a target, as
  * `CountTarget::field('code')`, `CountTarget::pathRecord('eventId')`, `CountTarget::caller()`, the
- * caller counted by a setting of its own as `CountTarget::caller('directorySearchesPerMinute')`, or, for
+ * caller counted by a setting of its own as `CountTarget::caller('websiteDirectorySearchesPerMinute')`, or, for
  * an address a person typed for their own messages, `CountTarget::typedAddress('address')`. A typed
  * address is counted by its own setting under one count every class shares, the count
  * {@see RateLimitTarget::typedAddress()} keeps for any mail to that address (SEC-14), so a declared

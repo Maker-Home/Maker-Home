@@ -1,0 +1,44 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Api\DirectorySyncs;
+
+use App\Http\Requests\DirectorySyncs\ListDirectorySyncsRequest;
+use App\Http\Resources\DirectorySyncs\DirectorySync;
+use App\Services\DirectorySyncs\DirectorySyncAnswers;
+use App\Services\DirectorySyncs\DirectorySyncs;
+use App\Support\Api\Page;
+use App\Support\Refusal;
+
+/**
+ * List the directory syncs (docs/design.md SLK-4): the Channels page reads it, and a course's page
+ * reads those of its set. By name, each with the set it follows and how its last run went.
+ */
+final readonly class ListDirectorySyncs
+{
+    /**
+     * @param  DirectorySyncs  $channels  The channels.
+     * @param  DirectorySyncAnswers  $answers  Each row.
+     */
+    public function __construct(
+        private DirectorySyncs $channels,
+        private DirectorySyncAnswers $answers,
+    ) {}
+
+    /**
+     * One page of them.
+     *
+     * @param  ListDirectorySyncsRequest  $request  The filters and the page.
+     * @return Page<DirectorySync>|Refusal A refusal with code `malformed` for a cursor this list did not give.
+     */
+    public function __invoke(ListDirectorySyncsRequest $request): Page|Refusal
+    {
+        $page = $this->channels->page($request->page(), $request->set(), $request->recordId());
+        if ($page instanceof Refusal) {
+            return $page;
+        }
+
+        return new Page($this->answers->many($page->items), $page->nextCursor);
+    }
+}

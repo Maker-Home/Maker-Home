@@ -67,7 +67,7 @@ final class KeyHoldsWhatItsMakerGivesTest extends IntegrationKeysTestCase
 
         $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Taxes', 'permissions' => [Permission::MoneyTaxTableManage->value]], $plain['headers'])
             ->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld');
-        foreach ([Permission::EventsRegistrationRegister, Permission::MembersDirectorySearch, Permission::MembersSignInOwn] as $byNoRole) {
+        foreach ([Permission::EventsRegistrationRegister, Permission::MembersWebsiteDirectorySearch, Permission::MembersSignInOwn] as $byNoRole) {
             $this->callOperation('POST', '/api/v1/integrationKeys', ['name' => 'Own', 'permissions' => [$byNoRole->value], 'expiresAt' => now()->addDay()->utc()->format('Y-m-d\TH:i:s\Z')], $global['headers'])
                 ->assertStatus(422)->assertJsonPath('error.code', 'permissionNotHeld');
         }

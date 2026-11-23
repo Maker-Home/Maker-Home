@@ -13,7 +13,6 @@ use App\Enums\Memberships\Standing;
 use App\Enums\People\PersonInclude;
 use App\Enums\People\ProfileFieldVisibility;
 use App\Enums\People\StatedAge;
-use App\Http\Resources\Directory\ProfileFieldValue;
 use App\Http\Resources\Ledger\LedgerBalance;
 use App\Http\Resources\Memberships\Membership;
 use App\Http\Resources\Memberships\PlanSummary;
@@ -113,7 +112,7 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     public ?\DateTimeInterface $importedAt;
 
     // Of the class the photo's purpose declares (PersonPhotos::purpose()), so it is given to exactly those
-    // whom readPersonPhoto gives the picture, and its value is the directory's rule of who has one.
+    // whom readPersonPhoto gives the picture, and its value is the website directory's rule of who has one.
     /** @var bool Whether the person has given a photo, the one readPersonPhoto gives. */
     #[Visibility(VisibilityClass::Profile)] #[SeenBeyondClass('Also given to an instructor whose student the person is (the relationship student), as a roster shows it.')]
     public bool $hasPhoto;

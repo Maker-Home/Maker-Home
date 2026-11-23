@@ -47,7 +47,7 @@ enum RateLimitClass: string
 
     /**
      * A signed-in person on their own records. A personal token is counted as a source of its own
-     * (API-18). Counted also by a target where the operation names one, such as a search of the directory
+     * (API-18). Counted also by a target where the operation names one, such as a search of the website directory
      * or an address a message would go to (DIR-2, SEC-14).
      */
     case SignedInMember = 'signedInMember';

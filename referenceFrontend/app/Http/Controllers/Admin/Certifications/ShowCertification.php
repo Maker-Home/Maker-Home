@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Certifications;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\AutomaticChannel;
+use App\ApiClient\DirectorySync;
 use App\ApiClient\PeopleSetKey;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
@@ -36,7 +36,7 @@ use Illuminate\Http\Response;
  * Grant leads to a search of the roll, from which the person's own form grants it; it is drawn where the
  * caller may grant, for a certification that is granted by hand and not deleted. Edit and Delete are
  * drawn where the caller may manage certifications. Times are shown in the organization's time zone.
- * Where the course that grants it has a channel the caller may see (listAutomaticChannels), the Facts name
+ * Where the course that grants it has a channel the caller may see (listDirectorySyncs), the Facts name
  * it, and say that people are removed from it when the certification expires or is revoked, where it does.
  * Edit's save, Delete's refusal and Revoke's save each redraw the page's parts in place ({@see EDITED},
  * {@see HEAD}, {@see HOLDERS}); Delete done goes on to the list. What it gives (CERT-2, PRM-3) is a card of
@@ -137,9 +137,9 @@ final readonly class ShowCertification
         }
 
         $courseChannels = [];
-        if ($certification->course !== null && $this->access->holds(PermissionKey::MessagesChannelView)) {
-            $channels = $this->api->listAutomaticChannels(PeopleSetKey::CompletedCourse, $certification->course->id, limit: self::MOST_COURSE_CHANNELS);
-            $courseChannels = $channels instanceof Refusal ? [] : array_map(static fn (AutomaticChannel $channel): string => $channel->name, $channels->items);
+        if ($certification->course !== null && $this->access->holds(PermissionKey::MessagesDirectorySyncView)) {
+            $channels = $this->api->listDirectorySyncs(PeopleSetKey::CompletedCourse, $certification->course->id, limit: self::MOST_COURSE_CHANNELS);
+            $courseChannels = $channels instanceof Refusal ? [] : array_map(static fn (DirectorySync $channel): string => $channel->name, $channels->items);
         }
 
         return new Response($this->views->make('admin.certifications.show', [

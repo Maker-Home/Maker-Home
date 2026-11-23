@@ -9,7 +9,7 @@ use App\Support\PeopleSets\PeopleSets;
 
 /**
  * The sets of people a record can name (docs/design.md MSG-3, CNT-1, SLK-4): a computed mailing list, a
- * page's audience and an automatic channel each name one, with the record it needs where it needs one.
+ * page's audience and a directory sync each name one, with the record it needs where it needs one.
  * Whether a person is in a set is worked out when asked, and never stored (P6).
  */
 enum PeopleSetKey: string
@@ -70,7 +70,7 @@ enum PeopleSetKey: string
 
     /**
      * Whether the set only grows by its key, before the record it names is asked: a person in it now is in it
-     * from then on, so an automatic channel that follows it adds people and removes nobody (SLK-4, SLK-12).
+     * from then on, so a directory sync that follows it adds people and removes nobody (SLK-4, SLK-12).
      * Only the people who completed a course do, since a completion that took effect is never undone, unless
      * the course grants a certification that removes people from its channel; the registry asks the set for
      * that ({@see PeopleSets::onlyGrows()}). Each of the others loses people.

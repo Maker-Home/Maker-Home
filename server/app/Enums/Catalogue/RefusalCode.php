@@ -196,7 +196,7 @@ enum RefusalCode: string
     /** A membership's end moves earlier, never later: it ended already, or the day asked is after the end it has (MEM-11). */
     case EndOnlyEarlier = 'endOnlyEarlier';
 
-    /** The chat plugin is off, after it was on, and takes no new chat account or automatic channel (INT-15, R212). */
+    /** The chat plugin is off, after it was on, and takes no new chat account or directory sync (INT-15, R212). */
     case ChatTransportOff = 'chatTransportOff';
 
     /** The person changed their own sign-in address, and its undo can still be pressed from the old address: their own further change waits until that time ends (MEM-21, R241). */
@@ -992,8 +992,8 @@ enum RefusalCode: string
 
     // The channels part.
 
-    /** The channel is automatic already, so it is not made automatic again: delete that one first to follow another set of people (SLK-4). */
-    case ChannelAlreadyAutomatic = 'channelAlreadyAutomatic';
+    /** The channel is synced already, so it is not made a directory sync again: stop syncing that one first to follow another set of people (SLK-4). */
+    case ChannelAlreadySynced = 'channelAlreadySynced';
 
     /** A channel at the chat service already has that name, so none is made: choose that channel, or another name (SLK-4). */
     case ChannelNameTaken = 'channelNameTaken';
@@ -1299,7 +1299,7 @@ enum RefusalCode: string
             // The legacy subscriptions part.
             self::PaidAfterEnd => RefusalType::Rule,
             // The channels part.
-            self::ChannelAlreadyAutomatic,
+            self::ChannelAlreadySynced,
             self::ChannelNameTaken => RefusalType::Conflict,
             // The legal name part.
             self::LegalNameLocked => RefusalType::Rule,

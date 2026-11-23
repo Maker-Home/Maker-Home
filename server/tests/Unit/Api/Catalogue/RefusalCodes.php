@@ -266,7 +266,7 @@ final class RefusalCodes
         // The legacy subscriptions part.
         'paidAfterEnd' => 422,
         // The channels part.
-        'channelAlreadyAutomatic' => 409,
+        'channelAlreadySynced' => 409,
         'channelNameTaken' => 409,
         // The legal name part.
         'legalNameLocked' => 422,

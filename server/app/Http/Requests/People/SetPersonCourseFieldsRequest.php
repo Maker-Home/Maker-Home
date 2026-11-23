@@ -6,7 +6,6 @@ namespace App\Http\Requests\People;
 
 use App\Http\Requests\ApiRequest;
 use App\Http\Requests\Courses\CourseFields;
-use App\Http\Requests\Directory\ProfileFieldRules;
 use App\Support\Contract\Describes;
 use App\Support\Contract\MinimumFields;
 use App\Support\Contract\NamedInput;

@@ -200,14 +200,14 @@ final class KeysScreensTest extends AdminScreenTestCase
     public function test_the_new_key_form_offers_every_permission_a_role_gives_and_says_what_a_key_can_do(): void
     {
         $this->signInHolding(['system.integrationKey.view', 'system.integrationKey.manage']);
-        $this->api->answer('GET', '/api/v1/permissions', 200, A::list([...A::catalogue(), A::permission('members.directory.search', 'members', 'none', 'Search the directory.')]));
+        $this->api->answer('GET', '/api/v1/permissions', 200, A::list([...A::catalogue(), A::permission('members.websiteDirectory.search', 'members', 'none', 'Search the website directory.')]));
 
         $page = $this->get('/admin/keys/new');
 
         self::assertAdminPage($page);
         $page->assertSee('name="permissions[]" value="system.role.view"', false)->assertSee('name="permissions[]" value="members.person.list"', false);
         $page->assertSee('value="members.signIn.own"', false);
-        $page->assertDontSee('members.directory.search')->assertDontSee('Search the directory.');
+        $page->assertDontSee('members.websiteDirectory.search')->assertDontSee('Search the website directory.');
         $page->assertDontSee('data-testid="permissionNotGiven"', false);
         $page->assertSee('<div class="form-hint mb-2" id="keyPermissionsHint">'.e('A key can do whatever its permissions allow, payments included, except make tokens or keys. You can give it only permissions you have.').'</div>', false);
         $page->assertSee('<div class="form-hint" id="keyEndsAtHint">Leave empty for no expiration. A key that can see personal data needs an expiration date. The time is local time.</div>', false);

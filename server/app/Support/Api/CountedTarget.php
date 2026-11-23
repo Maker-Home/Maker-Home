@@ -32,7 +32,7 @@ final readonly class CountedTarget
 
     /**
      * The target as a table of declarations and a message write it: `field:address`, `caller`,
-     * `caller:directorySearchesPerMinute`.
+     * `caller:websiteDirectorySearchesPerMinute`.
      */
     public function text(): string
     {

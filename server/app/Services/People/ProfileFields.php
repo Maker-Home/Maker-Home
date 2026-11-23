@@ -60,13 +60,13 @@ final readonly class ProfileFields
      *
      * @param  NewProfileField  $field  Its facts.
      * @return ProfileField|Refusal A refusal with code `malformed` naming `key` for a key taken already, by
-     *                              a field in use or retired, and naming `inDirectory` for a field of the
-     *                              admins' class offered in the directory.
+     *                              a field in use or retired, and naming `inWebsiteDirectory` for a field of the
+     *                              admins' class offered in the website directory.
      */
     public function create(NewProfileField $field): ProfileField|Refusal
     {
-        if ($field->inDirectory && ! $field->visibility->mayBeShownInDirectory()) {
-            return self::adminFieldInDirectory();
+        if ($field->inWebsiteDirectory && ! $field->visibility->mayBeShownInWebsiteDirectory()) {
+            return self::adminFieldInWebsiteDirectory();
         }
 
         return $this->connections->connection()->transaction(function () use ($field): ProfileField|Refusal {
@@ -77,7 +77,7 @@ final readonly class ProfileFields
                 'key' => $field->key,
                 'name' => $field->name,
                 'visibility' => $field->visibility,
-                'in_directory' => $field->inDirectory,
+                'in_website_directory' => $field->inWebsiteDirectory,
                 'retired_at' => null,
             ]);
             $record->save();
@@ -87,13 +87,13 @@ final readonly class ProfileFields
     }
 
     /**
-     * Change a field's name, who sees a value of it and whether it is offered in the directory: each sent,
+     * Change a field's name, who sees a value of it and whether it is offered in the website directory: each sent,
      * and nothing else. A change that changes nothing writes nothing.
      *
      * @param  ProfileField  $field  The field, in use; it is given the stored values after the change.
      * @param  ProfileFieldChange  $change  What changes.
-     * @return ProfileField|Refusal A refusal with code `malformed` naming `inDirectory` where the field
-     *                              would be of the admins' class and offered in the directory, and
+     * @return ProfileField|Refusal A refusal with code `malformed` naming `inWebsiteDirectory` where the field
+     *                              would be of the admins' class and offered in the website directory, and
      *                              naming `visibility` for a class wider than the field's while it has
      *                              values; nothing changed.
      */
@@ -111,11 +111,11 @@ final readonly class ProfileFields
             if ($change->visibility !== null) {
                 $stored->visibility = $change->visibility;
             }
-            if ($change->inDirectory !== null) {
-                $stored->in_directory = $change->inDirectory;
+            if ($change->inWebsiteDirectory !== null) {
+                $stored->in_website_directory = $change->inWebsiteDirectory;
             }
-            if ($stored->in_directory && ! $stored->visibility->mayBeShownInDirectory()) {
-                return self::adminFieldInDirectory();
+            if ($stored->in_website_directory && ! $stored->visibility->mayBeShownInWebsiteDirectory()) {
+                return self::adminFieldInWebsiteDirectory();
             }
             if ($stored->isDirty()) {
                 $stored->save();
@@ -219,7 +219,7 @@ final readonly class ProfileFields
     /**
      * Set or clear some of a person's values, under a lock on the person, all of them or none: a value
      * sent as text is set, one sent as null is cleared, and every other stays as it is. A value whose text
-     * changes keeps whether it is shown in the directory; a value set anew is not shown until its person
+     * changes keeps whether it is shown in the website directory; a value set anew is not shown until its person
      * chooses it.
      *
      * @param  Person  $person  The person.
@@ -291,7 +291,7 @@ final readonly class ProfileFields
             return;
         }
         if ($stored === null) {
-            (new ProfileFieldValue(['profile_field_id' => $field->id, 'person_id' => $person->id, 'value' => $text, 'shown_in_directory' => false]))->save();
+            (new ProfileFieldValue(['profile_field_id' => $field->id, 'person_id' => $person->id, 'value' => $text, 'shown_in_website_directory' => false]))->save();
 
             return;
         }
@@ -302,10 +302,10 @@ final readonly class ProfileFields
     }
 
     /**
-     * The refusal of a field of the admins' class offered in the directory.
+     * The refusal of a field of the admins' class offered in the website directory.
      */
-    private static function adminFieldInDirectory(): Refusal
+    private static function adminFieldInWebsiteDirectory(): Refusal
     {
-        return StandardRefusals::malformed(['inDirectory' => 'A field only admins see is never shown in the directory.']);
+        return StandardRefusals::malformed(['inWebsiteDirectory' => 'A field only admins see is never shown in the website directory.']);
     }
 }

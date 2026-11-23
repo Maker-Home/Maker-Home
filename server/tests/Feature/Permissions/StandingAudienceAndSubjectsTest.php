@@ -66,11 +66,11 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $lapsed = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->lapsed()));
 
         foreach (['good' => $good, 'grace' => $grace] as $name => $person) {
-            $this->assertTrue($answers->forOperation($this->callerOf($person), Permission::MembersDirectorySearch), $name);
-            $this->assertTrue($answers->holdsForEveryRecord($this->callerOf($person), Permission::MembersDirectorySearch), $name);
+            $this->assertTrue($answers->forOperation($this->callerOf($person), Permission::MembersWebsiteDirectorySearch), $name);
+            $this->assertTrue($answers->holdsForEveryRecord($this->callerOf($person), Permission::MembersWebsiteDirectorySearch), $name);
         }
-        $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($lapsed), Permission::MembersDirectorySearch));
-        $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($this->person()), Permission::MembersDirectorySearch), 'A person with no membership does not hold it.');
+        $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($lapsed), Permission::MembersWebsiteDirectorySearch));
+        $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($this->person()), Permission::MembersWebsiteDirectorySearch), 'A person with no membership does not hold it.');
         $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($good), Permission::MembersPersonList), 'Standing gives only what is marked as held in good standing.');
     }
 
@@ -80,14 +80,14 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
         $powers->live = false;
         $this->app->instance(RolePowers::class, $powers);
         $keyId = $this->ids->next();
-        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::MembersDirectorySearch]]));
+        $this->app->instance(KeyPermissions::class, new FixedKeyPermissions([$keyId->value => [Permission::MembersWebsiteDirectorySearch]]));
         $answers = $this->answers();
         $good = $this->holder($this->asSomeone(fn (): Membership => $this->memberships->inGoodStanding()));
 
-        $this->assertTrue($answers->forOperation($this->callerOf($good), Permission::MembersDirectorySearch));
-        $this->assertTrue($answers->forOperation($this->personalTokenCallerOf($good), Permission::MembersDirectorySearch), 'A personal token searches as its person does.');
-        $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($good, TokenScope::PayLink), Permission::MembersDirectorySearch));
-        $this->assertRefused('permissionMissing', $answers->forOperation(new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId), Permission::MembersDirectorySearch), 'Nor can a key, even one given it.');
+        $this->assertTrue($answers->forOperation($this->callerOf($good), Permission::MembersWebsiteDirectorySearch));
+        $this->assertTrue($answers->forOperation($this->personalTokenCallerOf($good), Permission::MembersWebsiteDirectorySearch), 'A personal token searches as its person does.');
+        $this->assertRefused('permissionMissing', $answers->forOperation($this->callerOf($good, TokenScope::PayLink), Permission::MembersWebsiteDirectorySearch));
+        $this->assertRefused('permissionMissing', $answers->forOperation(new Caller(CredentialType::IntegrationKey, integrationKeyId: $keyId), Permission::MembersWebsiteDirectorySearch), 'Nor can a key, even one given it.');
     }
 
     public function test_good_standing_gives_referrals_for_the_persons_own_record_alone_and_a_key_given_it_holds_it_for_everyone(): void
@@ -161,7 +161,7 @@ final class StandingAudienceAndSubjectsTest extends PermissionsTestCase
 
         $items = (array) $this->callOperation('GET', '/api/v1/people/'.$grace->public_id.'/permissions?limit=200', headers: $this->signedIn($grace))->assertStatus(200)->json('items');
         $this->assertSame([
-            ['permission' => Permission::MembersDirectorySearch->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => true],
+            ['permission' => Permission::MembersWebsiteDirectorySearch->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => true],
             ['permission' => Permission::AccessToolView->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => true],
             ['permission' => Permission::MembersReferralOwn->value, 'roles' => [], 'certifications' => [], 'limitedTo' => [], 'heldInGoodStanding' => true],
         ], ApiTestCase::withoutTags($items), 'A member in grace may search the directory, see the tools and refer new members, with no role.');

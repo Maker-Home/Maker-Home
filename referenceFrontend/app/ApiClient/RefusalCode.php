@@ -233,7 +233,7 @@ enum RefusalCode: string
     case AccessCardTaken = 'accessCardTaken';
     case SignInNotSetUp = 'signInNotSetUp';
     case PaidAfterEnd = 'paidAfterEnd';
-    case ChannelAlreadyAutomatic = 'channelAlreadyAutomatic';
+    case ChannelAlreadySynced = 'channelAlreadySynced';
     case ChannelNameTaken = 'channelNameTaken';
     case LegalNameLocked = 'legalNameLocked';
     case LegalNameConflict = 'legalNameConflict';

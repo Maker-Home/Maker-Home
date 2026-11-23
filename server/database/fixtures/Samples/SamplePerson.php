@@ -57,7 +57,7 @@ final readonly class SamplePerson
      * @param  bool  $signsIn  Whether they sign in, with the sample password.
      * @param  bool  $suspended  Whether they are suspended.
      * @param  ?string  $role  The key of the starting role they hold; null for none.
-     * @param  bool  $listed  Whether they are in the directory.
+     * @param  bool  $listed  Whether they are in the website directory.
      * @param  bool  $photo  Whether they have a photo there.
      * @param  bool  $changesNotices  Whether they changed a notification preference.
      * @param  bool  $signsMemberAgreement  Whether they signed the member agreement.

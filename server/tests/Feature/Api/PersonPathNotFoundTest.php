@@ -438,8 +438,8 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         $this->app->forgetInstance(ChangePersonNotificationPreferenceRequest::class);
         $this->hiding()->hide($self->publicId(), VisibilityClass::Name, VisibilityClass::Profile, VisibilityClass::Messages);
         $calls = [
-            'readDirectoryListing' => ['GET', '/directoryListing', null],
-            'changeDirectoryListing' => ['PUT', '/directoryListing', ['listed' => true, 'showPhoto' => true, 'shownFields' => []]],
+            'readWebsiteDirectoryListing' => ['GET', '/websiteDirectoryListing', null],
+            'changeWebsiteDirectoryListing' => ['PUT', '/websiteDirectoryListing', ['listed' => true, 'showPhoto' => true, 'shownFields' => []]],
             'changePersonNotificationPreference' => ['PUT', '/notificationPreferences/'.$notification, ['channels' => ['chatDirectMessage']]],
             'giveTextConsent' => ['PUT', '/textConsent', ['phone' => '+1 555 010 4477', 'wordingVersion' => '3f9a0c1d2b4e5f60']],
             'beginPhoneConfirmation' => ['POST', '/phoneConfirmations', null],
@@ -447,7 +447,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
         foreach ($calls as $operation => [$method, $tail, $body]) {
             $this->assertAnsweredAsForNobody($operation, $method, $self, $tail, $body, $as, $self);
         }
-        $this->assertSame(0, DB::table('directory_listings')->where('person_id', $self->id)->count(), 'The person was not listed.');
+        $this->assertSame(0, DB::table('website_directory_listings')->where('person_id', $self->id)->count(), 'The person was not listed.');
     }
 
     public function test_answering_a_phone_code_through_a_frontend_answers_a_person_whose_own_fields_are_hidden_as_an_unknown_id_and_leaves_nothing(): void
@@ -677,7 +677,7 @@ final class PersonPathNotFoundTest extends IntegrationKeysTestCase
     private function rowCounts(): array
     {
         $counts = [];
-        foreach (['invoices', 'invoice_lines', 'invoice_adjustments', 'payments', 'credit_payout_orders', 'credit_payouts', 'guardianships', 'suspensions', 'sign_in_address_checks', 'sign_in_links', 'messages', 'hook_outbox', 'jobs', 'idempotency_keys', 'audit_entries', 'profile_field_values', 'stored_files', 'directory_listings', 'notification_preferences', 'text_consents', 'phone_confirmation_codes'] as $table) {
+        foreach (['invoices', 'invoice_lines', 'invoice_adjustments', 'payments', 'credit_payout_orders', 'credit_payouts', 'guardianships', 'suspensions', 'sign_in_address_checks', 'sign_in_links', 'messages', 'hook_outbox', 'jobs', 'idempotency_keys', 'audit_entries', 'profile_field_values', 'stored_files', 'website_directory_listings', 'notification_preferences', 'text_consents', 'phone_confirmation_codes'] as $table) {
             $counts[$table] = DB::table($table)->count();
         }
 

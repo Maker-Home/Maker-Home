@@ -144,7 +144,7 @@ final class CatalogueAdditionsTest extends TestCase
             if ($permission->heldInGoodStanding() && $permission->readsPersonalData()) {
             }
         }
-        $this->assertTrue($permissions[Permission::MembersDirectorySearch->value]['heldInGoodStanding'] ?? false);
+        $this->assertTrue($permissions[Permission::MembersWebsiteDirectorySearch->value]['heldInGoodStanding'] ?? false);
         $this->assertSame(['mailingList'], $permissions[Permission::MessagesBroadcastSend->value]['mayBeLimitedTo'] ?? null);
     }
 

@@ -130,10 +130,10 @@ final class PeopleReadOnceTest extends PermissionsTestCase
         $membership = $this->asSomeone(fn (): Membership => $this->app->make(MembershipFixture::class)->inGoodStanding());
         $holder = $this->stored(Person::class)->findOrFail($membership->person_id);
         $member = $this->callerOf($holder);
-        $this->assertTrue($answers->forOperation($member, Permission::MembersDirectorySearch));
+        $this->assertTrue($answers->forOperation($member, Permission::MembersWebsiteDirectorySearch));
         $ended = $this->asSomeone(fn (): Membership|Refusal => $this->app->make(Memberships::class)->end($membership, null, 'Ended by the test.', ActedBy::person($this->person())));
         $this->assertInstanceOf(Membership::class, $ended);
-        $this->assertNotTrue($answers->forOperation($member, Permission::MembersDirectorySearch), 'The membership ended, they no longer hold what good standing gives.');
+        $this->assertNotTrue($answers->forOperation($member, Permission::MembersWebsiteDirectorySearch), 'The membership ended, they no longer hold what good standing gives.');
 
         $this->assertNotTrue($answers->forOperation($member, Permission::MembersPersonCreate));
         $this->give($holder, $this->role(['members' => Level::Manage->value]));

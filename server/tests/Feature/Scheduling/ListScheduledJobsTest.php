@@ -7,7 +7,7 @@ namespace Tests\Feature\Scheduling;
 use App\Enums\Catalogue\Permission;
 use App\Jobs\Backups\TestRestore;
 use App\Jobs\Certifications\AnnounceCertificationMoments;
-use App\Jobs\Channels\SyncAutomaticChannels;
+use App\Jobs\DirectorySyncs\RunDirectorySyncs;
 use App\Jobs\Search\CatchUpSearch;
 use App\Services\Scheduling\BuiltInSchedule;
 use App\Services\Scheduling\ScheduledJobEvents;
@@ -91,7 +91,7 @@ final class ListScheduledJobsTest extends JobsTestCase
         $this->assertSame(['frequency' => 'daily', 'time' => '09:00', 'dayOfWeek' => null, 'timeZone' => $zone], $byKey[AnnounceCertificationMoments::key()]['timing']);
         $this->assertSame(['frequency' => 'weekly', 'time' => '06:00', 'dayOfWeek' => 0, 'timeZone' => 'UTC'], $byKey[TestRestore::key()]['timing']);
         $this->assertSame(['frequency' => 'everyMinute', 'time' => null, 'dayOfWeek' => null, 'timeZone' => 'UTC'], $byKey['jobQueue.stuckJobWatch']['timing']);
-        $this->assertSame(['frequency' => 'everyTenMinutes', 'time' => null, 'dayOfWeek' => null, 'timeZone' => 'UTC'], $byKey[SyncAutomaticChannels::key()]['timing']);
+        $this->assertSame(['frequency' => 'everyTenMinutes', 'time' => null, 'dayOfWeek' => null, 'timeZone' => 'UTC'], $byKey[RunDirectorySyncs::key()]['timing']);
         $this->assertSame(['frequency' => 'hourly', 'time' => null, 'dayOfWeek' => null, 'timeZone' => 'UTC'], $byKey[CatchUpSearch::key()]['timing']);
         $this->assertSame(['frequency' => 'daily', 'time' => '00:00', 'dayOfWeek' => null, 'timeZone' => 'UTC'], $byKey['App\Jobs\RateLimits\PurgeSecurityEvents']['timing']);
         $this->assertNull($byKey[TestRestore::key()]['schedule']);

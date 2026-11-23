@@ -47,7 +47,7 @@ final class TokenChoiceTest extends TestCase
         $this->assertNull(TokenChoice::refusal(self::token([TokenScope::MembersRead]), Permission::MembersPersonView, false), 'A relationship gives it, so no role is asked.');
         $this->assertTrue(TokenChoice::needsRolePowers(Permission::MembersPersonViewAge));
         $this->assertTrue(TokenChoice::needsRolePowers(Permission::SystemQueueWork), 'Only a role held gives queueRole.');
-        $this->assertFalse(TokenChoice::needsRolePowers(Permission::MembersDirectorySearch), 'Good standing is the person\'s.');
+        $this->assertFalse(TokenChoice::needsRolePowers(Permission::MembersWebsiteDirectorySearch), 'Good standing is the person\'s.');
         $this->assertFalse(TokenChoice::needsRolePowers(Permission::EventsRegistrationRegister));
     }
 

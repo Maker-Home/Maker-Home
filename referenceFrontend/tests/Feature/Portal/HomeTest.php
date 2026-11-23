@@ -309,7 +309,7 @@ final class HomeTest extends PortalTestCase
 
     public function test_a_member_who_may_search_the_directory_finds_no_directory_page_and_no_entry_in_the_menu(): void
     {
-        $this->signInAsMember([], [], [PermissionKey::MembersDirectorySearch->value]);
+        $this->signInAsMember([], [], [PermissionKey::MembersWebsiteDirectorySearch->value]);
 
         $home = $this->get('/portal');
 

@@ -281,7 +281,7 @@ final class SampleSetWords
         'Dee', 'Eda', 'Fox', 'Hart', 'Isa', 'Jo', 'Kip', 'Liv', 'Mo', 'Nia', 'Ode', 'Pru', 'Remy', 'Skye',
     ];
 
-    /** The profile fields of the organization's own: key, name, who sees a value, and whether it may show in the directory. */
+    /** The profile fields of the organization's own: key, name, who sees a value, and whether it may show in the website directory. */
     public const array PROFILE_FIELDS = [
         'pronouns' => ['Pronouns', 'name', true],
         'interests' => ['What are your interests?', 'profile', true],
@@ -289,7 +289,7 @@ final class SampleSetWords
         'hamCallSign' => ['Ham radio call sign', 'profile', true],
     ];
 
-    /** The values of the profile fields, given in turn to the members listed in the directory. */
+    /** The values of the profile fields, given in turn to the members listed in the website directory. */
     public const array PROFILE_VALUES = [
         'pronouns' => ['she/her', 'he/him', 'they/them'],
         'interests' => ['Wood shop', 'Metal shop', 'Laser cutting', 'Sewing and fiber arts', '3D printing', 'Electronics', 'Machine shop', 'CNC'],

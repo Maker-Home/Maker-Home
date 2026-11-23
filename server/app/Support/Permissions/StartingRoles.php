@@ -48,7 +48,7 @@ final class StartingRoles
 
     /**
      * The name of the starting role of membership, which is asked to invite a new member to chat (SLK-3),
-     * and told what an automatic channel could not do (SLK-4).
+     * and told what a directory sync could not do (SLK-4).
      */
     public const string MEMBERSHIP = 'Membership';
 

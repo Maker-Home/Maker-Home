@@ -23,7 +23,7 @@ use Illuminate\Http\Request;
  * address a member typed for their own messages, made only by {@see self::typedAddress()}, always names
  * the typed address's setting, so the class's allowance never loosens the brake on mail to a stranger's
  * address (SEC-14). An operation that declares a setting for its target names it on its route
- * ({@see CountTarget::caller()}), as the directory's search does (DIR-2).
+ * ({@see CountTarget::caller()}), as the website directory's search does (DIR-2).
  */
 final readonly class RateLimitTarget
 {

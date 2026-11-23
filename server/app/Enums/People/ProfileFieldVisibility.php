@@ -19,7 +19,7 @@ enum ProfileFieldVisibility: string
     /** Seen as the person's contact details are: by the person, a guardian, and the roles that see contact details. */
     case Profile = 'profile';
 
-    /** Seen only by the roles that see what admins record for their own work; never shown in the directory. */
+    /** Seen only by the roles that see what admins record for their own work; never shown in the website directory. */
     case Admin = 'admin';
 
     /**
@@ -60,10 +60,10 @@ enum ProfileFieldVisibility: string
     }
 
     /**
-     * Whether a member may choose to show a value of a field of this class in the directory: a value
+     * Whether a member may choose to show a value of a field of this class in the website directory: a value
      * admins keep for their own work is never shown there.
      */
-    public function mayBeShownInDirectory(): bool
+    public function mayBeShownInWebsiteDirectory(): bool
     {
         return $this !== self::Admin;
     }

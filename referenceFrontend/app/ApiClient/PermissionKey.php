@@ -80,8 +80,8 @@ enum PermissionKey: string
     case MembersHandOverUse = 'members.handOver.use';
     case MembersLinkTokenEnd = 'members.linkToken.end';
     case MembersProfileFieldManage = 'members.profileField.manage';
-    case MembersDirectoryOwn = 'members.directory.own';
-    case MembersDirectorySearch = 'members.directory.search';
+    case MembersWebsiteDirectoryOwn = 'members.websiteDirectory.own';
+    case MembersWebsiteDirectorySearch = 'members.websiteDirectory.search';
     case MembersPrivatePhotoSet = 'members.privatePhoto.set';
     case MembersCourseFieldSet = 'members.courseField.set';
     case MembersAppDataOwn = 'members.appData.own';
@@ -142,8 +142,8 @@ enum PermissionKey: string
     case MessagesBroadcastView = 'messages.broadcast.view';
     case MessagesBroadcastWrite = 'messages.broadcast.write';
     case MessagesBroadcastSend = 'messages.broadcast.send';
-    case MessagesChannelView = 'messages.channel.view';
-    case MessagesChannelManage = 'messages.channel.manage';
+    case MessagesDirectorySyncView = 'messages.directorySync.view';
+    case MessagesDirectorySyncManage = 'messages.directorySync.manage';
     case MessagesDocumentRead = 'messages.document.read';
     case MessagesDocumentViewAll = 'messages.document.viewAll';
     case MessagesDocumentManage = 'messages.document.manage';
@@ -242,7 +242,7 @@ enum PermissionKey: string
     public function heldInGoodStanding(): bool
     {
         return match ($this) {
-            self::MembersDirectorySearch => true,
+            self::MembersWebsiteDirectorySearch => true,
             self::AccessToolView => true,
             self::MembersReferralOwn => true,
             default => false,

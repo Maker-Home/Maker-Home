@@ -1410,6 +1410,71 @@ final readonly class ApiClient
     }
 
     /**
+     * Read a person's photo, as the file.
+     *
+     * `GET /api/v1/people/{personId}/photo`, permission members.person.view.
+     *
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPersonPhoto(string $personId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/photo', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
+     * Keep a person's photo, in place of the one they had.
+     *
+     * `PUT /api/v1/people/{personId}/photo`, permission members.person.update.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string  $file  The file's bytes, sent as they are.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setPersonPhoto(string $personId, string $file, string $ifMatch): Person|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $headers['Content-Type'] = 'application/octet-stream';
+        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/photo', ['{personId}' => rawurlencode((string) $personId)]), [], $file, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Person::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Remove a person's photo.
+     *
+     * `DELETE /api/v1/people/{personId}/photo`, permission members.person.update.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function removePersonPhoto(string $personId, string $ifMatch): Person|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/people/{personId}/photo', ['{personId}' => rawurlencode((string) $personId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Person::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * List the people a person looks like.
      *
      * `GET /api/v1/people/{personId}/possibleDuplicates`, permission members.person.list.
@@ -1435,6 +1500,72 @@ final readonly class ApiClient
         }
 
         return PersonSummaryList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read a person's private photo, as the file.
+     *
+     * `GET /api/v1/people/{personId}/privatePhoto`, permission members.person.view.
+     *
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readPersonPrivatePhoto(string $personId): FileAnswer|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/privatePhoto', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return FileAnswer::of($response);
+    }
+
+    /**
+     * Keep a person's private photo, in place of the one they had.
+     *
+     * `PUT /api/v1/people/{personId}/privatePhoto`, permission members.privatePhoto.set.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  string  $file  The file's bytes, sent as they are.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setPersonPrivatePhoto(string $personId, string $file, string $ifMatch): Person|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $headers['Content-Type'] = 'application/octet-stream';
+        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/privatePhoto', ['{personId}' => rawurlencode((string) $personId)]), [], $file, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Person::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Set or clear some of a person's values of the fields the organization defines.
+     *
+     * `PUT /api/v1/people/{personId}/profileFields`, permission members.person.update.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  SetPersonProfileFieldsRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setPersonProfileFields(string $personId, SetPersonProfileFieldsRequest $body, string $ifMatch): Person|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/profileFields', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return Person::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -1503,6 +1634,100 @@ final readonly class ApiClient
         }
 
         return Person::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the fields the organization defines for people's profiles.
+     *
+     * `GET /api/v1/profileFields`, public.
+     *
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listProfileFields(?string $cursor = null, ?int $limit = null): ProfileFieldList|Refusal
+    {
+        $query = [];
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/profileFields', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ProfileFieldList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Make a field the organization defines for people's profiles, with who sees a person's value of it and whether a member may show their value in the website directory.
+     *
+     * `POST /api/v1/profileFields`, permission members.profileField.manage.
+     *
+     * @param  CreateProfileFieldRequest  $body  What the operation takes.
+     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function createProfileField(CreateProfileFieldRequest $body, string $idempotencyKey): ProfileField|Refusal
+    {
+        $headers = [];
+        $headers['Idempotency-Key'] = $idempotencyKey;
+        $response = $this->transport->send('POST', '/api/v1/profileFields', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ProfileField::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Change a field the organization defines.
+     *
+     * `PATCH /api/v1/profileFields/{profileFieldKey}`, permission members.profileField.manage.
+     *
+     * @param  string  $profileFieldKey  The key of a field in use.
+     * @param  ChangeProfileFieldRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeProfileField(string $profileFieldKey, ChangeProfileFieldRequest $body, string $ifMatch): ProfileField|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PATCH', strtr('/api/v1/profileFields/{profileFieldKey}', ['{profileFieldKey}' => rawurlencode((string) $profileFieldKey)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return ProfileField::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Retire a field the organization defines.
+     *
+     * `DELETE /api/v1/profileFields/{profileFieldKey}`, permission members.profileField.manage.
+     *
+     * @param  string  $profileFieldKey  The key of a field in use.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function retireProfileField(string $profileFieldKey, string $ifMatch): RetiredProfileField|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/profileFields/{profileFieldKey}', ['{profileFieldKey}' => rawurlencode((string) $profileFieldKey)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return RetiredProfileField::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -6624,17 +6849,59 @@ final readonly class ApiClient
     }
 
     /**
-     * Search the member directory by name and by the values people show, such as their interests and skills, in small pages, in name order.
+     * Read a person's own choices for the website directory, and whether it shows them now.
      *
-     * `GET /api/v1/directoryListings`, permission members.directory.search.
+     * `GET /api/v1/people/{personId}/websiteDirectoryListing`, permission members.websiteDirectory.own.
      *
-     * @param  string|null  $words  Words to find, separated by spaces, of which the first five are searched for: a person is found whose name, or a value they show, holds every one, ignoring case. Left out, everyone the directory shows is found.
+     * @param  string  $personId  The person's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readWebsiteDirectoryListing(string $personId): WebsiteDirectoryListing|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/websiteDirectoryListing', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return WebsiteDirectoryListing::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Make a person's own choices for the website directory, in place of those they had.
+     *
+     * `PUT /api/v1/people/{personId}/websiteDirectoryListing`, permission members.websiteDirectory.own.
+     *
+     * @param  string  $personId  The person's id.
+     * @param  ChangeWebsiteDirectoryListingRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function changeWebsiteDirectoryListing(string $personId, ChangeWebsiteDirectoryListingRequest $body, string $ifMatch): WebsiteDirectoryListing|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/websiteDirectoryListing', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return WebsiteDirectoryListing::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Search the website directory by name and by the values people show, such as their interests and skills, in small pages, in name order.
+     *
+     * `GET /api/v1/websiteDirectoryListings`, permission members.websiteDirectory.search.
+     *
+     * @param  string|null  $words  Words to find, separated by spaces, of which the first five are searched for: a person is found whose name, or a value they show, holds every one, ignoring case. Left out, everyone the website directory shows is found.
      * @param  string|null  $cursor  The nextCursor of the page before; left out for the first page.
      * @param  int|null  $limit  The most people a page holds. A page may hold fewer and still have a next one.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function searchDirectory(?string $words = null, ?string $cursor = null, ?int $limit = null): DirectoryEntryList|Refusal
+    public function searchWebsiteDirectory(?string $words = null, ?string $cursor = null, ?int $limit = null): WebsiteDirectoryEntryList|Refusal
     {
         $query = [];
         if ($words !== null) {
@@ -6646,317 +6913,50 @@ final readonly class ApiClient
         if ($limit !== null) {
             $query['limit'] = (string) $limit;
         }
-        $response = $this->transport->send('GET', '/api/v1/directoryListings', $query, null, []);
+        $response = $this->transport->send('GET', '/api/v1/websiteDirectoryListings', $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return DirectoryEntryList::fromArray(Decode::asObject($response->object()));
+        return WebsiteDirectoryEntryList::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Read one person's entry in the member directory.
+     * Read one person's entry in the website directory.
      *
-     * `GET /api/v1/directoryListings/{personId}`, permission members.directory.search.
+     * `GET /api/v1/websiteDirectoryListings/{personId}`, permission members.websiteDirectory.search.
      *
      * @param  string  $personId  The person's id.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readDirectoryEntry(string $personId): DirectoryEntry|Refusal
+    public function readWebsiteDirectoryEntry(string $personId): WebsiteDirectoryEntry|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/directoryListings/{personId}', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        $response = $this->transport->send('GET', strtr('/api/v1/websiteDirectoryListings/{personId}', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
-        return DirectoryEntry::fromArray(Decode::asObject($response->object()));
+        return WebsiteDirectoryEntry::fromArray(Decode::asObject($response->object()));
     }
 
     /**
-     * Read the photo of a person in the member directory, as the file.
+     * Read the photo of a person in the website directory, as the file.
      *
-     * `GET /api/v1/directoryListings/{personId}/photo`, permission members.directory.search.
+     * `GET /api/v1/websiteDirectoryListings/{personId}/photo`, permission members.websiteDirectory.search.
      *
      * @param  string  $personId  The person's id.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function readDirectoryPhoto(string $personId): FileAnswer|Refusal
+    public function readWebsiteDirectoryPhoto(string $personId): FileAnswer|Refusal
     {
-        $response = $this->transport->send('GET', strtr('/api/v1/directoryListings/{personId}/photo', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
+        $response = $this->transport->send('GET', strtr('/api/v1/websiteDirectoryListings/{personId}/photo', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
         if (! $response->successful()) {
             return $this->refusal($response);
         }
 
         return FileAnswer::of($response);
-    }
-
-    /**
-     * Read a person's own choices for the member directory, and whether it shows them now.
-     *
-     * `GET /api/v1/people/{personId}/directoryListing`, permission members.directory.own.
-     *
-     * @param  string  $personId  The person's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function readDirectoryListing(string $personId): DirectoryListing|Refusal
-    {
-        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/directoryListing', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return DirectoryListing::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Make a person's own choices for the member directory, in place of those they had.
-     *
-     * `PUT /api/v1/people/{personId}/directoryListing`, permission members.directory.own.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  ChangeDirectoryListingRequest  $body  What the operation takes.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function changeDirectoryListing(string $personId, ChangeDirectoryListingRequest $body, string $ifMatch): DirectoryListing|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/directoryListing', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return DirectoryListing::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Read a person's photo, as the file.
-     *
-     * `GET /api/v1/people/{personId}/photo`, permission members.person.view.
-     *
-     * @param  string  $personId  The person's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function readPersonPhoto(string $personId): FileAnswer|Refusal
-    {
-        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/photo', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return FileAnswer::of($response);
-    }
-
-    /**
-     * Keep a person's photo, in place of the one they had.
-     *
-     * `PUT /api/v1/people/{personId}/photo`, permission members.person.update.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  string  $file  The file's bytes, sent as they are.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function setPersonPhoto(string $personId, string $file, string $ifMatch): Person|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $headers['Content-Type'] = 'application/octet-stream';
-        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/photo', ['{personId}' => rawurlencode((string) $personId)]), [], $file, $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Person::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Remove a person's photo.
-     *
-     * `DELETE /api/v1/people/{personId}/photo`, permission members.person.update.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function removePersonPhoto(string $personId, string $ifMatch): Person|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('DELETE', strtr('/api/v1/people/{personId}/photo', ['{personId}' => rawurlencode((string) $personId)]), [], null, $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Person::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Read a person's private photo, as the file.
-     *
-     * `GET /api/v1/people/{personId}/privatePhoto`, permission members.person.view.
-     *
-     * @param  string  $personId  The person's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function readPersonPrivatePhoto(string $personId): FileAnswer|Refusal
-    {
-        $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/privatePhoto', ['{personId}' => rawurlencode((string) $personId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return FileAnswer::of($response);
-    }
-
-    /**
-     * Keep a person's private photo, in place of the one they had.
-     *
-     * `PUT /api/v1/people/{personId}/privatePhoto`, permission members.privatePhoto.set.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  string  $file  The file's bytes, sent as they are.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function setPersonPrivatePhoto(string $personId, string $file, string $ifMatch): Person|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $headers['Content-Type'] = 'application/octet-stream';
-        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/privatePhoto', ['{personId}' => rawurlencode((string) $personId)]), [], $file, $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Person::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Set or clear some of a person's values of the fields the organization defines.
-     *
-     * `PUT /api/v1/people/{personId}/profileFields`, permission members.person.update.
-     *
-     * @param  string  $personId  The person's id.
-     * @param  SetPersonProfileFieldsRequest  $body  What the operation takes.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function setPersonProfileFields(string $personId, SetPersonProfileFieldsRequest $body, string $ifMatch): Person|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PUT', strtr('/api/v1/people/{personId}/profileFields', ['{personId}' => rawurlencode((string) $personId)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return Person::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * List the fields the organization defines for people's profiles.
-     *
-     * `GET /api/v1/profileFields`, public.
-     *
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listProfileFields(?string $cursor = null, ?int $limit = null): ProfileFieldList|Refusal
-    {
-        $query = [];
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        $response = $this->transport->send('GET', '/api/v1/profileFields', $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return ProfileFieldList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Make a field the organization defines for people's profiles, with who sees a person's value of it and whether a member may show their value in the directory.
-     *
-     * `POST /api/v1/profileFields`, permission members.profileField.manage.
-     *
-     * @param  CreateProfileFieldRequest  $body  What the operation takes.
-     * @param  string  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space, new for each new request and the same for a repeat of one. The operation is refused without it, so that a repeat does it once, and a repeat with the same value is answered with the first result (API-4).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function createProfileField(CreateProfileFieldRequest $body, string $idempotencyKey): ProfileField|Refusal
-    {
-        $headers = [];
-        $headers['Idempotency-Key'] = $idempotencyKey;
-        $response = $this->transport->send('POST', '/api/v1/profileFields', [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return ProfileField::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Change a field the organization defines.
-     *
-     * `PATCH /api/v1/profileFields/{profileFieldKey}`, permission members.profileField.manage.
-     *
-     * @param  string  $profileFieldKey  The key of a field in use.
-     * @param  ChangeProfileFieldRequest  $body  What the operation takes.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function changeProfileField(string $profileFieldKey, ChangeProfileFieldRequest $body, string $ifMatch): ProfileField|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('PATCH', strtr('/api/v1/profileFields/{profileFieldKey}', ['{profileFieldKey}' => rawurlencode((string) $profileFieldKey)]), [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return ProfileField::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Retire a field the organization defines.
-     *
-     * `DELETE /api/v1/profileFields/{profileFieldKey}`, permission members.profileField.manage.
-     *
-     * @param  string  $profileFieldKey  The key of a field in use.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function retireProfileField(string $profileFieldKey, string $ifMatch): RetiredProfileField|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('DELETE', strtr('/api/v1/profileFields/{profileFieldKey}', ['{profileFieldKey}' => rawurlencode((string) $profileFieldKey)]), [], null, $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return RetiredProfileField::fromArray(Decode::asObject($response->object()));
     }
 
     /**
@@ -9596,109 +9596,9 @@ final readonly class ApiClient
     }
 
     /**
-     * List the automatic channels.
-     *
-     * `GET /api/v1/automaticChannels`, permission messages.channel.view.
-     *
-     * @param  PeopleSetKey|null  $set  Only the channels that follow this set of people.
-     * @param  string|null  $recordId  Only the channels whose set names this record, by its id: a course's page lists the channels of its set this way.
-     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
-     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function listAutomaticChannels(?PeopleSetKey $set = null, ?string $recordId = null, ?string $cursor = null, ?int $limit = null): AutomaticChannelList|Refusal
-    {
-        $query = [];
-        if ($set !== null) {
-            $query['set'] = $set->value;
-        }
-        if ($recordId !== null) {
-            $query['recordId'] = $recordId;
-        }
-        if ($cursor !== null) {
-            $query['cursor'] = $cursor;
-        }
-        if ($limit !== null) {
-            $query['limit'] = (string) $limit;
-        }
-        $response = $this->transport->send('GET', '/api/v1/automaticChannels', $query, null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return AutomaticChannelList::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Make a channel automatic.
-     *
-     * `POST /api/v1/automaticChannels`, permission messages.channel.manage.
-     *
-     * @param  CreateAutomaticChannelRequest  $body  What the operation takes.
-     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function createAutomaticChannel(CreateAutomaticChannelRequest $body, ?string $idempotencyKey = null): AutomaticChannel|Refusal
-    {
-        $headers = [];
-        if ($idempotencyKey !== null) {
-            $headers['Idempotency-Key'] = $idempotencyKey;
-        }
-        $response = $this->transport->send('POST', '/api/v1/automaticChannels', [], $body->toArray(), $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return AutomaticChannel::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Read an automatic channel.
-     *
-     * `GET /api/v1/automaticChannels/{automaticChannelId}`, permission messages.channel.view.
-     *
-     * @param  string  $automaticChannelId  The automatic channel's id.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function readAutomaticChannel(string $automaticChannelId): AutomaticChannel|Refusal
-    {
-        $response = $this->transport->send('GET', strtr('/api/v1/automaticChannels/{automaticChannelId}', ['{automaticChannelId}' => rawurlencode((string) $automaticChannelId)]), [], null, []);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return AutomaticChannel::fromArray(Decode::asObject($response->object()));
-    }
-
-    /**
-     * Delete an automatic channel.
-     *
-     * `DELETE /api/v1/automaticChannels/{automaticChannelId}`, permission messages.channel.manage.
-     *
-     * @param  string  $automaticChannelId  The automatic channel's id.
-     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
-     *
-     * @throws UnexpectedAnswer When the answer is not what the contract says.
-     */
-    public function deleteAutomaticChannel(string $automaticChannelId, string $ifMatch): true|Refusal
-    {
-        $headers = [];
-        $headers['If-Match'] = $ifMatch;
-        $response = $this->transport->send('DELETE', strtr('/api/v1/automaticChannels/{automaticChannelId}', ['{automaticChannelId}' => rawurlencode((string) $automaticChannelId)]), [], null, $headers);
-        if (! $response->successful()) {
-            return $this->refusal($response);
-        }
-
-        return true;
-    }
-
-    /**
      * List the channels the chat plugins can add and remove people in.
      *
-     * `GET /api/v1/chatChannels`, permission messages.channel.manage.
+     * `GET /api/v1/chatChannels`, permission messages.directorySync.manage.
      *
      * @param  string|null  $pluginId  Only the channels of this chat plugin, by its id. Left out for every chat plugin in use that adds and removes people in channels.
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
@@ -9723,6 +9623,106 @@ final readonly class ApiClient
         }
 
         return ChatChannelList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * List the directory syncs.
+     *
+     * `GET /api/v1/directorySyncs`, permission messages.directorySync.view.
+     *
+     * @param  PeopleSetKey|null  $set  Only the channels that follow this set of people.
+     * @param  string|null  $recordId  Only the channels whose set names this record, by its id: a course's page lists the channels of its set this way.
+     * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
+     * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function listDirectorySyncs(?PeopleSetKey $set = null, ?string $recordId = null, ?string $cursor = null, ?int $limit = null): DirectorySyncList|Refusal
+    {
+        $query = [];
+        if ($set !== null) {
+            $query['set'] = $set->value;
+        }
+        if ($recordId !== null) {
+            $query['recordId'] = $recordId;
+        }
+        if ($cursor !== null) {
+            $query['cursor'] = $cursor;
+        }
+        if ($limit !== null) {
+            $query['limit'] = (string) $limit;
+        }
+        $response = $this->transport->send('GET', '/api/v1/directorySyncs', $query, null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return DirectorySyncList::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Make a channel a directory sync.
+     *
+     * `POST /api/v1/directorySyncs`, permission messages.directorySync.manage.
+     *
+     * @param  CreateDirectorySyncRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function createDirectorySync(CreateDirectorySyncRequest $body, ?string $idempotencyKey = null): DirectorySync|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', '/api/v1/directorySyncs', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return DirectorySync::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read a directory sync.
+     *
+     * `GET /api/v1/directorySyncs/{directorySyncId}`, permission messages.directorySync.view.
+     *
+     * @param  string  $directorySyncId  The directory sync's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function readDirectorySync(string $directorySyncId): DirectorySync|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/directorySyncs/{directorySyncId}', ['{directorySyncId}' => rawurlencode((string) $directorySyncId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return DirectorySync::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Stop a directory sync.
+     *
+     * `DELETE /api/v1/directorySyncs/{directorySyncId}`, permission messages.directorySync.manage.
+     *
+     * @param  string  $directorySyncId  The directory sync's id.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function removeDirectorySync(string $directorySyncId, string $ifMatch): true|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('DELETE', strtr('/api/v1/directorySyncs/{directorySyncId}', ['{directorySyncId}' => rawurlencode((string) $directorySyncId)]), [], null, $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return true;
     }
 
     /**

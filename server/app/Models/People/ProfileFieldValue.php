@@ -6,7 +6,7 @@ namespace App\Models\People;
 
 use App\Contracts\AuditedRecord;
 use App\Enums\AuditClass;
-use App\Http\Resources\Directory\PersonProfileFields;
+use App\Http\Resources\People\PersonProfileFields;
 use App\Models\Concerns\Audited;
 use App\Models\Concerns\HasPublicId;
 use App\Services\People\ProfileFields;
@@ -20,21 +20,21 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * A person's value of a field the organization defines (docs/design.md MEM-13), and whether they chose to
- * show it in the directory (DIR-1). A person has at most one value of a field; a value cleared is
+ * show it in the website directory (DIR-1). A person has at most one value of a field; a value cleared is
  * removed. Written only through {@see ProfileFields}, but for a merge, which moves it through the
- * directory part's holder of references.
+ * person profile part's holder of references.
  *
  * @property int $id
  * @property string $public_id
  * @property int $profile_field_id
  * @property int $person_id Whose value it is.
  * @property string $value The text, as given.
- * @property bool $shown_in_directory Whether the person chose to show it in the directory.
+ * @property bool $shown_in_website_directory Whether the person chose to show it in the website directory.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('profile_field_values')]
-#[Fillable(['profile_field_id', 'person_id', 'value', 'shown_in_directory'])]
+#[Fillable(['profile_field_id', 'person_id', 'value', 'shown_in_website_directory'])]
 final class ProfileFieldValue extends Model implements AuditedRecord
 {
     use Audited;
@@ -54,7 +54,7 @@ final class ProfileFieldValue extends Model implements AuditedRecord
             'profile_field_id' => AuditClass::Ordinary,
             'person_id' => AuditClass::Ordinary,
             'value' => AuditClass::Sensitive,
-            'shown_in_directory' => AuditClass::Ordinary,
+            'shown_in_website_directory' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -99,7 +99,7 @@ final class ProfileFieldValue extends Model implements AuditedRecord
         return [
             'profile_field_id' => 'integer',
             'person_id' => 'integer',
-            'shown_in_directory' => 'boolean',
+            'shown_in_website_directory' => 'boolean',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

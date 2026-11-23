@@ -290,7 +290,7 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_a_member_who_holds_only_what_their_standing_gives_is_told_of_no_role_and_shown_no_switch(): void
     {
-        $this->signInAsMember(['secondFactorSetUp' => false], [self::membershipAnswer('good')], [PermissionKey::MembersDirectorySearch->value]);
+        $this->signInAsMember(['secondFactorSetUp' => false], [self::membershipAnswer('good')], [PermissionKey::MembersWebsiteDirectorySearch->value]);
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
@@ -302,7 +302,7 @@ final class HomeCardsTest extends PortalTestCase
 
     public function test_a_person_who_holds_a_role_beside_what_their_standing_gives_is_told_of_it_and_shown_the_switch(): void
     {
-        $this->signInAsMember(['secondFactorSetUp' => false], [self::membershipAnswer('good')], [PermissionKey::MembersPersonList->value, PermissionKey::MembersDirectorySearch->value]);
+        $this->signInAsMember(['secondFactorSetUp' => false], [self::membershipAnswer('good')], [PermissionKey::MembersPersonList->value, PermissionKey::MembersWebsiteDirectorySearch->value]);
         $this->api->answer('GET', '/api/v1/queues', 200, A::list([]));
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();

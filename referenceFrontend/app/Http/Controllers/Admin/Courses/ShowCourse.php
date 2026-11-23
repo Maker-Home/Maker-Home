@@ -38,7 +38,7 @@ use Psr\Clock\ClockInterface;
  * course not retired, Schedule a class, which opens the event form with the course chosen, drawn disabled
  * for one who may not manage events. Under its
  * certifications stand its instructors ({@see CourseInstructorCard}), then the chat channel of the people who
- * completed it ({@see CourseChannelCard}), and, for a person who may read the pay of instructors, how they
+ * completed it ({@see CourseDirectorySyncCard}), and, for a person who may read the pay of instructors, how they
  * are paid ({@see InstructorPayCard}). Its picture, which every class of it shows as its own, stands at
  * the head of its description, with a notice that stays where the course was just created and its
  * picture refused ({@see CoursePictureInput::notSaved()}), and another where a tax class of its lines was
@@ -71,7 +71,7 @@ final readonly class ShowCourse
      * @param  ClockInterface  $clock  Now.
      * @param  RefusalsForPeople  $refusals  The list's refusal, as the page shows it.
      * @param  CourseInstructorCard  $instructors  The Instructors card.
-     * @param  CourseChannelCard  $channel  The Channel card.
+     * @param  CourseDirectorySyncCard  $channel  The Channel card.
      * @param  InstructorPayCard  $pay  The Instructor pay card.
      * @param  ExpiringDemand  $expiring  Whether the Demand card draws the expiring holders.
      * @param  UrlGenerator  $urls  The tabs of Class demand the Demand card leads to.
@@ -88,7 +88,7 @@ final readonly class ShowCourse
         private ClockInterface $clock,
         private RefusalsForPeople $refusals,
         private CourseInstructorCard $instructors,
-        private CourseChannelCard $channel,
+        private CourseDirectorySyncCard $channel,
         private InstructorPayCard $pay,
         private ExpiringDemand $expiring,
         private UrlGenerator $urls,
