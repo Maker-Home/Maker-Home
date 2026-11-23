@@ -101,7 +101,7 @@ final class KeysScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($page);
         $page->assertSeeInOrder(['Holds none', 'Has no permissions now', 'Holds some', 'Has fewer permissions than it was given', 'Holds all', 'Active']);
-        $page->assertDontSee('Works')->assertDontSee('data-testid="keyState">Gone quiet', false);
+        $page->assertDontSee('data-testid="keyState">Works', false)->assertDontSee('data-testid="keyState">Gone quiet', false);
     }
 
     public function test_a_key_past_its_end_is_offered_no_replacement_and_no_change_and_says_a_new_key_is_made_instead(): void

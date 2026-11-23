@@ -97,7 +97,7 @@ final class TeachingWalkInTest extends PortalTestCase
         $html = (string) $this->get(self::card())->assertOk()->getContent();
         $this->assertStringNotContainsString('Add a walk-in', $html);
         $this->assertStringNotContainsString('walkIn.js', $html);
-        $this->assertStringNotContainsString('qrcode.js', $html);
+        $this->assertStringNotContainsString('data-mh-walk-in-encoder', $html);
     }
 
     public function test_a_scan_answered_not_registered_offers_add_a_walk_in_under_the_answer_and_no_other_answer_does(): void
@@ -258,7 +258,7 @@ final class TeachingWalkInTest extends PortalTestCase
             $html = (string) $this->get($address)->assertOk()->getContent();
             $this->assertStringContainsString('<script src="/assets/', $html, $address.' draws its scripts.');
             $this->assertStringNotContainsString('walkIn.js', $html, $address);
-            $this->assertStringNotContainsString('qrcode.js', $html, $address);
+            $this->assertStringNotContainsString('data-mh-walk-in-encoder', $html, $address);
         }
     }
 
