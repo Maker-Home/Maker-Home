@@ -33,8 +33,8 @@ use App\Support\Refusal;
  * weeks, the latest before the last with two people confirmed or more, taught by the first sample
  * member who signs in, put on its course's list of instructors first, has each person
  * confirmed checked in at its first meeting, the first of them late, but the last, who is marked a
- * no-show; each person checked in is marked completed, their ID check recorded first by the sample admin
- * where what the course grants requires one (CERT-15), and its attendance is submitted by the sample
+ * no-show; each person checked in is marked completed, given first what they lack of the joined lists of
+ * what the course grants ({@see SampleRequirements}; CERT-15), and its attendance is submitted by the sample
  * admin, which grants what its course grants. The last class that ended is left with nothing taken, as
  * the instructors chapter leaves it. Only the set's own classes are taken, and one that names nobody
  * yet but the set's class instructor is passed over where its course is retired, since a retired course takes no new instructor. Once
@@ -61,7 +61,7 @@ final readonly class AttendanceSamples implements SampleChapter
      * @param  CheckIns  $checkIns  Checks each person in, or marks them a no-show.
      * @param  Completions  $completions  Marks each completed.
      * @param  AttendanceSubmissions  $submissions  Submits its attendance.
-     * @param  SampleIdentityChecks  $identityChecks  Records a person's ID check before a mark that needs one.
+     * @param  SampleRequirements  $sampleRequirements  Gives a person what the course's certifications ask before a mark.
      */
     public function __construct(
         private EventLists $lists,
@@ -72,7 +72,7 @@ final readonly class AttendanceSamples implements SampleChapter
         private CheckIns $checkIns,
         private Completions $completions,
         private AttendanceSubmissions $submissions,
-        private SampleIdentityChecks $identityChecks,
+        private SampleRequirements $sampleRequirements,
     ) {}
 
     /**
@@ -154,7 +154,7 @@ final readonly class AttendanceSamples implements SampleChapter
             }
             $made++;
             if ($done instanceof EventCheckIn && $done->checked_in_at !== null) {
-                $made += $this->identityChecks->before((new Person)->newQuery()->whereKey($registration->person_id)->firstOrFail(), $granted, $context->admin());
+                $made += $this->sampleRequirements->before((new Person)->newQuery()->whereKey($registration->person_id)->firstOrFail(), $granted, $context->admin()) ?? 0;
             }
             if ($done instanceof EventCheckIn && $done->checked_in_at !== null && ! $this->completions->set($registration, null, ActedBy::person($context->admin()), true) instanceof Refusal) {
                 $made++;

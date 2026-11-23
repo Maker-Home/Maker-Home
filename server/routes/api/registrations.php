@@ -313,7 +313,7 @@ Route::put('/eventRegistrations/{eventRegistrationId}/completion', [SetRegistrat
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::OwnRegistration, RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid, RefusalCode::NotCheckedIn, RefusalCode::IdentityCheckNeeded, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::UnknownReference, RefusalCode::OwnRegistration, RefusalCode::AttendanceSubmitted, RefusalCode::RegistrationNotValid, RefusalCode::NotCheckedIn, RefusalCode::RequirementsNotMet, RefusalCode::Unavailable),
     RequireIfMatch::of('eventRegistrationId'),
 ]);
 Route::delete('/eventRegistrations/{eventRegistrationId}/completion', [ClearRegistrationCompletion::class, '__invoke'])->middleware([
@@ -330,7 +330,7 @@ Route::post('/events/{eventId}/attendanceSubmission', [SubmitEventAttendance::cl
     RateLimit::using(RateLimitClass::SignedInMember),
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::LastMeetingNotStarted, RefusalCode::IdentityCheckNeeded, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::LastMeetingNotStarted, RefusalCode::RequirementsNotMet, RefusalCode::Unavailable),
     KeepIdempotency::class,
     RequireIfMatch::of('eventId'),
 ]);

@@ -9,15 +9,16 @@ use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\IdentityChecks\IdentityDocumentType;
+use App\Enums\Requirements\RequirementType;
 use App\Enums\SignIn\SignInFactor;
 use App\Http\Requests\Registrations\SetRegistrationCompletionRequest;
 use App\Models\Certifications\Certification;
+use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\Events\Event;
 use App\Models\IdentityChecks\IdentityCheck;
 use App\Models\People\Person;
 use App\Models\Registrations\Registration;
-use App\Services\Audit\MigrationWindow;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
 use App\Services\IdentityChecks\IdentityChecks;
@@ -25,6 +26,7 @@ use App\Services\People\PersonPrivatePhotos;
 use App\Support\ActedBy;
 use App\Support\Certifications\CertificationChange;
 use App\Support\Refusal;
+use App\Support\Requirements\RequirementToSet;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Once;
 use Illuminate\Testing\TestResponse;
@@ -34,16 +36,18 @@ use Tests\Support\FakeActorContext;
 use Tests\Support\Files\LocalStorageInTest;
 
 /**
- * A class whose course grants a certification that requires an ID check (docs/design.md CERT-15, MEM-18,
- * EVT-9, EVT-11, MEM-13). Its roster has no ID check step: an ID check is recorded, and a private photo
- * kept, on the person's own page by an admin whose role gives it, and never by an instructor of the class,
- * their personal token, a key, an admin who only takes attendance, a guardian or the person themselves. The two paths of the step that was are
- * not found for every caller. A mark of completion is refused, in words for a caller who may not record a
- * check, until a check is on record, however and wherever it was recorded; attendance is not submitted while
- * a person marked completed lacks one; and a person who holds the certification already is asked nothing.
- * Whom a check is lacking for is read in a fixed number of statements however many people are asked about.
+ * A class whose course grants a certification with requirements (docs/design.md CERT-15, MEM-18, EVT-9, EVT-10,
+ * EVT-11, MEM-13), here the ID check. Its roster has no ID check step: an ID check is recorded, and a private
+ * photo kept, on the person's own page by an admin whose role gives it, and never by an instructor of the class,
+ * their personal token, a key, an admin who only takes attendance, a guardian or the person themselves. The two
+ * paths of the step that was are not found for every caller. A mark of completion is refused `requirementsNotMet`,
+ * naming what is missing, until every requirement of the course's certifications is met, however and wherever it
+ * was recorded, a mark after submission by an admin who manages events among it; attendance is not submitted
+ * while a person marked completed lacks one, naming only the registrations the caller is given; a person who
+ * holds the certification already is asked nothing, and a refresher class renews what is held whatever its list
+ * asks. Who lacks a requirement is read in a fixed number of statements however many people are asked about.
  */
-final class ClassIdentityCheckTest extends AttendanceTestCase
+final class ClassRequirementsTest extends AttendanceTestCase
 {
     use LocalStorageInTest;
 
@@ -118,10 +122,10 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
         $as = $this->live($teacher);
         $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201);
 
-        $refused = $this->mark($registration, $as)->assertStatus(422)->assertJsonPath('error.code', 'identityCheckNeeded');
+        $refused = $this->mark($registration, $as)->assertStatus(422)->assertJsonPath('error.code', 'requirementsNotMet');
 
-        $this->assertSame('You can\'t mark this person completed until their ID check is on record. An admin records it.', $refused->json('error.message'));
-        $this->assertSame([['id' => $required->public_id, 'name' => $required->name]], ApiTestCase::withoutTags($refused->json('error.certifications')));
+        $this->assertSame('You can\'t mark this person completed until they have: an ID check.', $refused->json('error.message'));
+        $this->assertSame([['id' => $required->public_id, 'name' => $required->name, 'unmetRequirements' => [['type' => 'identityCheck', 'document' => null, 'accepts' => null]]]], ApiTestCase::withoutTags($refused->json('error.certifications')));
         $this->assertArrayNotHasKey('identityCheck', $this->rowOf($event, $registration, $as));
         $this->assertArrayNotHasKey('asksIdentityCheck', (array) $this->callOperation('GET', '/api/v1/events/'.$event->public_id, headers: $as)->assertStatus(200)->json());
         [, $admin] = $this->signedIn([Permission::MembersIdentityCheckRecord, Permission::MembersPersonView]);
@@ -132,7 +136,7 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
         $this->assertSame(1, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->where('certification_id', $required->id)->count(), 'Submission grants it.');
     }
 
-    public function test_a_mark_names_only_the_one_that_requires_the_check_whatever_it_names(): void
+    public function test_a_mark_names_only_the_one_whose_requirements_are_not_met_whatever_it_names(): void
     {
         [$event, $required] = $this->orientation();
         $plain = $this->certificationOf($this->courseOf($event));
@@ -143,10 +147,10 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
         $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201);
 
         foreach (['the one that asks nothing' => [$plain->public_id], 'nothing' => [], 'all' => null] as $which => $earned) {
-            $refused = $this->mark($registration, $as, $earned)->assertStatus(422)->assertJsonPath('error.code', 'identityCheckNeeded');
-            $this->assertSame([$required->public_id], array_column((array) $refused->json('error.certifications'), 'id'), "A mark naming {$which} is refused, naming only the one that requires the check.");
+            $refused = $this->mark($registration, $as, $earned)->assertStatus(422)->assertJsonPath('error.code', 'requirementsNotMet');
+            $this->assertSame([$required->public_id], array_column((array) $refused->json('error.certifications'), 'id'), "A mark naming {$which} is refused, naming only the one whose requirements are not met.");
         }
-        $this->assertNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->completed_at, 'Completed means checked.');
+        $this->assertNull($this->stored(Registration::class)->whereKey($registration->id)->sole()->completed_at, 'Completed means every requirement met.');
     }
 
     public function test_a_check_recorded_earlier_at_a_class_still_counts_for_a_later_grant(): void
@@ -184,7 +188,7 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
         $this->mark($registration, $as)->assertStatus(200);
     }
 
-    public function test_attendance_is_not_submitted_while_a_person_marked_completed_has_no_check(): void
+    public function test_attendance_is_not_submitted_while_a_person_marked_completed_lacks_a_requirement_naming_only_those_the_caller_is_given(): void
     {
         $event = $this->aClass();
         $certification = $this->certificationOf($this->courseOf($event));
@@ -199,18 +203,19 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
             $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201);
             $this->mark($registration, $as)->assertStatus(200);
         }
-        $this->assertInstanceOf(Certification::class, $this->app->make(Certifications::class)->change($certification, new CertificationChange(requiresIdCheck: true)));
+        $this->assertInstanceOf(Certification::class, $this->app->make(Certifications::class)->change($certification, new CertificationChange(requirements: [new RequirementToSet(RequirementType::IdentityCheck)])));
         $this->travelTo($meeting->ends_at->addMinute());
         [, $blind] = $this->signedIn([Permission::EventsAttendanceTake]);
 
-        $both = $this->submit($event, $this->live($teacher))->assertStatus(422)->assertJsonPath('error.code', 'identityCheckNeeded');
+        $both = $this->submit($event, $this->live($teacher))->assertStatus(422)->assertJsonPath('error.code', 'requirementsNotMet');
 
-        $this->assertSame('You can\'t submit attendance while people marked completed have no ID check on record. Clear the marks, or ask an admin to record the checks.', $both->json('error.message'));
+        $this->assertSame('You can\'t submit attendance while people marked completed are missing what this class\'s certification requires. Clear the marks, or ask an admin.', $both->json('error.message'));
+        $this->assertCount(2, (array) $both->json('error.registrations'));
         $this->assertNull($this->submit($event, $blind)->assertStatus(422)->json('error.registrations'), 'A person the caller is not given is not named.');
         $checker = $this->member(null);
         $this->app->make(IdentityChecks::class)->record($people[0], IdentityDocumentType::Passport, ActedBy::person($checker));
         $one = $this->submit($event, $this->live($teacher))->assertStatus(422);
-        $this->assertSame('You can\'t submit attendance while a person marked completed has no ID check on record. Clear the mark, or ask an admin to record the check.', $one->json('error.message'));
+        $this->assertSame('You can\'t submit attendance while a person marked completed is missing what this class\'s certification requires. Clear the mark, or ask an admin.', $one->json('error.message'));
         $this->assertSame([['id' => $registrations[1]->public_id, 'person' => ['id' => $people[1]->public_id, 'name' => $people[1]->display_name]]], ApiTestCase::withoutTags($one->json('error.registrations')));
         $this->assertNull($this->stored(Event::class)->whereKey($event->id)->sole()->attendance_submitted_at, 'Nothing is submitted.');
         $this->app->make(IdentityChecks::class)->record($people[1], IdentityDocumentType::IdCard, ActedBy::person($checker));
@@ -218,7 +223,7 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
         $this->assertSame(2, $this->stored(CertificationHolding::class)->where('certification_id', $certification->id)->count(), 'Submission grants it.');
     }
 
-    public function test_the_class_path_grants_nothing_without_the_check(): void
+    public function test_the_class_path_grants_nothing_while_a_requirement_is_not_met(): void
     {
         [$event, $required] = $this->orientation();
         $person = $this->member(null);
@@ -228,12 +233,12 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
         $refused = DB::transaction(fn (): true|Refusal => $grants->grantForClass($person, $required->id, $event->id, ActedBy::person($by)));
 
         $this->assertInstanceOf(Refusal::class, $refused);
-        $this->assertSame(RefusalCode::IdentityCheckNeeded, $refused->code);
+        $this->assertSame(RefusalCode::RequirementsNotMet, $refused->code);
         $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::Passport, ActedBy::person($by));
         $this->assertTrue(DB::transaction(fn (): true|Refusal => $grants->grantForClass($person, $required->id, $event->id, ActedBy::person($by))));
     }
 
-    public function test_whom_a_check_is_lacking_for_is_read_in_a_fixed_number_of_statements(): void
+    public function test_who_lacks_a_requirement_is_read_in_a_fixed_number_of_statements(): void
     {
         [$event] = $this->orientation();
         $course = $this->courseOf($event);
@@ -252,7 +257,7 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
             DB::flushQueryLog();
             DB::enableQueryLog();
             try {
-                $lacking = $certifications->lackingIdentityCheck($course->id, $keys);
+                $lacking = $certifications->lackingRequirements($course->id, $keys);
                 $costs[] = count(DB::getQueryLog());
             } finally {
                 DB::disableQueryLog();
@@ -264,25 +269,47 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
         $this->assertSame($costs[0], $costs[1]);
     }
 
-    public function test_while_the_column_is_pending_a_mark_is_made_as_before(): void
+    public function test_a_mark_after_submission_is_checked_and_granted_once_met(): void
     {
-        [$event] = $this->orientation();
-        $registration = $this->registered($event);
+        [$event, $required] = $this->orientation();
+        $person = $this->member(null);
+        $registration = $this->registered($event, $person);
+        [$meeting] = $this->meetings($event);
+        $this->travelTo($meeting->starts_at);
+        [, $manager] = $this->signedIn([Permission::EventsEventManage, Permission::EventsAttendanceTake, Permission::EventsRegistrationViewAll, Permission::MembersPersonView]);
+        $this->checkIn($event, $registration, $meeting, $manager)->assertStatus(201);
+        $this->travelTo($meeting->ends_at->addMinute());
+        [, $manager] = $this->signedIn([Permission::EventsEventManage, Permission::EventsAttendanceTake, Permission::EventsRegistrationViewAll, Permission::MembersPersonView]);
+        $this->submit($event, $manager)->assertStatus(200);
+
+        $this->mark($registration, $manager)->assertStatus(422)->assertJsonPath('error.code', 'requirementsNotMet');
+
+        $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
+        $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::Passport, ActedBy::person($this->member(null)));
+        $this->mark($registration, $manager)->assertStatus(200);
+        $this->assertSame(1, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->where('certification_id', $required->id)->count(), 'The mark after submission grants it.');
+    }
+
+    public function test_a_refresher_class_renews_what_is_held_with_a_requirement_unmet(): void
+    {
+        $event = $this->aClass();
+        $refreshed = $this->certificationOf($this->courseOf($event), refresher: true, validityDays: 30);
+        $person = $this->member(null);
+        $this->assertTrue(DB::transaction(fn (): bool|Refusal => $this->app->make(CertificationHoldings::class)->grantFromImport($person, $refreshed, now()->format('Y-m-d'))));
+        $this->assertInstanceOf(Certification::class, $this->app->make(Certifications::class)->change($refreshed, new CertificationChange(requirements: [new RequirementToSet(RequirementType::IdentityCheck)])));
+        $registration = $this->registered($event, $person);
         [$meeting] = $this->meetings($event);
         $this->travelTo($meeting->starts_at);
         [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::EventsRegistrationViewAll, Permission::MembersPersonView]);
         $this->checkIn($event, $registration, $meeting, $as)->assertStatus(201);
+        $this->mark($registration, $as)->assertStatus(200);
+        $this->travelTo($meeting->ends_at->addMinute());
+        [, $as] = $this->signedIn([Permission::EventsAttendanceTake, Permission::EventsRegistrationViewAll, Permission::MembersPersonView]);
 
-        DB::beginTransaction();
-        try {
-            $this->app->make(MigrationWindow::class)->during(static function (): void {
-                DB::statement('ALTER TABLE certifications DROP COLUMN requires_id_check');
-            });
+        $this->submit($event, $as)->assertStatus(200);
 
-            $this->mark($registration, $as)->assertStatus(200);
-        } finally {
-            DB::rollBack();
-        }
+        $holding = $this->stored(CertificationHolding::class)->where('person_id', $person->id)->where('certification_id', $refreshed->id)->sole();
+        $this->assertSame(2, $this->stored(CertificationGrant::class)->where('certification_holding_id', $holding->id)->count(), 'The refresher renews it, asking nothing.');
     }
 
     /**
@@ -324,14 +351,14 @@ final class ClassIdentityCheckTest extends AttendanceTestCase
     }
 
     /**
-     * A class of a new course that grants a certification requiring an ID check.
+     * A class of a new course that grants a certification whose own list asks the ID check.
      *
      * @return array{0: Event, 1: Certification}
      */
     private function orientation(): array
     {
         $event = $this->aClass();
-        $made = $this->app->make(Certifications::class)->change($this->certificationOf($this->courseOf($event)), new CertificationChange(requiresIdCheck: true));
+        $made = $this->app->make(Certifications::class)->change($this->certificationOf($this->courseOf($event)), new CertificationChange(requirements: [new RequirementToSet(RequirementType::IdentityCheck)]));
         $this->assertInstanceOf(Certification::class, $made);
 
         return [$event, $made];

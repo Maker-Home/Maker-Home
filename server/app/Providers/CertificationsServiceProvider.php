@@ -38,7 +38,6 @@ use App\Services\Certifications\ClassGrants;
 use App\Services\Certifications\CourseChannelRemovalColumn;
 use App\Services\Certifications\HandGrants;
 use App\Services\Certifications\HeldCertificationReader;
-use App\Services\Certifications\IdentityCheckColumn;
 use App\Services\Certifications\PermissionsColumns;
 use App\Services\Certifications\PersonCertificationHoldingsInclude;
 use App\Services\Courses\Courses;
@@ -95,7 +94,6 @@ final class CertificationsServiceProvider extends ServiceProvider
                 $app->call([$sources, '__construct']);
             }));
         $this->app->singleton(HeldCertificationSources::class, CertificationSources::class);
-        $this->app->singleton(IdentityCheckColumn::class);
         $this->app->singleton(CourseChannelRemovalColumn::class);
         $this->app->singleton(PermissionsColumns::class);
     }

@@ -32,7 +32,6 @@ use Illuminate\Validation\Validator;
 #[Describes(CertificationFields::COURSE_WORDS, field: 'courseId')]
 #[Describes(CertificationFields::REFRESHER_WORDS, field: 'refresherCourseId')]
 #[Describes(CertificationFields::BY_HAND_WORDS, field: 'grantedByHand')]
-#[Describes(CertificationFields::ID_CHECK_WORDS, field: 'requiresIdCheck')]
 #[Describes(CertificationFields::COURSE_CHANNEL_WORDS, field: 'removesFromCourseChannel')]
 #[Describes('The documents it carries, whole, in the order they are shown, up to 20: a document a person needs for as long as they may use the tool, such as its procedure, which they find on its card among their certifications. Empty for none. One document may also go with a course. A document named twice is refused with malformed, and one not on record, retired, or one the caller neither reads nor writes that it does not carry already, with unknownReference. A caller who does not manage documents names only those it carries already and those they write as its steward: any other they read is refused with permissionMissing naming messages.document.manage. Left out, it is unchanged.', field: 'documentIds')]
 #[Describes(CertificationFields::REQUIREMENTS_WORDS.' Left out, it is unchanged.', field: 'requirements', checkedBeyondRules: true)]
@@ -124,16 +123,6 @@ final class ChangeCertificationRequest extends ApiRequest
     public function grantedByHand(): ?bool
     {
         $sent = $this->validated('grantedByHand');
-
-        return is_bool($sent) ? $sent : null;
-    }
-
-    /**
-     * Whether it now requires an identity check; null where it is not sent.
-     */
-    public function requiresIdCheck(): ?bool
-    {
-        $sent = $this->validated('requiresIdCheck');
 
         return is_bool($sent) ? $sent : null;
     }

@@ -34,8 +34,6 @@ use Illuminate\Validation\Validator;
 #[Describes(CertificationFields::REFRESHER_WORDS.' Left out for none.', field: 'refresherCourseId')]
 #[Describes(CertificationFields::BY_HAND_WORDS, field: 'grantedByHand')]
 #[InputDefault('grantedByHand', true)]
-#[Describes(CertificationFields::ID_CHECK_WORDS, field: 'requiresIdCheck')]
-#[InputDefault('requiresIdCheck', false)]
 #[Describes(CertificationFields::COURSE_CHANNEL_WORDS, field: 'removesFromCourseChannel')]
 #[InputDefault('removesFromCourseChannel', false)]
 #[Describes(CertificationFields::REQUIREMENTS_WORDS.' Left out for none.', field: 'requirements', checkedBeyondRules: true)]
@@ -157,14 +155,6 @@ final class CreateCertificationRequest extends ApiRequest
     public function grantedByHand(): bool
     {
         return $this->validated('grantedByHand', InputDefault::of(self::class, 'grantedByHand')) === true;
-    }
-
-    /**
-     * Whether it requires an identity check.
-     */
-    public function requiresIdCheck(): bool
-    {
-        return $this->validated('requiresIdCheck', InputDefault::of(self::class, 'requiresIdCheck')) === true;
     }
 
     /**

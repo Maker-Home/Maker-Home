@@ -311,7 +311,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsRosterView, PermissionKey::EventsAttendanceTake, PermissionKey::EventsEventViewAll);
         $words = 'You can\'t mark this person completed until their ID check is on record. An admin records it.';
-        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 422, A::refusal('identityCheckNeeded', $words));
+        $this->api->answer('PUT', '/api/v1/eventRegistrations/'.A::id('amy').'/completion', 422, A::refusal('requirementsNotMet', $words));
 
         $this->from(self::roster())->put(self::person('amy').'/completion', ['etag' => self::ROW_TAG])->assertRedirect(self::roster());
 

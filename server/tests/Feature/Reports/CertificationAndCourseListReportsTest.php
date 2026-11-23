@@ -70,7 +70,7 @@ final class CertificationAndCourseListReportsTest extends ReportsTestCase
         $area = (string) $this->callOperation('POST', '/api/v1/areas', ['name' => 'Bench room '.$word], $keeper)->assertStatus(201)->json('id');
         $required = $this->certification($keeper, ['name' => "Alpha {$word}", 'areaId' => $area, 'validityDays' => 365]);
         $carrying = $this->certification($keeper, ['name' => "Bravo {$word}"]);
-        $checked = $this->certification($keeper, ['name' => "Charlie {$word}", 'requiresIdCheck' => true]);
+        $checked = $this->certification($keeper, ['name' => "Charlie {$word}", 'requirements' => [['type' => 'identityCheck'], ['type' => 'credential', 'accepts' => 'either']]]);
         $deleted = $this->certification($keeper, ['name' => "Delta {$word}"]);
         $this->callOperationFromRead('PUT', '/api/v1/areas/'.$area.'/requirements', ['certifications' => [['certificationId' => $required, 'required' => true]]], $keeper)->assertStatus(200);
         DB::transaction(function () use ($carrying): void {
@@ -81,20 +81,20 @@ final class CertificationAndCourseListReportsTest extends ReportsTestCase
         $this->callOperationFromRead('DELETE', '/api/v1/certifications/'.$deleted, null, $keeper)->assertStatus(200);
         [, $admin] = $this->signedIn([Permission::ReportsReportRun, Permission::CertificationsCertificationView]);
 
-        foreach ([[], ['requiredToEnter' => 'true'], ['requiredToEnter' => 'false'], ['carriesPermissions' => 'true'], ['carriesPermissions' => 'false'], ['requiresIdentityCheck' => 'true'], ['requiresIdentityCheck' => 'false']] as $filter) {
+        foreach ([[], ['requiredToEnter' => 'true'], ['requiredToEnter' => 'false'], ['carriesPermissions' => 'true'], ['carriesPermissions' => 'false']] as $filter) {
             $filters = ['search' => $word, ...$filter];
             $listed = (array) $this->callOperation('GET', '/api/v1/certifications?'.http_build_query([...$filters, 'limit' => 200]), null, $admin)->assertStatus(200)->json('items');
             $rows = $this->rows($this->runReport('certificationList', $filters, $admin));
             $this->assertSame(array_column($listed, 'name'), array_column($rows, 'name'), 'The report keeps to the list under '.json_encode($filters));
-            $this->assertSame(array_column($listed, 'requiresIdCheck'), array_column($rows, 'requiresIdCheck'));
+            $this->assertSame(array_map(static fn (array $listedRow): int => count($listedRow['requirements']), $listed), array_map(static fn (array $row): int => $row['requirements'] === '' ? 0 : count(explode('; ', $row['requirements'])), $rows));
             $this->assertSame(array_column($listed, 'grantedByHand'), array_column($rows, 'grantedByHand'));
         }
 
         $rows = $this->rows($this->runReport('certificationList', ['search' => $word], $admin));
         $this->assertSame(["Alpha {$word}", "Bravo {$word}", "Charlie {$word}", "Delta {$word}"], array_column($rows, 'name'), 'By name, a deleted one included.');
-        $this->assertSame(['Bench room '.$word, 365, true, false, false], [$rows[0]['managedFrom'], $rows[0]['validityDays'], $rows[0]['requiredToEnter'], $rows[0]['carriesPermissions'], $rows[0]['requiresIdCheck']]);
-        $this->assertSame([null, null, false, true, false], [$rows[1]['managedFrom'], $rows[1]['validityDays'], $rows[1]['requiredToEnter'], $rows[1]['carriesPermissions'], $rows[1]['requiresIdCheck']]);
-        $this->assertTrue($rows[2]['requiresIdCheck']);
+        $this->assertSame(['Bench room '.$word, 365, true, false, ''], [$rows[0]['managedFrom'], $rows[0]['validityDays'], $rows[0]['requiredToEnter'], $rows[0]['carriesPermissions'], $rows[0]['requirements']]);
+        $this->assertSame([null, null, false, true, ''], [$rows[1]['managedFrom'], $rows[1]['validityDays'], $rows[1]['requiredToEnter'], $rows[1]['carriesPermissions'], $rows[1]['requirements']]);
+        $this->assertSame('an ID check; an access card or a scanned QR badge', $rows[2]['requirements'], 'Its own requirements in their order, in words.');
         $this->assertSame([null, null, null], [$rows[0]['retiredAt'], $rows[1]['retiredAt'], $rows[2]['retiredAt']]);
         $this->assertNotNull($rows[3]['retiredAt'], 'A deleted certification says when.');
     }

@@ -57,9 +57,6 @@ final class CertificationFields
     /** What granting by hand is for. */
     public const string BY_HAND_WORDS = 'Whether a person allowed to grant it may grant it by hand, after a one-to-one check.';
 
-    /** What requiring an identity check is for. */
-    public const string ID_CHECK_WORDS = 'Whether it is granted only to a person whose ID check is on record, however it is granted: by hand, or by completing a class. Certifications brought in by an import are granted without it, and nobody who holds it already loses it.';
-
     /** What the list of requirements is for. */
     public const string REQUIREMENTS_WORDS = 'What a person must have before it is granted to them, whole, in the order shown, up to 25: an agreement signed, an ID check on record, or a credential. Each agreement is named once, and an ID check and a credential are asked once each; a list that breaks this is refused with malformed. Empty for none.';
 
@@ -86,7 +83,6 @@ final class CertificationFields
             'courseId' => ['sometimes', 'nullable', 'string', self::ID_PATTERN],
             'refresherCourseId' => ['sometimes', 'nullable', 'string', self::ID_PATTERN],
             'grantedByHand' => ['sometimes', 'boolean:strict'],
-            'requiresIdCheck' => ['sometimes', 'boolean:strict'],
             'removesFromCourseChannel' => ['sometimes', 'boolean:strict'],
             ...RequirementFields::rules(),
         ];

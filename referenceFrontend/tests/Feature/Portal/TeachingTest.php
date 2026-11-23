@@ -698,7 +698,7 @@ final class TeachingTest extends PortalTestCase
         // The class's one meeting, this evening, has started, so its attendance can be submitted now.
         $this->travelTo($this->now->setTime(18, 30));
         $this->signInTeaching();
-        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/attendanceSubmission', 422, A::refusal('identityCheckNeeded', 'Amy Arrived is marked completed and has no ID check on record.'));
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/attendanceSubmission', 422, A::refusal('requirementsNotMet', 'Amy Arrived is marked completed and has no ID check on record.'));
 
         $this->from(self::card())->post(self::card().'/attendanceSubmission', ['etag' => '"r651ecfa386656a77dbb83b11590b8f72"', 'idempotencyKey' => str_repeat('h', 32)])->assertRedirect(self::card());
 

@@ -45,9 +45,7 @@ use Illuminate\Database\Eloquent\Model;
  * days from before that day, so nobody's certification runs out the moment its period is shortened. A
  * deleted certification is kept, since its holdings name it: it is still read and listed, takes no change
  * and is granted to nobody. Each change takes the certification's row for update, so two changes of one
- * take turns, and writes nothing where nothing changes. Whether it requires an identity check is written
- * only once the migration that adds it has run ({@see IdentityCheckColumn}); setting it takes nothing from
- * anyone who holds it already (CERT-15). Whether it removes people from its course's channel is written
+ * take turns, and writes nothing where nothing changes. Whether it removes people from its course's channel is written
  * likewise only once its migration has run ({@see CourseChannelRemovalColumn}) (SLK-12). A certification is made carrying no permission, at no level and
  * everywhere, once the migration that lets it carry them has run ({@see PermissionsColumns}); what it
  * carries is set by {@see CertificationPermissions} alone.
@@ -69,7 +67,6 @@ final readonly class Certifications
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Pages the list.
      * @param  MembershipDays  $days  The organization's today, the day a change of the validity period takes effect.
-     * @param  IdentityCheckColumn  $identityCheckColumn  Whether a certification says it requires an identity check yet.
      * @param  CourseChannelRemovalColumn  $courseChannelRemovalColumn  Whether a certification says it removes people from its course's channel yet.
      * @param  PermissionsColumns  $permissionsColumns  Whether a certification keeps what it carries yet.
      * @param  CertificationPermissions  $permissions  Whether one carries permissions, and the guard of a change of one that does.
@@ -83,7 +80,6 @@ final readonly class Certifications
         private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private MembershipDays $days,
-        private IdentityCheckColumn $identityCheckColumn,
         private CourseChannelRemovalColumn $courseChannelRemovalColumn,
         private PermissionsColumns $permissionsColumns,
         private CertificationPermissions $permissions,
@@ -101,11 +97,10 @@ final readonly class Certifications
      */
     public function create(CertificationFacts $facts): Certification
     {
-        $withColumn = $this->identityCheckColumn->isThere();
         $withRemoval = $this->courseChannelRemovalColumn->isThere();
         $withPermissions = $this->permissionsColumns->areThere();
 
-        return $this->connections->connection()->transaction(function () use ($facts, $withColumn, $withRemoval, $withPermissions): Certification {
+        return $this->connections->connection()->transaction(function () use ($facts, $withRemoval, $withPermissions): Certification {
             $certification = new Certification([
                 'name' => $facts->name,
                 'description' => $facts->description,
@@ -122,9 +117,6 @@ final readonly class Certifications
                 'granted_by_hand' => $facts->grantedByHand,
                 'retired_at' => null,
             ]);
-            if ($withColumn) {
-                $certification->requires_id_check = $facts->requiresIdCheck;
-            }
             if ($withRemoval) {
                 $certification->removes_from_course_channel = $facts->removesFromCourseChannel;
             }
@@ -167,11 +159,10 @@ final readonly class Certifications
     public function change(Certification $certification, CertificationChange $change, ?ActedBy $by = null): Certification|Refusal
     {
         $today = $this->days->today();
-        $withColumn = $this->identityCheckColumn->isThere();
         $withRemoval = $this->courseChannelRemovalColumn->isThere();
         $sendsGuarded = (self::sendsGuarded($change) || $change->grantedByHand !== null) && $this->permissionsColumns->areThere();
 
-        return $this->connections->connection()->transaction(function () use ($certification, $change, $today, $withColumn, $withRemoval, $sendsGuarded, $by): Certification|Refusal {
+        return $this->connections->connection()->transaction(function () use ($certification, $change, $today, $withRemoval, $sendsGuarded, $by): Certification|Refusal {
             if ($sendsGuarded) {
                 $this->roles->lock();
             }
@@ -217,9 +208,6 @@ final readonly class Certifications
                 $locked->renews_by_refresher_course = in_array(RenewalMethod::RefresherCourse, $change->renewalMethods, true);
                 $locked->renews_by_course = in_array(RenewalMethod::Course, $change->renewalMethods, true);
                 $locked->renews_by_grant = in_array(RenewalMethod::Grant, $change->renewalMethods, true);
-            }
-            if ($withColumn && $change->requiresIdCheck !== null) {
-                $locked->requires_id_check = $change->requiresIdCheck;
             }
             if ($withRemoval && $change->removesFromCourseChannel !== null) {
                 $locked->removes_from_course_channel = $change->removesFromCourseChannel;
@@ -403,13 +391,12 @@ final readonly class Certifications
      * @param  ?bool  $requiredToEnter  Only those that are, or are not, required to enter ({@see requiredToEnter()}); null for either.
      * @param  list<string>  $words  Words each found in the name, case ignored; none for any name.
      * @param  ?literal-string  $carries  The SQL condition of the certifications kept by what they carry, over `certifications`; null for any.
-     * @param  ?bool  $requiresIdentityCheck  Only those that do, or do not, require an identity check (CERT-15); null for either.
      * @return Page<Certification>|Refusal A refusal with code `malformed` for a cursor this list did not give.
      */
-    public function page(PageRequest $page, ?CertificationReach $reach, ?bool $requiredToEnter = null, array $words = [], ?string $carries = null, ?bool $requiresIdentityCheck = null): Page|Refusal
+    public function page(PageRequest $page, ?CertificationReach $reach, ?bool $requiredToEnter = null, array $words = [], ?string $carries = null): Page|Refusal
     {
         /** @var Builder<Model> $ordered The pager takes any model's query. */
-        $ordered = $this->listQuery($reach, $requiredToEnter, $words, $carries, $requiresIdentityCheck);
+        $ordered = $this->listQuery($reach, $requiredToEnter, $words, $carries);
 
         /** @var Page<Certification>|Refusal */
         return $this->pager->page($ordered, $page);
@@ -425,10 +412,9 @@ final readonly class Certifications
      * @param  ?bool  $requiredToEnter  Only those that are, or are not, required to enter ({@see requiredToEnter()}); null for either.
      * @param  list<string>  $words  Words each found in the name, case ignored; none for any name.
      * @param  ?literal-string  $carries  The SQL condition of the certifications kept by what they carry, over `certifications`; null for any.
-     * @param  ?bool  $requiresIdentityCheck  Only those that do, or do not, require an identity check (CERT-15); null for either.
      * @return Builder<Certification>
      */
-    public function listQuery(?CertificationReach $reach, ?bool $requiredToEnter = null, array $words = [], ?string $carries = null, ?bool $requiresIdentityCheck = null): Builder
+    public function listQuery(?CertificationReach $reach, ?bool $requiredToEnter = null, array $words = [], ?string $carries = null): Builder
     {
         $query = $this->reached($reach);
         foreach ($words as $word) {
@@ -439,14 +425,6 @@ final readonly class Certifications
         }
         if ($carries !== null) {
             $query->whereRaw($carries);
-        }
-        if ($requiresIdentityCheck !== null) {
-            // Until the migration that adds the column has run, no certification requires one.
-            if ($this->identityCheckColumn->isThere()) {
-                $query->where('certifications.requires_id_check', $requiresIdentityCheck);
-            } elseif ($requiresIdentityCheck) {
-                $query->whereRaw('false');
-            }
         }
 
         return $query->orderBy('name')->orderBy('id');

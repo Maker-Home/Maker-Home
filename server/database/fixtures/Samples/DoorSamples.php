@@ -52,6 +52,7 @@ final readonly class DoorSamples implements SampleChapter
      * @param  Certifications  $certifications  Finds and makes the machine shop's certification, and the orientation.
      * @param  PlaceRequirements  $requirements  Puts it on the machine shop.
      * @param  CertificationHoldings  $holdings  Who holds the orientation, and grants the machine shop's certification.
+     * @param  SampleRequirements  $sampleRequirements  Gives a person what the machine shop's certification asks before it is granted.
      */
     public function __construct(
         private SampleAreas $sampleAreas,
@@ -60,6 +61,7 @@ final readonly class DoorSamples implements SampleChapter
         private Certifications $certifications,
         private PlaceRequirements $requirements,
         private CertificationHoldings $holdings,
+        private SampleRequirements $sampleRequirements,
     ) {}
 
     /**
@@ -142,7 +144,8 @@ final readonly class DoorSamples implements SampleChapter
 
     /**
      * Grant the machine shop's certification to the first adults of the roster, those on record longest
-     * first, who hold the orientation today.
+     * first, who hold the orientation today, each given first what its joined list asks that they lack: the
+     * shop marks it as required, so it asks what the site lists ({@see SampleRequirements}).
      *
      * @param  SampleContext  $context  The load, whose people are granted it.
      * @param  Person  $admin  The sample admin, who grants it.
@@ -161,7 +164,7 @@ final readonly class DoorSamples implements SampleChapter
         $granted = 0;
         foreach ($adults as $sample) {
             $person = $context->people[$sample->number] ?? null;
-            if (! $person instanceof Person || $this->holdings->countingOf($person, [$orientation->id]) === []) {
+            if (! $person instanceof Person || $this->holdings->countingOf($person, [$orientation->id]) === [] || $this->sampleRequirements->before($person, [$locked], $admin) === null) {
                 continue;
             }
             self::accepted($this->holdings->grant($person, $locked, GrantMethod::Hand, ActedBy::person($admin), self::NOTE));

@@ -42,7 +42,6 @@ final readonly class Certification
      * @param  ?CourseSummary  $course  The course whose completion grants it; null for none.
      * @param  ?CourseSummary  $refresherCourse  The course that refreshes it; null for none.
      * @param  bool  $grantedByHand  Whether a person allowed to grant it may grant it by hand, after a one-to-one check.
-     * @param  bool  $requiresIdCheck  Whether it is granted only to a person whose ID check is on record, however it is granted, but by an import.
      * @param  bool  $removesFromCourseChannel  Whether a person whose holding of it expires or is revoked is removed from the chat channel of the course that grants it, where the course has one; while false, that channel removes nobody.
      * @param  RoleLevels  $levels  The level it carries in each area, as a role does; none in every area for a certification that carries nothing. Only a system admin sets it.
      * @param  list<Permission>  $permissionsApart  The permissions that stand apart from the levels that it carries by name, in the catalogue's order.
@@ -69,7 +68,6 @@ final readonly class Certification
         public ?CourseSummary $course,
         public ?CourseSummary $refresherCourse,
         public bool $grantedByHand,
-        public bool $requiresIdCheck,
         public bool $removesFromCourseChannel,
         public RoleLevels $levels,
         /** @var list<Permission> The permissions that stand apart from the levels that it carries by name, in the catalogue's order. */
@@ -113,7 +111,6 @@ final readonly class Certification
             CourseSummary::of($certification->course_id === null ? null : $certification->course),
             CourseSummary::of($certification->refresher_course_id === null ? null : $certification->refresherCourse),
             $certification->granted_by_hand,
-            $certification->requires_id_check === true,
             $certification->removes_from_course_channel === true,
             RoleLevels::of($levels),
             $permissionsApart,

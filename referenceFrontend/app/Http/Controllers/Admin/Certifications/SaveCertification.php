@@ -78,7 +78,7 @@ final readonly class SaveCertification
     /**
      * Send it.
      *
-     * @param  Request  $request  The form: `name`, `description`, `areaId`, the three figures, `renewalMethods[]`, `courseId`, `refresherCourseId`, `grantedByHand`, `requiresIdCheck`, `removesFromCourseChannel`, the rows of `requirements` with their hidden field, the hidden fields above, and an edit's tag it was drawn with.
+     * @param  Request  $request  The form: `name`, `description`, `areaId`, the three figures, `renewalMethods[]`, `courseId`, `refresherCourseId`, `grantedByHand`, `removesFromCourseChannel`, the rows of `requirements` with their hidden field, the hidden fields above, and an edit's tag it was drawn with.
      * @param  ?string  $certificationId  The certification edited, from the path; null for a new one.
      */
     public function __invoke(Request $request, ?string $certificationId = null): RedirectResponse
@@ -105,7 +105,6 @@ final readonly class SaveCertification
         $refresherCourseId = $courses ? FormInput::filled($request, 'refresherCourseId') : Omitted::Field;
         $methods = self::methods($request);
         $byHand = FormInput::ticked($request, 'grantedByHand');
-        $idCheck = FormInput::ticked($request, 'requiresIdCheck');
         $removesFromChannel = FormInput::ticked($request, 'removesFromCourseChannel');
         if ($certificationId === null) {
             $saved = $this->api->createCertification(new CreateCertificationRequest(
@@ -119,7 +118,6 @@ final readonly class SaveCertification
                 $courseId,
                 $refresherCourseId,
                 $byHand,
-                $idCheck,
                 $removesFromChannel,
                 $requirements,
             ), FormInput::filled($request, IdempotencyKeys::FIELD) ?? $this->keys->forForm($request, self::FORM));
@@ -140,7 +138,6 @@ final readonly class SaveCertification
                 $courseId,
                 $refresherCourseId,
                 $byHand,
-                $idCheck,
                 $removesFromChannel,
                 $requirements,
                 CarriedDocuments::toSend($request) ?? Omitted::Field,

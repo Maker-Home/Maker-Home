@@ -16,22 +16,25 @@ use App\Support\ActedBy;
 use App\Support\Api\StandardRefusals;
 use App\Support\Certifications\ClassCertification;
 use App\Support\Refusal;
+use App\Support\Requirements\RequirementWords;
 
 /**
  * The certifications part's answer to a class's attendance ({@see ClassCertifications}; docs/design.md
  * CERT-3, CERT-7): what a course grants and refreshes, and the grant of each, made through
  * {@see CertificationHoldings} as every grant is, by the method of completing a class and with the class
  * as its source. The certification's row is taken for update first, as a grant by hand takes it. Whom a
- * certification that requires an identity check is not granted to is answered by the grant's own question
- * ({@see CertificationHoldings::lackingIdentityCheck()}; CERT-15).
+ * certification is not granted to for want of a requirement is answered by the grant's own question
+ * ({@see CertificationHoldings::lackingRequirements()}; CERT-15).
  */
 final readonly class ClassGrants implements ClassCertifications
 {
     /**
-     * @param  CertificationHoldings  $holdings  Grants each, and says whose identity check a grant lacks.
+     * @param  CertificationHoldings  $holdings  Grants each, and says what of its requirements a grant lacks.
+     * @param  CertificationRequirements  $requirements  Names what is missing.
      */
     public function __construct(
         private CertificationHoldings $holdings,
+        private CertificationRequirements $requirements,
     ) {}
 
     /**
@@ -126,43 +129,58 @@ final readonly class ClassGrants implements ClassCertifications
     }
 
     /**
-     * The refusal of a mark of a person completed in a class whose course grants certifications that
-     * require an identity check they do not have on record, in words for a caller who may not record one.
+     * The refusal of a mark of a person completed in a class whose course grants certifications whose
+     * requirements they do not meet, naming each with what is missing.
      *
      * @param  Person  $person  Who would be marked.
      * @param  list<int>  $certificationKeys  The row keys of the certifications the class's course grants.
-     * @return ?Refusal A refusal with code `identityCheckNeeded`.
+     * @return ?Refusal A refusal with code `requirementsNotMet`.
      */
     #[\Override]
-    public function identityCheckRefusal(Person $person, array $certificationKeys): ?Refusal
+    public function requirementsRefusal(Person $person, array $certificationKeys): ?Refusal
     {
         $certifications = $certificationKeys === [] ? [] : array_values(Certification::query()->whereKey(array_values(array_unique($certificationKeys)))->whereNull('retired_at')->orderBy('name')->orderBy('id')->get()->all());
-        $lacking = $this->holdings->lackingIdentityCheck([$person->id], $certifications)[$person->id] ?? [];
+        $lacking = $this->holdings->lackingRequirements([$person], $certifications)[$person->id] ?? [];
+        $described = $lacking === [] ? [] : $this->requirements->described($lacking, $certifications);
+        if ($described === []) {
+            return null;
+        }
+        $missing = [];
+        foreach ($described as $certification) {
+            foreach ($certification['unmetRequirements'] as $requirement) {
+                // One requirement two certifications ask is said once.
+                $missing[$requirement['type'].':'.($requirement['document']['id'] ?? '').':'.($requirement['accepts'] ?? '')] = $requirement;
+            }
+        }
 
-        return $lacking === [] ? null : new Refusal(
-            RefusalCode::IdentityCheckNeeded,
-            'You can\'t mark this person completed until their ID check is on record. An admin records it.',
-            'The class\'s course grants a certification that requires an identity check, and none is on record for the person.',
-            certifications: array_map(static fn (Certification $certification): array => ['id' => $certification->public_id, 'name' => $certification->name], $lacking),
+        return new Refusal(
+            RefusalCode::RequirementsNotMet,
+            'You can\'t mark this person completed until they have: '.RequirementWords::listed(array_values($missing)).'.',
+            'The class\'s course grants a certification whose requirements the person does not meet.',
+            certifications: $described,
         );
     }
 
     /**
-     * Of some people on the roster of a class of a course, those whose identity check a certification the
-     * course grants still needs (CERT-15).
+     * Of some people on the roster of a class of a course, those who do not meet a requirement of a
+     * certification the course grants (CERT-15).
      *
      * @param  int  $courseKey  The course's row key.
      * @param  list<int>  $personKeys  The people's row keys.
-     * @return list<int> The row keys of those lacking a check, in the order given.
+     * @return list<int> The row keys of those lacking a requirement, in the order given.
      */
     #[\Override]
-    public function lackingIdentityCheck(int $courseKey, array $personKeys): array
+    public function lackingRequirements(int $courseKey, array $personKeys): array
     {
         if ($personKeys === []) {
             return [];
         }
         $granted = array_values(Certification::query()->where('course_id', $courseKey)->whereNull('retired_at')->orderBy('name')->orderBy('id')->get()->all());
-        $lacking = $this->holdings->lackingIdentityCheck($personKeys, $granted);
+        if ($granted === []) {
+            return [];
+        }
+        $people = array_values(Person::query()->whereKey(array_values(array_unique($personKeys)))->orderBy('id')->get()->all());
+        $lacking = $this->holdings->lackingRequirements($people, $granted);
 
         return array_values(array_filter($personKeys, static fn (int $key): bool => isset($lacking[$key])));
     }

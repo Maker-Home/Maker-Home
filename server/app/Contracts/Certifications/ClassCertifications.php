@@ -13,9 +13,9 @@ use App\Support\Refusal;
  * What a class's attendance asks of certifications (docs/design.md CERT-3, CERT-7, EVT-10), as the
  * certifications part answers it: which certifications a course grants and which it refreshes, their names,
  * and the grant to a person who completed a class, recorded with the class as its source; and, where a
- * certification the class grants requires an identity check (CERT-15), whom the mark is refused and what
- * the roster's step says of each person. The events and
- * registrations parts reach certifications through it alone.
+ * person does not meet the requirements of a certification the class grants (CERT-15), whom the mark is
+ * refused and whose completion holds up the attendance. The events and registrations parts reach
+ * certifications through it alone.
  */
 interface ClassCertifications
 {
@@ -76,23 +76,24 @@ interface ClassCertifications
     public function renewForClass(Person $person, int $certificationKey, int $eventKey, ActedBy $by): bool;
 
     /**
-     * The refusal of a mark of a person completed in a class whose course grants certifications that
-     * require an identity check the person does not have on record (CERT-15, EVT-10), naming each, as the
-     * grant itself asks it, whatever the mark says was earned; null where none does.
+     * The refusal of a mark of a person completed in a class whose course grants certifications whose
+     * requirements the person does not meet (CERT-15, EVT-10), naming each with what is missing, as the
+     * grant itself asks it, whatever the mark says was earned; null where they meet them all.
      *
      * @param  Person  $person  Who would be marked.
      * @param  list<int>  $certificationKeys  The row keys of the certifications the class's course grants.
-     * @return ?Refusal A refusal with code `identityCheckNeeded`.
+     * @return ?Refusal A refusal with code `requirementsNotMet`.
      */
-    public function identityCheckRefusal(Person $person, array $certificationKeys): ?Refusal;
+    public function requirementsRefusal(Person $person, array $certificationKeys): ?Refusal;
 
     /**
-     * Of some people on the roster of a class of a course, those whose identity check a certification the
-     * course grants still needs (CERT-15), in a fixed number of statements however many are asked about.
+     * Of some people on the roster of a class of a course, those who do not meet a requirement of a
+     * certification the course grants (CERT-15), as the grant asks it, in a fixed number of statements however
+     * many are asked about.
      *
      * @param  int  $courseKey  The course's row key.
      * @param  list<int>  $personKeys  The people's row keys.
-     * @return list<int> The row keys of those lacking a check, in the order given.
+     * @return list<int> The row keys of those lacking a requirement, in the order given.
      */
-    public function lackingIdentityCheck(int $courseKey, array $personKeys): array;
+    public function lackingRequirements(int $courseKey, array $personKeys): array;
 }

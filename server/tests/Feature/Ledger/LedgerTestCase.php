@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Ledger;
 
+use App\Contracts\Agreements\Agreements;
 use App\Contracts\HookAnnouncer;
 use App\Contracts\Notifications\Notifier;
 use App\Contracts\Pricing\PriceQuotes;
@@ -19,6 +20,7 @@ use App\Jobs\Ledger\SendLedgerNotice;
 use App\Models\Ledger\Invoice;
 use App\Models\Ledger\InvoiceLine;
 use App\Models\People\Person;
+use App\Services\Agreements\AgreementSignatures;
 use App\Services\Ledger\Ledger;
 use App\Services\Ledger\LedgerNotices;
 use App\Services\Ledger\LedgerReader;
@@ -68,6 +70,10 @@ abstract class LedgerTestCase extends MembershipsTestCase
         $this->app->instance(PaidLineHandlers::class, new PaidLineHandlers);
         $this->app->forgetInstance(Ledger::class);
         $this->app->forgetInstance(HookAnnouncer::class);
+        // The agreements' signatures are one instance, made while the memberships' base had its own announcer
+        // bound, since a grant judges agreements (CERT-15); it is made again with the announcer of the run.
+        $this->app->forgetInstance(Agreements::class);
+        $this->app->forgetInstance(AgreementSignatures::class);
         $this->settings->set(SystemSettings::ORGANIZATION_CURRENCY, self::CURRENCY);
         $this->quotes = new FakePriceQuotes;
         $this->app->instance(PriceQuotes::class, $this->quotes);

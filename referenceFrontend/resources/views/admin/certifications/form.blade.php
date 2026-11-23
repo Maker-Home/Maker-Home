@@ -5,7 +5,7 @@
     caller may see areas, how many days a period lasts, left empty for one that never expires, how many days
     before its end renewal opens and how many after its end it can still be renewed, the ways it renews, the
     course that grants it and the one that refreshes it, chosen from $courses where the caller may see
-    courses, and whether it may be granted by hand and whether it requires an ID check. Where $areas or
+    courses, and whether it may be granted by hand. Where $areas or
     $courses is null, the caller may not list them: the field is drawn disabled with what the certification
     holds now and the kit's sentence as its hint, and is not sent. Each field is named as App\Http\Controllers\Admin\Certifications\SaveCertification
     reads it. $idempotencyKey is a new one's key; an edit carries the certification's version tag as it was read
@@ -41,7 +41,6 @@
         ? array_map('strval', (array) old('renewalMethods', []))
         : array_map(static fn (RenewalMethod|string $method): string => $method instanceof RenewalMethod ? $method->value : $method, $certification?->renewalMethods ?? []);
     $byHand = $typed ? old('grantedByHand') === '1' : ($certification?->grantedByHand ?? true);
-    $idCheck = $typed ? old('requiresIdCheck') === '1' : ($certification?->requiresIdCheck ?? false);
     $removesFromChannel = $typed ? old('removesFromCourseChannel') === '1' : ($certification?->removesFromCourseChannel ?? false);
     $drawnValidity = $certification === null || $certification->validityDays === null ? '' : (string) $certification->validityDays;
     $requirementRows = RequirementRows::rows($certification, $typed, (array) old(RequirementRows::FIELD, []));
@@ -125,13 +124,6 @@
                     <span class="form-check-label">May be granted by hand</span>
                 </label>
                 <div class="form-hint" id="certificationByHandHint">A person allowed to grant it does so after a one-to-one check, with a note.</div>
-            </div>
-            <div class="mb-3">
-                <input type="hidden" name="requiresIdCheck" value="0">
-                <label class="form-check">
-                    <input class="form-check-input" type="checkbox" name="requiresIdCheck" value="1" @checked($idCheck) data-testid="certificationRequiresIdCheck">
-                    <span class="form-check-label">Requires ID check</span>
-                </label>
             </div>
             <div class="mb-3">
                 <input type="hidden" name="removesFromCourseChannel" value="0">

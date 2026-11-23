@@ -134,7 +134,7 @@ Route::put('/courses/{courseId}/instructors/{personId}', [AddCourseInstructor::c
     RateLimit::using(RateLimitClass::Admin),
     CheckReauthentication::using(Reauthentication::Recent),
     CheckScope::using(TokenScope::Everything),
-    DeclareRefusals::using(RefusalCode::NotGrantedByHand, RefusalCode::IdentityCheckNeeded, RefusalCode::RenewalMethodNotAllowed, RefusalCode::UnknownReference, RefusalCode::PermissionNotHeld, RefusalCode::OwnRecord, RefusalCode::Unavailable),
+    DeclareRefusals::using(RefusalCode::NotGrantedByHand, RefusalCode::RequirementsNotMet, RefusalCode::RenewalMethodNotAllowed, RefusalCode::UnknownReference, RefusalCode::PermissionNotHeld, RefusalCode::OwnRecord, RefusalCode::Unavailable),
     RequireIfMatch::none(NoIfMatch::SetMember),
 ]);
 // An instructor marks themselves active or not active for a course they teach, while their second factor

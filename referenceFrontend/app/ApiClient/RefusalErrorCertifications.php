@@ -14,10 +14,12 @@ final readonly class RefusalErrorCertifications
      *
      * @param  string  $id  The certification's id.
      * @param  string  $name  Its name.
+     * @param  list<RefusalErrorCertificationsUnmetRequirements>|null  $unmetRequirements  For the code requirementsNotMet alone, where it is always given: each requirement of the certification the person does not meet, in the order the grant judges them, by its type and what it names, and nothing of the person's records.
      */
     public function __construct(
         public string $id,
         public string $name,
+        public ?array $unmetRequirements,
     ) {}
 
     /**
@@ -32,6 +34,7 @@ final readonly class RefusalErrorCertifications
         return new self(
             id: Decode::asString(Decode::field($data, 'id')),
             name: Decode::asString(Decode::field($data, 'name')),
+            unmetRequirements: ($data['unmetRequirements'] ?? null) === null ? null : array_map(static fn (mixed $item): RefusalErrorCertificationsUnmetRequirements => RefusalErrorCertificationsUnmetRequirements::fromArray(Decode::asObject($item)), Decode::asList($data['unmetRequirements'] ?? null)),
         );
     }
 
@@ -45,6 +48,7 @@ final readonly class RefusalErrorCertifications
         $fields = [];
         $fields['id'] = $this->id;
         $fields['name'] = $this->name;
+        $fields['unmetRequirements'] = $this->unmetRequirements === null ? null : array_map(static fn (RefusalErrorCertificationsUnmetRequirements $item): array => $item->toArray(), $this->unmetRequirements);
 
         return $fields;
     }

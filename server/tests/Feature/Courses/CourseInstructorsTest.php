@@ -61,16 +61,16 @@ final class CourseInstructorsTest extends CoursesTestCase
         $this->callOperationFromRead('DELETE', $this->pathOf($course, $avery), headers: $as)->assertStatus(404)->assertJsonPath('error.code', 'notFound');
     }
 
-    public function test_where_the_certification_of_its_teachers_requires_an_id_check_adding_one_asks_it(): void
+    public function test_where_the_certification_of_its_teachers_has_a_requirement_adding_one_asks_it(): void
     {
         [$admin, $as] = $this->courseAdmin();
         $course = $this->courses->forMembers();
         $this->callOperationFromRead('PUT', $this->pathOf($course, $this->people->person()), headers: $as)->assertStatus(200);
         $certification = $this->stored(Certification::class)->whereKey($this->stored(Course::class)->whereKey($course->id)->value('instructor_certification_id'))->firstOrFail();
-        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$certification->public_id, ['requiresIdCheck' => true], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$certification->public_id, ['requirements' => [['type' => 'identityCheck']]], $as)->assertStatus(200);
         $person = $this->people->person();
 
-        $this->callOperationFromRead('PUT', $this->pathOf($course, $person), headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'identityCheckNeeded');
+        $this->callOperationFromRead('PUT', $this->pathOf($course, $person), headers: $as)->assertStatus(422)->assertJsonPath('error.code', 'requirementsNotMet');
 
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
         $this->actors->actAs(FakeActorContext::person());

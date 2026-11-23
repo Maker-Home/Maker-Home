@@ -11,6 +11,8 @@ use App\Enums\Certifications\PermissionsWithin;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\ImportType;
+use App\Enums\Requirements\CredentialAccepts;
+use App\Enums\Requirements\RequirementType;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationGrant;
@@ -26,6 +28,7 @@ use App\Support\Imports\ImportSettings;
 use App\Support\Imports\UnplacedEntry;
 use App\Support\Integrations\InstalledPlugin;
 use App\Support\Refusal;
+use App\Support\Requirements\RequirementToSet;
 use App\Support\Settings\SettingChecks;
 use Database\Fixtures\AreaFixture;
 use Illuminate\Support\Facades\DB;
@@ -88,10 +91,10 @@ final class ImportCertificationsTest extends ImportsTestCase
         $this->assertContains(['people in the group Laser cutter sign-off, against those of them holding its certifications here', 1, 1], $this->comparison($again));
     }
 
-    public function test_a_certification_that_requires_an_id_check_is_brought_in_for_a_person_whose_check_is_not_on_record(): void
+    public function test_a_certification_is_brought_in_for_a_person_who_does_not_meet_its_requirements(): void
     {
         $source = $this->source(['readsGroups']);
-        $orientation = $this->app->make(Certifications::class)->create(new CertificationFacts('Orientation '.$this->tail(), '', null, null, 30, 30, [], null, null, true, true));
+        $orientation = $this->app->make(Certifications::class)->create(new CertificationFacts('Orientation '.$this->tail(), '', null, null, 30, 30, [], null, null, true, requirements: [new RequirementToSet(RequirementType::IdentityCheck), new RequirementToSet(RequirementType::Credential, null, CredentialAccepts::AccessCard)]));
         $this->mapGroups($source, ['g-orient' => [$orientation]]);
         $this->held->hold($source->name(), self::group('g-orient', 'Oriented'), self::personRecord('a1', 'Aster Sample', [ImportFields::groupField(0) => 'g-orient']));
 
@@ -101,7 +104,7 @@ final class ImportCertificationsTest extends ImportsTestCase
         $person = $this->person($source, 'a1');
         $this->assertSame(0, DB::table('identity_checks')->where('person_id', $person->id)->count());
         $holding = $this->stored(CertificationHolding::class)->where('person_id', $person->id)->where('certification_id', $orientation->id)->sole();
-        $this->assertSame(GrantMethod::Import, $this->stored(CertificationGrant::class)->where('certification_holding_id', $holding->id)->sole()->method, 'An import grants it without the check (CERT-12, MIG-24).');
+        $this->assertSame(GrantMethod::Import, $this->stored(CertificationGrant::class)->where('certification_holding_id', $holding->id)->sole()->method, 'An import grants it without its requirements (CERT-12, MIG-24).');
     }
 
     public function test_a_certification_that_carries_permissions_is_never_granted_and_the_person_is_listed(): void

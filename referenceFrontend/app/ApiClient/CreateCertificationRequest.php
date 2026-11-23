@@ -22,7 +22,6 @@ final readonly class CreateCertificationRequest
      * @param  string|null|Omitted  $courseId  The course whose completion grants it, by its id. Null for none. Left out for none.
      * @param  string|null|Omitted  $refresherCourseId  The course that refreshes it, by its id. Null for none. Left out for none.
      * @param  bool|Omitted  $grantedByHand  Whether a person allowed to grant it may grant it by hand, after a one-to-one check.
-     * @param  bool|Omitted  $requiresIdCheck  Whether it is granted only to a person whose ID check is on record, however it is granted: by hand, or by completing a class. Certifications brought in by an import are granted without it, and nobody who holds it already loses it.
      * @param  bool|Omitted  $removesFromCourseChannel  Whether a person whose holding of it expires or is revoked is removed from the chat channel of the course that grants it, where the course has one. While it is false, that channel follows completion of the course alone and removes nobody.
      * @param  list<RequirementInput>|Omitted  $requirements  What a person must have before it is granted to them, whole, in the order shown, up to 25: an agreement signed, an ID check on record, or a credential. Each agreement is named once, and an ID check and a credential are asked once each; a list that breaks this is refused with malformed. Empty for none. Left out for none.
      */
@@ -37,7 +36,6 @@ final readonly class CreateCertificationRequest
         public string|null|Omitted $courseId = Omitted::Field,
         public string|null|Omitted $refresherCourseId = Omitted::Field,
         public bool|Omitted $grantedByHand = Omitted::Field,
-        public bool|Omitted $requiresIdCheck = Omitted::Field,
         public bool|Omitted $removesFromCourseChannel = Omitted::Field,
         public array|Omitted $requirements = Omitted::Field,
     ) {}
@@ -62,7 +60,6 @@ final readonly class CreateCertificationRequest
             courseId: array_key_exists('courseId', $data) ? (($data['courseId']) === null ? null : Decode::asString($data['courseId'])) : Omitted::Field,
             refresherCourseId: array_key_exists('refresherCourseId', $data) ? (($data['refresherCourseId']) === null ? null : Decode::asString($data['refresherCourseId'])) : Omitted::Field,
             grantedByHand: array_key_exists('grantedByHand', $data) ? (Decode::asBool($data['grantedByHand'])) : Omitted::Field,
-            requiresIdCheck: array_key_exists('requiresIdCheck', $data) ? (Decode::asBool($data['requiresIdCheck'])) : Omitted::Field,
             removesFromCourseChannel: array_key_exists('removesFromCourseChannel', $data) ? (Decode::asBool($data['removesFromCourseChannel'])) : Omitted::Field,
             requirements: array_key_exists('requirements', $data) ? (array_map(static fn (mixed $item): RequirementInput => RequirementInput::fromArray(Decode::asObject($item)), Decode::asList($data['requirements']))) : Omitted::Field,
         );
@@ -103,9 +100,6 @@ final readonly class CreateCertificationRequest
         }
         if ($this->grantedByHand !== Omitted::Field) {
             $fields['grantedByHand'] = $this->grantedByHand;
-        }
-        if ($this->requiresIdCheck !== Omitted::Field) {
-            $fields['requiresIdCheck'] = $this->requiresIdCheck;
         }
         if ($this->removesFromCourseChannel !== Omitted::Field) {
             $fields['removesFromCourseChannel'] = $this->removesFromCourseChannel;

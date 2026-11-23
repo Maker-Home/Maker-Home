@@ -13,19 +13,21 @@ use App\Enums\ActorType;
 use App\Enums\Certifications\CertificationState;
 use App\Enums\Certifications\GrantMethod;
 use App\Enums\CredentialType;
-use App\Enums\IdentityChecks\IdentityDocumentType;
+use App\Enums\Requirements\CredentialAccepts;
+use App\Enums\Requirements\RequirementType;
 use App\Models\Areas\Area;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\Courses\Course;
 use App\Models\Memberships\Membership;
 use App\Models\People\Person;
+use App\Models\Requirements\Requirement;
 use App\Models\Tools\Tool;
 use App\Services\Access\AccessDecision;
 use App\Services\Access\PlaceRequirements;
 use App\Services\Certifications\CertificationHoldings;
+use App\Services\Certifications\CertificationRequirements;
 use App\Services\Courses\CourseCertifications;
-use App\Services\IdentityChecks\IdentityChecks;
 use App\Services\Settings\StoredSettings;
 use App\Services\SignIn\SigningKeys;
 use App\Support\Access\AccessAnswer;
@@ -36,6 +38,7 @@ use App\Support\ActedBy;
 use App\Support\Areas\AreaChain;
 use App\Support\Audit\Actor;
 use App\Support\Registrations\RegistrationSettings;
+use App\Support\Requirements\JoinedRequirement;
 use Database\Fixtures\AccessBenchFixture;
 use Database\Fixtures\AccessCheckFixture;
 use Database\Fixtures\CallerFixture;
@@ -43,6 +46,7 @@ use Database\Fixtures\SampleAdminFixture;
 use Database\Fixtures\Samples\CertificationSamples;
 use Database\Fixtures\Samples\SampleAgreements;
 use Database\Fixtures\Samples\SampleAreas;
+use Database\Fixtures\Samples\SampleRequirements;
 use Database\Fixtures\Samples\SampleSetWords;
 use Database\Fixtures\SettingFixture;
 use Illuminate\Support\Facades\DB;
@@ -59,8 +63,8 @@ use Tests\ApiTestCase;
  * the machines list their own, the jointer class requires the wood shop safety that the woodshop safety
  * class grants, the bench people answer at the bench reader's place as their standing
  * says, and a member without the orientation is refused as not certified until it is granted. The
- * orientation requires an ID check, each of its holders has one on record, and a member not yet oriented
- * has none (CERT-15).
+ * orientation's own list asks the access card alone, every holder of it meets its joined list, the site's
+ * among it, a member not yet oriented has no ID check, and a second load adds nothing to any of it (CERT-15).
  *
  * Its tests that take seconds are in the group slow, which the default run leaves out and a landing runs:
  * `mh test phpunit integration --group slow`.
@@ -84,24 +88,25 @@ final class CertificationSamplesTest extends ApiTestCase
         $this->assertSame(0, $exit, $output);
     }
 
-    public function test_the_orientation_requires_an_id_check_each_holder_has_one_and_a_member_not_yet_oriented_has_none(): void
+    public function test_the_orientation_lists_the_access_card_alone_every_holder_meets_its_joined_list_and_a_second_load_adds_nothing(): void
     {
         $orientation = (new Certification)->newQuery()->where('name', CertificationSamples::CERTIFICATIONS['orientation'][0])->sole();
-        $this->assertTrue($orientation->requires_id_check);
-        $holders = (new CertificationHolding)->newQuery()->where('certification_id', $orientation->id)->pluck('person_id')->all();
+        $own = (new Requirement)->newQuery()->where('certification_id', $orientation->id)->orderBy('position')->get();
+        $this->assertSame([[RequirementType::Credential, CredentialAccepts::AccessCard]], $own->map(static fn (Requirement $requirement): array => [$requirement->type, $requirement->accepts])->all(), 'Its own list is the access card alone.');
+        $requirements = $this->app->make(CertificationRequirements::class);
+        $this->assertSame(['agreement', 'identityCheck', 'credential'], array_map(static fn (JoinedRequirement $joined): string => $joined->requirement->type->value, $requirements->joined([$orientation])[$orientation->id] ?? []), 'It takes the waiver and the ID check from the site.');
+        $holders = array_values(array_unique((new CertificationHolding)->newQuery()->where('certification_id', $orientation->id)->whereNull('revoked_at')->pluck('person_id')->all()));
         $this->assertNotSame([], $holders);
-        $checked = DB::table('identity_checks')->whereIn('person_id', $holders)->distinct()->pluck('person_id')->all();
-        sort($holders);
-        sort($checked);
-        $this->assertSame(array_values(array_unique($holders)), $checked, 'Every holder of the orientation has an ID check on record.');
+        $people = array_values((new Person)->newQuery()->whereKey($holders)->get()->all());
+        $this->assertSame([], $requirements->unmet($people, [$orientation], now()->toDateTimeImmutable()), 'Every holder of the orientation meets its joined list.');
         $member = (new Membership)->newQuery()->whereNotIn('person_id', $holders)->whereNotIn('person_id', DB::table('identity_checks')->select('person_id'))->exists();
         $this->assertTrue($member, 'A member who has joined and not yet done orientation has no ID check.');
-        $checks = DB::table('identity_checks')->count();
+        $counts = [DB::table('identity_checks')->count(), DB::table('access_cards')->count(), DB::table('agreement_signatures')->count()];
 
         [$exit, $output] = $this->runCommand('mh:db:load-samples');
 
         $this->assertSame(0, $exit, $output);
-        $this->assertSame($checks, DB::table('identity_checks')->count(), 'A second load records no check.');
+        $this->assertSame($counts, [DB::table('identity_checks')->count(), DB::table('access_cards')->count(), DB::table('agreement_signatures')->count()], 'A second load records no check, assigns no card and signs nothing.');
     }
 
     #[Group('slow')]
@@ -168,8 +173,8 @@ final class CertificationSamplesTest extends ApiTestCase
         $lines = AccessWords::of($refused, $member->display_name);
         $this->assertSame([[AccessReason::CertificationMissing], 'Orientation needed', 'Orientation'], [$refused->reasons, $lines->line1, $lines->line2]);
         $orientation = (new Certification)->newQuery()->where('name', 'Orientation')->sole();
-        // The sample orientation requires an ID check, so it is recorded first (CERT-15).
-        $actors->actingAs($system, fn (): mixed => $this->app->make(IdentityChecks::class)->record($member, IdentityDocumentType::DrivingLicense, ActedBy::person($this->app->make(SampleAdminFixture::class)->sampleAdmin())));
+        // The member is given first what the orientation's joined list asks (CERT-15).
+        $actors->actingAs($system, fn (): ?int => $this->app->make(SampleRequirements::class)->before($member, [$orientation], $this->app->make(SampleAdminFixture::class)->sampleAdmin()));
         $actors->actingAs($system, fn (): mixed => $this->app->make(CertificationHoldings::class)->grant($member, $orientation, GrantMethod::Hand, ActedBy::system(), 'Walked through the building.'));
         $this->assertTrue($ask($member, $building)->allowed, 'Granted, the member is let in.');
     }

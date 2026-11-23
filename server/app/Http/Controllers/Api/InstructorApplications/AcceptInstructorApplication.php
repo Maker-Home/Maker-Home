@@ -53,7 +53,7 @@ final readonly class AcceptInstructorApplication
      *                                       courses or grant the certification; `applicationEnded` for an
      *                                       application ended already; `unknownReference` for a course
      *                                       retired since; `notFound` for a certification deleted;
-     *                                       `notGrantedByHand`, `identityCheckNeeded`,
+     *                                       `notGrantedByHand`, `requirementsNotMet`,
      *                                       `renewalMethodNotAllowed`, `ownRecord` or `permissionNotHeld`
      *                                       where the grant is refused, the application staying open;
      *                                       `unavailable` for a key while the update that keeps it has

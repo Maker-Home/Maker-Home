@@ -257,7 +257,7 @@ final class RefusalCodes
         'certificationInUse' => 422,
         'courseGrantsNothing' => 422,
         'certificationRequired' => 422,
-        'identityCheckNeeded' => 422,
+        'requirementsNotMet' => 422,
 
         // The access cards part.
         'accessCardTaken' => 409,

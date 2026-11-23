@@ -228,7 +228,7 @@ enum RefusalCode: string
     case CertificationInUse = 'certificationInUse';
     case CourseGrantsNothing = 'courseGrantsNothing';
     case CertificationRequired = 'certificationRequired';
-    case IdentityCheckNeeded = 'identityCheckNeeded';
+    case RequirementsNotMet = 'requirementsNotMet';
     case AccessCardTaken = 'accessCardTaken';
     case SignInNotSetUp = 'signInNotSetUp';
     case PaidAfterEnd = 'paidAfterEnd';

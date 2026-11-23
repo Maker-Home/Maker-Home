@@ -459,7 +459,7 @@ abstract class ApiTestCase extends TestCase
             RefusalCode::AudienceExcludes => ['code', 'message', 'devMessage', 'fields', 'audience'],
             RefusalCode::CertificationRequired => ['code', 'message', 'devMessage', 'fields', 'certifications'],
             // A submission of attendance names the registrations the caller is given, which may be none.
-            RefusalCode::IdentityCheckNeeded => match (true) {
+            RefusalCode::RequirementsNotMet => match (true) {
                 property_exists($error, 'registrations') => ['code', 'message', 'devMessage', 'fields', 'registrations'],
                 property_exists($error, 'certifications') => ['code', 'message', 'devMessage', 'fields', 'certifications'],
                 default => ['code', 'message', 'devMessage', 'fields'],
@@ -474,7 +474,7 @@ abstract class ApiTestCase extends TestCase
             RefusalCode::TooEarly => ['code', 'message', 'devMessage', 'fields', 'opensAt'],
             default => ['code', 'message', 'devMessage', 'fields'],
         };
-        $this->assertSame($fields, array_keys((array) $error), 'The envelope has exactly its four fields, a missing permission names it in a fifth, a set the caller is not in names it in a fifth, certifications a class requires or that require an ID check name them in a fifth, a class\'s attendance not submitted for want of ID checks names the registrations given in a fifth, a person checked in already carries the check-in in a fifth, a cancel that later registrations rest on names them in a fifth, a class with a request waiting carries the request in a fifth, a person scanned who is not registered says whether a seat is free in a fifth, a scanned code not taken says why in a fifth, a price not the one shown carries the total in a fifth, a person blocked from registering carries when the block ends in a fifth, and a meeting begun too early carries when it is taken in a fifth.');
+        $this->assertSame($fields, array_keys((array) $error), 'The envelope has exactly its four fields, a missing permission names it in a fifth, a set the caller is not in names it in a fifth, certifications a class requires or whose requirements are not met name them in a fifth, a class\'s attendance not submitted for want of requirements names the registrations given in a fifth, a person checked in already carries the check-in in a fifth, a cancel that later registrations rest on names them in a fifth, a class with a request waiting carries the request in a fifth, a person scanned who is not registered says whether a seat is free in a fifth, a scanned code not taken says why in a fifth, a price not the one shown carries the total in a fifth, a person blocked from registering carries when the block ends in a fifth, and a meeting begun too early carries when it is taken in a fifth.');
         if ($code === RefusalCode::PermissionMissing) {
             $this->assertNotNull(Permission::tryFrom((string) $error->permission), 'The missing permission is a key of the catalogue.');
         }

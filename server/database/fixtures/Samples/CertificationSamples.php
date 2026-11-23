@@ -11,6 +11,7 @@ use App\Enums\Certifications\GrantMethod;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Permissions\GivenWithin;
+use App\Enums\Requirements\CredentialAccepts;
 use App\Enums\Requirements\RequirementType;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
@@ -34,6 +35,7 @@ use App\Support\Certifications\CertificationFacts;
 use App\Support\Certifications\CertificationPermissionSet;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Refusal;
+use App\Support\Requirements\RequirementToSet;
 use Database\Fixtures\AccessBenchFixture;
 
 /**
@@ -41,8 +43,9 @@ use Database\Fixtures\AccessBenchFixture;
  * orientation and one for each of the shops' machines, each managed from the sample area the machine
  * stands in, or from none, with the courses that grant and refresh them; and holdings of them, granted
  * by hand through the walk, so that today some are current, some due for renewal, some expired, some
- * lapsed, one renewed early and one revoked. The orientation requires an ID check, so the sample admin
- * records each holder's check before granting it ({@see SampleIdentityChecks}). The sample places require them ({@see REQUIREMENTS}), and the table saw carries age lines ({@see AGE_LINES}). The short-lived resin printer gives every state in the small
+ * lapsed, one renewed early and one revoked. The orientation's own list asks an access card alone, and the
+ * site lists the liability waiver and the ID check, so each holder is given what they lack of its joined list
+ * before it is granted ({@see SampleRequirements}). The sample places require them ({@see REQUIREMENTS}), and the table saw carries age lines ({@see AGE_LINES}). The short-lived resin printer gives every state in the small
  * set too; the long-lived ones give the rest in the whole set.
  *
  * The sample areas are the access bench's, made here where they are not there yet. The certifications are
@@ -63,23 +66,23 @@ final readonly class CertificationSamples implements SampleChapter
      * Each certification, by its key: its name, its description, the sample area it is managed from or
      * none, its validity period in days or none, the days before the end renewal opens, the days after it
      * that it can be renewed, the ways it renews, the course that grants it and the one that refreshes it
-     * by their keys in {@see SampleSetWords::COURSES} or none, whether it is granted by hand, whether
-     * it was deleted, and whether it requires an ID check (CERT-15).
+     * by their keys in {@see SampleSetWords::COURSES} or none, whether it is granted by hand, and whether
+     * it was deleted.
      *
-     * @var array<string, array{0: string, 1: string, 2: ?string, 3: ?int, 4: int, 5: int, 6: list<RenewalMethod>, 7: ?string, 8: ?string, 9: bool, 10: bool, 11: bool}>
+     * @var array<string, array{0: string, 1: string, 2: ?string, 3: ?int, 4: int, 5: int, 6: list<RenewalMethod>, 7: ?string, 8: ?string, 9: bool, 10: bool}>
      */
     public const array CERTIFICATIONS = [
-        'orientation' => ['Orientation', 'The doors, the house rules, the fire exits and who to ask. Everyone takes it on their first night.', AccessBenchFixture::READER_AREA, null, 60, 90, [], self::ORIENTATION_COURSE, null, true, false, true],
-        'woodSafety' => ['Wood shop safety', 'General safety in the wood shop: eye and ear protection, dust collection and the emergency stops.', 'Wood shop', 365, 60, 90, [RenewalMethod::Course, RenewalMethod::Grant], 'woodshopSafety', null, true, false, false],
-        'tableSaw' => ['Table saw', 'The guard, the riving knife, the push sticks and where to stand.', 'Wood shop', 365, 60, 90, [RenewalMethod::Grant], null, null, true, false, false],
-        'jointerPlanerBandsaw' => ['Jointer, planer and bandsaw', 'Feeding stock safely through the jointer, the planer and the bandsaw.', 'Wood shop', 730, 60, 90, [RenewalMethod::Course], 'jointerPlanerBandsaw', null, false, false, false],
-        'laserCutter' => ['Laser cutter', 'Materials that may and may not go in, focusing, the air assist and the fire watch.', null, 180, 30, 60, [RenewalMethod::RefresherCourse, RenewalMethod::Grant], 'laserOrientation', 'laserOrientation', true, false, false],
-        'migWelder' => ['MIG welder', 'Setting up the MIG welder, the screens and the gloves, and laying a bead on steel.', 'Welding shop', 365, 60, 90, [RenewalMethod::Grant], 'migWelding', null, true, false, false],
-        'metalLathe' => ['Metal lathe', 'Chucking work, speeds and feeds, and never leaving the chuck key in.', 'Welding shop', 180, 30, 30, [RenewalMethod::Course, RenewalMethod::Grant], 'lathe101', null, true, false, false],
-        'printer' => ['3D printer', 'Slicing a model, loading filament and starting a print on the shared printers.', 'Electronics lab', null, 60, 90, [], 'printerOrientation', null, true, false, false],
-        'embroidery' => ['Embroidery machine', 'Threading the multi-needle embroidery machine, hooping and running a design.', 'Textiles', null, 60, 90, [], 'embroidery', null, true, false, false],
-        'resinPrinter' => ['Resin printer', 'Gloves, resin handling and the wash and cure station. Renewed each month.', 'Electronics lab', 30, 7, 7, [RenewalMethod::Grant], null, null, true, false, false],
-        'routerTable' => ['Router table', 'The old router table, sold when the new one came.', 'Wood shop', 365, 60, 90, [RenewalMethod::Grant], null, null, true, true, false],
+        'orientation' => ['Orientation', 'The doors, the house rules, the fire exits and who to ask. Everyone takes it on their first night.', AccessBenchFixture::READER_AREA, null, 60, 90, [], self::ORIENTATION_COURSE, null, true, false],
+        'woodSafety' => ['Wood shop safety', 'General safety in the wood shop: eye and ear protection, dust collection and the emergency stops.', 'Wood shop', 365, 60, 90, [RenewalMethod::Course, RenewalMethod::Grant], 'woodshopSafety', null, true, false],
+        'tableSaw' => ['Table saw', 'The guard, the riving knife, the push sticks and where to stand.', 'Wood shop', 365, 60, 90, [RenewalMethod::Grant], null, null, true, false],
+        'jointerPlanerBandsaw' => ['Jointer, planer and bandsaw', 'Feeding stock safely through the jointer, the planer and the bandsaw.', 'Wood shop', 730, 60, 90, [RenewalMethod::Course], 'jointerPlanerBandsaw', null, false, false],
+        'laserCutter' => ['Laser cutter', 'Materials that may and may not go in, focusing, the air assist and the fire watch.', null, 180, 30, 60, [RenewalMethod::RefresherCourse, RenewalMethod::Grant], 'laserOrientation', 'laserOrientation', true, false],
+        'migWelder' => ['MIG welder', 'Setting up the MIG welder, the screens and the gloves, and laying a bead on steel.', 'Welding shop', 365, 60, 90, [RenewalMethod::Grant], 'migWelding', null, true, false],
+        'metalLathe' => ['Metal lathe', 'Chucking work, speeds and feeds, and never leaving the chuck key in.', 'Welding shop', 180, 30, 30, [RenewalMethod::Course, RenewalMethod::Grant], 'lathe101', null, true, false],
+        'printer' => ['3D printer', 'Slicing a model, loading filament and starting a print on the shared printers.', 'Electronics lab', null, 60, 90, [], 'printerOrientation', null, true, false],
+        'embroidery' => ['Embroidery machine', 'Threading the multi-needle embroidery machine, hooping and running a design.', 'Textiles', null, 60, 90, [], 'embroidery', null, true, false],
+        'resinPrinter' => ['Resin printer', 'Gloves, resin handling and the wash and cure station. Renewed each month.', 'Electronics lab', 30, 7, 7, [RenewalMethod::Grant], null, null, true, false],
+        'routerTable' => ['Router table', 'The old router table, sold when the new one came.', 'Wood shop', 365, 60, 90, [RenewalMethod::Grant], null, null, true, true],
     ];
 
     /**
@@ -196,7 +199,7 @@ final readonly class CertificationSamples implements SampleChapter
      * @param  PlaceRequirements  $requirements  Puts them on the sample places.
      * @param  Tools  $tools  Finds each sample tool by its name.
      * @param  CourseCertifications  $courseCertifications  Puts what a sample course requires on it.
-     * @param  SampleIdentityChecks  $identityChecks  Records a person's ID check before a grant that requires one.
+     * @param  SampleRequirements  $sampleRequirements  Gives a person what a certification asks before it is granted.
      * @param  PlaceAgeLines  $ageLines  Puts the age lines on the sample tools.
      * @param  CourseInstructors  $courseInstructors  Puts the sample guide on the orientation course's instructors.
      * @param  CertificationPermissions  $permissions  Sets what that course's instructor certification carries.
@@ -212,7 +215,7 @@ final readonly class CertificationSamples implements SampleChapter
         private PlaceRequirements $requirements,
         private Tools $tools,
         private CourseCertifications $courseCertifications,
-        private SampleIdentityChecks $identityChecks,
+        private SampleRequirements $sampleRequirements,
         private PlaceAgeLines $ageLines,
         private CourseInstructors $courseInstructors,
         private CertificationPermissions $permissions,
@@ -255,7 +258,7 @@ final readonly class CertificationSamples implements SampleChapter
         $this->bench->places();
         $made = 0;
         $byKey = [];
-        foreach (self::CERTIFICATIONS as $key => [$name, $description, $areaName, $validity, $opens, $after, $methods, $courseKey, $refresherKey, $byHand, $deleted, $idCheck]) {
+        foreach (self::CERTIFICATIONS as $key => [$name, $description, $areaName, $validity, $opens, $after, $methods, $courseKey, $refresherKey, $byHand, $deleted]) {
             $area = $areaName === null ? null : $this->sampleAreas->named($areaName);
             $certification = $this->certifications->create(new CertificationFacts(
                 $name,
@@ -268,7 +271,7 @@ final readonly class CertificationSamples implements SampleChapter
                 $this->course($context, $courseKey),
                 $this->course($context, $refresherKey),
                 $byHand,
-                $idCheck,
+                requirements: self::ownRequirements($key),
             ));
             if ($deleted) {
                 $this->certifications->delete($certification);
@@ -279,6 +282,18 @@ final readonly class CertificationSamples implements SampleChapter
         $this->require($context, $byKey);
 
         return $made;
+    }
+
+    /**
+     * A sample certification's own list of requirements, set as it is made (CERT-15): the orientation asks an
+     * access card alone; every other asks nothing of its own.
+     *
+     * @param  string  $key  Its key in {@see Certifications}.
+     * @return list<RequirementToSet>
+     */
+    private static function ownRequirements(string $key): array
+    {
+        return $key === 'orientation' ? [new RequirementToSet(RequirementType::Credential, null, CredentialAccepts::AccessCard)] : [];
     }
 
     /**
@@ -507,13 +522,13 @@ final readonly class CertificationSamples implements SampleChapter
     }
 
     /**
-     * Grant a sample person a certification by hand, as the sample admin, recording their ID check first
-     * where it requires one and none is on record.
+     * Grant a sample person a certification by hand, as the sample admin, giving them first what its joined
+     * list asks that they lack ({@see SampleRequirements}); nothing where that cannot be given.
      *
      * @param  SampleContext  $context  The load.
      * @param  SamplePerson  $sample  Who is granted it.
      * @param  string  $certificationId  The certification's public id.
-     * @return array{0: ?CertificationHolding, 1: int} The holding, null where the person is not there yet; and how many ID checks were recorded.
+     * @return array{0: ?CertificationHolding, 1: int} The holding, null where the person is not there yet or cannot be given what it asks; and how many records were made before it.
      *
      * @throws \LogicException When the grant is refused, which the sample plan never asks.
      */
@@ -524,7 +539,10 @@ final readonly class CertificationSamples implements SampleChapter
         if (! $person instanceof Person || $certification === null) {
             return [null, 0];
         }
-        $checked = $this->identityChecks->before($person, [$certification], $context->admin());
+        $checked = $this->sampleRequirements->before($person, [$certification], $context->admin());
+        if ($checked === null) {
+            return [null, 0];
+        }
         $holding = $this->holdings->grant($person, $certification, GrantMethod::Hand, ActedBy::person($context->admin()), self::NOTE);
         if ($holding instanceof Refusal) {
             throw new \LogicException("A sample grant was refused: {$holding->devMessage}");

@@ -15236,13 +15236,12 @@ final readonly class ApiClient
      * @param  string|null  $search  Words to find in the name, case ignored. A certification is listed where every word is found.
      * @param  bool|null  $requiredToEnter  Only certifications that are, or are not, required to enter: marked as required by an area with no area above it.
      * @param  bool|null  $carriesPermissions  `true` for only the certifications that carry any permission, `false` for only those that carry none. Left out for both.
-     * @param  bool|null  $requiresIdentityCheck  `true` for only the certifications that require an ID check, `false` for only those that do not. Left out for both.
      * @param  string|null  $cursor  The nextCursor of the page before. Left out for the first page (API-5).
      * @param  int|null  $limit  The most items to return. A list has a largest page (SEC-48).
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listCertifications(?string $search = null, ?bool $requiredToEnter = null, ?bool $carriesPermissions = null, ?bool $requiresIdentityCheck = null, ?string $cursor = null, ?int $limit = null): CertificationList|Refusal
+    public function listCertifications(?string $search = null, ?bool $requiredToEnter = null, ?bool $carriesPermissions = null, ?string $cursor = null, ?int $limit = null): CertificationList|Refusal
     {
         $query = [];
         if ($search !== null) {
@@ -15253,9 +15252,6 @@ final readonly class ApiClient
         }
         if ($carriesPermissions !== null) {
             $query['carriesPermissions'] = $carriesPermissions ? 'true' : 'false';
-        }
-        if ($requiresIdentityCheck !== null) {
-            $query['requiresIdentityCheck'] = $requiresIdentityCheck ? 'true' : 'false';
         }
         if ($cursor !== null) {
             $query['cursor'] = $cursor;

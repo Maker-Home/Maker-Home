@@ -85,6 +85,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $answer = $this->read($admin['headers'], $signed, [$id])->assertStatus(200);
         $name = $this->callOperation('GET', '/api/v1/certifications/'.$id, headers: $admin['headers'])->json('name');
         $this->assertSame([[
+            'certification' => ['id' => $id, 'name' => $name],
             'type' => 'agreement', 'document' => ['id' => $agreement->public_id, 'title' => $this->app->make(DocumentBook::class)->current($agreement)->title, 'mustBeSigned' => true], 'accepts' => null, 'met' => true,
             'from' => ['type' => 'certification', 'id' => $id, 'name' => $name],
         ]], self::withoutTags($answer->json('items')), 'Nothing of the record behind it.');

@@ -14,7 +14,7 @@ use App\Support\Admin\Lists\ListQuery;
 /**
  * The list of certifications as it declares itself (docs/design.md ADM-1, CERT-1, listCertifications): the
  * search by name; whether a certification is required to enter and whether it carries permissions, shown
- * from the start; whether it requires an ID check, under Add filter; each yes or no. It has no orders,
+ * from the start, each yes or no. It has no orders,
  * since the operation takes no `sort`, no built-in views and no stepping. Its report, `certificationList`,
  * takes its search and its filters by the same names, so its Views menu holds the person's own saved views
  * and those others share. The contract names no permission on any filter. It asks the
@@ -48,7 +48,6 @@ final readonly class CertificationList
             filters: [
                 ListFilter::yesOrNo('requiredToEnter', 'Required to enter')->shownFromStart(),
                 ListFilter::yesOrNo('carriesPermissions', 'Carries permissions')->shownFromStart(),
-                ListFilter::yesOrNo('requiresIdentityCheck', 'Requires an ID check'),
             ],
         );
     }
@@ -64,7 +63,6 @@ final readonly class CertificationList
             search: $query->get('search'),
             requiredToEnter: $query->bool('requiredToEnter'),
             carriesPermissions: $query->bool('carriesPermissions'),
-            requiresIdentityCheck: $query->bool('requiresIdentityCheck'),
             cursor: $query->get(ListDeclaration::CURSOR),
         );
     }

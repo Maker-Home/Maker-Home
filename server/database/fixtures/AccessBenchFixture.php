@@ -54,7 +54,7 @@ use App\Support\Refusal;
 use App\Support\Tools\ToolChange;
 use Database\Fixtures\Samples\CertificationSamples;
 use Database\Fixtures\Samples\SampleAreas;
-use Database\Fixtures\Samples\SampleIdentityChecks;
+use Database\Fixtures\Samples\SampleRequirements;
 use Database\Fixtures\Samples\SampleSetWords;
 use Illuminate\Database\ConnectionInterface;
 
@@ -89,8 +89,8 @@ use Illuminate\Database\ConnectionInterface;
  * as the development frontend's key is, and the services that take a given text refuse in production.
  *
  * Where the sample set's orientation is there, each sample person who does not hold it is granted it, at
- * each load, since the sample site and building mark it as required ({@see CertificationSamples}), their ID check
- * recorded first by the sample admin where the orientation requires one ({@see SampleIdentityChecks}). In
+ * each load, since the sample site and building mark it as required ({@see CertificationSamples}), given first
+ * what its joined list asks that they lack, the site's among it ({@see SampleRequirements}). In
  * the same way, where a waiver is named, each sample person not current in it signs it at each load, since
  * every door asks it (AGR-4): the member under 16 with their guardian, both parts (AGR-8).
  *
@@ -264,7 +264,7 @@ final readonly class AccessBenchFixture
      * @param  RuntimeEnvironment  $environment  Where this runs, since production assigns no sample card.
      * @param  Certifications  $certifications  Finds the sample orientation.
      * @param  CertificationHoldings  $holdings  Grants it.
-     * @param  SampleIdentityChecks  $identityChecks  Records a person's ID check before it is granted.
+     * @param  SampleRequirements  $sampleRequirements  Gives a person what a certification asks before it is granted.
      * @param  Guardianships  $guardianships  Ties the member under 16 to their guardian.
      * @param  RegistrationChecks  $waivers  Which agreement is the waiver.
      * @param  Agreements  $agreements  Whether a sample person is current in it.
@@ -292,7 +292,7 @@ final readonly class AccessBenchFixture
         private RuntimeEnvironment $environment,
         private Certifications $certifications,
         private CertificationHoldings $holdings,
-        private SampleIdentityChecks $identityChecks,
+        private SampleRequirements $sampleRequirements,
         private Guardianships $guardianships,
         private RegistrationChecks $waivers,
         private Agreements $agreements,
@@ -529,10 +529,10 @@ final readonly class AccessBenchFixture
         $name = CertificationSamples::CERTIFICATIONS['orientation'][0];
         $found = $this->certifications->named($name);
         $orientation = $found === null ? null : $this->certifications->inUseForUpdate($found->public_id);
-        if ($orientation !== null && $this->holdings->countingOf($person, [$orientation->id]) === []) {
-            $this->identityChecks->before($person, [$orientation], $admin);
+        if ($orientation === null || ($this->holdings->countingOf($person, [$orientation->id]) === [] && $this->sampleRequirements->before($person, [$orientation], $admin) === null)) {
+            return;
         }
-        $holding = $orientation === null ? null : $this->holdings->grant($person, $orientation, GrantMethod::Hand, ActedBy::person($admin), self::ORIENTED);
+        $holding = $this->holdings->grant($person, $orientation, GrantMethod::Hand, ActedBy::person($admin), self::ORIENTED);
         if ($holding instanceof Refusal && $holding->code !== RefusalCode::CertificationHeld) {
             self::accepted($holding);
         }

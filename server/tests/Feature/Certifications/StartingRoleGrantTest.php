@@ -38,14 +38,14 @@ final class StartingRoleGrantTest extends CertificationsTestCase
         $this->grant($holder['headers'], $person, $id)->assertStatus(200)->assertJsonPath('certification.id', $id)->assertJsonPath('lastGrant.grantedBy.id', $holder['person']->public_id);
     }
 
-    public function test_a_membership_holder_is_refused_a_certification_that_requires_an_id_check_for_a_person_without_one(): void
+    public function test_a_membership_holder_is_refused_a_certification_whose_requirements_a_person_does_not_meet(): void
     {
         $keeper = $this->keeper();
-        $id = $this->certification($keeper['headers'], ['requiresIdCheck' => true]);
+        $id = $this->certification($keeper['headers'], ['requirements' => [['type' => 'identityCheck']]]);
         $holder = $this->holderOf(StartingRoles::MEMBERSHIP);
         $person = $this->people->person();
 
-        $this->grant($holder['headers'], $person, $id)->assertStatus(422)->assertJsonPath('error.code', 'identityCheckNeeded');
+        $this->grant($holder['headers'], $person, $id)->assertStatus(422)->assertJsonPath('error.code', 'requirementsNotMet');
 
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count(), 'Nothing is granted.');
         $this->assertInstanceOf(IdentityCheck::class, $this->app->make(IdentityChecks::class)->record($person, IdentityDocumentType::DrivingLicense, ActedBy::person($keeper['person'])));

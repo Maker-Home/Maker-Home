@@ -584,7 +584,7 @@ TEXT;
                         ],
                         'certifications' => [
                             'type' => 'array',
-                            'description' => 'For the code certificationRequired: the certifications the person does not hold that the class requires, by name (CERT-5). For the code identityCheckNeeded: the certifications that require an ID check the person does not have on record (CERT-15). So a screen can name them; given for no other code.',
+                            'description' => 'For the code certificationRequired: the certifications the person does not hold that the class requires, by name (CERT-5). For the code requirementsNotMet: the certifications the person does not meet the requirements of, each with what is missing, its own requirements and those it takes from an area that marks it as required (CERT-15). So a screen can name them; given for no other code.',
                             'items' => [
                                 'type' => 'object',
                                 'additionalProperties' => false,
@@ -597,6 +597,30 @@ TEXT;
                                     'name' => [
                                         'type' => 'string',
                                         'description' => 'Its name.',
+                                    ],
+                                    'unmetRequirements' => [
+                                        'type' => 'array',
+                                        'description' => 'For the code requirementsNotMet alone, where it is always given: each requirement of the certification the person does not meet, in the order the grant judges them, by its type and what it names, and nothing of the person\'s records.',
+                                        'items' => [
+                                            'type' => 'object',
+                                            'additionalProperties' => false,
+                                            'required' => ['type', 'document', 'accepts'],
+                                            'properties' => [
+                                                'type' => ['type' => 'string', 'enum' => ['agreement', 'identityCheck', 'credential'], 'description' => 'What it asks: an agreement the person is current in, an ID check on record, or a credential of theirs.'],
+                                                'document' => [
+                                                    'type' => ['object', 'null'],
+                                                    'additionalProperties' => false,
+                                                    'required' => ['id', 'title', 'mustBeSigned'],
+                                                    'description' => 'The agreement, at the version it stands at; null for any other type.',
+                                                    'properties' => [
+                                                        'id' => ['type' => 'string', 'description' => 'The document\'s id.'],
+                                                        'title' => ['type' => 'string', 'description' => 'Its title, at the version it stands at.'],
+                                                        'mustBeSigned' => ['type' => 'boolean', 'description' => 'Whether it must be signed: an agreement.'],
+                                                    ],
+                                                ],
+                                                'accepts' => ['type' => ['string', 'null'], 'enum' => ['accessCard', 'badge', 'either', null], 'description' => 'Which credential meets it: an access card, a QR badge, or either; null for any other type.'],
+                                            ],
+                                        ],
                                     ],
                                 ],
                             ],
@@ -695,7 +719,7 @@ TEXT;
                         ],
                         'registrations' => [
                             'type' => 'array',
-                            'description' => 'For the code identityCheckNeeded, where a class\'s attendance is not submitted: the registrations marked completed in a class whose course grants a certification that requires an ID check, whose person\'s ID check is not on record (CERT-15), each with its person as the roster names them to the caller, so a screen can say whose check is lacking. Given for no other code.',
+                            'description' => 'For the code requirementsNotMet, where a class\'s attendance is not submitted: the registrations marked completed whose person does not meet a requirement of a certification the class\'s course grants (CERT-15), each with its person as the roster names them to the caller, so a screen can say who is missing something. Given for no other code.',
                             'items' => [
                                 'type' => 'object',
                                 'additionalProperties' => false,

@@ -26,7 +26,6 @@ final readonly class CertificationFacts
      * @param  ?Course  $course  The course whose completion grants it; null for none.
      * @param  ?Course  $refresherCourse  The course that refreshes it; null for none.
      * @param  bool  $grantedByHand  Whether it may be granted by hand.
-     * @param  bool  $requiresIdCheck  Whether it is granted only to a person whose identity check is on record.
      * @param  bool  $removesFromCourseChannel  Whether a person whose holding expires or is revoked leaves the channel of the course that grants it.
      * @param  list<RequirementToSet>  $requirements  What a person must have before it is granted to them, in order, each checked; none for none.
      */
@@ -41,7 +40,6 @@ final readonly class CertificationFacts
         public ?Course $course,
         public ?Course $refresherCourse,
         public bool $grantedByHand,
-        public bool $requiresIdCheck = false,
         public bool $removesFromCourseChannel = false,
         public array $requirements = [],
     ) {}

@@ -11,6 +11,7 @@ use App\Enums\Catalogue\VisibilityClass;
 use App\Enums\Reports\ReportColumnType;
 use App\Enums\Reports\ReportPeriodType;
 use App\Http\Requests\Certifications\ListCertificationsRequest;
+use App\Http\Resources\Requirements\Requirement;
 use App\Models\Certifications\Certification;
 use App\Services\Certifications\CertificationAnswers;
 use App\Services\Certifications\Certifications;
@@ -21,6 +22,7 @@ use App\Support\Reports\ReportNumber;
 use App\Support\Reports\ReportParameter;
 use App\Support\Reports\ReportQuery;
 use App\Support\Reports\ReportRowValues;
+use App\Support\Requirements\RequirementWords;
 
 /**
  * The list of certifications, declared as a report (docs/design.md REP-3, ADM-1, CERT-1), so it can be
@@ -109,7 +111,6 @@ final readonly class CertificationListReport implements ListReport, WholeReport
             new ReportParameter('search', 'Only the certifications whose name holds every word, case ignored.'),
             new ReportParameter('requiredToEnter', 'Only the certifications required to enter, with true; only those that are not, with false.', ['true', 'false'], asks: Permission::CertificationsCertificationView),
             new ReportParameter('carriesPermissions', 'Only the certifications that carry any permission, with true; only those that carry none, with false.', ['true', 'false']),
-            new ReportParameter('requiresIdentityCheck', 'Only the certifications that require an ID check, with true; only those that do not, with false.', ['true', 'false']),
         ];
     }
 
@@ -128,7 +129,7 @@ final readonly class CertificationListReport implements ListReport, WholeReport
             new ReportColumn('grantedByHand', 'Granted by hand', ReportColumnType::Boolean),
             new ReportColumn('requiredToEnter', 'Required to enter', ReportColumnType::Boolean),
             new ReportColumn('carriesPermissions', 'Carries permissions', ReportColumnType::Boolean),
-            new ReportColumn('requiresIdCheck', 'Requires an ID check', ReportColumnType::Boolean),
+            new ReportColumn('requirements', 'Requirements', ReportColumnType::Text),
             new ReportColumn('retiredAt', 'Deleted', ReportColumnType::Text),
         ];
     }
@@ -244,7 +245,6 @@ final readonly class CertificationListReport implements ListReport, WholeReport
             self::flag($query->parameter('requiredToEnter')),
             $words === false ? [] : $words,
             $carries,
-            self::flag($query->parameter('requiresIdentityCheck')),
         )->where('certifications.created_at', '<=', $query->atText());
         $rows = [];
         foreach ($certifications->lazy(self::BATCH)->chunk(self::BATCH) as $chunk) {
@@ -262,7 +262,7 @@ final readonly class CertificationListReport implements ListReport, WholeReport
                     'grantedByHand' => $certification->grantedByHand,
                     'requiredToEnter' => in_array($key, $required, true),
                     'carriesPermissions' => in_array($key, $carrier, true),
-                    'requiresIdCheck' => $certification->requiresIdCheck,
+                    'requirements' => self::requirements($certification->requirements),
                     'retiredAt' => self::moment($certification->retiredAt),
                 ]);
                 if (count($rows) > $limit) {
@@ -272,6 +272,16 @@ final readonly class CertificationListReport implements ListReport, WholeReport
         }
 
         return $rows;
+    }
+
+    /**
+     * A certification's own requirements in words, in its order, joined with semicolons; empty for none.
+     *
+     * @param  list<Requirement>  $requirements  Its requirements, as its answer gives them.
+     */
+    private static function requirements(array $requirements): string
+    {
+        return implode('; ', array_map(static fn (Requirement $requirement): string => RequirementWords::of($requirement->type, $requirement->document?->title, $requirement->accepts), $requirements));
     }
 
     /**

@@ -237,15 +237,15 @@ final class InstructorApplicationOperationsTest extends InstructorApplicationsTe
         $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count());
     }
 
-    public function test_an_acceptance_where_the_certification_requires_an_id_check_the_person_lacks_changes_nothing(): void
+    public function test_an_acceptance_where_the_person_does_not_meet_the_certifications_requirements_changes_nothing(): void
     {
         [$id, $person, , $course] = $this->opened();
         [, $as] = $this->eventsAdmin();
         $this->instructor($course);
         $certification = $this->stored(Certification::class)->whereKey($course->instructor_certification_id)->sole();
-        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$certification->public_id, ['requiresIdCheck' => true], $as)->assertStatus(200);
+        $this->callOperationFromRead('PATCH', '/api/v1/certifications/'.$certification->public_id, ['requirements' => [['type' => 'identityCheck']]], $as)->assertStatus(200);
 
-        $this->accept($id, $as)->assertStatus(422)->assertJsonPath('error.code', 'identityCheckNeeded');
+        $this->accept($id, $as)->assertStatus(422)->assertJsonPath('error.code', 'requirementsNotMet');
 
         $this->assertNull($this->applicationRecord($id)->ended_as);
         $this->assertSame([], $this->hooksOf(HookName::InstructorApplicationAccepted, $id));

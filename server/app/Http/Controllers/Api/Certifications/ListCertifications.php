@@ -22,8 +22,7 @@ use App\Support\Refusal;
  * managed from their own area and every area inside it alone, and an instructor for their own classes
  * those their course grants or refreshes. It keeps, if asked, to those whose name holds every word
  * searched for, to those required to enter, as the onboarding tool asks to name what its last step grants,
- * to those that carry any permission or none, and to those that do or do not require an ID check, each
- * within that same reach (ADM-1).
+ * and to those that carry any permission or none, each within that same reach (ADM-1).
  */
 final readonly class ListCertifications
 {
@@ -56,7 +55,6 @@ final readonly class ListCertifications
             $request->requiredToEnter(),
             $request->words(),
             $carries,
-            $request->requiresIdentityCheck(),
         );
         if ($page instanceof Refusal) {
             return $page;

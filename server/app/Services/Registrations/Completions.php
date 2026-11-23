@@ -28,9 +28,9 @@ use Psr\Log\LoggerInterface;
  * Who completed a class, and what they earned (docs/design.md EVT-10, CERT-3, CERT-7): the one writer of a
  * registration's mark of completion and of its {@see EarnedCertification} rows. The mark is set on a
  * registration confirmed and checked in at a meeting, with the certifications its course grants that the
- * person earned, all of them where none is named, and it takes effect when attendance is submitted. In a
- * class whose course grants a certification that requires an identity check, a mark is refused until the
- * person's check is on record, whatever it says was earned, an empty list among them, as the grant itself
+ * person earned, all of them where none is named, and it takes effect when attendance is submitted. A mark
+ * is refused while the person does not meet every requirement of each certification the class's course
+ * grants, whatever it says was earned, an empty list among them, as the grant itself
  * asks it (CERT-15, EVT-10). Nobody
  * marks their own registration but an admin who manages events, and an integration key, which acts within
  * its maker's authority, marks its maker's on the same terms. A mark stands only while a check-in does:
@@ -74,9 +74,9 @@ final readonly class Completions
      * @param  bool  $asManager  Whether the caller manages events.
      * @return Registration|Refusal A refusal: `ownRegistration`; `attendanceSubmitted`;
      *                              `registrationNotValid` for one not confirmed; `notCheckedIn`;
-     *                              `unknownReference` naming the certification; `identityCheckNeeded`
-     *                              naming each certification the course grants that requires an identity
-     *                              check the person does not have on record, whatever the mark names (CERT-15).
+     *                              `unknownReference` naming the certification; `requirementsNotMet`
+     *                              naming each certification the course grants whose requirements the
+     *                              person does not meet, with what is missing, whatever the mark names (CERT-15).
      */
     public function set(Registration $registration, ?array $certificationIds, ActedBy $by, bool $asManager): Registration|Refusal
     {
@@ -106,8 +106,8 @@ final readonly class Completions
                     $earned[] = $found[0]->key;
                 }
             }
-            // Completed means checked: in a class whose course grants one that requires the check, whatever the mark names.
-            $needed = $this->certifications->identityCheckRefusal(Person::query()->whereKey($locked->person_id)->firstOrFail(), array_map(static fn (ClassCertification $certification): int => $certification->key, $granted));
+            // Completed means every requirement met, of every certification the course grants, whatever the mark names.
+            $needed = $this->certifications->requirementsRefusal(Person::query()->whereKey($locked->person_id)->firstOrFail(), array_map(static fn (ClassCertification $certification): int => $certification->key, $granted));
             if ($needed !== null) {
                 return $needed;
             }
@@ -201,7 +201,7 @@ final readonly class Completions
         foreach ($earned as $key) {
             $granted = $this->certifications->grantForClass($person, $key, $event->id, $by);
             if ($granted instanceof Refusal) {
-                $this->log->info('A certification earned in a class was not granted.', ['eventId' => $event->public_id, 'eventRegistrationId' => $registration->public_id, 'code' => $granted->codeText()]);
+                $this->log->warning('A certification earned in a class was not granted.', ['eventId' => $event->public_id, 'eventRegistrationId' => $registration->public_id, 'code' => $granted->codeText()]);
             }
         }
         if ($first && $event->course_id !== null) {

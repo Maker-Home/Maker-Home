@@ -16,8 +16,9 @@ use Tests\Support\InPlace;
  * Step 5 of a person's onboarding, Grant (docs/design.md MEM-22, CERT-15, SEC-59), with the client faked:
  * Grant opening the confirm once the ID is checked, and drawn disabled without the permission to grant;
  * the confirm naming only what entering requires and the person does not hold, with Note filled in; the
- * grants, one call for each with a key of its own, from the modal; a refusal after one went through; and
- * a reauthentication asked before anything is granted.
+ * grants, one call for each with a key of its own, from the modal; a refusal after one went through; a
+ * refusal for requirements not met, in the server's words; and a reauthentication asked before anything is
+ * granted.
  */
 final class OnboardingGrantTest extends PortalTestCase
 {
@@ -119,6 +120,31 @@ final class OnboardingGrantTest extends PortalTestCase
             ->assertSeeInOrder(['This grants Hand tools.', 'Granted: Orientation. Sam already holds Hand tools.', 'Typed note.'], false)
             ->assertDontSee('value="'.A::id('orientation').'"', false);
         $this->assertCount(2, $this->api->callsTo('POST', self::GRANTS), 'It stopped at the refusal.');
+    }
+
+    public function test_a_grant_refused_for_requirements_not_met_lands_on_the_confirm_with_its_words_and_nothing_says_it_was_granted(): void
+    {
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $this->scriptReads([]);
+        $this->api->answer('POST', self::GRANTS, 422, ['error' => [
+            ...A::refusal('requirementsNotMet', 'You can\'t grant Orientation until this person has: an ID check, an access card.')['error'],
+            'certifications' => [['id' => A::id('orientation'), 'name' => 'Orientation', 'unmetRequirements' => [
+                ['type' => 'identityCheck', 'document' => null, 'accepts' => null],
+                ['type' => 'credential', 'document' => null, 'accepts' => 'accessCard'],
+            ]]],
+        ]]);
+
+        $this->call('POST', self::PAGE.'/grant', ['certificationIds' => [A::id('orientation'), A::id('tools')], 'note' => 'Typed note.', 'idempotencyKey' => str_repeat('c', 32)], [], [], InPlace::fromModal('http://localhost'.self::PAGE))
+            ->assertRedirect('http://localhost'.self::PAGE.'/grant');
+        $this->api->forgetAnswers();
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $this->api->answer('GET', self::PERSON, 200, $this->newMember([]));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation'), $this->certification('tools', 'Hand tools')]));
+
+        $confirm = $this->get(self::PAGE.'/grant')->assertOk();
+
+        $confirm->assertSee('You can&#039;t grant Orientation until this person has: an ID check, an access card.', false)->assertDontSee('Granted');
+        $this->assertCount(1, $this->api->callsTo('POST', self::GRANTS), 'It stopped at the refusal.');
     }
 
     public function test_a_reauthentication_asked_before_anything_is_granted_draws_the_dialog(): void
@@ -239,7 +265,7 @@ final class OnboardingGrantTest extends PortalTestCase
     {
         return ['id' => A::id($word), 'etag' => '"rcebc1f09cdc56a2d58733caa8d4de3ce"', 'name' => $name, 'description' => '', 'area' => null, 'validityDays' => null, 'validityAppliesFrom' => null,
             'renewalOpensDays' => 60, 'renewableDaysAfterExpiry' => 90, 'renewalMethods' => [], 'course' => null, 'refresherCourse' => null,
-            'grantedByHand' => true, 'requiresIdCheck' => true, 'removesFromCourseChannel' => false, 'levels' => ['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'], 'permissionsApart' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+            'grantedByHand' => true, 'removesFromCourseChannel' => false, 'levels' => ['members' => 'none', 'money' => 'none', 'events' => 'none', 'certifications' => 'none', 'access' => 'none', 'messages' => 'none', 'reports' => 'none', 'system' => 'none'], 'permissionsApart' => [], 'permissionsWithin' => 'everywhere', 'documents' => [], 'requirements' => [], 'retiredAt' => null, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
     }
 
     /**

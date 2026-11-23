@@ -183,7 +183,7 @@ final readonly class InstructorApplications
      *                                       may not grant or define the certification, `unknownReference`
      *                                       naming `courseId` for a course retired since, `notFound` for a
      *                                       certification deleted, or what the grant refuses:
-     *                                       `notGrantedByHand`, `identityCheckNeeded`,
+     *                                       `notGrantedByHand`, `requirementsNotMet`,
      *                                       `renewalMethodNotAllowed`, `ownRecord`, `permissionNotHeld`),
      *                                       after which nothing has changed and the application is open.
      */

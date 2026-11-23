@@ -11,6 +11,7 @@ use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\TokenScope;
 use App\Enums\Courses\RosterScope;
 use App\Enums\Permissions\GivenWithin;
+use App\Enums\Requirements\RequirementType;
 use App\Enums\SignIn\SignInFactor;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
@@ -30,6 +31,7 @@ use App\Support\Certifications\CertificationPermissionSet;
 use App\Support\Courses\CourseChange;
 use App\Support\Permissions\AreaLevels;
 use App\Support\Refusal;
+use App\Support\Requirements\RequirementToSet;
 use Illuminate\Testing\TestResponse;
 use PragmaRX\Google2FA\Google2FA;
 use Symfony\Component\HttpFoundation\Response;
@@ -47,14 +49,14 @@ abstract class StudentsTestCase extends AttendanceTestCase
      * A class of a new course that grants a certification of its own, with the course's roster scope.
      *
      * @param  RosterScope  $scope  The course's roster scope.
-     * @param  bool  $idCheck  Whether what it grants requires an ID check.
+     * @param  bool  $idCheck  Whether what it grants lists the ID check among its own requirements.
      * @return array{0: Event, 1: Course, 2: Certification}
      */
     protected function scopedClass(RosterScope $scope, bool $idCheck = false): array
     {
         $event = $this->aClass();
         $course = $this->courseOf($event);
-        $certification = $this->app->make(Certifications::class)->create(new CertificationFacts('Sample completion '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], $course, null, true, $idCheck));
+        $certification = $this->app->make(Certifications::class)->create(new CertificationFacts('Sample completion '.bin2hex(random_bytes(3)), '', null, null, 30, 30, [], $course, null, true, requirements: $idCheck ? [new RequirementToSet(RequirementType::IdentityCheck)] : []));
         $this->scope($course, $scope);
 
         return [$event, $course, $certification];

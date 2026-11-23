@@ -11,7 +11,6 @@ use App\Models\Certifications\Certification;
 use App\Models\Documents\Document;
 use App\Models\IdentityChecks\IdentityCheck;
 use App\Models\People\Person;
-use App\Models\Requirements\Requirement;
 use App\Services\AccessCards\AccessCards;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Certifications\CertificationRequirements;
@@ -20,6 +19,7 @@ use App\Services\IdentityChecks\IdentityChecks;
 use App\Support\ActedBy;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Refusal;
+use App\Support\Requirements\JoinedRequirement;
 use Database\Fixtures\AccessCardFixture;
 use Illuminate\Support\Facades\DB;
 use Tests\Support\Agreements\TestAgreements;
@@ -74,7 +74,7 @@ final class RequirementsOfManyPeopleTest extends CertificationsTestCase
         $this->assertSame([
             $unsigned->id => [$certification->id => ['agreement']],
             $unchecked->id => [$certification->id => ['identityCheck', 'credential']],
-        ], array_map(static fn (array $byCertification): array => array_map(static fn (array $list): array => array_map(static fn (Requirement $requirement): string => $requirement->type->value, $list), $byCertification), $unmet));
+        ], array_map(static fn (array $byCertification): array => array_map(static fn (array $list): array => array_map(static fn (JoinedRequirement $joined): string => $joined->requirement->type->value, $list), $byCertification), $unmet));
         $this->assertSame($one, $three, 'Three people cost what one does.');
     }
 

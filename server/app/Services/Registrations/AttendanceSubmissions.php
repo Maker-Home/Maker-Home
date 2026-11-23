@@ -31,9 +31,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * Each later registration that rested on the class and needs a certification its person was not marked as
  * having earned there is told so, by a job pushed in the same transaction (CERT-5), and so is the settling
  * of each no-show's ladder (EVT-21). A repeat changes
- * nothing. Attendance is not submitted while a person marked completed in a class whose course grants a
- * certification that requires an identity check has no check on record, as when the certification came to
- * require one after the mark: the refusal names each such registration the caller is given, as the roster
+ * nothing. Attendance is not submitted while a person marked completed does not meet a requirement of a
+ * certification the class's course grants, as when a requirement was added after the mark: the refusal names each such registration the caller is given, as the roster
  * gives them, and nothing is submitted, so nobody is completed without what they earned (CERT-15). A
  * person paying for a seat with an event walk-in code holds nothing up (EVT-40): their checkout is not
  * finished afterwards, and a charge ordered before that settles afterwards confirms a seat that is no
@@ -51,7 +50,7 @@ final readonly class AttendanceSubmissions
      * @param  Completions  $completions  Gives effect to each completion.
      * @param  CertificationsOnTheWay  $onItsWay  The later registrations that rested on the class and need what was not earned there.
      * @param  Dispatcher  $jobs  Pushes the notice to each of them, and the settling of the no-shows' ladder.
-     * @param  ClassCertifications  $certifications  Which people completed still lack the identity check a certification needs.
+     * @param  ClassCertifications  $certifications  Which people completed still lack a requirement of a certification the course grants.
      * @param  RosterReach  $reach  Which registrations the caller is given, as the roster gives them.
      * @param  ClassEnding  $ending  Records what ends with the class.
      */
@@ -74,8 +73,8 @@ final readonly class AttendanceSubmissions
      * @param  ?Caller  $caller  Who is calling, given the registrations a refusal names as the roster gives
      *                           them; null where nobody calls through the API, and each is named.
      * @return Event|Refusal The event as it now stands, or a refusal: `eventCanceled`; `lastMeetingNotStarted`;
-     *                       `identityCheckNeeded` naming each registration marked completed whose person's
-     *                       identity check is not on record.
+     *                       `requirementsNotMet` naming each registration marked completed whose person
+     *                       does not meet a requirement of a certification the class's course grants.
      */
     public function submit(Event $event, ActedBy $by, ?Caller $caller = null): Event|Refusal
     {
@@ -97,9 +96,9 @@ final readonly class AttendanceSubmissions
                 ->whereExists(static function (QueryBuilder $checkIns): void {
                     $checkIns->from('event_check_ins')->whereColumn('event_check_ins.event_registration_id', 'event_registrations.id')->whereNotNull('event_check_ins.checked_in_at');
                 })->orderBy('id')->get()->all();
-            $unchecked = $this->unchecked($locked, array_values($completed));
-            if ($unchecked !== []) {
-                return $this->identityCheckNeeded($caller, $locked, $unchecked);
+            $lacking = $this->lacking($locked, array_values($completed));
+            if ($lacking !== []) {
+                return $this->requirementsNotMet($caller, $locked, $lacking);
             }
             $locked->attendance_submitted_at = CarbonImmutable::instance($now);
             $locked->save();
@@ -120,35 +119,35 @@ final readonly class AttendanceSubmissions
     }
 
     /**
-     * The registrations marked completed and confirmed whose person's identity check is still needed, in
-     * a class whose course grants a certification that requires one, read for them all at once.
+     * The registrations marked completed and confirmed whose person does not meet a requirement of a
+     * certification the class's course grants, read for them all at once.
      *
      * @param  Event  $event  The class.
      * @param  list<Registration>  $completed  Its registrations marked completed and checked in.
      * @return list<Registration> In the order given.
      */
-    private function unchecked(Event $event, array $completed): array
+    private function lacking(Event $event, array $completed): array
     {
         $confirmed = array_values(array_filter($completed, static fn (Registration $registration): bool => $registration->state() === RegistrationState::Confirmed));
         if ($confirmed === [] || $event->course_id === null) {
             return [];
         }
-        $lacking = array_flip($this->certifications->lackingIdentityCheck($event->course_id, array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $confirmed)))));
+        $lacking = array_flip($this->certifications->lackingRequirements($event->course_id, array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $confirmed)))));
 
         return array_values(array_filter($confirmed, static fn (Registration $registration): bool => isset($lacking[$registration->person_id])));
     }
 
     /**
-     * The refusal of a submission for want of identity checks, naming each registration the caller is
-     * given, with its person, as the roster names them.
+     * The refusal of a submission for want of requirements, naming each registration the caller is given,
+     * with its person, as the roster names them.
      *
      * @param  ?Caller  $caller  Who is calling; null for nobody through the API, given each.
      * @param  Event  $event  The class.
-     * @param  non-empty-list<Registration>  $unchecked  The registrations whose person's check is needed.
+     * @param  non-empty-list<Registration>  $lacking  The registrations whose person lacks a requirement.
      */
-    private function identityCheckNeeded(?Caller $caller, Event $event, array $unchecked): Refusal
+    private function requirementsNotMet(?Caller $caller, Event $event, array $lacking): Refusal
     {
-        $shown = $caller === null ? $unchecked : $this->reach->shown($caller, $event, $unchecked);
+        $shown = $caller === null ? $lacking : $this->reach->shown($caller, $event, $lacking);
         $people = Person::query()->whereKey(array_values(array_unique(array_map(static fn (Registration $registration): int => $registration->person_id, $shown))))->get()->keyBy('id');
         $named = [];
         foreach ($shown as $registration) {
@@ -159,11 +158,11 @@ final readonly class AttendanceSubmissions
         }
 
         return new Refusal(
-            RefusalCode::IdentityCheckNeeded,
-            count($unchecked) === 1
-                ? 'You can\'t submit attendance while a person marked completed has no ID check on record. Clear the mark, or ask an admin to record the check.'
-                : 'You can\'t submit attendance while people marked completed have no ID check on record. Clear the marks, or ask an admin to record the checks.',
-            'The class\'s course grants a certification that requires an identity check, and a registration marked completed has none on record for its person.',
+            RefusalCode::RequirementsNotMet,
+            count($lacking) === 1
+                ? 'You can\'t submit attendance while a person marked completed is missing what this class\'s certification requires. Clear the mark, or ask an admin.'
+                : 'You can\'t submit attendance while people marked completed are missing what this class\'s certification requires. Clear the marks, or ask an admin.',
+            'The class\'s course grants a certification whose requirements the person of a registration marked completed does not meet.',
             registrations: $named,
         );
     }

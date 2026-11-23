@@ -55,7 +55,7 @@ final readonly class GrantCertification
      * @param  Person  $personId  The person the path named.
      * @return CertificationHolding|Refusal The holding as it now stands, or a refusal with code
      *                                      `unknownReference` for a certification not found,
-     *                                      `notGrantedByHand`, `identityCheckNeeded`, `certificationHeld` or
+     *                                      `notGrantedByHand`, `requirementsNotMet`, `certificationHeld` or
      *                                      `renewalMethodNotAllowed`; for a certification that carries
      *                                      permissions, `ownRecord` for a grant to the caller or a key's
      *                                      maker and `permissionNotHeld` for a caller who does not hold them

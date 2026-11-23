@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The search and the filters of the list of certifications (docs/design.md ADM-1, CERT-1, CERT-15, PRM-5,
- * PRM-7): words found in the name; those that carry any permission, or none; those that do, or do not,
- * require an ID check. Each keeps to the reach the list gives the caller, so a steward is never given more
+ * PRM-7): words found in the name; those that carry any permission, or none. The filter on an ID check is gone
+ * and is answered as any filter the list does not know. Each keeps to the reach the list gives the caller, so a steward is never given more
  * by a filter, and a page costs the same statements however many rows it holds.
  */
 final class CertificationListFiltersTest extends CertificationsTestCase
@@ -50,15 +50,14 @@ final class CertificationListFiltersTest extends CertificationsTestCase
         $this->assertSame([$none], $this->listed($admin['headers'], ['search' => $word, 'carriesPermissions' => 'false']));
     }
 
-    public function test_requires_identity_check_keeps_to_those_that_do_or_do_not(): void
+    public function test_the_filter_on_an_id_check_is_answered_as_a_filter_the_list_does_not_know(): void
     {
         $admin = $this->keeper();
-        $word = $this->ids->next()->value;
-        $checked = $this->certification($admin['headers'], ['name' => "Checked {$word}", 'requiresIdCheck' => true]);
-        $plain = $this->certification($admin['headers'], ['name' => "Plain {$word}"]);
 
-        $this->assertSame([$checked], $this->listed($admin['headers'], ['search' => $word, 'requiresIdentityCheck' => 'true']));
-        $this->assertSame([$plain], $this->listed($admin['headers'], ['search' => $word, 'requiresIdentityCheck' => 'false']));
+        $gone = $this->callOperation('GET', '/api/v1/certifications?requiresIdentityCheck=true', headers: $admin['headers']);
+        $unknown = $this->callOperation('GET', '/api/v1/certifications?notAFilter=true', headers: $admin['headers']);
+
+        $this->assertSame([$unknown->getStatusCode(), $unknown->json('error.code')], [$gone->getStatusCode(), $gone->json('error.code')]);
     }
 
     public function test_the_filters_narrow_a_stewards_reach_and_never_widen_it(): void
@@ -67,16 +66,15 @@ final class CertificationListFiltersTest extends CertificationsTestCase
         $shop = $this->area($admin['headers']);
         $elsewhere = $this->area($admin['headers']);
         $word = $this->ids->next()->value;
-        $ours = $this->certification($admin['headers'], ['name' => "Ours {$word}", 'areaId' => $shop, 'requiresIdCheck' => true]);
+        $ours = $this->certification($admin['headers'], ['name' => "Ours {$word}", 'areaId' => $shop]);
         $oursPlain = $this->certification($admin['headers'], ['name' => "Ours plain {$word}", 'areaId' => $shop]);
-        $this->certification($admin['headers'], ['name' => "Theirs {$word}", 'areaId' => $elsewhere, 'requiresIdCheck' => true]);
-        $this->certification($admin['headers'], ['name' => "Nobodys {$word}", 'requiresIdCheck' => true]);
+        $this->certification($admin['headers'], ['name' => "Theirs {$word}", 'areaId' => $elsewhere]);
+        $this->certification($admin['headers'], ['name' => "Nobodys {$word}"]);
         $steward = $this->limited(HoldingLimitType::Area, $shop);
 
         $this->assertEqualsCanonicalizing([$ours, $oursPlain], $this->listed($steward['headers'], ['search' => $word]));
-        $this->assertSame([$ours], $this->listed($steward['headers'], ['search' => $word, 'requiresIdentityCheck' => 'true']));
         $this->assertEqualsCanonicalizing([$ours, $oursPlain], $this->listed($steward['headers'], ['search' => $word, 'carriesPermissions' => 'false']));
-        $this->assertCount(3, $this->listed($admin['headers'], ['search' => $word, 'requiresIdentityCheck' => 'true']));
+        $this->assertCount(4, $this->listed($admin['headers'], ['search' => $word, 'carriesPermissions' => 'false']));
     }
 
     public function test_a_page_costs_the_same_statements_however_many_rows_it_holds(): void
@@ -89,7 +87,7 @@ final class CertificationListFiltersTest extends CertificationsTestCase
                 $this->certification($admin['headers'], ['name' => "Rows {$word} {$n}", 'areaId' => $this->area($admin['headers']), 'courseId' => $this->course()]);
             }
         }
-        $query = ['carriesPermissions' => 'false', 'requiresIdentityCheck' => 'false', 'requiredToEnter' => 'false'];
+        $query = ['carriesPermissions' => 'false', 'requiredToEnter' => 'false'];
         $this->listed($admin['headers'], ['search' => $few, ...$query]);
 
         [$forFew, $fewRows] = $this->statements(fn (): array => $this->listed($admin['headers'], ['search' => $few, ...$query]));

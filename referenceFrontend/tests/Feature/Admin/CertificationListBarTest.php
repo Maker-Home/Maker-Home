@@ -33,7 +33,7 @@ final class CertificationListBarTest extends AdminScreenTestCase
             $this->assertMatchesRegularExpression('#data-testid="pill-'.$field.'".*?<summary class="mh-pill" >'.$label.'<#s', $form, $label.' is shown from the start.');
         }
         $this->assertLessThan(strpos($form, 'pill-carriesPermissions'), strpos($form, 'pill-requiredToEnter'));
-        $this->assertStringContainsString('data-testid="more-requiresIdentityCheck"', self::between($form, 'data-testid="addFilter"', 'data-testid="apply"'));
+        $this->assertStringNotContainsString('requiresIdentityCheck', $form, 'No filter on an ID check.');
         foreach (['data-testid="sort"', 'data-testid="clearAll"'] as $none) {
             $this->assertStringNotContainsString($none, $html);
         }
@@ -45,13 +45,13 @@ final class CertificationListBarTest extends AdminScreenTestCase
         $this->signInHolding(['certifications.certification.view']);
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([]));
 
-        $html = (string) $this->get('/admin/certifications?search=laser&requiredToEnter=yes&carriesPermissions=no&requiresIdentityCheck=yes')->assertOk()->getContent();
+        $html = (string) $this->get('/admin/certifications?search=laser&requiredToEnter=yes&carriesPermissions=no')->assertOk()->getContent();
 
         $this->assertSame(
-            ['search' => 'laser', 'requiredToEnter' => 'true', 'carriesPermissions' => 'false', 'requiresIdentityCheck' => 'true'],
+            ['search' => 'laser', 'requiredToEnter' => 'true', 'carriesPermissions' => 'false'],
             $this->api->callsTo('GET', '/api/v1/certifications')[0]['query'],
         );
-        $this->assertStringContainsString('>Requires an ID check: Yes', self::between($html, 'data-testid="pill-requiresIdentityCheck"', '</details>'));
+        $this->assertStringContainsString('>Carries permissions: No', self::between($html, 'data-testid="pill-carriesPermissions"', '</details>'));
         $this->assertStringContainsString('data-testid="noCertificationsMatch"', $html);
         $this->assertStringContainsString('href="'.self::LIST.'" data-testid="clearAll"', $html);
     }

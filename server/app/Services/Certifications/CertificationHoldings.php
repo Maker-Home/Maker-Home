@@ -16,7 +16,6 @@ use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\People\Person;
-use App\Services\IdentityChecks\IdentityChecks;
 use App\Services\IntegrationKeys\KeyColumns;
 use App\Services\IntegrationKeys\ResponsiblePerson;
 use App\Services\Memberships\MembershipDays;
@@ -28,6 +27,8 @@ use App\Support\Certifications\CertificationStanding;
 use App\Support\Certifications\HoldingRecord;
 use App\Support\People\PersonMerge;
 use App\Support\Refusal;
+use App\Support\Requirements\JoinedRequirement;
+use App\Support\Requirements\RequirementWords;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -48,9 +49,11 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * a new holding. A grant takes the certification's row for update, and a revocation the holding's, so two
  * at once take turns.
  *
- * A certification that requires an identity check is granted only to a person whose check is on record
- * (CERT-15): every grant asks {@see lackingIdentityCheck()}, the one question of it, and a renewal asks
- * nothing. The import of existing records does not ask it ({@see grantFromImport()}).
+ * A certification is granted only to a person who meets every requirement of its joined list, its own and
+ * those it takes from an area that marks it as required (CERT-15, ACC-30): every way of granting asks
+ * {@see lackingRequirements()}, the one question of it, at a first grant and at a grant after a lapse or a
+ * revocation, and a renewal asks nothing. The import of existing records does not ask it
+ * ({@see grantFromImport()}).
  *
  * A certification that carries permissions is granted only as {@see CarriedPermissionGrants} allows
  * (PRM-7): every grant asks it before anything is written, with the certification read again under a
@@ -70,7 +73,7 @@ final readonly class CertificationHoldings
      * @param  MembershipDays  $days  The organization's today and the moment now.
      * @param  CertificationStandings  $standings  Where a holding stands.
      * @param  HookAnnouncer  $hooks  Announces a grant and a revocation.
-     * @param  IdentityChecks  $identityChecks  Whose identity check is on record.
+     * @param  CertificationRequirements  $requirements  What each certification's joined list asks, and who does not meet it.
      * @param  NewlyCertified  $newlyCertified  What follows a person newly holding a certification: active for the course it certifies teachers of.
      * @param  KeyColumns  $keyColumns  Writes who granted or revoked, the integration key's column once it is there.
      * @param  HoldingsCache  $holdingsCache  Forgets what callers hold, after a grant, a renewal or a revocation, since a certification may carry permissions.
@@ -84,7 +87,7 @@ final readonly class CertificationHoldings
         private MembershipDays $days,
         private CertificationStandings $standings,
         private HookAnnouncer $hooks,
-        private IdentityChecks $identityChecks,
+        private CertificationRequirements $requirements,
         private NewlyCertified $newlyCertified,
         private KeyColumns $keyColumns,
         private HoldingsCache $holdingsCache,
@@ -105,8 +108,9 @@ final readonly class CertificationHoldings
      * @param  ?int  $eventKey  The row key of the class it came from, for a grant by completing one (CERT-3); null for none.
      * @return CertificationHolding|Refusal The holding as it now stands, or a refusal with code
      *                                      `notGrantedByHand` for a grant by hand of a certification not
-     *                                      granted so, `identityCheckNeeded` for one that requires an
-     *                                      identity check the person does not have on record,
+     *                                      granted so, `requirementsNotMet` for a first grant, or one
+     *                                      after a lapse or a revocation, to a person who does not meet
+     *                                      every requirement of its joined list, naming what is missing,
      *                                      `certificationHeld` for a holder still current before
      *                                      renewal opens, `renewalMethodNotAllowed` for a renewal by hand
      *                                      of one not renewed by a new grant, for a new holder of one
@@ -127,9 +131,12 @@ final readonly class CertificationHoldings
             // Read again under a shared lock: a set of what it carries takes the row for update, so a grant
             // sent with a set is judged by the set.
             $certification = Certification::query()->whereKey($certification->id)->sharedLock()->first() ?? $certification;
-            $lacking = $this->lackingIdentityCheck([$person->id], [$certification])[$person->id] ?? [];
+            $lacking = $this->lackingRequirements([$person], [$certification])[$person->id] ?? [];
             if ($lacking !== []) {
-                return self::identityCheckNeeded(array_map(static fn (Certification $each): array => ['id' => $each->public_id, 'name' => $each->name], $lacking));
+                $described = $this->requirements->described($lacking, [$certification]);
+                if ($described !== []) {
+                    return self::requirementsNotMet($described);
+                }
             }
             $holding = CertificationHolding::query()->where('person_id', $person->id)->where('certification_id', $certification->id)->whereNull('revoked_at')->lockForUpdate()->first();
             $startsOn = $today;
@@ -253,67 +260,57 @@ final readonly class CertificationHoldings
 
     /**
      * The one question every way of granting asks (CERT-15): of some certifications about to be granted to
-     * some people, which each person is not granted until their identity check is on record. Only one that
-     * requires a check, of a person with none on record, is lacking; a check on record holds for good. One
-     * the person holds, not revoked and not lapsed, is renewed and not granted, and asks nothing. Three
-     * statements at most for them all, and none where no certification requires a check.
+     * some people, what each person lacks of each certification's joined list now
+     * ({@see CertificationRequirements::unmet()}). One the person holds, not revoked and not lapsed, is renewed
+     * and not granted, and asks nothing; a holding revoked or lapsed is granted anew, and asks it all. A fixed
+     * number of statements however many people and certifications.
      *
-     * @param  list<int>  $personKeys  The people's row keys.
+     * @param  list<Person>  $people  The people, whole records where they can be.
      * @param  list<Certification>  $certifications  The certifications about to be granted.
-     * @return array<int, list<Certification>> By the person's row key, those lacking in the order given; a person who lacks none is left out.
+     * @return array<int, array<int, list<JoinedRequirement>>> By the person's row key, then the certification's,
+     *                                                         what is not met in the joined list's order; a
+     *                                                         person who lacks nothing is left out.
      */
-    public function lackingIdentityCheck(array $personKeys, array $certifications): array
+    public function lackingRequirements(array $people, array $certifications): array
     {
-        $requiring = [];
+        $unmet = $this->requirements->unmet($people, $certifications, \DateTimeImmutable::createFromInterface($this->days->now()));
+        if ($unmet === []) {
+            return [];
+        }
+        $byKey = [];
         foreach ($certifications as $certification) {
-            if ($certification->requires_id_check === true) {
-                $requiring[$certification->id] = $certification;
-            }
+            $byKey[$certification->id] = $certification;
         }
-        if ($requiring === [] || $personKeys === []) {
-            return [];
-        }
-        $checkedAt = $this->identityChecks->latestOf($personKeys);
-        $unchecked = array_values(array_unique(array_filter($personKeys, static fn (int $key): bool => ! isset($checkedAt[$key]))));
-        if ($unchecked === []) {
-            return [];
-        }
-        $holdings = CertificationHolding::query()->whereIn('person_id', $unchecked)->whereIn('certification_id', array_keys($requiring))->whereNull('revoked_at')->get()->all();
+        $holdings = CertificationHolding::query()->whereIn('person_id', array_keys($unmet))->whereIn('certification_id', array_keys($byKey))->whereNull('revoked_at')->get()->all();
         $last = $this->lastGrants(array_values($holdings));
         $today = $this->days->today();
-        $held = [];
         foreach ($holdings as $holding) {
             $grant = $last[$holding->id] ?? null;
-            if ($grant !== null && $this->standingOf($holding, $requiring[$holding->certification_id], $grant, $today)->state !== CertificationState::Lapsed) {
-                $held[$holding->person_id][$holding->certification_id] = true;
-            }
-        }
-        $lacking = [];
-        foreach ($unchecked as $key) {
-            foreach ($requiring as $certificationKey => $certification) {
-                if (! isset($held[$key][$certificationKey])) {
-                    $lacking[$key][] = $certification;
+            if ($grant !== null && isset($unmet[$holding->person_id][$holding->certification_id]) && $this->standingOf($holding, $byKey[$holding->certification_id], $grant, $today)->state !== CertificationState::Lapsed) {
+                unset($unmet[$holding->person_id][$holding->certification_id]);
+                if ($unmet[$holding->person_id] === []) {
+                    unset($unmet[$holding->person_id]);
                 }
             }
         }
 
-        return $lacking;
+        return $unmet;
     }
 
     /**
-     * The refusal of a grant of certifications that require an identity check the person does not have on
-     * record (CERT-15), naming each.
+     * The refusal of a grant to a person who does not meet every requirement of the certifications' joined
+     * lists (CERT-15), naming each certification with what is missing.
      *
-     * @param  non-empty-list<array{id: string, name: string}>  $certifications  Each by its id and name.
+     * @param  non-empty-list<array{id: string, name: string, unmetRequirements: list<array{type: string, document: ?array{id: string, title: string, mustBeSigned: bool}, accepts: ?string}>}>  $certifications  Each, as {@see CertificationRequirements::described()} names it.
      */
-    public static function identityCheckNeeded(array $certifications): Refusal
+    public static function requirementsNotMet(array $certifications): Refusal
     {
         return new Refusal(
-            RefusalCode::IdentityCheckNeeded,
+            RefusalCode::RequirementsNotMet,
             count($certifications) === 1
-                ? 'This person\'s ID must be checked before they are granted '.$certifications[0]['name'].'. Record the ID check first.'
-                : 'This person\'s ID must be checked before they are granted these certifications. Record the ID check first.',
-            'The certification requires an identity check, and none is on record for the person.',
+                ? 'You can\'t grant '.$certifications[0]['name'].' until this person has: '.RequirementWords::listed($certifications[0]['unmetRequirements']).'.'
+                : 'You can\'t grant these certifications until this person has what each requires.',
+            'The person does not meet every requirement of the certification\'s joined list: its own, and those of an area that marks it as required and of every area above that one.',
             certifications: $certifications,
         );
     }
