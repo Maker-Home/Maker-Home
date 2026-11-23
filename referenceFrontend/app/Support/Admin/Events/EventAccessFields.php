@@ -21,7 +21,7 @@ use Illuminate\Http\Request;
 
 /**
  * The fields of what a registration lets its holder into (docs/design.md EVT-34), as the one partial draws
- * them (resources/views/admin/shared/eventAccessFields.blade.php) for an event's Access form and for the
+ * them (resources/views/admin/shared/eventAccessFields.blade.php) for an event's Edit and for the
  * course form, all under the group {@see GROUP}: the areas ticked, each tool ticked with whether it waits
  * for an instructor, the window before and after each meeting typed in whole minutes and sent as
  * seconds, whether outside doors wait for an instructor, and each ticked door kept unlocked by itself

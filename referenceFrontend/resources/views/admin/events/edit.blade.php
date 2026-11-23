@@ -32,15 +32,35 @@
     data-mh-shown-when; a button of a range sends that range itself. This event is offered and chosen on an
     event that is over too, since an edit acts on it, and on none that is canceled. Post to is drawn
     disabled while another choice than This event is chosen.
+
+    After the prices and seats, while people register here (data-mh-shown-when), what a registration lets
+    its holder into (EVT-34, EVT-39): the one partial admin/shared/eventAccessFields.blade.php, as the
+    course form draws it, carrying the signature of what it drew so that only a change is sent, offered from
+    $accessChoices (App\Http\Controllers\Admin\Events\EventAccessChoices), and left out where the read
+    gave no access ($accessChoices null). It is drawn disabled with the kit's sentence where $mayChangeAccess
+    is false, so nothing of it is sent. For an event of a run it is drawn only while This event is chosen,
+    and in its place, while another choice is, Access is drawn disabled with what to choose, since the range
+    does not reach access. With script off both are drawn, so the group is drawn disabled where the range
+    chosen when the page is drawn is another than This event.
+
+    $othersSaved says a later call of the save was refused after an earlier one saved: the line that the
+    other changes were saved stands above the fields and the refusal at its field. The fields are drawn as
+    typed where a call of what was typed was still to come, and otherwise from the event as it now stands
+    (App\Support\Admin\SeveralCallSave). The values each field carries as drawn are always the event's as
+    it now stands. A refusal that kept nothing typed draws the fields from the event ($typedKept).
 --}}
 @use('App\ApiClient\Course')
 @use('App\ApiClient\EventRange')
+@use('App\ApiClient\EventRegistration')
 @use('App\ApiClient\EventState')
 @use('App\Http\Controllers\Admin\Events\ChangeEvent')
 @use('App\Http\Controllers\Admin\Events\EventInput')
 @use('App\Http\Controllers\Admin\Events\EventPictureInput')
 @use('App\Http\Controllers\Admin\Events\EventTaxClasses')
+@use('App\Support\Admin\EventAccessWords')
 @use('App\Support\Admin\Events\EventWords')
+@use('App\Support\Admin\SeveralCallSave')
+@use('App\Support\Kit\NoPermission')
 @use('App\Support\Admin\MoneyAmount')
 @inject('organization', 'App\Services\Admin\OrganizationTime')
 @php
@@ -75,7 +95,11 @@
     $refusal = $faults->refusalFor($form);
     $canceled = $event->state === EventState::Canceled;
     $pictureOnly = ! $canceled && EventPictureInput::isOfThePicture($refusal);
+    $typedKept = is_array(old()) && old() !== [];
+    $accessWhyOff = $mayChangeAccess ? null : NoPermission::WORDS;
     $runRanges = $event->ranges !== null && $event->ranges->thisAndFollowing !== null ? $event->ranges : null;
+    $sentRange = $refusal !== null ? old(EventInput::RANGE) : null;
+    $otherRange = $runRanges !== null && in_array($sentRange, [EventRange::ThisAndFollowing->value, EventRange::AllEvents->value], true);
     $pictureWhen = null;
     $classCourses = [];
     if ($isClass) {
@@ -112,8 +136,8 @@
         @if ($runRanges !== null)
             @include('admin.events.rangeChoice', ['form' => $form, 'ranges' => $runRanges, 'nothingLeft' => 'Nothing left to change', 'thisEventOpen' => ! $canceled])
         @endif
-        @if ($othersSaved && $pictureOnly)
-            <div class="alert alert-info" role="status" data-testid="othersSaved">{{ EventWords::OTHERS_SAVED }}</div>
+        @if ($othersSaved)
+            <div class="alert alert-info" role="status" data-testid="othersSaved">{{ SeveralCallSave::OTHERS_SAVED }}</div>
         @endif
         <div class="mb-3" data-testid="eventLocation">
             <span class="form-label d-block">Location</span>
@@ -128,9 +152,25 @@
             'class' => $isClass ? $event : null, 'group' => $isClass ? null : $event->whoCanCome,
             'type' => $isClass ? EventInput::CLASS_TYPE : '',
             'privateOffered' => ! $published, 'fromLabel' => null, 'currency' => $organization->organization()?->currency,
-            'classCourse' => $classCourse, 'ownPrices' => ! $isClass, 'taxChoices' => $taxChoices, 'classTaxClasses' => $classTaxClasses,
+            'classCourse' => $classCourse, 'ownPrices' => ! $isClass, 'taxChoices' => $taxChoices, 'classTaxClasses' => $classTaxClasses, 'typedKept' => $typedKept,
         ])
-        @include('admin.events.listings.choices', ['form' => $form, 'courses' => $courses, 'leftGeneral' => false, 'drawn' => true,
+        @if ($accessChoices !== null)
+            <div data-mh-shown-when="registration:{{ EventRegistration::Here->value }}" data-testid="eventEditAccess">
+                @if ($runRanges !== null)
+                    <fieldset class="mb-3" disabled data-mh-shown-when="range:{{ EventRange::ThisAndFollowing->value }} {{ EventRange::AllEvents->value }}" data-testid="eventAccessForRange">
+                        <legend class="form-label">Access</legend>
+                        <p class="form-hint mt-0 mb-0">{{ EventAccessWords::THIS_EVENT_ONLY }}</p>
+                    </fieldset>
+                @endif
+                <fieldset @disabled($accessWhyOff !== null || $otherRange) @if ($runRanges !== null) data-mh-shown-when="range:{{ EventRange::ThisEvent->value }}"@endif data-testid="eventAccessGroup">
+                    @include('admin.shared.eventAccessFields', ['accessForm' => $form, 'accessPrefix' => '', 'access' => $event->access, 'accessChoices' => $accessChoices, 'accessDrawn' => true, 'accessNote' => null])
+                    @if ($accessWhyOff !== null)
+                        <div class="form-hint mb-3" data-testid="eventAccessNoPermission">{{ $accessWhyOff }}</div>
+                    @endif
+                </fieldset>
+            </div>
+        @endif
+        @include('admin.events.listings.choices', ['form' => $form, 'courses' => $courses, 'leftGeneral' => false, 'drawn' => true, 'typedKept' => $typedKept,
             'rangeShownWhen' => $runRanges === null ? null : ['on' => 'range:'.EventRange::ThisEvent->value, 'off' => 'range:'.EventRange::ThisAndFollowing->value.' '.EventRange::AllEvents->value]])
         @if (! $isClass)
             <div class="mb-3" data-testid="eventPictureFields"@if ($pictureWhen !== null) data-mh-shown-when="{{ $pictureWhen }}"@endif>

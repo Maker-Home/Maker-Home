@@ -21,7 +21,7 @@
     follows the choice. Under the rest, who is registered (admin/events/registrations.blade.php), then
     who is waiting (admin/events/waitlist.blade.php), then the seats being held (admin/events/holds.blade.php).
     For an event people register for here, what a registration lets its holder into stands after its place
-    (admin/events/accessCard.blade.php), and who came in on its passes after who is registered
+    (admin/events/accessCard.blade.php), which Edit sets, and who came in on its passes after who is registered
     (admin/events/accessLog.blade.php, $accessLog). After where it is posted, the card of the check-in
     tablets (hardware/tablet/card.blade.php, $tablets, #checkInTablets), whose presses redraw it alone.
 
@@ -34,7 +34,7 @@
     Cancel the list, the summary's seats, the waiting list and the seats held (REGISTRATIONS); Release
     the seats held and the summary (HOLDS); the instructors' Add and Remove the instructors with their pay
     (INSTRUCTORS); the pay's Edit and Use the course's the pay with every part whose form carries the
-    event's version tag (PAY_SAVED); the save of Edit access the Access card (ACCESS); the log's pager the log. Duplicate's save leads to the new event's page, so it is a page of its own. A refusal
+    event's version tag (PAY_SAVED); the log's pager the log. Duplicate's save leads to the new event's page, so it is a page of its own. A refusal
     of publishing is drawn under the head, inside the body; a refusal of canceling is drawn in the box,
     which opens again over the page with it, or, where Cancel is no longer offered, under the head as
     Publish's is.

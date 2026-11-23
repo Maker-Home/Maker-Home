@@ -16,6 +16,8 @@
     takes (admin/events/rangeChoice.blade.php, EVT-15): the ticks are drawn as they are while This event is
     chosen, and drawn again disabled, with "Set on the first event of the run" as their title and as words
     a screen reader reads, while another choice is, since where a run is posted is set for that event alone.
+    After a refusal of the form the ticks are drawn as sent, unless $typedKept is false, where the refusal
+    kept nothing typed and they are drawn as the event has them.
 --}}
 @use('App\Http\Controllers\Admin\Events\EventInput')
 @use('App\Http\Controllers\Admin\Events\Listings\ListingChoices')
@@ -23,7 +25,7 @@
 @use('App\Support\Api\ShownRefusal')
 @php
     $rangeShownWhen ??= null;
-    $refused = $faults->form === $form;
+    $refused = $faults->form === $form && ($typedKept ?? true);
     $field = ListingChoices::FIELD;
     $courseIds = $courses instanceof ShownRefusal ? [] : array_map(static fn ($course): string => (string) $course->id, $courses);
     $types = $listingChoices->types;

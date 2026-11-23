@@ -5,15 +5,18 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\CalendarEvent;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Courses\CourseTaxClasses;
 use App\Http\Controllers\Admin\Events\Listings\ListingChoices;
 use App\Services\Admin\AdminAnswers;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\Events\EventChoices;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\SeveralCallSave;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -32,6 +35,13 @@ use Illuminate\Http\Response;
  * A general event's form also asks the tax class of its seat and of its materials fee
  * ({@see EventTaxClasses}), chosen as the event has them, and carries the event's version tag as this view
  * read it ({@see RecordTags}), which the save sends back.
+ *
+ * For an event people register for here, after its prices and seats stands what a registration lets its
+ * holder into (EVT-34, EVT-39), the fields the course form draws, offered from the areas and tools the admin
+ * may see ({@see EventAccessChoices}), a door not kept unlocked yet starting at the first meeting's window.
+ * They are drawn disabled with the kit's sentence for a person who may not manage events, the permission
+ * the server checks them against. After a later call of the save was refused, the form says that the other
+ * changes were saved ({@see SeveralCallSave}).
  */
 final readonly class ShowChangeEvent
 {
@@ -41,10 +51,12 @@ final readonly class ShowChangeEvent
      * @param  AdminAnswers  $answers  The page when the API refuses.
      * @param  RefusalsForPeople  $refusals  Makes a refusal of the course fit to show.
      * @param  Factory  $views  Blade.
-     * @param  AdminFeedback  $feedback  Whether the other changes were saved before the picture was refused.
+     * @param  AdminFeedback  $feedback  Whether the other changes were saved before a later call was refused.
      * @param  ListingChoices  $listings  Where the event is posted.
      * @param  EventTaxClasses  $taxClasses  The tax classes a general event's lines are offered.
      * @param  CourseTaxClasses  $courseTaxClasses  The tax classes of a class's course, drawn read only.
+     * @param  EventAccessChoices  $accessChoices  The areas and tools a registration may open.
+     * @param  CurrentPerson  $person  Whether the person may manage events, and so change the access.
      */
     public function __construct(
         private ApiClient $api,
@@ -56,6 +68,8 @@ final readonly class ShowChangeEvent
         private ListingChoices $listings,
         private EventTaxClasses $taxClasses,
         private CourseTaxClasses $courseTaxClasses,
+        private EventAccessChoices $accessChoices,
+        private CurrentPerson $person,
     ) {}
 
     /**
@@ -85,10 +99,25 @@ final readonly class ShowChangeEvent
             'event' => $event,
             'categories' => $this->choices->categories(),
             'courses' => $this->choices->courses(),
-            'othersSaved' => EventPictureInput::othersSaved($this->feedback),
+            'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
+            'accessChoices' => $event->access === null ? null : $this->accessChoices->around($event->access, self::firstMeetingSeconds($event)),
+            'mayChangeAccess' => $this->person->holds(PermissionKey::EventsEventManage),
             'listingChoices' => $this->listings->forChange($event),
             'taxChoices' => $courseId === null ? $this->taxClasses->choices() : null,
             'etag' => RecordTags::forForm($request, ChangeEvent::FORM, $event->etag),
         ])->render());
+    }
+
+    /**
+     * The length of the event's first meeting, from which a door not kept unlocked yet starts.
+     *
+     * @param  CalendarEvent  $event  The event as readEvent answered it.
+     * @return ?int Null for an event with no meeting yet.
+     */
+    private static function firstMeetingSeconds(CalendarEvent $event): ?int
+    {
+        $first = $event->meetings[0] ?? null;
+
+        return $first === null ? null : max(0, $first->endsAt->getTimestamp() - $first->startsAt->getTimestamp());
     }
 }

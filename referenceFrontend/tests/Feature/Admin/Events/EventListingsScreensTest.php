@@ -240,6 +240,26 @@ final class EventListingsScreensTest extends EventsScreenTestCase
             array_column($this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT), 'body'));
     }
 
+    public function test_after_a_later_call_is_refused_the_ticks_are_drawn_as_the_event_now_has_them(): void
+    {
+        $this->holding(PermissionKey::EventsEventManage, PermissionKey::EventsEventViewAll);
+        $this->scriptChoices();
+        $this->scriptPlaces();
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['listings' => [self::listing(self::BOARD, 'Sample board', 'notPosted')]]));
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed());
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/access', 422, self::refused('unknownReference', 'Choose areas you can see.'));
+        $drawn = ['title' => 'Safety class one', 'description' => "A first line.\nA second line.", 'categoryIds' => self::CATEGORY, 'courseId' => self::COURSE,
+            'private' => '0', 'registration' => 'here', 'waiverAsked' => '1', 'note' => ''];
+        $access = ['sent' => '1', 'drawn' => '||900|900|1|', 'startsBeforeMinutes' => '20', 'endsAfterMinutes' => '15', 'instructorFirstAtOutsideDoors' => '1',
+            'drawnSeconds' => ['startsBeforeMinutes' => '900', 'endsAfterMinutes' => '900']];
+        $board = ['shown' => ['class' => '1'], 'default' => ['class' => '1', 'generalEvent' => '0'], 'drawn' => '0', 'posted' => ['class' => '1']];
+
+        $this->patch(self::PAGE, ['etag' => self::EVENT_TAG, ...$drawn, 'type' => 'class', 'drawn' => $drawn, 'listing' => [self::BOARD => $board], 'access' => $access])->assertRedirect(self::PAGE.'/edit');
+
+        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/events/'.self::EVENT.'/access'));
+        $this->assertSame(['Sample board' => true], self::ticks((string) $this->get(self::PAGE.'/edit')->assertOk()->getContent(), 'class'), 'Nothing typed is kept, so the tick is the event\'s.');
+    }
+
     public function test_the_card_says_where_the_event_stands_at_each_place(): void
     {
         $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsEventManage);

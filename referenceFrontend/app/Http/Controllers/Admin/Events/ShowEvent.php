@@ -44,7 +44,7 @@ use Illuminate\Http\Response;
  * stands the way back: opened from the list of events, Back, Previous and Next through that list with the
  * same filters, with its place and the total (readEventNeighbors, {@see Stepping}); opened any
  * other way, Back alone, to the list with nothing set. For an event people register for here, what a
- * registration lets its holder into, after its place, with Edit access ({@see ShowEventAccess}), and
+ * registration lets its holder into, after its place, which Edit sets ({@see ShowChangeEvent}), and
  * after who is registered, who came in on its passes ({@see EventAccessLog}); where that log is asked for
  * by its Show who came in and the server first asks the admin to confirm it is them, the page answers the
  * way to that dialog.
@@ -59,6 +59,15 @@ use Illuminate\Http\Response;
  *
  * Publishing and canceling are each an "are you sure" box on this page; canceling asks its reason there.
  * Each carries an idempotency key, so a second press does it once.
+ *
+ * The event has one Edit, which holds every field of its own ({@see ShowChangeEvent}). The forms beside it,
+ * and why each is a form of its own:
+ * - Times and location: moving a published event is told to the people registered, with its reason.
+ * - The instructors' Add and Remove: rows, each saved at once, and an add gives a person the class's roster.
+ * - Instructor pay: it moves money and is refused on its own terms; it joins Edit in a package of its own.
+ * - Publish: an act, which puts the event on the calendar.
+ * - Cancel: an act, which tells the people registered and refunds them.
+ * - Duplicate: it makes another event.
  */
 final readonly class ShowEvent
 {
@@ -83,12 +92,6 @@ final readonly class ShowEvent
 
     /** The part that says what a registration lets its holder into. */
     public const string ACCESS = 'eventAccess';
-
-    /**
-     * The parts the save of Edit access redraws: what a registration lets its holder into, with every other
-     * part whose form carries the event's version tag, which the save moves.
-     */
-    public const string ACCESS_SAVED = 'eventAccess eventHead eventSummaryCard eventInstructors';
 
     /** The part a listing's Mark as posted, Mark as changed and Mark as canceled redraw: where the event is posted. */
     public const string LISTINGS = 'eventListings';

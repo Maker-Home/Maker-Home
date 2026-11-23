@@ -5,13 +5,19 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Events;
 
 use App\ApiClient\ApiClient;
+use App\ApiClient\CalendarEvent;
 use App\ApiClient\EventRange;
+use App\ApiClient\EventRegistration;
 use App\ApiClient\Refusal;
+use App\ApiClient\SetEventAccessRequest;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\FormOutcome;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
+use App\Support\Admin\Events\EventAccessFields;
+use App\Support\Admin\FormInput;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\SeveralCallSave;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\FileUploads;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -19,31 +25,28 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `PATCH /admin/events/{eventId}`: change an event's facts (changeEvent, docs/design.md W-39 step 5),
- * sending only what was typed otherwise than the form was drawn with ({@see EventInput}); a form sent
- * with nothing changed calls nothing. A refusal, a published event made private or a canceled one among
- * them, comes back to the form in the server's words, with what was typed, and no picture is sent.
+ * `PATCH /admin/events/{eventId}`: save the event's one Edit (docs/design.md W-39 step 5, EVT-34), sending
+ * only what was typed otherwise than the form was drawn with; a form sent with nothing changed calls nothing.
+ * Its calls go in one order, each with the version tag the call before it answered ({@see SeveralCallSave}):
  *
- * Its picture (EVT-42, {@see EventPictureInput}) is a general event's alone, since a class's is its
- * course's, so none is sent for a class. It is sent after the facts are saved: a file chosen is set,
- * the tick removes it, and a file that did not arrive, or a file with the tick, is refused before
- * anything is sent. A picture refused once the
- * facts were saved draws the form again from the event as it now stands, with the server's words beside
- * the field and the line that the other changes were saved.
+ * 1. For a general event, the tax class of its seat and of its materials fee, each where the form drew it and
+ *    the class chosen is not the one drawn ({@see EventTaxClasses}). It asks a recent reauthentication, so it
+ *    goes first and nothing is saved before its dialog, drawn over the form, whose one answer sends the form
+ *    again.
+ * 2. The facts (changeEvent, {@see EventInput}). For an event of a run they go to this event, this and
+ *    following events, or all events of the run, as the form's choice sent it (EVT-15).
+ * 3. What a registration lets its holder into (setEventAccess, {@see EventAccessFields}), sent whole where it
+ *    differs from what the form drew, for an event people register for here, and only while This event is
+ *    chosen, since the range does not reach access.
+ * 4. Its picture (EVT-42, {@see EventPictureInput}), a general event's alone, since a class's is its course's:
+ *    a file chosen is set, the tick removes it.
  *
- * For a general event, the tax class of its seat and of its materials fee is set first, before its facts,
- * where the form drew them and the class chosen is not the one the form was drawn with
- * ({@see EventTaxClasses}), with the version tag the form was drawn with ({@see RecordTags}): a class chosen
- * over a version changed since is refused, and so is nothing else saved. A refusal comes back to the form in
- * the server's words beside its field, with what was typed; where the server asks a recent
- * reauthentication, its dialog is drawn over the form, and its one answer sends the form again. The facts go
- * with the tag the form was drawn with, or, where a line's class was set, the tag the last line's write
- * answered; the picture goes with the tag the facts' save answered, or the facts' own tag where none were
- * sent. Nothing is read again for a tag.
- *
- * For an event of a run, the facts go to this event, this and following events, or all events of the run, as
- * the form's choice sent it (EVT-15); where the event is posted, its tax classes and its picture are this
- * event's alone.
+ * A window or a door's time that cannot be sent, and a file that did not arrive or a file with the tick, are
+ * refused before anything is sent. A refusal with nothing saved yet comes back to the form in the server's
+ * words, with what was typed; one after an earlier call saved comes back with the refusal at its field and the
+ * line that the other changes were saved, with what was typed where a call of it was still to come, and
+ * otherwise drawn from the event as it now stands ({@see SeveralCallSave::refusedAfterSaving()}). For an event
+ * of a run that is posted, its tax classes and its picture are this event's alone.
  */
 final readonly class ChangeEvent
 {
@@ -55,8 +58,8 @@ final readonly class ChangeEvent
      * @param  OrganizationTime  $time  Gives the organization's currency.
      * @param  UrlGenerator  $urls  The event's page and the form's.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  The refusal of the picture, for the form's page.
-     * @param  RefusalsForPeople  $refusals  A refusal of the picture as a person reads it.
+     * @param  AdminFeedback  $feedback  The refusal of a later call, for the form's page.
+     * @param  RefusalsForPeople  $refusals  A refusal of a later call as a person reads it.
      * @param  FileUploads  $uploads  The one reader of the picture chosen.
      * @param  EventTaxClasses  $taxClasses  The tax class of the event's own lines.
      */
@@ -94,53 +97,130 @@ final readonly class ChangeEvent
         }
         $change = $input->toChange();
         if ($change instanceof Refusal) {
-            $back = $this->outcome->refused($request, $change, 'changeEvent', self::FORM, $form);
-            if ($general) {
-                $picture->chooseAgain($this->feedback, self::FORM);
-            }
-
-            return $back;
+            return $this->unsendable($request, $change, 'changeEvent', $form, $general ? $picture : null);
         }
-        $set = false;
-        foreach ($general ? $this->taxClasses->toSetOnChange($request) : [] as $chosen) {
-            $classed = $this->api->setEventTaxClass($eventId, $chosen['line'], $chosen['body'], $etag);
-            if ($classed instanceof Refusal) {
-                $back = $this->taxClasses->refusedOnForm($request, $classed, $chosen['line'], $eventId, self::FORM, $form);
+        $access = $this->accessToSet($request, $input);
+        if ($access instanceof Refusal) {
+            return $this->unsendable($request, $access, 'setEventAccess', $form, $general ? $picture : null);
+        }
+        $lines = $general ? $this->taxClasses->toSetOnChange($request) : [];
+        $save = new SeveralCallSave($etag, count($lines) + ($change === null ? 0 : 1) + ($access === null ? 0 : 1));
+        foreach ($lines as $chosen) {
+            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setEventTaxClass($eventId, $chosen['line'], $chosen['body'], $tag)));
+            if ($refused !== null) {
+                $back = $save->refusedAfterSaving($request, $this->feedback, $this->refusals->forPerson(EventTaxClasses::onItsField($refused, $chosen['line']), 'setEventTaxClass'), self::FORM, $form)
+                    ?? $this->taxClasses->refusedOnForm($request, $refused, $chosen['line'], $eventId, self::FORM, $form);
                 $picture->chooseAgain($this->feedback, self::FORM);
 
                 return $back;
             }
-            $etag = $classed->etag;
-            $set = true;
         }
         if ($change !== null) {
-            $changed = $this->api->changeEvent($eventId, $change, $etag);
-            if ($changed instanceof Refusal) {
-                $back = $this->outcome->refused($request, $changed, 'changeEvent', self::FORM, $form);
-                if ($general) {
-                    $picture->chooseAgain($this->feedback, self::FORM);
-                }
-
-                return $back;
+            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->changeEvent($eventId, $change, $tag)));
+            if ($refused !== null) {
+                return $this->refusedLater($request, $save, $refused, 'changeEvent', $form, $general ? $picture : null);
             }
-            $etag = $changed->etag;
         }
-        $sent = $general ? $picture->sendPicture($eventId, $etag, $this->api, $this->refusals) : null;
+        if ($access !== null) {
+            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setEventAccess($eventId, $access, $tag)));
+            if ($refused !== null) {
+                return $this->refusedLater($request, $save, $refused, 'setEventAccess', $form, $general ? $picture : null);
+            }
+        }
+        $sent = $general ? $picture->sendPicture($eventId, $save->etag(), $this->api, $this->refusals) : null;
         if ($sent instanceof ShownRefusal) {
-            $this->feedback->refused($sent, self::FORM);
-            if ($change !== null || $set) {
-                $this->feedback->keep(EventPictureInput::OTHERS_SAVED, ['saved' => '1']);
+            $back = $save->refusedAfterSaving($request, $this->feedback, $sent, self::FORM, $form);
+            if ($back === null) {
+                $this->feedback->refused($sent, self::FORM);
             }
 
-            return new RedirectResponse($form, 303);
+            return $back ?? new RedirectResponse($form, 303);
         }
 
         $several = $change !== null && in_array($change->range, [EventRange::ThisAndFollowing, EventRange::AllEvents], true);
 
         return $this->outcome->done($request, $page, match (true) {
             $several => 'The events were changed.',
-            $change !== null || $set => 'The event was changed.',
+            $save->saved() => 'The event was changed.',
             default => $sent ?? 'Nothing was changed.',
         });
+    }
+
+    /**
+     * What a registration lets its holder into, to send: the Access group read whole where the form drew it,
+     * people register for the event here as the form sent it, This event is the range chosen or no range is
+     * asked, and what was sent differs from what the form drew.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  EventInput  $input  The form's other fields.
+     * @return SetEventAccessRequest|Refusal|null Malformed, on its field, for a window or a door's time that
+     *                                            cannot be sent; null where there is nothing to send.
+     */
+    private function accessToSet(Request $request, EventInput $input): SetEventAccessRequest|Refusal|null
+    {
+        $range = $input->range();
+        $registration = FormInput::text($request, 'registration');
+        $drawnRegistration = FormInput::group($request, EventInput::DRAWN)['registration'] ?? null;
+        if (! EventAccessFields::drawn($request)
+            || ($range instanceof EventRange && $range !== EventRange::ThisEvent)
+            || ($registration !== '' ? $registration : $drawnRegistration) !== EventRegistration::Here->value) {
+            return null;
+        }
+        $read = EventAccessFields::read($request, '');
+        if ($read instanceof Refusal) {
+            return $read;
+        }
+        $drawn = FormInput::group($request, EventAccessFields::GROUP)[EventAccessFields::DRAWN] ?? null;
+
+        return is_string($drawn) && $drawn === EventAccessFields::signature($read) ? null : EventAccessFields::toSet($read);
+    }
+
+    /**
+     * Where what was typed cannot be sent: back to the form with what was typed, nothing sent; a picture
+     * chosen is asked for again.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  Refusal  $refused  The refusal, `malformed` on its field.
+     * @param  string  $operation  The operation it would have gone to.
+     * @param  string  $form  The form's page.
+     * @param  ?EventPictureInput  $picture  The picture of a general event; null for a class.
+     */
+    private function unsendable(Request $request, Refusal $refused, string $operation, string $form, ?EventPictureInput $picture): RedirectResponse
+    {
+        $back = $this->outcome->refused($request, $refused, $operation, self::FORM, $form);
+        $picture?->chooseAgain($this->feedback, self::FORM);
+
+        return $back;
+    }
+
+    /**
+     * Where the facts or the access are refused: back to the form, with the line that the other changes were
+     * saved where an earlier call saved ({@see SeveralCallSave::refusedAfterSaving()}), and otherwise with what
+     * was typed; a picture chosen is asked for again.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  SeveralCallSave  $save  The calls made so far.
+     * @param  Refusal  $refused  The refusal.
+     * @param  string  $operation  The operation refused.
+     * @param  string  $form  The form's page.
+     * @param  ?EventPictureInput  $picture  The picture of a general event; null for a class.
+     */
+    private function refusedLater(Request $request, SeveralCallSave $save, Refusal $refused, string $operation, string $form, ?EventPictureInput $picture): RedirectResponse
+    {
+        $back = $save->refusedAfterSaving($request, $this->feedback, $this->refusals->forPerson($refused, $operation), self::FORM, $form)
+            ?? $this->outcome->refused($request, $refused, $operation, self::FORM, $form);
+        $picture?->chooseAgain($this->feedback, self::FORM);
+
+        return $back;
+    }
+
+    /**
+     * The version tag an answer carries, or its refusal.
+     *
+     * @param  CalendarEvent|Refusal  $answer  The API's answer.
+     */
+    private static function tagOf(CalendarEvent|Refusal $answer): Refusal|string
+    {
+        return $answer instanceof Refusal ? $answer : $answer->etag;
     }
 }

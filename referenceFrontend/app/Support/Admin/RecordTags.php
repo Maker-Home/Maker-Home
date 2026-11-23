@@ -90,6 +90,17 @@ final readonly class RecordTags
     }
 
     /**
+     * Whether a refusal says the save was not made from the version as it stands (`changedSinceRead`,
+     * `ifMatchNeeded`).
+     *
+     * @param  ?RefusalCode  $code  The refusal's code; null for a code this client does not know.
+     */
+    public static function isStale(?RefusalCode $code): bool
+    {
+        return in_array($code, self::STALE, true);
+    }
+
+    /**
      * Whether a form refused with a code goes on carrying the tag it sent: where it keeps its idempotency
      * key, and where the save was not made from the version as it stands.
      *
@@ -97,6 +108,6 @@ final readonly class RecordTags
      */
     private static function keepsTag(?RefusalCode $code): bool
     {
-        return IdempotencyKeys::keepsKey($code) || in_array($code, self::STALE, true);
+        return IdempotencyKeys::keepsKey($code) || self::isStale($code);
     }
 }

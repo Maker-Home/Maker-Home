@@ -6,33 +6,47 @@ namespace Tests\Feature\Admin\Events;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\Events\EventAccessLog;
-use App\Http\Controllers\Admin\Events\SetEventAccess;
 use App\Http\Controllers\Admin\Events\ShowEvent;
-use App\Http\Middleware\AnswerModal;
 use App\Services\Admin\Reauthentications;
 use App\Support\Admin\EventAccessWords;
+use App\Support\Admin\Events\EventWords;
+use App\Support\Admin\SeveralCallSave;
 use App\Support\Kit\NoPermission;
 use Carbon\CarbonImmutable;
+use Dom\Element;
 use Dom\HTMLDocument;
+use Illuminate\Http\UploadedFile;
 use Tests\Feature\Admin\PlaceScreensTest;
+use Tests\Support\Admin\BillingAnswers as B;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * What a registration lets its holder into, on an event's admin page (docs/design.md EVT-34, EVT-37): the
- * Access card drawn from the server's answer, Edit access and its form sent whole with the window in
- * seconds, the card redrawn in place, every refusal drawn in the server's words, a list the admin may
- * not see drawn disabled with its places kept, each door kept unlocked by itself (EVT-39) with its time
- * and its refusal beside it, and the Access log of who came in on the class's passes and each unlock.
- * Access is at stake, so each refusal and each disabled control is held here.
+ * What a registration lets its holder into, on an event's admin page (docs/design.md EVT-34, EVT-37, EVT-39):
+ * the Access card drawn from the server's answer with no press of its own; the Access group of the event's
+ * Edit, drawn from the event while people register here, sent whole only where it changed, after the tax
+ * class and the facts and before the picture, each call with the tag the one before answered; a later call
+ * refused after an earlier one saved; the group disabled without the event's permission, a list the person
+ * may not see carried unchanged, and the group drawn for This event alone of a run; and the Access log of who
+ * came in on the class's passes and each unlock. The behaviour of each field of the group is the shared
+ * partial's, held by the course form's tests.
  */
 final class EventAccessScreensTest extends EventsScreenTestCase
 {
     /** The event's page. */
     private const string PAGE = 'http://localhost/admin/events/'.self::EVENT;
 
-    /** The access form's page. */
-    private const string FORM = self::PAGE.'/access';
+    /** The event's Edit. */
+    private const string EDIT = self::PAGE.'/edit';
+
+    /** The event's tag as the first call of a save answers it. */
+    private const string TAG_ONE = '"r0b1c2d3e4f5061728394a5b6c7d8e9f0"';
+
+    /** The event's tag as the second call of a save answers it. */
+    private const string TAG_TWO = '"r9e8d7c6b5a49382716051f2e3d4c5b6a"';
+
+    /** The event's tag as the third call of a save answers it. */
+    private const string TAG_THREE = '"r5c4b3a29180f7e6d5c4b3a2918070605"';
 
     /** The API's path of the event's access. */
     private const string API = '/api/v1/events/'.self::EVENT.'/access';
@@ -40,10 +54,7 @@ final class EventAccessScreensTest extends EventsScreenTestCase
     /** The API's path of the event's access record. */
     private const string LOG = '/api/v1/events/'.self::EVENT.'/accessRecords';
 
-    /** The idempotency key a test sends. */
-    private const string KEY = 'KeyKeyKeyKeyKeyKeyKeyKeyKeyKey01';
-
-    public function test_the_card_names_the_doors_the_tools_the_window_and_the_outside_doors_from_the_answer(): void
+    public function test_the_card_names_the_doors_the_tools_the_window_and_the_outside_doors_from_the_answer_and_draws_no_press(): void
     {
         $this->managing();
         $this->scriptPage(['access' => self::access()]);
@@ -56,7 +67,8 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->assertStringContainsString('From 30 minutes before each meeting to 1 minute after it ends', $card);
         $this->assertStringContainsString('data-testid="accessOutsideDoors">Open on the pass alone</dd>', $card);
         $this->assertStringContainsString(EventAccessWords::NOTHING_OPENS, $card);
-        $this->assertMatchesRegularExpression('#href="'.preg_quote(self::FORM, '#').'" data-mh-modal(="")? data-mh-target="'.ShowEvent::ACCESS_SAVED.'" data-testid="editAccess"#', $card);
+        $this->assertStringNotContainsString('<a ', $card, 'The event\'s Edit sets what the card says.');
+        $this->assertStringNotContainsString('<button', $card);
     }
 
     public function test_an_event_with_nothing_set_says_none_and_the_default_window_and_one_not_registered_here_has_no_card(): void
@@ -77,343 +89,354 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $this->assertStringNotContainsString('data-testid="eventAccessLog"', $html);
     }
 
-    public function test_edit_access_is_disabled_with_the_kits_sentence_for_an_admin_who_may_not_manage_events(): void
-    {
-        $this->holding(PermissionKey::EventsEventViewAll, PermissionKey::EventsRegistrationViewAll);
-        $this->scriptPage(['access' => self::access()]);
-
-        $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowEvent::ACCESS);
-
-        InPlace::assertDisabledIn($card, 'editAccess');
-        $this->assertStringNotContainsString('href="'.self::FORM.'"', $card);
-        $this->assertStringContainsString('Laser cutter', $card, 'The card itself is still drawn.');
-    }
-
-    public function test_edit_access_is_disabled_with_its_own_sentence_on_a_canceled_event(): void
+    public function test_a_canceled_events_card_draws_no_press_and_says_nothing_of_changing_it_and_the_old_form_is_gone(): void
     {
         $this->managing();
-        $this->scriptPage(['state' => 'canceled', 'publishedAt' => self::at('-1 day')], ['cancellation' => ['canceledAt' => self::at('-1 minute'), 'reason' => 'Ill.']]);
+        $this->scriptPage(['state' => 'canceled', 'publishedAt' => self::at('-1 day'), 'access' => self::access()], ['cancellation' => ['canceledAt' => self::at('-1 minute'), 'reason' => 'Ill.']]);
 
         $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowEvent::ACCESS);
 
-        InPlace::assertDisabledIn($card, 'editAccess', EventAccessWords::CANCELED);
-        $this->assertStringNotContainsString('href="'.self::FORM.'"', $card);
+        $this->assertStringContainsString('Laser cutter', $card);
+        $this->assertStringNotContainsString('data-mh-disabled', $card);
+        $this->assertStringNotContainsString('canceled', $card);
+        $this->assertStringNotContainsString('<a ', $card);
+        $this->get(self::PAGE.'/access')->assertNotFound();
+        $this->put(self::PAGE.'/access', ['etag' => self::EVENT_TAG, 'access' => ['sent' => '1', 'startsBeforeMinutes' => '15', 'endsAfterMinutes' => '15']]);
+        $this->assertSame([], $this->api->callsTo('PUT', self::API), 'Nothing answers at the old address.');
     }
 
-    public function test_the_form_offers_the_areas_as_their_tree_and_the_tools_with_what_is_set_ticked(): void
+    public function test_edit_draws_access_after_the_prices_and_seats_from_the_event_while_people_register_here(): void
     {
         $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::access()]));
+        $this->scriptChoices();
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::unlocking()]));
         $this->scriptPlaces();
 
-        $page = $this->get(self::FORM);
+        $page = $this->get(self::EDIT)->assertOk();
 
-        self::assertAdminPage($page);
         $html = (string) $page->getContent();
-        $this->assertSame([['limit' => '200']], array_map(static fn (array $call): array => $call['query'], $this->api->callsTo('GET', '/api/v1/areas')));
-        $this->assertSame([['limit' => '200']], array_map(static fn (array $call): array => $call['query'], $this->api->callsTo('GET', '/api/v1/tools')));
+        $page->assertSeeInOrder(['data-testid="pricesAndSeats"', 'data-mh-shown-when="registration:here" data-testid="eventEditAccess"', '<legend class="form-label">Access</legend>', 'data-testid="listingChoices"'], false);
+        $group = self::element($html, 'fieldset[data-testid="eventAccessGroup"]');
+        $this->assertFalse($group->hasAttribute('disabled'));
+        $this->assertFalse($group->hasAttribute('data-mh-shown-when'), 'An event of no run asks no range.');
+        $this->assertStringContainsString('name="access[drawn]" value="'.A::id('building').' '.A::id('shop').'|'.A::id('laser').':1 '.A::id('saw').':0|1800|60|0|'.A::id('shop').':9000"', $html);
         $this->assertMatchesRegularExpression('#name="access\[areaIds\]\[\]" value="'.A::id('building').'" checked#', $html);
-        $this->assertMatchesRegularExpression('#<label class="form-check mh-inside-1">\s*<input class="form-check-input" type="checkbox" name="access\[areaIds\]\[\]" value="'.A::id('shop').'" checked#', $html, 'An area inside another is stepped in.');
-        $this->assertMatchesRegularExpression('#name="access\[areaIds\]\[\]" value="'.A::id('classroom').'"\s+data-testid#', $html, 'An area not set is offered unticked.');
-        $this->assertMatchesRegularExpression('#name="access\[tools\]\['.A::id('laser').'\]\[on\]" value="1" checked#', $html);
+        $this->assertMatchesRegularExpression('#name="access\[areaIds\]\[\]" value="'.A::id('classroom').'"\s+data-testid#', $html);
         $this->assertMatchesRegularExpression('#name="access\[tools\]\['.A::id('laser').'\]\[instructorFirst\]" value="1" checked#', $html);
-        $this->assertMatchesRegularExpression('#name="access\[tools\]\['.A::id('saw').'\]\[instructorFirst\]" value="1"\s+aria#', $html, 'A tool set on the pass alone is not ticked to wait.');
-        $this->assertMatchesRegularExpression('#name="access\[tools\]\['.A::id('drill').'\]\[on\]" value="1"\s*>#', $html, 'A tool not set is offered unticked.');
-        $this->assertMatchesRegularExpression('#name="access\[tools\]\['.A::id('drill').'\]\[instructorFirst\]" value="1" checked#', $html, 'A tool first ticked waits for an instructor.');
-        $this->assertStringContainsString('data-mh-shown-when="access[tools]['.A::id('drill').'][on]:1"', $html);
         $this->assertStringContainsString('name="access[startsBeforeMinutes]" value="30"', $html);
-        $this->assertStringContainsString('name="access[endsAfterMinutes]" value="1"', $html);
-        $this->assertDoesNotMatchRegularExpression('#name="access\[instructorFirstAtOutsideDoors\]" value="1" checked#', $html);
-        $this->assertSame(2, substr_count($html, EventAccessWords::MOST));
-        $this->assertSame(2, substr_count($html, e(EventAccessWords::WAITS_HINT)));
-        $this->assertStringContainsString('name="idempotencyKey" value="', $html);
-        $this->assertStringNotContainsString('Retired room', $html, 'A retired area is not offered.');
+        $shop = self::unlockOf($html, A::id('shop'));
+        $this->assertMatchesRegularExpression('#name="access\[unlock\]\['.A::id('shop').'\]\[on\]" value="1" checked#', $shop);
+        $this->assertStringContainsString('[hours]" value="2"', $shop);
+        $this->assertStringContainsString('[minutes]" value="30"', $shop);
+        $building = self::unlockOf($html, A::id('building'));
+        $this->assertStringContainsString('[minutes]" value="31"', $building, 'A door not set starts at the first meeting\'s window: 30 minutes, 2 hours and 1 minute.');
     }
 
-    public function test_save_sends_the_whole_access_with_minutes_as_seconds_and_redraws_the_card_in_place(): void
+    public function test_save_sends_only_what_changed_in_order_each_with_the_tag_the_call_before_answered(): void
     {
-        $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
-        $this->scriptPage(['access' => self::access()]);
-        $this->api->answer('PUT', self::API, 200, self::managed(['access' => self::access()]));
+        $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView, PermissionKey::MoneyTaxTableManage);
+        $this->scriptChoices();
+        $this->scriptPlaces();
+        $this->api->fallback('GET', '/api/v1/taxTable', 200, ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => [B::taxClass(), B::taxClass(['key' => 'supplies', 'name' => 'Supplies', 'taxed' => true])], 'lineTypes' => []]);
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
+        $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
 
-        $this->call('PUT', self::FORM, ['etag' => self::EVENT_TAG,
-            'idempotencyKey' => self::KEY,
-            'access' => [
-                'sent' => '1',
-                'areaIds' => [A::id('building'), A::id('shop')],
-                'tools' => [A::id('laser') => ['on' => '1', 'instructorFirst' => '1'], A::id('saw') => ['on' => '1'], A::id('drill') => ['instructorFirst' => '1']],
-                'startsBeforeMinutes' => '30',
-                'endsAfterMinutes' => '1',
-            ],
-        ], [], [], InPlace::fromModal(self::PAGE))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE);
+        $this->patch(self::PAGE, $form)->assertSessionHas('admin.done', 'Nothing was changed.');
+        $this->assertSame([], $this->changes(), 'A form left as drawn sends nothing, its access among it.');
 
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::TAG_ONE]));
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::TAG_TWO]));
+        $this->api->answer('PUT', self::API, 200, self::general(['etag' => self::TAG_THREE]));
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/picture', 200, self::general());
+        $form['taxClasses']['classSeat'] = 'supplies';
+        $form['advisedBy'] = 'The accountant';
+        $form['note'] = 'Bring gloves.';
+        $form['access']['startsBeforeMinutes'] = '20';
+        $form['picture'] = UploadedFile::fake()->createWithContent('picture.png', "\x89PNG\r\n\x1a\npicture");
+
+        $this->patch(self::PAGE, $form)->assertRedirect(self::PAGE)->assertSessionHas('admin.done', 'The event was changed.');
+
+        $this->assertSame(['PUT /api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 'PATCH /api/v1/events/'.self::EVENT, 'PUT '.self::API, 'PUT /api/v1/events/'.self::EVENT.'/picture'], $this->changes());
+        $tags = array_map(static fn (array $call): ?string => $call['headers']['If-Match'] ?? null, array_values(array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => $call['method'] !== 'GET')));
+        $this->assertSame([self::EVENT_TAG, self::TAG_ONE, self::TAG_TWO, self::TAG_THREE], $tags, 'Each call goes with the tag the one before answered.');
+        $this->assertSame(['note' => 'Bring gloves.'], $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT)[0]['body']);
         $this->assertSame([
             'areaIds' => [A::id('building'), A::id('shop')],
             'tools' => [['toolId' => A::id('laser'), 'instructorFirst' => true], ['toolId' => A::id('saw'), 'instructorFirst' => false]],
-            'startsBeforeSeconds' => 1800,
+            'startsBeforeSeconds' => 1200,
             'endsAfterSeconds' => 60,
             'instructorFirstAtOutsideDoors' => false,
             'unlockAreas' => [],
-        ], $this->api->callsTo('PUT', self::API)[0]['body']);
-        $html = (string) $this->get(self::PAGE, InPlace::read(ShowEvent::ACCESS))->assertOk()->getContent();
-        $card = InPlace::part($html, ShowEvent::ACCESS);
-        $this->assertStringContainsString('Laser cutter (waits for an instructor)', $card);
-        $this->assertStringContainsString('data-mh-notice data-testid="done">'.SetEventAccess::DONE.'</div>', $html);
+        ], $this->api->callsTo('PUT', self::API)[0]['body'], 'The access is sent whole, the window left as drawn to the second.');
     }
 
-    public function test_an_unknown_reference_is_drawn_on_the_form_in_the_servers_words_with_what_was_sent(): void
+    public function test_a_later_call_refused_draws_the_form_from_the_event_as_it_stands_and_says_the_other_changes_were_saved(): void
     {
         $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
-        $words = 'One of the places named is not on record.';
-        $this->api->answer('PUT', self::API, 422, self::refused('unknownReference', $words, ['areaIds.0' => $words]));
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
+        $this->scriptChoices();
         $this->scriptPlaces();
-
-        $response = $this->put(self::FORM, ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY, 'access' => ['sent' => '1', 'areaIds' => [A::id('classroom')], 'startsBeforeMinutes' => '10', 'endsAfterMinutes' => '20', 'instructorFirstAtOutsideDoors' => '1']]);
-
-        $response->assertRedirect(self::FORM);
-        $html = (string) $this->get(self::FORM)->assertOk()->assertSee('data-testid="refusal"', false)->assertSee($words)->getContent();
-        $this->assertMatchesRegularExpression('#name="access\[areaIds\]\[\]" value="'.A::id('classroom').'" checked#', $html, 'What was sent is drawn again.');
-        $this->assertStringContainsString('name="access[startsBeforeMinutes]" value="10"', $html);
-        $this->assertMatchesRegularExpression('#value="'.A::id('classroom').'" checked\s+data-testid="eventAccessArea">\s*<span class="form-check-label">Classroom</span>\s*</label>\s*<div class="invalid-feedback d-block" data-testid="eventAccessPlaceFault">'.$words.'</div>#', $html, 'The refusal is drawn at the place it names.');
-    }
-
-    public function test_a_window_that_is_not_whole_minutes_is_refused_on_its_field_and_nothing_is_sent(): void
-    {
-        $this->managing();
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
-
-        $response = $this->put(self::FORM, ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY, 'access' => ['sent' => '1', 'startsBeforeMinutes' => 'soon', 'endsAfterMinutes' => '121']]);
-
-        $response->assertRedirect(self::FORM);
-        $html = (string) $this->get(self::FORM)->assertOk()->assertSee('Some of what was entered needs another look.')->getContent();
-        $this->assertMatchesRegularExpression('/is-invalid" id="'.SetEventAccess::FORM.'-access-startsBeforeMinutes"/', $html);
-        $this->assertMatchesRegularExpression('/is-invalid" id="'.SetEventAccess::FORM.'-access-endsAfterMinutes"/', $html);
-        $this->assertStringContainsString('name="access[startsBeforeMinutes]" value="soon"', $html, 'What was typed is drawn again.');
-        $this->assertSame([], $this->api->callsTo('PUT', self::API));
-    }
-
-    public function test_a_canceled_event_is_refused_in_the_servers_words(): void
-    {
-        $this->managing();
-        $words = 'This event is canceled, so its access does not change.';
-        $this->api->answer('PUT', self::API, 409, self::refused('eventCanceled', $words));
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
-
-        $this->assertBackWithRefusal($this->put(self::FORM, ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY, 'access' => ['sent' => '1', 'startsBeforeMinutes' => '15', 'endsAfterMinutes' => '15']]), self::FORM, $words);
-    }
-
-    public function test_a_list_the_admin_may_not_see_is_disabled_with_the_kits_sentence_and_its_places_are_kept(): void
-    {
-        $this->managing();
+        $words = 'Choose areas you can see.';
         $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::access()]));
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::access(), 'etag' => self::TAG_ONE], ['note' => 'Bring gloves.']));
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::access(), 'etag' => self::TAG_ONE]));
+        $this->api->answer('PUT', self::API, 422, self::refused('unknownReference', $words, ['areaIds.2' => $words]));
+        $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
+        $form['note'] = 'Bring gloves.';
+        $form['access']['areaIds'][] = A::id('classroom');
 
-        $html = (string) $this->get(self::FORM)->assertOk()->getContent();
+        $this->patch(self::PAGE, $form)->assertRedirect(self::EDIT);
 
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/areas'), 'A list the admin may not see is not asked for.');
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/tools'));
-        $this->assertMatchesRegularExpression('#<fieldset class="mb-3" data-testid="eventAccessAreas" disabled>#', $html);
-        $this->assertMatchesRegularExpression('#<fieldset class="mb-3" data-testid="eventAccessTools" disabled>#', $html);
-        $this->assertSame(2, substr_count($html, '<div class="form-hint">'.NoPermission::WORDS.'</div>'));
-        $this->assertStringContainsString('data-testid="eventAccessKeptArea">Wood shop</p>', $html);
-        $this->assertStringContainsString('data-testid="eventAccessKeptTool">Laser cutter</p>', $html);
-        $this->assertStringContainsString('<input type="hidden" name="access[areaIds][]" value="'.A::id('shop').'">', $html);
-        $this->assertStringContainsString('<input type="hidden" name="access[tools]['.A::id('laser').'][instructorFirst]" value="1">', $html);
-        $this->assertStringNotContainsString('<input type="hidden" name="access[tools]['.A::id('saw').'][instructorFirst]"', $html, 'A kept tool on the pass alone is kept so.');
+        $this->assertSame(self::TAG_ONE, $this->api->callsTo('PUT', self::API)[0]['headers']['If-Match'] ?? null);
+        $page = $this->get(self::EDIT)->assertOk();
+        $html = (string) $page->getContent();
+        $page->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>', 'Bring gloves.</textarea>'], false);
+        $this->assertStringContainsString($words, $html);
+        $this->assertMatchesRegularExpression('#name="access\[areaIds\]\[\]" value="'.A::id('classroom').'"\s+data-testid#', $html, 'The access is drawn as the event has it, not as it was sent.');
+        $this->assertStringContainsString('name="etag" value="'.e(self::TAG_ONE).'"', $html);
+    }
 
+    public function test_a_call_refused_after_an_earlier_one_saved_keeps_what_was_typed_where_a_call_was_still_to_come(): void
+    {
+        $this->scriptGeneral();
+        $words = 'Give a shorter title.';
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::TAG_ONE, 'taxClasses' => self::bothSupplies()]));
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::TAG_ONE]));
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 400, self::refused('malformed', $words, ['title' => $words]));
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::TAG_TWO]));
+        $this->api->answer('PUT', self::API, 200, self::general(['etag' => self::TAG_THREE]));
+        $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
+        $form['taxClasses']['classSeat'] = 'supplies';
+        $form['advisedBy'] = 'The accountant';
+        $form['title'] = 'Open evening for everyone';
+        $form['access']['areaIds'] = [A::id('building')];
+
+        $this->patch(self::PAGE, $form)->assertRedirect(self::EDIT);
+
+        $this->assertSame(['PUT /api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 'PATCH /api/v1/events/'.self::EVENT], $this->changes(), 'The access is not sent after the facts are refused.');
+        $page = $this->get(self::EDIT)->assertOk();
+        $html = (string) $page->getContent();
+        $page->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>', 'value="Open evening for everyone"', $words], false);
+        $this->assertMatchesRegularExpression('#name="access\[areaIds\]\[\]" value="'.A::id('shop').'"\s+data-testid#', $html, 'The door unticked is still unticked.');
+        $this->assertStringContainsString('name="etag" value="'.e(self::TAG_ONE).'"', $html, 'The tag is the event\'s as it now stands.');
+
+        $before = count($this->changes());
+        $this->patch(self::PAGE, [...self::fieldsOf($html, 'eventFactsForm'), 'title' => 'Open evening for all'])->assertSessionHas('admin.done', 'The event was changed.');
+
+        $this->assertSame(['PATCH /api/v1/events/'.self::EVENT, 'PUT '.self::API], array_slice($this->changes(), $before), 'A second press sends only what still differs.');
+        $this->assertSame(self::TAG_ONE, $this->api->callsTo('PATCH', '/api/v1/events/'.self::EVENT)[1]['headers']['If-Match'] ?? null);
+        $sent = $this->api->callsTo('PUT', self::API)[0]['body'];
+        $this->assertIsArray($sent);
+        $this->assertSame([A::id('building')], $sent['areaIds'] ?? null);
+    }
+
+    public function test_a_tax_line_refused_after_an_earlier_line_saved_keeps_what_was_typed_and_sends_nothing_after_it(): void
+    {
+        $this->scriptGeneral();
+        $words = 'Choose a tax class that exists.';
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::TAG_ONE, 'taxClasses' => self::bothSupplies()]));
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::TAG_ONE]));
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass', 422, self::refused('unknownReference', $words, ['taxClassKey' => $words]));
+        $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
+        $form['taxClasses'] = ['classSeat' => 'supplies', 'materialsFee' => 'goods'];
+        $form['advisedBy'] = 'The accountant';
+        $form['note'] = 'Bring gloves.';
+
+        $this->patch(self::PAGE, $form)->assertRedirect(self::EDIT);
+
+        $this->assertSame(['PUT /api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 'PUT /api/v1/events/'.self::EVENT.'/lineTypes/materialsFee/taxClass'], $this->changes());
+        $this->get(self::EDIT)->assertOk()->assertSeeInOrder(['data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>', $words, 'Bring gloves.</textarea>'], false);
+    }
+
+    public function test_a_stale_tag_after_an_earlier_call_saved_draws_the_form_from_the_event_with_its_tag_as_it_now_stands(): void
+    {
+        $this->scriptGeneral();
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
+        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::general(['etag' => self::TAG_TWO, 'taxClasses' => self::bothSupplies()]));
+        $this->api->answer('PUT', '/api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 200, self::general(['etag' => self::TAG_ONE]));
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 412, self::refused('changedSinceRead', self::CHANGED_SINCE));
+        $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
+        $form['taxClasses']['classSeat'] = 'supplies';
+        $form['advisedBy'] = 'The accountant';
+        $form['note'] = 'Bring gloves.';
+        $form['access']['areaIds'] = [A::id('building')];
+
+        $this->patch(self::PAGE, $form)->assertRedirect(self::EDIT);
+
+        $this->assertSame(['PUT /api/v1/events/'.self::EVENT.'/lineTypes/classSeat/taxClass', 'PATCH /api/v1/events/'.self::EVENT], $this->changes());
+        $page = $this->get(self::EDIT)->assertOk();
+        $html = (string) $page->getContent();
+        $page->assertSeeInOrder([self::CHANGED_SINCE, 'data-testid="othersSaved">'.SeveralCallSave::OTHERS_SAVED.'</div>'], false);
+        $this->assertStringNotContainsString('Bring gloves.', $html, 'What was typed against the old version is not drawn.');
+        $this->assertMatchesRegularExpression('#name="access\[areaIds\]\[\]" value="'.A::id('shop').'" checked#', $html);
+        $this->assertStringContainsString('name="etag" value="'.e(self::TAG_TWO).'"', $html, 'The form carries the tag of the event as it now stands.');
+    }
+
+    public function test_a_refusal_with_nothing_saved_keeps_the_typed_access_and_draws_a_place_at_fault_at_its_door(): void
+    {
+        $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
+        $this->scriptChoices();
+        $this->scriptPlaces();
+        $words = 'Choose areas you can see.';
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::access()]));
+        $this->api->answer('PUT', self::API, 422, self::refused('unknownReference', $words, ['areaIds.2' => $words]));
+        $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
+        $form['access']['areaIds'][] = A::id('classroom');
+
+        $this->patch(self::PAGE, $form)->assertRedirect(self::EDIT);
+
+        $page = $this->get(self::EDIT)->assertOk();
+        $html = (string) $page->getContent();
+        $this->assertStringNotContainsString('data-testid="othersSaved"', $html);
+        $this->assertMatchesRegularExpression('#class="form-check-input is-invalid" type="checkbox" name="access\[areaIds\]\[\]" value="'.A::id('classroom').'" checked#', $html);
+        $page->assertSeeInOrder(['value="'.A::id('classroom').'"', 'data-testid="eventAccessPlaceFault">'.$words.'</div>', 'data-testid="eventAccessUnlock"'], false);
+    }
+
+    public function test_a_window_or_an_unlock_that_cannot_be_sent_makes_no_call_the_tax_class_included(): void
+    {
+        $this->scriptGeneral();
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
+        $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
+        $form['taxClasses']['classSeat'] = 'supplies';
+        $form['advisedBy'] = 'The accountant';
+        $form['note'] = 'Bring gloves.';
+
+        $this->patch(self::PAGE, [...$form, 'access' => [...$form['access'], 'startsBeforeMinutes' => '500']])->assertRedirect(self::EDIT);
+        $this->patch(self::PAGE, [...$form, 'access' => [...$form['access'], 'unlock' => [A::id('shop') => ['on' => '1', 'hours' => 'two', 'minutes' => '0', 'drawnSeconds' => '9000']]]])->assertRedirect(self::EDIT);
+
+        $this->assertSame([], $this->changes());
+    }
+
+    public function test_a_form_that_posts_no_registration_takes_the_one_it_was_drawn_with(): void
+    {
+        $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
+        $this->scriptChoices();
+        $this->scriptPlaces();
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::access()]));
         $this->api->answer('PUT', self::API, 200, self::managed(['access' => self::access()]));
-        $this->put(self::FORM, ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY, 'access' => [
-            'sent' => '1',
-            'areaIds' => [A::id('building'), A::id('shop')],
-            'tools' => [A::id('laser') => ['on' => '1', 'instructorFirst' => '1'], A::id('saw') => ['on' => '1']],
-            'startsBeforeMinutes' => '30',
-            'endsAfterMinutes' => '1',
-        ]])->assertRedirect(self::PAGE);
-        $body = $this->api->callsTo('PUT', self::API)[0]['body'];
-        $this->assertIsArray($body);
-        $this->assertSame([A::id('building'), A::id('shop')], $body['areaIds']);
+        $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
+        $form['access']['startsBeforeMinutes'] = '20';
+        unset($form['registration']);
+
+        $this->patch(self::PAGE, $form)->assertSessionHas('admin.done', 'The event was changed.');
+
+        $this->assertSame(['PUT '.self::API], $this->changes());
     }
 
-    public function test_a_save_that_changes_nothing_sends_back_what_was_read_to_the_second(): void
+    public function test_a_picture_chosen_is_asked_for_again_after_the_access_is_refused(): void
+    {
+        $this->scriptGeneral();
+        $words = 'Give a whole number of minutes from 0 to 120.';
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::general());
+        $this->api->answer('PUT', self::API, 400, self::refused('malformed', $words, ['startsBeforeSeconds' => $words]));
+        $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
+        $form['access']['startsBeforeMinutes'] = '20';
+        $form['picture'] = UploadedFile::fake()->createWithContent('picture.png', "\x89PNG\r\n\x1a\npicture");
+
+        $this->patch(self::PAGE, $form)->assertRedirect(self::EDIT);
+
+        $this->assertSame(['PUT '.self::API], $this->changes(), 'The picture is not sent.');
+        $this->get(self::EDIT)->assertOk()->assertSee(EventWords::PICTURE_AGAIN);
+    }
+
+    public function test_with_script_off_the_access_of_an_event_of_a_run_is_drawn_disabled_while_another_range_is_chosen(): void
     {
         $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
-        $access = [...self::access(), 'startsBeforeSeconds' => 90, 'endsAfterSeconds' => 45];
-        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => $access]));
+        $this->scriptChoices();
         $this->scriptPlaces();
-        $this->api->answer('PUT', self::API, 200, self::managed(['access' => $access]));
+        $words = 'Give a shorter note.';
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed([
+            'access' => self::access(),
+            'recurrence' => ['frequency' => 'weekly', 'interval' => 1, 'byDay' => ['TU'], 'byMonthDay' => [], 'count' => 4, 'until' => null],
+            'ranges' => ['thisEvent' => ['events' => 1, 'people' => 0], 'thisAndFollowing' => ['events' => 4, 'people' => 0], 'allEvents' => ['events' => 4, 'people' => 0]],
+        ]));
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 400, self::refused('malformed', $words, ['note' => $words]));
+        $html = (string) $this->get(self::EDIT)->assertOk()->getContent();
+        $this->assertFalse(self::element($html, 'fieldset[data-testid="eventAccessGroup"]')->hasAttribute('disabled'), 'This event is chosen at first.');
 
-        $html = (string) $this->get(self::FORM)->assertOk()->getContent();
-        $this->assertStringContainsString('name="access[startsBeforeMinutes]" value="1"', $html);
-        $this->put(self::FORM, self::fieldsOf($html, 'eventAccessForm'))->assertRedirect(self::PAGE);
+        $this->patch(self::PAGE, [...self::fieldsOf($html, 'eventFactsForm'), 'note' => 'Bring gloves.', 'range' => 'allEvents'])->assertRedirect(self::EDIT);
 
-        $this->assertSame([
-            'areaIds' => [A::id('building'), A::id('shop')],
-            'tools' => [['toolId' => A::id('laser'), 'instructorFirst' => true], ['toolId' => A::id('saw'), 'instructorFirst' => false]],
-            'startsBeforeSeconds' => 90,
-            'endsAfterSeconds' => 45,
-            'instructorFirstAtOutsideDoors' => false,
-            'unlockAreas' => [],
-        ], $this->api->callsTo('PUT', self::API)[0]['body'], 'What is sent is what was read, the window to the second.');
+        $this->assertTrue(self::element((string) $this->get(self::EDIT)->assertOk()->getContent(), 'fieldset[data-testid="eventAccessGroup"]')->hasAttribute('disabled'));
     }
 
-    public function test_a_window_changed_is_sent_as_the_minutes_typed_and_the_card_says_a_window_to_the_second(): void
+    public function test_access_is_drawn_disabled_for_a_person_who_may_not_manage_events(): void
     {
-        $this->managing();
-        $access = [...self::access(), 'startsBeforeSeconds' => 90, 'endsAfterSeconds' => 45];
-        $this->scriptPage(['access' => $access]);
-        $this->api->answer('PUT', self::API, 200, self::managed(['access' => $access]));
-
-        $card = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowEvent::ACCESS);
-        $this->assertStringContainsString('From 1 minute 30 seconds before each meeting to 45 seconds after it ends', $card);
-
-        $this->put(self::FORM, ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY, 'access' => ['sent' => '1', 'startsBeforeMinutes' => '2', 'endsAfterMinutes' => '0', 'drawnSeconds' => ['startsBeforeMinutes' => '90', 'endsAfterMinutes' => '45']]])->assertRedirect(self::PAGE);
-        $body = $this->api->callsTo('PUT', self::API)[0]['body'];
-        $this->assertIsArray($body);
-        $this->assertSame([120, 45], [$body['startsBeforeSeconds'], $body['endsAfterSeconds']], 'A field changed sends the minutes typed; one left as drawn its seconds.');
-    }
-
-    public function test_both_lists_are_offered_only_under_the_permission_the_server_checks_places_against(): void
-    {
-        $this->managing(PermissionKey::AccessToolView);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed());
-
-        $html = (string) $this->get(self::FORM)->assertOk()->getContent();
-
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/tools'), 'Seeing tools alone offers no tool the server would refuse.');
-        $this->assertMatchesRegularExpression('#<fieldset class="mb-3" data-testid="eventAccessTools" disabled>#', $html);
-    }
-
-    public function test_a_retired_place_still_set_is_marked_and_the_list_says_to_untick_it(): void
-    {
-        $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
-        $access = [...self::access(), 'areas' => [['id' => A::id('retired'), 'etag' => '"r101b01543ff7e8be9819a05c2bc79db0"', 'name' => 'Retired room']]];
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => $access]));
-        $this->scriptPlaces();
-
-        $html = (string) $this->get(self::FORM)->assertOk()->getContent();
-
-        $this->assertMatchesRegularExpression('#value="'.A::id('retired').'" checked\s+data-testid="eventAccessArea">\s*<span class="form-check-label">Retired room '.preg_quote(EventAccessWords::RETIRED_MARK, '#').'</span>#', $html);
-        $this->assertSame(1, substr_count($html, EventAccessWords::RETIRED_HINT), 'Only the list that draws one says it.');
-        $this->assertStringNotContainsString('Main building '.EventAccessWords::RETIRED_MARK, $html);
-    }
-
-    public function test_the_form_draws_a_door_kept_unlocked_with_its_time_and_one_not_set_from_the_first_meetings_window(): void
-    {
-        $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::unlocking()]));
-        $this->scriptPlaces();
-
-        $html = (string) $this->get(self::FORM)->assertOk()->getContent();
-
-        $shop = self::unlockOf($html, A::id('shop'));
-        $this->assertMatchesRegularExpression('#name="access\[unlock\]\['.A::id('shop').'\]\[on\]" value="1" checked#', $shop);
-        $this->assertStringContainsString('name="access[unlock]['.A::id('shop').'][hours]" value="2"', $shop);
-        $this->assertStringContainsString('name="access[unlock]['.A::id('shop').'][minutes]" value="30"', $shop);
-        $this->assertStringContainsString('name="access[unlock]['.A::id('shop').'][drawnSeconds]" value="9000"', $shop);
-        $this->assertStringContainsString('data-mh-shown-when="access[areaIds][]:'.A::id('shop').'"', $shop, 'With script on the line shows only while its door is ticked.');
-        $this->assertStringContainsString('From 30 minutes before each meeting. Up to 8 hours. Anyone can walk in, unrecorded.', $shop);
-        $this->assertStringContainsString('max="8"', $shop, 'The hours are offered up to the limit.');
-        $building = self::unlockOf($html, A::id('building'));
-        $this->assertDoesNotMatchRegularExpression('#\[on\]" value="1" checked#', $building, 'A door not set starts unticked.');
-        $this->assertStringContainsString('[hours]" value="2"', $building);
-        $this->assertStringContainsString('[minutes]" value="31"', $building, 'It starts at the first meeting\'s window: 30 minutes, 2 hours and 1 minute.');
-        $this->assertStringContainsString('[drawnSeconds]" value="9060"', $building);
-    }
-
-    public function test_a_door_not_set_starts_cut_at_the_limit_the_organization_answers(): void
-    {
-        $this->api->answer('GET', '/api/v1/organization', 200, ['etag' => '"rd4affd1eac5302007633a3b3dd08cbb4"', ...A::organization(self::ZONE), 'doorUnlockMaxSeconds' => 5400, 'gravatarEnabled' => true]);
-        $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
-        $this->api->answer('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::access()]));
-        $this->scriptPlaces();
-
-        $building = self::unlockOf((string) $this->get(self::FORM)->assertOk()->getContent(), A::id('building'));
-
-        $this->assertStringContainsString('[hours]" value="1"', $building);
-        $this->assertStringContainsString('[minutes]" value="30"', $building);
-        $this->assertStringContainsString('max="1"', $building);
-        $this->assertStringContainsString('Up to 1 hour 30 minutes.', $building);
-    }
-
-    public function test_save_sends_each_ticked_door_kept_unlocked_its_drawn_seconds_or_the_time_typed_and_none_for_an_unticked_one(): void
-    {
-        $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
-        $this->scriptPage(['access' => self::unlocking()]);
-        $this->api->answer('PUT', self::API, 200, self::managed(['access' => self::unlocking()]));
-
-        $this->put(self::FORM, ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY, 'access' => [
-            'sent' => '1',
-            'areaIds' => [A::id('building'), A::id('shop'), A::id('classroom')],
-            'startsBeforeMinutes' => '30',
-            'endsAfterMinutes' => '1',
-            'unlock' => [
-                A::id('building') => ['on' => '1', 'hours' => '1', 'minutes' => '15', 'drawnSeconds' => '9060'],
-                A::id('shop') => ['on' => '1', 'hours' => '2', 'minutes' => '31', 'drawnSeconds' => '9090'],
-                A::id('classroom') => ['hours' => '3', 'minutes' => '0', 'drawnSeconds' => '10800'],
-                A::id('retired') => ['on' => '1', 'hours' => '3', 'minutes' => '0'],
-            ],
-        ]])->assertRedirect(self::PAGE);
-
-        $body = $this->api->callsTo('PUT', self::API)[0]['body'];
-        $this->assertIsArray($body);
-        $this->assertSame([['areaId' => A::id('building'), 'unlockSeconds' => 4500], ['areaId' => A::id('shop'), 'unlockSeconds' => 9090]], $body['unlockAreas'], 'A time changed is sent as typed, one left as drawn to the second, and a door unticked or not ticked is not sent.');
-    }
-
-    public function test_a_save_that_changes_nothing_sends_the_doors_kept_unlocked_as_they_were_read(): void
-    {
-        $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
-        $access = self::unlocking(9010);
-        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => $access]));
-        $this->scriptPlaces();
-        $this->api->answer('PUT', self::API, 200, self::managed(['access' => $access]));
-
-        $this->put(self::FORM, self::fieldsOf((string) $this->get(self::FORM)->assertOk()->getContent(), 'eventAccessForm'))->assertRedirect(self::PAGE);
-
-        $body = $this->api->callsTo('PUT', self::API)[0]['body'];
-        $this->assertIsArray($body);
-        $this->assertSame([['areaId' => A::id('shop'), 'unlockSeconds' => 9010]], $body['unlockAreas']);
-    }
-
-    public function test_where_the_doors_are_drawn_disabled_their_unlock_is_drawn_disabled_and_carried_as_it_is(): void
-    {
-        $this->managing();
+        $this->holding(PermissionKey::EventsEventViewAll);
+        $this->scriptChoices();
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::unlocking()]));
-        $this->api->answer('PUT', self::API, 200, self::managed(['access' => self::unlocking()]));
 
-        $html = (string) $this->get(self::FORM)->assertOk()->getContent();
+        $html = (string) $this->get(self::EDIT)->assertOk()->getContent();
 
-        $doors = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('fieldset[data-testid="eventAccessAreas"]');
-        $this->assertNotNull($doors);
-        $this->assertTrue($doors->hasAttribute('disabled'));
-        $line = $doors->querySelector('[data-testid="eventAccessUnlock"]');
-        $this->assertNotNull($line, 'The door kept unlocked is drawn inside the disabled list.');
-        $this->assertSame('2', $line->querySelector('[data-testid="eventAccessUnlockHours"]')?->getAttribute('value'));
-        $this->assertFalse($line->hasAttribute('data-mh-shown-when'));
-        $this->put(self::FORM, self::fieldsOf($html, 'eventAccessForm'))->assertRedirect(self::PAGE);
-        $body = $this->api->callsTo('PUT', self::API)[0]['body'];
-        $this->assertIsArray($body);
-        $this->assertSame([['areaId' => A::id('shop'), 'unlockSeconds' => 9000]], $body['unlockAreas']);
+        $this->assertTrue(self::element($html, 'fieldset[data-testid="eventAccessGroup"]')->hasAttribute('disabled'));
+        $this->assertStringContainsString('data-testid="eventAccessNoPermission">'.NoPermission::WORDS.'</div>', $html);
     }
 
-    public function test_a_time_above_the_limit_is_drawn_beside_its_door_in_the_servers_words_with_what_was_sent(): void
+    public function test_a_list_the_person_may_not_see_is_drawn_disabled_and_carried_unchanged(): void
+    {
+        $this->scriptChoices();
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::unlocking()]));
+        $this->managing();
+        $this->api->answer('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::unlocking()]));
+        $html = (string) $this->get(self::EDIT)->assertOk()->getContent();
+        $this->assertFalse(self::element($html, 'fieldset[data-testid="eventAccessGroup"]')->hasAttribute('disabled'));
+        $this->assertTrue(self::element($html, 'fieldset[data-testid="eventAccessAreas"]')->hasAttribute('disabled'));
+        $this->assertTrue(self::element($html, 'fieldset[data-testid="eventAccessTools"]')->hasAttribute('disabled'));
+        $this->assertSame(2, substr_count($html, '<div class="form-hint">'.NoPermission::WORDS.'</div>'));
+        $this->assertStringContainsString('<input type="hidden" name="access[areaIds][]" value="'.A::id('shop').'">', $html);
+        $form = self::fieldsOf($html, 'eventFactsForm');
+        $form['note'] = 'Bring gloves.';
+
+        $this->patch(self::PAGE, $form)->assertSessionHas('admin.done', 'The event was changed.');
+
+        $this->assertSame(['PATCH /api/v1/events/'.self::EVENT], $this->changes(), 'The places carried as they are send no access.');
+    }
+
+    public function test_access_is_sent_only_while_people_register_here(): void
     {
         $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
-        $words = 'A door can be kept unlocked for at most 8 hours.';
-        $this->api->answer('PUT', self::API, 400, self::refused('malformed', $words, ['unlockAreas.1.unlockSeconds' => $words]));
-        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::unlocking()]));
+        $this->scriptChoices();
         $this->scriptPlaces();
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::access()]));
+        $this->api->fallback('PATCH', '/api/v1/events/'.self::EVENT, 200, self::managed(['access' => self::access()], ['registration' => 'none']));
+        $form = self::fieldsOf((string) $this->get(self::EDIT)->assertOk()->getContent(), 'eventFactsForm');
+        $form['access']['startsBeforeMinutes'] = '20';
 
-        $this->put(self::FORM, ['etag' => self::EVENT_TAG, 'idempotencyKey' => self::KEY, 'access' => [
-            'sent' => '1', 'areaIds' => [A::id('building'), A::id('shop')], 'startsBeforeMinutes' => '30', 'endsAfterMinutes' => '1',
-            'unlock' => [A::id('building') => ['on' => '1', 'hours' => '1', 'minutes' => '0'], A::id('shop') => ['on' => '1', 'hours' => '9', 'minutes' => '5', 'drawnSeconds' => '9000']],
-        ]])->assertRedirect(self::FORM);
+        $this->patch(self::PAGE, [...$form, 'registration' => 'none'])->assertSessionHas('admin.done', 'The event was changed.');
 
-        $html = (string) $this->get(self::FORM)->assertOk()->getContent();
-        $shop = self::unlockOf($html, A::id('shop'));
-        $this->assertStringContainsString('data-testid="eventAccessUnlockFault">'.$words.'</div>', $shop);
-        $this->assertStringContainsString('[hours]" value="9"', $shop, 'What was sent is drawn again.');
-        $this->assertStringContainsString('[minutes]" value="5"', $shop);
-        $this->assertStringNotContainsString('eventAccessUnlockFault', self::unlockOf($html, A::id('building')));
+        $this->assertSame(['PATCH /api/v1/events/'.self::EVENT], $this->changes());
+    }
+
+    public function test_for_an_event_of_a_run_access_is_drawn_for_this_event_alone_and_a_range_sends_none(): void
+    {
+        $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView);
+        $this->scriptChoices();
+        $this->scriptPlaces();
+        $event = self::managed([
+            'access' => self::access(),
+            'recurrence' => ['frequency' => 'weekly', 'interval' => 1, 'byDay' => ['TU'], 'byMonthDay' => [], 'count' => 4, 'until' => null],
+            'ranges' => ['thisEvent' => ['events' => 1, 'people' => 0], 'thisAndFollowing' => ['events' => 4, 'people' => 0], 'allEvents' => ['events' => 4, 'people' => 0]],
+        ]);
+        $this->api->fallback('GET', '/api/v1/events/'.self::EVENT, 200, $event);
+        $this->api->fallback('PATCH', '/api/v1/events/'.self::EVENT, 200, $event);
+        $this->api->fallback('PUT', self::API, 200, $event);
+
+        $html = (string) $this->get(self::EDIT)->assertOk()->getContent();
+
+        $off = self::element($html, 'fieldset[data-testid="eventAccessForRange"]');
+        $this->assertTrue($off->hasAttribute('disabled'));
+        $this->assertSame('range:thisAndFollowing allEvents', $off->getAttribute('data-mh-shown-when'));
+        $this->assertStringContainsString(EventAccessWords::THIS_EVENT_ONLY, (string) $off->textContent);
+        $this->assertSame('range:thisEvent', self::element($html, 'fieldset[data-testid="eventAccessGroup"]')->getAttribute('data-mh-shown-when'));
+        $form = self::fieldsOf($html, 'eventFactsForm');
+        $form['note'] = 'Bring gloves.';
+        $form['access']['startsBeforeMinutes'] = '20';
+
+        $this->patch(self::PAGE, [...$form, 'range' => 'thisAndFollowing'])->assertSessionHas('admin.done', 'The events were changed.');
+        $this->assertSame([], $this->api->callsTo('PUT', self::API), 'A range sends no access.');
+
+        $this->patch(self::PAGE, [...$form, 'range' => 'thisEvent'])->assertSessionHas('admin.done', 'The event was changed.');
+        $this->assertCount(1, $this->api->callsTo('PUT', self::API));
     }
 
     public function test_the_card_says_each_door_kept_unlocked_and_for_how_long_and_nothing_where_none_is(): void
@@ -556,7 +579,8 @@ final class EventAccessScreensTest extends EventsScreenTestCase
 
     /**
      * What a form drawn in a page sends as it stands: every field it holds that is not disabled, a box
-     * only where ticked, read from the page as the browser reads it.
+     * only where ticked, a select's chosen option, a text area's text, read from the page as the browser
+     * reads it.
      *
      * @param  string  $html  The page.
      * @param  string  $testid  The form's `data-testid`.
@@ -567,17 +591,83 @@ final class EventAccessScreensTest extends EventsScreenTestCase
         $form = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('form[data-testid="'.$testid.'"]');
         self::assertNotNull($form, 'The page draws the form.');
         $pairs = [];
-        foreach ($form->querySelectorAll('input') as $input) {
-            $type = $input->getAttribute('type') ?? 'text';
-            if ($input->hasAttribute('disabled') || $input->closest('fieldset[disabled]') !== null || (in_array($type, ['checkbox', 'radio'], true) && ! $input->hasAttribute('checked'))) {
+        foreach ($form->querySelectorAll('input, select, textarea') as $field) {
+            $type = $field->getAttribute('type') ?? 'text';
+            if (! $field->hasAttribute('name') || $field->hasAttribute('disabled') || $field->closest('fieldset[disabled]') !== null || $type === 'file' || $type === 'submit'
+                || (in_array($type, ['checkbox', 'radio'], true) && ! $field->hasAttribute('checked'))) {
                 continue;
             }
-            $pairs[] = rawurlencode((string) $input->getAttribute('name')).'='.rawurlencode((string) ($input->getAttribute('value') ?? ''));
+            $value = match ($field->tagName) {
+                'TEXTAREA' => (string) $field->textContent,
+                'SELECT' => (string) (($field->querySelector('option[selected]') ?? $field->querySelector('option'))?->getAttribute('value') ?? ''),
+                default => (string) ($field->getAttribute('value') ?? ''),
+            };
+            $pairs[] = rawurlencode((string) $field->getAttribute('name')).'='.rawurlencode($value);
         }
         parse_str(implode('&', $pairs), $fields);
 
         /** @var array<string, mixed> $fields Each field by its name, nested as PHP reads a form. */
         return $fields;
+    }
+
+    /**
+     * The one element of a page that a selector finds.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $selector  The selector.
+     */
+    private static function element(string $html, string $selector): Element
+    {
+        $element = HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector($selector);
+        self::assertNotNull($element, 'The page draws '.$selector.'.');
+
+        return $element;
+    }
+
+    /**
+     * A general event as readEvent answers it, with the access {@see access()} gives and its materials fee
+     * set apart in a taxed class.
+     *
+     * @param  array<string, mixed>  $managed  Fields of the managed answer over these.
+     * @return array<string, mixed>
+     */
+    private static function general(array $managed = []): array
+    {
+        return self::managed(['access' => self::access(), 'taxClasses' => [['lineType' => 'materialsFee', 'taxClassKey' => 'supplies']], ...$managed],
+            ['type' => 'generalEvent', 'course' => null, 'title' => 'Open evening']);
+    }
+
+    /**
+     * Sign in an admin who manages events, sees the areas and tools and manages the tax table, and script
+     * the choices, the places and the tax classes a general event's form offers: Goods and Supplies.
+     */
+    private function scriptGeneral(): void
+    {
+        $this->managing(PermissionKey::AccessAreaView, PermissionKey::AccessToolView, PermissionKey::MoneyTaxTableManage);
+        $this->scriptChoices();
+        $this->scriptPlaces();
+        $this->api->fallback('GET', '/api/v1/taxTable', 200, ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => [B::taxClass(), B::taxClass(['key' => 'supplies', 'name' => 'Supplies', 'taxed' => true])], 'lineTypes' => []]);
+    }
+
+    /**
+     * A general event's tax classes once its seat is set apart in Supplies beside its materials fee.
+     *
+     * @return list<array<string, string>>
+     */
+    private static function bothSupplies(): array
+    {
+        return [['lineType' => 'classSeat', 'taxClassKey' => 'supplies'], ['lineType' => 'materialsFee', 'taxClassKey' => 'supplies']];
+    }
+
+    /**
+     * The calls that change something, in the order they were sent.
+     *
+     * @return list<string>
+     */
+    private function changes(): array
+    {
+        return array_values(array_map(static fn (array $call): string => $call['method'].' '.$call['path'],
+            array_filter($this->api->callsBesideTheOrganization(), static fn (array $call): bool => $call['method'] !== 'GET')));
     }
 
     /**

@@ -19,6 +19,7 @@ use App\ApiClient\RecurrenceFrequency;
 use App\ApiClient\RepeatEventRequestRecurrence;
 use App\ApiClient\WaitlistMode;
 use App\ApiClient\WhoCanComeLine;
+use App\Support\Admin\SeveralCallSave;
 use App\Support\Admin\Words;
 
 /**
@@ -370,8 +371,8 @@ final class EventWords
     /** What the event's form says beside the picture after a refusal of its other fields, since a file cannot be put back. */
     public const string PICTURE_AGAIN = 'Choose the picture again.';
 
-    /** What the event's form says above its fields where the other changes were saved and the picture was refused. */
-    public const string OTHERS_SAVED = 'The other changes were saved.';
+    /** What a course's form says above its fields where the other changes were saved and the picture was refused. */
+    public const string OTHERS_SAVED = SeveralCallSave::OTHERS_SAVED;
 
     /** What the event's form and page say in place of setting a picture, for a canceled event. */
     public const string CANCELED_PICTURE = 'You can\'t set the picture of a canceled event.';

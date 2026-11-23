@@ -169,6 +169,51 @@ final class RecordTagsDeclaredTest extends TestCase
         $this->assertSame(['App\\Sample\\ChainFromAnswer', 'App\\Sample\\EditDetails'], $walked['callers'], 'A chain on a record shown is a caller for its first call, so its form carries the tag; a chain from a record just made is not.');
     }
 
+    public function test_the_walk_takes_the_tags_a_save_of_several_calls_carries_only_where_it_starts_from_the_forms_tag(): void
+    {
+        $sources = ['sample/Several.php' => <<<'PHP'
+            <?php
+            namespace App\Sample;
+            use App\Support\Admin\RecordTags;
+            use App\Support\Admin\SeveralCallSave;
+            final class SavedInOrder
+            {
+                public function __invoke($request, string $personId): void
+                {
+                    $etag = RecordTags::sent($request);
+                    $save = new SeveralCallSave($etag);
+                    $save->call(fn (string $tag) => $this->api->setPersonLegalName($personId, $name, $tag)->etag);
+                    $save->call(fn (string $tag) => $this->api->changePerson($personId, $change, $tag)->etag);
+                    $this->api->setPersonProfileFields($personId, $values, $save->etag());
+                }
+            }
+            final class MadeUpAfter
+            {
+                public function __invoke($request, string $personId): void
+                {
+                    $save = new SeveralCallSave(RecordTags::sent($request));
+                    $save->call(fn (string $tag) => $this->api->setPersonLegalName($personId, $name, $tag)->etag);
+                    $tag = '"made-up"';
+                    $this->api->changePerson($personId, $change, $tag);
+                }
+            }
+            final class MadeUp
+            {
+                public function __invoke($request, string $personId): void
+                {
+                    $save = new SeveralCallSave('"r0"');
+                    $save->call(fn (string $tag) => $this->api->changePerson($personId, $change, $tag)->etag);
+                    $this->api->setPersonProfileFields($personId, $values, $save->etag());
+                }
+            }
+            PHP];
+
+        $walked = RecordTagWalk::calls($sources, ['changePerson' => 2, 'setPersonLegalName' => 2, 'setPersonProfileFields' => 2]);
+
+        $this->assertSame(['sample/Several.php:23', 'sample/Several.php:31', 'sample/Several.php:32'], array_map(static fn (string $fault): string => substr($fault, 0, (int) strpos($fault, ': ')), $walked['faults']), 'A tag made up after a save\'s call is a fault, though it has the name of the call\'s parameter; a save made from a tag of its own is a fault at each of its calls.');
+        $this->assertSame(['App\\Sample\\MadeUp', 'App\\Sample\\MadeUpAfter', 'App\\Sample\\SavedInOrder'], $walked['callers']);
+    }
+
     public function test_the_walk_finds_a_form_a_page_and_a_box_sent_to_such_a_route_without_the_tag(): void
     {
         $views = ['sample.blade.php' => <<<'BLADE'

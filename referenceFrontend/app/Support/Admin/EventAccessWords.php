@@ -11,7 +11,7 @@ use App\ApiClient\EventAccessTool;
 use App\ApiClient\EventAccessUnlock;
 
 /**
- * What an event's Access card, its form and its Access log say (docs/design.md EVT-34, EVT-37): the doors
+ * What an event's Access card, its Access fields and its Access log say (docs/design.md EVT-34, EVT-37): the doors
  * and tools a registration opens, each by the name the server gives it, the window around each meeting,
  * whether outside doors wait for an instructor, each door kept unlocked by itself and for how long
  * (EVT-39), and of each scan of a pass or unlock of a door, its answer. Every value comes
@@ -31,8 +31,8 @@ final readonly class EventAccessWords
     /** The hint of each tick that makes a place wait for an instructor. */
     public const string WAITS_HINT = 'Until instructors\' scans are recorded, a place that waits refuses every pass.';
 
-    /** Why Edit access cannot be pressed on a canceled event. */
-    public const string CANCELED = 'You can\'t change a canceled class\'s access.';
+    /** Why the event's Edit draws its Access disabled while a range other than This event is chosen. */
+    public const string THIS_EVENT_ONLY = 'Choose This event to change the access.';
 
     /** What the course form says under its Access fields: a change of the course reaches no class made. */
     public const string COURSE_KEEPS = 'Classes already scheduled keep the access they have.';

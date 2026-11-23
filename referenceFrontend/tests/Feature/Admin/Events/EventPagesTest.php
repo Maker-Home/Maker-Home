@@ -229,7 +229,6 @@ final class EventPagesTest extends EventsScreenTestCase
             'a new event from another' => ['GET', '/admin/events/new?from='.self::EVENT, []],
             'edit the event' => ['GET', $event.'/edit', []],
             'times and location' => ['GET', $event.'/meetings', []],
-            'access' => ['GET', $event.'/access', []],
             'mark as posted' => ['GET', $event.'/listings/'.A::id('publisher').'/posting', []],
             'a change request' => ['GET', $event.'/changeRequests/'.A::id('changeRequest'), []],
             'the roster' => ['GET', $event.'/attendance', []],

@@ -1,12 +1,12 @@
 {{--
-    What a registration lets its holder into (EVT-34), the one set of fields of an event's Access form
-    (admin/events/access.blade.php) and of the course form (admin/courses/fields.blade.php), all under the
+    What a registration lets its holder into (EVT-34), the one set of fields of an event's Edit
+    (admin/events/edit.blade.php) and of the course form (admin/courses/fields.blade.php), all under the
     group App\Support\Admin\Events\EventAccessFields::GROUP, which reads them. $accessForm is the form's name
     on its page, as its refusal names it; $accessPrefix what comes before the group's fields in the
     operation's body ('' for setEventAccess, 'access.' for a course), so a refusal's field is drawn at its
     place; $access what is set now as the server answered it, or null for a new course; $accessChoices
     what App\Http\Controllers\Admin\Events\EventAccessChoices offers; $accessDrawn whether the form carries
-    what it drew, so a course's change sends the group only where it differs; $accessNote, where given, a
+    what it drew, so a change sends the group only where it differs; $accessNote, where given, a
     line the form says under the fields (the course's: classes already scheduled keep their access).
 
     Doors: a tick for each area, stepped in as the Areas tree is. Tools: a tick for each tool, and beside

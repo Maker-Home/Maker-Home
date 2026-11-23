@@ -7,8 +7,11 @@ namespace Tests\Support;
 use PhpParser\Node;
 use PhpParser\Node\Arg;
 use PhpParser\Node\Expr;
+use PhpParser\Node\Expr\ArrowFunction;
 use PhpParser\Node\Expr\Assign;
+use PhpParser\Node\Expr\Closure;
 use PhpParser\Node\Expr\MethodCall;
+use PhpParser\Node\Expr\New_;
 use PhpParser\Node\Expr\NullsafeMethodCall;
 use PhpParser\Node\Expr\PropertyFetch;
 use PhpParser\Node\Expr\StaticCall;
@@ -35,7 +38,9 @@ use PhpParser\PrettyPrinter\Standard;
  *   `RecordTags::sent()` of a request, written in the call or kept in a variable of the same method from
  *   that call alone; or the `etag` of what an earlier call of the same method answered, a record it
  *   answered or one of the `items` it answered, so a form that saves twice in a row sends the second save
- *   the tag the first one answered; or a parameter of the method that makes the call, which makes that
+ *   the tag the first one answered; or the tag a save of several calls carries
+ *   (App\Support\Admin\SeveralCallSave, made in the same method from the form's tag alone): the parameter
+ *   of the closure given to its `call()`, or its `etag()`; or a parameter of the method that makes the call, which makes that
  *   method one that takes the tag too, so every call of it is held to the same rule. An answered tag is
  *   taken only from a call that takes the tag itself, or from one the contract declares as making a record
  *   ({@see makesRecord()}), and only for the same record ({@see isSameRecord()}). Anything else (a tag made
@@ -377,7 +382,7 @@ final class RecordTagWalk
      */
     private static function isSent(Expr $given, ClassMethod $method, array $answering, ?Expr $record): bool
     {
-        if (self::isSentCall($given) || self::isAnswered($given, $method, $answering, $record)) {
+        if (self::isSentCall($given) || self::isAnswered($given, $method, $answering, $record) || self::isSeveralCallTag($given, $method)) {
             return true;
         }
         if (! $given instanceof Variable || ! is_string($given->name)) {
@@ -391,15 +396,16 @@ final class RecordTagWalk
     }
 
     /**
-     * Whether an expression is, or may be, the tag a form sent: `RecordTags::sent()` of a request, or a
-     * variable the method sets from that call at least once.
+     * Whether an expression is, or may be, the tag a form sent: `RecordTags::sent()` of a request, a
+     * variable the method sets from that call at least once, or the tag a save of several calls carries
+     * ({@see isSeveralCallTag()}), whose first call goes with the form's tag.
      *
      * @param  Expr  $given  The expression.
      * @param  ClassMethod  $method  The method it is in.
      */
     private static function fromForm(Expr $given, ClassMethod $method): bool
     {
-        if (self::isSentCall($given)) {
+        if (self::isSentCall($given) || self::isSeveralCallTag($given, $method)) {
             return true;
         }
         if (! $given instanceof Variable || ! is_string($given->name)) {
@@ -511,6 +517,72 @@ final class RecordTagWalk
     {
         return $record instanceof PropertyFetch && $record->name instanceof Identifier && $record->name->toString() === 'id'
             && $record->var instanceof Variable && $record->var->name === $answer;
+    }
+
+    /**
+     * Whether an expression is the tag a save of several calls carries (App\Support\Admin\SeveralCallSave):
+     * the first parameter of a closure given to `$save->call()`, used inside that closure, or `$save->etag()`, where the method sets
+     * `$save` only to such a save made from `RecordTags::sent()` of the request. The save gives its first
+     * call the form's tag and each call after it the tag the one before answered.
+     *
+     * @param  Expr  $given  The expression.
+     * @param  ClassMethod  $method  The method it is in.
+     */
+    private static function isSeveralCallTag(Expr $given, ClassMethod $method): bool
+    {
+        if ($given instanceof MethodCall && $given->name instanceof Identifier && $given->name->toString() === 'etag' && $given->args === []
+            && $given->var instanceof Variable && is_string($given->var->name)) {
+            return self::isSeveralCallSave($given->var->name, $method);
+        }
+        if (! $given instanceof Variable || ! is_string($given->name)) {
+            return false;
+        }
+        $name = $given->name;
+        $calls = array_filter((new NodeFinder)->findInstanceOf($method->stmts ?? [], MethodCall::class), static fn (MethodCall $call): bool => $call->name instanceof Identifier
+            && $call->name->toString() === 'call' && $call->var instanceof Variable && is_string($call->var->name));
+        foreach ($calls as $call) {
+            $closure = ($call->args[0] ?? null) instanceof Arg ? $call->args[0]->value : null;
+            $parameter = $closure instanceof ArrowFunction || $closure instanceof Closure ? ($closure->params[0] ?? null) : null;
+            $body = $closure instanceof ArrowFunction ? [$closure->expr] : ($closure instanceof Closure ? $closure->stmts : []);
+            if ($parameter !== null && $parameter->var instanceof Variable && $parameter->var->name === $name
+                && (new NodeFinder)->findFirst($body, static fn (Node $node): bool => $node === $given) !== null
+                && $call->var instanceof Variable && is_string($call->var->name) && self::isSeveralCallSave($call->var->name, $method)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether the method sets a variable only to a save of several calls made from `RecordTags::sent()` of
+     * the request, given in the call or kept in a variable set from it alone.
+     *
+     * @param  string  $name  The variable's name.
+     * @param  ClassMethod  $method  The method.
+     */
+    private static function isSeveralCallSave(string $name, ClassMethod $method): bool
+    {
+        $assigned = (new NodeFinder)->find($method->stmts ?? [], static fn (Node $node): bool => $node instanceof Assign && $node->var instanceof Variable && $node->var->name === $name);
+
+        return $assigned !== [] && array_reduce($assigned, static function (bool $all, Node $assign) use ($method): bool {
+            $made = $assign instanceof Assign ? $assign->expr : null;
+            $tag = $made instanceof New_ && $made->class instanceof Name && $made->class->toString() === 'App\\Support\\Admin\\SeveralCallSave'
+                && ($made->args[0] ?? null) instanceof Arg ? $made->args[0]->value : null;
+            if ($tag === null) {
+                return false;
+            }
+            if (self::isSentCall($tag)) {
+                return $all;
+            }
+            if (! $tag instanceof Variable || ! is_string($tag->name)) {
+                return false;
+            }
+            $tagName = $tag->name;
+            $set = (new NodeFinder)->find($method->stmts ?? [], static fn (Node $node): bool => $node instanceof Assign && $node->var instanceof Variable && $node->var->name === $tagName);
+
+            return $all && $set !== [] && array_reduce($set, static fn (bool $each, Node $node): bool => $each && $node instanceof Assign && self::isSentCall($node->expr), true);
+        }, true);
     }
 
     /**

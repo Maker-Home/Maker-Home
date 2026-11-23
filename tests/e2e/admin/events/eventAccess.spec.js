@@ -1,6 +1,6 @@
 // What a class's pass opens, and who came in (docs/design.md EVT-34, EVT-37), on a phone: an admin opens
-// the sample class at the bench (server/database/fixtures/ClassPassBenchFixture.php), sets its doors and a
-// tool in the Access form, which closes into the Access card redrawn in place; the sample pass is then
+// the sample class at the bench (server/database/fixtures/ClassPassBenchFixture.php), sets a tool in the
+// Access group of the class's Edit, which closes into the Access card redrawn in place; the sample pass is then
 // scanned at the bench reader, as the reader sends it, and the class's Access log shows that scan, after
 // the admin confirms it is them. The doors set are put back as the fixture made them, so the stage is
 // left as it was found.
@@ -27,6 +27,9 @@ const READER_KEY = 'mhk_devBenchRead_sampleReaderKeyForDevelopmentUse';
 /** The area the bench reader is placed at, which the sample class names (AccessBenchFixture::READER_AREA). */
 const READER_AREA = 'Main building';
 
+/** The Edit form's save: "Save the changes", or "Save" for an event of a run while This event is chosen. */
+const SAVE = /^Save( the changes)?$/;
+
 test.use({ viewport: { width: 390, height: 844 } });
 
 test('an admin sets a sample class\'s doors and a tool, then sees a scan of its pass in the Access log', async ({ page, request }) => {
@@ -39,8 +42,8 @@ test('an admin sets a sample class\'s doors and a tool, then sees a scan of its 
     const card = page.getByTestId('eventAccess');
     await expect(card.getByTestId('accessDoors')).toContainText(READER_AREA);
 
-    await card.getByRole('link', { name: 'Edit access' }).click();
-    const form = page.getByTestId('modalDialog').getByTestId('eventAccessForm');
+    await page.getByTestId('editEvent').click();
+    const form = page.getByTestId('modalDialog').getByTestId('eventFactsForm');
     await expect(form).toBeVisible();
     await expect(form.getByLabel(READER_AREA)).toBeChecked();
     const tool = form.getByTestId('eventAccessTool').first();
@@ -49,9 +52,9 @@ test('an admin sets a sample class\'s doors and a tool, then sees a scan of its 
     // A tool first ticked waits for an instructor; this one opens on the pass alone.
     await expect(tool.getByTestId('eventAccessToolWaits')).toBeChecked();
     await tool.getByTestId('eventAccessToolWaits').uncheck();
-    await form.getByRole('button', { name: 'Save the access' }).click();
+    await form.getByRole('button', { name: SAVE }).click();
 
-    await expect(page.getByTestId('notice').filter({ hasText: 'The access was saved.' })).toBeVisible();
+    await expect(page.getByTestId('notice').filter({ hasText: 'The event was changed.' })).toBeVisible();
     await expect(page).toHaveURL(new RegExp(`${eventPath}$`));
     await expect(card.getByTestId('accessTools')).toContainText(`${toolName} (on the pass alone)`);
     await checkNoSidewaysScroll(page);
@@ -79,9 +82,9 @@ test('an admin sets a sample class\'s doors and a tool, then sees a scan of its 
 
     // The tool is taken off again, so the class is as the fixture made it.
     await openPage(page, eventPath);
-    await page.getByTestId('eventAccess').getByRole('link', { name: 'Edit access' }).click();
-    const again = page.getByTestId('modalDialog').getByTestId('eventAccessForm');
+    await page.getByTestId('editEvent').click();
+    const again = page.getByTestId('modalDialog').getByTestId('eventFactsForm');
     await again.getByRole('checkbox', { name: toolName }).uncheck();
-    await again.getByRole('button', { name: 'Save the access' }).click();
+    await again.getByRole('button', { name: SAVE }).click();
     await expect(page.getByTestId('eventAccess').getByTestId('accessTools')).toHaveText('None');
 });

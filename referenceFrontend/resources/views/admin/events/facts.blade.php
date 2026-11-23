@@ -45,6 +45,9 @@
     A general event's facts and its price and seat fields hide while a course is chosen, the course's read
     only facts and prices while another is, and one line stands in their place while a course is chosen
     whose facts are not drawn. None of the general event's facts is sent for a class.
+
+    After a refusal of the form, each field is drawn as it was typed, unless $typedKept is false: the
+    refusal kept nothing typed, and the fields are drawn from $values, the record as it now stands.
 --}}
 @use('App\ApiClient\Course')
 @use('App\ApiClient\EventRegistration')
@@ -56,7 +59,7 @@
 @use('App\Support\Api\ShownRefusal')
 @use('App\Support\Kit\NoPermission')
 @php
-    $refused = $faults->form === $form;
+    $refused = $faults->form === $form && ($typedKept ?? true);
     $now = static function (string $field) use ($refused, $values): string {
         if (! $refused) {
             return $values[$field] ?? '';
