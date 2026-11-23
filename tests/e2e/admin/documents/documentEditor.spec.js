@@ -319,7 +319,8 @@ test('every security case is drawn with no link of another scheme, no picture fr
         await switchTo(page, 'Rich text mode');
         const drawn = await surfaceOf(page).evaluate((surface) => ({
             links: Array.from(surface.querySelectorAll('a[href]'), (link) => link.getAttribute('href')),
-            pictures: Array.from(surface.querySelectorAll('img'), (picture) => picture.getAttribute('src')),
+            // The editor's own separator, an empty picture it puts beside the cursor, names no address and asks for nothing.
+            pictures: Array.from(surface.querySelectorAll('img:not(.ProseMirror-separator)'), (picture) => picture.getAttribute('src') ?? ''),
             handlers: Array.from(surface.querySelectorAll('*')).flatMap((element) => element.getAttributeNames().filter((name) => name.startsWith('on'))),
             styled: surface.querySelectorAll('[style]').length,
         }));
