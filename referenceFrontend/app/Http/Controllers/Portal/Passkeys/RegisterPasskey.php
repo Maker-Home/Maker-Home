@@ -27,8 +27,9 @@ use Illuminate\Http\Response;
  *
  * The browser's answer is a sign-in secret (App\Support\SecretFields): it is passed on in the call's body
  * and kept nowhere. So a refusal is never sent round a reauthentication, which would keep the form: it asks none,
- * the set-up waiting being its gate. The browser goes back to the passkeys page with the API's words
- * beside the form that adds one, and the name alone put back, to begin again.
+ * the set-up waiting being its gate. The browser goes back to How you sign in with the API's words at the
+ * top of its card of second factors, and the name alone kept, which the button that adds one carries to
+ * the next try.
  */
 final readonly class RegisterPasskey
 {
@@ -36,8 +37,8 @@ final readonly class RegisterPasskey
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose passkey it is.
      * @param  RefusalsForPeople  $refusals  A refusal as the page shows it, logged without the answer.
-     * @param  AdminFeedback  $feedback  Where the refusal is kept for the passkeys page.
-     * @param  UrlGenerator  $urls  The passkeys page.
+     * @param  AdminFeedback  $feedback  Where the refusal is kept for How you sign in.
+     * @param  UrlGenerator  $urls  How you sign in.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -69,7 +70,7 @@ final readonly class RegisterPasskey
     }
 
     /**
-     * Back to the passkeys page with the refusal beside the form that adds one and the name put back.
+     * Back to How you sign in with the refusal in its card of second factors and the name kept.
      *
      * @param  Request  $request  The form.
      * @param  Refusal  $refusal  The API's refusal, or the portal's own.
@@ -77,9 +78,9 @@ final readonly class RegisterPasskey
      */
     private function refused(Request $request, Refusal $refusal, string $operation): RedirectResponse
     {
-        $this->feedback->refused($this->refusals->forPerson($refusal, $operation), ShowPasskeys::ADD_FORM);
+        $this->feedback->refused($this->refusals->forPerson($refusal, $operation), BeginPasskey::FORM);
         $request->flashOnly(['name']);
 
-        return new RedirectResponse($this->urls->route('portal.security.passkeys'), 303);
+        return new RedirectResponse($this->urls->route('portal.security.signIn'), 303);
     }
 }

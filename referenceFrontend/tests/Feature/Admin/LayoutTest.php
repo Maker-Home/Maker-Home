@@ -195,10 +195,11 @@ final class LayoutTest extends AdminScreenTestCase
     {
         $this->signInHolding([]);
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 200, ['etag' => '"r4de50c9fec1ae30d0e2b8c162346dd68"', 'signInAddress' => 'member@example.org', 'hasPassword' => true, 'minPasswordLength' => 12, 'suggestedPasswordLength' => 16, 'signInAddressChangeWaitsUntil' => null]);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/secondFactors', 200, ['etag' => '"r3b6c3af503a0aa87100350cd00e492cf"', 'authenticators' => [], 'passkeys' => [], 'unusedRecoveryCodes' => 0, 'setUpDue' => false]);
 
         $this->get('/portal/security/signIn')->assertOk();
 
-        $this->assertSame(['/api/v1/tokens/current', '/api/v1/people/'.$this->personId.'/signInSecurity', '/api/v1/organization', '/api/v1/people/'.$this->personId.'/recoveryCases'], array_column($this->api->calls, 'path'));
+        $this->assertSame(['/api/v1/tokens/current', '/api/v1/people/'.$this->personId.'/signInSecurity', '/api/v1/people/'.$this->personId.'/secondFactors', '/api/v1/organization', '/api/v1/people/'.$this->personId.'/recoveryCases'], array_column($this->api->calls, 'path'));
     }
 
     public function test_a_page_says_its_width_in_one_word_and_the_layout_writes_the_class(): void
@@ -216,6 +217,7 @@ final class LayoutTest extends AdminScreenTestCase
     {
         $this->signedIn();
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/signInSecurity', 200, ['etag' => '"r4de50c9fec1ae30d0e2b8c162346dd68"', 'signInAddress' => 'member@example.org', 'hasPassword' => true, 'minPasswordLength' => 12, 'suggestedPasswordLength' => 16, 'signInAddressChangeWaitsUntil' => null]);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/secondFactors', 200, ['etag' => '"r3b6c3af503a0aa87100350cd00e492cf"', 'authenticators' => [], 'passkeys' => [], 'unusedRecoveryCodes' => 0, 'setUpDue' => false]);
 
         $portal = $this->get('/portal/security/signIn?code=aSecretInTheQuery')->assertOk();
 

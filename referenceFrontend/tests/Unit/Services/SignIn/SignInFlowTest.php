@@ -170,7 +170,7 @@ final class SignInFlowTest extends TestCase
 
         $next = $this->flow(new FakeAuthorizationServer([new TokenGrant('access', 'refresh', time() + 600)]), $transport)->finish();
 
-        $this->assertSame('/portal/security/secondFactors', $next);
+        $this->assertSame('/portal/security/signIn', $next);
         $this->assertSame('/admin/people', $this->store->afterSetUp);
         $this->assertSame(1, $this->store->signIns);
     }

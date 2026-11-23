@@ -27,14 +27,14 @@ use Illuminate\Http\Response;
  */
 final readonly class BeginAuthenticatorSetUp
 {
-    /** The form's name on the second factors page. */
+    /** The form's name on How you sign in, for a refusal shown there. */
     public const string FORM = 'addAuthenticator';
 
     /**
      * @param  ApiClient  $api  The API.
      * @param  PortalPerson  $person  Whose app it is.
-     * @param  FormOutcome  $outcome  Back to the second factors page, or on to give a reauthentication.
-     * @param  UrlGenerator  $urls  The second factors page.
+     * @param  FormOutcome  $outcome  Back to How you sign in, or on to give a reauthentication.
+     * @param  UrlGenerator  $urls  How you sign in.
      * @param  Factory  $views  Blade.
      */
     public function __construct(
@@ -52,7 +52,7 @@ final readonly class BeginAuthenticatorSetUp
      */
     public function __invoke(Request $request): RedirectResponse|Response
     {
-        $backTo = $this->urls->route('portal.secondFactors');
+        $backTo = $this->urls->route('portal.security.signIn');
         $token = $this->person->token();
         if (! $token instanceof CurrentToken) {
             return $this->outcome->refused($request, $token ?? PortalRefusals::unreadable(), 'readCurrentToken', self::FORM, $backTo);

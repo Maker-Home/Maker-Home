@@ -11,10 +11,10 @@ use Illuminate\Contracts\Session\Session;
 use Illuminate\Http\RedirectResponse;
 
 /**
- * `GET /portal/security/secondFactors/done`: Done on the second factors pages (docs/design.md SEC-2,
+ * `GET /portal/security/secondFactors/done`: Done on the pages that show new recovery codes (docs/design.md SEC-2,
  * R227). A sign-in that was told a set-up is due keeps the page the person asked for under the session
  * key {@see AFTER_SET_UP} and leads here first; Done takes that page, once, and goes on to it. With no page
- * kept, or one that is not a path on the frontend, it goes back to the page of the second factors. Whether a set-up is
+ * kept, or one that is not a path on the frontend, it goes back to How you sign in. Whether a set-up is
  * still due is the server's to say, on the next call that needs a role's powers: Done never asks it.
  */
 final readonly class FinishSecondFactors
@@ -24,7 +24,7 @@ final readonly class FinishSecondFactors
 
     /**
      * @param  Session  $session  Where the page waits.
-     * @param  UrlGenerator  $urls  The page of the second factors.
+     * @param  UrlGenerator  $urls  How you sign in.
      */
     public function __construct(
         private Session $session,
@@ -32,12 +32,12 @@ final readonly class FinishSecondFactors
     ) {}
 
     /**
-     * Go on to the page kept, or back to the page of the second factors.
+     * Go on to the page kept, or back to How you sign in.
      */
     public function __invoke(): RedirectResponse
     {
         $kept = $this->session->pull(self::AFTER_SET_UP);
 
-        return new RedirectResponse(is_string($kept) && LocalPath::is($kept) ? $kept : $this->urls->route('portal.secondFactors'), 303);
+        return new RedirectResponse(is_string($kept) && LocalPath::is($kept) ? $kept : $this->urls->route('portal.security.signIn'), 303);
     }
 }

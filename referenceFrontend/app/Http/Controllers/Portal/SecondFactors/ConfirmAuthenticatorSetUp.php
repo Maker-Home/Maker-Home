@@ -29,7 +29,7 @@ use Illuminate\Http\Response;
  *
  * The operation asks no reauthentication: the set-up waiting in this browser is the gate. So a refusal is shown
  * and never sent round for a reauthentication, and the form is never kept, since it holds the code. A set-up that no
- * longer waits (`notFound`) is answered on the second factors page, where it is begun again; any other
+ * longer waits (`notFound`) is answered on How you sign in, where it is begun again; any other
  * refusal on the form drawn again for the same set-up, with the name typed put back and the code field
  * empty (the code is never flashed, App\Support\SecretFields).
  */
@@ -79,15 +79,15 @@ final readonly class ConfirmAuthenticatorSetUp
         return new Response($this->views->make('portal.secondFactors.codes', [
             'title' => 'The app was set up',
             'lead' => $confirmed->recoveryCodes === []
-                ? $confirmed->authenticator->name.' is now set up as a second factor. Its recovery codes were shown when it was first confirmed, and are not shown again: if you did not keep them, generate new ones from your second factors.'
+                ? $confirmed->authenticator->name.' is now set up as a second factor. Its recovery codes were shown when it was first confirmed, and are not shown again: if you did not keep them, generate new ones on How you sign in.'
                 : $confirmed->authenticator->name.' is now set up as a second factor. These are your new recovery codes. Any codes you had before no longer work.',
             'codes' => $confirmed->recoveryCodes,
         ])->render(), 201);
     }
 
     /**
-     * Back to the form drawn again for the same set-up, with the refusal beside it, or to the second
-     * factors page for a set-up that no longer waits. Only the name is put back.
+     * Back to the form drawn again for the same set-up, with the refusal beside it, or to How you
+     * sign in for a set-up that no longer waits. Only the name is put back.
      *
      * @param  Request  $request  The form.
      * @param  Refusal  $refusal  The refusal.
@@ -101,6 +101,6 @@ final readonly class ConfirmAuthenticatorSetUp
         $this->feedback->refused($shown, $gone ? BeginAuthenticatorSetUp::FORM : self::FORM);
         $request->flashOnly(['name']);
 
-        return new RedirectResponse($gone ? $this->urls->route('portal.secondFactors') : $this->urls->route('portal.secondFactors.confirmForm', ['setUpId' => $setUpId]), 303);
+        return new RedirectResponse($gone ? $this->urls->route('portal.security.signIn') : $this->urls->route('portal.secondFactors.confirmForm', ['setUpId' => $setUpId]), 303);
     }
 }

@@ -1302,7 +1302,7 @@ For now the install asks none (`design.md` SEC-59): the action is done at once, 
 ### W-109 Setting up, losing and resetting a second factor
 **Who:** an admin or a member; a system admin for a reset. **Starts when:** a person is given a role (W-65), a member chooses to turn a second factor on, or a person has lost theirs.
 1. A person given a role is told so. The next time they sign in they are led to the page that sets a second factor up, before they are sent on to where they were going. The permissions they hold through a role or a certification do not start until they have set one up. A member who wants one turns it on from the sign-in and security page of the portal.
-2. On the portal's own security pages (`design.md` D199) they reauthenticate and choose the type: a code from an authenticator app, or a passkey or security key. Setting a second factor up changes how the person signs in, so the reauthentication is asked each time, in the page's own form (W-108). A passkey belongs to the address it was made at, so one made there works on the frontend. A code sent by email or by text does not count as one.
+2. On the portal's page How you sign in (`design.md` D199) they press the button for the type, a code from an authenticator app or a passkey or security key, and reauthenticate. Setting a second factor up changes how the person signs in, so the reauthentication is asked each time, in the page's own form (W-108). A passkey belongs to the address it was made at, so one made there works on the frontend. A code sent by email or by text does not count as one.
 3. They are shown recovery codes, once.
 4. From then on they sign in with it (W-107). They are told that it was set up.
 5. A person who has lost theirs asks a system admin.

@@ -420,7 +420,7 @@ final class HomeTest extends PortalTestCase
         $this->app->afterResolving(PortalMenu::class, static function (PortalMenu $menu): void {
             $menu->add((new PortalMenuEntry('Sessions', 'portal.security', 1))->in(PortalMenuPlace::Community));
             $menu->add((new PortalMenuEntry('Sign-in', 'portal.security.signIn', 0))->in(PortalMenuPlace::Community));
-            $menu->add((new PortalMenuEntry('Passkeys', 'portal.security.passkeys', 10))->in(PortalMenuPlace::Membership));
+            $menu->add((new PortalMenuEntry('Password', 'portal.security.password', 10))->in(PortalMenuPlace::Membership));
         });
         $this->signInAsMember();
 
@@ -429,7 +429,7 @@ final class HomeTest extends PortalTestCase
         // The documents for members stand in the group of what members share, after the two added here.
         $this->assertMatchesRegularExpression('#<details class="mh-menu__group"\s*>\s*<summary>\s*<span class="mh-menu__heading">Community</span>.*<span class="nav-link-title">Sign-in</span>.*<span class="nav-link-title">Sessions</span>.*<span class="nav-link-title">Documents</span>.*</details>#s', $bar);
         $this->assertStringNotContainsString('mh-menu__heading">Membership', $bar, 'A group of one entry has no heading.');
-        $this->assertMatchesRegularExpression('#<span class="nav-link-title">Home</span>.*<a class="nav-link" href="http://localhost/portal/security/passkeys"\s*><span class="nav-link-title">Passkeys</span>.*mh-menu__heading">Community#s', $bar);
+        $this->assertMatchesRegularExpression('#<span class="nav-link-title">Home</span>.*<a class="nav-link" href="http://localhost/portal/security/password"\s*><span class="nav-link-title">Password</span>.*mh-menu__heading">Community#s', $bar);
     }
 
     public function test_an_entry_placed_in_the_account_menu_is_drawn_there_and_not_along_the_bar(): void

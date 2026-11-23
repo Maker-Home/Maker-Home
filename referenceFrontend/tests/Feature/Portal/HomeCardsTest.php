@@ -220,7 +220,7 @@ final class HomeCardsTest extends PortalTestCase
         $response = $this->get('/portal');
 
         self::assertPortalPage($response);
-        $response->assertSeeInOrder(['data-testid="setUpSecondFactor"', 'You have a role, and a role works only once you sign in with a second factor.', 'href="http://localhost/portal/security/secondFactors"', 'Set up a second factor'], false);
+        $response->assertSeeInOrder(['data-testid="setUpSecondFactor"', 'You have a role, and a role works only once you sign in with a second factor.', 'href="http://localhost/portal/security/signIn"', 'Set up a second factor'], false);
     }
 
     public function test_a_second_factor_is_not_asked_again_of_a_person_who_has_one(): void

@@ -158,7 +158,7 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/roles');
 
-        $page->assertSee('data-testid="setUpDue"', false)->assertSee('href="/portal/security/secondFactors"', false)
+        $page->assertSee('data-testid="setUpDue"', false)->assertSee('href="/portal/security/signIn"', false)
             ->assertDontSee('name="answer"', false);
         $page->assertSee('Your role asks for a second factor')->assertDontSee('attendance');
         self::assertAdminPage($page, 403);
@@ -173,7 +173,7 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
         $page = $this->get('/admin/roles');
 
         $page->assertSee('data-testid="setUpDue"', false)->assertSee('You need a second factor to take attendance for a class you teach')
-            ->assertDontSee('Your role asks')->assertSee('href="/portal/security/secondFactors"', false);
+            ->assertDontSee('Your role asks')->assertSee('href="/portal/security/signIn"', false);
     }
 
     public function test_a_role_holder_with_no_second_factor_refused_on_a_form_whose_operation_asks_a_reauthentication_is_led_to_set_one_up_and_nothing_is_kept(): void
@@ -189,7 +189,7 @@ final class SecondFactorAgainTest extends AdminScreenTestCase
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/frontendReauthentications/secondFactorAgainSteps'), 'The reauthentication offers no second factor, so the API is asked whether one is due.');
         $this->assertEmpty(session(Reauthentications::SESSION_KEY), 'Nothing is kept: a password would bring no powers back.');
         $page = $this->get('/admin/roles/new');
-        $page->assertSee('data-testid="setUpDue"', false)->assertSee('href="/portal/security/secondFactors"', false)->assertDontSee('name="answer"', false);
+        $page->assertSee('data-testid="setUpDue"', false)->assertSee('href="/portal/security/signIn"', false)->assertDontSee('name="answer"', false);
         $this->assertCount(1, $this->api->callsTo('POST', '/api/v1/roles'), 'Nothing was sent again.');
     }
 

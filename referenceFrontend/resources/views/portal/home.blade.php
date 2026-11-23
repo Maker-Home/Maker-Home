@@ -164,7 +164,7 @@
                         @if ($secondFactorMissing)
                             <li class="list-group-item" data-testid="setUpSecondFactor">
                                 <p class="mb-2">You have a role, and a role works only once you sign in with a second factor.</p>
-                                <a class="btn btn-sm btn-outline-primary" href="{{ route('portal.secondFactors') }}">Set up a second factor</a>
+                                <a class="btn btn-sm btn-outline-primary" href="{{ route('portal.security.signIn') }}">Set up a second factor</a>
                             </li>
                         @endif
                         @if ($agreementsRefused !== null)

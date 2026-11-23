@@ -16,8 +16,8 @@ import {
     startsWith,
 } from './frontendSignInPages.js';
 
-/** The page of a person's second factors. */
-const SECOND_FACTORS = '/portal/security/secondFactors';
+/** How you sign in, the page that lists a person's second factors and adds and removes them. */
+const SECOND_FACTORS = '/portal/security/signIn';
 
 /**
  * The recovery codes shown on the page in hand.

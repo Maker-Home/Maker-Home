@@ -5,7 +5,7 @@
     app with the first code it makes. Drawn again after a refused code, the page has no secret ($secret
     null) and says to type the code the app shows now, or to begin again. The code field is always empty.
     The form's answer shows the new recovery codes once, so it is marked data-mh-shown-once and is always a
-    page of its own.
+    page of its own. Start again and Not now go back to How you sign in.
 --}}
 @inject('moments', 'App\Services\Admin\OrganizationTime')
 @php
@@ -25,7 +25,7 @@
                 <input type="text" class="form-control font-monospace mb-2" id="authenticatorSecret" value="{{ $secret }}" readonly autocomplete="off" spellcheck="false" data-testid="authenticatorSecret">
                 <div class="alert alert-warning" role="status">Keep this setup key to yourself. It is shown only once. Enter a code from the app by {{ $moments->show($expiresAt) }} to finish.</div>
             @else
-                <p data-testid="secretShownOnce">The setup key was shown only once. Type the code your app shows now. If you did not add the key to your app, <a href="{{ route('portal.secondFactors') }}">start again</a>.</p>
+                <p data-testid="secretShownOnce">The setup key was shown only once. Type the code your app shows now. If you did not add the key to your app, <a href="{{ route('portal.security.signIn') }}">start again</a>.</p>
             @endif
             @if ($faults->refusalFor($form) !== null)
                 <x-refusal :refusal="$faults->refusalFor($form)" />
@@ -53,7 +53,7 @@
                 </div>
                 <button type="submit" class="btn btn-primary">Confirm and set it up</button>
             </form>
-            <p class="mt-3 mb-0"><a href="{{ route('portal.secondFactors') }}">Not now</a></p>
+            <p class="mt-3 mb-0"><a href="{{ route('portal.security.signIn') }}">Not now</a></p>
         </div>
     </section>
 </x-layouts.portal>

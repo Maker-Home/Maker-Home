@@ -1,8 +1,8 @@
 {{--
     A passkey or security key just registered (App\Http\Controllers\Portal\Passkeys\RegisterPasskey): its
     name, the address it works at, and the person's new recovery codes, which are shown on this page and
-    on no other. Done goes to the page of the second factors, which goes on from there after a first
-    set-up.
+    on no other. Its one button, Done, goes on to the page a sign-in kept while a set-up was due, or else
+    back to How you sign in (App\Http\Controllers\Portal\SecondFactors\FinishSecondFactors).
 --}}
 <x-layouts.portal title="The passkey was added" width="reading">
     <x-page-header title="The passkey was added" />
@@ -16,8 +16,7 @@
                     <li>{{ $recoveryCode }}</li>
                 @endforeach
             </ul>
-            <a class="btn btn-primary" href="{{ route('portal.secondFactors') }}">Done</a>
-            <a class="btn btn-link" href="{{ route('portal.security.passkeys') }}">Back to your passkeys</a>
+            <a class="btn btn-primary" href="{{ route('portal.secondFactors.done') }}" data-testid="secondFactorsDone">Done</a>
         </div>
     </section>
 </x-layouts.portal>

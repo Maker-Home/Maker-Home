@@ -117,8 +117,9 @@ test('a role holder with no second factor is led to set one up, sees the codes o
     const made = await runFixture(request, 'signInPages', 'systemAdminWithoutSecondFactor', { password: PASSWORD });
 
     await signInWithPassword(page, made.address, PASSWORD, '/admin');
-    await expect(page).toHaveURL(frontendAddress('/portal/security/secondFactors'));
+    await expect(page).toHaveURL(frontendAddress('/portal/security/signIn'));
     await expect(page.getByTestId('secondFactors')).toBeVisible();
+    await expect(page.getByTestId('setUpDue')).toBeVisible();
     expect(await runFixture(request, 'secondFactorPages', 'rolePowersLive', { address: made.address })).toBe(false);
 
     await page.getByRole('button', { name: 'Add an authenticator app' }).click();
@@ -140,20 +141,24 @@ test('a role holder with no second factor is led to set one up, sees the codes o
 test('a passkey made on the frontend signs in there, and the server\'s own pages say it belongs to another address', async ({ page, context, request }) => {
     await addVirtualAuthenticator(page, context);
     const made = await runFixture(request, 'signInPages', 'withPassword', { password: PASSWORD });
-    await signInWithPassword(page, made.address, PASSWORD, '/portal/security/passkeys');
-    await expect(page).toHaveURL(frontendAddress('/portal/security/passkeys'));
-    await openPage(page, '/portal/security/passkeys');
+    await signInWithPassword(page, made.address, PASSWORD, '/portal/security/signIn');
+    await expect(page).toHaveURL(frontendAddress('/portal/security/signIn'));
+    await openPage(page, '/portal/security/signIn');
 
-    await page.getByLabel('Name', { exact: true }).fill('This browser');
+    // Two presses: the button on How you sign in, then Create passkey on the one step that names it.
     await page.getByRole('button', { name: 'Add a passkey or security key' }).click();
     await answerReauthenticationWithPassword(page);
+    const name = page.getByLabel('Name', { exact: true });
+    await expect(name).not.toHaveValue('');
+    await name.fill('This browser');
     // The browser's passkey call runs in the page's own script once the options are drawn, and its answer
     // is sent with the name; a passkey is a first factor here, so its recovery codes come with it.
     await runThePasskeyCall(page);
     await expect(page.getByTestId('recoveryCodes').getByRole('listitem')).toHaveCount(10);
     const recoveryCodes = await page.getByTestId('recoveryCodes').getByRole('listitem').allInnerTexts();
-    await openPage(page, '/portal/security/passkeys');
-    await expect(page.getByTestId('passkeys')).toContainText('This browser');
+    await doneButton(page).click();
+    await expect(page).toHaveURL(frontendAddress('/portal/security/signIn'));
+    await expect(page.getByTestId('secondFactors')).toContainText('This browser');
     await expect(page.getByTestId('passkeysNotHere')).toHaveCount(0);
 
     await page.goto('/portal');

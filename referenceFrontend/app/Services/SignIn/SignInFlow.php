@@ -69,8 +69,8 @@ final readonly class SignInFlow
     /** The second factor's step for a sign-in, a page of its own package. */
     public const string SECOND_FACTOR_STEP = '/signIn/secondFactor?step=signIn';
 
-    /** The page a person who holds a role and has no second factor sets one up on. */
-    public const string SECOND_FACTOR_SET_UP = '/portal/security/secondFactors';
+    /** The page a person who holds a role and has no second factor sets one up on: How you sign in. */
+    public const string SECOND_FACTOR_SET_UP = '/portal/security/signIn';
 
     /** The page a new password is set on, after a link's second factor. */
     public const string NEW_PASSWORD = '/signIn/newPassword';

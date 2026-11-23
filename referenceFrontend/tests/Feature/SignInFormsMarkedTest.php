@@ -18,13 +18,11 @@ final class SignInFormsMarkedTest extends TestCase
 {
     /** @var array<string, array<string, list<string>>> By view, each form by a word of its action, with the marks it carries, in the order written. */
     private const array MARKS = [
-        'portal/passkeys/show' => [
-            'portal.security.passkeys.remove' => ['page'],
-            'portal.security.passkeys.begin' => ['page'],
-        ],
-        'portal/secondFactors/show' => [
+        'portal/signInSecurity/show' => [
             'portal.secondFactors.begin' => ['shown-once'],
+            'portal.security.passkeys.begin' => ['page'],
             'portal.secondFactors.remove' => ['page'],
+            'portal.security.passkeys.remove' => ['page'],
             'portal.secondFactors.makeCodes' => ['shown-once'],
         ],
         'portal/secondFactors/setUp' => [

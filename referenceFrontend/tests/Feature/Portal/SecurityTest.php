@@ -113,13 +113,14 @@ final class SecurityTest extends PortalTestCase
             'suggestedPasswordLength' => 16,
             'signInAddressChangeWaitsUntil' => null,
         ]);
+        $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/secondFactors', 200, ['etag' => '"r3b6c3af503a0aa87100350cd00e492cf"', 'authenticators' => [], 'passkeys' => [], 'unusedRecoveryCodes' => 0, 'setUpDue' => false]);
 
         $sessions = self::tabsOf($this->get('/portal/security'));
         $signIn = self::tabsOf($this->get('/portal/security/signIn'));
 
         $tab = static fn (string $href, string $label, bool $shown, string $target = ''): string => '#<a href="'.preg_quote($href, '#').'"\s*'.($target !== '' ? 'data-mh-target="'.$target.'"\s*' : '').($shown ? 'aria-current="page"\s*' : '').'>'.$label.'</a>#';
         $lists = ShowSecurity::LISTS;
-        $card = ShowSignInSecurity::SIGN_IN;
+        $card = ShowSignInSecurity::PARTS;
         $this->assertMatchesRegularExpression($tab('http://localhost/portal/security/signIn', 'How you sign in', false, $card), $sessions);
         $this->assertMatchesRegularExpression($tab('http://localhost/portal/security', 'Where you are signed in', true, $lists), $sessions);
         $this->assertMatchesRegularExpression($tab('#tokensTitle', 'Personal access tokens', false), $sessions);

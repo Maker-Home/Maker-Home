@@ -194,7 +194,7 @@ final class SignInOnTheFrontendTest extends TestCase
         $this->api->answer('POST', self::CODES, 200, ['code' => 'theCode', 'secondFactorSetUpDue' => true]);
         $this->get('/signIn?returnTo=/admin');
 
-        $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->get('/signIn/finish')->assertStatus(303)->assertHeader('Location', '/portal/security/secondFactors');
+        $this->withCookie(BrowserHandle::COOKIE, self::HANDLE)->get('/signIn/finish')->assertStatus(303)->assertHeader('Location', '/portal/security/signIn');
 
         $this->assertSame('/admin', session('signIn.afterSetUp'));
     }

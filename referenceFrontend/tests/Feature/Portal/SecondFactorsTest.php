@@ -12,10 +12,10 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\MemoryLogger;
 
 /**
- * A person's own authenticator apps and recovery codes on the frontend's pages
- * (App\Http\Controllers\Portal\SecondFactors, docs/design.md SEC-2, D199): the page that lists them, an
- * app set up through a reauthentication and confirmed with its first code, a refused code, an app removed, new
- * codes made, and Done. A new app's secret and its QR code are on the page that answers the press that
+ * The presses on a person's own authenticator apps and recovery codes
+ * (App\Http\Controllers\Portal\SecondFactors, docs/design.md SEC-2, D199), each made from How you sign in
+ * and coming back there (its list is SignInSecurityTest's): an app set up through a reauthentication and
+ * confirmed with its first code, a refused code, an app removed, new codes made, and Done. A new app's secret and its QR code are on the page that answers the press that
  * begins the set-up and nowhere else; recovery codes on the page that answers the press that makes them;
  * a typed code is never flashed, kept with a form or logged.
  */
@@ -36,63 +36,11 @@ final class SecondFactorsTest extends PortalTestCase
     /** The QR code, as the server draws it. */
     private const string QR = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 2 2" role="img" aria-label="QR code"><path fill="black" d="M0 0h1v1H0z"/></svg>';
 
-    public function test_the_page_lists_the_apps_the_passkeys_and_the_codes_left(): void
+    public function test_the_presses_ask_for_a_sign_in(): void
     {
-        $this->signInAsMember();
-        $this->scriptFactors([self::app('phoneApp', 'Phone')], [self::passkey('laptopKey', 'Laptop'), self::passkey('fobKey', 'Fob')], 7);
-
-        $page = $this->get('/portal/security/secondFactors');
-
-        self::assertPortalPage($page);
-        $page->assertSee('data-testid="secondFactors"', false)->assertSee('Phone')->assertSee('You have 7 recovery codes left.');
-        $page->assertSeeInOrder(['data-testid="passkeysCount"', 'Laptop', 'Fob', 'Manage passkeys and security keys'], false);
-        $page->assertSee('action="'.route('portal.secondFactors.remove', ['authenticatorId' => A::id('phoneApp')]).'"', false);
-        $page->assertSee('href="http://localhost/portal/security/passkeys"', false)->assertSee('Add a passkey or security key');
-        $page->assertSeeInOrder(['<h1 class="page-title">Second factors</h1>', '>Add an authenticator app</button>', 'data-testid="secondFactors"'], false)->assertSee('Generate new recovery codes');
-        $page->assertDontSee('href="'.route('portal.secondFactors.done').'"', false)->assertDontSee('data-testid="codesNeedAFactor"', false);
-        $page->assertDontSee('data-testid="setUpDue"', false)->assertDontSee('data-testid="noRecoveryCodes"', false);
-    }
-
-    public function test_a_set_up_due_and_no_codes_left_are_said(): void
-    {
-        $this->signInAsMember();
-        $this->scriptFactors([], [], 0, true);
-        $this->scriptFactors([self::app('phoneApp', 'Phone')], [], 0);
-
-        $page = $this->get('/portal/security/secondFactors');
-
-        self::assertPortalPage($page);
-        $page->assertSee('data-testid="setUpDue"', false)->assertSee('You have no authenticator app set up.')->assertSee('You have no passkey or security key.');
-        $page->assertSee('You teach a class. You need a second factor to take its attendance')->assertDontSee('admin role');
-        $page->assertSee('data-testid="codesNeedAFactor"', false)->assertSee('Recovery codes come with a second factor. Set one up first.')->assertDontSee('Generate new recovery codes');
-        $page->assertDontSee('data-testid="noRecoveryCodes"', false)->assertDontSee('recovery codes left')->assertDontSee('You have 0 recovery codes left.');
-
-        $this->get('/portal/security/secondFactors')->assertSee('data-testid="noRecoveryCodes"', false)->assertSee('You have no recovery codes left.')
-            ->assertDontSee('You have 0 recovery codes left.')->assertDontSee('data-testid="codesNeedAFactor"', false)->assertDontSee('data-testid="setUpDue"', false);
-    }
-
-    public function test_a_set_up_due_for_a_role_holder_names_their_admin_role(): void
-    {
-        $this->signInAsMember(permissions: ['system.role.view']);
-        $this->scriptFactors([], [], 0, true);
-
-        $page = $this->get('/portal/security/secondFactors');
-
-        $page->assertSee('data-testid="setUpDue"', false)->assertSee('You have an admin role. Your admin access starts once you set up a second factor')->assertDontSee('attendance');
-    }
-
-    public function test_a_read_the_api_refuses_is_the_refusal_page_in_its_words(): void
-    {
-        $this->signInAsMember();
-        $this->api->answer('GET', $this->path('secondFactors'), 429, A::refusal('overLimit', 'Too many requests just now.'));
-
-        self::assertPortalPage($this->get('/portal/security/secondFactors')->assertSee('Too many requests just now.'), 429);
-    }
-
-    public function test_the_pages_ask_for_a_sign_in(): void
-    {
-        $this->get('/portal/security/secondFactors')->assertRedirect();
-        $this->assertSame([], $this->api->callsTo('GET', $this->path('secondFactors')));
+        $this->post('/portal/security/secondFactors/authenticatorSetUps')->assertRedirect();
+        $this->get('/portal/security/secondFactors/done')->assertRedirect();
+        $this->assertSame([], $this->api->callsTo('POST', $this->path('authenticatorSetUps')));
     }
 
     public function test_an_app_is_begun_through_a_reauthentication_and_its_secret_is_shown_once_and_kept_nowhere(): void
@@ -102,7 +50,7 @@ final class SecondFactorsTest extends PortalTestCase
         $this->scriptFactors([], [], 0);
         $begun = ['setUpId' => self::SET_UP_ID, 'secret' => self::SECRET, 'qrCode' => self::QR, 'expiresAt' => A::MOMENT];
 
-        $answer = $this->sendThroughReauthentication('POST', $this->path('authenticatorSetUps'), 200, $begun, '/portal/security/secondFactors', 'POST', '/portal/security/secondFactors/authenticatorSetUps', [], 'beginAuthenticatorSetUp', ['personId' => $this->personId]);
+        $answer = $this->sendThroughReauthentication('POST', $this->path('authenticatorSetUps'), 200, $begun, '/portal/security/signIn', 'POST', '/portal/security/secondFactors/authenticatorSetUps', [], 'beginAuthenticatorSetUp', ['personId' => $this->personId]);
 
         self::assertPortalPage($answer);
         $answer->assertSee('data-testid="authenticatorSecret"', false)->assertSee('value="'.self::SECRET.'"', false);
@@ -110,7 +58,7 @@ final class SecondFactorsTest extends PortalTestCase
         $answer->assertDontSee('<svg xmlns', false);
         $answer->assertSee('name="setUpId" value="'.self::SET_UP_ID.'"', false)->assertSee('action="'.route('portal.secondFactors.confirm').'"', false);
         $this->assertNothingKept([self::SECRET, base64_encode(self::QR), 'M0 0h1v1H0z'], $log);
-        $this->get('/portal/security/secondFactors')->assertDontSee(self::SECRET);
+        $this->get('/portal/security/signIn')->assertDontSee(self::SECRET);
     }
 
     public function test_an_app_confirmed_shows_the_new_codes_once_and_keeps_them_nowhere(): void
@@ -128,7 +76,7 @@ final class SecondFactorsTest extends PortalTestCase
         $this->assertSame(['setUpId' => self::SET_UP_ID, 'name' => 'Phone', 'code' => self::CODE], $this->api->callsTo('POST', $this->path('authenticators'))[0]['body']);
         $this->assertSame([], $this->api->callsTo('POST', '/api/v1/reauthenticationRequests'), 'Confirming asks no reauthentication.');
         $this->assertNothingKept([self::RECOVERY_CODE, self::CODE], $log);
-        $this->get('/portal/security/secondFactors')->assertDontSee(self::RECOVERY_CODE);
+        $this->get('/portal/security/signIn')->assertDontSee(self::RECOVERY_CODE);
     }
 
     public function test_a_confirm_the_server_answers_again_with_no_codes_shows_none_and_says_where_new_ones_are_made(): void
@@ -163,7 +111,7 @@ final class SecondFactorsTest extends PortalTestCase
         $page->assertSee('name="setUpId" value="'.self::SET_UP_ID.'"', false);
     }
 
-    public function test_a_set_up_that_no_longer_waits_is_begun_again_from_the_second_factors_page(): void
+    public function test_a_set_up_that_no_longer_waits_is_begun_again_from_how_you_sign_in(): void
     {
         $this->signInAsMember();
         $this->scriptFactors([], [], 0);
@@ -171,8 +119,8 @@ final class SecondFactorsTest extends PortalTestCase
 
         $answer = $this->post('/portal/security/secondFactors/authenticators', ['setUpId' => self::SET_UP_ID, 'name' => 'Phone', 'code' => self::CODE]);
 
-        $answer->assertRedirect(route('portal.secondFactors'));
-        $this->get('/portal/security/secondFactors')->assertSee('This set-up is not waiting any more. Begin again.');
+        $answer->assertRedirect(route('portal.security.signIn'));
+        $this->get('/portal/security/signIn')->assertSee('This set-up is not waiting any more. Begin again.');
     }
 
     public function test_a_confirmation_refused_for_the_second_factor_is_shown_and_never_kept_for_later(): void
@@ -198,10 +146,10 @@ final class SecondFactorsTest extends PortalTestCase
         $this->scriptFactors([], [], 0);
         $app = A::id('phoneApp');
 
-        $answer = $this->sendThroughReauthentication('DELETE', $this->path('authenticators/'.$app), 204, null, '/portal/security/secondFactors', 'DELETE', '/portal/security/secondFactors/authenticators/'.$app, [], 'removeAuthenticator', ['personId' => $this->personId, 'authenticatorId' => $app]);
+        $answer = $this->sendThroughReauthentication('DELETE', $this->path('authenticators/'.$app), 204, null, '/portal/security/signIn', 'DELETE', '/portal/security/secondFactors/authenticators/'.$app, [], 'removeAuthenticator', ['personId' => $this->personId, 'authenticatorId' => $app]);
 
-        $answer->assertRedirect(route('portal.secondFactors'));
-        $this->get('/portal/security/secondFactors')->assertSee('The app was removed. Its codes no longer work.');
+        $answer->assertRedirect(route('portal.security.signIn'));
+        $this->get('/portal/security/signIn')->assertSee('The app was removed. Its codes no longer work.');
     }
 
     public function test_a_refused_removal_comes_back_in_the_apis_words(): void
@@ -211,9 +159,9 @@ final class SecondFactorsTest extends PortalTestCase
         $app = A::id('phoneApp');
         $this->api->answer('DELETE', $this->path('authenticators/'.$app), 404, A::refusal('notFound', 'There is no such app.'));
 
-        $this->delete('/portal/security/secondFactors/authenticators/'.$app)->assertRedirect(route('portal.secondFactors'));
+        $this->delete('/portal/security/secondFactors/authenticators/'.$app)->assertRedirect(route('portal.security.signIn'));
 
-        $this->get('/portal/security/secondFactors')->assertSee('There is no such app.')->assertDontSee('A developer\'s message the page never shows.');
+        $this->get('/portal/security/signIn')->assertSee('There is no such app.')->assertDontSee('A developer\'s message the page never shows.');
     }
 
     public function test_new_codes_are_made_through_a_reauthentication_and_shown_once_and_kept_nowhere(): void
@@ -222,12 +170,14 @@ final class SecondFactorsTest extends PortalTestCase
         $this->signInAsMember();
         $this->scriptFactors([self::app('phoneApp', 'Phone')], [], 10);
 
-        $answer = $this->sendThroughReauthentication('POST', $this->path('recoveryCodeSets'), 201, ['codes' => [self::RECOVERY_CODE]], '/portal/security/secondFactors', 'POST', '/portal/security/secondFactors/recoveryCodes', [], 'makeRecoveryCodes', ['personId' => $this->personId]);
+        $answer = $this->sendThroughReauthentication('POST', $this->path('recoveryCodeSets'), 201, ['codes' => [self::RECOVERY_CODE]], '/portal/security/signIn', 'POST', '/portal/security/secondFactors/recoveryCodes', [], 'makeRecoveryCodes', ['personId' => $this->personId]);
 
         self::assertPortalPage($answer, 201);
         $answer->assertSee('data-testid="recoveryCodes"', false)->assertSee(self::RECOVERY_CODE)->assertSee('The ones you had before stop working.');
+        $this->assertSame(1, substr_count((string) $answer->getContent(), 'class="btn btn-primary" href="'.route('portal.secondFactors.done').'"'), 'The codes page has one button, Done.');
+        $answer->assertDontSee('Back to second factors');
         $this->assertNothingKept([self::RECOVERY_CODE], $log);
-        $this->get('/portal/security/secondFactors')->assertDontSee(self::RECOVERY_CODE);
+        $this->get('/portal/security/signIn')->assertDontSee(self::RECOVERY_CODE);
     }
 
     public function test_codes_for_a_person_with_no_second_factor_are_refused_beside_their_button(): void
@@ -236,9 +186,9 @@ final class SecondFactorsTest extends PortalTestCase
         $this->scriptFactors([], [], 0);
         $this->api->answer('POST', $this->path('recoveryCodeSets'), 409, A::refusal('noSecondFactor', 'Set up a second factor first.'));
 
-        $this->post('/portal/security/secondFactors/recoveryCodes')->assertRedirect(route('portal.secondFactors'));
+        $this->post('/portal/security/secondFactors/recoveryCodes')->assertRedirect(route('portal.security.signIn'));
 
-        $this->assertMatchesRegularExpression('/data-testid="recoveryCodeCount".*Set up a second factor first\./s', (string) $this->get('/portal/security/secondFactors')->getContent());
+        $this->assertMatchesRegularExpression('/data-testid="recoveryCodeCount".*Set up a second factor first\./s', (string) $this->get('/portal/security/signIn')->getContent());
     }
 
     public function test_done_goes_on_once_to_the_page_a_sign_in_kept(): void
@@ -247,19 +197,7 @@ final class SecondFactorsTest extends PortalTestCase
         $this->withSession([FinishSecondFactors::AFTER_SET_UP => '/admin/people?view=all']);
 
         $this->get('/portal/security/secondFactors/done')->assertRedirect('/admin/people?view=all');
-        $this->get('/portal/security/secondFactors/done')->assertRedirect(route('portal.secondFactors'));
-    }
-
-    public function test_continue_is_offered_only_while_a_sign_in_waits_for_the_set_up(): void
-    {
-        $this->signInAsMember();
-        $this->scriptFactors([], [], 0, true);
-        $this->withSession([FinishSecondFactors::AFTER_SET_UP => '/admin']);
-
-        $page = $this->get('/portal/security/secondFactors');
-
-        self::assertPortalPage($page);
-        $page->assertSee('<a class="btn btn-primary" href="'.route('portal.secondFactors.done').'" data-testid="secondFactorsDone">Continue</a>', false);
+        $this->get('/portal/security/secondFactors/done')->assertRedirect(route('portal.security.signIn'));
     }
 
     public function test_done_never_leads_off_the_frontend(): void
@@ -267,11 +205,12 @@ final class SecondFactorsTest extends PortalTestCase
         $this->signInAsMember();
         $this->withSession([FinishSecondFactors::AFTER_SET_UP => '//elsewhere.example/page']);
 
-        $this->get('/portal/security/secondFactors/done')->assertRedirect(route('portal.secondFactors'));
+        $this->get('/portal/security/secondFactors/done')->assertRedirect(route('portal.security.signIn'));
     }
 
     /**
-     * Script the person's second factors as readSecondFactors answers them.
+     * Script the person's second factors as readSecondFactors answers them, and how they sign in, for the page
+     * How you sign in.
      *
      * @param  list<array<string, mixed>>  $apps  Their apps.
      * @param  list<array<string, mixed>>  $passkeys  Their passkeys.
@@ -280,6 +219,7 @@ final class SecondFactorsTest extends PortalTestCase
      */
     private function scriptFactors(array $apps, array $passkeys, int $unused, bool $setUpDue = false): void
     {
+        $this->api->fallback('GET', $this->path('signInSecurity'), 200, ['etag' => '"rdcb09780d1ed90449836c53313315430"', 'signInAddress' => 'member@example.org', 'hasPassword' => true, 'minPasswordLength' => 12, 'suggestedPasswordLength' => 16, 'signInAddressChangeWaitsUntil' => null]);
         $this->api->answer('GET', $this->path('secondFactors'), 200, ['etag' => '"r3b6c3af503a0aa87100350cd00e492cf"', 'authenticators' => $apps, 'passkeys' => $passkeys, 'unusedRecoveryCodes' => $unused, 'setUpDue' => $setUpDue]);
     }
 
@@ -293,18 +233,6 @@ final class SecondFactorsTest extends PortalTestCase
     private static function app(string $word, string $name): array
     {
         return ['id' => A::id($word), 'etag' => '"rd49194037ebb09e029fe817b17449d7f"', 'name' => $name, 'createdAt' => A::MOMENT];
-    }
-
-    /**
-     * A passkey as the API lists it.
-     *
-     * @param  string  $word  Its id's word.
-     * @param  string  $name  What the person calls it.
-     * @return array<string, mixed>
-     */
-    private static function passkey(string $word, string $name): array
-    {
-        return ['id' => A::id($word), 'etag' => '"rd49194037ebb09e029fe817b17449d7f"', 'name' => $name, 'origin' => 'https://frontend.mh.test', 'worksHere' => true, 'createdAt' => A::MOMENT, 'lastUsedAt' => null];
     }
 
     /**

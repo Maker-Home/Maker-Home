@@ -58,7 +58,7 @@
                 @else
                     <p data-testid="setUpDue">You need a second factor to take attendance for a class you teach, and you have none yet. Set one up, then do what you asked again.</p>
                 @endif
-                <a class="btn btn-primary" href="/portal/security/secondFactors">Set up a second factor</a>
+                <a class="btn btn-primary" href="/portal/security/signIn">Set up a second factor</a>
             @else
                 @foreach ($codeWays as $way => $words)
                     @if ($dialog->offers($ways::from($way)))

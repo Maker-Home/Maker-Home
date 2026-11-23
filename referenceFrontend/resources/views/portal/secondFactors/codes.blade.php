@@ -1,8 +1,8 @@
 {{--
     A person's new recovery codes (App\Http\Controllers\Portal\SecondFactors\ConfirmAuthenticatorSetUp,
     MakeRecoveryCodes): shown on this page, which answers the press that made them, and on no other. A
-    confirm answered again with no codes shows none, and the lead says why. Done goes on to the page a
-    sign-in kept while a set-up was due.
+    confirm answered again with no codes shows none, and the lead says why. Its one button, Done, goes on
+    to the page a sign-in kept while a set-up was due, or else back to How you sign in.
 --}}
 <x-layouts.portal :title="$title" width="reading">
     <x-page-header :title="$title" />
@@ -18,10 +18,7 @@
                     @endforeach
                 </ul>
             @endif
-            <div class="btn-list">
-                <a class="btn btn-primary" href="{{ route('portal.secondFactors.done') }}" data-testid="secondFactorsDone">Done</a>
-                <a class="btn btn-outline-secondary" href="{{ route('portal.secondFactors') }}">Back to second factors</a>
-            </div>
+            <a class="btn btn-primary" href="{{ route('portal.secondFactors.done') }}" data-testid="secondFactorsDone">Done</a>
         </div>
     </section>
 </x-layouts.portal>
