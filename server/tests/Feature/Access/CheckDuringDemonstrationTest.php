@@ -19,7 +19,7 @@ use Symfony\Component\HttpFoundation\Response;
 final class CheckDuringDemonstrationTest extends AccessTestCase
 {
     /** The answer of every check during a demonstration, byte for byte. */
-    private const string REFUSED = '{"allowed":false,"reason":"keyInDemonstration","line1":"Demonstration only","line2":"Nobody is let in","sessionId":"","seconds":0}';
+    private const string REFUSED = '{"allowed":false,"reason":"keyInDemonstration","line1":"Demonstration only","line2":"Nobody is let in","sessionId":"","seconds":0,"missingAgreements":[]}';
 
     public function test_every_check_during_a_demonstration_is_refused_and_recorded_and_nothing_is_decided(): void
     {

@@ -5,32 +5,53 @@ declare(strict_types=1);
 namespace Tests\Support\Access;
 
 use App\Contracts\Access\AccessAgreements;
-use App\Enums\Access\WaiverStatus;
 use App\Models\People\Person;
+use App\Support\Access\AgreementNotCurrent;
+use App\Support\Areas\AreaChain;
+use App\Support\PublicId;
 
 /**
- * The waiver for a unit test of the decider: every person stands in it as the test said, current unless
- * it says otherwise, and each moment asked about is kept.
+ * The agreements a place requires, for a unit test of the decider: every person is current in all of them,
+ * unless the test names the agreements they are not current in; each moment and each chain asked about is kept.
  */
 final class ScriptedAccessAgreements implements AccessAgreements
 {
-    /** Where every person stands in the waiver. */
-    public WaiverStatus $status = WaiverStatus::Current;
+    /** @var list<AgreementNotCurrent> The agreements every person is not current in, at every place. */
+    public array $notCurrent = [];
 
     /** @var list<\DateTimeImmutable> Each moment asked about, in order. */
     public array $askedAt = [];
 
+    /** @var list<AreaChain> Each chain asked about, in order. */
+    public array $chains = [];
+
     /**
-     * Where the person stands: what the test said.
+     * What the test said, the chain and the moment kept.
      *
      * @param  Person  $person  The person.
+     * @param  AreaChain  $chain  The place's chain, kept.
      * @param  \DateTimeImmutable  $at  The moment, kept.
+     * @return list<AgreementNotCurrent>
      */
     #[\Override]
-    public function waiverOf(Person $person, \DateTimeImmutable $at): WaiverStatus
+    public function notCurrentIn(Person $person, AreaChain $chain, \DateTimeImmutable $at): array
     {
         $this->askedAt[] = $at;
+        $this->chains[] = $chain;
 
-        return $this->status;
+        return $this->notCurrent;
+    }
+
+    /**
+     * Make every person not current in one agreement of its own, and give it.
+     *
+     * @param  string  $title  Its title.
+     */
+    public function notCurrentInOne(string $title = 'Shop rules'): AgreementNotCurrent
+    {
+        $agreement = new AgreementNotCurrent(PublicId::fromBits(random_bytes(16)), $title);
+        $this->notCurrent = [$agreement];
+
+        return $agreement;
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Resources\Access;
 
 use App\Enums\Access\AccessReason;
+use App\Http\Resources\Tools\MissingAgreement;
 use App\Support\Access\AccessCheckOutcome;
 use App\Support\Contract\Example;
 
@@ -14,7 +15,7 @@ use App\Support\Contract\Example;
  * alone, and may show the two lines. It never holds the credential sent, a person's id, legal name,
  * contact details or plan, or anything of another person; a refusal never names the person.
  */
-#[Example(['allowed' => true, 'reason' => '', 'line1' => 'Sample Person', 'line2' => 'Go ahead', 'sessionId' => 'Tq3vXm8KpR2nLw6ZcY4sHb', 'seconds' => 14400])]
+#[Example(['allowed' => true, 'reason' => '', 'line1' => 'Sample Person', 'line2' => 'Go ahead', 'sessionId' => 'Tq3vXm8KpR2nLw6ZcY4sHb', 'seconds' => 14400, 'missingAgreements' => []])]
 final readonly class AccessCheckAnswer
 {
     /**
@@ -41,6 +42,9 @@ final readonly class AccessCheckAnswer
      *                        session opened or extended. 0 for a scan off, which ended it, and where no
      *                        session was opened, when the caller holds its latch for the time in its
      *                        own settings.
+     * @param  list<MissingAgreement>  $missingAgreements  Each agreement the place requires that the person is not
+     *                                                     current in, in the place's order: empty unless the
+     *                                                     reason is `agreementMissing`.
      */
     public function __construct(
         public bool $allowed,
@@ -49,15 +53,17 @@ final readonly class AccessCheckAnswer
         public string $line2,
         public string $sessionId,
         public int $seconds,
+        public array $missingAgreements,
     ) {}
 
     /**
      * The answer for a check, with the session it opened, extended or ended.
+     * The agreements not signed are named only where they are the reason given: a check answers its first reason alone.
      *
      * @param  AccessCheckOutcome  $outcome  What the check came to.
      */
     public static function of(AccessCheckOutcome $outcome): self
     {
-        return new self($outcome->answer->allowed, $outcome->answer->reason(), $outcome->lines->line1, $outcome->lines->line2, $outcome->sessionId, $outcome->seconds);
+        return new self($outcome->answer->allowed, $outcome->answer->reason(), $outcome->lines->line1, $outcome->lines->line2, $outcome->sessionId, $outcome->seconds, $outcome->answer->reason() === AccessReason::AgreementMissing ? array_map(MissingAgreement::of(...), $outcome->answer->missingAgreements) : []);
     }
 }

@@ -72,7 +72,7 @@ use Psr\Log\LoggerInterface;
  * reader shows (D285). The decider is asked at that place, with the type of the credential and, for a
  * class pass, the pass, which the decider reads its registration by. The record keeps the tool or the
  * area the hardware was located at then, so a later move changes no row, and for a class pass the pass,
- * which names its registration (EVT-37), whether the waiver was not asked (MIG-24), and the plugin's rule
+ * which names its registration (EVT-37), whether the agreements were not asked (MIG-24), and the plugin's rule
  * that refused it first with the rule's own code (ACC-2 step 8). The line in the log names each rule that
  * refused, its plugin, its code and its words. A pass refused before its window is worded with when the next
  * opens on the organization's clock.
@@ -419,7 +419,7 @@ final readonly class AccessCheck
             'tool_id' => $place instanceof Tool ? $place->id : null,
             'area_id' => $place instanceof Area ? $place->id : null,
             'class_pass_id' => $type === AccessCredentialType::ClassPass ? $credentialKey : null,
-            ...($this->waiverColumn->isThere() ? ['waiver_not_asked' => $answer->waiverNotAsked] : []),
+            ...($this->waiverColumn->isThere() ? ['waiver_not_asked' => $answer->agreementsNotAsked] : []),
             'rule_plugin' => $answer->firstRuleRefusal()?->plugin,
             'rule_code' => $answer->firstRuleRefusal()?->code(),
         ]);

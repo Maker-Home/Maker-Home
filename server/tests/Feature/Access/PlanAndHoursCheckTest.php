@@ -64,8 +64,8 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
     /**
      * The statements one decision at a tool makes, its chain given as a check gives it: the standing's reads,
      * what the plans grant from it (the plan on the day, read as the changes of plan and the plans, the
-     * plans' areas and their hours), the hours of the tool's areas, and the waiver's, the age lines' and the
-     * certifications' reads.
+     * plans' areas and their hours), the hours of the tool's areas, the agreements its areas list in one
+     * statement and the person's signatures of them, and the age lines' and the certifications' reads.
      */
     private const int STATEMENTS_OF_A_DECISION_AT_A_TOOL = 27;
 
@@ -291,16 +291,23 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
         $this->assertTrue($this->ask($person, $this->areaOf($metal), $tomorrow)->allowed);
     }
 
-    public function test_the_step_costs_the_same_for_one_membership_as_for_three_and_for_a_chain_of_one_area_as_for_four(): void
+    public function test_the_step_costs_the_same_for_one_membership_as_for_three_for_a_chain_of_one_area_as_for_four_and_for_three_agreements_as_for_one(): void
     {
         $counts = [];
         $statements = 0;
         DB::listen(static function (QueryExecuted $query) use (&$statements): void {
             $statements++;
         });
-        foreach ([[1, 1], [3, 1], [1, 4]] as [$memberships, $levels]) {
+        $waivers = $this->app->make(WaiverFixture::class);
+        foreach ([[1, 1, 1], [3, 1, 1], [1, 4, 1], [1, 3, 3]] as [$memberships, $levels, $listing]) {
             $chain = $this->chain($this->keeper['headers'], $levels);
             $tool = $this->tool($this->keeper['headers'], $chain[$levels - 1]);
+            // One agreement on each of the first levels that list one, the top first.
+            $listed = [];
+            for ($level = 0; $level < $listing; $level++) {
+                $listed[] = $agreement = $waivers->waiver();
+                $waivers->requireOn($this->areaOf($chain[$level]), $agreement);
+            }
             foreach ($chain as $area) {
                 $this->areaHours($area, [Weekday::Monday, 0, 60], [Weekday::Tuesday, 0, 60]);
             }
@@ -311,6 +318,9 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
                 $this->hours($plan, [Weekday::Wednesday, 0, 60]);
             }
             $person = $this->member($plans[0]);
+            foreach (array_slice($listed, 1) as $agreement) {
+                $waivers->sign($agreement, $person);
+            }
             foreach (array_slice($plans, 1) as $plan) {
                 $this->membership($person, $plan, 20);
             }
@@ -321,14 +331,15 @@ final class PlanAndHoursCheckTest extends CertificationsTestCase
             $this->assertSame([AccessReason::OutsideHours], $decision->decide($question)->reasons);
             $before = $statements;
             $decision->decide($question);
-            $counts["{$memberships} memberships, {$levels} levels"] = $statements - $before;
+            $counts["{$memberships} memberships, {$levels} levels, {$listing} agreements"] = $statements - $before;
         }
 
         $this->assertSame(array_fill_keys(array_keys($counts), self::STATEMENTS_OF_A_DECISION_AT_A_TOOL), $counts);
     }
 
     /**
-     * A person on a plan, in good standing or grace, current in the waiver.
+     * A person on a plan, in good standing or grace, current in the waiver and every agreement the areas at
+     * the top list.
      *
      * @param  ?Plan  $plan  The plan; one of its own when null.
      * @param  int  $through  The last paid day, in days from today: 20 for good standing, -3 for grace.

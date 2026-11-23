@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Database\Fixtures;
 
-use App\Contracts\Agreements\Agreements;
 use App\Contracts\Memberships\Memberships;
 use App\Contracts\People\Guardianships;
 use App\Contracts\People\PersonRecords;
@@ -31,6 +30,7 @@ use App\Services\Access\PlaceAgeLines;
 use App\Services\AccessCards\AccessCards;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
+use App\Services\Areas\AreaRequirements;
 use App\Services\Areas\Areas;
 use App\Services\Certifications\CertificationHoldings;
 use App\Services\Certifications\Certifications;
@@ -42,6 +42,7 @@ use App\Services\Tools\Tools;
 use App\Support\AccessCards\AccessCardNumber;
 use App\Support\ActedBy;
 use App\Support\Agreements\SignatureToRecord;
+use App\Support\Areas\AreaChain;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Hardware\Screen;
 use App\Support\IntegrationKeys\IntegrationKeySettings;
@@ -91,8 +92,9 @@ use Illuminate\Database\ConnectionInterface;
  * Where the sample set's orientation is there, each sample person who does not hold it is granted it, at
  * each load, since the sample site and building mark it as required ({@see CertificationSamples}), given first
  * what its joined list asks that they lack, the site's among it ({@see SampleRequirements}). In
- * the same way, where a waiver is named, each sample person not current in it signs it at each load, since
- * every door asks it (AGR-4): the member under 16 with their guardian, both parts (AGR-8).
+ * the same way, each sample person signs at each load what they are not current in of the waiver that is
+ * named, which registration asks (AGR-4), and every agreement the bench reader's area and the areas above it
+ * list, which the doors ask (ACC-30): the member under 16 with their guardian, both parts (AGR-8).
  *
  * The sample laser cutter stands in a laser room inside the electronics lab, on and off for four hours,
  * and the sample soldering station runs on only for half an hour a session, where it still runs as a new
@@ -267,10 +269,10 @@ final readonly class AccessBenchFixture
      * @param  SampleRequirements  $sampleRequirements  Gives a person what a certification asks before it is granted.
      * @param  Guardianships  $guardianships  Ties the member under 16 to their guardian.
      * @param  RegistrationChecks  $waivers  Which agreement is the waiver.
-     * @param  Agreements  $agreements  Whether a sample person is current in it.
      * @param  AgreementDocuments  $agreementBook  Its current version.
      * @param  AgreementSignatures  $signatures  Records their signatures.
      * @param  PlaceAgeLines  $ageLines  Gives the building its line, and reads its own.
+     * @param  AreaRequirements  $areaRequirements  The agreements the bench reader's area and the areas above it list.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -295,10 +297,10 @@ final readonly class AccessBenchFixture
         private SampleRequirements $sampleRequirements,
         private Guardianships $guardianships,
         private RegistrationChecks $waivers,
-        private Agreements $agreements,
         private AgreementDocuments $agreementBook,
         private AgreementSignatures $signatures,
         private PlaceAgeLines $ageLines,
+        private AreaRequirements $areaRequirements,
     ) {}
 
     /**
@@ -344,7 +346,7 @@ final readonly class AccessBenchFixture
                 $person = $this->personOf($key);
                 if ($person !== null) {
                     $this->orient($person, $admin);
-                    $this->signWaiver($person);
+                    $this->signAgreements($person);
                 }
             }
         });
@@ -555,22 +557,39 @@ final readonly class AccessBenchFixture
     }
 
     /**
-     * Sign the waiver that is named for a sample person not current in it, with every guardian of theirs on
-     * record beside a person under 18; nothing where no waiver is named. The caller's transaction is open.
+     * Sign, for a sample person, each of these agreements they are not current in: the waiver that is named,
+     * which registration asks, and every agreement the bench reader's area and each area above it list (docs/design.md
+     * ACC-30), which the door asks; with every guardian of theirs on record beside a person under 18. The
+     * caller's transaction is open.
      *
      * @param  Person  $person  The person.
      */
-    public function signWaiver(Person $person): void
+    public function signAgreements(Person $person): void
     {
+        $agreements = [];
         $waiver = $this->waivers->waiverAgreement();
-        if ($waiver === null || $this->agreements->isCurrent($person, $waiver, $this->days->now())) {
+        if ($waiver !== null) {
+            $agreements[$waiver->id] = $waiver;
+        }
+        $area = $this->sampleAreas->named(self::READER_AREA);
+        foreach ($this->areaRequirements->agreementsAt($area === null ? new AreaChain([]) : $area->chain()) as $agreement) {
+            $agreements[$agreement->id] ??= $agreement;
+        }
+        if ($agreements === []) {
             return;
         }
-        $version = $this->agreementBook->currentVersions([$waiver])[$waiver->id];
-        foreach ($this->guardianships->guardiansOf($person) as $guardian) {
-            self::accepted($this->signatures->record(new SignatureToRecord($version, $person, $guardian->display_name, AgreementSigningPlace::Joining, $guardian)));
+        $current = $this->signatures->currentIn($person, array_values($agreements), $this->days->now());
+        $versions = $this->agreementBook->currentVersions(array_values($agreements));
+        foreach ($agreements as $agreement) {
+            if ($current[$agreement->id]) {
+                continue;
+            }
+            $version = $versions[$agreement->id];
+            foreach ($this->guardianships->guardiansOf($person) as $guardian) {
+                self::accepted($this->signatures->record(new SignatureToRecord($version, $person, $guardian->display_name, AgreementSigningPlace::Joining, $guardian)));
+            }
+            self::accepted($this->signatures->record(new SignatureToRecord($version, $person, $person->display_name, AgreementSigningPlace::Joining)));
         }
-        self::accepted($this->signatures->record(new SignatureToRecord($version, $person, $person->display_name, AgreementSigningPlace::Joining)));
     }
 
     /**

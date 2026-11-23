@@ -12,6 +12,7 @@ use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Catalogue\RateLimitClass;
 use App\Models\Access\AccessRecord;
+use App\Models\Areas\Area as Place;
 use App\Models\Badges\BadgeEnrollment;
 use App\Models\People\Person;
 use App\Services\Badges\BadgeEnrollments;
@@ -44,7 +45,7 @@ final class AskAccessTest extends ToolSessionsTestCase
      * seconds: the API layer's, the area's read and whether the caller's holding reaches it, the person's
      * read, whether the caller may see each class of their fields (the key's maker's holdings read for each),
      * whether the key was made for hardware, the area's chain, the person's standing and what their plans
-     * grant, the waiver, the place's age lines and certifications, the record, its audit entry and the values
+     * grant, the agreements the area lists and the person's signatures of them, the place's age lines and certifications, the record, its audit entry and the values
      * of it kept apart. A start's are held by the check's own test, unchanged.
      */
     private const int STATEMENTS_OF_ONE_ASK = 121;
@@ -217,6 +218,7 @@ final class AskAccessTest extends ToolSessionsTestCase
     {
         $asker = $this->asker();
         $areaId = $this->area();
+        $this->waivers->requireOn((new Place)->newQuery()->where('public_id', $areaId)->firstOrFail(), $this->waivers->waiver());
         $member = $this->states->inGoodStanding();
         $this->askAbout($member, $asker, ['areaId' => $areaId])->assertStatus(200);
 

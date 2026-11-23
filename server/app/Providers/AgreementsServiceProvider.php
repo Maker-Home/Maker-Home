@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Contracts\Access\AccessAgreements;
 use App\Contracts\Activity\ActivitySource;
 use App\Contracts\Agreements\Agreements;
 use App\Contracts\Includes\RecordInclude;
@@ -27,6 +28,7 @@ use App\Services\Agreements\AgreementSignatures;
 use App\Services\Agreements\AgreementStandingCondition;
 use App\Services\Agreements\GuardianNotOnRecordColumn;
 use App\Services\Agreements\PersonAgreementsInclude;
+use App\Services\Agreements\PlaceAgreementsReader;
 use App\Services\Agreements\SignatureRecordAnswer;
 use App\Services\Agreements\SignatureScans;
 use App\Services\Includes\RecordIncludes;
@@ -56,7 +58,8 @@ use Illuminate\Support\ServiceProvider;
  * part keeps the signatures, the scan of one signed on paper, whether a person is current, and the
  * condition that holds a membership at pending until the agreements it was held to are signed.
  *
- * It binds what other parts call by {@see Agreements}, and the registry of standing conditions, which the
+ * It binds what other parts call by {@see Agreements}, what the access decision reads of the agreements a place
+ * requires ({@see AccessAgreements}) with {@see PlaceAgreementsReader}, and the registry of standing conditions, which the
  * memberships part's standing reads and to which this part adds its own condition. It declares its
  * settings with their checks, the day's check reading today and the day stored when a value is checked, resolves
  * `agreementSignatureId`, declares the file purpose of a scan, registers its holder of references to
@@ -69,7 +72,7 @@ use Illuminate\Support\ServiceProvider;
 final class AgreementsServiceProvider extends ServiceProvider
 {
     /**
-     * Bind the part's services and the registry of standing conditions.
+     * Bind the part's services, what the access decision reads, and the registry of standing conditions.
      */
     #[\Override]
     public function register(): void
@@ -79,6 +82,7 @@ final class AgreementsServiceProvider extends ServiceProvider
         $this->app->singleton(AgreementDocuments::class);
         $this->app->singleton(AgreementSignatures::class);
         $this->app->singleton(Agreements::class, AgreementSignatures::class);
+        $this->app->singleton(AccessAgreements::class, PlaceAgreementsReader::class);
     }
 
     /**

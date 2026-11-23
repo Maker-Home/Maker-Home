@@ -11,8 +11,8 @@ use App\Support\Access\AccessAnswer;
 
 /**
  * What a tool is to the caller now (docs/design.md CERT-10, ACC-1, ACC-3, P11): the one decider's answer
- * for them at it, with every reason it found and what lacks of each certification, so a member sees what
- * it would take to use it.
+ * for them at it, with every reason it found, what lacks of each certification and each agreement the place
+ * requires that they are not current in, so a member sees what it would take to use it.
  */
 final readonly class ToolYours
 {
@@ -21,12 +21,14 @@ final readonly class ToolYours
      * @param  ?AccessNotice  $notice  What an allowed answer also tells, such as a certification that expires soon; null for nothing, and for a refusal.
      * @param  list<AccessReason>  $reasons  Every reason it is refused, in the order the decision checks them, the one a reader shows first; empty when allowed.
      * @param  list<MissingCertification>  $missing  What lacks of the certifications it asks for, one for each certification reason, in their order; empty when none lacks.
+     * @param  list<MissingAgreement>  $missingAgreements  Each agreement the place requires that the caller is not current in, in the place's order; empty when none.
      */
     public function __construct(
         public bool $allowed,
         public ?AccessNotice $notice,
         public array $reasons,
         public array $missing,
+        public array $missingAgreements,
     ) {}
 
     /**
@@ -36,6 +38,6 @@ final readonly class ToolYours
      */
     public static function of(AccessAnswer $answer): self
     {
-        return new self($answer->allowed, $answer->notice, $answer->reasons, array_map(MissingCertification::of(...), $answer->shortfalls));
+        return new self($answer->allowed, $answer->notice, $answer->reasons, array_map(MissingCertification::of(...), $answer->shortfalls), array_map(MissingAgreement::of(...), $answer->missingAgreements));
     }
 }

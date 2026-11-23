@@ -32,7 +32,7 @@ final class AccessCheckContractTest extends TestCase
         $this->assertSame(['action'], $request['required'], 'A credential, or a person asked about, is sent.');
         $answer = $contract['components']['schemas']['accessCheckAnswer'] ?? null;
         $this->assertIsArray($answer);
-        $this->assertSame(['allowed', 'reason', 'line1', 'line2', 'sessionId', 'seconds'], $answer['required']);
+        $this->assertSame(['allowed', 'reason', 'line1', 'line2', 'sessionId', 'seconds', 'missingAgreements'], $answer['required']);
 
         $client = (string) file_get_contents($root.'/referenceFrontend/app/ApiClient/CheckAccessRequest.php');
         $this->assertStringContainsString('#[\SensitiveParameter] public string|Omitted $credential = Omitted::Field,', $client);

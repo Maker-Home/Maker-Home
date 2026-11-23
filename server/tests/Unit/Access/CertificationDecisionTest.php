@@ -24,6 +24,7 @@ use App\Support\Access\AreaCertifications;
 use App\Support\Access\CertificationShortfall;
 use App\Support\Access\PlaceCertifications;
 use App\Support\Access\RegistrationAccess;
+use App\Support\Areas\AreaChain;
 use App\Support\EventGround\EventAccess;
 use App\Support\Events\MeetingSpan;
 use PHPUnit\Framework\TestCase;
@@ -226,7 +227,7 @@ final class CertificationDecisionTest extends TestCase
      */
     private function badge(Tool|Area|null $place, ?\DateTimeImmutable $at = null): AccessAnswer
     {
-        return $this->decision->decide(new AccessQuestion(new Person, $at ?? $this->at, true, null, AccessCredentialType::Badge, 3, $place));
+        return $this->decision->decide(new AccessQuestion(new Person, $at ?? $this->at, true, null, AccessCredentialType::Badge, 3, $place, $place instanceof Area ? new AreaChain([$place]) : null));
     }
 
     /**

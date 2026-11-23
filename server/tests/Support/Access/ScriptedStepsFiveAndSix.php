@@ -23,8 +23,8 @@ use Tests\Support\Integrations\StoppedClock;
 use Tests\Support\StaticSettings;
 
 /**
- * What the decider reads for the waiver and age, and of plans and areas' hours, for a unit test of it:
- * everyone current in the waiver, every band alone, no band and no guardian, nobody from the import, the
+ * What the decider reads for the agreements and age, and of plans and areas' hours, for a unit test of it:
+ * everyone current in every agreement, every band alone, no band and no guardian, nobody from the import, the
  * settings at their defaults, the organization's days in UTC, a plan of every area at every hour with no
  * area's hours, no plugin's rule, and no span a door is kept unlocked for, each as a test changes it.
  */

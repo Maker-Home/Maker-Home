@@ -23,7 +23,6 @@ use App\Contracts\SettingsReader;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
-use App\Enums\Access\WaiverStatus;
 use App\Enums\Certifications\CertificationState;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\EventGround\RegistrationState;
@@ -107,14 +106,17 @@ use App\Support\Memberships\PersonStanding;
  * moments, and the plans, the areas they grant and the hours as they are set now (P6). The moment may be
  * past or to come, and is answered from what held on its day.
  *
- * Step 5, the waiver ({@see waiver()}), read through {@see AccessAgreements}: the person is current in the
- * agreement registration reads as the waiver, a person under 18 with both signatures it asks (AGR-8), else
- * `agreementMissing`; and where no agreement is set up as the waiver, `agreementMissing` too, saying so, as
- * registration refuses an event that asks a waiver not set up. It is asked wherever the hardware is, and at
- * no place. While the move from the import source is under way (MIG-24), a member not current in it whose
- * record came from the import and who is in good standing is not refused for it before the day the
- * setting {@see AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM} names, whatever the credential, and the
- * answer says the waiver was not asked; with no day set, and for anyone else, it is asked as above.
+ * Step 5, the agreements the place requires ({@see agreements()}, ACC-30), read through
+ * {@see AccessAgreements}: the person is current in every agreement the place's area and each area above it
+ * lists, a person under 18 with both signatures each asks (AGR-8), else `agreementMissing`, naming each they
+ * are not current in, in the place's order. At hardware placed nowhere and a tool in no area, the place
+ * requires what every area at the top that is not retired lists. Where no area lists an agreement, nothing
+ * is asked. The ID check is never asked here. It is asked of every credential, a class pass and a
+ * registration as of a membership. While the move from the import source is under way (MIG-24), a member
+ * not current in them whose record came from the import and who is in good standing is not refused for
+ * them before the day the setting {@see AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM} names, whatever
+ * the credential, and the answer says the agreements were not asked; with no day set, and for anyone else,
+ * they are asked as above.
  *
  * Step 6, age ({@see aged()}), at a tool or an area and not at no place: the line in force there for the
  * person's band on the organization's day of the moment, read through {@see AccessAgeLines} with the chain
@@ -177,12 +179,12 @@ final readonly class AccessDecision
      * @param  AccessRegistrations  $registrations  A class pass's registration, and a person's registrations near a moment.
      * @param  AccessDoors  $doors  Whether an area a reader is located at is an outside door.
      * @param  AccessCertifications  $certifications  What a place asks for, and where a person's holdings stand.
-     * @param  AccessAgreements  $agreements  Where a person stands in the waiver.
+     * @param  AccessAgreements  $agreements  The agreements a place requires that a person is not current in.
      * @param  AccessAgeLines  $ageLines  The line in force for every band at a place.
      * @param  PersonAges  $ages  A person's band at a moment.
      * @param  Guardianships  $guardians  A person's guardians on record.
      * @param  AccessPresence  $presence  Who was present at a place.
-     * @param  SettingsReader  $settings  How long a guardian's scan counts as their being present, and from when imported members are asked for the waiver.
+     * @param  SettingsReader  $settings  How long a guardian's scan counts as their being present, and from when imported members are asked for agreements.
      * @param  AccessImports  $imports  Whether a person came from the import.
      * @param  MembershipDays  $days  The organization's day of a moment, and its time zone.
      * @param  AccessPlans  $plans  What each membership in good standing or grace that covers a person grants them.
@@ -245,15 +247,15 @@ final readonly class AccessDecision
             Standing::Ended, null => AccessAnswer::refused(AccessReason::NoMembership),
         };
         $entry = $membership->allowed ? $membership : $this->byRegistration($question->person, $question, $membership);
-        $waiver = $this->waiver($question->person, $question->at, $standing);
+        $agreements = $this->agreements($question->person, $question, $standing);
         $age = $this->aged($question->person, $question);
         [$shortfalls, $due] = $entry->allowed && ! $membership->allowed ? [[], false] : $this->certified($question->person, $question, $membership->allowed);
-        $answer = self::collected($closed, $entry, $waiver, $age, $shortfalls)->afterRules($this->ruled($question->person, $question));
+        $answer = self::collected($closed, $entry, $agreements, $age, $shortfalls)->afterRules($this->ruled($question->person, $question));
 
         if ($answer->allowed && $answer->notice === null && $due) {
             $soon = AccessAnswer::allowed(AccessNotice::CertificationExpiresSoon);
 
-            return $answer->waiverNotAsked ? $soon->withWaiverNotAsked() : $soon;
+            return $answer->agreementsNotAsked ? $soon->withAgreementsNotAsked() : $soon;
         }
 
         return $answer;
@@ -389,7 +391,7 @@ final readonly class AccessDecision
     /**
      * Step 7's certifications alone (ACC-2, CERT-2) for each of some people at a place, by the one rule
      * the step reads ({@see lacking()}), what the place asks read as the step reads it: the people who lack
-     * nothing the place asks. Nothing else of the decision is taken: not the standing, the waiver, the age
+     * nothing the place asks. Nothing else of the decision is taken: not the standing, the agreements, the age
      * line, a registration or whether the place is in service.
      *
      * @param  Tool|Area  $place  The tool or the area.
@@ -488,26 +490,31 @@ final readonly class AccessDecision
     }
 
     /**
-     * Step 5: whether the person is current in the waiver at the moment (AGR-4). A member not current in it
-     * who came from the import and is in good standing is not asked for it before the organization's day
-     * the setting names (MIG-24), and the answer says it was not asked; with no day set everyone is asked.
+     * Step 5 (ACC-30, AGR-4): whether the person is current at the moment in every agreement the place
+     * requires: the place's chain as the asker read it, read here only where it read none, and empty at no
+     * place, where every area at the top is asked. A member not current in them who came from the import and
+     * is in good standing is not asked for them before the organization's day the setting names (MIG-24),
+     * and the answer says they were not asked; with no day set everyone is asked. The ID check is never asked.
      *
      * @param  Person  $person  The person.
-     * @param  \DateTimeImmutable  $at  The moment.
+     * @param  AccessQuestion  $question  The question.
      * @param  ?Standing  $standing  Where the person stands at the moment.
-     * @return ?AccessAnswer The refusal, or an answer that allows saying the waiver was not asked; null where the person is current.
+     * @return ?AccessAnswer The refusal, or an answer that allows saying the agreements were not asked; null where the person is current in all, or the place requires none.
      */
-    private function waiver(Person $person, \DateTimeImmutable $at, ?Standing $standing): ?AccessAnswer
+    private function agreements(Person $person, AccessQuestion $question, ?Standing $standing): ?AccessAnswer
     {
-        return match ($this->agreements->waiverOf($person, $at)) {
-            WaiverStatus::Current => null,
-            WaiverStatus::NotCurrent => $this->notAskedYet($person, $at, $standing) ? AccessAnswer::allowed()->withWaiverNotAsked() : AccessAnswer::waiverMissing(false),
-            WaiverStatus::NotSetUp => AccessAnswer::waiverMissing(true),
-        };
+        $place = $question->place;
+        $chain = $question->chain ?? ($place === null ? new AreaChain([]) : self::chainOf($place));
+        $missing = $this->agreements->notCurrentIn($person, $chain, $question->at);
+        if ($missing === []) {
+            return null;
+        }
+
+        return $this->notAskedYet($person, $question->at, $standing) ? AccessAnswer::allowed()->withAgreementsNotAsked() : AccessAnswer::agreementsMissing($missing);
     }
 
     /**
-     * Whether the waiver is not asked yet of a person (MIG-24): the setting names a day that has not come on
+     * Whether the agreements are not asked yet of a person (MIG-24): the setting names a day that has not come on
      * the organization's days, the person is in good standing, and their record came from the import, which
      * is read last and only then.
      *
@@ -609,26 +616,26 @@ final readonly class AccessDecision
 
     /**
      * Every reason found from the out-of-service step on, in ACC-2's order (ACC-3): around step 4's answer,
-     * or a class pass's own, then step 5's, step 6's and step 7's, with what each says. That the waiver was
-     * not asked is said only of an answer that allows, since a check refused for anything let nobody past.
+     * or a class pass's own, then step 5's, step 6's and step 7's, with what each says. That the agreements
+     * were not asked is said only of an answer that allows, since a check refused for anything let nobody past.
      *
      * @param  list<AccessReason>  $closed  Step 3's reasons: out of service, then in use, or none.
      * @param  AccessAnswer  $entry  Step 4's answer, or a class pass's own.
-     * @param  ?AccessAnswer  $waiver  Step 5's refusal, or its answer that the waiver was not asked; null where it found nothing.
+     * @param  ?AccessAnswer  $agreements  Step 5's refusal, or its answer that the agreements were not asked; null where it found nothing.
      * @param  ?AccessAnswer  $age  Step 6's refusal; null where it found nothing.
      * @param  list<CertificationShortfall>  $shortfalls  What step 7 found lacking.
      */
-    private static function collected(array $closed, AccessAnswer $entry, ?AccessAnswer $waiver, ?AccessAnswer $age, array $shortfalls): AccessAnswer
+    private static function collected(array $closed, AccessAnswer $entry, ?AccessAnswer $agreements, ?AccessAnswer $age, array $shortfalls): AccessAnswer
     {
         $reasons = [
             ...$closed,
             ...$entry->reasons,
-            ...($waiver->reasons ?? []),
+            ...($agreements->reasons ?? []),
             ...($age->reasons ?? []),
             ...array_map(static fn (CertificationShortfall $shortfall): AccessReason => $shortfall->reason, $shortfalls),
         ];
         if ($reasons === []) {
-            return $waiver !== null && $waiver->waiverNotAsked ? $entry->withWaiverNotAsked() : $entry;
+            return $agreements !== null && $agreements->agreementsNotAsked ? $entry->withAgreementsNotAsked() : $entry;
         }
 
         return new AccessAnswer(
@@ -638,7 +645,7 @@ final readonly class AccessDecision
             $closed === [] ? $entry->opensAt : null,
             $closed === [] && $entry->eventCanceled,
             $shortfalls,
-            $waiver !== null && $waiver->waiverNotSetUp,
+            $agreements->missingAgreements ?? [],
             $age !== null && $age->birthDateMissing,
             $age?->oldEnoughFrom,
             $age !== null && $age->noGuardianOnRecord,
@@ -752,7 +759,7 @@ final readonly class AccessDecision
      *
      * @param  int  $classPassKey  The pass's row key.
      * @param  AccessQuestion  $question  The question.
-     * @param  ?Standing  $standing  Where the person stands, which the waiver's step reads.
+     * @param  ?Standing  $standing  Where the person stands, which step 5 reads.
      */
     private function byPass(int $classPassKey, AccessQuestion $question, ?Standing $standing): AccessAnswer
     {
@@ -761,7 +768,7 @@ final readonly class AccessDecision
             return AccessAnswer::refused(AccessReason::CredentialUnknown);
         }
 
-        return self::collected([], $this->passSteps($registration, $question), $this->waiver($question->person, $question->at, $standing), $this->aged($question->person, $question), [])
+        return self::collected([], $this->passSteps($registration, $question), $this->agreements($question->person, $question, $standing), $this->aged($question->person, $question), [])
             ->afterRules($this->ruled($question->person, $question));
     }
 

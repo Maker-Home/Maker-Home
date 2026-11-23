@@ -14,9 +14,11 @@ use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Areas\AreaRequirements;
 use App\Services\Areas\Areas;
+use App\Services\Memberships\MembershipDays;
 use App\Services\Registrations\RegistrationChecks;
 use App\Services\Settings\StoredSettings;
 use App\Support\Agreements\SignatureToRecord;
+use App\Support\Areas\AreaChain;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
 use App\Support\Requirements\RequirementToSet;
@@ -38,8 +40,9 @@ final readonly class WaiverFixture
      * @param  RegistrationChecks  $checks  Which agreement is named as the waiver.
      * @param  SettingFixture  $settings  Names a waiver where none is named.
      * @param  SettingsReader  $reader  The settings read, read again once a waiver is named.
-     * @param  AreaRequirements  $areaRequirements  Lists agreements on an area.
+     * @param  AreaRequirements  $areaRequirements  Lists agreements on an area, and reads those the areas at the top list.
      * @param  Areas  $areas  Takes the area for update.
+     * @param  MembershipDays  $days  The moment a person is asked whether they are current already.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -51,6 +54,7 @@ final readonly class WaiverFixture
         private SettingsReader $reader,
         private AreaRequirements $areaRequirements,
         private Areas $areas,
+        private MembershipDays $days,
     ) {}
 
     /**
@@ -91,7 +95,10 @@ final readonly class WaiverFixture
 
     /**
      * Make each of some people current in the waiver that is named, by themselves, naming a waiver of its own
-     * in the stored settings first where none is named.
+     * in the stored settings first where none is named; and in every agreement the areas at the top list at
+     * this moment (docs/design.md ACC-30), which hardware placed nowhere and a tool in no area require,
+     * whatever other tests and the samples listed there. An agreement a person is current in already is not
+     * signed again.
      *
      * @param  Person  ...$people  Whom it is for.
      *
@@ -107,8 +114,18 @@ final readonly class WaiverFixture
                 $this->reader->refresh();
             }
         }
+        $agreements = [$waiver->id => $waiver];
+        foreach ($this->areaRequirements->agreementsAt(new AreaChain([])) as $agreement) {
+            $agreements[$agreement->id] ??= $agreement;
+        }
+        $now = $this->days->now();
         foreach ($people as $person) {
-            $this->sign($waiver, $person);
+            $current = $this->signatures->currentIn($person, array_values($agreements), $now);
+            foreach ($agreements as $agreement) {
+                if (! $current[$agreement->id]) {
+                    $this->sign($agreement, $person);
+                }
+            }
         }
 
         return $waiver;

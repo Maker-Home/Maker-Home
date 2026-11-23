@@ -35,7 +35,7 @@ final readonly class AccessRecordWords
         'registrationCanceled' => 'Registration canceled',
         'addressNotConfirmed' => 'Email not confirmed',
         'instructorNotPresent' => 'Instructor not present',
-        'agreementMissing' => 'Waiver not signed',
+        'agreementMissing' => 'Not signed yet',
         'ageLimit' => 'Age limit',
         'guardianRequired' => 'Guardian needed',
         'certificationMissing' => 'Certification missing',

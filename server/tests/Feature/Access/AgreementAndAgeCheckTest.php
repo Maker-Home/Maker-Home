@@ -12,6 +12,7 @@ use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Enums\Imports\ImportLinkType;
 use App\Enums\Integrations\PluginState;
+use App\Enums\Requirements\RequirementType;
 use App\Models\Access\AccessRecord;
 use App\Models\Areas\Area;
 use App\Models\Documents\Document;
@@ -22,6 +23,8 @@ use App\Models\Tools\Tool;
 use App\Services\Access\AccessCheck;
 use App\Services\Access\AccessDecision;
 use App\Services\Access\WaiverNotAskedColumn;
+use App\Services\Areas\AreaRequirements;
+use App\Services\Areas\Areas;
 use App\Services\Audit\MigrationWindow;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Settings\SettingsStore;
@@ -33,7 +36,7 @@ use App\Support\Access\AccessWords;
 use App\Support\People\NewPerson;
 use App\Support\People\PeopleSettings;
 use App\Support\Refusal;
-use App\Support\Registrations\RegistrationSettings;
+use App\Support\Requirements\RequirementToSet;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessCheckFixture;
 use Database\Fixtures\MembershipFixture;
@@ -50,18 +53,21 @@ use Tests\Support\Agreements\TestAgreements;
 use Tests\Support\Badges\BadgeCodes;
 
 /**
- * Steps 5 and 6 of the one decision, end to end (docs/design.md ACC-2, ACC-3, ACC-8, AGR-3, AGR-4, AGR-8,
- * AGE-1, AGE-2, AGE-4, AGE-5, AGE-10, HW-10): through the decider and through `POST /access/check` with
- * the lines a reader shows, the clock stopped and the organization in a zone far from the server's. The
- * waiver: current, never signed, a person under 18 with one of their two parts, a signature run out, a
- * sign-again day passed, and none set up. Age: each line at each band's edge, an unknown age, a stricter
+ * Steps 5 and 6 of the one decision, end to end (docs/design.md ACC-2, ACC-3, ACC-8, ACC-14, ACC-30, AGR-3,
+ * AGR-4, AGR-8, AGE-1, AGE-2, AGE-4, AGE-5, AGE-10, HW-10): through the decider and through `POST
+ * /access/check` with the lines a reader shows, the clock stopped and the organization in a zone far from the
+ * server's. Every area at the top the test makes lists its own agreement. The agreements a place requires:
+ * current, never signed, a person under 18 with one of their two parts, a signature run out, a sign-again day
+ * passed, an agreement two levels up, a shop's own beside its building's, hardware placed nowhere and a tool
+ * in no area, an area that lists nothing, and an ID check listed, which no reader asks; each not current in
+ * named by the tool's read and by the check. Age: each line at each band's edge, an unknown age, a stricter
  * area two levels up, a tool in no area, the age a place lets people in from, and a certification that
  * lifts nothing. Presence: a guardian's allowed scan inside the window, at its edge and past it, at a tool
  * and an area inside the area, at another area, refused, after the moment, another adult, a tie ended and
  * none on record. The reasons in order, in a reader's answer and in the portal's, and a check's statements
  * the same however deep the place.
  */
-final class WaiverAndAgeCheckTest extends CertificationsTestCase
+final class AgreementAndAgeCheckTest extends CertificationsTestCase
 {
     /** The organization's zone, ten hours behind the server's. */
     private const string ZONE = 'Pacific/Honolulu';
@@ -87,7 +93,6 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
         $this->setting(PeopleSettings::TIME_ZONE, self::ZONE);
         $this->waivers = $this->app->make(WaiverFixture::class);
         $this->waiver = $this->waivers->waiver();
-        $this->setting(RegistrationSettings::WAIVER_AGREEMENT, $this->waiver->public_id);
         // The stored settings outlive a test, so the day another test set is not read here.
         $this->setting(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, '');
         $this->keeper = $this->keeper();
@@ -109,7 +114,7 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
         parent::tearDown();
     }
 
-    public function test_the_waiver_lets_in_whoever_is_current_and_refuses_with_its_lines_otherwise(): void
+    public function test_the_agreement_lets_in_whoever_is_current_and_refuses_with_its_lines_naming_it_otherwise(): void
     {
         $door = $this->area($this->keeper['headers']);
         $reader = $this->readerAt('area', $door);
@@ -121,22 +126,22 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
         $this->waivers->sign($this->waiver, $own, null);
         $this->waivers->sign($this->waiver, $theirs, $guardian, own: false);
 
-        $this->assertSame([true, 'Go ahead'], $this->lines($this->scan($this->badgeOf($signed), $reader), 'allowed', 'line2'));
-        $this->assertSame(['agreementMissing', 'Waiver not signed', 'Sign on your phone'], $this->lines($this->scan($this->badgeOf($never), $reader)), 'Never signed.');
+        $this->assertSame([true, 'Go ahead', []], $this->lines($this->scan($this->badgeOf($signed), $reader), 'allowed', 'line2', 'missingAgreements'));
+        $this->assertSame(['agreementMissing', 'Not signed yet', 'Sign on your phone', [['id' => $this->waiver->public_id, 'title' => 'Liability waiver']]], self::withoutTags($this->lines($this->scan($this->badgeOf($never), $reader), 'reason', 'line1', 'line2', 'missingAgreements')), 'Never signed: the check names it.');
         $this->assertSame('agreementMissing', $this->scan($this->badgeOf($own), $reader)->json('reason'), 'Under 18, their own part alone.');
         $this->assertSame('agreementMissing', $this->scan($this->badgeOf($theirs), $reader)->json('reason'), 'Under 18, the guardian\'s part alone.');
         $this->waivers->sign($this->waiver, $own, $guardian, own: false);
         $this->assertTrue($this->scan($this->badgeOf($own), $reader)->json('allowed'), 'Both parts.');
 
         $lasting = $this->waivers->waiver(1);
-        $this->setting(RegistrationSettings::WAIVER_AGREEMENT, $lasting->public_id);
+        $this->waivers->requireOn($this->areaOf($door), $lasting);
         $short = $this->member($this->born(34), signs: false);
         $this->waivers->sign($lasting, $short);
         $this->assertTrue($this->scan($this->badgeOf($short), $reader)->json('allowed'));
         $this->travel(2)->days();
         $this->assertSame('agreementMissing', $this->scan($this->badgeOf($short), $reader)->json('reason'), 'Its signature ran out.');
 
-        $this->setting(RegistrationSettings::WAIVER_AGREEMENT, $this->waiver->public_id);
+        $this->waivers->requireOn($this->areaOf($door), $this->waiver);
         $this->assertTrue($this->scan($this->badgeOf($signed), $reader)->json('allowed'));
         $book = $this->app->make(TestAgreements::class);
         $day = CarbonImmutable::now(self::ZONE)->addDay()->format('Y-m-d');
@@ -145,40 +150,96 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
         $this->travel(3)->days();
         $this->assertSame('agreementMissing', $this->scan($this->badgeOf($signed), $reader)->json('reason'), 'The sign-again day passed.');
 
-        $this->setting(RegistrationSettings::WAIVER_AGREEMENT, '');
-        $this->assertSame(['agreementMissing', 'Waiver not set up', 'Ask an admin'], $this->lines($this->scan($this->badgeOf($signed), $reader)), 'No waiver set up refuses everyone.');
+        $this->waivers->requireOn($this->areaOf($door));
+        $this->assertSame([true, 'Go ahead'], $this->lines($this->scan($this->badgeOf($never), $reader), 'allowed', 'line2'), 'An area that lists nothing asks nothing, of a person who signed nothing.');
     }
 
-    public function test_an_imported_member_in_good_standing_is_let_in_without_the_waiver_until_the_day_and_the_record_says_so(): void
+    public function test_an_id_check_listed_on_a_doors_area_is_never_asked_at_the_door(): void
     {
         $door = $this->area($this->keeper['headers']);
         $reader = $this->readerAt('area', $door);
-        $imported = $this->member($this->born(34), signs: false);
+        $area = $this->areaOf($door);
+        $requirements = $this->app->make(AreaRequirements::class);
+        $areas = $this->app->make(Areas::class);
+        $waiver = $this->waiver;
+        DB::transaction(static function () use ($requirements, $areas, $area, $waiver): void {
+            $requirements->set($areas->inUseForUpdate($area->public_id) ?? $area, [new RequirementToSet(RequirementType::IdentityCheck), new RequirementToSet(RequirementType::Agreement, $waiver)]);
+        });
+        $member = $this->member($this->born(34));
+
+        $this->assertSame([true, 'Go ahead'], $this->lines($this->scan($this->badgeOf($member), $reader), 'allowed', 'line2'), 'A member with no ID check on record, current in the agreement.');
+        $this->assertSame([$this->waiver->id], array_map(static fn (Document $agreement): int => $agreement->id, $requirements->agreementsAt($area->chain())), 'The agreement alone is read for the door.');
+    }
+
+    public function test_a_place_asks_what_every_area_above_it_lists_and_names_only_what_the_person_is_not_current_in(): void
+    {
+        [$top, $middle, $shop] = $this->chain($this->keeper['headers'], 3);
+        $saw = $this->tool($this->keeper['headers'], $shop);
+        $shopRules = $this->waivers->waiver();
+        $this->waivers->requireOn($this->areaOf($shop), $shopRules);
+        $atSaw = $this->readerAt('tool', $saw);
+        $atMiddle = $this->readerAt('area', $middle);
+        $building = $this->member($this->born(34));
+        $both = $this->member($this->born(34));
+        $this->waivers->sign($shopRules, $both);
+        $none = $this->member($this->born(34), signs: false);
+
+        $portal = $this->callOperation('GET', '/api/v1/tools/'.$saw, headers: $this->callers->signedIn($none)['headers'])->assertStatus(200);
+        $this->assertSame([[$shopRules->public_id, $this->waiver->public_id], ['agreementMissing']], [array_column((array) $portal->json('yours.missingAgreements'), 'id'), $portal->json('yours.reasons')], 'The tool\'s read names each, the nearest area\'s first: the one two levels up is asked at a tool below.');
+        $this->assertSame(['agreementMissing', [['id' => $shopRules->public_id, 'title' => 'Liability waiver']]], self::withoutTags($this->lines($this->scan($this->badgeOf($building), $atSaw), 'reason', 'missingAgreements')), 'Current in the top area\'s alone: the shop\'s own is named, and only it.');
+        $this->assertTrue($this->scan($this->badgeOf($building), $atMiddle)->json('allowed'), 'The area between asks the top area\'s alone.');
+        $this->assertTrue($this->scan($this->badgeOf($both), $atSaw)->json('allowed'), 'Current in both.');
+        $this->assertSame('agreementMissing', $this->scan($this->badgeOf($none), $atMiddle)->json('reason'));
+    }
+
+    public function test_hardware_placed_nowhere_and_a_tool_in_no_area_ask_what_every_area_at_the_top_lists(): void
+    {
+        $this->area($this->keeper['headers']);
+        $loose = $this->tool($this->keeper['headers']);
+        $atLoose = $this->readerAt('tool', $loose);
+        $nowhere = $this->reader($this->keeper['headers'])['key'];
+        $person = $this->member($this->born(34), signs: false);
+
+        foreach ([$atLoose, $nowhere] as $reader) {
+            $refused = $this->scan($this->badgeOf($person), $reader);
+            $this->assertSame('agreementMissing', $refused->json('reason'));
+            $this->assertContains($this->waiver->public_id, array_column((array) $refused->json('missingAgreements'), 'id'), 'Among what the areas at the top list, the test\'s own.');
+        }
+        $this->assertContains($this->waiver->public_id, array_column((array) $this->callOperation('GET', '/api/v1/tools/'.$loose, headers: $this->callers->signedIn($person)['headers'])->assertStatus(200)->json('yours.missingAgreements'), 'id'));
+        $this->waivers->current($person);
+        $this->assertTrue($this->scan($this->badgeOf($person), $atLoose)->json('allowed'));
+        $this->assertTrue($this->scan($this->badgeOf($person), $nowhere)->json('allowed'));
+    }
+
+    public function test_an_imported_member_in_good_standing_is_let_in_without_the_agreements_until_the_day_and_the_record_says_so(): void
+    {
+        $building = $this->area($this->keeper['headers']);
+        $door = $this->area($this->keeper['headers'], $building);
+        $shopRules = $this->waivers->waiver();
+        $this->waivers->requireOn($this->areaOf($door), $shopRules);
+        $reader = $this->readerAt('area', $door);
+        $imported = $this->member($this->born(34));
         $this->brought($imported);
-        $local = $this->member($this->born(34), signs: false);
-        $lapsing = $this->member($this->born(34), signs: false);
+        $local = $this->member($this->born(34));
+        $lapsing = $this->member($this->born(34));
         $this->brought($lapsing);
         $days = $this->app->make(MembershipDays::class);
 
-        $this->assertSame(['agreementMissing', 'Waiver not signed', 'Sign on your phone'], $this->lines($this->scan($this->badgeOf($imported), $reader)), 'With no day set, everyone is asked.');
+        $this->assertSame(['agreementMissing', 'Not signed yet', 'Sign on your phone'], $this->lines($this->scan($this->badgeOf($imported), $reader)), 'With no day set, everyone is asked the shop\'s own.');
         $this->assertFalse($this->lastRecordOf($imported)->waiver_not_asked);
 
         $this->setting(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, CarbonImmutable::parse($days->today())->addDays(70)->format('Y-m-d'));
-        $this->assertSame([true, 'Go ahead'], $this->lines($this->scan($this->badgeOf($imported), $reader), 'allowed', 'line2'), 'Before the day, a badge of an imported member in good standing.');
-        $this->assertTrue($this->lastRecordOf($imported)->waiver_not_asked, 'The record says the waiver was not asked.');
+        $this->assertSame([true, 'Go ahead'], $this->lines($this->scan($this->badgeOf($imported), $reader), 'allowed', 'line2'), 'Before the day, a badge of an imported member in good standing, not current in the shop\'s own.');
+        $this->assertTrue($this->lastRecordOf($imported)->waiver_not_asked, 'The record says the agreements were not asked.');
         $this->assertSame('agreementMissing', $this->scan($this->badgeOf($local), $reader)->json('reason'), 'A person not from the import is always asked.');
 
-        $this->setting(RegistrationSettings::WAIVER_AGREEMENT, '');
-        $this->assertSame(['agreementMissing', 'Waiver not set up', 'Ask an admin'], $this->lines($this->scan($this->badgeOf($imported), $reader)), 'No waiver set up still refuses everyone.');
-        $this->setting(RegistrationSettings::WAIVER_AGREEMENT, $this->waiver->public_id);
-
         $this->travel(60)->days();
-        $this->assertSame([AccessReason::MembershipLapsed, AccessReason::AgreementMissing], $this->ask($lapsing, $this->areaOf($door), CarbonImmutable::now()->toDateTimeImmutable())->reasons, 'Not in good standing: refused for standing, as ever, and asked for the waiver.');
-        $this->assertSame('membershipLapsed', $this->scan($this->badgeOf($lapsing), $reader)->json('reason'));
+        $this->assertSame([AccessReason::MembershipLapsed, AccessReason::AgreementMissing], $this->ask($lapsing, $this->areaOf($door), CarbonImmutable::now()->toDateTimeImmutable())->reasons, 'Not in good standing: refused for standing, as ever, and asked for the agreements.');
+        $this->assertSame(['membershipLapsed', []], $this->lines($this->scan($this->badgeOf($lapsing), $reader), 'reason', 'missingAgreements'), 'Refused for standing: the check names no agreement, which would be a second fact about the person.');
         $this->assertFalse($this->lastRecordOf($lapsing)->waiver_not_asked);
 
         $this->setting(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, $days->today());
-        $fresh = $this->member($this->born(34), signs: false);
+        $fresh = $this->member($this->born(34));
         $this->brought($fresh);
         $this->assertSame('agreementMissing', $this->scan($this->badgeOf($fresh), $reader)->json('reason'), 'On the day itself, asked.');
         $this->assertFalse($this->lastRecordOf($fresh)->waiver_not_asked);
@@ -211,7 +272,7 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
         }
     }
 
-    public function test_the_record_says_the_waiver_was_not_asked_only_where_the_check_let_the_member_in(): void
+    public function test_the_record_says_the_agreements_were_not_asked_only_where_the_check_let_the_member_in(): void
     {
         $room = $this->area($this->keeper['headers']);
         $saw = $this->tool($this->keeper['headers'], $room);
@@ -226,9 +287,9 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
         $reader = $this->readerAt('tool', $saw);
 
         $this->assertSame('certificationMissing', $this->scan($this->badgeOf($uncertified), $reader)->json('reason'));
-        $this->assertFalse($this->lastRecordOf($uncertified)->waiver_not_asked, 'Refused for another step: nobody was let past the waiver.');
+        $this->assertFalse($this->lastRecordOf($uncertified)->waiver_not_asked, 'Refused for another step: nobody was let past the agreements.');
         $this->assertTrue($this->scan($this->badgeOf($certified), $reader)->json('allowed'));
-        $this->assertTrue($this->lastRecordOf($certified)->waiver_not_asked, 'Let in without the waiver.');
+        $this->assertTrue($this->lastRecordOf($certified)->waiver_not_asked, 'Let in without the agreements.');
         $this->setting(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, '');
     }
 
@@ -292,6 +353,7 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
         $guardian = $this->member($this->born(42));
         $young = $this->member($this->born(15), guardian: $guardian);
         $adult = $this->member($this->born(30));
+        $this->waivers->current($adult);
         $this->grant($this->keeper['headers'], $young, $certification)->assertStatus(200);
 
         $this->assertSame(['ageLimit', 'Not old enough', 'Ages 16 and up'], $this->lines($this->scan($this->badgeOf($young), $this->readerAt('tool', $saw))), 'The top area two levels up is stricter than the tool, and the certification held lifts nothing.');
@@ -339,9 +401,9 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
         $this->assertTrue($this->scan($this->badgeOf($child), $atBuilding)->json('allowed'), 'At an area inside it.');
 
         $this->travel(1)->hours();
-        $this->setting(RegistrationSettings::WAIVER_AGREEMENT, $this->waivers->waiver()->public_id);
+        $this->waivers->requireOn($this->areaOf($building), $this->waiver, $this->waivers->waiver());
         $this->assertSame('agreementMissing', $this->scan($this->badgeOf($guardian), $atBuilding)->json('reason'));
-        $this->setting(RegistrationSettings::WAIVER_AGREEMENT, $this->waiver->public_id);
+        $this->waivers->requireOn($this->areaOf($building), $this->waiver);
         $this->assertSame('guardianRequired', $this->scan($this->badgeOf($child), $atBuilding)->json('reason'), 'A refused scan counts for nothing.');
 
         $this->travel(1)->hours();
@@ -417,15 +479,15 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
         $reader = $this->readerAt('tool', $saw);
         $pending = $this->app->make(AccessCheckFixture::class)->pending();
 
-        $this->assertSame(['agreementMissing', 'Waiver not signed', 'Sign on your phone'], $this->lines($this->scan($this->badgeOf($young), $reader)), 'The reader shows the first.');
+        $this->assertSame(['agreementMissing', 'Not signed yet', 'Sign on your phone'], $this->lines($this->scan($this->badgeOf($young), $reader)), 'The reader shows the first.');
         $portal = $this->callOperation('GET', '/api/v1/tools/'.$saw, headers: $this->callers->signedIn($young)['headers'])->assertStatus(200);
-        $this->assertSame([false, ['agreementMissing', 'ageLimit', 'certificationMissing']], [$portal->json('yours.allowed'), $portal->json('yours.reasons')]);
+        $this->assertSame([false, ['agreementMissing', 'ageLimit', 'certificationMissing'], [['id' => $this->waiver->public_id, 'title' => 'Liability waiver']]], [$portal->json('yours.allowed'), $portal->json('yours.reasons'), self::withoutTags($portal->json('yours.missingAgreements'))], 'Under 18 with their own part alone: the tool\'s read names the agreement.');
 
         $this->callOperationFromRead('PUT', '/api/v1/tools/'.$saw.'/outOfServiceMark', ['reason' => 'Blade being replaced'], $this->keeper['headers'])->assertStatus(200);
         $marked = $this->callOperation('GET', '/api/v1/tools/'.$saw, headers: $this->callers->signedIn($young)['headers'])->assertStatus(200);
         $this->assertSame(['outOfService', 'agreementMissing', 'ageLimit', 'certificationMissing'], $marked->json('yours.reasons'));
-        $this->assertSame([AccessReason::OutOfService, AccessReason::MembershipPending, AccessReason::CertificationMissing], $this->ask($pending, $this->toolOf($saw), CarbonImmutable::now()->toDateTimeImmutable(), false)->reasons, 'An adult current in the waiver: neither step adds a reason.');
-        $this->assertSame([AccessReason::OutOfService, AccessReason::NoMembership, AccessReason::AgreementMissing, AccessReason::CertificationMissing], $this->ask($this->member($this->born(30), signs: false, member: false), $this->toolOf($saw), CarbonImmutable::now()->toDateTimeImmutable(), false)->reasons, 'With no membership and not current in the waiver.');
+        $this->assertSame([AccessReason::OutOfService, AccessReason::MembershipPending, AccessReason::CertificationMissing], $this->ask($pending, $this->toolOf($saw), CarbonImmutable::now()->toDateTimeImmutable(), false)->reasons, 'An adult current in the agreement: neither step adds a reason.');
+        $this->assertSame([AccessReason::OutOfService, AccessReason::NoMembership, AccessReason::AgreementMissing, AccessReason::CertificationMissing], $this->ask($this->member($this->born(30), signs: false, member: false), $this->toolOf($saw), CarbonImmutable::now()->toDateTimeImmutable(), false)->reasons, 'With no membership and not current in the agreement.');
     }
 
     public function test_a_check_with_a_guardian_costs_the_same_however_deep_the_tool(): void
@@ -455,11 +517,29 @@ final class WaiverAndAgeCheckTest extends CertificationsTestCase
     }
 
     /**
-     * A person in good standing, current in the waiver by their own signature and their guardian's where
-     * they have one, unless told not to sign.
+     * Make an area through the operation; one at the top lists the test's own agreement.
+     *
+     * @param  array<string, string>  $as  The admin's headers.
+     * @param  ?string  $parentId  The area it goes inside; null for the top.
+     * @return string Its id.
+     */
+    #[\Override]
+    protected function area(array $as, ?string $parentId = null): string
+    {
+        $id = parent::area($as, $parentId);
+        if ($parentId === null) {
+            $this->waivers->requireOn($this->areaOf($id), $this->waiver);
+        }
+
+        return $id;
+    }
+
+    /**
+     * A person in good standing, current in the test's own agreement by their own signature and their
+     * guardian's where they have one, unless told not to sign.
      *
      * @param  ?\DateTimeImmutable  $born  Their date of birth; null for none on record.
-     * @param  bool  $signs  Whether they sign the waiver, with their guardian beside them.
+     * @param  bool  $signs  Whether they sign the agreement, with their guardian beside them.
      * @param  ?Person  $guardian  The guardian on record tied to them; null for none.
      * @param  bool  $member  Whether they are a member in good standing; false for no membership.
      */

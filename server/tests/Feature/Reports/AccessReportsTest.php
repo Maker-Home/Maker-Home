@@ -114,11 +114,11 @@ final class AccessReportsTest extends ReportsTestCase
 
         $this->assertSame([
             ['reason' => 'Dues not paid', 'refusals' => 3],
-            ['reason' => 'Waiver not signed or Waiver not set up', 'refusals' => 1],
+            ['reason' => 'Not signed yet', 'refusals' => 1],
             ['reason' => 'Code not known', 'refusals' => 1],
         ], $this->rows($all), 'An allowed check, a scan that ended a session and an ask are not counted; a check at no place is.');
         $this->assertSame([['column' => 'refusals', 'value' => 5, 'currency' => null]], self::withoutTags($all->json('result.totals')));
-        $this->assertSame(['Dues not paid', 'Waiver not signed or Waiver not set up'], array_column($this->rows($kept), 'reason'), 'Kept to an area, a check at no place is left out.');
+        $this->assertSame(['Dues not paid', 'Not signed yet'], array_column($this->rows($kept), 'reason'), 'Kept to an area, a check at no place is left out.');
     }
 
     public function test_each_tool_s_time_out_of_service_counts_its_own_marks_and_those_of_the_areas_above_it_once(): void

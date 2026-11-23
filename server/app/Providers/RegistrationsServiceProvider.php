@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
-use App\Contracts\Access\AccessAgreements;
 use App\Contracts\Access\AccessRegistrations;
 use App\Contracts\Access\CredentialResolver;
 use App\Contracts\Activity\ActivitySource;
@@ -75,7 +74,6 @@ use App\Services\Registrations\RegistrationReader;
 use App\Services\Registrations\RegistrationRecordAnswer;
 use App\Services\Registrations\Registrations;
 use App\Services\Registrations\RegistrationsReferenceHolder;
-use App\Services\Registrations\RegistrationWaiverReader;
 use App\Services\Registrations\SentToPersonColumn;
 use App\Services\Registrations\SignatureRequestLinks;
 use App\Services\Registrations\SignatureRequestNotices;
@@ -123,8 +121,7 @@ use Illuminate\Support\ServiceProvider;
  *
  * It fulfils the seam by which the calendar asks what events are to a person ({@see RegistrationFacts})
  * with {@see RegistrationFactsReader}, and the seam by which the access decision reads registrations
- * ({@see AccessRegistrations}) with {@see RegistrationAccessReader}, and the waiver it reads
- * ({@see AccessAgreements}) with {@see RegistrationWaiverReader}. It adds the class pass to the types of
+ * ({@see AccessRegistrations}) with {@see RegistrationAccessReader}. It adds the class pass to the types of
  * credential, so a reader's check finds whose a pass is through the registry. It adds the registrations not canceled to the seats an event has
  * taken; registers an event's seat and its materials as things anyone may ask the price of, and the
  * handler that confirms a registration once its lines are paid, for the types `classSeat` and
@@ -148,7 +145,7 @@ use Illuminate\Support\ServiceProvider;
 final class RegistrationsServiceProvider extends ServiceProvider
 {
     /**
-     * Fulfil the seams of what events are to a person and of what access reads of registrations and of the waiver, and keep
+     * Fulfil the seams of what events are to a person and of what access reads of registrations, and keep
      * the one registry of what ends with a class, which submitting its attendance asks.
      */
     #[\Override]
@@ -158,7 +155,6 @@ final class RegistrationsServiceProvider extends ServiceProvider
         $this->app->singleton(ClassEnding::class, ClassEndings::class);
         $this->app->singleton(RegistrationFacts::class, RegistrationFactsReader::class);
         $this->app->singleton(AccessRegistrations::class, RegistrationAccessReader::class);
-        $this->app->singleton(AccessAgreements::class, RegistrationWaiverReader::class);
         $this->app->singleton(RosterCounts::class, AttendanceReader::class);
         $this->app->singleton(MeetingAttendance::class, MeetingAttendanceReader::class);
         $this->app->singleton(RegisteredPeople::class, RegisteredPeopleReader::class);

@@ -74,6 +74,9 @@ final class BuildingRosterTest extends CertificationsTestCase
         $room = $this->area($this->keeper['headers'], $building);
         $saw = $this->tool($this->keeper['headers'], $room);
         [$atDoor, $atRoom, $atSaw] = [$this->readerAt('area', $building), $this->readerAt('area', $room), $this->readerAt('tool', $saw)];
+        // The building lists an agreement of its own, which each person made below signs unless told not to.
+        $waivers = $this->app->make(WaiverFixture::class);
+        $waivers->requireOn((new Area)->newQuery()->where('public_id', $building)->firstOrFail(), $waivers->waiver());
         [$door, $doorCode] = $this->member();
         [$inner, $innerCode] = $this->member();
         [$tool, $toolCode] = $this->member();
@@ -269,10 +272,10 @@ final class BuildingRosterTest extends CertificationsTestCase
     }
 
     /**
-     * A person, current in the waiver, with a badge: a member in good standing unless asked.
+     * A person, current in the waiver and every agreement the areas at the top list, with a badge: a member in good standing unless asked.
      *
      * @param  ?\DateTimeImmutable  $born  Their date of birth; an adult's when null.
-     * @param  bool  $signs  Whether they are current in the waiver.
+     * @param  bool  $signs  Whether they are current in those agreements.
      * @param  bool  $member  Whether they are a member in good standing.
      * @return array{0: Person, 1: string} The person and a code of their badge.
      */

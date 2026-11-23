@@ -42,6 +42,7 @@ use App\Support\SettingDeclarations;
 use App\Support\Settings\SettingChecks;
 use Carbon\Carbon;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\AreaFixture;
 use Database\Fixtures\CourseFixture;
 use Database\Fixtures\EventCategoryFixture;
 use Database\Fixtures\EventFixture;
@@ -127,7 +128,7 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
 
         $answer = $this->check($code, $reader['headers'])->assertStatus(200);
 
-        $this->assertSame(['allowed' => false, 'reason' => 'ruleDenied', 'line1' => 'Not allowed now', 'line2' => 'Ask an admin', 'sessionId' => '', 'seconds' => 0], self::withoutTags($answer->json()));
+        $this->assertSame(['allowed' => false, 'reason' => 'ruleDenied', 'line1' => 'Not allowed now', 'line2' => 'Ask an admin', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []], self::withoutTags($answer->json()));
         $records = $this->recordsAfter($before);
         $this->assertCount(1, $records);
         $this->assertSame([AccessReason::RuleDenied, $strict, 'tooManyToday'], [$records[0]->reason, $records[0]->rule_plugin, $records[0]->rule_code]);
@@ -538,6 +539,7 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
     public function test_a_check_with_one_rule_costs_a_fixed_number_of_statements_more(): void
     {
         $reader = $this->reader();
+        $this->agreementAtTheTop();
         $person = $this->states->inGoodStanding();
         $one = $this->rule();
 
@@ -548,12 +550,23 @@ final class AccessRuleCheckTest extends ToolSessionsTestCase
     public function test_a_check_with_three_rules_costs_as_much_more_for_each(): void
     {
         $reader = $this->reader();
+        $this->agreementAtTheTop();
         $person = $this->states->inGoodStanding();
         $this->rule();
         $this->rule();
         $this->rule();
 
         $this->assertSame(self::STATEMENTS_WITH_NO_RULE + self::STATEMENTS_OF_THE_RULES + 3 * self::STATEMENTS_OF_A_RULE, $this->statementsOfACheck($person, $reader));
+    }
+
+    /**
+     * List an agreement of its own on an area of its own at the top, which a check by a key placed nowhere
+     * asks (docs/design.md ACC-30), before the person is made current in every such agreement.
+     */
+    private function agreementAtTheTop(): void
+    {
+        $top = $this->app->make(AreaFixture::class)->area();
+        $this->waivers->requireOn((new Place)->newQuery()->where('public_id', $top->id)->firstOrFail(), $this->waivers->waiver());
     }
 
     /**

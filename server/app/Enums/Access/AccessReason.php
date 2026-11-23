@@ -77,8 +77,7 @@ enum AccessReason: string
     case InstructorNotPresent = 'instructorNotPresent';
 
     /**
-     * The person is not current in the liability waiver, or no agreement is set up as the waiver, so nobody
-     * is (AGR-4, ACC-2 step 5).
+     * The person is not current in an agreement the place requires (ACC-30, ACC-2 step 5).
      */
     case AgreementMissing = 'agreementMissing';
 

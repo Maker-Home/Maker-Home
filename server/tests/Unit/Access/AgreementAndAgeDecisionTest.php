@@ -7,7 +7,6 @@ namespace Tests\Unit\Access;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
-use App\Enums\Access\WaiverStatus;
 use App\Enums\Certifications\CertificationState;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\EventGround\RegistrationState;
@@ -22,12 +21,14 @@ use App\Support\Access\AccessQuestion;
 use App\Support\Access\AccessSettings;
 use App\Support\Access\AccessWords;
 use App\Support\Access\AgeLineInForce;
+use App\Support\Access\AgreementNotCurrent;
 use App\Support\Access\PlaceCertifications;
 use App\Support\Access\RegistrationAccess;
 use App\Support\Areas\AreaChain;
 use App\Support\EventGround\EventAccess;
 use App\Support\Events\MeetingSpan;
 use App\Support\People\AgeBand;
+use App\Support\PublicId;
 use PHPUnit\Framework\TestCase;
 use Tests\Support\Access\ScriptedAccessCertifications;
 use Tests\Support\Access\ScriptedAccessDoors;
@@ -36,14 +37,15 @@ use Tests\Support\Access\ScriptedStandings;
 use Tests\Support\Access\ScriptedStepsFiveAndSix;
 
 /**
- * The decider's steps 5 and 6 (docs/design.md ACC-2, ACC-3, AGR-4, AGE-1, AGE-4, AGE-5, AGE-10, EVT-34):
- * the waiver, current, not current and not set up, asked at every place and at none; the line in force for
+ * The decider's steps 5 and 6 (docs/design.md ACC-2, ACC-3, ACC-30, AGR-4, AGE-1, AGE-4, AGE-5, AGE-10, EVT-34):
+ * the agreements the place requires, current in all, not current in some and named in the place's order, or
+ * none required, asked at every place with the chain the asker read and at none with an empty chain; the line in force for
  * the person's band, at a tool or an area and never at no place, nothing asked where every line is alone,
  * an unknown age refused where one is not, the age from which a place lets people in named, and a guardian
  * asked for where present, at the area the place is; and the reasons of both collected in ACC-2's order,
  * after a class pass's own. The words of each reason fit a reader's line.
  */
-final class WaiverAndAgeDecisionTest extends TestCase
+final class AgreementAndAgeDecisionTest extends TestCase
 {
     /** The moment of every question. */
     private \DateTimeImmutable $at;
@@ -82,21 +84,22 @@ final class WaiverAndAgeDecisionTest extends TestCase
         $this->guardian->id = 2;
     }
 
-    public function test_the_waiver_is_asked_at_every_place_and_at_none_and_refuses_when_not_current_or_not_set_up(): void
+    public function test_the_agreements_are_asked_at_every_place_and_at_none_and_refuse_naming_each_not_current_in(): void
     {
-        foreach ([null, $this->area(1, null), $this->tool(11, null)] as $place) {
-            $this->steps->agreements->status = WaiverStatus::Current;
-            $this->assertTrue($this->ask($place)->allowed);
+        $building = $this->area(1, null);
+        $shop = $this->area(2, 1);
+        $shopChain = new AreaChain([$shop, $building]);
+        $missing = [self::agreement('Shop rules'), self::agreement('Liability waiver')];
+        foreach ([[null, null], [$building, new AreaChain([$building])], [$shop, $shopChain], [$this->tool(11, 2), $shopChain], [$this->tool(12, null), null]] as [$place, $chain]) {
+            $this->steps->agreements->notCurrent = [];
+            $this->steps->agreements->chains = [];
+            $this->assertTrue($this->ask($place, $chain)->allowed, 'Current in all, or none required.');
 
-            $this->steps->agreements->status = WaiverStatus::NotCurrent;
-            $refused = $this->ask($place);
-            $this->assertSame([[AccessReason::AgreementMissing], false], [$refused->reasons, $refused->waiverNotSetUp]);
-            $this->assertSame(['Waiver not signed', 'Sign on your phone'], self::lines($refused));
-
-            $this->steps->agreements->status = WaiverStatus::NotSetUp;
-            $missing = $this->ask($place);
-            $this->assertSame([[AccessReason::AgreementMissing], true], [$missing->reasons, $missing->waiverNotSetUp]);
-            $this->assertSame(['Waiver not set up', 'Ask an admin'], self::lines($missing));
+            $this->steps->agreements->notCurrent = $missing;
+            $refused = $this->ask($place, $chain);
+            $this->assertSame([[AccessReason::AgreementMissing], $missing], [$refused->reasons, $refused->missingAgreements], 'Each not current in, in the place\'s order.');
+            $this->assertSame(['Not signed yet', 'Sign on your phone'], self::lines($refused), 'The reader names no document.');
+            $this->assertSame([$chain === null ? [] : $chain->areas], array_values(array_unique(array_map(static fn (AreaChain $asked): array => $asked->areas, $this->steps->agreements->chains), SORT_REGULAR)), 'The chain the asker read; empty at no place and at a tool in no area.');
         }
         $this->assertSame([$this->at], array_values(array_unique($this->steps->agreements->askedAt, SORT_REGULAR)), 'Asked at the moment of the question.');
     }
@@ -189,10 +192,10 @@ final class WaiverAndAgeDecisionTest extends TestCase
         }
     }
 
-    public function test_an_imported_member_in_good_standing_is_not_asked_for_the_waiver_before_the_day_and_says_so(): void
+    public function test_an_imported_member_in_good_standing_is_not_asked_for_the_agreements_before_the_day_and_says_so(): void
     {
         $door = $this->area(1, null);
-        $this->steps->agreements->status = WaiverStatus::NotCurrent;
+        $this->steps->agreements->notCurrentInOne();
         $this->steps->imports->imported = [1];
         $day = '2033-05-18';
         $this->assertSame($day, $this->steps->days->dayOf($this->at), 'The moment falls on that day.');
@@ -202,22 +205,22 @@ final class WaiverAndAgeDecisionTest extends TestCase
 
         $this->steps->settings->set(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, '2033-05-19');
         $passed = $this->ask($door);
-        $this->assertSame([true, true], [$passed->allowed, $passed->waiverNotAsked], 'Before the day: let in, and the waiver was not asked.');
+        $this->assertSame([true, true], [$passed->allowed, $passed->agreementsNotAsked], 'Before the day: let in, and the agreements were not asked.');
         $this->assertSame(['Welcome', 'Go ahead'], self::lines($passed));
         foreach ([AccessCredentialType::Badge, AccessCredentialType::AccessCard] as $type) {
-            $this->assertTrue($this->decision->decide(new AccessQuestion($this->person, $this->at, true, null, $type, 1, $door))->waiverNotAsked, $type->value);
+            $this->assertTrue($this->decision->decide(new AccessQuestion($this->person, $this->at, true, null, $type, 1, $door, new AreaChain([$door])))->agreementsNotAsked, $type->value);
         }
         $this->registrations->passes[7] = new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess([1], [], 7200, 900, false), [new MeetingSpan($this->at->modify('+1 hour'), $this->at->modify('+3 hours'))]);
-        $this->assertSame([true, true], [$this->pass($door, true)->allowed, $this->pass($door, true)->waiverNotAsked], 'A class pass of the same member: the grace is the person\'s.');
+        $this->assertSame([true, true], [$this->pass($door, true)->allowed, $this->pass($door, true)->agreementsNotAsked], 'A class pass of the same member: the grace is the person\'s.');
 
         $this->steps->ages->band = new AgeBand(0, 16);
         $this->given(AgeLine::NotAtAll, AgeLine::Alone, AgeLine::Alone);
         $young = $this->ask($door);
-        $this->assertSame([[AccessReason::AgeLimit], false], [$young->reasons, $young->waiverNotAsked], 'The age step is untouched, and a refusal says nothing of the waiver not asked.');
+        $this->assertSame([[AccessReason::AgeLimit], false], [$young->reasons, $young->agreementsNotAsked], 'The age step is untouched, and a refusal says nothing of the agreements not asked.');
         $this->given(AgeLine::Alone, AgeLine::Alone, AgeLine::Alone);
 
         $this->steps->settings->set(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, $day);
-        $this->assertSame([[AccessReason::AgreementMissing], false], [$this->ask($door)->reasons, $this->ask($door)->waiverNotAsked], 'On the day itself, asked.');
+        $this->assertSame([[AccessReason::AgreementMissing], false], [$this->ask($door)->reasons, $this->ask($door)->agreementsNotAsked], 'On the day itself, asked.');
 
         $this->steps->settings->set(AccessSettings::IMPORTED_MEMBERS_WAIVER_ASKED_FROM, '2033-05-19');
         foreach ([[Standing::Grace, [AccessReason::AgreementMissing]], [Standing::Lapsed, [AccessReason::MembershipLapsed, AccessReason::AgreementMissing]], [Standing::Pending, [AccessReason::MembershipPending, AccessReason::AgreementMissing]]] as [$standing, $reasons]) {
@@ -228,10 +231,8 @@ final class WaiverAndAgeDecisionTest extends TestCase
         $this->steps->imports->imported = [];
         $this->assertSame([AccessReason::AgreementMissing], $this->ask($door)->reasons, 'A person not from the import is always asked.');
         $this->steps->imports->imported = [1];
-        $this->steps->agreements->status = WaiverStatus::NotSetUp;
-        $this->assertSame([AccessReason::AgreementMissing], $this->ask($door)->reasons, 'No waiver set up still refuses everyone.');
-        $this->steps->agreements->status = WaiverStatus::Current;
-        $this->assertFalse($this->ask($door)->waiverNotAsked, 'Current: the waiver was asked.');
+        $this->steps->agreements->notCurrent = [];
+        $this->assertFalse($this->ask($door)->agreementsNotAsked, 'Current in all: the agreements were asked.');
     }
 
     public function test_no_certification_lifts_a_line_and_the_reasons_come_in_the_order_of_the_steps(): void
@@ -245,7 +246,7 @@ final class WaiverAndAgeDecisionTest extends TestCase
         $this->assertSame([AccessReason::AgeLimit], $this->ask($tool)->reasons, 'Holding the tool\'s certification lifts nothing (AGE-10).');
 
         $this->certifications->standings = [];
-        $this->steps->agreements->status = WaiverStatus::NotCurrent;
+        $this->steps->agreements->notCurrentInOne();
         $this->standings->standing = Standing::Lapsed;
         $all = $this->ask($tool, null, false);
         $this->assertSame([AccessReason::OutOfService, AccessReason::MembershipLapsed, AccessReason::AgreementMissing, AccessReason::AgeLimit, AccessReason::CertificationMissing], $all->reasons);
@@ -253,7 +254,7 @@ final class WaiverAndAgeDecisionTest extends TestCase
         $this->assertSame(['Out of service', 'Ask an admin'], self::lines($all), 'A reader shows the first.');
 
         $this->standings->standing = Standing::Grace;
-        $this->steps->agreements->status = WaiverStatus::Current;
+        $this->steps->agreements->notCurrent = [];
         $this->given(AgeLine::Alone, AgeLine::Alone, AgeLine::Alone);
         $this->certifications->standings = [5 => CertificationState::Current];
         $allowed = $this->ask($tool);
@@ -264,7 +265,7 @@ final class WaiverAndAgeDecisionTest extends TestCase
     {
         $door = $this->area(2, null);
         $this->registrations->passes[7] = new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess([2], [], 900, 900, false), [new MeetingSpan($this->at->modify('+1 hour'), $this->at->modify('+3 hours'))]);
-        $this->steps->agreements->status = WaiverStatus::NotCurrent;
+        $this->steps->agreements->notCurrentInOne();
         $this->steps->ages->band = new AgeBand(0, 16);
         $this->given(AgeLine::WithGuardian, AgeLine::Alone, AgeLine::Alone);
 
@@ -273,20 +274,22 @@ final class WaiverAndAgeDecisionTest extends TestCase
         $this->assertEquals($this->at->modify('+45 minutes'), $early->opensAt, 'The pass\'s own reason keeps when its window opens.');
 
         $this->registrations->passes[7] = new RegistrationAccess(1, RegistrationState::Confirmed, false, false, true, new EventAccess([2], [], 7200, 900, false), [new MeetingSpan($this->at->modify('+1 hour'), $this->at->modify('+3 hours'))]);
-        $this->assertSame([AccessReason::AgreementMissing, AccessReason::GuardianRequired], $this->pass($door, true)->reasons, 'In its window, the waiver and the age are its reasons.');
+        $this->assertSame([AccessReason::AgreementMissing, AccessReason::GuardianRequired], $this->pass($door, true)->reasons, 'In its window, the agreements and the age are its reasons.');
         $this->assertSame([AccessReason::OutOfService], $this->pass($door, false)->reasons, 'Out of service is the one reason, and the registration is not read.');
     }
 
     public function test_an_answer_keeps_what_the_words_need_with_its_reason_alone(): void
     {
         foreach ([
-            static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::NoMembership], null, waiverNotSetUp: true),
+            static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::NoMembership], null, missingAgreements: [self::agreement('Shop rules')]),
+            static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::AgreementMissing], null),
             static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::NoMembership], null, birthDateMissing: true),
             static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::NoMembership], null, oldEnoughFrom: 16),
             static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::AgeLimit], null, birthDateMissing: true, oldEnoughFrom: 16),
             static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::AgeLimit], null, oldEnoughFrom: 0),
             static fn (): AccessAnswer => new AccessAnswer(false, [AccessReason::AgeLimit], null, noGuardianOnRecord: true),
-            static fn (): AccessAnswer => new AccessAnswer(true, [], null, waiverNotSetUp: true),
+            static fn (): AccessAnswer => new AccessAnswer(true, [], null, missingAgreements: [self::agreement('Shop rules')]),
+            static fn (): AccessAnswer => AccessAnswer::agreementsMissing([self::agreement('Shop rules')])->withAgreementsNotAsked(),
         ] as $index => $made) {
             try {
                 $made();
@@ -302,7 +305,7 @@ final class WaiverAndAgeDecisionTest extends TestCase
     public function test_every_line_of_the_three_reasons_fits_a_readers_line(): void
     {
         foreach ([
-            AccessAnswer::waiverMissing(false), AccessAnswer::waiverMissing(true), AccessAnswer::ageLimit(true, null),
+            AccessAnswer::agreementsMissing([self::agreement(str_repeat('A long title ', 20))]), AccessAnswer::ageLimit(true, null),
             AccessAnswer::ageLimit(false, null), AccessAnswer::ageLimit(false, 999), AccessAnswer::guardianRequired(true), AccessAnswer::guardianRequired(false),
         ] as $answer) {
             foreach (self::lines($answer) as $line) {
@@ -321,7 +324,7 @@ final class WaiverAndAgeDecisionTest extends TestCase
      */
     private function ask(Tool|Area|null $place, ?AreaChain $chain = null, bool $inService = true): AccessAnswer
     {
-        return $this->decision->decide(new AccessQuestion($this->person, $this->at, $inService, null, AccessCredentialType::Badge, 1, $place, $chain));
+        return $this->decision->decide(new AccessQuestion($this->person, $this->at, $inService, null, AccessCredentialType::Badge, 1, $place, $chain ?? self::chainOf($place)));
     }
 
     /**
@@ -332,7 +335,28 @@ final class WaiverAndAgeDecisionTest extends TestCase
      */
     private function pass(Area $place, bool $inService): AccessAnswer
     {
-        return $this->decision->decide(new AccessQuestion($this->person, $this->at, $inService, null, AccessCredentialType::ClassPass, 7, $place));
+        return $this->decision->decide(new AccessQuestion($this->person, $this->at, $inService, null, AccessCredentialType::ClassPass, 7, $place, self::chainOf($place)));
+    }
+
+    /**
+     * A place's chain as an asker reads it, where a test gives none: an area alone, and nothing for a tool,
+     * which the decider reads as in no area, or no place.
+     *
+     * @param  Tool|Area|null  $place  The place.
+     */
+    private static function chainOf(Tool|Area|null $place): ?AreaChain
+    {
+        return $place instanceof Area ? new AreaChain([$place]) : null;
+    }
+
+    /**
+     * An agreement not current in, of its own.
+     *
+     * @param  string  $title  Its title.
+     */
+    private static function agreement(string $title): AgreementNotCurrent
+    {
+        return new AgreementNotCurrent(PublicId::fromBits(random_bytes(16)), $title);
     }
 
     /**

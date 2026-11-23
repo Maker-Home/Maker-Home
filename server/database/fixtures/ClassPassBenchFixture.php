@@ -32,8 +32,8 @@ use Psr\Clock\ClockInterface;
  * the class is set to open its outside doors without an instructor, and her address is proven by the
  * press of her confirmation's button, as she would press it. So the pass is let in there from the load until a
  * quarter of an hour after the meeting ends, and reads "Not valid here" at any place the class does not
- * name. She is given a pass of a known text, and signs the waiver at each load where one is named and she is
- * not current in it, since every door asks it (AGR-4). `mh db load-samples` makes it.
+ * name. She is given a pass of a known text, and signs at each load the agreements she is not current in of
+ * the waiver that is named and those the bench reader's area and the areas above it list (AGR-4, ACC-30). `mh db load-samples` makes it.
  *
  * The text is this class's constant and is in the repository, so anyone who can reach the server can use
  * it: it is development's own, and the service that issues a pass of a given text refuses in production.
@@ -63,7 +63,7 @@ final readonly class ClassPassBenchFixture
 
     /**
      * @param  ConnectionInterface  $database  The one transaction.
-     * @param  AccessBenchFixture  $bench  Makes the sample areas where they are not there yet, and signs the waiver.
+     * @param  AccessBenchFixture  $bench  Makes the sample areas where they are not there yet, and signs the agreements.
      * @param  SampleAreas  $areas  The sample area the bench reader is placed at, wherever it now stands.
      * @param  SampleAdminFixture  $sampleAdmin  The admin who registers her.
      * @param  PersonFixture  $people  Makes her.
@@ -133,7 +133,7 @@ final readonly class ClassPassBenchFixture
         $this->database->transaction(function () use ($registration): void {
             $person = (new Person)->newQuery()->whereKey($registration->person_id)->first();
             if ($person !== null) {
-                $this->bench->signWaiver($person);
+                $this->bench->signAgreements($person);
             }
         });
         $meetings = $this->book->meetingsOf([$this->event($registration)])[$registration->event_id] ?? [];

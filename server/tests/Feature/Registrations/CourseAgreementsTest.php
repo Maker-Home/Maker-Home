@@ -6,13 +6,13 @@ namespace Tests\Feature\Registrations;
 
 use App\Contracts\Access\AccessAgreements;
 use App\Contracts\ActorContext;
-use App\Enums\Access\WaiverStatus;
 use App\Enums\ActorOrigin;
 use App\Enums\ActorType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\CredentialType;
 use App\Http\Resources\Registrations\CheckInToSign;
 use App\Http\Resources\Registrations\Registrant;
+use App\Models\Areas\Area;
 use App\Models\Documents\Document;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
@@ -35,6 +35,8 @@ use App\Support\Notifications\NotificationTarget;
 use App\Support\Refusal;
 use App\Support\System\SystemSettings;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\AreaFixture;
+use Database\Fixtures\WaiverFixture;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -246,7 +248,7 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $this->press((string) $at['checkIn']->json('id'), $at['as'])->assertStatus(201)->assertJsonPath('agreement.documentId', $this->rules->public_id);
     }
 
-    public function test_a_general_event_asks_the_waiver_alone_and_a_door_asks_the_waiver_alone(): void
+    public function test_a_general_event_asks_the_waiver_alone_and_a_door_asks_what_its_area_lists_alone(): void
     {
         $this->classAsking();
         $person = $this->people->withSignIn();
@@ -254,7 +256,10 @@ final class CourseAgreementsTest extends SignatureRequestsTestCase
         $this->assertSame([$this->named($this->waiver, 1)], ApiTestCase::withoutTags($this->callOperation('GET', '/api/v1/events/'.$general->public_id, headers: $this->signedIn(person: $person)[1])->json('yours.toSign')));
 
         $this->signWaiver($person);
-        $this->assertSame(WaiverStatus::Current, $this->app->make(AccessAgreements::class)->waiverOf($person, $this->app->make(MembershipDays::class)->now()), 'The course\'s agreement unsigned, a door asks the waiver alone.');
+        $facts = $this->app->make(AreaFixture::class)->area();
+        $door = (new Area)->newQuery()->where('public_id', $facts->id)->firstOrFail();
+        $this->app->make(WaiverFixture::class)->requireOn($door, $this->waiver);
+        $this->assertSame([], $this->app->make(AccessAgreements::class)->notCurrentIn($person, $door->chain(), $this->app->make(MembershipDays::class)->now()), 'The course\'s agreement unsigned, a door asks what its area lists alone.');
     }
 
     public function test_a_retired_document_and_one_that_need_not_be_signed_are_asked_by_nobody(): void

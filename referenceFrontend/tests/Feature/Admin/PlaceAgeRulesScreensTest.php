@@ -302,7 +302,7 @@ final class PlaceAgeRulesScreensTest extends AdminScreenTestCase
     public function test_the_access_record_gives_every_reason_its_words(): void
     {
         $words = [
-            'agreementMissing' => 'Waiver not signed', 'ageLimit' => 'Age limit', 'guardianRequired' => 'Guardian needed',
+            'agreementMissing' => 'Not signed yet', 'ageLimit' => 'Age limit', 'guardianRequired' => 'Guardian needed',
             'certificationMissing' => 'Certification missing', 'certificationExpired' => 'Certification expired',
             'passNotValidNow' => 'Pass not valid now', 'passNotValidHere' => 'Pass not valid here', 'registrationCanceled' => 'Registration canceled',
             'addressNotConfirmed' => 'Email not confirmed', 'instructorNotPresent' => 'Instructor not present',

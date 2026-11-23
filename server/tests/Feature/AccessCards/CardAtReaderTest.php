@@ -13,6 +13,7 @@ use App\Http\Requests\Certifications\CreateCertificationRequest;
 use App\Http\Requests\Hardware\SetHardwareCredentialTypesRequest;
 use App\Http\Requests\Places\OutOfServiceMarkRequest;
 use App\Models\Access\AccessRecord;
+use App\Models\Areas\Area as Place;
 use App\Models\Badges\BadgeEnrollment;
 use App\Models\Hardware\Hardware;
 use App\Models\People\Person;
@@ -22,9 +23,9 @@ use App\Services\Audit\MigrationWindow;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\Hardware\CredentialTypesColumn;
 use App\Services\Hardware\HardwareService;
-use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessCardFixture;
+use Database\Fixtures\AreaFixture;
 use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
@@ -94,9 +95,11 @@ final class CardAtReaderTest extends AccessCardsTestCase
         $member = $this->states->inGoodStanding();
         $number = $this->cardNumberOf($member);
         $code = $this->codeOf($member);
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $this->waivers->waiver()->public_id);
-        $this->assertSame(['agreementMissing', 'Waiver not signed'], $this->reasonAndLine($this->check($number, $reader['headers'])), 'Not current in the waiver.');
-        $this->assertSame(['agreementMissing', 'Waiver not signed'], $this->reasonAndLine($this->check($code, $reader['headers'])), 'As their code is.');
+        // The reader is placed nowhere, so it asks what every area at the top lists: one of the test's own, listed after the member signed.
+        $top = $this->app->make(AreaFixture::class)->area();
+        $this->waivers->requireOn((new Place)->newQuery()->where('public_id', $top->id)->firstOrFail(), $this->waivers->waiver());
+        $this->assertSame(['agreementMissing', 'Not signed yet'], $this->reasonAndLine($this->check($number, $reader['headers'])), 'Not current in the agreement.');
+        $this->assertSame(['agreementMissing', 'Not signed yet'], $this->reasonAndLine($this->check($code, $reader['headers'])), 'As their code is.');
     }
 
     public function test_a_card_at_a_place_out_of_service_or_requiring_a_certification_is_refused_for_that_reason(): void

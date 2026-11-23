@@ -11,7 +11,9 @@ use App\Models\Certifications\Certification;
 use App\Models\Courses\Course;
 use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessWords;
+use App\Support\Access\AgreementNotCurrent;
 use App\Support\Access\CertificationShortfall;
+use App\Support\PublicId;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -44,7 +46,7 @@ final class AccessWordsTest extends TestCase
             'registrationCanceled' => ['Pass not valid', 'Seat was canceled'],
             'addressNotConfirmed' => ['Email not confirmed', 'Use button in email'],
             'instructorNotPresent' => ['Not open yet', 'Wait for instructor'],
-            'agreementMissing' => ['Waiver not signed', 'Sign on your phone'],
+            'agreementMissing' => ['Not signed yet', 'Sign on your phone'],
             'ageLimit' => ['Not old enough', 'Ask an admin'],
             'guardianRequired' => ['Guardian needed', 'Guardian scans first'],
             'certificationMissing' => ['Not certified', 'Ask an admin'],
@@ -60,7 +62,7 @@ final class AccessWordsTest extends TestCase
             // A certification reason comes with what lacks, whose lines its own test holds, and a rule's with its rule; here, none is known.
             $lines = in_array($refusal, [AccessReason::CertificationMissing, AccessReason::CertificationExpired, AccessReason::RuleDenied, AccessReason::RuleFailed], true)
                 ? AccessWords::refusal($refusal)
-                : AccessWords::of(AccessAnswer::refused($refusal), 'Sample Member One');
+                : AccessWords::of($refusal === AccessReason::AgreementMissing ? AccessAnswer::agreementsMissing([new AgreementNotCurrent(PublicId::fromBits(random_bytes(16)), 'Shop rules')]) : AccessAnswer::refused($refusal), 'Sample Member One');
 
             $this->assertSame([$line1, $line2], [$lines->line1, $lines->line2]);
             $this->assertLessThanOrEqual(AccessWords::LONGEST, mb_strlen($lines->line1));

@@ -7,7 +7,6 @@ namespace Tests\Unit\Access;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
-use App\Enums\Access\WaiverStatus;
 use App\Enums\ClassRequests\Weekday;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\EventGround\RegistrationState;
@@ -331,10 +330,10 @@ final class PlanAndHoursDecisionTest extends TestCase
         $this->assertSame([[], []], [$this->steps->plans->askedAt, $this->steps->hours->asked]);
     }
 
-    public function test_step_4s_reasons_come_after_out_of_service_and_in_use_and_before_the_waiver_age_and_certifications(): void
+    public function test_step_4s_reasons_come_after_out_of_service_and_in_use_and_before_the_agreements_age_and_certifications(): void
     {
         $this->steps->plans->grants = [ScriptedAccessPlans::grant(Standing::Good, [4], [1])];
-        $this->steps->agreements->status = WaiverStatus::NotCurrent;
+        $this->steps->agreements->notCurrentInOne();
         $this->steps->ages->band = new AgeBand(0, 16);
         $this->steps->ageLines->lines = [new AgeLineInForce(new AgeBand(0, 16), AgeLine::NotAtAll, AgeLine::NotAtAll, null), new AgeLineInForce(new AgeBand(16, null), AgeLine::Alone, AgeLine::Alone, null)];
         $this->certifications->asked = new PlaceCertifications([self::certification(5)], []);
@@ -350,12 +349,15 @@ final class PlanAndHoursDecisionTest extends TestCase
         $this->assertSame(['Outside hours', 'From Tue 9:00 am'], self::lines($hours, $this->noon));
     }
 
-    public function test_the_chain_is_read_by_the_decider_only_where_the_asker_did_not_and_a_plan_names_an_area(): void
+    public function test_the_chain_the_asker_read_is_the_one_the_agreements_are_asked_at_and_no_place_asks_the_empty_one(): void
     {
         $this->steps->plans->grants = [ScriptedAccessPlans::grant()];
+        $chain = $this->chainOf($this->saw);
 
-        $this->assertTrue($this->decision->decide(new AccessQuestion(new Person, $this->noon, true, null, AccessCredentialType::Badge, 3, $this->saw))->allowed, 'A plan of every area reads no chain, so a unit test reaches no database.');
+        $this->assertTrue($this->decision->decide(new AccessQuestion(new Person, $this->noon, true, null, AccessCredentialType::Badge, 3, $this->saw, $chain))->allowed);
         $this->assertSame([$this->saw], $this->steps->hours->asked, 'The areas\' hours are asked of the place.');
+        $this->assertTrue($this->ask(null)->allowed);
+        $this->assertSame([$chain, []], [$this->steps->agreements->chains[0], $this->steps->agreements->chains[1]->areas], 'The chain read once, by the asker; at no place, the empty chain.');
     }
 
     /**

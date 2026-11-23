@@ -252,7 +252,6 @@ final readonly class AccessRefusalsReport implements WholeReport
         $ways = [
             AccessWords::refusal($reason, opensAt: $at, now: $at)->line1,
             AccessWords::refusal($reason)->line1,
-            AccessWords::refusal($reason, waiverNotSetUp: true)->line1,
             AccessWords::refusal($reason, birthDateMissing: true)->line1,
         ];
 

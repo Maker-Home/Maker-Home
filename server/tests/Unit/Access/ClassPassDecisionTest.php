@@ -16,6 +16,7 @@ use App\Services\Access\AccessDecision;
 use App\Support\Access\AccessAnswer;
 use App\Support\Access\AccessQuestion;
 use App\Support\Access\RegistrationAccess;
+use App\Support\Areas\AreaChain;
 use App\Support\EventGround\EventAccess;
 use App\Support\Events\MeetingSpan;
 use PHPUnit\Framework\TestCase;
@@ -172,7 +173,7 @@ final class ClassPassDecisionTest extends TestCase
         $this->assertSame([AccessReason::Suspended], $this->pass($this->inner, $this->start)->reasons);
 
         $this->standings->standing = null;
-        $question = new AccessQuestion(new Person, $this->start, false, null, AccessCredentialType::ClassPass, self::PASS, $this->inner);
+        $question = new AccessQuestion(new Person, $this->start, false, null, AccessCredentialType::ClassPass, self::PASS, $this->inner, $this->chainOf($this->inner));
         $this->assertSame([AccessReason::OutOfService], $this->decision->decide($question)->reasons);
         $this->assertSame([], $this->registrations->asked, 'Neither reads the registration.');
     }
@@ -182,9 +183,9 @@ final class ClassPassDecisionTest extends TestCase
         $this->registrations->passes[self::PASS] = $this->registration(state: RegistrationState::Canceled);
         $this->standings->standing = null;
 
-        $inUse = new AccessQuestion(new Person, $this->start, true, null, AccessCredentialType::ClassPass, self::PASS, $this->inner, inUse: true);
+        $inUse = new AccessQuestion(new Person, $this->start, true, null, AccessCredentialType::ClassPass, self::PASS, $this->inner, $this->chainOf($this->inner), inUse: true);
         $this->assertSame([AccessReason::InUse], $this->decision->decide($inUse)->reasons);
-        $both = new AccessQuestion(new Person, $this->start, false, null, AccessCredentialType::ClassPass, self::PASS, $this->inner, inUse: true);
+        $both = new AccessQuestion(new Person, $this->start, false, null, AccessCredentialType::ClassPass, self::PASS, $this->inner, $this->chainOf($this->inner), inUse: true);
         $this->assertSame([AccessReason::OutOfService], $this->decision->decide($both)->reasons);
         $this->assertSame([], $this->registrations->asked, 'Neither reads the registration.');
     }
@@ -197,7 +198,7 @@ final class ClassPassDecisionTest extends TestCase
     public function test_a_class_pass_is_asked_about_by_its_record(): void
     {
         $this->expectException(\InvalidArgumentException::class);
-        new AccessQuestion(new Person, $this->start, true, null, AccessCredentialType::ClassPass, null, $this->inner);
+        new AccessQuestion(new Person, $this->start, true, null, AccessCredentialType::ClassPass, null, $this->inner, $this->chainOf($this->inner));
     }
 
     public function test_a_members_badge_is_let_in_by_a_registration_where_the_membership_refuses(): void
@@ -244,11 +245,11 @@ final class ClassPassDecisionTest extends TestCase
 
         $this->standings->standing = Standing::Lapsed;
         foreach ([AccessReason::BadgeExpired, AccessReason::BadgeReplayed, AccessReason::EnrollmentRevoked] as $reason) {
-            $refused = new AccessQuestion(new Person, $this->start, true, $reason, AccessCredentialType::Badge, 3, $this->inner);
+            $refused = new AccessQuestion(new Person, $this->start, true, $reason, AccessCredentialType::Badge, 3, $this->inner, $this->chainOf($this->inner));
             $this->assertSame([$reason], $this->decision->decide($refused)->reasons, $reason->value);
         }
         $this->assertSame([], $this->registrations->asked, 'A suspension and a refusal of the badge itself read no registration.');
-        $outOfService = new AccessQuestion(new Person, $this->start, false, null, AccessCredentialType::Badge, 3, $this->inner);
+        $outOfService = new AccessQuestion(new Person, $this->start, false, null, AccessCredentialType::Badge, 3, $this->inner, $this->chainOf($this->inner));
         $this->assertSame([AccessReason::OutOfService], $this->decision->decide($outOfService)->reasons, 'Out of service is the one reason given: every reason is gathered from there on, and the registration answers for the membership\'s.');
         $this->assertTrue($this->badge($this->inner, $this->start)->allowed, 'The same registration allows once nothing comes before it.');
     }
@@ -257,7 +258,7 @@ final class ClassPassDecisionTest extends TestCase
     {
         $this->registrations->passes[self::PASS] = $this->registration(areas: [2], outsideWaits: false);
         $this->doors->outside = [2];
-        $this->assertTrue($this->decision->decide(new AccessQuestion(new Person, $this->start, true, null, AccessCredentialType::ClassPass, self::PASS, $this->inner))->allowed);
+        $this->assertTrue($this->decision->decide(new AccessQuestion(new Person, $this->start, true, null, AccessCredentialType::ClassPass, self::PASS, $this->inner, $this->chainOf($this->inner)))->allowed);
         $this->assertTrue($this->pass($this->lathe, $this->start, false)->allowed);
         $this->standings->standing = Standing::Good;
         $this->assertTrue($this->badge($this->inner, $this->start)->allowed);
@@ -265,7 +266,7 @@ final class ClassPassDecisionTest extends TestCase
 
         $this->registrations->passes[self::PASS] = $this->registration(areas: [2]);
         $this->doors->outside = [2];
-        $this->assertSame([AccessReason::InstructorNotPresent], $this->decision->decide(new AccessQuestion(new Person, $this->start, true, null, AccessCredentialType::ClassPass, self::PASS, $this->inner))->reasons, 'The question carries nothing of the door: the decider asks, and an outside door waits.');
+        $this->assertSame([AccessReason::InstructorNotPresent], $this->decision->decide(new AccessQuestion(new Person, $this->start, true, null, AccessCredentialType::ClassPass, self::PASS, $this->inner, $this->chainOf($this->inner)))->reasons, 'The question carries nothing of the door: the decider asks, and an outside door waits.');
         $this->assertSame([2], $this->doors->asked);
     }
 
@@ -290,7 +291,7 @@ final class ClassPassDecisionTest extends TestCase
     {
         $this->doors->outside = $outsideDoor && $place instanceof Area ? [$place->id] : [];
 
-        return $this->decision->decide(new AccessQuestion(new Person, $at, true, null, AccessCredentialType::ClassPass, self::PASS, $place));
+        return $this->decision->decide(new AccessQuestion(new Person, $at, true, null, AccessCredentialType::ClassPass, self::PASS, $place, $this->chainOf($place)));
     }
 
     /**
@@ -301,7 +302,7 @@ final class ClassPassDecisionTest extends TestCase
      */
     private function badge(Tool|Area|null $place, \DateTimeImmutable $at): AccessAnswer
     {
-        return $this->decision->decide(new AccessQuestion(new Person, $at, true, null, AccessCredentialType::Badge, 3, $place));
+        return $this->decision->decide(new AccessQuestion(new Person, $at, true, null, AccessCredentialType::Badge, 3, $place, $this->chainOf($place)));
     }
 
     /**
@@ -340,7 +341,18 @@ final class ClassPassDecisionTest extends TestCase
     }
 
     /**
-     * A tool with a row key.
+     * A place's chain as an asker reads it: an area and the outside area above it; null for a tool, which is
+     * in no area, and for no place.
+     *
+     * @param  Tool|Area|null  $place  The place.
+     */
+    private function chainOf(Tool|Area|null $place): ?AreaChain
+    {
+        return $place instanceof Area ? AreaChain::of($place, [$this->outside->id => $this->outside]) : null;
+    }
+
+    /**
+     * A tool with a row key, in no area.
      *
      * @param  int  $key  Its row key.
      */

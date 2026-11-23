@@ -52,7 +52,6 @@ use App\Support\Events\SeatsTaken;
 use App\Support\Memberships\Money;
 use App\Support\Refusal;
 use App\Support\Registrations\ClassPassText;
-use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
 use Database\Fixtures\AccessCheckFixture;
 use Database\Fixtures\CourseFixture;
@@ -127,7 +126,7 @@ final class ClassPassCheckTest extends AreasTestCase
         $this->travelTo($start->subMinutes(20));
         $early = $this->scan($text, $atDoor['key']);
         $opens = $this->app->make(EventDays::class)->local($start->subMinutes(15)->toDateTimeImmutable());
-        $this->assertSame(['allowed' => false, 'reason' => 'passNotValidNow', 'line1' => 'Not valid yet', 'line2' => 'From '.$opens->format('g:i a'), 'sessionId' => '', 'seconds' => 0], ApiTestCase::withoutTags($early->json()));
+        $this->assertSame(['allowed' => false, 'reason' => 'passNotValidNow', 'line1' => 'Not valid yet', 'line2' => 'From '.$opens->format('g:i a'), 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []], ApiTestCase::withoutTags($early->json()));
         $this->travelTo($start->subMinutes(15));
         $this->assertSame([true, 'Go ahead'], [$this->scan($text, $atDoor['key'])->json('allowed'), $this->scan($text, $atTool['key'])->json('line2')], 'The window opens at its first moment, at the door and at the tool, and the pass works again.');
         $this->assertSame(['Not valid here', 'Ask your instructor'], [$this->scan($text, $atOther['key'])->json('line1'), $this->scan($text, $atOther['key'])->json('line2')]);
@@ -419,36 +418,58 @@ final class ClassPassCheckTest extends AreasTestCase
         $this->assertTrue($this->scan($text, $atDoor['key'])->json('allowed'), 'The press proves it.');
     }
 
-    public function test_a_pass_asks_the_waiver_and_the_age_after_its_own_steps(): void
+    public function test_a_pass_asks_the_agreements_and_the_age_after_its_own_steps_as_a_member_and_a_registration_are_asked(): void
     {
         $admin = $this->admin([Area::Access->value => Level::Manage, Area::Events->value => Level::Manage, Area::Members->value => Level::View]);
         $door = $this->area($admin['headers']);
         $atDoor = $this->readerAt($admin['headers'], 'area', $door);
         $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
-        [, $registration, $text] = $this->classWithPass(new EventAccess([$this->areaKey($door)], [], 900, 900, false), $start);
+        $access = new EventAccess([$this->areaKey($door)], [], 900, 900, false);
+        [, $registration, $text] = $this->classWithPass($access, $start);
+        $checks = $this->app->make(AccessCheckFixture::class);
+        $member = $checks->inGoodStanding();
+        $registered = $checks->lapsed();
+        $this->classWithPass($access, $start, $registered);
+        $badges = [];
+        foreach ([$member, $registered] as $person) {
+            $phone = PhoneKey::make();
+            $enrollment = $this->app->make(BadgeEnrollments::class)->enroll($person, $phone->publicKey(), 'Sample phone');
+            $this->assertInstanceOf(BadgeEnrollment::class, $enrollment);
+            $badges[] = fn (): string => $this->badge($phone, $person, $enrollment);
+        }
         $this->callOperation('PUT', '/api/v1/areas/'.$door.'/ageLines', ['ageLines' => [['fromAge' => 18, 'line' => 'notAtAll']]], $this->withTagOf('/api/v1/areas/'.$door, $admin['headers']))->assertStatus(200);
         $waivers = $this->app->make(WaiverFixture::class);
         $unsigned = $waivers->waiver();
-        $this->app->make(SettingFixture::class)->set(RegistrationSettings::WAIVER_AGREEMENT, $unsigned->public_id);
-        $this->app->make(StoredSettings::class)->refresh();
+        $waivers->requireOn($this->stored(Place::class)->where('public_id', $door)->firstOrFail(), $unsigned);
 
         $this->travelTo($start->subMinutes(20));
         $this->assertSame('passNotValidNow', $this->scan($text, $atDoor['key'])->json('reason'), 'The pass\'s own reason comes first.');
         $this->travelTo($start->subMinutes(10));
-        $waiver = $this->scan($text, $atDoor['key']);
-        $this->assertSame(['agreementMissing', 'Waiver not signed', 'Sign on your phone'], [$waiver->json('reason'), $waiver->json('line1'), $waiver->json('line2')], 'In its window, the waiver.');
-        $waivers->sign($unsigned, $this->personOf($registration));
+        $missing = $this->scan($text, $atDoor['key']);
+        $this->assertSame(['agreementMissing', 'Not signed yet', 'Sign on your phone', [$unsigned->public_id]], [$missing->json('reason'), $missing->json('line1'), $missing->json('line2'), array_column((array) $missing->json('missingAgreements'), 'id')], 'In its window, the agreement the door\'s area lists.');
+        foreach ($badges as $index => $badge) {
+            $asked = $this->scan($badge(), $atDoor['key']);
+            $this->assertSame(['agreementMissing', [$unsigned->public_id]], [$asked->json('reason'), array_column((array) $asked->json('missingAgreements'), 'id')], $index === 0 ? 'A member at the same reader is asked the same.' : 'A member let in by their registration is asked the same.');
+        }
+        foreach ([$this->personOf($registration), $member, $registered] as $person) {
+            $waivers->sign($unsigned, $person);
+        }
         $age = $this->scan($text, $atDoor['key']);
         $this->assertSame(['ageLimit', 'Not old enough', 'Ask an admin'], [$age->json('reason'), $age->json('line1'), $age->json('line2')], 'Then the age.');
+        // A badge's code is used once, so the next codes are of a later second.
+        $this->travel(2)->seconds();
+        foreach ($badges as $badge) {
+            $this->assertSame('ageLimit', $this->scan($badge(), $atDoor['key'])->json('reason'), 'Signed: the same step after it.');
+        }
     }
 
-    public function test_a_pass_of_an_imported_member_in_good_standing_is_not_asked_for_the_waiver_before_the_day(): void
+    public function test_a_pass_of_an_imported_member_in_good_standing_is_not_asked_for_the_agreements_before_the_day(): void
     {
         $admin = $this->admin([Area::Access->value => Level::Manage, Area::Events->value => Level::Manage, Area::Members->value => Level::View]);
         $door = $this->area($admin['headers']);
         $atDoor = $this->readerAt($admin['headers'], 'area', $door);
         $waivers = $this->app->make(WaiverFixture::class);
-        $waivers->current();
+        $waivers->requireOn($this->stored(Place::class)->where('public_id', $door)->firstOrFail(), $waivers->waiver());
         $person = $this->app->make(PersonFixture::class)->person();
         $start = CarbonImmutable::now()->utc()->addHours(3)->startOfMinute();
         [, , $text] = $this->classWithPass(new EventAccess([$this->areaKey($door)], [], 900, 900, false), $start, $person, signs: false);
@@ -543,6 +564,8 @@ final class ClassPassCheckTest extends AreasTestCase
         $admin = $this->admin([Area::Access->value => Level::Manage]);
         $door = $this->area($admin['headers'], $this->area($admin['headers']));
         $reader = $this->readerAt($admin['headers'], 'area', $door);
+        $waivers = $this->app->make(WaiverFixture::class);
+        $waivers->requireOn($this->stored(Place::class)->where('public_id', $door)->firstOrFail(), $waivers->waiver());
         $start = CarbonImmutable::now()->utc()->addHours(3);
         [, $registration, $replaced] = $this->classWithPass(new EventAccess([$this->areaKey($door)], [], 900, 900, true), $start);
         $passes = $this->app->make(ClassPasses::class);
@@ -565,7 +588,7 @@ final class ClassPassCheckTest extends AreasTestCase
             $records[] = array_diff_key($written[0]->getAttributes(), array_flip(['id', 'public_id', 'checked_at', 'created_at', 'updated_at']));
         }
 
-        $this->assertSame('{"allowed":false,"reason":"credentialUnknown","line1":"Code not known","line2":"Ask for a new one","sessionId":"","seconds":0}', $answers[0]);
+        $this->assertSame('{"allowed":false,"reason":"credentialUnknown","line1":"Code not known","line2":"Ask for a new one","sessionId":"","seconds":0,"missingAgreements":[]}', $answers[0]);
         $this->assertSame([$answers[0], $answers[0]], [$answers[1], $answers[2]]);
         $this->assertSame([$counts[0], $counts[0]], [$counts[1], $counts[2]], 'The same statements for every text.');
         $this->assertSame([$records[0], $records[0]], [$records[1], $records[2]]);
@@ -601,7 +624,7 @@ final class ClassPassCheckTest extends AreasTestCase
      * @param  CarbonImmutable  $start  Its meeting's start.
      * @param  ?Person  $person  Who is registered; a new nonmember where none is given.
      * @param  bool  $proven  Whether the registration's address is then proven, as the press of its button proves it.
-     * @param  bool  $signs  Whether the person registered is made current in the waiver.
+     * @param  bool  $signs  Whether the person registered is made current in the waiver and every agreement the areas at the top list.
      * @param  int  $price  Its price, in minor units; free at nothing.
      * @param  int  $payments  How many payments of equal parts pay its invoice.
      * @return array{0: Event, 1: Registration, 2: string} The class, the registration, and the pass's text, empty for a member's.

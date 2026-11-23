@@ -8,7 +8,6 @@ use App\Contracts\Capabilities\AccessRuleVerdict;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessNotice;
 use App\Enums\Access\AccessReason;
-use App\Enums\Access\WaiverStatus;
 use App\Enums\Certifications\CertificationState;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\EventGround\RegistrationState;
@@ -146,7 +145,7 @@ final class RuleDecisionTest extends TestCase
         $this->assertSame(['Not allowed now', 'Ask an admin'], self::lines($answer));
     }
 
-    public function test_a_denial_takes_away_the_notice_of_a_certification_due_and_of_a_waiver_not_asked(): void
+    public function test_a_denial_takes_away_the_notice_of_a_certification_due_and_of_agreements_not_asked(): void
     {
         $this->steps->rules->answer('Counting', AccessRuleVerdict::deny('tooManyToday', 'Three entries today.'));
         $this->certifications->asked = new PlaceCertifications([$this->certification(5)], []);
@@ -154,7 +153,7 @@ final class RuleDecisionTest extends TestCase
 
         $due = $this->badge();
 
-        $this->assertSame([false, null, false], [$due->allowed, $due->notice, $due->waiverNotAsked]);
+        $this->assertSame([false, null, false], [$due->allowed, $due->notice, $due->agreementsNotAsked]);
     }
 
     public function test_a_failure_refuses_with_its_own_reason_and_no_code(): void
@@ -196,8 +195,8 @@ final class RuleDecisionTest extends TestCase
 
                 return $this->badge();
             }, [AccessReason::MembershipPending]],
-            'waiver' => [function (): AccessAnswer {
-                $this->steps->agreements->status = WaiverStatus::NotCurrent;
+            'agreements' => [function (): AccessAnswer {
+                $this->steps->agreements->notCurrentInOne();
 
                 return $this->badge();
             }, [AccessReason::AgreementMissing]],
@@ -216,9 +215,9 @@ final class RuleDecisionTest extends TestCase
 
                 return $this->pass($this->room);
             }, [AccessReason::PassNotValidHere]],
-            'class pass and its waiver' => [function (): AccessAnswer {
+            'class pass and its agreements' => [function (): AccessAnswer {
                 $this->registrations->passes[self::PASS] = $this->registration([2]);
-                $this->steps->agreements->status = WaiverStatus::NotCurrent;
+                $this->steps->agreements->notCurrentInOne();
 
                 return $this->pass($this->room);
             }, [AccessReason::AgreementMissing]],
@@ -242,7 +241,7 @@ final class RuleDecisionTest extends TestCase
     public function test_the_reasons_come_in_order_with_the_rules_last(): void
     {
         $this->standings->standing = Standing::Lapsed;
-        $this->steps->agreements->status = WaiverStatus::NotCurrent;
+        $this->steps->agreements->notCurrentInOne();
         $this->linesInForce(AgeLine::NotAtAll);
         $this->certifications->asked = new PlaceCertifications([$this->certification(5)], []);
         $this->steps->rules->answer('Alpha', AccessRuleVerdict::failed('The access rule of the Alpha plugin failed, so it counts as a denial.'));

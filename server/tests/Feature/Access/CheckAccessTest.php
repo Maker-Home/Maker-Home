@@ -9,14 +9,15 @@ use App\Contracts\People\PersonRecords;
 use App\Enums\Access\AccessCredentialType;
 use App\Enums\Access\AccessReason;
 use App\Models\Access\AccessRecord;
+use App\Models\Areas\Area;
 use App\Models\IntegrationKeys\IntegrationKey;
 use App\Models\People\Person;
 use App\Services\Access\AccessDecision;
 use App\Services\IntegrationKeys\IntegrationKeyService;
 use App\Support\Access\AccessQuestion;
 use App\Support\People\DetailsChange;
-use App\Support\Registrations\RegistrationSettings;
 use Carbon\CarbonImmutable;
+use Database\Fixtures\AreaFixture;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Tests\ApiTestCase;
@@ -66,7 +67,7 @@ final class CheckAccessTest extends AccessTestCase
             $response = $this->check($code, $reader);
 
             $response->assertStatus(200);
-            $this->assertSame(['allowed' => $allowed, 'reason' => $reason, 'line1' => $line1, 'line2' => $line2, 'sessionId' => '', 'seconds' => 0], ApiTestCase::withoutTags($response->json()));
+            $this->assertSame(['allowed' => $allowed, 'reason' => $reason, 'line1' => $line1, 'line2' => $line2, 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []], ApiTestCase::withoutTags($response->json()));
             $records = $this->recordsAfter($before);
             $this->assertCount(1, $records);
             $this->assertSame([$person?->id, $person === null ? null : AccessCredentialType::Badge, $allowed, $reason === '' ? null : AccessReason::from($reason)], [
@@ -157,7 +158,7 @@ final class CheckAccessTest extends AccessTestCase
             $logs[] = array_values(array_filter(array_slice($this->log->entries(), $logged), static fn (array $entry): bool => $entry['message'] === 'Access checked'));
         }
 
-        $this->assertSame('{"allowed":false,"reason":"credentialUnknown","line1":"Code not known","line2":"Ask for a new one","sessionId":"","seconds":0}', $answers[0]);
+        $this->assertSame('{"allowed":false,"reason":"credentialUnknown","line1":"Code not known","line2":"Ask for a new one","sessionId":"","seconds":0,"missingAgreements":[]}', $answers[0]);
         $this->assertSame([$answers[0], $answers[0]], [$answers[1], $answers[2]], 'Equal bodies.');
         $this->assertSame([$records[0], $records[0]], [$records[1], $records[2]], 'Equal records, but for their ids and moments.');
         $this->assertNull($records[0]['person_id']);
@@ -174,6 +175,9 @@ final class CheckAccessTest extends AccessTestCase
         // that took that long to make the people between the two counts would save the second its stamp.
         $this->freezeTime();
         $reader = $this->reader();
+        // The reader is placed nowhere, so the agreements every area at the top lists are asked: one more of the test's own.
+        $top = $this->app->make(AreaFixture::class)->area();
+        $this->waivers->requireOn((new Area)->newQuery()->where('public_id', $top->id)->firstOrFail(), $this->waivers->waiver());
         $member = $this->states->inGoodStanding();
         $this->check($this->codeOf($member), $reader)->assertStatus(200);
 
@@ -192,17 +196,14 @@ final class CheckAccessTest extends AccessTestCase
     public function test_the_decider_asked_about_a_past_moment_answers_from_that_days_standing(): void
     {
         $person = $this->states->lapsed();
-        // The waiver is signed before the moment asked about, so only the standing differs.
-        $this->travel(-50)->days();
-        $waiver = $this->waivers->waiver();
-        $this->waivers->sign($waiver, $person);
-        $this->travelBack();
-        $this->settings->set(RegistrationSettings::WAIVER_AGREEMENT, $waiver->public_id);
+        // An area of the test's own that lists no agreement, so only the standing differs.
+        $area = $this->app->make(AreaFixture::class)->area();
+        $place = (new Area)->newQuery()->where('public_id', $area->id)->firstOrFail();
         $decision = $this->app->make(AccessDecision::class);
         $now = CarbonImmutable::now();
 
-        $then = $decision->decide(new AccessQuestion($person, $now->subDays(45), true));
-        $today = $decision->decide(new AccessQuestion($person, $now, true));
+        $then = $decision->decide(new AccessQuestion($person, $now->subDays(45), true, place: $place, chain: $place->chain()));
+        $today = $decision->decide(new AccessQuestion($person, $now, true, place: $place, chain: $place->chain()));
 
         $this->assertTrue($then->allowed, 'Forty-five days ago the membership was paid up.');
         $this->assertSame([AccessReason::MembershipLapsed], $today->reasons);
@@ -215,7 +216,7 @@ final class CheckAccessTest extends AccessTestCase
 
         $answer = $this->check($this->formerPrintedCode(), $reader)->assertStatus(200);
 
-        $this->assertSame(['allowed' => false, 'reason' => 'credentialUnknown', 'line1' => 'Code not known', 'line2' => 'Ask for a new one', 'sessionId' => '', 'seconds' => 0], ApiTestCase::withoutTags($answer->json()));
+        $this->assertSame(['allowed' => false, 'reason' => 'credentialUnknown', 'line1' => 'Code not known', 'line2' => 'Ask for a new one', 'sessionId' => '', 'seconds' => 0, 'missingAgreements' => []], ApiTestCase::withoutTags($answer->json()));
         $records = $this->recordsAfter($before);
         $this->assertCount(1, $records);
         $this->assertSame([null, null, false, AccessReason::CredentialUnknown], [$records[0]->person_id, $records[0]->credential_type, $records[0]->allowed, $records[0]->reason]);

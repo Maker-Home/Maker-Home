@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Areas;
 
 use App\Enums\Requirements\RequirementHolderType;
+use App\Enums\Requirements\RequirementType;
 use App\Models\Areas\Area;
 use App\Models\Documents\Document;
 use App\Models\Requirements\Requirement;
@@ -23,6 +24,12 @@ use Illuminate\Database\Eloquent\Builder;
  */
 final readonly class AreaRequirements
 {
+    /** The column a read of the rows adds: the row key of the area whose list the row is in. */
+    private const string LISTED_BY = 'listed_by_area_id';
+
+    /** The column a read of the rows adds where a chain is empty: true where the row's area is at the top and not retired. */
+    private const string AT_THE_TOP = 'at_the_top';
+
     /**
      * @param  Requirements  $lists  Writes the list.
      */
@@ -53,6 +60,60 @@ final readonly class AreaRequirements
      */
     public function ofChains(array $chains): array
     {
+        $answers = [];
+        foreach ($this->rowsOfChains($chains, Requirement::query()->select('requirements.*')) as $index => $rows) {
+            $answers[$index] = [];
+            $seen = [];
+            foreach ($rows as [$row, $areaKey]) {
+                $identity = Requirements::identity($row->type->value, $row->document_id);
+                if (! isset($seen[$identity])) {
+                    $seen[$identity] = true;
+                    $answers[$index][] = new AreaRequirement($row, $areaKey);
+                }
+            }
+        }
+
+        return $answers;
+    }
+
+    /**
+     * The agreements a place asks (ACC-30, ACC-2 step 5), as {@see ofChains()} orders them: for a chain with
+     * areas, those its areas list, the nearest area first, each area's in its order; for an empty chain, those
+     * every area at the top that is not retired lists, by the area's row key. Each agreement once. Only the
+     * rows of the type agreement are read: never the ID check, which no reader asks. One statement, the
+     * documents read joined to the rows.
+     *
+     * @param  AreaChain  $chain  The place's chain, nearest first; empty for a place in no area.
+     * @return list<Document> Empty where the place asks none.
+     */
+    public function agreementsAt(AreaChain $chain): array
+    {
+        $query = Document::query()->select('documents.*')
+            ->join('requirements', 'requirements.document_id', '=', 'documents.id')
+            ->where('requirements.type', RequirementType::Agreement->value);
+        $agreements = [];
+        foreach ($this->rowsOfChains([$chain], $query)[0] as [$document]) {
+            $agreements[$document->id] ??= $document;
+        }
+
+        return array_values($agreements);
+    }
+
+    /**
+     * The rows of some places' lists, by the chain, in one statement however many chains and whether a chain
+     * is empty, the one building of the areas {@see ofChains()} and {@see agreementsAt()} share: for a chain
+     * with areas, the rows of each of its areas, the nearest area first; for an empty chain, the rows of every
+     * area at the top that is not retired, by the area's row key; each area's in its order. No statement is
+     * made where no chain has areas and none is empty.
+     *
+     * @template TRow of Requirement|Document
+     *
+     * @param  list<AreaChain>  $chains  The chains, each nearest first.
+     * @param  Builder<TRow>  $query  A read of the requirements' table, or of a table joined to it, with its columns selected.
+     * @return array<int, list<array{0: TRow, 1: int}>> By the chain's index: each row, with the row key of the area that lists it.
+     */
+    private function rowsOfChains(array $chains, Builder $query): array
+    {
         $keys = [];
         $anyEmpty = false;
         foreach ($chains as $chain) {
@@ -65,39 +126,35 @@ final readonly class AreaRequirements
         if ($keys === [] && ! $anyEmpty) {
             return $answers;
         }
-        $query = Requirement::query()->select('requirements.*')->where(static function (Builder $where) use ($keys, $anyEmpty): void {
-            $where->whereIn('area_id', array_values($keys));
+        $query->addSelect(['requirements.area_id as '.self::LISTED_BY])->where(static function (Builder $where) use ($keys, $anyEmpty): void {
+            $where->whereIn('requirements.area_id', array_values($keys));
             if ($anyEmpty) {
-                $where->orWhereIn('area_id', self::atTheTop());
+                $where->orWhereIn('requirements.area_id', self::atTheTop());
             }
         });
         if ($anyEmpty) {
             // True where the row's area is at the top and not retired, null otherwise: no area record is read.
-            $query->addSelect(['at_the_top' => Area::query()->selectRaw('true')->whereColumn('areas.id', 'requirements.area_id')->whereNull('areas.parent_id')->whereNull('areas.retired_at')]);
+            $query->addSelect([self::AT_THE_TOP => Area::query()->selectRaw('true')->whereColumn('areas.id', 'requirements.area_id')->whereNull('areas.parent_id')->whereNull('areas.retired_at')]);
         }
         $byArea = [];
         $topKeys = [];
-        foreach ($query->orderBy('area_id')->orderBy('position')->get() as $row) {
+        /** @var list<TRow> $rows */
+        $rows = $query->orderBy('requirements.area_id')->orderBy('requirements.position')->get()->all();
+        foreach ($rows as $row) {
             $attributes = $row->getAttributes();
-            if (array_key_exists('at_the_top', $attributes)) {
-                if ($attributes['at_the_top'] === true) {
-                    $topKeys[(int) $row->area_id] = (int) $row->area_id;
-                }
-                unset($attributes['at_the_top']);
-                $row->setRawAttributes($attributes, true);
+            $areaKey = (int) $attributes[self::LISTED_BY];
+            if (($attributes[self::AT_THE_TOP] ?? null) === true) {
+                $topKeys[$areaKey] = $areaKey;
             }
-            $byArea[(int) $row->area_id][] = $row;
+            unset($attributes[self::LISTED_BY], $attributes[self::AT_THE_TOP]);
+            $row->setRawAttributes($attributes, true);
+            $byArea[$areaKey][] = $row;
         }
         foreach ($chains as $index => $chain) {
             $areaKeys = $chain->areas === [] ? array_values($topKeys) : array_map(static fn (Area $area): int => $area->id, $chain->areas);
-            $seen = [];
             foreach ($areaKeys as $areaKey) {
                 foreach ($byArea[$areaKey] ?? [] as $row) {
-                    $identity = Requirements::identity($row->type->value, $row->document_id);
-                    if (! isset($seen[$identity])) {
-                        $seen[$identity] = true;
-                        $answers[$index][] = new AreaRequirement($row, $areaKey);
-                    }
+                    $answers[$index][] = [$row, $areaKey];
                 }
             }
         }

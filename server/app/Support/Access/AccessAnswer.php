@@ -16,11 +16,11 @@ use App\Enums\Access\AccessReason;
  * which (EVT-34, EVT-35). A member refused for the hours also says when the place next opens for them
  * within 7 days, or that it does not (ACC-16). One refused for
  * certifications says what lacks of each, so a reader and the portal can say what to do (CERT-2, P11). One
- * refused for the waiver says whether none is set up; one refused for age, whether the date of birth is
- * missing or from what age the place lets people in; one refused for a guardian, whether none is on record
- * (ACC-2 steps 5 and 6). One refused by a plugin's rule says, for each rule that denied or failed, its
- * plugin's name, its own code and its words for the log (ACC-2 step 8). Any answer says whether the waiver
- * was not asked (MIG-24).
+ * refused for agreements names each the place requires that the person is not current in; one refused for
+ * age, whether the date of birth is missing or from what age the place lets people in; one refused for a
+ * guardian, whether none is on record (ACC-2 steps 5 and 6). One refused by a plugin's rule says, for each
+ * rule that denied or failed, its plugin's name, its own code and its words for the log (ACC-2 step 8). Any
+ * answer says whether the agreements were not asked (MIG-24).
  */
 final readonly class AccessAnswer
 {
@@ -38,8 +38,9 @@ final readonly class AccessAnswer
      * @param  list<CertificationShortfall>  $shortfalls  What it found lacking of the certifications the place
      *                                                    asks for, one for each certification reason, in the
      *                                                    order of the reasons; empty when allowed.
-     * @param  bool  $waiverNotSetUp  With the reason `agreementMissing`, whether it is because no agreement is
-     *                                set up as the waiver; false for every other answer.
+     * @param  list<AgreementNotCurrent>  $missingAgreements  With the reason `agreementMissing`, each agreement the
+     *                                                        place requires that the person is not current in, in
+     *                                                        the place's order; empty for every other answer.
      * @param  bool  $birthDateMissing  With the reason `ageLimit`, whether it is because the person's date of
      *                                  birth is not on record; false for every other answer.
      * @param  ?int  $oldEnoughFrom  With the reason `ageLimit` for a line that lets the person's band in not at
@@ -49,8 +50,9 @@ final readonly class AccessAnswer
      *                                    has no guardian on record; false for every other answer.
      * @param  bool  $noReaderToScan  With the reason `guardianRequired`, whether no area up the tool's chain
      *                                has a reader, so the guardian has nowhere to scan in; false for every other answer.
-     * @param  bool  $waiverNotAsked  Whether the waiver was not asked, of a member who came from the import,
-     *                                in good standing, before the day such members are asked for it (MIG-24).
+     * @param  bool  $agreementsNotAsked  Whether the agreements were not asked, of a member who came from the
+     *                                    import, in good standing, before the day such members are asked for
+     *                                    them (MIG-24).
      * @param  bool  $registrationRefunded  For a first reason `registrationCanceled`, whether it is because
      *                                      everything paid for the registration went back, the registration
      *                                      and its class standing; false for every other answer.
@@ -66,11 +68,11 @@ final readonly class AccessAnswer
         public ?\DateTimeImmutable $opensAt = null,
         public bool $eventCanceled = false,
         public array $shortfalls = [],
-        public bool $waiverNotSetUp = false,
+        public array $missingAgreements = [],
         public bool $birthDateMissing = false,
         public ?int $oldEnoughFrom = null,
         public bool $noGuardianOnRecord = false,
-        public bool $waiverNotAsked = false,
+        public bool $agreementsNotAsked = false,
         public bool $noReaderToScan = false,
         public bool $registrationRefunded = false,
         public array $ruleRefusals = [],
@@ -90,8 +92,8 @@ final readonly class AccessAnswer
         if ($registrationRefunded && ($eventCanceled || $this->reason() !== AccessReason::RegistrationCanceled)) {
             throw new \InvalidArgumentException('Only a pass refused for its registration, of a class not canceled, says it was refunded.');
         }
-        if ($waiverNotSetUp && ! in_array(AccessReason::AgreementMissing, $reasons, true)) {
-            throw new \InvalidArgumentException('Only a refusal for the waiver says it is not set up.');
+        if (($missingAgreements !== []) !== in_array(AccessReason::AgreementMissing, $reasons, true)) {
+            throw new \InvalidArgumentException('A refusal for agreements, and only one, names the agreements not current in.');
         }
         if (($birthDateMissing || $oldEnoughFrom !== null) && ! in_array(AccessReason::AgeLimit, $reasons, true)) {
             throw new \InvalidArgumentException('Only a refusal for age says what of the age refused.');
@@ -105,8 +107,8 @@ final readonly class AccessAnswer
         if (($noGuardianOnRecord || $noReaderToScan) && ! in_array(AccessReason::GuardianRequired, $reasons, true)) {
             throw new \InvalidArgumentException('Only a refusal for a guardian says none is on record.');
         }
-        if ($waiverNotAsked && in_array(AccessReason::AgreementMissing, $reasons, true)) {
-            throw new \InvalidArgumentException('A waiver not asked refuses nothing for the waiver.');
+        if ($agreementsNotAsked && in_array(AccessReason::AgreementMissing, $reasons, true)) {
+            throw new \InvalidArgumentException('Agreements not asked refuse nothing for agreements.');
         }
         $ofCertifications = array_values(array_filter($reasons, static fn (AccessReason $reason): bool => in_array($reason, [AccessReason::CertificationMissing, AccessReason::CertificationExpired], true)));
         if ($ofCertifications !== array_map(static fn (CertificationShortfall $shortfall): AccessReason => $shortfall->reason, $shortfalls)) {
@@ -180,13 +182,13 @@ final readonly class AccessAnswer
     }
 
     /**
-     * A refusal at step 5, the waiver (AGR-4).
+     * A refusal at step 5, the agreements the place requires (ACC-30, AGR-4).
      *
-     * @param  bool  $notSetUp  Whether no agreement is set up as the waiver; false where the person is not current in it.
+     * @param  non-empty-list<AgreementNotCurrent>  $missing  Each the person is not current in, in the place's order.
      */
-    public static function waiverMissing(bool $notSetUp): self
+    public static function agreementsMissing(array $missing): self
     {
-        return new self(false, [AccessReason::AgreementMissing], null, waiverNotSetUp: $notSetUp);
+        return new self(false, [AccessReason::AgreementMissing], null, missingAgreements: $missing);
     }
 
     /**
@@ -212,11 +214,11 @@ final readonly class AccessAnswer
     }
 
     /**
-     * The same answer, saying the waiver was not asked.
+     * The same answer, saying the agreements were not asked.
      */
-    public function withWaiverNotAsked(): self
+    public function withAgreementsNotAsked(): self
     {
-        return new self($this->allowed, $this->reasons, $this->notice, $this->opensAt, $this->eventCanceled, $this->shortfalls, $this->waiverNotSetUp, $this->birthDateMissing, $this->oldEnoughFrom, $this->noGuardianOnRecord, true, $this->noReaderToScan, $this->registrationRefunded, $this->ruleRefusals);
+        return new self($this->allowed, $this->reasons, $this->notice, $this->opensAt, $this->eventCanceled, $this->shortfalls, $this->missingAgreements, $this->birthDateMissing, $this->oldEnoughFrom, $this->noGuardianOnRecord, true, $this->noReaderToScan, $this->registrationRefunded, $this->ruleRefusals);
     }
 
     /**
@@ -238,7 +240,7 @@ final readonly class AccessAnswer
             return new self(false, $reasons, null, ruleRefusals: $refusals);
         }
 
-        return new self(false, $reasons, null, $this->opensAt, $this->eventCanceled, $this->shortfalls, $this->waiverNotSetUp, $this->birthDateMissing, $this->oldEnoughFrom, $this->noGuardianOnRecord, false, $this->noReaderToScan, $this->registrationRefunded, [...$this->ruleRefusals, ...$refusals]);
+        return new self(false, $reasons, null, $this->opensAt, $this->eventCanceled, $this->shortfalls, $this->missingAgreements, $this->birthDateMissing, $this->oldEnoughFrom, $this->noGuardianOnRecord, false, $this->noReaderToScan, $this->registrationRefunded, [...$this->ruleRefusals, ...$refusals]);
     }
 
     /**
