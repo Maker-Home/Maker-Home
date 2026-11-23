@@ -223,26 +223,3 @@ test('an admin filters by who registered for a course, then by who did not compl
     await expect(page.getByTestId('pill-registeredForCourseId').locator('summary')).toHaveText(new RegExp(`^Registered for course: .*${word}`));
     await expect(page.getByTestId('pill-notCompletedCourseId').locator('summary')).toHaveText(new RegExp(`^Did not complete course: .*${word}`));
 });
-    await signInAsAdmin(page, request, AS_ADMIN);
-    await openPage(page, '/admin/people');
-    const bar = page.getByTestId('listBar');
-    const add = bar.getByTestId('addFilter');
-
-    await add.locator('summary').click();
-    await expect(add.getByTestId('more-courseCompleted')).toBeDisabled();
-    await expect(add.getByTestId('more-courseCompleted')).toHaveAttribute('title', 'Choose a course first.');
-    await add.getByRole('button', { name: 'People of a course' }).click();
-    const course = bar.locator('details[data-field="course"]');
-    await course.getByLabel(new RegExp(word)).check();
-    await bar.getByTestId('apply').click();
-    await expect(page).toHaveURL(/\/admin\/people\?course=[A-Za-z0-9]+$/);
-
-    await page.getByTestId('addFilter').locator('summary').click();
-    await page.getByTestId('addFilter').getByRole('button', { name: 'Completed it' }).click();
-    await page.locator('details[data-field="courseCompleted"]').getByLabel('No').check();
-    await page.getByTestId('apply').click();
-
-    await expect(page).toHaveURL(/\/admin\/people\?course=[A-Za-z0-9]+&courseCompleted=no$/);
-    await expect(page.getByTestId('pill-course').locator('summary')).toHaveText(new RegExp(`^People of a course: .*${word}`));
-    await expect(page.getByTestId('pill-courseCompleted').locator('summary')).toHaveText('Completed it: No');
-});
