@@ -53,7 +53,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * those it takes from an area that marks it as required (CERT-15, ACC-30): every way of granting asks
  * {@see lackingRequirements()}, the one question of it, at a first grant and at a grant after a lapse or a
  * revocation, and a renewal asks nothing. The import of existing records does not ask it
- * ({@see grantFromImport()}).
+ * ({@see grantFromImport()}). A grant by hand alone may be sent past what is unmet, by a caller
+ * {@see RequirementOverrides} allows, and then records what was unmet as it stood.
  *
  * A certification that carries permissions is granted only as {@see CarriedPermissionGrants} allows
  * (PRM-7): every grant asks it before anything is written, with the certification read again under a
@@ -80,6 +81,7 @@ final readonly class CertificationHoldings
      * @param  CarriedPermissionGrants  $carried  Who may make a new holder of a certification that carries permissions.
      * @param  NeededByRoles  $neededBy  Which roles of the grantee need the certification, and announces a system admin's role kept working past a revocation of one it needs.
      * @param  ResponsiblePerson  $responsible  The person a grant is answerable to: the person, or a key's maker.
+     * @param  RequirementOverrides  $overrides  Who may grant past the requirements a person does not meet.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -94,6 +96,7 @@ final readonly class CertificationHoldings
         private CarriedPermissionGrants $carried,
         private NeededByRoles $neededBy,
         private ResponsiblePerson $responsible,
+        private RequirementOverrides $overrides,
     ) {}
 
     /**
@@ -106,11 +109,18 @@ final readonly class CertificationHoldings
      * @param  ActedBy  $by  Who grants it: a person, an integration key, or the system where nobody on record does.
      * @param  ?string  $note  What they wrote, 1 to 500 characters; null for none.
      * @param  ?int  $eventKey  The row key of the class it came from, for a grant by completing one (CERT-3); null for none.
+     * @param  bool  $overrideUnmetRequirements  Whether to grant although the person does not meet every
+     *                                           requirement, recording what is unmet; sent by the grant by
+     *                                           hand alone, and asked of {@see RequirementOverrides} whenever
+     *                                           it is true. Where everything is met it changes nothing.
      * @return CertificationHolding|Refusal The holding as it now stands, or a refusal with code
+     *                                      `permissionNotHeld` for a grant sent past the requirements by a
+     *                                      caller who may not send it,
      *                                      `notGrantedByHand` for a grant by hand of a certification not
      *                                      granted so, `requirementsNotMet` for a first grant, or one
      *                                      after a lapse or a revocation, to a person who does not meet
      *                                      every requirement of its joined list, naming what is missing,
+     *                                      unless it is sent past them,
      *                                      `certificationHeld` for a holder still current before
      *                                      renewal opens, `renewalMethodNotAllowed` for a renewal by hand
      *                                      of one not renewed by a new grant, for a new holder of one
@@ -119,26 +129,34 @@ final readonly class CertificationHoldings
      *                                      a grant or renewal to oneself, or to a key's maker, of one a
      *                                      role they hold needs.
      */
-    public function grant(Person $person, Certification $certification, GrantMethod $method, ActedBy $by, ?string $note, ?int $eventKey = null): CertificationHolding|Refusal
+    public function grant(Person $person, Certification $certification, GrantMethod $method, ActedBy $by, ?string $note, ?int $eventKey = null, bool $overrideUnmetRequirements = false): CertificationHolding|Refusal
     {
+        $overrideRefused = $overrideUnmetRequirements ? $this->overrides->refusal($by, $certification) : null;
+        if ($overrideRefused !== null) {
+            return $overrideRefused;
+        }
         if ($method === GrantMethod::Hand && ! $certification->granted_by_hand) {
             return new Refusal(RefusalCode::NotGrantedByHand, 'This certification is not granted by hand. It is granted by completing its course.', 'The certification is not granted by hand.');
         }
         $today = $this->days->today();
         $now = CarbonImmutable::instance($this->days->now())->utc();
 
-        return $this->connections->connection()->transaction(function () use ($person, $certification, $method, $by, $note, $eventKey, $today, $now): CertificationHolding|Refusal {
+        return $this->connections->connection()->transaction(function () use ($person, $certification, $method, $by, $note, $eventKey, $overrideUnmetRequirements, $today, $now): CertificationHolding|Refusal {
             // Read again under a shared lock: a set of what it carries takes the row for update, so a grant
             // sent with a set is judged by the set.
             $certification = Certification::query()->whereKey($certification->id)->sharedLock()->first() ?? $certification;
-            $lacking = $this->lackingRequirements([$person], [$certification])[$person->id] ?? [];
-            if ($lacking !== []) {
-                $described = $this->requirements->described($lacking, [$certification]);
-                if ($described !== []) {
-                    return self::requirementsNotMet($described);
-                }
-            }
+            // The holding is taken before the requirements are judged, so a revocation cannot come between
+            // the judgement, which reads whether the grant renews, and the grant.
             $holding = CertificationHolding::query()->where('person_id', $person->id)->where('certification_id', $certification->id)->whereNull('revoked_at')->lockForUpdate()->first();
+            $lacking = $this->lackingRequirements([$person], [$certification])[$person->id][$certification->id] ?? [];
+            $unmetRecorded = null;
+            if ($lacking !== []) {
+                $described = $this->describedOne($certification, $lacking);
+                if (! $overrideUnmetRequirements) {
+                    return self::requirementsNotMet([$described]);
+                }
+                $unmetRecorded = self::recorded($described);
+            }
             $startsOn = $today;
             $renewal = false;
             if ($holding !== null) {
@@ -178,6 +196,7 @@ final readonly class CertificationHoldings
                 'note' => $note,
                 'granted_at' => $now,
                 'period_starts_on' => $startsOn,
+                'unmet_requirements' => $unmetRecorded,
             ]);
             $grant->save();
             if ($holding->wasRecentlyCreated === false) {
@@ -788,6 +807,41 @@ final readonly class CertificationHoldings
         }
 
         return array_values(array_unique($found));
+    }
+
+    /**
+     * What a person lacks of one certification, as the refusal `requirementsNotMet` names it.
+     *
+     * @param  Certification  $certification  The certification.
+     * @param  non-empty-list<JoinedRequirement>  $lacking  What the person lacks of its joined list, in its order.
+     * @return array{id: string, name: string, unmetRequirements: non-empty-list<array{type: string, document: ?array{id: string, title: string, mustBeSigned: bool}, accepts: ?string}>}
+     *
+     * @throws \LogicException When what is lacking is not described, which a joined list never leaves.
+     */
+    private function describedOne(Certification $certification, array $lacking): array
+    {
+        $described = $this->requirements->described([$certification->id => $lacking], [$certification])[0] ?? null;
+        if ($described === null || $described['unmetRequirements'] === []) {
+            throw new \LogicException('What a person lacks of a certification is always described.');
+        }
+
+        return $described;
+    }
+
+    /**
+     * What a grant past the requirements records of them: each as it stood, the agreement by its public id
+     * and its title at that moment.
+     *
+     * @param  array{id: string, name: string, unmetRequirements: list<array{type: string, document: ?array{id: string, title: string, mustBeSigned: bool}, accepts: ?string}>}  $described  What is unmet, as {@see describedOne()} names it.
+     * @return list<array{type: string, document: ?array{id: string, title: string}, accepts: ?string}>
+     */
+    private static function recorded(array $described): array
+    {
+        return array_map(static fn (array $item): array => [
+            'type' => $item['type'],
+            'document' => $item['document'] === null ? null : ['id' => $item['document']['id'], 'title' => $item['document']['title']],
+            'accepts' => $item['accepts'],
+        ], $described['unmetRequirements']);
     }
 
     /**

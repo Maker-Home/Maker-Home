@@ -43,6 +43,6 @@ final readonly class ListCertificationGrants
             return $page;
         }
 
-        return new Page($this->answers->grants($page->items, Caller::of($request)), $page->nextCursor);
+        return new Page($this->answers->grants($page->items, $certificationHoldingId, Caller::of($request)), $page->nextCursor);
     }
 }

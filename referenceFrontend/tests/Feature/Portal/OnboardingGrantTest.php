@@ -147,6 +147,20 @@ final class OnboardingGrantTest extends PortalTestCase
         $this->assertCount(1, $this->api->callsTo('POST', self::GRANTS), 'It stopped at the refusal.');
     }
 
+    public function test_the_tool_never_sends_a_grant_past_the_requirements(): void
+    {
+        $this->signInAsMember(permissions: self::ONBOARDS);
+        $this->scriptReads([]);
+        $this->api->answer('POST', self::GRANTS, 422, A::refusal('requirementsNotMet', 'You can\'t grant Orientation until this person has: an ID check.'));
+
+        $this->call('POST', self::PAGE.'/grant', ['certificationIds' => [A::id('orientation')], 'note' => 'Typed note.', 'idempotencyKey' => str_repeat('d', 32), 'overrideUnmetRequirements' => '1'], [], [], InPlace::fromModal('http://localhost'.self::PAGE));
+
+        $calls = $this->api->callsTo('POST', self::GRANTS);
+        $this->assertCount(1, $calls);
+        $this->assertIsArray($calls[0]['body']);
+        $this->assertArrayNotHasKey('overrideUnmetRequirements', $calls[0]['body'], 'The onboarding tool is blocked by what is missing and has no way round it.');
+    }
+
     public function test_a_reauthentication_asked_before_anything_is_granted_draws_the_dialog(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
@@ -282,7 +296,7 @@ final class OnboardingGrantTest extends PortalTestCase
 
         return ['id' => A::id('holding'), 'etag' => '"r0947cbf9e3a2d272d30b24cd041ef5a2"', 'person' => ['id' => self::NEW_MEMBER, 'etag' => '"r2f481a6e0fa0957f4683f460ed7272f8"', 'name' => 'Sam'], 'certification' => ['id' => A::id($word), 'etag' => '"rcebc1f09cdc56a2d58733caa8d4de3ce"', 'name' => $name],
             'state' => $state, 'validFrom' => $this->now->format('Y-m-d'), 'validUntil' => null, 'renewableFrom' => null, 'renewableUntil' => null,
-            'documents' => [], 'lastGrant' => ['id' => A::id('grant'), 'etag' => '"ra09402e7616d7b9e2af16ae8784af45a"', 'method' => 'hand', 'grantedBy' => ['id' => A::id('admin'), 'etag' => '"r82bb1f9698893c637a0e7dabbf3e1baf"', 'name' => 'Sample Admin'], 'note' => null, 'grantedAt' => $at, 'periodStartsOn' => $this->now->format('Y-m-d'), 'sourceEvent' => null],
+            'documents' => [], 'lastGrant' => ['id' => A::id('grant'), 'etag' => '"ra09402e7616d7b9e2af16ae8784af45a"', 'method' => 'hand', 'grantedBy' => ['id' => A::id('admin'), 'etag' => '"r82bb1f9698893c637a0e7dabbf3e1baf"', 'name' => 'Sample Admin'], 'note' => null, 'grantedAt' => $at, 'periodStartsOn' => $this->now->format('Y-m-d'), 'sourceEvent' => null, 'unmetRequirements' => null],
             'refresher' => null, 'revocation' => null, 'neededBy' => [], 'createdAt' => $at, 'updatedAt' => $at];
     }
 }

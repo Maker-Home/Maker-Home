@@ -139,7 +139,8 @@ final readonly class AttendanceSubmissions
 
     /**
      * The refusal of a submission for want of requirements, naming each registration the caller is given,
-     * with its person, as the roster names them.
+     * with its person, as the roster names them. Its words speak of one person or of several as it names
+     * them, so they tell nothing of a registration the caller is not given.
      *
      * @param  ?Caller  $caller  Who is calling; null for nobody through the API, given each.
      * @param  Event  $event  The class.
@@ -159,7 +160,7 @@ final readonly class AttendanceSubmissions
 
         return new Refusal(
             RefusalCode::RequirementsNotMet,
-            count($lacking) === 1
+            count($named) === 1
                 ? 'You can\'t submit attendance while a person marked completed is missing what this class\'s certification requires. Clear the mark, or ask an admin.'
                 : 'You can\'t submit attendance while people marked completed are missing what this class\'s certification requires. Clear the marks, or ask an admin.',
             'The class\'s course grants a certification whose requirements the person of a registration marked completed does not meet.',

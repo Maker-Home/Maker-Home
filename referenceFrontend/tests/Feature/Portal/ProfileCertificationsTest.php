@@ -218,7 +218,7 @@ final class ProfileCertificationsTest extends PortalTestCase
             'etag' => '"rf883dbfda007f7940b517ae33b2b4630"', 'person' => ['id' => A::id('member'), 'etag' => '"r7646dc93c3d4d08a2b4e44cd4dc009ca"', 'name' => 'Sample Member'], 'certification' => ['id' => A::id($word), 'etag' => '"rd82a8c5e346448e7a811f8ff25bec47d"', 'name' => $name],
             'state' => $state, 'validFrom' => self::day('-1 year'), 'validUntil' => $validUntil,
             'renewableFrom' => $validUntil === null ? null : self::day('-40 days'), 'renewableUntil' => $validUntil === null ? null : self::day('+110 days'),
-            'documents' => [], 'lastGrant' => ['id' => A::id($word.'Grant'), 'etag' => '"r53d2b93be756a1298a998b7a6a84be7b"', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => $moment, 'periodStartsOn' => self::day('-1 year'), 'sourceEvent' => null],
+            'documents' => [], 'lastGrant' => ['id' => A::id($word.'Grant'), 'etag' => '"r53d2b93be756a1298a998b7a6a84be7b"', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => $moment, 'periodStartsOn' => self::day('-1 year'), 'sourceEvent' => null, 'unmetRequirements' => null],
             'refresher' => $refresher, 'revocation' => $revocation, 'neededBy' => [], 'createdAt' => $moment, 'updatedAt' => $moment,
         ];
     }

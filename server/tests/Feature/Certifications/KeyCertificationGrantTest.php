@@ -85,6 +85,19 @@ final class KeyCertificationGrantTest extends CertificationsTestCase
         $this->assertSame([$keeper['person']->id, null], $this->granters($holdingId));
     }
 
+    public function test_a_keys_grant_to_a_person_who_does_not_meet_the_requirements_is_refused_and_nothing_is_written(): void
+    {
+        $this->freezeTime();
+        $keeper = $this->keeper();
+        $id = $this->certification($keeper['headers'], ['requirements' => [['type' => 'identityCheck']]]);
+        $person = $this->people->person();
+        $made = KeysAlone::make($this->app, $this->people, self::GRANTING);
+
+        $this->grant(KeysAlone::headers($made), $person, $id)->assertStatus(422)->assertJsonPath('error.code', 'requirementsNotMet');
+
+        $this->assertSame(0, $this->stored(CertificationHolding::class)->where('person_id', $person->id)->count(), 'Nothing is granted.');
+    }
+
     public function test_a_personal_token_and_the_frontends_key_beside_a_persons_token_each_record_the_person(): void
     {
         $this->freezeTime();

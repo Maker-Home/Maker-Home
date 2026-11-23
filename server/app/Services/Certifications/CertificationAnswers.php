@@ -7,6 +7,7 @@ namespace App\Services\Certifications;
 use App\Contracts\PermissionAnswer;
 use App\Contracts\Permissions\LimitedReach;
 use App\Contracts\Permissions\NeededByRoles;
+use App\Contracts\Permissions\RecordReach;
 use App\Enums\Catalogue\Area as PermissionArea;
 use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Level;
@@ -70,7 +71,10 @@ use App\Support\PublicId;
  * certification carries and its last use (PRM-8), read for the page in four statements more. A certification
  * answers the documents it carries that the caller may read, every one to whoever manages it, and a holding those
  * of its certification that the caller may read while it can still be the holder's, read for the page in two
- * statements more and one for each audience among them (CNT-7, CNT-2).
+ * statements more and one for each audience among them (CNT-7, CNT-2). The requirements a grant was made past
+ * (CERT-4, CERT-15) are given only to the holder and to a caller who may grant the certification, the question
+ * the read of a person's requirements asks: it is asked only of a grant made past them, once for each such
+ * certification, and to anyone else they are null.
  */
 final readonly class CertificationAnswers
 {
@@ -90,6 +94,7 @@ final readonly class CertificationAnswers
      * @param  CertificationRequirements  $requirements  What each certification requires.
      * @param  Requirements  $lists  The agreements the requirements name.
      * @param  DocumentVersions  $versions  The version each agreement required stands at.
+     * @param  RecordReach  $reach  Whether a caller may grant a certification, asked without counting as a use.
      */
     public function __construct(
         private CertificationHoldings $holdings,
@@ -107,6 +112,7 @@ final readonly class CertificationAnswers
         private CertificationRequirements $requirements,
         private Requirements $lists,
         private DocumentVersions $versions,
+        private RecordReach $reach,
     ) {}
 
     /**
@@ -298,6 +304,7 @@ final readonly class CertificationAnswers
         // What each certification carries is presented to the caller, those they may read, while a holding of it can still be theirs.
         $documents = $this->documents->ofCertifications(array_keys($certifications), $caller);
         $needing = $this->roles->rolesNeeding(array_map(static fn (CertificationHolding $holding): int => $holding->person_id, $holdings), array_keys($certifications));
+        $unmetShown = $this->unmetShown($caller, array_map(static fn (CertificationHolding $holding): array => [$last[$holding->id] ?? throw new \LogicException('A holding has a grant.'), $holding], $holdings));
         $answers = [];
         foreach ($holdings as $holding) {
             $grant = $last[$holding->id] ?? throw new \LogicException('A holding has a grant.');
@@ -311,7 +318,7 @@ final readonly class CertificationAnswers
                 $standing->validUntil,
                 $standing->renewableFrom,
                 $standing->renewableUntil,
-                GrantAnswer::of($grant, $named($grant->granted_by_person_id), $keyed($grant->granted_by_integration_key_id), $grant->event_id === null ? null : ($sources[$grant->event_id] ?? null)),
+                GrantAnswer::of($grant, $named($grant->granted_by_person_id), $keyed($grant->granted_by_integration_key_id), $grant->event_id === null ? null : ($sources[$grant->event_id] ?? null), isset($unmetShown[$grant->id])),
                 $refreshers[$holding->certification_id] ?? null,
                 $holding->revoked_at === null ? null : new CertificationRevocation($holding->revoked_at, $named($holding->revoked_by_person_id), $keyed($holding->revoked_by_integration_key_id), (string) $holding->revocation_reason),
                 array_map(CertificationNeededBy::of(...), $needing[$holding->person_id][$holding->certification_id] ?? []),
@@ -329,23 +336,25 @@ final readonly class CertificationAnswers
     }
 
     /**
-     * The answers for a page of grants, who granted each read at once.
+     * The answers for a page of grants of one holding, who granted each read at once.
      *
      * @param  list<CertificationGrant>  $grants  The grants.
+     * @param  CertificationHolding  $holding  The holding they are under.
      * @param  Caller  $caller  Who is answered.
      * @return list<GrantAnswer>
      */
-    public function grants(array $grants, Caller $caller): array
+    public function grants(array $grants, CertificationHolding $holding, Caller $caller): array
     {
+        $unmetShown = $this->unmetShown($caller, array_map(static fn (CertificationGrant $grant): array => [$grant, $holding], $grants));
         $people = $this->people(array_map(static fn (CertificationGrant $grant): ?int => $grant->granted_by_person_id, $grants));
         $keys = $this->keys->publicIdsOf(array_map(static fn (CertificationGrant $grant): ?int => $grant->granted_by_integration_key_id, $grants));
         $shown = $this->names->for($caller);
         $sources = $this->sources($grants);
 
-        return array_map(static function (CertificationGrant $grant) use ($people, $keys, $shown, $sources): GrantAnswer {
+        return array_map(static function (CertificationGrant $grant) use ($people, $keys, $shown, $sources, $unmetShown): GrantAnswer {
             $by = $grant->granted_by_person_id === null ? null : $people[$grant->granted_by_person_id] ?? null;
 
-            return GrantAnswer::of($grant, $by !== null && $shown($by) ? PersonSummary::of($by) : null, $grant->granted_by_integration_key_id === null ? null : ($keys[$grant->granted_by_integration_key_id] ?? null), $grant->event_id === null ? null : ($sources[$grant->event_id] ?? null));
+            return GrantAnswer::of($grant, $by !== null && $shown($by) ? PersonSummary::of($by) : null, $grant->granted_by_integration_key_id === null ? null : ($keys[$grant->granted_by_integration_key_id] ?? null), $grant->event_id === null ? null : ($sources[$grant->event_id] ?? null), isset($unmetShown[$grant->id]));
         }, $grants);
     }
 
@@ -456,6 +465,38 @@ final readonly class CertificationAnswers
         $limited = $this->limits->limitedTo($caller, $permission, HoldingLimitType::Area);
 
         return $limited === null ? null : $this->areas->keysWithin($limited);
+    }
+
+    /**
+     * Of some grants, those whose requirements granted past the caller is given (CERT-4, CERT-15): the holder's
+     * own, and those of a certification the caller may grant, as the read of a person's requirements asks it,
+     * without counting as a use. Only a grant made past them is asked about, and each certification once.
+     *
+     * @param  Caller  $caller  Who is answered.
+     * @param  list<array{0: CertificationGrant, 1: CertificationHolding}>  $grants  Each grant, with the holding it is under.
+     * @return array<int, true> By the grant's row key, those given.
+     */
+    private function unmetShown(Caller $caller, array $grants): array
+    {
+        $self = $caller->signedInPersonId();
+        $mayGrant = [];
+        $shown = [];
+        foreach ($grants as [$grant, $holding]) {
+            if ($grant->unmet_requirements === null) {
+                continue;
+            }
+            if ($self !== null && $self->value === $holding->person->public_id) {
+                $shown[$grant->id] = true;
+
+                continue;
+            }
+            $mayGrant[$holding->certification_id] ??= $this->reach->forRecordUnstamped($caller, Permission::CertificationsHoldingGrant, $holding->certification) === true;
+            if ($mayGrant[$holding->certification_id]) {
+                $shown[$grant->id] = true;
+            }
+        }
+
+        return $shown;
     }
 
     /**

@@ -14,10 +14,12 @@ final readonly class GrantCertificationRequest
      *
      * @param  string  $certificationId  The certification granted, by its id, which the caller must reach.
      * @param  string  $note  What the one-to-one check covered, in the words of whoever grants it.
+     * @param  bool|null|Omitted  $overrideUnmetRequirements  True to grant although the person does not meet every requirement, those the certification takes from an area that marks it as required among them, after the refusal requirementsNotMet named what is missing; the grant records what was unmet. Only a caller who holds the permission to grant this certification through a role, or a key through its own permissions, sends it.
      */
     public function __construct(
         public string $certificationId,
         public string $note,
+        public bool|null|Omitted $overrideUnmetRequirements = Omitted::Field,
     ) {}
 
     /**
@@ -32,6 +34,7 @@ final readonly class GrantCertificationRequest
         return new self(
             certificationId: Decode::asString(Decode::field($data, 'certificationId')),
             note: Decode::asString(Decode::field($data, 'note')),
+            overrideUnmetRequirements: array_key_exists('overrideUnmetRequirements', $data) ? (($data['overrideUnmetRequirements']) === null ? null : Decode::asBool($data['overrideUnmetRequirements'])) : Omitted::Field,
         );
     }
 
@@ -45,6 +48,9 @@ final readonly class GrantCertificationRequest
         $fields = [];
         $fields['certificationId'] = $this->certificationId;
         $fields['note'] = $this->note;
+        if ($this->overrideUnmetRequirements !== Omitted::Field) {
+            $fields['overrideUnmetRequirements'] = $this->overrideUnmetRequirements;
+        }
 
         return $fields;
     }

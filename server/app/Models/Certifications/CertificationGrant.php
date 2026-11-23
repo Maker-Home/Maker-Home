@@ -21,11 +21,12 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * One grant under a holding of a certification (docs/design.md CERT-3, CERT-4, CERT-7, CERT-13): how it
- * was made, who granted it, the class it came from, its note, when it was made and the first day of the
- * period it gives. A renewal's period starts the day after the period before it ends, early or late; a
- * first grant's, and one after a lapse, the day it is made. Grants are only ever added to: nothing changes
- * one but a merge, which moves whom it names. Written only through {@see CertificationHoldings}.
+ * One grant under a holding of a certification (docs/design.md CERT-3, CERT-4, CERT-7, CERT-13, CERT-15):
+ * how it was made, who granted it, the class it came from, its note, when it was made, the first day of the
+ * period it gives, and the requirements a grant by hand was made past. A renewal's period starts the day
+ * after the period before it ends, early or late; a first grant's, and one after a lapse, the day it is
+ * made. Grants are only ever added to: nothing changes one but a merge, which moves whom it names. Written
+ * only through {@see CertificationHoldings}.
  *
  * @property int $id
  * @property string $public_id
@@ -37,11 +38,12 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $note What whoever granted it wrote, 1 to 500 characters; null for none.
  * @property CarbonImmutable $granted_at When it was made.
  * @property string $period_starts_on The first day of the period it gives, `Y-m-d`.
+ * @property ?list<array{type: string, document: ?array{id: string, title: string}, accepts: ?string}> $unmet_requirements The requirements of the joined list the person did not meet when it was granted by hand past them, in its order, each by its type, the agreement's public id and its title at that moment, and the credential that meets it; null for a grant made with every one met.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('certification_grants')]
-#[Fillable(['certification_holding_id', 'method', 'granted_by_person_id', 'granted_by_integration_key_id', 'event_id', 'note', 'granted_at', 'period_starts_on'])]
+#[Fillable(['certification_holding_id', 'method', 'granted_by_person_id', 'granted_by_integration_key_id', 'event_id', 'note', 'granted_at', 'period_starts_on', 'unmet_requirements'])]
 final class CertificationGrant extends Model implements AuditedRecord
 {
     use Audited;
@@ -66,6 +68,7 @@ final class CertificationGrant extends Model implements AuditedRecord
             'note' => AuditClass::Ordinary,
             'granted_at' => AuditClass::Ordinary,
             'period_starts_on' => AuditClass::Ordinary,
+            'unmet_requirements' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
         ];
@@ -102,6 +105,7 @@ final class CertificationGrant extends Model implements AuditedRecord
             'granted_by_integration_key_id' => 'integer',
             'event_id' => 'integer',
             'granted_at' => 'immutable_datetime',
+            'unmet_requirements' => 'array',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
         ];

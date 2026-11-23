@@ -125,6 +125,18 @@ final readonly class CarriedPermissionGrants
     }
 
     /**
+     * Whether a key holds a permission itself: given to it, or through the global admin permission, which
+     * gives a key every permission but those kept to a key of a fixed shape. Its maker is not read.
+     *
+     * @param  Permission  $permission  The permission.
+     * @param  list<Permission>  $held  What the key holds now.
+     */
+    public static function keyHolds(Permission $permission, array $held): bool
+    {
+        return in_array($permission, $held, true) || (in_array(Permission::SystemGlobalAdmin, $held, true) && ! IntegrationKeyType::ownToAFixedShape($permission));
+    }
+
+    /**
      * Whether some roles' givings cover each of a certification's givings.
      *
      * @param  list<PermissionGiving>  $givings  What the certification gives.
@@ -192,11 +204,8 @@ final readonly class CarriedPermissionGrants
      */
     private function coveredForKey(array $givings, array $held): bool
     {
-        $globalAdmin = in_array(Permission::SystemGlobalAdmin, $held, true);
         foreach ($givings as $giving) {
-            $permission = $giving->permission;
-            $keyHolds = in_array($permission, $held, true) || ($globalAdmin && ! IntegrationKeyType::ownToAFixedShape($permission));
-            if (! $keyHolds) {
+            if (! self::keyHolds($giving->permission, $held)) {
                 return false;
             }
         }

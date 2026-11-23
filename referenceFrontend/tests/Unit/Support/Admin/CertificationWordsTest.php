@@ -52,7 +52,7 @@ final class CertificationWordsTest extends TestCase
 
     public function test_a_grants_way_and_day_are_the_cards_in_the_organizations_zone(): void
     {
-        $grant = new CertificationGrant('GrantGrantGrantGrant01', '"r1cb3b2bd65dd88210b3384d95db7992a"', GrantMethod::Hand, null, null, null, new \DateTimeImmutable('today 02:00', new \DateTimeZone('UTC')), 'unused', null);
+        $grant = new CertificationGrant('GrantGrantGrantGrant01', '"r1cb3b2bd65dd88210b3384d95db7992a"', GrantMethod::Hand, null, null, null, new \DateTimeImmutable('today 02:00', new \DateTimeZone('UTC')), 'unused', null, null);
         $zone = new \DateTimeZone('America/New_York');
 
         $this->assertSame(CertificationGrantMethod::Hand, CertificationWords::method($grant));
@@ -60,7 +60,7 @@ final class CertificationWordsTest extends TestCase
         $this->assertSame((new \DateTimeImmutable('today 02:00', new \DateTimeZone('UTC')))->setTimezone($zone)->format('Y-m-d'), CertificationWords::grantedOn($grant, $zone));
         $this->assertNotSame((new \DateTimeImmutable('today', new \DateTimeZone('UTC')))->format('Y-m-d'), CertificationWords::grantedOn($grant, $zone), 'Two in the morning in UTC is the evening before in that zone.');
 
-        $other = new CertificationGrant('GrantGrantGrantGrant02', '"r56618c165062588976ff0398f35f51a9"', 'transfer', null, null, null, new \DateTimeImmutable('now'), 'unused', null);
+        $other = new CertificationGrant('GrantGrantGrantGrant02', '"r56618c165062588976ff0398f35f51a9"', 'transfer', null, null, null, new \DateTimeImmutable('now'), 'unused', null, null);
         $this->assertNull(CertificationWords::method($other));
         $this->assertSame('Transfer', CertificationWords::methodWords($other));
     }

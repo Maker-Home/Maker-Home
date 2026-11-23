@@ -24,10 +24,11 @@ use App\Support\Refusal;
  * grant, which starts a holding whose period starts today; a renewal of a holding due for renewal or
  * expired, whose period starts the day after the old one ends, where the certification is renewed by a
  * new grant; or a grant after a lapse, whose period starts today. It is refused for a holder still current
- * before renewal opens, for a certification not granted by hand, and for one that requires an ID check
- * the person does not have on record (CERT-15). An area's steward grants the
- * certifications managed from their area alone, and an instructor for their own classes those their
- * course grants or refreshes: any other is answered as one that does not exist. It asks a recent
+ * before renewal opens, for a certification not granted by hand, and for a person who does not meet every
+ * requirement of its joined list (CERT-15), unless it is sent past them by a caller who grants it through a
+ * role, or a key through its own permissions, when the grant records what was unmet. An area's steward
+ * grants the certifications managed from their area alone, and an instructor for their own classes those
+ * their course grants or refreshes: any other is answered as one that does not exist. It asks a recent
  * reauthentication. A repeat with the same idempotency key is answered with the first answer and grants
  * nothing.
  */
@@ -55,6 +56,8 @@ final readonly class GrantCertification
      * @param  Person  $personId  The person the path named.
      * @return CertificationHolding|Refusal The holding as it now stands, or a refusal with code
      *                                      `unknownReference` for a certification not found,
+     *                                      `permissionNotHeld` for a grant past the requirements by a caller
+     *                                      who may not send it,
      *                                      `notGrantedByHand`, `requirementsNotMet`, `certificationHeld` or
      *                                      `renewalMethodNotAllowed`; for a certification that carries
      *                                      permissions, `ownRecord` for a grant to the caller or a key's
@@ -77,7 +80,7 @@ final readonly class GrantCertification
         if ($pending !== null) {
             return $pending;
         }
-        $holding = $this->holdings->grant($personId, $certification, GrantMethod::Hand, $by, $request->note());
+        $holding = $this->holdings->grant($personId, $certification, GrantMethod::Hand, $by, $request->note(), overrideUnmetRequirements: $request->overrideUnmetRequirements());
 
         return $holding instanceof Refusal ? $holding : $this->answers->holding($holding, $caller);
     }

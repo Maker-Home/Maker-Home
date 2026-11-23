@@ -355,7 +355,7 @@ final class PersonAccessTabTest extends AdminTestCase
             'id' => $id,
             'etag' => '"rf65120fc8d9456baf48c4f84b0aa2b4f"', 'person' => ['id' => self::OTHER, 'etag' => '"r3e612094ce338f1d7a59f3db8b6a7924"', 'name' => 'Sample Person'], 'certification' => ['id' => 'Cert'.substr($id, 4), 'etag' => '"rfb3090567b87ead8306685b4becd4fe4"', 'name' => $name],
             'state' => $state, 'validFrom' => self::on('-1 year'), 'validUntil' => self::on('+20 days'), 'renewableFrom' => self::on('-40 days'), 'renewableUntil' => self::on('+110 days'),
-            'documents' => [], 'lastGrant' => ['id' => 'Grant'.substr($id, 5), 'etag' => '"ra58c2c75c3f966b387303004f46817f5"', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => self::at('-1 year'), 'periodStartsOn' => self::on('-1 year'), 'sourceEvent' => null],
+            'documents' => [], 'lastGrant' => ['id' => 'Grant'.substr($id, 5), 'etag' => '"ra58c2c75c3f966b387303004f46817f5"', 'method' => 'hand', 'grantedBy' => null, 'note' => null, 'grantedAt' => self::at('-1 year'), 'periodStartsOn' => self::on('-1 year'), 'sourceEvent' => null, 'unmetRequirements' => null],
             'refresher' => $refresher, 'revocation' => $revocation, 'neededBy' => [], 'createdAt' => self::at('-1 year'), 'updatedAt' => self::at('-1 day'),
         ];
     }
