@@ -22,7 +22,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * The signature requests of onboarding's step 1 (docs/design.md MEM-22, AGR-5, AGR-6): Show code to sign
+ * The signature requests of onboarding's steps of agreements (docs/design.md MEM-22, AGR-5, AGR-6): Show code to sign
  * and New code, each making a code for the person to scan with their own phone
  * (`createPersonSignatureRequest`, delivery `code`) and coming back to the person's page; Email the link,
  * a link sent to the address on record or to one typed (delivery `email`); Close, which forgets the code
@@ -42,7 +42,7 @@ final readonly class OnboardingSignatureRequests
     /** The session key the codes are kept under, by the person's id. */
     public const string SESSION = 'onboarding.signingCodes';
 
-    /** The name a refusal of Show code to sign or New code is kept under, drawn in step 1's row. */
+    /** The name a refusal of Show code to sign or New code is kept under, drawn in its agreement's row. */
     public const string CODE_FORM = 'onboardingSigningCode';
 
     /** The name a refusal of Email the link is kept under, drawn in its modal. */
@@ -112,7 +112,7 @@ final readonly class OnboardingSignatureRequests
     /**
      * Make a signature request for the person, by the way the form says: a code, kept for the panel, back
      * to the person's page; or an email, back to the page with the sentence that it was sent. A refusal of
-     * the code goes back to the page, drawn in step 1's row; a refusal of the email goes back to its modal,
+     * the code goes back to the page, drawn in its agreement's row; a refusal of the email goes back to its modal,
      * with what was typed.
      *
      * @param  Request  $request  The form, with the agreement, its idempotency key and, for an email, the address typed.
@@ -160,8 +160,8 @@ final readonly class OnboardingSignatureRequests
      * What the person's page draws of the signature requests: the panel of the code kept, with its lines
      * and the form New code sends; the line of the newest emailed link still open; and whether the page
      * reads itself again, only while the code is shown open: an emailed link, which may stay open for a
-     * day, reads nothing, since the row already says where it went. New code is drawn only where
-     * `permitted`.
+     * day, reads nothing, since the row already says where it went; `sentAbout` names that link's agreement,
+     * whose step's row says it. New code is drawn only where `permitted`.
      *
      * @param  Request  $request  The request, for the key New code carries.
      * @param  string  $personId  The person.
@@ -169,7 +169,7 @@ final readonly class OnboardingSignatureRequests
      * @param  bool  $permitted  Whether the caller may make a request.
      * @param  \DateTimeImmutable  $now  The moment now.
      * @param  \DateTimeZone  $zone  The organization's time zone.
-     * @return array{panel: ?array{state: CodePanelState, name: string, address: ?string, minutes: int}, words: ?array{steps: list<string>, used: string, ended: string}, newCode: ?array{action: string, key: string, fields: array<string, string>}, close: string, sent: ?string, live: bool}
+     * @return array{panel: ?array{state: CodePanelState, name: string, address: ?string, minutes: int}, words: ?array{steps: list<string>, used: string, ended: string}, newCode: ?array{action: string, key: string, fields: array<string, string>}, close: string, sent: ?string, sentAbout: ?string, live: bool}
      */
     public function of(Request $request, string $personId, ?array $requests, bool $permitted, \DateTimeImmutable $now, \DateTimeZone $zone): array
     {
@@ -180,6 +180,7 @@ final readonly class OnboardingSignatureRequests
             ? ['action' => $this->urls->route('portal.onboarding.signatureRequests', ['personId' => $personId, ...OnboardingFrom::query($request)]), 'key' => $this->keys->forForm($request, self::CODE_FORM), 'fields' => [self::AGREEMENT => $kept['about']]]
             : null;
         $sent = null;
+        $sentAbout = null;
         $sentSeen = false;
         foreach ($requests ?? [] as $signatureRequest) {
             $isOpen = $signatureRequest->status === SignatureRequestStatus::Open;
@@ -189,13 +190,14 @@ final readonly class OnboardingSignatureRequests
             $sentSeen = true;
             if ($isOpen && $signatureRequest->createdAt !== null) {
                 $sent = self::sentLine($signatureRequest, $now, $zone);
+                $sentAbout = $signatureRequest->agreement?->documentId;
             }
         }
 
         return [
             'panel' => $panel, 'words' => $words, 'newCode' => $newCode,
             'close' => $this->urls->route('portal.onboarding.signingCode.close', ['personId' => $personId, ...OnboardingFrom::query($request)]),
-            'sent' => $sent, 'live' => $open,
+            'sent' => $sent, 'sentAbout' => $sentAbout, 'live' => $open,
         ];
     }
 

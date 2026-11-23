@@ -105,7 +105,18 @@ final readonly class CertificationReferences
         }
         $course = $this->courses->record($courseId);
 
-        return $course !== null && $course->retired_at === null ? $course : self::unknown($field, 'There is no such course.');
+        return $course !== null && $course->retired_at === null ? $course : self::unknownCourse($field);
+    }
+
+    /**
+     * The refusal of a body that names a course the caller may not use, alike for one not found, retired, or out
+     * of the caller's reach.
+     *
+     * @param  string  $field  The field that named it.
+     */
+    public static function unknownCourse(string $field): Refusal
+    {
+        return self::unknown($field, 'There is no such course.');
     }
 
     /**

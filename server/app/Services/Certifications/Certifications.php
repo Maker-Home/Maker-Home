@@ -448,6 +448,17 @@ final readonly class Certifications
     }
 
     /**
+     * The certifications in use that entering requires ({@see requiredToEnter()}), by name and then by row key,
+     * as the list of certifications orders them: what the onboarding tool started by itself grants (MEM-22).
+     *
+     * @return list<Certification>
+     */
+    public function requiredToEnterInUse(): array
+    {
+        return array_values(Certification::query()->whereNull('retired_at')->whereIn('id', self::requiredToEnter())->orderBy('name')->orderBy('id')->get()->all());
+    }
+
+    /**
      * The certifications required to enter (docs/design.md MEM-5, MEM-22, CERT-2), as one statement for a
      * query to keep to: those an area that is not retired and has no area above it marks as required. A
      * mark on an area inside another, and a certification attached to an area without the mark, are not

@@ -1,5 +1,5 @@
-// Onboarding's card step on a phone (docs/design.md MEM-22, ACC-6, ACC-18). On the bench, whose sample
-// reader reads access cards, an admin opens a sample member in the onboarding tool, presses Assign card,
+// Onboarding's credential step on a phone (docs/design.md MEM-22, CERT-15, ACC-6, ACC-18). On the bench, whose
+// sample orientation requires an access card, an admin opens a sample member in the onboarding tool, presses Assign card,
 // types a card's number as a desk's card reader types it and saves in the modal, which closes into the
 // steps redrawn in place: the step is done and its line names who assigned the card. The number is never
 // drawn on the page again. The spec unassigns the card it assigned, from the member's Access tab. Where the
@@ -58,10 +58,10 @@ test('a sample card assigned from onboarding turns the step done, and its line n
     await page.getByTestId('onboardingPerson').filter({ has: page.getByTestId('personName').getByText(MEMBER, { exact: true }) }).first().getByTestId('personOpen').click();
     await expect(page).toHaveURL(/\/portal\/onboarding\/[A-Za-z0-9]{22}$/);
     const address = page.url();
-    const step = page.getByTestId('stepCard');
+    const step = page.getByTestId('stepCredential');
     await expect(step).toBeVisible();
 
-    await step.getByTestId('stepCardAction').click();
+    await step.getByTestId('stepCredentialCard').click();
     const form = modal.getByTestId('assignAccessCardForm');
     await expect(modal.getByRole('heading', { name: 'Assign card' })).toBeVisible();
     await expect(form.getByLabel('Card number')).toBeFocused();
@@ -73,9 +73,9 @@ test('a sample card assigned from onboarding turns the step done, and its line n
     await expect(modal).toBeHidden();
     await expect(page).toHaveURL(address);
     await expect(page.getByTestId('notices')).toContainText('Card assigned.');
-    await expect(page.getByTestId('stepCardMark')).toContainText('Done');
-    await expect(page.getByTestId('stepCardLine')).toHaveText(/^Card assigned at \d{1,2}:\d{2} by .+$/);
-    await expect(step.getByTestId('stepCardAction')).toHaveText('Assign another');
+    await expect(page.getByTestId('stepCredentialMark')).toContainText('Done');
+    await expect(page.getByTestId('stepCredentialLine')).toHaveText(/^Card assigned at \d{1,2}:\d{2} by .+$/);
+    await expect(step.getByTestId('stepCredentialCard')).toHaveText('Assign another');
     expect(await page.content()).not.toContain(number);
     await checkNoSidewaysScroll(page);
 

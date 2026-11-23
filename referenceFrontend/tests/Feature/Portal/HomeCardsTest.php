@@ -479,6 +479,6 @@ final class HomeCardsTest extends PortalTestCase
      */
     private static function agreementAnswer(string $key, string $name, bool $current): array
     {
-        return ['etag' => '"r3b448abb5751fa9bc23af81edfe89c49"', 'personId' => A::id('signedIn'), 'documentId' => $key, 'title' => $name, 'currentVersionNumber' => 1, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'waiver' => false, 'signatures' => []];
+        return ['etag' => '"r3b448abb5751fa9bc23af81edfe89c49"', 'personId' => A::id('signedIn'), 'documentId' => $key, 'title' => $name, 'currentVersionNumber' => 1, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => []];
     }
 }

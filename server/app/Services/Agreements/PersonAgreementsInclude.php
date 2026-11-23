@@ -62,7 +62,7 @@ final readonly class PersonAgreementsInclude implements RecordInclude
         $rows = $this->signatureRows($states);
         $items = [];
         foreach ($states as $index => $state) {
-            $items[] = new PersonAgreement($person->publicId(), $state->agreement->publicId(), $state->currentVersion->title, $state->currentVersion->number, $state->current, $state->stillToSign, $state->signers, $state->signAgainBy, $rows[$index], $this->book->isTheWaiver($state->agreement));
+            $items[] = new PersonAgreement($person->publicId(), $state->agreement->publicId(), $state->currentVersion->title, $state->currentVersion->number, $state->current, $state->stillToSign, $state->signers, $state->signAgainBy, $rows[$index]);
         }
 
         return new PersonAgreementList($items, $agreements->nextCursor);

@@ -40,4 +40,21 @@ final readonly class OnboardingPermissions
 
         return false;
     }
+
+    /**
+     * Whether the signed-in person holds any of them but the grant: a step that acts on the person, which opens
+     * the read of what the tool grants for one who may not grant.
+     *
+     * @param  CurrentPerson  $caller  Who is signed in, and what the API says they may do.
+     */
+    public static function actsOnThePerson(CurrentPerson $caller): bool
+    {
+        foreach (self::STEPS as $permission) {
+            if ($permission !== PermissionKey::CertificationsHoldingGrant && $caller->holds($permission)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 }

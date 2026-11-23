@@ -15504,17 +15504,23 @@ final readonly class ApiClient
     /**
      * Read what some certifications require of a person, and whether they meet each now.
      *
-     * `GET /api/v1/people/{personId}/requirements`, permission certifications.holding.grant.
+     * `GET /api/v1/people/{personId}/requirements`, permission members.person.view.
      *
      * @param  string  $personId  The person's id.
-     * @param  string  $certificationId  The certifications whose requirements are read, by their ids with a comma between, one to ten, each once, as `Kq7mZx2NvR9tLb4WpY8sHd,Lr8nAy3OwS0uMc5XqZ9tJe`. Their requirements are answered in the order the certifications are sent. An id named twice is refused with malformed, and one the caller may not grant to this person, or that names no certification in use, with unknownReference.
+     * @param  string|null  $certificationId  The certifications whose requirements are read, by their ids with a comma between, one to ten, each once, as `Kq7mZx2NvR9tLb4WpY8sHd,Lr8nAy3OwS0uMc5XqZ9tJe`. Their requirements are answered in the order the certifications are sent, each under each certification. An id named twice is refused with malformed, and one the caller may not grant to this person, or that names no certification in use, with unknownReference. Left out, the read is the onboarding tool's: the certifications are those the tool grants, those that entering requires or, with courseId, those the course grants, and each requirement is answered once.
+     * @param  string|null  $courseId  Only without certificationId: the course the onboarding tool is opened for, whose certifications are read. A course not in use, or one through which the caller does not reach the person, is refused with unknownReference.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function listPersonRequirements(string $personId, string $certificationId): PersonRequirementList|Refusal
+    public function listPersonRequirements(string $personId, ?string $certificationId = null, ?string $courseId = null): PersonRequirementList|Refusal
     {
         $query = [];
-        $query['certificationId'] = $certificationId;
+        if ($certificationId !== null) {
+            $query['certificationId'] = $certificationId;
+        }
+        if ($courseId !== null) {
+            $query['courseId'] = $courseId;
+        }
         $response = $this->transport->send('GET', strtr('/api/v1/people/{personId}/requirements', ['{personId}' => rawurlencode((string) $personId)]), $query, null, []);
         if (! $response->successful()) {
             return $this->refusal($response);

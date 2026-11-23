@@ -1,5 +1,6 @@
 {{--
-    The scan panel at the top of the roster: one wide main button, "Scan a code", that opens the
+    The scan panel at the top of the roster: one wide main button, "Scan a code" or the page's own words
+    (`label`), that opens the
     camera's view in place under it, and a line under that for the last answer. The view is the slot,
     drawn `hidden` until the panel is `open`; the button says whether it is open, and names the view it
     opens. The answer is the server's own sentence (`answer`) in one of three tones (`tone`,
@@ -25,7 +26,7 @@
     Classes: .mh-scan, .mh-scan__button, .mh-scan__view, .mh-scan__answer, .mh-scan__answer--accepted,
     .mh-scan__answer--warning, .mh-scan__answer--refused, .mh-scan__word.
 --}}
-@props(['id' => 'scan', 'open' => false, 'answer' => null, 'tone' => null, 'form' => null, 'testid' => 'scanPanel'])
+@props(['id' => 'scan', 'open' => false, 'answer' => null, 'tone' => null, 'form' => null, 'label' => 'Scan a code', 'testid' => 'scanPanel'])
 @php
     $shown = $answer !== null && $answer !== '' && $tone instanceof \App\Enums\ScanTone;
     $toneClass = $shown ? 'mh-scan__answer--'.$tone->value : null;
@@ -33,9 +34,9 @@
 @endphp
 <div {{ $attributes->class(['mh-scan']) }} data-testid="{{ $testid }}">
     @if (is_string($form) && $form !== '')
-        <button type="submit" form="{{ $form }}" class="btn btn-primary w-100 mh-scan__button" data-testid="{{ $testid }}Button"><x-icon name="qrcode" /> Scan a code</button>
+        <button type="submit" form="{{ $form }}" class="btn btn-primary w-100 mh-scan__button" data-testid="{{ $testid }}Button"><x-icon name="qrcode" /> {{ $label }}</button>
     @else
-        <button type="button" class="btn btn-primary w-100 mh-scan__button" aria-controls="{{ $id }}View" aria-expanded="{{ $open ? 'true' : 'false' }}" data-testid="{{ $testid }}Button"><x-icon name="qrcode" /> Scan a code</button>
+        <button type="button" class="btn btn-primary w-100 mh-scan__button" aria-controls="{{ $id }}View" aria-expanded="{{ $open ? 'true' : 'false' }}" data-testid="{{ $testid }}Button"><x-icon name="qrcode" /> {{ $label }}</button>
         <div class="mh-scan__view" id="{{ $id }}View" data-testid="{{ $testid }}View" @if (! $open) hidden @endif>{{ $slot }}</div>
     @endif
     <p class="{{ $toneClass === null ? 'mh-scan__answer' : 'mh-scan__answer '.$toneClass }}" role="status" data-testid="{{ $testid }}Answer">@if ($shown)<x-icon :name="$tone->icon()" /> <span class="mh-scan__word visually-hidden">{{ $tone->word() }}:</span> {{ $answer }}{{ $offered }}@endif</p>

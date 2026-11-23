@@ -1,7 +1,7 @@
 {{--
     One step of onboarding, a row of <x-onboarding>'s list: the mark (`mark`, App\Enums\OnboardingMark),
     a check for Done or an empty circle for To do, whose word a screen reader hears first, so the colour
-    is never the only sign; the step's name (`title`); under it one line of state (`line`), where there is
+    is never the only sign, or none where `mark` is null, for a step whose state the person is not shown; the step's name (`title`); under it one line of state (`line`), where there is
     one; under that, where the server refused the step, its own words (`refusal`) in the danger tone, with
     its icon and the word Error; and one button.
 
@@ -30,7 +30,7 @@
 --}}
 @props(['id', 'mark', 'title', 'line' => null, 'action' => null, 'href' => null, 'target' => null, 'permitted' => true, 'waitsOn' => null, 'refusal' => null, 'more' => [], 'testid' => 'onboardingStep'])
 @php
-    $mark = $mark instanceof \App\Enums\OnboardingMark ? $mark : \App\Enums\OnboardingMark::from((string) $mark);
+    $mark = $mark === null || $mark instanceof \App\Enums\OnboardingMark ? $mark : \App\Enums\OnboardingMark::from((string) $mark);
     $done = $mark === \App\Enums\OnboardingMark::Done;
     $hasLine = is_string($line) && $line !== '';
     $hasRefusal = is_string($refusal) && $refusal !== '';
@@ -44,7 +44,11 @@
     $hasAction = $hasAction || $own;
 @endphp
 <li {{ $attributes->class(['list-group-item', 'mh-onboarding__step']) }} id="{{ $id }}" data-testid="{{ $testid }}">
-    <span @class(['mh-onboarding__mark', 'mh-onboarding__mark--done' => $done]) data-testid="{{ $testid }}Mark"><x-icon :name="$mark->icon()" /><span class="visually-hidden">{{ $mark->word() }}: </span></span>
+    @if ($mark !== null)
+        <span @class(['mh-onboarding__mark', 'mh-onboarding__mark--done' => $done]) data-testid="{{ $testid }}Mark"><x-icon :name="$mark->icon()" /><span class="visually-hidden">{{ $mark->word() }}: </span></span>
+    @else
+        <span class="mh-onboarding__mark" aria-hidden="true"></span>
+    @endif
     <div class="mh-onboarding__body">
         <span class="mh-onboarding__name">{{ $title }}</span>
         @if ($hasLine)

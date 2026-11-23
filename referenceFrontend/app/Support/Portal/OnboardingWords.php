@@ -19,11 +19,20 @@ final class OnboardingWords
     /** The format of a day. */
     public const string DAY = 'F j, Y';
 
-    /** The card step's line where the person holds no card assigned now. */
+    /** The line of a credential's step that accepts an access card, where the person holds no card assigned now. */
     public const string NO_CARD = 'No card yet.';
 
-    /** The card step's line where the server gives the caller none of the person's cards. */
-    public const string CARDS_NOT_SHOWN = 'You can\'t see this person\'s cards.';
+    /** The line of a credential's step that accepts a QR badge, where the person's badge has not been used. */
+    public const string NO_BADGE = 'Badge not scanned yet.';
+
+    /** The line of a credential's step that accepts either, where neither is done. */
+    public const string NO_CARD_OR_BADGE = 'No card yet, and badge not scanned yet.';
+
+    /** The line of a credential's step that accepts a QR badge, once the person's badge has been used. */
+    public const string BADGE_USED = 'Badge scanned.';
+
+    /** The line of a credential's step that accepts either, once one is done, where the caller can't see the cards. */
+    public const string CARD_OR_BADGE = 'Card assigned or badge scanned.';
 
     /** The card step's button where the person holds no card assigned now. */
     public const string ASSIGN_CARD = 'Assign card';
@@ -33,6 +42,12 @@ final class OnboardingWords
 
     /** What the person's page says once a card is assigned. */
     public const string CARD_ASSIGNED = 'Card assigned.';
+
+    /** What Scan badge says where the badge scanned is not the person's. */
+    public const string SOMEONE_ELSES_BADGE = 'That badge is someone else\'s.';
+
+    /** What Grant says while what is required cannot be read. */
+    public const string REQUIREMENTS_UNREAD = 'You can\'t grant until what is required can be read.';
 
     /** The name of the place a check-in tablet's signature records, as every page that says where a signature was made calls it. */
     public const string CHECK_IN_TABLET = 'check-in tablet';
@@ -111,6 +126,16 @@ final class OnboardingWords
             AgreementSigningPlace::Paper => 'on paper',
             null => Words::of($place),
         };
+    }
+
+    /**
+     * What Grant says while a requirement is not met, naming each: "Still needed: Liability waiver and ID check."
+     *
+     * @param  list<string>  $names  The requirements' names, in order; at least one.
+     */
+    public static function stillNeeded(array $names): string
+    {
+        return 'Still needed: '.self::names($names).'.';
     }
 
     /**

@@ -12,6 +12,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\CourseAnswers;
 use Tests\Support\InPlace;
+use Tests\Support\RequirementAnswers as R;
 
 /**
  * A person's onboarding opened from a course (docs/design.md MEM-22, MEM-13, EVT-1): the person read with
@@ -99,6 +100,7 @@ final class OnboardingCourseStepsTest extends PortalTestCase
     {
         $this->signInAsMember(permissions: $permissions);
         $this->api->fallback('GET', self::PERSON, 200, self::student([], $settable));
+        $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::list(self::NEW_MEMBER, [R::identityCheck(false)]));
         $this->api->fallback('GET', '/api/v1/courses/'.A::id('orientation'), 200, self::course());
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
     }
@@ -109,7 +111,7 @@ final class OnboardingCourseStepsTest extends PortalTestCase
 
         $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
 
-        $this->assertStringNotContainsString('data-testid="stepAgreements"', $steps, 'The read gives no agreements, so the step is left out.');
+        $this->assertStringNotContainsString('data-testid="stepAgreement"', $steps, 'The course\'s certification requires no agreement.');
         $this->assertStringContainsString('data-testid="onboardingCount">3 of 6 done</p>', $steps);
         $this->assertMatchesRegularExpression('#data-testid="stepIdentity".*data-testid="stepPhoto".*id="stepDateOfBirth".*id="stepEmergencyContact".*id="stepProfileFieldskills".*id="stepGrant"#s', $steps);
         $this->assertStringContainsString('data-testid="stepDateOfBirthLine">April 2, 2001</span>', $steps);
@@ -120,12 +122,14 @@ final class OnboardingCourseStepsTest extends PortalTestCase
         $this->assertStringContainsString('href="http://localhost/portal/onboarding/'.self::NEW_MEMBER.'/courseFields/dateOfBirth/edit?course='.A::id('orientation').'" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::STEPS.'" data-testid="stepDateOfBirthEdit">Edit</a>', $steps);
         $this->assertStringContainsString('data-testid="stepPhotoUse"', $steps);
         $this->assertSame(A::id('orientation'), $this->api->callsTo('GET', self::PERSON)[0]['query']['course'] ?? null, 'The person is read with the course.');
+        $this->assertSame(['certificationId' => A::id('orientationCert')], $this->api->callsTo('GET', self::PERSON.'/requirements')[0]['query'], 'What the course grants is what is asked of.');
     }
 
     public function test_a_course_that_cannot_be_read_draws_its_refusal_in_place_of_the_fields_and_grant(): void
     {
         $this->signInAsMember(permissions: self::GUIDE);
         $this->api->fallback('GET', self::PERSON, 200, self::student());
+        $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::list(self::NEW_MEMBER, [R::identityCheck(false)]));
         $this->api->answer('GET', '/api/v1/courses/'.A::id('orientation'), 429, A::refusal('overLimit', 'Too many requests. Try again in a minute.'));
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
 
@@ -135,13 +139,15 @@ final class OnboardingCourseStepsTest extends PortalTestCase
         $this->assertStringNotContainsString('data-testid="stepPhoto"', $steps, 'No field step of no course is drawn.');
         $this->assertStringNotContainsString('id="stepDateOfBirth"', $steps);
         $this->assertStringNotContainsString('id="stepGrant"', $steps);
-        $this->assertStringContainsString('data-testid="onboardingCount">0 of 1 done</p>', $steps, 'The refusal is not counted.');
+        $this->assertStringNotContainsString('data-testid="stepIdentity"', $steps, 'What is required is not known without the course, so nothing of it is drawn.');
+        $this->assertStringContainsString('data-testid="onboardingCount">0 of 0 done</p>', $steps, 'The refusal is not counted.');
     }
 
     public function test_the_organizations_fields_refused_draw_their_refusal_where_their_steps_would_be(): void
     {
         $this->signInAsMember(permissions: self::GUIDE);
         $this->api->fallback('GET', self::PERSON, 200, ['etag' => '"r32012bee2fbd53330a5a522695b3ca9d"', ...self::student(), 'profileFields' => []]);
+        $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::list(self::NEW_MEMBER, [R::identityCheck(false)]));
         $this->api->fallback('GET', '/api/v1/courses/'.A::id('orientation'), 200, self::course());
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
         $this->api->answer('GET', '/api/v1/profileFields', 429, A::refusal('overLimit', 'Too many requests. Try again in a minute.'));
@@ -156,6 +162,7 @@ final class OnboardingCourseStepsTest extends PortalTestCase
     {
         $this->signInAsMember(permissions: self::GUIDE);
         $this->api->fallback('GET', self::PERSON, 200, ['etag' => '"r32012bee2fbd53330a5a522695b3ca9d"', ...self::student([], [['field' => 'emergencyContact']]), 'dateOfBirth' => null]);
+        $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::list(self::NEW_MEMBER, [R::identityCheck(false)]));
         $this->api->fallback('GET', '/api/v1/courses/'.A::id('orientation'), 200, self::course());
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
 
@@ -236,6 +243,7 @@ final class OnboardingCourseStepsTest extends PortalTestCase
     {
         $this->signInAsMember(permissions: self::GUIDE);
         $this->api->fallback('GET', self::PERSON, 200, ['etag' => '"r32012bee2fbd53330a5a522695b3ca9d"', ...array_diff_key(self::student([], []), ['dateOfBirth' => true, 'emergencyContact' => true, 'profileFields' => true])]);
+        $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::list(self::NEW_MEMBER, [R::identityCheck(false)]));
         $this->api->fallback('GET', '/api/v1/courses/'.A::id('orientation'), 200, self::course());
         $this->api->answerFile('GET', self::PERSON.'/photo', self::PICTURE, 'image/png', 'photo.png');
 
@@ -251,6 +259,7 @@ final class OnboardingCourseStepsTest extends PortalTestCase
     {
         $this->scriptPage(self::GUIDE, [['field' => 'dateOfBirth']]);
         $this->api->fallback('GET', self::PERSON, 200, ['etag' => '"r32012bee2fbd53330a5a522695b3ca9d"', ...self::student([], [['field' => 'dateOfBirth']]), 'privatePhoto' => ['takenAt' => $this->now->format(C::MOMENT), 'takenBy' => null]]);
+        $this->api->fallback('GET', self::PERSON.'/requirements', 200, R::list(self::NEW_MEMBER, [R::identityCheck(false)]));
         $this->api->answerFile('GET', self::PERSON.'/privatePhoto', self::PICTURE, 'image/png', 'private.png');
 
         $page = $this->get(self::PAGE)->assertOk();

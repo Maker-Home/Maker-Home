@@ -24,12 +24,12 @@ for (const phoneSize of PHONES) {
         const person = await runFixture(request, 'adminScreens', 'personNamed', { name });
         await signInAsAdmin(page, request, { ...AS_ADMIN, path: `/portal/onboarding/${person.publicId}` });
         await openPage(page, `/portal/onboarding/${person.publicId}`);
-        const under18 = page.getByTestId('stepAgreementsAgeUnder18');
+        const under18 = page.getByTestId('stepAgreementAgeUnder18').first();
         test.skip((await under18.count()) === 0, 'The fixture\'s person owes no agreement, or has an age on record.');
 
         await under18.getByRole('button', { name: 'Under 18' }).click();
-        await expect(page.getByTestId('stepAgreementsLine')).toContainText('and a parent or guardian sign.');
-        await page.getByTestId('stepAgreementsAction').getByRole('button', { name: 'Show code to sign' }).click();
+        await expect(page.getByTestId('stepAgreementLine').first()).toContainText('and a parent or guardian sign.');
+        await page.getByTestId('stepAgreementAction').first().getByRole('button', { name: 'Show code to sign' }).click();
         await expect(page.getByTestId('signingCodePanel')).toBeVisible();
         const read = await page.request.get(`/portal/onboarding/${person.publicId}`);
         const found = /data-mh-walk-in-code="([^"]+)"/.exec(await read.text());
@@ -61,6 +61,6 @@ for (const phoneSize of PHONES) {
         await checkNoSidewaysScroll(phone);
         await second.close();
 
-        await expect(page.getByTestId('stepAgreementsMark')).toContainText('Done', { timeout: 10_000 });
+        await expect(page.getByTestId('stepAgreementMark').first()).toContainText('Done', { timeout: 10_000 });
     });
 }

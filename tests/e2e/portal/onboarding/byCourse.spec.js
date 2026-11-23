@@ -24,7 +24,7 @@ test('the sample guide onboards a sample new member by the course and is taken b
     await checkNoSidewaysScroll(page);
     await row.getByTestId('personOpen').click();
     await expect(page).toHaveURL(new RegExp(`/portal/onboarding/${newMember.publicId}\\?course=`));
-    await expect(page.getByTestId('stepAgreements')).toHaveCount(0);
+    await expect(page.getByTestId('stepIdentity')).toBeVisible();
 
     const modal = page.getByTestId('modalDialog');
     await page.getByTestId('stepIdentityAction').click();

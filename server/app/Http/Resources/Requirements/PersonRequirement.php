@@ -11,40 +11,43 @@ use App\Http\Resources\Documents\DocumentSummary;
 use App\Support\Contract\Derived;
 
 /**
- * One requirement as it stands for one person (docs/design.md CERT-15, ACC-30): the certification whose joined list
- * it is of, the requirement, as its holder's answer names it, what it comes from, the certification or an area,
- * and whether the person meets it now, worked out from their records at each read. Nothing of the record behind
- * it is given.
+ * One requirement as it stands for one person (docs/design.md CERT-15, ACC-30, MEM-22): the certifications whose
+ * joined lists it is of, the requirement, as its holder's answer names it, what it comes from, the certification or
+ * an area, and whether the person meets it now, worked out from their records at each read. Nothing of the record
+ * behind it is given, and whether it is met is not given to an onboarding tool's caller who may not act on its step
+ * and reads the person only through a course.
  */
 final readonly class PersonRequirement
 {
     /**
-     * @param  CertificationSummary  $certification  The certification whose joined list it is of: one an area lists, asked of two certifications, is given under each.
+     * @param  CertificationSummary  $certification  The certification whose joined list it is of: one an area lists, asked of two certifications, is given under each; read for the onboarding tool, where each requirement is given once, the first of them.
+     * @param  list<CertificationSummary>  $certifications  Every certification read whose joined list holds it, in the order read: the one certification where each is given under each.
      * @param  RequirementType  $type  What it asks: an agreement the person is current in, an ID check on record, or a credential of theirs.
      * @param  ?DocumentSummary  $document  The agreement, at the version it stands at; null for any other type.
      * @param  ?CredentialAccepts  $accepts  Which credential meets it: an access card assigned to the person, a badge they enrolled that has been scanned and accepted, or either; null for any other type.
-     * @param  bool  $met  Whether the person meets it now.
+     * @param  ?bool  $met  Whether the person meets it now; null where the read is the onboarding tool's and its caller, who reaches the person only through a course, may not act on this requirement's step.
      * @param  RequirementFrom  $from  What it comes from: the certification, or the area that lists it.
      */
     public function __construct(
         public CertificationSummary $certification,
+        public array $certifications,
         public RequirementType $type,
         public ?DocumentSummary $document,
         public ?CredentialAccepts $accepts,
-        #[Derived] public bool $met,
+        #[Derived] public ?bool $met,
         public RequirementFrom $from,
     ) {}
 
     /**
      * The requirement as it stands for a person.
      *
-     * @param  CertificationSummary  $certification  The certification whose joined list it is of.
+     * @param  non-empty-list<CertificationSummary>  $certifications  The certifications whose joined lists hold it, in the order read.
      * @param  Requirement  $requirement  The requirement, as its holder's answer names it.
-     * @param  bool  $met  Whether the person meets it now.
+     * @param  ?bool  $met  Whether the person meets it now; null where it is not given.
      * @param  RequirementFrom  $from  What it comes from.
      */
-    public static function of(CertificationSummary $certification, Requirement $requirement, bool $met, RequirementFrom $from): self
+    public static function of(array $certifications, Requirement $requirement, ?bool $met, RequirementFrom $from): self
     {
-        return new self($certification, $requirement->type, $requirement->document, $requirement->accepts, $met, $from);
+        return new self($certifications[0], $certifications, $requirement->type, $requirement->document, $requirement->accepts, $met, $from);
     }
 }

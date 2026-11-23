@@ -15,18 +15,20 @@ use Psr\Log\LoggerInterface;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 use Tests\Support\MemoryLogger;
+use Tests\Support\RequirementAnswers as R;
 
 /**
- * Step 4 of a person's onboarding, the access card (docs/design.md MEM-22, ACC-6, ACC-18), with the client
- * faked: the step left out, and not counted, where the organization's hardware reads no cards; drawn with
- * no card, with one, and with one unassigned; Assign card's form, its two fields and its save from the
- * modal, after which the steps read again say the card is assigned; a refusal drawn in the modal in the
- * server's words with the number's field empty and the name kept; the button drawn disabled without the
- * permission to assign a card, and the line that says so without the permission to see them. The number
- * is a member's secret, and is held to be in no page, address, session, flashed field or log line after
- * it is sent.
+ * The step of a credential a person's onboarding requires (docs/design.md MEM-22, CERT-15, ACC-6, ACC-18, ACC-28),
+ * with the client faked: titled by what it accepts, an access card, a QR badge or either, with Assign card, Scan
+ * badge or both, whatever the organization's hardware reads; done or not as the server says, with no card, with
+ * one, with one unassigned, and for a caller who may not see cards; Assign card's form, its two fields and its
+ * save from the modal, after which the steps read again say the card is assigned; a refusal drawn in the modal
+ * in the server's words with the number's field empty and the name kept; Assign card drawn disabled without the
+ * permission to assign a card; Scan badge, which says whose the badge is or the server's refusal, drawn disabled
+ * without the permission to list people and gone once the badge has been used. The card's number and the
+ * badge's code are each held to be in no page, address, session, flashed field or log line after they are sent.
  */
-final class OnboardingCardTest extends PortalTestCase
+final class OnboardingCredentialTest extends PortalTestCase
 {
     /** The person onboarded. */
     private const string NEW_MEMBER = 'newMemberxxxxxxxxxxxxx';
@@ -49,6 +51,9 @@ final class OnboardingCardTest extends PortalTestCase
     /** A card's number as a desk's card reader types it, with the zeros that lead it. */
     private const string NUMBER = '0000510001';
 
+    /** A member's badge as the camera reads it. */
+    private const string BADGE = 'MHB1.Tq8Lr2TzKc6Nv4Yb9Jd3Hs5Fx7Gm1Pa0Ue.k3Vt9Rz2Qw6Ly8Nc4Bd1Hf5Xs7Jm0Gp';
+
     /** What a person who onboards and gives cards holds. */
     private const array ONBOARDS = ['members.person.list', 'members.person.view', 'members.agreement.view', 'members.identityCheck.view', 'members.identityCheck.record',
         'members.privatePhoto.set', 'access.accessCard.view', 'access.accessCard.assign'];
@@ -69,14 +74,17 @@ final class OnboardingCardTest extends PortalTestCase
         $this->app->instance(LoggerInterface::class, $this->log);
     }
 
-    public function test_the_step_is_left_out_and_not_counted_where_no_hardware_reads_cards(): void
+    public function test_the_step_is_titled_by_what_the_requirement_accepts_and_offers_its_acts_whatever_hardware_reads(): void
     {
-        $this->scriptPage([self::card('blue', 'Blue fob', $this->today('10:05'))], reads: false);
+        $offers = [];
+        foreach (['accessCard' => 'Access card', 'badge' => 'QR badge', 'either' => 'Access card or QR badge'] as $accepts => $title) {
+            $this->scriptPage([], accepts: $accepts, reads: false);
+            $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+            $this->assertStringContainsString('<span class="mh-onboarding__name">'.$title.'</span>', $steps, $accepts);
+            $offers[$accepts] = [str_contains($steps, 'data-testid="stepCredentialCard">Assign card</a>'), str_contains($steps, 'action="'.self::PAGE_ADDRESS.'/badgeScans"')];
+        }
 
-        $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
-
-        $this->assertStringNotContainsString('stepCard', $steps);
-        $this->assertStringContainsString('data-testid="onboardingCount">1 of 3 done</p>', $steps);
+        $this->assertSame(['accessCard' => [true, false], 'badge' => [false, true], 'either' => [true, true]], $offers, 'Assign card where a card is accepted, Scan badge where a badge is.');
     }
 
     public function test_with_no_card_the_step_says_so_and_assign_card_opens_the_form_in_the_modal(): void
@@ -86,10 +94,10 @@ final class OnboardingCardTest extends PortalTestCase
         $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
 
         $this->assertSame(['include' => 'agreements,identityChecks,accessCards,certificationHoldings,signatureRequests'], $this->api->callsTo('GET', self::PERSON)[0]['query']);
-        $this->assertStringContainsString('data-testid="onboardingCount">1 of 4 done</p>', $steps);
-        $this->assertStringContainsString('data-testid="stepCardLine">No card yet.</span>', $steps);
-        $this->assertStringContainsString('href="'.self::FORM.'" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::STEPS.'" data-testid="stepCardAction">Assign card</a>', $steps);
-        $this->assertMatchesRegularExpression('#id="stepPhoto".*id="stepCard".*#s', $steps, 'The card comes after the photo.');
+        $this->assertStringContainsString('data-testid="onboardingCount">0 of 3 done</p>', $steps);
+        $this->assertStringContainsString('data-testid="stepCredentialLine">No card yet.</span>', $steps);
+        $this->assertStringContainsString('href="'.self::FORM.'" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::STEPS.'" data-testid="stepCredentialCard">Assign card</a>', $steps);
+        $this->assertMatchesRegularExpression('#id="stepCredential".*id="stepPhoto".*id="stepGrant"#s', $steps, 'What is required comes first, then the fields, then Grant.');
     }
 
     public function test_with_a_card_the_step_is_done_and_says_when_and_by_whom_the_newest_was_assigned(): void
@@ -101,10 +109,10 @@ final class OnboardingCardTest extends PortalTestCase
 
         $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
 
-        $this->assertStringContainsString('data-testid="onboardingCount">2 of 4 done</p>', $steps);
-        $this->assertStringContainsString('data-testid="stepCardLine">Card assigned at 10:05 by Sample Admin</span>', $steps);
-        $this->assertStringContainsString('data-testid="stepCardAction">Assign another</a>', $steps);
-        $this->assertMatchesRegularExpression('#id="stepCard".*?mh-onboarding__mark--done#s', $steps);
+        $this->assertStringContainsString('data-testid="onboardingCount">1 of 3 done</p>', $steps);
+        $this->assertStringContainsString('data-testid="stepCredentialLine">Card assigned at 10:05 by Sample Admin</span>', $steps);
+        $this->assertStringContainsString('data-testid="stepCredentialCard">Assign another</a>', $steps);
+        $this->assertMatchesRegularExpression('#id="stepCredential".*?mh-onboarding__mark--done#s', $steps);
     }
 
     public function test_a_card_unassigned_is_no_card(): void
@@ -113,9 +121,9 @@ final class OnboardingCardTest extends PortalTestCase
 
         $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
 
-        $this->assertStringContainsString('data-testid="onboardingCount">1 of 4 done</p>', $steps);
-        $this->assertStringContainsString('data-testid="stepCardLine">No card yet.</span>', $steps);
-        $this->assertStringContainsString('data-testid="stepCardAction">Assign card</a>', $steps);
+        $this->assertStringContainsString('data-testid="onboardingCount">0 of 3 done</p>', $steps);
+        $this->assertStringContainsString('data-testid="stepCredentialLine">No card yet.</span>', $steps);
+        $this->assertStringContainsString('data-testid="stepCredentialCard">Assign card</a>', $steps);
     }
 
     public function test_the_form_takes_the_number_in_a_field_the_browser_keeps_nothing_of_and_an_optional_name(): void
@@ -158,7 +166,7 @@ final class OnboardingCardTest extends PortalTestCase
         $this->assertArrayNotHasKey('Idempotency-Key', $sent[0]['headers']);
         $this->scriptPage([self::card('green', 'Green fob', $this->today('11:50'), ['assignedBy' => ['id' => $this->personId, 'etag' => '"r581ab69309ab161e684abe047d45f8de"', 'name' => 'Sample Member']])]);
         $html = (string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::STEPS))->assertOk()->getContent();
-        $this->assertStringContainsString('data-testid="stepCardLine">Card assigned at 11:50 by Sample Member</span>', InPlace::part($html, ShowOnboardingPerson::STEPS));
+        $this->assertStringContainsString('data-testid="stepCredentialLine">Card assigned at 11:50 by Sample Member</span>', InPlace::part($html, ShowOnboardingPerson::STEPS));
         $this->assertStringContainsString('data-mh-notice data-testid="done">'.OnboardingWords::CARD_ASSIGNED.'</div>', $html);
         $this->assertFalse(str_contains((string) $saved->headers->get(AnswerModal::GO_HEADER), self::NUMBER), 'No address carries the number.');
         $this->assertNumberKeptNowhere(self::NUMBER, $html);
@@ -213,39 +221,115 @@ final class OnboardingCardTest extends PortalTestCase
 
         $page = $this->get(self::PAGE)->assertOk();
 
-        self::assertControlDisabled($page, 'stepCardAction');
-        InPlace::assertDisabledIn(InPlace::part((string) $page->getContent(), ShowOnboardingPerson::STEPS), 'stepCardAction', NoPermission::WORDS);
+        self::assertControlDisabled($page, 'stepCredentialCard');
+        InPlace::assertDisabledIn(InPlace::part((string) $page->getContent(), ShowOnboardingPerson::STEPS), 'stepCredentialCard', NoPermission::WORDS);
         $page->assertDontSee('href="'.self::FORM.'"', false);
     }
 
-    public function test_without_the_permission_to_see_cards_the_step_says_so_in_place_of_its_line(): void
+    public function test_a_caller_who_may_assign_cards_and_not_see_them_is_offered_assign_card(): void
     {
         $this->scriptPage(null, permissions: array_values(array_diff(self::ONBOARDS, ['access.accessCard.view'])));
 
         $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
 
-        $this->assertStringContainsString('data-testid="stepCardLine">'.OnboardingWords::CARDS_NOT_SHOWN.'</span>', $steps);
-        $this->assertStringContainsString('data-testid="stepCardAction">Assign card</a>', $steps);
+        $this->assertStringContainsString('href="'.self::FORM.'" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::STEPS.'" data-testid="stepCredentialCard">'.OnboardingWords::ASSIGN_CARD.'</a>', $steps);
+        $this->assertStringContainsString('data-testid="stepCredentialLine">'.OnboardingWords::NO_CARD.'</span>', $steps);
     }
 
-    public function test_the_step_is_left_out_for_a_caller_who_may_neither_see_nor_assign_cards(): void
+    public function test_two_credential_steps_have_ids_of_their_own_and_one_scan_panel(): void
     {
-        $this->scriptPage(null, permissions: array_values(array_diff(self::ONBOARDS, ['access.accessCard.view', 'access.accessCard.assign'])));
+        $this->scriptPage([], requirements: [R::credential('badge', false), R::credential('either', false)]);
 
         $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
 
-        $this->assertStringNotContainsString('stepCard', $steps);
+        $this->assertSame(1, substr_count($steps, ' id="stepCredentialBadge"'));
+        $this->assertSame(1, substr_count($steps, ' id="stepCredentialEither"'));
+        $this->assertSame([1, 1], [substr_count($steps, ' id="scanPanel"'), substr_count($steps, ' id="scanForm"')], 'One scan meets both, so one scanner is drawn.');
+        $this->assertMatchesRegularExpression('#id="stepCredentialBadge".*id="scanForm".*id="stepCredentialEither"#s', $steps, 'On the first step that accepts the badge.');
+    }
+
+    public function test_the_scan_panel_goes_to_the_first_badge_step_shown_and_enabled(): void
+    {
+        $this->scriptPage([], permissions: ['members.person.list', 'members.person.view', 'members.courseField.set'], requirements: [R::credential('either', null), R::credential('badge', false)]);
+
+        $page = $this->get(self::PAGE)->assertOk();
+        $steps = InPlace::part((string) $page->getContent(), ShowOnboardingPerson::STEPS);
+
+        $this->assertSame([1, 1], [substr_count($steps, ' id="scanPanel"'), substr_count($steps, ' id="scanForm"')]);
+        $this->assertMatchesRegularExpression('#id="stepCredentialEither".*id="stepCredentialBadge".*id="scanForm"#s', $steps, 'The scanner is on the badge step the caller may act on.');
+        self::assertControlDisabled($page, 'stepCredentialCard');
+    }
+
+    public function test_a_caller_who_may_neither_see_nor_assign_cards_is_drawn_the_step_done_or_not_as_the_server_says(): void
+    {
+        $permissions = array_values(array_diff(self::ONBOARDS, ['access.accessCard.view', 'access.accessCard.assign']));
+        $this->scriptPage(null, permissions: $permissions, met: true);
+        $done = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+        $this->scriptPage(null, permissions: $permissions, met: false);
+        $page = $this->get(self::PAGE)->assertOk();
+        $toDo = InPlace::part((string) $page->getContent(), ShowOnboardingPerson::STEPS);
+
+        $this->assertStringContainsString('data-testid="stepCredentialLine">'.OnboardingWords::CARD_ASSIGNED.'</span>', $done);
+        $this->assertMatchesRegularExpression('#id="stepCredential".*?mh-onboarding__mark--done#s', $done);
+        $this->assertStringContainsString('data-testid="stepCredentialLine">'.OnboardingWords::NO_CARD.'</span>', $toDo);
+        self::assertControlDisabled($page, 'stepCredentialCard');
+    }
+
+    public function test_scan_badge_reads_the_badge_once_and_says_whose_it_is_keeping_no_code(): void
+    {
+        $this->scriptPage([], accepts: 'badge');
+        $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+        $this->assertStringContainsString('data-testid="stepCredentialLine">'.OnboardingWords::NO_BADGE.'</span>', $steps);
+        $this->assertMatchesRegularExpression('#<form method="post" action="'.self::PAGE_ADDRESS.'/badgeScans" id="scanForm" hidden="" data-mh-target="'.ShowOnboardingPerson::STEPS.'">.*?name="credential" value="">#s', $steps);
+        $this->assertStringContainsString('Scan badge</button>', $steps);
+
+        $answers = ['theirs' => '', 'another' => '', 'refused' => ''];
+        foreach (['theirs' => [200, self::row(self::NEW_MEMBER, 'Sam')], 'another' => [200, self::row(A::id('other'), 'Someone Else')],
+            'refused' => [422, ['error' => A::refusal('credentialNotAccepted', 'This code is not known.')['error'] + ['reason' => 'credentialUnknown']]]] as $case => [$status, $body]) {
+            $this->api->answer('POST', '/api/v1/people/identifications', $status, $body);
+            $this->call('POST', self::PAGE.'/badgeScans', ['credential' => self::BADGE], [], [], InPlace::pressed(ShowOnboardingPerson::STEPS, self::PAGE_ADDRESS))
+                ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::PAGE_ADDRESS);
+            $this->scriptPage([], accepts: 'badge');
+            $answers[$case] = InPlace::part((string) $this->get(self::PAGE, InPlace::read(ShowOnboardingPerson::STEPS))->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+        }
+
+        $this->assertSame(['code' => self::BADGE], $this->api->callsTo('POST', '/api/v1/people/identifications')[0]['body']);
+        $this->assertMatchesRegularExpression('#mh-scan__answer--accepted.*?The badge is Sam(?:&\#039;|\')s\.#s', $answers['theirs']);
+        $this->assertMatchesRegularExpression('#mh-scan__answer--refused.*?That badge is someone else(?:&\#039;|\')s\.#s', $answers['another']);
+        $this->assertMatchesRegularExpression('#mh-scan__answer--refused.*?This code is not known\.#s', $answers['refused']);
+        foreach ($answers as $case => $drawn) {
+            $this->assertStringNotContainsString(self::BADGE, $drawn, $case.': the page drawn after the scan holds no code.');
+        }
+        $this->assertFalse(str_contains(serialize($this->app['session.store']->all()), self::BADGE), 'The code is kept nowhere in the session.');
+        $this->assertFalse(str_contains((string) json_encode($this->log->entries()), self::BADGE), 'No log line holds the code.');
+    }
+
+    public function test_scan_badge_is_drawn_disabled_without_the_permission_to_list_people_and_is_gone_once_met(): void
+    {
+        $this->scriptPage([], accepts: 'badge', permissions: array_values(array_diff(self::ONBOARDS, ['members.person.list'])));
+        $page = $this->get(self::PAGE)->assertOk();
+        self::assertControlDisabled($page, 'scanPanelButton');
+        $page->assertDontSee('id="scanForm"', false);
+
+        $this->scriptPage([], accepts: 'badge', met: true);
+        $done = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+        $this->assertStringContainsString('data-testid="stepCredentialLine">'.OnboardingWords::BADGE_USED.'</span>', $done);
+        $this->assertStringNotContainsString('scanForm', $done, 'A badge used already meets it without a scan.');
     }
 
     /**
      * Script the page's reads from the start, for a person who onboards signed in: the organization, whose
-     * hardware reads cards or not, the person with their cards, and nothing required to enter.
+     * hardware reads cards or not, the person with their cards, the orientation required to enter, and what it
+     * requires, a credential that accepts what is given, met where the person holds a card now unless said.
      *
      * @param  ?list<array<string, mixed>>  $cards  Their cards, newest first; null where the read gives none.
+     * @param  string  $accepts  What the credential accepts.
      * @param  bool  $reads  Whether any hardware reads access cards.
      * @param  list<string>  $permissions  What the person who onboards holds.
+     * @param  ?bool  $met  Whether the server says the person meets it; null for whether a card is held now.
+     * @param  ?list<array<string, mixed>>  $requirements  What is required in place of the one credential; null for it.
      */
-    private function scriptPage(?array $cards, bool $reads = true, array $permissions = self::ONBOARDS): void
+    private function scriptPage(?array $cards, string $accepts = 'accessCard', bool $reads = true, array $permissions = self::ONBOARDS, ?bool $met = null, ?array $requirements = null): void
     {
         $this->api->forgetAnswers();
         // Answered first, before the one the sign-in scripts, so that the page's one read of it is this.
@@ -259,8 +343,22 @@ final class OnboardingCardTest extends PortalTestCase
             'displayName' => 'Sam', 'legalName' => 'Samuel Sample', 'legalNameLocked' => false, 'privatePhoto' => null, 'standing' => 'good', 'guardians' => [],
             'included' => $included, 'includable' => array_keys($included), 'includeWaiting' => [],
         ]));
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([]));
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([R::orientation()]));
+        $held = array_filter($cards ?? [], static fn (array $card): bool => $card['unassignedAt'] === null) !== [];
+        $this->api->answer('GET', self::PERSON.'/requirements', 200, R::list(self::NEW_MEMBER, $requirements ?? [R::credential($accepts, $met ?? $held)]));
         $this->api->fallback('GET', self::PERSON.'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
+    }
+
+    /**
+     * A person as the list of people gives them, as a scan answers.
+     *
+     * @param  string  $id  Their id.
+     * @param  string  $displayName  Their name.
+     * @return array<string, mixed>
+     */
+    private static function row(string $id, string $displayName): array
+    {
+        return ['id' => $id, 'etag' => '"rc8525bdf574a61a34fb2554cc8ca473d"', 'displayName' => $displayName, 'legalName' => $displayName, 'createdAt' => '2030-01-15T15:00:00Z', 'standing' => 'good'];
     }
 
     /**

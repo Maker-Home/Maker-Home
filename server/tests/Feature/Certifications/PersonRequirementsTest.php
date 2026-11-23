@@ -4,23 +4,36 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Certifications;
 
+use App\Contracts\SignIn\SignInSessions;
 use App\Enums\Agreements\AgreementSigningPlace;
+use App\Enums\Catalogue\Area;
 use App\Enums\Catalogue\HoldingLimitType;
+use App\Enums\Catalogue\Level;
 use App\Enums\Catalogue\Permission;
+use App\Enums\Catalogue\TokenScope;
 use App\Enums\IdentityChecks\IdentityDocumentType;
+use App\Enums\SignIn\SignInFactor;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Badges\BadgeEnrollment;
 use App\Models\Documents\Document;
 use App\Models\IdentityChecks\IdentityCheck;
 use App\Models\People\Person;
+use App\Models\Permissions\Role;
+use App\Models\Permissions\RoleGrant;
 use App\Services\AccessCards\AccessCards;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Badges\BadgeEnrollments;
 use App\Services\Documents\DocumentBook;
 use App\Services\IdentityChecks\IdentityChecks;
+use App\Services\Permissions\RoleGrantService;
+use App\Services\Permissions\RoleHoldings;
+use App\Services\Permissions\RoleService;
 use App\Support\ActedBy;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Api\PeopleAnswered;
+use App\Support\Permissions\AreaLevels;
+use App\Support\Permissions\RoleDefinition;
+use App\Support\Permissions\StartingRoles;
 use App\Support\Refusal;
 use Database\Fixtures\AccessCardFixture;
 use Illuminate\Http\Request;
@@ -39,8 +52,11 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * two parts included; an ID check while one is on record; an access card while one is assigned; a badge while an
  * enrollment not revoked has been used; either by either. Only a caller who may grant the certification to the
  * person reads it: a role everywhere or within its area, a key by its own permissions, a personal token as its
- * person; anyone else is refused, a certification out of reach is not found and a person out of reach does not
- * exist, and a deleted certification is not there. The ids are one to ten, each once. The read counts the person
+ * person, a token narrowed to the certifications among them; anyone else is refused, a certification out of
+ * reach is not found and a person out of reach does not exist, and a deleted certification is not there. Naming
+ * none, it is the onboarding tool's read: a caller who may act on the person in one of its steps, as a key that
+ * may assign an access card, reads what entering requires and nothing else, and a member is refused. The ids are
+ * one to ten, each once, and a course is named only where they are not. The read counts the person
  * as their other reads do, a key's read is recorded as a key's read of personal data is, and it costs the same
  * number of statements however many certifications it names. The clock stands still.
  */
@@ -86,6 +102,7 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $name = $this->callOperation('GET', '/api/v1/certifications/'.$id, headers: $admin['headers'])->json('name');
         $this->assertSame([[
             'certification' => ['id' => $id, 'name' => $name],
+            'certifications' => [['id' => $id, 'name' => $name]],
             'type' => 'agreement', 'document' => ['id' => $agreement->public_id, 'title' => $this->app->make(DocumentBook::class)->current($agreement)->title, 'mustBeSigned' => true, 'linkAddress' => null], 'accepts' => null, 'met' => true,
             'from' => ['type' => 'certification', 'id' => $id, 'name' => $name],
         ]], self::withoutTags($answer->json('items')), 'Nothing of the record behind it.');
@@ -236,6 +253,88 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $this->assertSame(1, DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->where('record_type', 'integrationKey')->where('record_public_id', $key->key->public_id)->count(), 'A key\'s read is recorded as a key\'s read of personal data.');
     }
 
+    public function test_a_key_that_may_open_onboarding_reads_what_entering_requires_alone_and_naming_a_certification_is_refused_as_before(): void
+    {
+        $admin = $this->keeper();
+        $top = $this->area($admin['headers']);
+        $entering = $this->certification($admin['headers'], ['requirements' => [['type' => 'identityCheck']]]);
+        $other = $this->certification($admin['headers'], ['requirements' => [['type' => 'credential', 'accepts' => 'accessCard']]]);
+        $this->callOperationFromRead('PUT', '/api/v1/areas/'.$top.'/requirements', ['certifications' => [['certificationId' => $entering, 'required' => true]]], $admin['headers'])->assertStatus(200);
+        $person = $this->people->person();
+        $onboards = KeysAlone::make($this->app, $this->people, [Permission::AccessAccessCardAssign, Permission::MembersPersonView]);
+        $exports = fn (): int => DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->where('record_type', 'integrationKey')->where('record_public_id', $onboards->key->public_id)->count();
+        $before = $exports();
+
+        $tool = $this->callOperation('GET', $this->requirementsOf($person), headers: KeysAlone::headers($onboards))->assertStatus(200);
+        $read = array_column((array) $tool->json('certifications'), 'id');
+        $this->assertContains($entering, $read);
+        $this->assertNotContains($other, $read, 'Only what the tool grants.');
+        $ours = array_values(array_filter((array) $tool->json('items'), static fn (array $item): bool => in_array($entering, array_column($item['certifications'], 'id'), true)));
+        $this->assertSame([['identityCheck', false]], array_map(static fn (array $item): array => [$item['type'], $item['met']], $ours), 'A key that holds a step for everyone is shown whether each is met.');
+        $this->assertSame($before + 1, $exports(), 'A step-only key\'s read is recorded as a key\'s read of personal data.');
+        $this->read(KeysAlone::headers($onboards), $person, [$other])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.holding.grant');
+        $this->read(KeysAlone::headers($onboards), $person, [$entering])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'certifications.holding.grant');
+        $course = $this->callOperation('GET', $this->requirementsOf($person).'?courseId='.$this->ids->next()->value, headers: KeysAlone::headers($onboards))->assertStatus(422)->assertJsonPath('error.code', 'unknownReference');
+        $this->assertSame(['courseId'], array_keys((array) $course->json('error.fields')));
+        $this->grant(KeysAlone::headers($onboards), $person, $entering)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $member = $this->callers->signedIn();
+        $this->callOperation('GET', $this->requirementsOf($member['person']), headers: $member['headers'])->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+    }
+
+    public function test_a_token_narrowed_to_the_certifications_reads_what_it_may_grant_and_not_the_tools_read(): void
+    {
+        $keeper = $this->keeper($this->personWithFactor());
+        $id = $this->certification($keeper['headers'], ['requirements' => [['type' => 'identityCheck']]]);
+        $person = $this->people->person();
+        $certifications = $this->callers->withPersonalToken($keeper['person'], [TokenScope::CertificationsChange, TokenScope::RolePowers])['headers'];
+        $members = $this->callers->withPersonalToken($keeper['person'], [TokenScope::MembersRead, TokenScope::AccessChange, TokenScope::RolePowers])['headers'];
+
+        $withoutAdminWork = $this->callers->withPersonalToken($keeper['person'], [TokenScope::CertificationsChange])['headers'];
+
+        $this->read($certifications, $person, [$id])->assertStatus(200)->assertJsonPath('items.0.met', false);
+        $this->read($withoutAdminWork, $person, [$id])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        $this->callOperation('GET', $this->requirementsOf($person), headers: $certifications)->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        $this->read($members, $person, [$id])->assertStatus(403)->assertJsonPath('error.code', 'scopeExcludes');
+        $this->callOperation('GET', $this->requirementsOf($person), headers: $members)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing')->assertJsonPath('error.permission', 'members.identityCheck.record');
+    }
+
+    public function test_a_person_with_the_starting_role_employee_reads_the_tools_read_shown_whether_each_is_met(): void
+    {
+        $admin = $this->keeper();
+        $top = $this->area($admin['headers']);
+        $entering = $this->certification($admin['headers'], ['requirements' => [['type' => 'identityCheck'], ['type' => 'credential', 'accepts' => 'accessCard']]]);
+        $this->callOperationFromRead('PUT', '/api/v1/areas/'.$top.'/requirements', ['certifications' => [['certificationId' => $entering, 'required' => true]]], $admin['headers'])->assertStatus(200);
+        $person = $this->people->person();
+        $employee = $this->callers->signedIn();
+        $role = $this->app->make(RoleHoldings::class)->inUse()->where('starting_key', StartingRoles::keyOf('Employee'))->orderBy('id')->first();
+        $this->assertInstanceOf(Role::class, $role);
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($employee['person'], $role, null, ActedBy::system()));
+        $this->app->make(SignInSessions::class)->prove($employee['session'], SignInFactor::AuthenticatorCode);
+
+        $tool = $this->callOperation('GET', $this->requirementsOf($person), headers: $employee['headers'])->assertStatus(200);
+
+        $ours = array_values(array_filter((array) $tool->json('items'), static fn (array $item): bool => in_array($entering, array_column($item['certifications'], 'id'), true)));
+        $this->assertSame([['identityCheck', false], ['credential', false]], array_map(static fn (array $item): array => [$item['type'], $item['met']], $ours), 'A role that holds a step for everyone is shown each, the card among them.');
+        $this->read($employee['headers'], $person, [$entering])->assertStatus(403)->assertJsonPath('error.permission', 'certifications.holding.grant');
+    }
+
+    public function test_a_narrowed_token_opens_the_tools_read_only_by_a_step_its_choice_gives(): void
+    {
+        $assigner = $this->callers->admin($this->personWithFactor());
+        $levels = [];
+        foreach (Area::cases() as $area) {
+            $levels[$area->value] = $area === Area::Members ? Level::View : Level::None;
+        }
+        $role = $this->app->make(RoleService::class)->create(new RoleDefinition('Card desk '.$this->ids->next()->value, new AreaLevels($levels), [Permission::AccessAccessCardAssign]));
+        $this->assertInstanceOf(RoleGrant::class, $this->app->make(RoleGrantService::class)->give($assigner['person'], $role, null, ActedBy::system()));
+        $person = $this->people->person();
+        $membersOnly = $this->callers->withPersonalToken($assigner['person'], [TokenScope::MembersRead, TokenScope::RolePowers])['headers'];
+        $withAccess = $this->callers->withPersonalToken($assigner['person'], [TokenScope::MembersRead, TokenScope::AccessRead, TokenScope::RolePowers])['headers'];
+
+        $this->callOperation('GET', $this->requirementsOf($person), headers: $withAccess)->assertStatus(200);
+        $this->callOperation('GET', $this->requirementsOf($person), headers: $membersOnly)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+    }
+
     public function test_the_ids_are_one_to_ten_each_once(): void
     {
         $admin = $this->keeper();
@@ -243,11 +342,13 @@ final class PersonRequirementsTest extends CertificationsTestCase
         $id = $this->certification($admin['headers']);
         $eleven = implode(',', array_map(fn (): string => $this->ids->next()->value, range(1, 11)));
 
-        foreach (['none' => '', 'eleven' => $eleven, 'one twice' => "{$id},{$id}", 'not an id' => 'nothing'] as $what => $ids) {
-            $refused = $this->callOperation('GET', $this->requirementsOf($person).($ids === '' ? '' : '?certificationId='.$ids), headers: $admin['headers']);
+        foreach (['empty' => '', 'eleven' => $eleven, 'one twice' => "{$id},{$id}", 'not an id' => 'nothing'] as $what => $ids) {
+            $refused = $this->callOperation('GET', $this->requirementsOf($person).'?certificationId='.$ids, headers: $admin['headers']);
             $this->assertSame([400, 'malformed'], [$refused->getStatusCode(), $refused->json('error.code')], $what);
             $this->assertArrayHasKey('certificationId', (array) $refused->json('error.fields'), $what);
         }
+        $both = $this->callOperation('GET', $this->requirementsOf($person).'?certificationId='.$id.'&courseId='.$this->ids->next()->value, headers: $admin['headers'])->assertStatus(400)->assertJsonPath('error.code', 'malformed');
+        $this->assertArrayHasKey('courseId', (array) $both->json('error.fields'), 'A course only where no certification is named.');
     }
 
     public function test_the_read_counts_the_person_as_their_holdings_do_and_is_not_stored(): void

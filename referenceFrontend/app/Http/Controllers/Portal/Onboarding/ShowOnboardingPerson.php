@@ -9,6 +9,7 @@ use App\ApiClient\AgreementSignature;
 use App\ApiClient\ApiClient;
 use App\ApiClient\CertificationHolding;
 use App\ApiClient\Course;
+use App\ApiClient\CredentialAccepts;
 use App\ApiClient\EditableField;
 use App\ApiClient\FileAnswer;
 use App\ApiClient\IdentityCheck;
@@ -18,10 +19,13 @@ use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
 use App\ApiClient\PersonAgreement;
 use App\ApiClient\PersonInclude;
+use App\ApiClient\PersonRequirement;
 use App\ApiClient\ProfileField;
 use App\ApiClient\Refusal;
 use App\ApiClient\RefusalCode;
+use App\ApiClient\RequirementType;
 use App\Enums\OnboardingMark;
+use App\Enums\ScanTone;
 use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
@@ -33,9 +37,12 @@ use App\Support\Admin\IdempotencyKeys;
 use App\Support\Api\ShownRefusal;
 use App\Support\Events\EditableFieldWords;
 use App\Support\IdentityDocuments;
+use App\Support\Kit\NoPermission;
 use App\Support\Portal\MinorSignatures;
 use App\Support\Portal\OnboardingAgreements;
 use App\Support\Portal\OnboardingFrom;
+use App\Support\Portal\OnboardingPermissions;
+use App\Support\Portal\OnboardingRequirements;
 use App\Support\Portal\OnboardingWords;
 use App\Support\Portal\PictureData;
 use Illuminate\Contracts\Routing\UrlGenerator;
@@ -46,21 +53,28 @@ use Psr\Clock\ClockInterface;
 
 /**
  * `GET /portal/onboarding/{personId}`: one person's onboarding (docs/design.md MEM-22, MEM-13, MEM-18,
- * AGR-5, AGR-6, CERT-15, ACC-18, EVT-1, POR-12), made for a phone held beside them. It reads the person once with the
- * records the steps need (`readPerson` with their agreements, their ID checks, their access cards, their
- * certifications and their signature requests), what
- * entering requires (`listCertifications` with `requiredToEnter`), and their private photo, or their
- * own photo where they have none, drawn inline.
+ * AGR-5, AGR-6, CERT-15, ACC-18, ACC-30, EVT-1, POR-12), made for a phone held beside them. It reads the person
+ * once with the records the steps can name (`readPerson` with their agreements, their ID checks, their access
+ * cards, their certifications and their signature requests), what the step Grant is for and what each of
+ * those certifications requires of the person and whether they meet it ({@see self::grantedAndRequired()},
+ * `listPersonRequirements`), and their private photo, or their own photo where they have none, drawn inline. A
+ * caller who may not grant reads both from the tool's own read, so a caller who may not list certifications is
+ * drawn every required step.
  *
  * The head ({@see self::HEAD}) shows the photo, the display name, the legal name beside it where the two
  * differ, since the ID check compares it with the ID, and the standing; nothing else of the record is
- * drawn. Under it the steps ({@see self::STEPS}), each read from its record, so a second admin sees what
- * the first did: the agreements, the ID check with the legal name, the fields, the access card where the
- * organization's hardware reads cards (`readOrganization`'s `readsAccessCards`, through
- * {@see OrganizationTime}, which reads it once a request), and Grant. A step whose record the read does
- * not give this person is left out, as the record is, and is not counted in "{n} of {m} done". Each
- * step's button opens its form in the modal, naming the parts a save redraws, and is drawn disabled
- * where the person lacks the permission it asks.
+ * drawn. Under it the steps ({@see self::STEPS}), in order: first one step for each requirement of the
+ * certifications Grant is for, as the server answers them, what the areas that mark a certification as
+ * required require and then the certification's own, each once, of the certifications still to grant where any
+ * is left; then the course's fields; then Grant. A requirement's step is always drawn, done or not as the server
+ * says whether the person meets it, whatever the caller may read of the record behind it, and its line says more
+ * where the read gives that record. Where the server gives no state of it, for a caller who reaches the person
+ * through a course and may not act on it, the step is drawn with no mark, saying "You do not have permission for
+ * this.", its acts disabled, and is not counted. Nothing in
+ * the steps is particular to one agreement: an agreement's step is titled by the agreement, the ID check's is
+ * "ID and legal name", and a credential's by what it accepts. Each step's button opens its form in the modal,
+ * naming the parts a save redraws, or presses in place, and is drawn disabled where the person lacks the
+ * permission it asks. Where the requirements cannot be read, the server's refusal stands in their place.
  *
  * Opened from a course ({@see OnboardingFrom}: the tool's first page by course, or a class of an
  * Onboarding course, whose course its read names), the page reads the course (`readCourse`) and then the
@@ -69,25 +83,27 @@ use Psr\Clock\ClockInterface;
  * photo, the date of birth, the emergency contact or one of the organization's fields: drawn with Confirm
  * and Edit, which set it through the course, where the read names it as one the caller may set; drawn
  * with its value and Edit disabled where the read gives the value and the caller may not set it; and left
- * out otherwise. The page judges none of this itself. Grant grants the certifications the course grants.
- * Opened with no course, the fields are the private photo alone, and Grant grants what entering
- * requires. The private photo's step offers Use this photo where none is on record, the person gave a
- * photo of their own and, opened from a course, the read names the private photo as one the caller may
- * set. Every step's form and press
- * carries where the page was opened from in its address, so a save redraws the same steps.
+ * out otherwise. None of them is required. The page judges none of this itself. Grant grants the
+ * certifications the course grants. Opened with no course, the fields are the private photo alone, and Grant
+ * grants what entering requires. The private photo's step offers Use this photo where none is on record, the
+ * person gave a photo of their own and, opened from a course, the read names the private photo as one the
+ * caller may set. Every step's form and press carries where the page was opened from in its address, so a
+ * save redraws the same steps.
  *
- * Step 1, while an agreement is not signed, has Show code to sign, which makes a code for the person to
- * scan with their own phone for the first agreement not signed, in the record's order, and under More,
- * Email the link and Record paper signature. The code's panel ({@see self::CODE}) stands between the head
- * and the steps, empty with no code kept ({@see OnboardingSignatureRequests}). While a request of the
- * code is shown on the page, the steps read themselves again every few seconds, with the code's part, so
- * a signature on the person's phone turns the row without a reload; an emailed link alone reads nothing.
- * The card's step has Assign card, or Assign another where one is held, which opens its form in the modal.
- * Grant opens the confirm, drawn disabled until the ID is checked where that step is drawn.
+ * An agreement's step, while it is not signed, has Show code to sign, which makes a code for the person to
+ * scan with their own phone for that agreement, and under More, Email the link and Record paper signature
+ * for it. The code's panel ({@see self::CODE}) stands between the head and the steps, empty with no code
+ * kept ({@see OnboardingSignatureRequests}). While a request of the code is shown on the page, the steps read
+ * themselves again every few seconds, with the code's part, so a signature on the person's phone turns the
+ * row without a reload; an emailed link alone reads nothing. A credential's step has Assign card, or Assign
+ * another where one is held, where it accepts an access card, and Scan badge where it accepts a QR badge and is
+ * not met ({@see ScanBadge}), its scanner on the first such step shown and enabled alone, since one scan meets each. Grant opens the confirm,
+ * drawn disabled, naming the requirements still needed, until every one is met, and drawn disabled where they
+ * could not be read; it never offers to grant past one.
  *
  * Where the course, or the class it was opened from, cannot be read, the server's refusal is drawn in its
- * own words in place of the fields' steps and Grant, never the steps of no course; and where the
- * organization's fields a course lists cannot be named because their list is refused, that refusal is
+ * own words in place of the requirements, the fields' steps and Grant, never the steps of no course; and where
+ * the organization's fields a course lists cannot be named because their list is refused, that refusal is
  * drawn in their place. Neither is a step, nor counted.
  *
  * Opened from a class, the page reads that class (`readEvent`) and draws "Back to {class}" above the
@@ -97,10 +113,11 @@ use Psr\Clock\ClockInterface;
  * the same person's page with that course in its address.
  *
  * A person under 18 signs their own part and a parent or guardian theirs (AGR-8). Where no age is on
- * record (no date of birth and no age saved), step 1 first asks "Is {name} 18 or older?", with 18 or
- * older and Under 18, each saving the answer in place ({@see SaveStatedAge}) and then drawing the step as
- * it is for that answer; until then neither the code nor the link is offered. For a person under 18 the
- * line says both parts are needed and which is still to sign, as the steps are read again.
+ * record (no date of birth and no age saved) and the server refused a code for want of one, the agreement's
+ * step first asks "Is {name} 18 or older?", with 18 or older and Under 18, each saving the answer in place
+ * ({@see SaveStatedAge}) and then drawing the step as it is for that answer; until then neither the code nor
+ * the link is offered. For a person under 18 the line says both parts are needed and which is still to sign,
+ * as the steps are read again.
  */
 final readonly class ShowOnboardingPerson
 {
@@ -128,8 +145,8 @@ final readonly class ShowOnboardingPerson
     /** The form of each answer to the question of age, as its refusal names it. */
     public const string AGE_FORM = 'onboardingStatedAge';
 
-    /** What Grant says while the ID is not checked. */
-    public const string CHECK_ID_FIRST = 'Check the ID first.';
+    /** The name the answer to the last Scan badge is kept under for the page. */
+    public const string BADGE_SCANNED = 'onboardingBadgeScan';
 
     /** The field of the address that names the class the page was opened from. */
     public const string FROM_CLASS = OnboardingFrom::CLASS_;
@@ -160,7 +177,7 @@ final readonly class ShowOnboardingPerson
      * @param  Factory  $views  Blade.
      * @param  OnboardingSignatureRequests  $signing  The code to sign and the links sent.
      * @param  IdempotencyKeys  $keys  The key Show code to sign carries.
-     * @param  AdminFeedback  $feedback  The courses a scan kept for the page.
+     * @param  AdminFeedback  $feedback  The courses a scan kept for the page, and the answer to the last Scan badge.
      */
     public function __construct(
         private ApiClient $api,
@@ -199,16 +216,15 @@ final readonly class ShowOnboardingPerson
         $now = \DateTimeImmutable::createFromInterface($this->clock->now());
         $zone = $this->organization->zone();
         $signing = $this->signing->of($request, $person->id, $person->included?->signatureRequests?->items, $this->caller->holds(PermissionKey::MembersAgreementRecordPaper), $now, $zone);
-        $identity = $this->identity($person, $at, $now, $zone);
         $faults = FormFaults::fromSession($request->session());
+        // What the step Grant is for, and what each of those certifications requires, are read once for the page.
+        [$granted, $requirements] = $refused === null ? $this->grantedAndRequired($person, $course?->id) : [[], []];
         $steps = array_filter([
-            'agreements' => $this->agreements($request, $person, $course, $at, $signing['sent'], $now, $zone),
-            'identity' => $identity,
+            ...$this->requirements($request, $person, $requirements, $at, $signing, $now, $zone),
             ...($refused === null ? $this->fields($person, $course, $at, $faults, $now, $zone) : ['field:course' => ['refused' => $refused]]),
-            'card' => $this->card($person, $at, $now, $zone),
-            'grant' => $refused === null ? $this->grant($person, $course, $at, $identity === null ? null : $identity['mark'] === OnboardingMark::Done, $now, $zone) : null,
+            'grant' => $refused === null ? $this->grant($person, $course, $granted, $at, is_array($requirements) ? OnboardingRequirements::unmet($requirements) : null, $now, $zone) : null,
         ], static fn (?array $step): bool => $step !== null);
-        $counted = array_filter($steps, static fn (array $step): bool => ! isset($step['refused']));
+        $counted = array_filter($steps, static fn (array $step): bool => ! isset($step['refused']) && ($step['mark'] ?? null) !== null);
 
         return new Response($this->views->make('portal.onboarding.person', [
             'person' => $person,
@@ -222,6 +238,46 @@ final readonly class ShowOnboardingPerson
             'openFor' => $from === [] ? $this->openFor($person->id) : [],
             'signing' => $signing,
         ])->render());
+    }
+
+    /**
+     * What the step Grant is for, each by id and name, and what those still to grant require of the person, each
+     * requirement once ({@see OnboardingRequirements}). A caller who may grant reads what Grant is for
+     * ({@see ShowGrant::granted()}) and names those certifications, the ones the person does not hold where any
+     * is left. A caller who may not grant, or whose list of what Grant is for or whose named read is refused, as
+     * for a certification outside the limit they grant within, and who acts on the person in another step,
+     * reads the tool's own read, which names the certifications itself, and is drawn the requirements of those
+     * the person does not hold where any is left. Where the tool's read is refused too, the named read's refusal
+     * stands in place of the requirements, with Grant disabled, or, with nothing named, the tool's refusal with
+     * nothing to grant.
+     *
+     * @param  Person  $person  The person, read with their certifications.
+     * @param  ?string  $courseId  The course the page was opened for; null for none.
+     * @return array{0: list<array{id: string, name: string}>|Refusal, 1: list<PersonRequirement>|Refusal}
+     */
+    private function grantedAndRequired(Person $person, ?string $courseId): array
+    {
+        $acts = OnboardingPermissions::actsOnThePerson($this->caller);
+        $named = null;
+        if ($this->caller->holds(PermissionKey::CertificationsHoldingGrant) || ! $acts) {
+            $granted = ShowGrant::granted($this->api, $courseId);
+            if (is_array($granted)) {
+                $left = ShowGrant::stillToGrant($person, $granted);
+                $required = $granted === [] ? [] : OnboardingRequirements::of($this->api, $person->id, array_column($left === [] ? $granted : $left, 'id'));
+                if (! $required instanceof Refusal || ! $acts) {
+                    return [$granted, $required];
+                }
+                $named = [$granted, $required];
+            } elseif (! $acts) {
+                return [$granted, []];
+            }
+        }
+        $tool = OnboardingRequirements::ofTheTool($this->api, $person->id, $courseId);
+        if ($tool instanceof Refusal) {
+            return $named ?? [[], $tool];
+        }
+
+        return [$tool['granted'], OnboardingRequirements::forStillToGrant($tool['requirements'], ShowGrant::stillToGrant($person, $tool['granted']))];
     }
 
     /**
@@ -288,73 +344,152 @@ final readonly class ShowOnboardingPerson
     }
 
     /**
-     * Step 1, the agreements: done where the person is current in every agreement onboarding asks of them
-     * ({@see OnboardingAgreements}), the waiver and, opened from a course, each the course asks to be signed;
-     * any other agreement their record lists is not asked, named or counted here. Its
-     * line names the newest signature and how it was made, or the agreements not signed and where the
-     * newest open link went. While one is not signed, its button is Show code to sign, a press that makes a
-     * code for the first not signed, in the record's order, and its More holds Email the link and Record
-     * paper signature, each opening its form in the modal. Null where the read does not give the agreements.
-     * Where the server refused a code for want of an age, the step asks it ({@see self::ageQuestion()}): `age` holds the
-     * question, and neither the code nor the link is offered until it is answered. For a person under 18
-     * the line adds that both parts are needed, and which is still to sign.
+     * The steps of what the certifications Grant is for require ({@see OnboardingRequirements}), one for each
+     * requirement in the order the server answers them, keyed `requirement:` and its place, each done where the
+     * server says the person meets it, whether or not the caller may read the record behind it. Where the read
+     * is refused, its refusal stands once, keyed `requirement:refused`, in their place.
+     *
+     * @param  Request  $request  The request, for the key Show code to sign carries and what the last press left.
+     * @param  Person  $person  The person, as read.
+     * @param  list<PersonRequirement>|Refusal  $requirements  The requirements, or the refusal of their read.
+     * @param  array<string, string>  $at  The parameters of the routes of the person's steps.
+     * @param  array{sent: ?string, sentAbout: ?string}  $signing  Where the newest open link went, as a sentence, and its agreement.
+     * @param  \DateTimeImmutable  $now  The moment now.
+     * @param  \DateTimeZone  $zone  The organization's time zone.
+     * @return array<string, array<string, mixed>>
+     */
+    private function requirements(Request $request, Person $person, array|Refusal $requirements, array $at, array $signing, \DateTimeImmutable $now, \DateTimeZone $zone): array
+    {
+        if ($requirements instanceof Refusal) {
+            return ['requirement:refused' => ['refused' => $this->refusals->forPerson($requirements, 'listPersonRequirements')]];
+        }
+        $faults = FormFaults::fromSession($request->session());
+        $ageAsked = $faults->refusalFor(OnboardingSignatureRequests::CODE_FORM)?->code === RefusalCode::AgeNeeded->value || $faults->refusalFor(self::AGE_FORM) !== null;
+        $pressed = $request->old(OnboardingSignatureRequests::AGREEMENT);
+        $unmet = array_values(array_filter($requirements, static fn (PersonRequirement $requirement): bool => ! $requirement->met && OnboardingRequirements::type($requirement) === RequirementType::Agreement));
+        $answersAt = null;
+        foreach ($unmet as $requirement) {
+            if ($answersAt === null || $requirement->document?->id === $pressed) {
+                $answersAt = $requirement->document?->id;
+            }
+        }
+        $steps = [];
+        $scanDrawn = false;
+        foreach ($requirements as $index => $requirement) {
+            $step = match (OnboardingRequirements::type($requirement)) {
+                RequirementType::Agreement => $this->agreement($request, $person, $requirement, $at, $signing, $requirement->document?->id === $answersAt ? $faults : null, $ageAsked, $now, $zone),
+                RequirementType::IdentityCheck => $this->identity($person, $requirement, $at, $now, $zone),
+                RequirementType::Credential => $this->credential($person, $requirement, $at, $now, $zone),
+                null => ['type' => 'unknown', 'title' => OnboardingRequirements::name($requirement), 'mark' => $requirement->met ? OnboardingMark::Done : OnboardingMark::ToDo, 'line' => null],
+            };
+            // One badge scan meets every credential that accepts the badge, so the page draws one scan panel.
+            $step = $requirement->met === null ? self::unshown($step) : $step;
+            // A disabled Scan badge draws only its button, so the scanner goes to the first step shown and enabled.
+            if (($step['scan'] ?? null) !== null && $step['scan']['permitted'] === true) {
+                $step['scan'] = $scanDrawn ? null : $step['scan'];
+                $scanDrawn = true;
+            }
+            $steps['requirement:'.$index] = $step;
+        }
+
+        return $steps;
+    }
+
+    /**
+     * A requirement's step whose state the caller is not shown (`met` null: they reach the person through a
+     * course and may not act on it): drawn with no mark, saying the caller does not have permission, every
+     * act of it disabled.
+     *
+     * @param  array<string, mixed>  $step  The step as drawn for a state.
+     * @return array<string, mixed>
+     */
+    private static function unshown(array $step): array
+    {
+        $step['mark'] = null;
+        $step['line'] = NoPermission::WORDS;
+        $step['permitted'] = false;
+        $step['age'] = null;
+        $step['refusal'] = null;
+        foreach (['card', 'scan'] as $act) {
+            if (is_array($step[$act] ?? null)) {
+                $step[$act]['permitted'] = false;
+                $step[$act]['answer'] = null;
+            }
+        }
+        if (is_array($step['more'] ?? null)) {
+            $step['more'] = array_map(static fn (array $act): array => ['permitted' => false] + $act, $step['more']);
+        }
+
+        return $step;
+    }
+
+    /**
+     * The step of an agreement the person must sign, titled by the agreement: done where the server says they
+     * are current in it. Its line names the newest signature of it and how it was made, where the read gives
+     * their agreements, or says it is not signed yet and, where the newest open link is for it, where that
+     * went. While it is not signed, its button is Show code to sign, a press that makes a code for this
+     * agreement, and its More holds Email the link and Record paper signature, each opening its form in the
+     * modal for this agreement. Where the server refused a code for want of an age, the step the press came
+     * from asks it ({@see self::ageQuestion()}): `age` holds the question, and neither the code nor the link is
+     * offered until it is answered. For a person under 18 the line adds that both parts are needed, and which
+     * is still to sign.
      *
      * @param  Request  $request  The request, for the key Show code to sign carries.
      * @param  Person  $person  The person, as read.
-     * @param  ?Course  $course  The course the page was opened from; null for none.
+     * @param  PersonRequirement  $requirement  The requirement.
      * @param  array<string, string>  $at  The parameters of the routes of the person's steps.
-     * @param  ?string  $sent  Where the newest open link went, as a sentence; null where none is open.
+     * @param  array{sent: ?string, sentAbout: ?string}  $signing  Where the newest open link went, and its agreement.
+     * @param  ?FormFaults  $faults  What the last press left, where this step draws it; null where another does.
+     * @param  bool  $ageAsked  Whether the last press asks the person's age first.
      * @param  \DateTimeImmutable  $now  The moment now.
      * @param  \DateTimeZone  $zone  The organization's time zone.
-     * @return ?array{mark: OnboardingMark, line: ?string, action: ?string, href: string, permitted: bool, code: ?array{action: string, key: string, documentId: string}, age: ?array{question: string, action: string, permitted: bool}, more: list<array{words: string, href: string, permitted: bool}>}
+     * @return array<string, mixed>
      */
-    private function agreements(Request $request, Person $person, ?Course $course, array $at, ?string $sent, \DateTimeImmutable $now, \DateTimeZone $zone): ?array
+    private function agreement(Request $request, Person $person, PersonRequirement $requirement, array $at, array $signing, ?FormFaults $faults, bool $ageAsked, \DateTimeImmutable $now, \DateTimeZone $zone): array
     {
-        $agreements = $person->included?->agreements?->items;
-        if ($agreements === null) {
-            return null;
-        }
-        $agreements = OnboardingAgreements::asked($agreements, $course);
-        $pending = array_values(array_filter($agreements, static fn (PersonAgreement $agreement): bool => ! $agreement->current));
-        $newest = null;
-        $newestOf = null;
-        foreach ($agreements as $agreement) {
-            foreach ($agreement->signatures as $signature) {
-                if (! $signature->voided && ($newest === null || $signature->signedAt > $newest->signedAt)) {
-                    $newest = $signature;
-                    $newestOf = $agreement->title;
-                }
+        $documentId = $requirement->document->id ?? '';
+        $agreement = null;
+        foreach ($person->included->agreements->items ?? [] as $each) {
+            if ($each->documentId === $documentId) {
+                $agreement = $each;
             }
         }
-        $done = $pending === [];
-        $minor = ! $done && MinorSignatures::isMinors($pending[0]);
-        $faults = FormFaults::fromSession($request->session());
-        $ageNeeded = $faults->refusalFor(OnboardingSignatureRequests::CODE_FORM)?->code === RefusalCode::AgeNeeded->value || $faults->refusalFor(self::AGE_FORM) !== null;
-        $age = $done || ! $ageNeeded ? null : $this->ageQuestion($person, $at);
+        $newest = null;
+        foreach ($agreement->signatures ?? [] as $signature) {
+            if (! $signature->voided && ($newest === null || $signature->signedAt > $newest->signedAt)) {
+                $newest = $signature;
+            }
+        }
+        $done = $requirement->met;
+        $minor = ! $done && $agreement instanceof PersonAgreement && MinorSignatures::isMinors($agreement);
+        $age = $done || $faults === null || ! $ageAsked ? null : $this->ageQuestion($person, $at);
         $line = $done
-            ? ($newest instanceof AgreementSignature ? $newestOf.' signed '.OnboardingWords::when($newest->signedAt, $now, $zone).', '.OnboardingWords::how($newest->place) : null)
-            : 'Not signed: '.implode(', ', array_map(static fn (PersonAgreement $agreement): string => $agreement->title, $pending)).'.'
-                .($minor ? ' Both '.$person->displayName.' and a parent or guardian sign. '.MinorSignatures::stillToSignLine($pending[0], $person->displayName) : '')
-                .($sent === null ? '' : ' '.$sent);
+            ? ($newest instanceof AgreementSignature ? 'Signed '.OnboardingWords::when($newest->signedAt, $now, $zone).', '.OnboardingWords::how($newest->place).'.' : 'Signed.')
+            : 'Not signed yet.'
+                .($minor ? ' Both '.$person->displayName.' and a parent or guardian sign. '.MinorSignatures::stillToSignLine($agreement, $person->displayName) : '')
+                .($signing['sent'] !== null && $signing['sentAbout'] === $documentId ? ' '.$signing['sent'] : '');
         $permitted = $this->caller->holds(PermissionKey::MembersAgreementRecordPaper);
-        $paper = ['words' => 'Record paper signature', 'href' => $this->urls->route('portal.onboarding.paperSignatures.create', $at), 'permitted' => $permitted];
+        $named = [...$at, OnboardingAgreements::FIELD => $documentId];
+        $paper = ['words' => 'Record paper signature', 'href' => $this->urls->route('portal.onboarding.paperSignatures.create', $named), 'permitted' => $permitted];
 
         return [
+            'type' => RequirementType::Agreement->value,
+            'documentId' => $documentId,
+            'title' => OnboardingRequirements::name($requirement),
             'mark' => $done ? OnboardingMark::Done : OnboardingMark::ToDo,
             'line' => $line,
             'action' => $done ? null : 'Show code to sign',
-            'href' => $this->urls->route('portal.onboarding.paperSignatures.create', $at),
             'permitted' => $permitted,
             'age' => $age,
+            'refusal' => $done ? null : ($faults?->refusalFor(OnboardingSignatureRequests::CODE_FORM) ?? $faults?->refusalFor(self::AGE_FORM))?->message,
             'code' => $done || $age !== null ? null : [
                 'action' => $this->urls->route('portal.onboarding.signatureRequests', $at),
                 'key' => $this->keys->forForm($request, OnboardingSignatureRequests::CODE_FORM),
-                'documentId' => $pending[0]->documentId,
             ],
             'more' => match (true) {
                 $done => [],
                 $age !== null => [$paper],
-                default => [['words' => 'Email the link', 'href' => $this->urls->route('portal.onboarding.signatureRequests.email', $at), 'permitted' => $permitted], $paper],
+                default => [['words' => 'Email the link', 'href' => $this->urls->route('portal.onboarding.signatureRequests.email', $named), 'permitted' => $permitted], $paper],
             },
         ];
     }
@@ -381,24 +516,21 @@ final readonly class ShowOnboardingPerson
     }
 
     /**
-     * Step 2, the ID and the legal name: done where a check of a government ID is on record. Its line
-     * says when and by whom the newest was made, and on which document; its button checks the ID, with the
-     * legal name. Null where the read does not give the checks.
+     * The step of the ID check, with the legal name: done where the server says a check of a government ID is
+     * on record. Where the read gives the person's checks, its line says when and by whom the newest was made,
+     * and on which document. Its button checks the ID, with the legal name.
      *
      * @param  Person  $person  The person, as read.
+     * @param  PersonRequirement  $requirement  The requirement.
      * @param  array<string, string>  $at  The parameters of the routes of the person's steps.
      * @param  \DateTimeImmutable  $now  The moment now.
      * @param  \DateTimeZone  $zone  The organization's time zone.
-     * @return ?array{mark: OnboardingMark, line: ?string, action: ?string, href: string, permitted: bool}
+     * @return array<string, mixed>
      */
-    private function identity(Person $person, array $at, \DateTimeImmutable $now, \DateTimeZone $zone): ?array
+    private function identity(Person $person, PersonRequirement $requirement, array $at, \DateTimeImmutable $now, \DateTimeZone $zone): array
     {
-        $checks = $person->included?->identityChecks?->items;
-        if ($checks === null) {
-            return null;
-        }
         $newest = null;
-        foreach ($checks as $check) {
+        foreach ($person->included->identityChecks->items ?? [] as $check) {
             $type = $check->documentType instanceof IdentityDocumentType ? $check->documentType : IdentityDocumentType::tryFrom($check->documentType);
             if ($type !== null && IdentityDocuments::isGovernmentId($type) && ($newest === null || $check->checkedAt > $newest->checkedAt)) {
                 $newest = $check;
@@ -406,10 +538,14 @@ final readonly class ShowOnboardingPerson
         }
 
         return [
-            'mark' => $newest === null ? OnboardingMark::ToDo : OnboardingMark::Done,
-            'line' => $newest instanceof IdentityCheck
-                ? 'ID checked '.OnboardingWords::when($newest->checkedAt, $now, $zone).OnboardingWords::by($newest->checkedBy).' · '.IdentityDocuments::words($newest->documentType)
-                : 'Not checked yet.',
+            'type' => RequirementType::IdentityCheck->value,
+            'title' => 'ID and legal name',
+            'mark' => $requirement->met ? OnboardingMark::Done : OnboardingMark::ToDo,
+            'line' => match (true) {
+                ! $requirement->met => 'Not checked yet.',
+                $newest instanceof IdentityCheck => 'ID checked '.OnboardingWords::when($newest->checkedAt, $now, $zone).OnboardingWords::by($newest->checkedBy).' · '.IdentityDocuments::words($newest->documentType),
+                default => 'ID checked.',
+            },
             'action' => 'Check ID',
             'href' => $this->urls->route('portal.onboarding.identityChecks.create', $at),
             'permitted' => $this->caller->holds(PermissionKey::MembersIdentityCheckRecord),
@@ -511,7 +647,7 @@ final readonly class ShowOnboardingPerson
             'field' => $token,
             'title' => $title,
             'mark' => $shown === null ? OnboardingMark::ToDo : OnboardingMark::Done,
-            'line' => $shown ?? 'Not on record.',
+            'line' => $shown ?? 'Not on record. It is not required.',
             'permitted' => $permitted,
             'confirm' => $shown === null ? null : ['action' => $this->urls->route('portal.onboarding.courseFields.set', $at), 'values' => [SetCourseField::FIELD => $token, SetCourseField::CONFIRMED => '1', ...$values]],
             'edit' => $this->urls->route('portal.onboarding.courseFields.edit', [...$at, 'field' => $token]),
@@ -574,43 +710,62 @@ final readonly class ShowOnboardingPerson
     }
 
     /**
-     * The access card's step, drawn only where the organization's hardware reads access cards, as
-     * readOrganization answers it, and where the caller may see or assign cards; null otherwise, so the
-     * step is no part of onboarding there. Done where the person holds a card assigned now: its line says
-     * when and by whom the newest of those was assigned, or, where the read gives none of the person's
-     * cards, that the caller can't see them. Its button, Assign card or Assign another, opens the form in
-     * the modal, drawn disabled without the permission to assign one.
+     * The step of a credential, titled by what it accepts: done where the server says the person meets it.
+     * Where it accepts an access card, Assign card, or Assign another where one is held, opens the form in the
+     * modal, drawn disabled without the permission to assign one; its line says when and by whom the newest card
+     * held now was assigned, where the read gives the person's cards. Where it accepts a QR badge and is not
+     * met, Scan badge reads the member's badge with the camera, as the first page's scan does
+     * ({@see ScanBadge}), drawn disabled without the permission to list people, which that read asks; the
+     * answer to the last scan stands in its panel.
      *
      * @param  Person  $person  The person, as read.
+     * @param  PersonRequirement  $requirement  The requirement.
      * @param  array<string, string>  $at  The parameters of the routes of the person's steps.
      * @param  \DateTimeImmutable  $now  The moment now.
      * @param  \DateTimeZone  $zone  The organization's time zone.
-     * @return ?array{mark: OnboardingMark, line: ?string, action: ?string, href: string, permitted: bool}
+     * @return array<string, mixed>
      */
-    private function card(Person $person, array $at, \DateTimeImmutable $now, \DateTimeZone $zone): ?array
+    private function credential(Person $person, PersonRequirement $requirement, array $at, \DateTimeImmutable $now, \DateTimeZone $zone): array
     {
+        $accepts = OnboardingRequirements::accepts($requirement);
+        $card = $accepts !== CredentialAccepts::Badge;
+        $badge = $accepts !== CredentialAccepts::AccessCard;
         $cards = $person->included?->accessCards?->items;
-        $mayAssign = $this->caller->holds(PermissionKey::AccessAccessCardAssign);
-        if ($this->organization->organization()?->readsAccessCards !== true || ($cards === null && ! $mayAssign && ! $this->caller->holds(PermissionKey::AccessAccessCardView))) {
-            return null;
-        }
         $newest = null;
-        foreach ($cards ?? [] as $card) {
-            if ($card->unassignedAt === null && ($newest === null || $card->assignedAt > $newest->assignedAt)) {
-                $newest = $card;
+        foreach ($cards ?? [] as $each) {
+            if ($each->unassignedAt === null && ($newest === null || $each->assignedAt > $newest->assignedAt)) {
+                $newest = $each;
             }
         }
+        $met = $requirement->met;
+        $kept = $this->feedback->kept(self::BADGE_SCANNED);
+        $tone = ScanTone::tryFrom($kept['tone'] ?? '');
 
         return [
-            'mark' => $newest === null ? OnboardingMark::ToDo : OnboardingMark::Done,
+            'type' => RequirementType::Credential->value,
+            'accepts' => $accepts->value ?? 'either',
+            'title' => OnboardingRequirements::name($requirement),
+            'mark' => $met ? OnboardingMark::Done : OnboardingMark::ToDo,
             'line' => match (true) {
-                $cards === null => OnboardingWords::CARDS_NOT_SHOWN,
-                $newest instanceof AccessCard => 'Card assigned '.OnboardingWords::when($newest->assignedAt, $now, $zone).OnboardingWords::by($newest->assignedBy),
-                default => OnboardingWords::NO_CARD,
+                $card && $newest instanceof AccessCard => 'Card assigned '.OnboardingWords::when($newest->assignedAt, $now, $zone).OnboardingWords::by($newest->assignedBy),
+                $met && $accepts === CredentialAccepts::AccessCard => OnboardingWords::CARD_ASSIGNED,
+                $met && $accepts === CredentialAccepts::Badge => OnboardingWords::BADGE_USED,
+                $met => OnboardingWords::CARD_OR_BADGE,
+                $accepts === CredentialAccepts::AccessCard => OnboardingWords::NO_CARD,
+                $accepts === CredentialAccepts::Badge => OnboardingWords::NO_BADGE,
+                default => OnboardingWords::NO_CARD_OR_BADGE,
             },
-            'action' => $newest === null ? OnboardingWords::ASSIGN_CARD : OnboardingWords::ASSIGN_ANOTHER,
-            'href' => $this->urls->route('portal.onboarding.accessCards.create', $at),
-            'permitted' => $mayAssign,
+            'card' => $card ? [
+                'action' => $newest === null ? OnboardingWords::ASSIGN_CARD : OnboardingWords::ASSIGN_ANOTHER,
+                'href' => $this->urls->route('portal.onboarding.accessCards.create', $at),
+                'permitted' => $this->caller->holds(PermissionKey::AccessAccessCardAssign),
+            ] : null,
+            'scan' => $badge && $met !== true ? [
+                'action' => $this->urls->route('portal.onboarding.badgeScans', $at),
+                'permitted' => $this->caller->holds(PermissionKey::MembersPersonList),
+                'answer' => is_string($kept['answer'] ?? null) && $tone !== null ? $kept['answer'] : null,
+                'tone' => $tone,
+            ] : null,
         ];
     }
 
@@ -619,27 +774,26 @@ final readonly class ShowOnboardingPerson
      * name; with no course, those entering requires, titled Orientation. Done where the person holds every
      * one of them, current: its line says when and by whom the newest of those was granted. While it is
      * not done, its line names those still to grant, and Grant opens the confirm in the modal, drawn
-     * disabled until the ID is checked, and without the permission to grant. Null where there is nothing
-     * to grant, or the read does not give the person's certifications; a refusal of what entering
-     * requires is drawn in the row.
+     * disabled, naming what is still needed, until the server says every requirement is met, and without
+     * the permission to grant. Null where there is nothing to grant, or the read does not give the person's
+     * certifications; a refusal of what entering requires is drawn in the row.
      *
      * @param  Person  $person  The person, as read.
      * @param  ?Course  $course  The course the page was opened from; null for none.
+     * @param  list<array{id: string, name: string}>|Refusal  $granted  What the step grants, or the refusal of its read.
      * @param  array<string, string>  $at  The parameters of the routes of the person's steps.
-     * @param  ?bool  $checked  Whether the ID is checked; null where that step is not drawn, so Grant
-     *                          waits on nothing and the server's refusal says what is needed.
+     * @param  ?list<string>  $stillNeeded  The names of the requirements not met, in order; null where they could not be read, and Grant waits.
      * @param  \DateTimeImmutable  $now  The moment now.
      * @param  \DateTimeZone  $zone  The organization's time zone.
      * @return ?array{title: string, mark: OnboardingMark, line: ?string, action: ?string, href: ?string, permitted: bool, waitsOn: ?string, refusal: ?string}
      */
-    private function grant(Person $person, ?Course $course, array $at, ?bool $checked, \DateTimeImmutable $now, \DateTimeZone $zone): ?array
+    private function grant(Person $person, ?Course $course, array|Refusal $granted, array $at, ?array $stillNeeded, \DateTimeImmutable $now, \DateTimeZone $zone): ?array
     {
         $holdings = $person->included?->certificationHoldings?->items;
         if ($holdings === null) {
             return null;
         }
         $title = $course === null ? 'Orientation' : $course->name;
-        $granted = ShowGrant::granted($this->api, $course?->id);
         if ($granted instanceof Refusal) {
             return ['title' => $title, 'mark' => OnboardingMark::ToDo, 'line' => null, 'action' => null, 'href' => null, 'permitted' => true, 'waitsOn' => null, 'refusal' => $this->refusals->forPerson($granted, $course === null ? 'listCertifications' : 'readCourse')->message];
         }
@@ -653,7 +807,11 @@ final readonly class ShowOnboardingPerson
                 'line' => 'Not granted yet: '.OnboardingWords::names(array_column($left, 'name')).'.', 'action' => 'Grant',
                 'href' => $this->urls->route('portal.onboarding.grant', $at),
                 'permitted' => $this->caller->holds(PermissionKey::CertificationsHoldingGrant),
-                'waitsOn' => $checked === false ? self::CHECK_ID_FIRST : null, 'refusal' => null,
+                'waitsOn' => match (true) {
+                    $stillNeeded === null => OnboardingWords::REQUIREMENTS_UNREAD,
+                    $stillNeeded === [] => null,
+                    default => OnboardingWords::stillNeeded($stillNeeded),
+                }, 'refusal' => null,
             ];
         }
         $ids = array_flip(array_column($granted, 'id'));

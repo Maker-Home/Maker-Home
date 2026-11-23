@@ -24,7 +24,7 @@ test('a code shown on one phone is signed on another and the row turns done with
     const person = await runFixture(request, 'adminScreens', 'personNamed', { name });
     await signInAsAdmin(page, request, { ...AS_ADMIN, path: `/portal/onboarding/${person.publicId}` });
     await openPage(page, `/portal/onboarding/${person.publicId}`);
-    const show = page.getByTestId('stepAgreementsAction');
+    const show = page.getByTestId('stepAgreementAction').first();
     test.skip((await show.count()) === 0, 'The fixture\'s person owes no agreement.');
     await page.evaluate(() => { window.mhNotReloaded = true; });
 
@@ -47,7 +47,7 @@ test('a code shown on one phone is signed on another and the row turns done with
     await expect(phone.getByTestId('signingDone')).toBeVisible();
     await second.close();
 
-    await expect(page.getByTestId('stepAgreementsMark')).toContainText('Done', { timeout: 10_000 });
+    await expect(page.getByTestId('stepAgreementMark').first()).toContainText('Done', { timeout: 10_000 });
     await expect(page.getByTestId('signingCodePanelStatus')).toContainText('signed the');
     expect(await page.evaluate(() => window.mhNotReloaded === true), 'the page was not loaded again').toBe(true);
 });
@@ -57,11 +57,11 @@ test('Email the link to an address typed says where it went', async ({ page, req
     const person = await runFixture(request, 'adminScreens', 'personNamed', { name });
     await signInAsAdmin(page, request, { ...AS_ADMIN, path: `/portal/onboarding/${person.publicId}` });
     await openPage(page, `/portal/onboarding/${person.publicId}`);
-    const more = page.getByTestId('stepAgreementsMore');
+    const more = page.getByTestId('stepAgreementMore').first();
     test.skip((await more.count()) === 0, 'The fixture\'s person owes no agreement.');
 
     await more.locator('summary').click();
-    await page.getByTestId('stepAgreementsMore1').click();
+    await page.getByTestId('stepAgreementMore1').first().click();
     const modal = page.getByTestId('modalDialog');
     const form = modal.getByTestId('emailLinkForm');
     await expect(form).toBeVisible();
@@ -69,7 +69,7 @@ test('Email the link to an address typed says where it went', async ({ page, req
     await form.getByRole('button', { name: 'Send' }).click();
     await expect(modal).toBeHidden();
     await expect(page.getByTestId('notices')).toContainText('Link sent.');
-    await expect(page.getByTestId('stepAgreementsLine')).toContainText('Link sent to another address');
+    await expect(page.getByTestId('stepAgreementLine').first()).toContainText('Link sent to another address');
 });
 
 test('Grant waits on the ID check, then grants behind confirm it is you', async ({ page, request }) => {
@@ -80,7 +80,7 @@ test('Grant waits on the ID check, then grants behind confirm it is you', async 
     const grant = page.getByTestId('stepOrientationAction');
     test.skip((await grant.count()) === 0, 'No certification is required to enter on this install.');
     await expect(grant).toBeDisabled();
-    await expect(grant).toHaveAttribute('title', 'Check the ID first.');
+    await expect(grant).toHaveAttribute('title', /^Still needed: /);
 
     await page.getByTestId('stepIdentityAction').click();
     const modal = page.getByTestId('modalDialog');

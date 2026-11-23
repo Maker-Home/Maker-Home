@@ -7,14 +7,20 @@ namespace Tests\Feature\Portal;
 use App\Http\Controllers\Portal\Onboarding\ShowGrant;
 use App\Http\Controllers\Portal\Onboarding\ShowOnboardingPerson;
 use App\Http\Middleware\AnswerModal;
+use App\Support\Kit\NoPermission;
+use App\Support\Portal\OnboardingWords;
 use Carbon\CarbonImmutable;
 use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
+use Tests\Support\RequirementAnswers as R;
 
 /**
- * Step 5 of a person's onboarding, Grant (docs/design.md MEM-22, CERT-15, SEC-59), with the client faked:
- * Grant opening the confirm once the ID is checked, and drawn disabled without the permission to grant;
+ * The last step of a person's onboarding, Grant (docs/design.md MEM-22, CERT-15, ACC-30, SEC-59), with the client
+ * faked: Grant drawn disabled, naming what is still needed, for a person who meets none of what is required and for
+ * one who meets some, and opening the confirm once every requirement is met, whatever the caller may read of the
+ * records behind them; a requirement two certifications share drawn and named once; Grant drawn disabled without
+ * the permission to grant, the steps still drawn;
  * the confirm naming only what entering requires and the person does not hold, with Note filled in; the
  * grants, one call for each with a key of its own, from the modal; a refusal after one went through; a
  * refusal for requirements not met, in the server's words; and a reauthentication asked before anything is
@@ -38,6 +44,12 @@ final class OnboardingGrantTest extends PortalTestCase
     private const array ONBOARDS = ['members.person.list', 'members.person.view', 'members.agreement.view', 'members.agreement.recordPaper', 'members.identityCheck.view',
         'members.identityCheck.record', 'members.privatePhoto.set', 'certifications.holding.view', 'certifications.holding.grant'];
 
+    /**
+     * What the starting role Employee holds of onboarding: it records ID checks and sets the private photo, and
+     * neither lists certifications nor grants them.
+     */
+    private const array STARTING_EMPLOYEE = ['members.person.list', 'members.person.view', 'members.identityCheck.view', 'members.identityCheck.record', 'members.privatePhoto.set'];
+
     /** Now: noon of today, where the organization is. */
     private CarbonImmutable $now;
 
@@ -49,20 +61,167 @@ final class OnboardingGrantTest extends PortalTestCase
         $this->travelTo($this->now);
     }
 
-    public function test_grant_opens_the_confirm_once_the_id_is_checked(): void
+    public function test_grant_waits_naming_what_is_still_needed_until_every_requirement_is_met(): void
     {
-        $this->scriptPage();
+        $grant = [];
+        foreach ([
+            'nothing met' => [R::agreement('waiverxxxxxxxxxxxxxxxx', 'Liability waiver', false), R::identityCheck(false), R::credential('accessCard', false)],
+            'some met' => [R::agreement('waiverxxxxxxxxxxxxxxxx', 'Liability waiver', true), R::identityCheck(false), R::credential('accessCard', false)],
+            'all met' => [R::agreement('waiverxxxxxxxxxxxxxxxx', 'Liability waiver', true), R::identityCheck(true), R::credential('accessCard', true)],
+        ] as $case => $requirements) {
+            $this->scriptPage(requirements: $requirements);
+            $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+            $this->assertMatchesRegularExpression('#id="stepAgreementwaiverxxxxxxxxxxxxxxxx".*id="stepIdentity".*id="stepCredential".*id="stepPhoto".*id="stepGrant"#s', $steps, $case.': what is required, in the server\'s order, then the fields, then Grant.');
+            $grant[$case] = $steps;
+        }
+
+        $this->assertStringContainsString('data-testid="onboardingCount">0 of 5 done</p>', $grant['nothing met']);
+        $this->assertStringContainsString('<button type="button" class="btn btn-outline-secondary" disabled="" title="Still needed: Liability waiver, ID check and Access card." data-testid="stepOrientationAction">Grant<span class="visually-hidden">, Still needed: Liability waiver, ID check and Access card.</span></button>', $grant['nothing met']);
+        $this->assertStringContainsString('data-testid="onboardingCount">1 of 5 done</p>', $grant['some met']);
+        $this->assertStringContainsString('title="Still needed: ID check and Access card." data-testid="stepOrientationAction">Grant', $grant['some met']);
+        $this->assertStringContainsString('data-testid="onboardingCount">3 of 5 done</p>', $grant['all met']);
+        $this->assertStringContainsString('href="http://localhost'.self::PAGE.'/grant" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::STEPS.'" data-testid="stepOrientationAction">Grant</a>', $grant['all met']);
+        $this->assertStringNotContainsString('Still needed', $grant['all met']);
+    }
+
+    public function test_a_requirement_two_certifications_share_is_one_step_and_named_once(): void
+    {
+        $shared = R::agreement('waiverxxxxxxxxxxxxxxxx', 'Liability waiver', false);
+        $this->scriptPage(requirements: [$shared, R::identityCheck(false), ['certification' => ['id' => A::id('tools'), 'etag' => '"rcebc1f09cdc56a2d58733caa8d4de3ce"', 'name' => 'Hand tools']] + $shared], certifications: ['orientation' => 'Orientation', 'tools' => 'Hand tools']);
 
         $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
 
-        $this->assertStringContainsString('href="http://localhost'.self::PAGE.'/grant" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::STEPS.'" data-testid="stepOrientationAction">Grant</a>', $steps);
+        $this->assertSame(['certificationId' => A::id('orientation').','.A::id('tools')], $this->api->callsTo('GET', self::PERSON.'/requirements')[0]['query'], 'Each certification Grant is for is asked of, in one read.');
+        $this->assertSame(1, substr_count($steps, 'id="stepAgreementwaiverxxxxxxxxxxxxxxxx"'), 'The waiver the area above both requires is one step.');
+        $this->assertStringContainsString('title="Still needed: Liability waiver and ID check."', $steps);
+        $this->assertStringContainsString('data-testid="onboardingCount">0 of 4 done</p>', $steps);
     }
 
-    public function test_grant_is_drawn_disabled_without_the_permission_to_grant(): void
+    public function test_a_required_step_is_drawn_as_the_server_says_though_its_record_is_not_given(): void
     {
-        $this->scriptPage(array_values(array_diff(self::ONBOARDS, ['certifications.holding.grant'])));
+        $this->scriptPage(requirements: [R::identityCheck(false)], checks: null);
 
-        self::assertControlDisabled($this->get(self::PAGE)->assertOk(), 'stepOrientationAction');
+        $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+
+        $this->assertStringContainsString('data-testid="stepIdentityLine">Not checked yet.</span>', $steps);
+        $this->assertStringContainsString('title="Still needed: ID check." data-testid="stepOrientationAction">Grant', $steps);
+
+        $this->scriptPage(requirements: [R::identityCheck(true)], checks: null);
+        $done = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+        $this->assertStringContainsString('data-testid="stepIdentityLine">ID checked.</span>', $done);
+        $this->assertStringContainsString('data-testid="stepOrientationAction">Grant</a>', $done);
+    }
+
+    public function test_a_caller_who_may_open_the_tool_and_not_grant_is_drawn_the_steps_and_grant_disabled(): void
+    {
+        $this->scriptPage(['members.identityCheck.view', 'members.identityCheck.record'], requirements: [R::agreement('waiverxxxxxxxxxxxxxxxx', 'Liability waiver', false), R::identityCheck(false)]);
+
+        $page = $this->get(self::PAGE)->assertOk();
+        $steps = InPlace::part((string) $page->getContent(), ShowOnboardingPerson::STEPS);
+
+        $this->assertStringContainsString('id="stepAgreementwaiverxxxxxxxxxxxxxxxx"', $steps);
+        $this->assertStringContainsString('data-testid="stepIdentityAction">Check ID</a>', $steps);
+        self::assertControlDisabled($page, 'stepAgreementAction');
+        self::assertControlDisabled($page, 'stepOrientationAction');
+    }
+
+    public function test_a_caller_who_may_not_list_certifications_is_drawn_every_required_step_from_the_tools_read(): void
+    {
+        $this->api->answer('GET', '/api/v1/certifications', 403, A::refusal('permissionMissing', 'You do not have permission to do that.'));
+        $this->scriptPage(self::STARTING_EMPLOYEE, requirements: [R::agreement('waiverxxxxxxxxxxxxxxxx', 'Liability waiver', false), R::identityCheck(false), R::credential('accessCard', false)], keep: true);
+
+        $page = $this->get(self::PAGE)->assertOk();
+        $steps = InPlace::part((string) $page->getContent(), ShowOnboardingPerson::STEPS);
+
+        $this->assertSame([], $this->api->callsTo('GET', self::PERSON.'/requirements')[0]['query'], 'The tool\'s read names no certification.');
+        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/certifications'), 'What the tool grants comes from its read.');
+        $this->assertMatchesRegularExpression('#id="stepAgreementwaiverxxxxxxxxxxxxxxxx".*id="stepIdentity".*id="stepCredentialAccessCard".*id="stepPhoto".*id="stepGrant"#s', $steps);
+        $this->assertStringContainsString('data-testid="stepIdentityAction">Check ID</a>', $steps);
+        $this->assertStringContainsString('Orientation', $steps);
+        self::assertControlDisabled($page, 'stepOrientationAction');
+    }
+
+    public function test_grant_is_drawn_disabled_without_the_permission_to_grant_though_every_requirement_is_met(): void
+    {
+        $this->scriptPage(self::STARTING_EMPLOYEE, requirements: [R::identityCheck(true)]);
+
+        $page = $this->get(self::PAGE)->assertOk();
+
+        self::assertControlDisabled($page, 'stepOrientationAction');
+        $this->assertStringNotContainsString('Still needed', (string) $page->getContent());
+        $this->assertStringNotContainsString('href="http://localhost'.self::PAGE.'/grant"', (string) $page->getContent());
+    }
+
+    public function test_a_caller_who_may_grant_names_only_the_certifications_still_to_grant(): void
+    {
+        $held = [$this->holding('tools', 'Hand tools', 'current')];
+        $this->scriptPage(holdings: $held, requirements: [R::identityCheck(false)], certifications: ['orientation' => 'Orientation', 'tools' => 'Hand tools']);
+
+        $this->get(self::PAGE)->assertOk();
+        $this->assertSame(['certificationId' => A::id('orientation')], $this->api->callsTo('GET', self::PERSON.'/requirements')[0]['query'], 'A caller who may grant names only what is still to grant.');
+    }
+
+    public function test_the_tools_read_draws_nothing_a_certification_the_person_holds_alone_requires(): void
+    {
+        $tools = ['id' => A::id('tools'), 'etag' => '"rcebc1f09cdc56a2d58733caa8d4de3ce"', 'name' => 'Hand tools'];
+        $held = [$this->holding('tools', 'Hand tools', 'current')];
+        $this->scriptPage(self::STARTING_EMPLOYEE, holdings: $held, requirements: [R::identityCheck(false), ['certification' => $tools, 'certifications' => [$tools]] + R::credential('accessCard', false)], certifications: ['orientation' => 'Orientation', 'tools' => 'Hand tools']);
+        $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+
+        $this->assertStringContainsString('id="stepIdentity"', $steps);
+        $this->assertStringNotContainsString('stepCredential', $steps, 'The card only Hand tools requires is not asked: the person holds it.');
+    }
+
+    public function test_grant_is_drawn_disabled_where_what_is_required_cannot_be_read(): void
+    {
+        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation')]));
+        $this->scriptPage(requirements: [R::identityCheck(true)], refused: true, keep: true);
+        $this->api->answer('GET', self::PERSON.'/requirements', 503, A::refusal('unavailable', 'The member system is not answering.'));
+
+        $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+
+        $this->assertSame([['certificationId' => A::id('orientation')], []], array_column($this->api->callsTo('GET', self::PERSON.'/requirements'), 'query'), 'The tool\'s read is tried after the named one is refused.');
+        $this->assertSame(1, substr_count($steps, 'data-testid="stepRefused"'), 'The named read\'s refusal stands once.');
+        $this->assertStringContainsString('The member system is not answering.', $steps);
+        $this->assertStringContainsString('<button type="button" class="btn btn-outline-secondary" disabled="" title="'.OnboardingWords::REQUIREMENTS_UNREAD.'" data-testid="stepOrientationAction">Grant', $steps);
+    }
+
+    public function test_a_caller_who_grants_within_a_limit_and_acts_in_another_step_is_drawn_the_steps_from_the_tools_read(): void
+    {
+        foreach ([
+            'records ID checks and grants within one area' => ['members.person.list', 'members.person.view', 'members.identityCheck.view', 'members.identityCheck.record', 'certifications.holding.grant'],
+            'sets a course\'s fields and grants through another course' => ['members.person.view', 'members.courseField.set', 'certifications.holding.grant'],
+        ] as $who => $permissions) {
+            $this->api->forgetAnswers();
+            $this->api->answer('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation')]));
+            $this->api->answer('GET', self::PERSON.'/requirements', 422, A::refusal('unknownReference', 'There is no such certification. Choose one from the list.'));
+            $this->scriptPage($permissions, requirements: [R::agreement('waiverxxxxxxxxxxxxxxxx', 'Liability waiver', false), R::identityCheck(false), R::credential('accessCard', false)], keep: true);
+
+            $page = $this->get(self::PAGE)->assertOk();
+            $steps = InPlace::part((string) $page->getContent(), ShowOnboardingPerson::STEPS);
+
+            $this->assertSame([['certificationId' => A::id('orientation')], []], array_slice(array_column($this->api->callsTo('GET', self::PERSON.'/requirements'), 'query'), -2), $who.': the tool\'s read after the named one is refused.');
+            $this->assertMatchesRegularExpression('#id="stepAgreementwaiverxxxxxxxxxxxxxxxx".*id="stepIdentity".*id="stepCredentialAccessCard".*id="stepGrant"#s', $steps, $who);
+            $this->assertStringNotContainsString('data-testid="stepRefused"', $steps, $who);
+            $this->assertStringContainsString('title="Still needed: Liability waiver, ID check and Access card." data-testid="stepOrientationAction">Grant', $steps, $who);
+        }
+    }
+
+    public function test_a_step_whose_state_the_caller_is_not_shown_has_no_mark_and_its_acts_are_disabled(): void
+    {
+        $this->scriptPage(self::STARTING_EMPLOYEE, requirements: [R::agreement('waiverxxxxxxxxxxxxxxxx', 'Liability waiver', null), R::identityCheck(false), R::credential('either', null)]);
+
+        $page = $this->get(self::PAGE)->assertOk();
+        $steps = InPlace::part((string) $page->getContent(), ShowOnboardingPerson::STEPS);
+
+        $this->assertStringNotContainsString('data-testid="stepAgreementMark"', $steps);
+        $this->assertStringNotContainsString('data-testid="stepCredentialMark"', $steps);
+        $this->assertStringContainsString('data-testid="stepIdentityMark"', $steps);
+        $this->assertSame(2, substr_count($steps, '>'.NoPermission::WORDS.'</span>'), 'Each says the caller does not have permission.');
+        self::assertControlDisabled($page, 'stepAgreementAction');
+        self::assertControlDisabled($page, 'stepCredentialCard');
+        self::assertControlDisabled($page, 'scanPanelButton');
+        $this->assertStringContainsString('data-testid="onboardingCount">0 of 3 done</p>', $steps, 'Neither is counted.');
     }
 
     public function test_the_confirm_names_what_entering_requires_and_is_not_held_in_the_lists_order_with_note_filled_in(): void
@@ -192,24 +351,6 @@ final class OnboardingGrantTest extends PortalTestCase
         $this->assertSame(A::id('orientation'), $calls[0]['body']['certificationId'] ?? null);
     }
 
-    public function test_grant_waits_on_nothing_where_the_id_checks_are_not_given(): void
-    {
-        $this->scriptPage();
-        $this->api->forgetAnswers();
-        $this->signInAsMember(permissions: self::ONBOARDS);
-        $person = $this->newMember([]);
-        unset($person['included']['identityChecks']);
-        $this->api->answer('GET', self::PERSON, 200, $person);
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation')]));
-        $this->api->fallback('GET', self::PERSON.'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
-
-        $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
-
-        $this->assertStringNotContainsString('stepIdentity', $steps, 'Step 2 is not drawn.');
-        $this->assertStringContainsString('href="http://localhost'.self::PAGE.'/grant" data-mh-modal="" data-mh-target="'.ShowOnboardingPerson::STEPS.'" data-testid="stepOrientationAction">Grant</a>', $steps);
-        $this->assertStringNotContainsString(ShowOnboardingPerson::CHECK_ID_FIRST, $steps);
-    }
-
     public function test_the_confirm_with_nothing_left_to_grant_says_so_with_close_and_no_grant(): void
     {
         $this->signInAsMember(permissions: self::ONBOARDS);
@@ -236,18 +377,35 @@ final class OnboardingGrantTest extends PortalTestCase
     }
 
     /**
-     * Script the person's page, the ID checked, for a person who onboards signed in.
+     * Script the person's page, for a person who onboards signed in: the person, with their ID check on record
+     * unless said, what entering requires, the orientation unless said, and what that requires of them, as the
+     * server answers it, the ID check met unless said.
      *
      * @param  list<string>  $permissions  What the person who onboards holds.
      * @param  list<array<string, mixed>>  $holdings  The person's certifications.
+     * @param  ?list<array<string, mixed>>  $requirements  What is required, in order; null for the ID check, met.
+     * @param  array<string, string>  $certifications  What entering requires, names by their id's word.
+     * @param  ?list<array<string, mixed>>  $checks  The person's ID checks; null where the read does not give them.
+     * @param  bool  $refused  Whether the read of what is required is refused.
+     * @param  bool  $keep  Whether the answers scripted already are kept, and answer first.
      */
-    private function scriptPage(array $permissions = self::ONBOARDS, array $holdings = []): void
+    private function scriptPage(array $permissions = self::ONBOARDS, array $holdings = [], ?array $requirements = null, array $certifications = ['orientation' => 'Orientation'], ?array $checks = [], bool $refused = false, bool $keep = false): void
     {
-        $this->api->forgetAnswers();
+        if (! $keep) {
+            $this->api->forgetAnswers();
+        }
         $this->signInAsMember(permissions: $permissions);
-        $this->api->answer('GET', self::PERSON, 200, $this->newMember($holdings, [['id' => A::id('check'), 'etag' => '"r675a58b9a02f28f567866325f4d0069b"', 'personId' => self::NEW_MEMBER, 'documentType' => 'drivingLicense',
-            'checkedBy' => ['id' => A::id('admin'), 'etag' => '"r82bb1f9698893c637a0e7dabbf3e1baf"', 'name' => 'Sample Admin'], 'checkedAt' => $this->now->format(C::MOMENT)]]));
-        $this->api->answer('GET', '/api/v1/certifications', 200, A::list([$this->certification('orientation', 'Orientation')]));
+        $person = $this->newMember($holdings, $checks === [] ? [['id' => A::id('check'), 'etag' => '"r675a58b9a02f28f567866325f4d0069b"', 'personId' => self::NEW_MEMBER, 'documentType' => 'drivingLicense',
+            'checkedBy' => ['id' => A::id('admin'), 'etag' => '"r82bb1f9698893c637a0e7dabbf3e1baf"', 'name' => 'Sample Admin'], 'checkedAt' => $this->now->format(C::MOMENT)]] : ($checks ?? []));
+        if ($checks === null) {
+            unset($person['included']['identityChecks']);
+        }
+        $this->api->answer('GET', self::PERSON, 200, $person);
+        $summaries = array_map(static fn (string $word, string $name): array => ['id' => A::id($word), 'etag' => '"rcebc1f09cdc56a2d58733caa8d4de3ce"', 'name' => $name], array_keys($certifications), $certifications);
+        if (! $keep) {
+            $this->api->answer('GET', '/api/v1/certifications', 200, A::list(array_map(fn (string $word, string $name): array => $this->certification($word, $name), array_keys($certifications), $certifications)));
+        }
+        $this->api->answer('GET', self::PERSON.'/requirements', ...($refused ? [503, A::refusal('unavailable', 'The member system is not answering.')] : [200, R::list(self::NEW_MEMBER, $requirements ?? [R::identityCheck(true)], $summaries)]));
         $this->api->fallback('GET', self::PERSON.'/photo', 404, A::refusal('notFound', 'There is no such photo.'));
     }
 

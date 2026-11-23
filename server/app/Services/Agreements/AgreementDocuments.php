@@ -255,7 +255,7 @@ final readonly class AgreementDocuments
      *
      * @param  Document  $agreement  The agreement.
      */
-    public function isTheWaiver(Document $agreement): bool
+    private function isTheWaiver(Document $agreement): bool
     {
         return $this->settings->text(RegistrationSettings::WAIVER_AGREEMENT) === $agreement->public_id;
     }

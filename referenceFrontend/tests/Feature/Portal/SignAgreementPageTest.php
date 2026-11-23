@@ -316,7 +316,7 @@ final class SignAgreementPageTest extends PortalTestCase
      */
     private static function standing(bool $current): array
     {
-        return ['etag' => '"rd3f21a0d54237b74972990a3419076aa"', 'personId' => A::id('signedIn'), 'documentId' => 'liabilityWaiverxxxxxxx', 'title' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'waiver' => false, 'signatures' => $current ? [self::signature()] : []];
+        return ['etag' => '"rd3f21a0d54237b74972990a3419076aa"', 'personId' => A::id('signedIn'), 'documentId' => 'liabilityWaiverxxxxxxx', 'title' => 'Liability waiver', 'currentVersionNumber' => 3, 'current' => $current, 'stillToSign' => $current ? [] : ['person'], 'signers' => ['person'], 'signAgainBy' => null, 'signatures' => $current ? [self::signature()] : []];
     }
 
     /**
