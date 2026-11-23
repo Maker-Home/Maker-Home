@@ -137,7 +137,9 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
         $this->assertSame([], $this->api->callsTo('PATCH', '/api/v1/items/'.$toteId)[0]['body']['includedUnits'] ?? null);
 
         $this->api->answer('GET', '/api/v1/plans', 200, A::list([S::plan('supporting', 'Supporting')]));
-        $this->get('/admin/store/new')->assertSee('data-testid="includedField"  data-mh-shown-when="numbered:1"', false);
+        $this->assertMatchesRegularExpression('#data-testid="includedField"\s+data-mh-enabled-when="numbered:1"\s*>\s*<legend class="form-label">Included with</legend>\s*'
+            .'<div class="form-hint mb-2" data-mh-disabled-words hidden data-testid="includedNumberedOnly">Only for an item with numbered units\.</div>#', (string) $this->get('/admin/store/new')->getContent(),
+            'On a new item the rows are disabled, with the words that say why, while it has no numbered units.');
         $this->api->answer('POST', '/api/v1/items', 201, S::item('tote', 'Storage bin'));
         $new = ['name' => 'Storage bin', 'donation' => '0', 'takenBy' => 'membersInGoodStanding', 'prices' => [['term' => 'monthly', 'amount' => '5']], 'gracePeriodDays' => '0',
             'includedUnitsDrawn' => '1', 'includedUnits' => [['type' => 'plan', 'planId' => A::id('supporting'), 'units' => '2']]];
@@ -181,13 +183,16 @@ final class StoreIncludedScreensTest extends AdminScreenTestCase
         $this->assertStringContainsString('name="includedUnits[1][units]" value=""', $form);
     }
 
-    public function test_the_form_of_an_item_with_no_numbered_units_has_no_rows_and_reads_no_plans(): void
+    public function test_the_form_of_an_item_with_no_numbered_units_draws_included_with_disabled_with_no_rows_and_reads_no_plans(): void
     {
         $this->signInHolding(['money.item.manage']);
         $kitId = A::id('kit');
         $this->api->answer('GET', '/api/v1/items/'.$kitId, 200, S::item('kit', 'Starter kit', ['numbered' => false, 'units' => null, 'freeUnits' => null, 'includedUnits' => []]));
 
-        $this->get('/admin/store/'.$kitId.'/edit')->assertOk()->assertDontSee('includedField')->assertDontSee('includedUnitsDrawn');
+        $form = (string) $this->get('/admin/store/'.$kitId.'/edit')->assertOk()->assertDontSee('includedUnitsDrawn')->getContent();
+
+        $this->assertMatchesRegularExpression('#<fieldset class="mb-3" data-testid="includedField" disabled aria-describedby="item-includedNumbered">\s*<legend class="form-label">Included with</legend>\s*'
+            .'<div class="form-hint" id="item-includedNumbered" data-testid="includedNumberedOnly">Only for an item with numbered units\.</div>\s*</fieldset>#', $form);
 
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/plans'));
     }

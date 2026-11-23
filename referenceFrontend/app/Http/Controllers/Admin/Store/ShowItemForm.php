@@ -24,9 +24,10 @@ use Illuminate\Http\Response;
  * (docs/design.md SVC-1, SVC-3, POR-20, PAY-18): its name and description, whether it is a donation, who can
  * buy it, whether it has numbered units, its prices, its grace in days, its tax class and whether it is
  * offered in the Store. Whether it is a donation and whether it has numbered units are asked of a new one
- * alone, since they never change. Every amount is typed in the organization's currency, which the save
- * reads. The tax class is asked only while at least one class of the table is taxed (PAY-65, PAY-66),
- * and never of a donation. It is drawn disabled, with the kit's sentence, for a person who may not set it:
+ * alone, since they never change, and drawn disabled on an edit. Every amount is typed in the organization's
+ * currency, which the save reads. The tax class is drawn only while at least one class of the table is taxed
+ * (PAY-65, PAY-66), disabled for a donation, whose class the tax table sets for every donation, and never
+ * sent for one. It is drawn disabled, with the kit's sentence, for a person who may not set it:
  * with its classes where they may read the table (readTaxTable), and empty where they may not. An
  * item with numbered units, or a new one, also has the plans, roles and certifications that include its units
  * without charge (SVC-11), each row's record chosen from what `listPlans`, `listRoles` and `listCertifications`
@@ -71,17 +72,15 @@ final readonly class ShowItemForm
         }
         $classes = null;
         $classesRefusal = null;
-        if ($item?->donation !== true) {
-            if ($this->access->holds(PermissionKey::MoneyTaxTableManage) || $this->access->holds(PermissionKey::MoneyTaxTableView)) {
-                $table = $this->api->readTaxTable();
-                if ($table instanceof Refusal) {
-                    $classesRefusal = $this->refusals->forPerson($table, 'readTaxTable');
-                } elseif (array_any($table->classes, static fn (TaxClass $class): bool => $class->taxed)) {
-                    $classes = $table->classes;
-                }
-            } else {
-                $classes = [];
+        if ($this->access->holds(PermissionKey::MoneyTaxTableManage) || $this->access->holds(PermissionKey::MoneyTaxTableView)) {
+            $table = $this->api->readTaxTable();
+            if ($table instanceof Refusal) {
+                $classesRefusal = $this->refusals->forPerson($table, 'readTaxTable');
+            } elseif (array_any($table->classes, static fn (TaxClass $class): bool => $class->taxed)) {
+                $classes = $table->classes;
             }
+        } else {
+            $classes = [];
         }
 
         $included = $item === null || $item->numbered ? $this->includedChoices() : null;

@@ -5,19 +5,23 @@
     where they could not be read; the tax class and who advised it are drawn disabled, with the kit's
     sentence, where the person may not set it ($mayTax). It is a full-width form: on a desktop the item
     stands on the left and its prices and what includes its units on the right, and on a phone or a narrow
-    window one under the other. The item: the name, the description, whether it is a donation (a new one
-    alone), who can buy it, whether it has numbered units (a new one alone, with a line that says what that
-    is), the grace in days (with a line that says what it is), the tax class with who advised it (not for a
-    donation), and whether it is offered in the Store. Its prices: one row for each price the item has, or
-    one empty row for a new one, each a term, an amount or, for a donation, Any amount, with Remove, and
-    "+ Add price" under them (<x-repeater>, admin.store.priceRow; every item, a donation or not, may be
-    offered one time, monthly and yearly, a term more than once at different amounts, and an item with
-    numbered units monthly and yearly alone, as a unit is held for a term; an empty row is ignored); then,
-    for an item with numbered units, the plans, roles and certifications that include its units without
-    charge (admin.store.includedUnits). Each field is named as App\Http\Controllers\Admin\Store\ItemInput
-    reads it. A field that does not fit the choice of donation or of numbered units is hidden by
-    formFits.js (data-mh-shown-when), which this page loads, as do the pages that open it in a modal (the
-    list and the item's page); with script off every field shows and the server judges. After a refusal,
+    window one under the other. The item: the name, the description, whether it is a donation, who can buy
+    it, whether it has numbered units, the grace in days, the tax class with who advised it, and whether it
+    is offered in the Store, each choice with a line that says what it does (App\Support\Admin\StoreWords).
+    Its prices: one row for each price the item has, or one empty row for a new one, each a term, an amount
+    and Any amount, with Remove, and "+ Add price" under them (<x-repeater>, admin.store.priceRow; every
+    item, a donation or not, may be offered one time, monthly and yearly, a term more than once at
+    different amounts, and an item with numbered units monthly and yearly alone, as a unit is held for a
+    term; an empty row is ignored); then the plans, roles and certifications that include its numbered
+    units without charge (admin.store.includedUnits). Each field is named as
+    App\Http\Controllers\Admin\Store\ItemInput reads it. A field that does not fit the item is drawn
+    disabled, never hidden, with a few words that say why, and is not sent: of an item edited, whether it
+    is a donation and whether it has numbered units, which are set when it is made; of a donation, its
+    numbered units and its tax class; of an item that is no donation, Any amount; of an item with numbered
+    units, One time; and of one without, Included with. On a new item the choices of donation and of
+    numbered units decide it as they are made, by formFits.js (data-mh-enabled-when), which this page
+    loads, as do the pages that open it in a modal (the list and the item's page); with script off every
+    field is enabled and the server judges. After a refusal,
     or a press of Add or Remove with script off, the form is drawn with what was typed. An edit carries the
     item's version tag as it was read (App\Support\Admin\RecordTags). It is a form's own page
     (<x-modal-page>): the list opens it in a modal, and it is a page of its own with script off.
@@ -58,7 +62,11 @@
     $numbered = $typed && old('numbered') === '1';
     $graceDays = $item === null ? '0' : (string) intdiv($item->gracePeriodSeconds, ItemInput::DAY);
     $hintNumbered = $form.'-numberedHint';
-    $terms = $item !== null && $item->numbered ? [ItemPriceTerm::Monthly, ItemPriceTerm::Yearly] : ItemPriceTerm::cases();
+    $hintDonation = $form.'-donationHint';
+    $setWhenMade = $form.'-setWhenMade';
+    $chosenDonation = $item?->donation ?? $donation;
+    $chosenNumbered = $item?->numbered ?? $numbered;
+    $terms = ItemPriceTerm::cases();
     $chosenClass = $typed ? (string) old(SaveItem::TAX_CLASS, '') : ($item?->taxClassKey ?? '');
     $yesNo = ['0' => 'No', '1' => 'Yes'];
 @endphp
@@ -73,52 +81,58 @@
         <div data-testid="itemFacts">
             @include('admin.shared.field', ['form' => $form, 'field' => 'name', 'name' => 'name', 'label' => 'Name', 'required' => true, 'autocomplete' => 'off', 'value' => $item?->name])
             @include('admin.shared.field', ['form' => $form, 'field' => 'description', 'name' => 'description', 'label' => 'Description', 'type' => 'textarea', 'value' => $item?->description])
-            @if ($item === null)
-                <fieldset class="mb-3" data-testid="donationField">
-                    <legend class="form-label">This is a donation</legend>
-                    @foreach ($yesNo as $value => $label)
-                        <label class="form-check form-check-inline">
-                            <input class="form-check-input" type="radio" name="donation" value="{{ $value }}" @checked(($donation ? '1' : '0') === (string) $value)>
-                            <span class="form-check-label">{{ $label }}</span>
-                        </label>
-                    @endforeach
-                    @if ($faults->fieldFor($form, 'donation') !== null)
-                        <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'donation') }}</div>
-                    @endif
-                </fieldset>
-            @endif
+            <fieldset class="mb-3" data-testid="donationField" @disabled($item !== null) aria-describedby="{{ $hintDonation }}{{ $item === null ? '' : ' '.$setWhenMade.'-donation' }}">
+                <legend class="form-label">This is a donation</legend>
+                @foreach ($yesNo as $value => $label)
+                    <label class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="donation" value="{{ $value }}" @checked(($chosenDonation ? '1' : '0') === (string) $value)>
+                        <span class="form-check-label">{{ $label }}</span>
+                    </label>
+                @endforeach
+                <div class="form-hint" id="{{ $hintDonation }}">{{ StoreWords::DONATION_HINT }}</div>
+                @if ($item !== null)
+                    <div class="form-hint" id="{{ $setWhenMade }}-donation" data-testid="donationSetWhenMade">{{ StoreWords::SET_WHEN_MADE }}</div>
+                @endif
+                @if ($faults->fieldFor($form, 'donation') !== null)
+                    <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'donation') }}</div>
+                @endif
+            </fieldset>
             <fieldset class="mb-3">
                 <legend class="form-label required">Who can buy it</legend>
                 @foreach (ItemTakenBy::cases() as $case)
                     <label class="form-check">
                         <input @class(['form-check-input', 'is-invalid' => $faults->fieldFor($form, 'takenBy') !== null]) type="radio" name="takenBy" value="{{ $case->value }}" required @checked($takenBy === $case->value)>
-                        <span class="form-check-label">{{ StoreWords::buyer($case) }}</span>
+                        <span class="form-check-label">{{ StoreWords::buyerChoice($case) }}</span>
                     </label>
                 @endforeach
                 @if ($faults->fieldFor($form, 'takenBy') !== null)
                     <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'takenBy') }}</div>
                 @endif
             </fieldset>
-            @if ($item === null)
-                <fieldset class="mb-3" data-mh-shown-when="donation:0" data-testid="numberedField" aria-describedby="{{ $hintNumbered }}">
-                    <legend class="form-label">Numbered units</legend>
-                    @foreach ($yesNo as $value => $label)
-                        <label class="form-check form-check-inline">
-                            <input class="form-check-input" type="radio" name="numbered" value="{{ $value }}" @checked(($numbered ? '1' : '0') === (string) $value)>
-                            <span class="form-check-label">{{ $label }}</span>
-                        </label>
-                    @endforeach
-                    <div class="form-hint" id="{{ $hintNumbered }}">{{ StoreWords::NUMBERED_HINT }}</div>
-                    @if ($faults->fieldFor($form, 'numbered') !== null)
-                        <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'numbered') }}</div>
-                    @endif
-                </fieldset>
-            @endif
+            <fieldset class="mb-3" @if ($item === null) data-mh-enabled-when="donation:0" @endif data-testid="numberedField" @disabled($item !== null)
+                      aria-describedby="{{ $hintNumbered }} {{ $item === null ? $form.'-numberedDonation' : $setWhenMade.'-numbered' }}">
+                <legend class="form-label">Numbered units</legend>
+                @foreach ($yesNo as $value => $label)
+                    <label class="form-check form-check-inline">
+                        <input class="form-check-input" type="radio" name="numbered" value="{{ $value }}" @checked(($chosenNumbered ? '1' : '0') === (string) $value)>
+                        <span class="form-check-label">{{ $label }}</span>
+                    </label>
+                @endforeach
+                <div class="form-hint" id="{{ $hintNumbered }}">{{ StoreWords::NUMBERED_HINT }}</div>
+                @if ($item === null)
+                    <div class="form-hint" id="{{ $form }}-numberedDonation" data-mh-disabled-words hidden data-testid="numberedDonation">{{ StoreWords::NO_UNITS_FOR_DONATION }}</div>
+                @else
+                    <div class="form-hint" id="{{ $setWhenMade }}-numbered" data-testid="numberedSetWhenMade">{{ StoreWords::SET_WHEN_MADE }}</div>
+                @endif
+                @if ($faults->fieldFor($form, 'numbered') !== null)
+                    <div class="invalid-feedback d-block">{{ $faults->fieldFor($form, 'numbered') }}</div>
+                @endif
+            </fieldset>
             @include('admin.shared.field', ['form' => $form, 'field' => 'gracePeriodDays', 'apiField' => 'gracePeriodSeconds', 'name' => 'gracePeriodDays', 'label' => 'Grace period, in days', 'type' => 'number', 'required' => true, 'value' => $graceDays, 'hint' => StoreWords::GRACE_HINT])
             @if ($classesRefusal !== null)
                 <x-refusal :refusal="$classesRefusal" />
             @elseif ($classes !== null)
-                <div @if ($item === null) data-mh-shown-when="donation:0" @endif data-testid="taxClassField">
+                <fieldset @if ($item === null) data-mh-enabled-when="donation:0" @endif @disabled($item?->donation === true) data-testid="taxClassField">
                     <div class="mb-3">
                         <label class="form-label" for="{{ $form }}-taxClassKey">Tax class</label>
                         @php($taxHint = $mayTax ? null : \App\Support\Kit\NoPermission::WORDS)
@@ -138,12 +152,18 @@
                         @endif
                     </div>
                     @include('admin.shared.field', ['form' => $form, 'field' => SaveItem::ADVISED_BY, 'name' => SaveItem::ADVISED_BY, 'label' => 'Who advised this tax class', 'autocomplete' => 'off', 'value' => '', 'noPermission' => ! $mayTax])
-                </div>
+                    @if ($item === null || $item->donation)
+                        <div class="form-hint mb-3" data-mh-disabled-words @if ($item === null) hidden @endif data-testid="taxClassDonation">{{ StoreWords::DONATION_TAX }}</div>
+                    @endif
+                </fieldset>
             @endif
-            <label class="form-check">
-                <input class="form-check-input" type="checkbox" name="offered" value="1" @checked($offered)>
-                <span class="form-check-label">Offered in the Store</span>
-            </label>
+            <div class="mb-3">
+                <label class="form-check mb-0">
+                    <input class="form-check-input" type="checkbox" name="offered" value="1" @checked($offered) aria-describedby="{{ $form }}-offeredHint">
+                    <span class="form-check-label">Offered in the Store</span>
+                </label>
+                <div class="form-hint" id="{{ $form }}-offeredHint">{{ StoreWords::OFFERED_HINT }}</div>
+            </div>
         </div>
         <div data-testid="itemPrices">
             <fieldset class="mb-3" data-testid="pricesField">
@@ -156,6 +176,11 @@
             </fieldset>
             @if ($item === null || $item->numbered)
                 @include('admin.store.includedUnits')
+            @else
+                <fieldset class="mb-3" data-testid="includedField" disabled aria-describedby="{{ $form }}-includedNumbered">
+                    <legend class="form-label">Included with</legend>
+                    <div class="form-hint" id="{{ $form }}-includedNumbered" data-testid="includedNumberedOnly">{{ StoreWords::INCLUDED_NUMBERED_ONLY }}</div>
+                </fieldset>
             @endif
         </div>
     </x-modal-page>

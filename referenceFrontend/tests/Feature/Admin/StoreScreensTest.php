@@ -220,21 +220,29 @@ final class StoreScreensTest extends AdminScreenTestCase
 
         self::assertAdminPage($form);
         self::assertStoreWords($form);
-        $form->assertSeeInOrder(['New item', 'Name', 'Description', 'This is a donation', 'Who can buy it', 'Members in good standing', 'Admins only', 'Anyone', 'Numbered units',
-            'Each one sold is a numbered thing, like storage bin 12.', 'Grace period, in days', 'How long after a missed payment they keep it.', 'Tax class', 'Default', 'Goods (not taxed)', 'Supplies',
-            'Who advised this tax class', 'Offered in the Store', 'Prices', 'Term', 'One time', 'Monthly', 'Yearly', 'Amount', 'Any amount', 'Remove', '+ Add price', 'Save']);
+        $form->assertSeeInOrder(['New item', 'Name', 'Description', 'This is a donation', 'A gift, not a sale; it may let the giver choose the amount.', 'Who can buy it', 'Members in good standing',
+            'No one; admins assign it', 'Anyone', 'Numbered units', 'Each holder gets a numbered unit, like storage bin 12, by the month or the year.', 'A donation has no numbered units.',
+            'Grace period, in days', 'Days after the last paid day before it expires.', 'Tax class', 'Default', 'Goods (not taxed)', 'Supplies', 'Who advised this tax class',
+            'Set for every donation on the Tax rates page.', 'Offered in the Store', 'Off: no one new can buy it or be assigned it.', 'Prices', 'Term', 'One time', 'Monthly', 'Yearly', 'Amount',
+            'Any amount', 'Only for a donation.', 'Remove', '+ Add price', 'Save']);
+        $form->assertDontSee('donationSetWhenMade', false)->assertDontSee('numberedSetWhenMade', false);
         $form->assertDontSee('name="currency"', false)->assertDontSee('Prices, in')->assertSee('<legend class="form-label">Prices</legend>', false);
         $form->assertSee('value="membersInGoodStanding" required checked', false)->assertSee('name="donation" value="0" checked', false);
         $content = (string) $form->getContent();
         $this->assertSame(1, substr_count(self::withoutTemplates($content), 'data-testid="priceRow"'), 'A new item has one empty row of prices.');
-        $this->assertSame(1, preg_match_all('/<option value="once"\s+data-mh-shown-when="numbered:0"\s*>One time</', self::withoutTemplates($content)), 'Any item but one with numbered units is offered one time.');
+        $this->assertSame(1, preg_match_all('/<option value="once"\s+data-mh-enabled-when="numbered:0"\s*>One time</', self::withoutTemplates($content)), 'Any item but one with numbered units is offered one time.');
         $this->assertSame(1, substr_count(self::withoutTemplates($content), '<option value="yearly"'), 'Every item, a donation among them, may be offered monthly and yearly.');
         $this->assertSame(1, preg_match_all('/<button type="submit" class="[^"]*mh-repeater__remove" name="mhRepeater" value="remove prices 0" formnovalidate data-mh-repeater-remove>Remove<\/button>/', $content), 'Each row has Remove, a button.');
         $this->assertSame(1, substr_count($content, 'value="add prices" formnovalidate data-mh-repeater-add>+ Add price</button>'), 'Under the rows, + Add price adds one.');
         $this->assertStringNotContainsString('name="prices[0][remove]"', $content, 'Remove is no box.');
-        $this->assertMatchesRegularExpression('/data-mh-shown-when="donation:0"\s+data-testid="numberedField"/', $content, 'A donation has no numbered units.');
-        $this->assertMatchesRegularExpression('/data-mh-shown-when="donation:0"\s+data-testid="taxClassField"/', $content, 'A donation has no tax class of its own.');
-        $this->assertSame(1, preg_match_all('/<label class="form-check"\s+data-mh-shown-when="donation:1"\s*>/', self::withoutTemplates($content)), 'Any amount is for a donation, at each term.');
+        $this->assertMatchesRegularExpression('/<fieldset class="mb-3"\s+data-mh-enabled-when="donation:0"\s+data-testid="numberedField"\s+aria-describedby="item-numberedHint item-numberedDonation">/', $content,
+            'A donation has no numbered units: the choice is disabled, not hidden.');
+        $this->assertStringContainsString('id="item-numberedDonation" data-mh-disabled-words hidden data-testid="numberedDonation">A donation has no numbered units.<', $content);
+        $this->assertMatchesRegularExpression('/<fieldset\s+data-mh-enabled-when="donation:0"\s+data-testid="taxClassField">/', $content, 'A donation has no tax class of its own.');
+        $this->assertMatchesRegularExpression('/data-mh-disabled-words\s+hidden\s+data-testid="taxClassDonation">Set for every donation on the Tax rates page\.</', $content);
+        $this->assertSame(1, preg_match_all('/<fieldset class="col-sm-3 mb-3"\s+data-mh-enabled-when="donation:1"\s+data-testid="anyAmount">/', self::withoutTemplates($content)), 'Any amount is for a donation, at each term.');
+        $this->assertMatchesRegularExpression('/id="item-prices-0-anyAmountWhy" data-mh-disabled-words\s+hidden\s*>Only for a donation\.</', $content);
+        $this->assertStringContainsString('aria-describedby="item-offeredHint"', $content);
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/items'), 'A new one reads no item.');
     }
 
@@ -407,7 +415,15 @@ final class StoreScreensTest extends AdminScreenTestCase
         self::assertAdminPage($form);
         self::assertStoreWords($form);
         $form->assertSee('Edit Storage bin')->assertSee('A tote on the rack.')->assertSee('value="5.00"', false)->assertSee('value="50.00"', false)->assertSee('value="14"', false);
-        $form->assertDontSee('name="numbered"', false)->assertDontSee('name="donation"', false)->assertDontSee('<option value="once"', false)->assertDontSee('Any amount');
+        $content = (string) $form->getContent();
+        $this->assertMatchesRegularExpression('#<fieldset class="mb-3" data-testid="donationField" disabled aria-describedby="item-donationHint item-setWhenMade-donation">.*?name="donation" value="0" checked.*?'
+            .'data-testid="donationSetWhenMade">Can&\#039;t be changed once the item is made\.<#s', $content, 'Whether it is a donation is drawn disabled, as it was made.');
+        $this->assertMatchesRegularExpression('#<fieldset class="mb-3"\s+data-testid="numberedField" disabled\s+aria-describedby="item-numberedHint item-setWhenMade-numbered">.*?name="numbered" value="1" checked.*?'
+            .'data-testid="numberedSetWhenMade">Can&\#039;t be changed once the item is made\.<#s', $content, 'Whether it has numbered units is drawn disabled, as it was made.');
+        $this->assertSame(2, preg_match_all('#<option value="once"\s+disabled>One time</option>#', self::withoutTemplates($content)), 'One time is drawn disabled at each row of an item with numbered units.');
+        $this->assertSame(2, preg_match_all('#<fieldset class="col-sm-3 mb-3"\s+disabled data-testid="anyAmount">#', self::withoutTemplates($content)), 'Any amount is drawn disabled for an item that is no donation.');
+        $this->assertMatchesRegularExpression('/id="item-prices-0-anyAmountWhy" data-mh-disabled-words\s*>Only for a donation\.</', $content, 'Its words are shown.');
+        $this->assertStringNotContainsString('data-mh-enabled-when', $content, 'An item edited is drawn as it is, whatever the script does.');
         $form->assertSeeInOrder(['value="monthly" selected', 'value="5.00"', 'value="yearly" selected', 'id="item-prices-1-amount"', 'value="50.00"', 'data-mh-repeater-template', 'id="item-prices-__place__-amount"'], false);
         $this->assertSame(2, substr_count(self::withoutTemplates((string) $form->getContent()), 'data-testid="priceRow"'), 'A row for each price, and no empty one.');
         $this->api->answer('PATCH', '/api/v1/items/'.$toteId, 200, S::item('tote', 'Storage bin'));
@@ -428,8 +444,9 @@ final class StoreScreensTest extends AdminScreenTestCase
 
         $form = $this->get('/admin/store/'.$kitId.'/edit');
 
-        $form->assertSeeInOrder(['value="once" selected', 'value="25.00"', 'value="monthly" selected', 'value="3.00"'], false)->assertSee('<option value="once"', false)->assertDontSee('Any amount');
-        $form->assertDontSee('data-mh-shown-when="numbered', false);
+        $form->assertSeeInOrder(['value="once" selected', 'value="25.00"', 'value="monthly" selected', 'value="3.00"'], false);
+        $this->assertDoesNotMatchRegularExpression('/<option value="once"[^>]*disabled/', (string) $form->getContent(), 'An item with no numbered units is offered one time.');
+        $form->assertDontSee('data-mh-enabled-when="numbered', false)->assertSee('name="numbered" value="0" checked', false);
         $this->api->answer('PATCH', '/api/v1/items/'.$kitId, 200, S::item('kit', 'Sticker pack', ['numbered' => false]));
         $this->patch('/admin/store/'.$kitId, ['name' => 'Sticker pack', 'prices' => [['term' => 'once', 'amount' => '25.00'], ['term' => 'once', 'amount' => '20'], ['term' => 'once', 'amount' => '']], 'etag' => self::TAG,
             'takenBy' => 'membersInGoodStanding', 'gracePeriodDays' => '0', 'offered' => '1'])->assertRedirect('/admin/store/'.$kitId);
@@ -438,17 +455,26 @@ final class StoreScreensTest extends AdminScreenTestCase
             'gracePeriodSeconds' => 0, 'offered' => true], $this->api->callsTo('PATCH', '/api/v1/items/'.$kitId)[0]['body']);
     }
 
-    public function test_editing_a_donation_offers_any_amount_at_each_term_and_no_tax_class(): void
+    public function test_editing_a_donation_offers_any_amount_at_each_term_and_draws_the_tax_class_disabled(): void
     {
         $this->signInHolding(self::ALL);
         $this->api->answer('GET', '/api/v1/items/'.A::id('fund'), 200, self::donation());
+        $this->api->answer('GET', '/api/v1/taxTable', 200, ['etag' => '"r73e8661eea2183031dfa7df421bf88ec"', 'classes' => [B::taxClass(), B::taxClass(['key' => 'supplies', 'name' => 'Supplies', 'taxed' => true])], 'lineTypes' => []]);
 
         $form = $this->get('/admin/store/'.A::id('fund').'/edit');
 
         $form->assertSeeInOrder(['value="once" selected', 'Any amount', 'value="monthly" selected', 'value="5.00"', 'Any amount', '<option value="yearly"', 'Any amount'], false);
         $form->assertSee('name="prices[0][anyAmount]" value="1" checked', false)->assertDontSee('name="prices[1][anyAmount]" value="1" checked', false);
-        $form->assertDontSee('Tax class')->assertDontSee('data-mh-shown-when', false);
-        $this->assertSame([], $this->api->callsTo('GET', '/api/v1/taxTable'));
+        $form->assertDontSee('Only for a donation.')->assertDontSee('data-mh-enabled-when', false)->assertSee('name="donation" value="1" checked', false);
+        $content = (string) $form->getContent();
+        $this->assertMatchesRegularExpression('#<fieldset\s+disabled data-testid="taxClassField">.*?Tax class.*?Who advised this tax class.*?<div class="form-hint mb-3" data-mh-disabled-words\s+data-testid="taxClassDonation">Set for every donation on the Tax rates page\.</div>\s*</fieldset>#s',
+            $content, 'A donation\'s tax class is drawn disabled, with the words that say why.');
+        $this->api->answer('PATCH', '/api/v1/items/'.A::id('fund'), 200, self::donation());
+        $this->patch('/admin/store/'.A::id('fund'), ['name' => 'Tool fund', 'prices' => [['term' => 'once', 'amount' => '', 'anyAmount' => '1'], ['term' => 'monthly', 'amount' => '5.00']],
+            'takenBy' => 'anyone', 'gracePeriodDays' => '0', 'offered' => '1', 'etag' => self::TAG])->assertRedirect('/admin/store/'.A::id('fund'));
+        $this->assertSame(['name' => 'Tool fund', 'description' => null, 'prices' => [['term' => 'once', 'price' => null], ['term' => 'monthly', 'price' => 500]], 'takenBy' => 'anyone',
+            'gracePeriodSeconds' => 0, 'offered' => true], $this->api->callsTo('PATCH', '/api/v1/items/'.A::id('fund'))[0]['body'], 'A save that changes nothing sends the item as it was.');
+        $this->assertSame([], $this->api->callsTo('PUT', '/api/v1/items/'.A::id('fund').'/taxClass'), 'A donation\'s tax class is never set.');
     }
 
     public function test_a_donation_is_sent_with_several_amounts_on_one_term_and_a_refusal_of_its_prices_is_shown_at_the_rows(): void

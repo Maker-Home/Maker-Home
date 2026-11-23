@@ -24,6 +24,13 @@
 // workday, a day from Monday to Friday; numbered, the first to the fourth such weekday of its month;
 // fifth, a fifth one, or no day; last, the last such weekday of its month. Where the option chosen is
 // hidden, the one its data-mh-instead names is chosen.
+// One more draws a field that does not fit a choice disabled, where it is to be seen and not hidden, as an
+// item's numbered units are drawn for a donation. An element marked data-mh-enabled-when="name:value" is
+// read as one marked data-mh-shown-when is, and is disabled where that one would be hidden: a fieldset with
+// every field in it, or an option of a select, whose select then takes its first option not disabled where
+// the one disabled was chosen. Each element inside it marked data-mh-disabled-words, the few
+// words that say why, is shown only while it is disabled. With script off every field is enabled and the
+// words stand hidden, as drawn.
 // One more shows a field only once others of its form are changed, as an event's Reason for a move is asked
 // only where a time or the place changed. An element marked data-mh-shown-on-change="meetings place" is
 // hidden while every field of its form whose name is one of those, or starts with one of them and a
@@ -118,28 +125,59 @@
         }
     };
     /**
-     * Show or hide every marked element under a root, by the choices of its own form.
+     * Whether an element fits the choice its rule names, in its own form: true where no field of that name
+     * is chosen, or the one chosen is listed; null where it is in no form or its rule is not one.
+     *
+     * @param {Element} element The marked element.
+     * @param {string} rule Its rule, `name:value other`.
+     * @returns {boolean|null}
+     */
+    const fitsChoice = (element, rule) => {
+        const form = element.closest('form');
+        const split = rule.lastIndexOf(':');
+        if (!form || split < 1) {
+            return null;
+        }
+        const name = rule.slice(0, split);
+        const values = rule.slice(split + 1).split(' ');
+        const fields = Array.from(form.elements);
+        const chosen = fields.find((field) => field instanceof HTMLInputElement && field.type === 'checkbox' && field.name === name && values.includes(field.value))
+            || fields.find((field) =>
+                (field instanceof HTMLInputElement && field.type === 'radio' && field.name === name && field.checked)
+                || (field instanceof HTMLInputElement && field.type === 'checkbox' && field.name === name)
+                || (field instanceof HTMLSelectElement && field.name === name));
+        const value = chosen instanceof HTMLInputElement && chosen.type === 'checkbox' && !chosen.checked ? '' : chosen?.value;
+
+        return chosen === undefined || values.includes(value);
+    };
+
+    /**
+     * Show or hide, or enable or disable, every marked element under a root, by the choices of its own form.
      *
      * @param {ParentNode} root Where to look.
      */
     const apply = (root) => {
         for (const element of root.querySelectorAll('[data-mh-shown-when]')) {
-            const form = element.closest('form');
-            const rule = element.getAttribute('data-mh-shown-when') || '';
-            const split = rule.lastIndexOf(':');
-            if (!form || split < 1) {
+            const fit = fitsChoice(element, element.getAttribute('data-mh-shown-when') || '');
+            if (fit !== null) {
+                element.hidden = !fit;
+            }
+        }
+        for (const element of root.querySelectorAll('[data-mh-enabled-when]')) {
+            const fit = fitsChoice(element, element.getAttribute('data-mh-enabled-when') || '');
+            if (fit === null || !('disabled' in element)) {
                 continue;
             }
-            const name = rule.slice(0, split);
-            const values = rule.slice(split + 1).split(' ');
-            const fields = Array.from(form.elements);
-            const chosen = fields.find((field) => field instanceof HTMLInputElement && field.type === 'checkbox' && field.name === name && values.includes(field.value))
-                || fields.find((field) =>
-                    (field instanceof HTMLInputElement && field.type === 'radio' && field.name === name && field.checked)
-                    || (field instanceof HTMLInputElement && field.type === 'checkbox' && field.name === name)
-                    || (field instanceof HTMLSelectElement && field.name === name));
-            const value = chosen instanceof HTMLInputElement && chosen.type === 'checkbox' && !chosen.checked ? '' : chosen?.value;
-            element.hidden = chosen !== undefined && !values.includes(value);
+            element.disabled = !fit;
+            if (!fit && element instanceof HTMLOptionElement && element.selected && element.parentElement instanceof HTMLSelectElement) {
+                const instead = Array.from(element.parentElement.options).find((option) => !option.disabled);
+                if (instead) {
+                    instead.selected = true;
+                }
+            }
+            for (const words of element.querySelectorAll('[data-mh-disabled-words]')) {
+                words.hidden = fit;
+            }
         }
     };
 

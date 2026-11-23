@@ -25,11 +25,32 @@ final class StoreWords
     /** What a price says where the giver chooses the amount. */
     public const string ANY_AMOUNT = 'Any amount';
 
+    /** The item form's line under This is a donation: what a donation is. */
+    public const string DONATION_HINT = 'A gift, not a sale; it may let the giver choose the amount.';
+
     /** The item form's line under Numbered units: what an item with numbered units is. */
-    public const string NUMBERED_HINT = 'Each one sold is a numbered thing, like storage bin 12.';
+    public const string NUMBERED_HINT = 'Each holder gets a numbered unit, like storage bin 12, by the month or the year.';
 
     /** The item form's line under the grace period: what the grace is. */
-    public const string GRACE_HINT = 'How long after a missed payment they keep it.';
+    public const string GRACE_HINT = 'Days after the last paid day before it expires.';
+
+    /** The item form's line under Offered in the Store: what turning it off does. */
+    public const string OFFERED_HINT = 'Off: no one new can buy it or be assigned it.';
+
+    /** The item form's words under a choice that is made with the item and never changed. */
+    public const string SET_WHEN_MADE = 'Can\'t be changed once the item is made.';
+
+    /** The item form's words under Numbered units while the item is a donation. */
+    public const string NO_UNITS_FOR_DONATION = 'A donation has no numbered units.';
+
+    /** The item form's words under the tax class while the item is a donation. */
+    public const string DONATION_TAX = 'Set for every donation on the Tax rates page.';
+
+    /** The item form's words beside Any amount while the item is no donation. */
+    public const string ANY_AMOUNT_DONATION_ONLY = 'Only for a donation.';
+
+    /** The item form's words under Included with while the item has no numbered units. */
+    public const string INCLUDED_NUMBERED_ONLY = 'Only for an item with numbered units.';
 
     /**
      * An item's type.
@@ -131,6 +152,17 @@ final class StoreWords
             ItemTakenBy::Anyone => 'Anyone',
             default => Words::of($takenBy),
         };
+    }
+
+    /**
+     * Who can buy an item, as the item form offers the choice: an item only admins give says that they
+     * assign it, since no one buys it.
+     *
+     * @param  ItemTakenBy  $takenBy  The choice.
+     */
+    public static function buyerChoice(ItemTakenBy $takenBy): string
+    {
+        return $takenBy === ItemTakenBy::AdminsAssign ? 'No one; admins assign it' : self::buyer($takenBy);
     }
 
     /**

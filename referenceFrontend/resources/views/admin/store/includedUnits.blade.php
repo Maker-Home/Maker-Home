@@ -8,8 +8,8 @@
     in the fieldset; where the person may list no type, "+ Add" is drawn disabled with the sentence that
     says why (IncludedWords::cannotSee). Saving sends every row whole
     (App\Http\Controllers\Admin\Store\ItemInput): the field ItemInput::INCLUDED_DRAWN says the form drew
-    the rows, so a save with every row removed sends none. For a new item it is shown only while it has
-    numbered units (data-mh-shown-when, public/assets/formFits.js). What the server or the form refused of
+    the rows, so a save with every row removed sends none. For a new item it is enabled only while it has
+    numbered units, and says so while it is disabled (data-mh-enabled-when, public/assets/formFits.js). What the server or the form refused of
     the rows is drawn in the fieldset, in its words.
 --}}
 @use('App\ApiClient\IncludedUnitType')
@@ -31,8 +31,11 @@
         }
     }
 @endphp
-<fieldset class="mb-3" data-testid="includedField" @if ($item === null) data-mh-shown-when="numbered:1" @endif>
+<fieldset class="mb-3" data-testid="includedField" @if ($item === null) data-mh-enabled-when="numbered:1" @endif>
     <legend class="form-label">Included with</legend>
+    @if ($item === null)
+        <div class="form-hint mb-2" data-mh-disabled-words hidden data-testid="includedNumberedOnly">{{ \App\Support\Admin\StoreWords::INCLUDED_NUMBERED_ONLY }}</div>
+    @endif
     <input type="hidden" name="{{ ItemInput::INCLUDED_DRAWN }}" value="1">
     @foreach ($includedFaults as $words)
         <div class="invalid-feedback d-block mb-2" data-testid="includedFault">{{ $words }}</div>
