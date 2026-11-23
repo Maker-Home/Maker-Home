@@ -1,0 +1,118 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Feature\Admin;
+
+use Tests\Support\Admin\ContractAnswers as A;
+
+/**
+ * A document's text written in Markdown on the admin's screens (docs/design.md CNT-7, SEC-19), with the
+ * client's answers scripted with the format added to the contract's list, since the server keeps no
+ * version in Markdown yet: the document's page, a
+ * version's page and the form's Preview each draw it through the one component that draws every format,
+ * strong, a numbered list, a quote and a rule among it, a script typed into it as text, a link to another
+ * scheme as typed, and the document's own picture from the admin's address for it. Preview draws an edit
+ * of a document whose version stands in Markdown as Markdown, and a new document in the marks the server
+ * keeps it in.
+ */
+final class DocumentMarkdownScreensTest extends AdminScreenTestCase
+{
+    /** The permissions of a person who looks after documents. */
+    private const array MANAGER = ['messages.document.viewAll', 'messages.document.manage'];
+
+    /** The version tag of the document as the API answers it. */
+    private const string TAG = '"rfc7b2ede966456b3d0dbb0385a735411"';
+
+    public function test_the_document_page_draws_a_text_in_markdown_through_the_one_component(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->answerWithAValueAdded('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
+
+        $page = $this->get('/admin/documents/'.A::id('page'));
+
+        self::assertAdminPage($page);
+        self::assertMarkdownDrawn((string) $page->getContent(), '/admin/documents/');
+    }
+
+    public function test_a_version_page_draws_a_text_in_markdown_through_the_one_component(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->answerWithAValueAdded('GET', '/api/v1/documents/'.A::id('page').'/versions/2', 200, ['etag' => '"r21f852fcdfd6f22a3696313ea7de909f"', 'documentId' => A::id('page'), 'number' => 2,
+            'title' => 'Sample shop rules', 'body' => self::body(), 'bodyFormat' => 'markdown', 'pdf' => null, 'madeByPersonId' => A::id('writer'), 'signAgainBy' => null, 'createdAt' => A::MOMENT,
+            'files' => [['id' => A::id('mapFile'), 'name' => 'map.png', 'type' => 'png', 'sizeBytes' => 900, 'bytesKept' => true]]]);
+
+        $page = $this->get('/admin/documents/'.A::id('page').'/versions/2');
+
+        self::assertAdminPage($page);
+        self::assertMarkdownDrawn((string) $page->getContent(), '/admin/documents/');
+    }
+
+    public function test_preview_of_an_edit_of_a_document_in_markdown_draws_it_as_markdown(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->answerWithAValueAdded('GET', '/api/v1/documents/'.A::id('page'), 200, self::document());
+
+        $page = $this->patch('/admin/documents/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => self::body(), 'etag' => self::TAG, 'preview' => '1']);
+
+        $page->assertOk();
+        $html = (string) $page->getContent();
+        $this->assertStringContainsString('data-testid="pagePreview"', $html);
+        self::assertMarkdownDrawn($html, '/admin/documents/');
+        $this->assertSame([], $this->api->callsTo('POST', '/api/v1/documents/'.A::id('page').'/versions'));
+    }
+
+    public function test_preview_of_a_document_in_the_marks_draws_it_in_the_marks_the_server_keeps_it_in(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $this->api->answer('GET', '/api/v1/documents/'.A::id('page'), 200, self::document(['bodyFormat' => 'marks']));
+
+        $page = $this->patch('/admin/documents/'.A::id('page'), ['title' => 'Sample shop rules', 'body' => "**Bold** and *this*\n> no quote\n", 'etag' => self::TAG, 'preview' => '1']);
+
+        $html = (string) $page->assertOk()->getContent();
+        $this->assertStringContainsString('<em>Bold</em>', $html, 'The marks read one * pair as emphasis.');
+        $this->assertStringNotContainsString('<blockquote', $html);
+        $this->assertStringNotContainsString('<strong>', $html);
+    }
+
+    /**
+     * Asserts that the text of {@see self::body()} is drawn as Markdown, every value escaped.
+     *
+     * @param  string  $html  The page.
+     * @param  string  $files  The path the page's files are drawn from, before the document's id.
+     */
+    public static function assertMarkdownDrawn(string $html, string $files): void
+    {
+        self::assertStringContainsString('<h3 class="mt-3">Before you start</h3>', $html);
+        self::assertStringContainsString('<p>Read <strong>all</strong> of it.</p>', $html);
+        self::assertStringContainsString('<ol start="2"><li>Wear <a href="https://example.org/glasses" rel="noopener noreferrer">glasses</a></li>', $html);
+        self::assertStringContainsString('<blockquote class="blockquote"><p>Fire can start in seconds.</p>', $html);
+        self::assertStringContainsString('<hr>', $html);
+        self::assertStringContainsString('&lt;script&gt;alert(&#039;typed&#039;)&lt;/script&gt; [this](javascript:alert(1))', $html, 'A script and a link of another scheme show as typed.');
+        self::assertStringNotContainsString("<script>alert('typed')", $html);
+        self::assertStringContainsString('<img class="img-fluid rounded" src="'.url($files.A::id('page').'/files/'.A::id('mapFile')).'" alt="the map">', $html);
+    }
+
+    /**
+     * The text, in Markdown.
+     */
+    private static function body(): string
+    {
+        return "# Before you start\n\nRead **all** of it.\n\n2. Wear [glasses](https://example.org/glasses)\n3. Ask\n\n> Fire can start in seconds.\n\n---\n\n"
+            ."<script>alert('typed')</script> [this](javascript:alert(1))\n\n![the map](file:".A::id('mapFile').")\n";
+    }
+
+    /**
+     * The document as the API gives it, its version in Markdown.
+     *
+     * @param  array<string, mixed>  $fields  Fields to put in place of the defaults.
+     * @return array<string, mixed>
+     */
+    private static function document(array $fields = []): array
+    {
+        return ['id' => A::id('page'), 'etag' => self::TAG, 'title' => 'Sample shop rules', 'body' => self::body(), 'bodyFormat' => 'markdown',
+            'audience' => ['set' => 'goodStanding', 'recordId' => null], 'inMenu' => true, 'signing' => null, 'version' => 3, 'changedAt' => A::MOMENT, 'retiredAt' => null,
+            'yours' => ['mayChange' => true], 'audienceInUse' => true,
+            'files' => [['id' => A::id('mapFile'), 'name' => 'map.png', 'type' => 'png', 'sizeBytes' => 1500, 'putAt' => A::MOMENT]], ...$fields];
+    }
+}

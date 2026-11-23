@@ -9,7 +9,7 @@
     read it (admin.documents.audienceFields, with $choices) and whether it is shown in the menu, ticked to
     start, its hidden "0" before the tick so an unticked box is sent as no. A document edited asks nothing
     else, and lists its files, each with the mark that puts it in the text. Preview sends the form to be
-    drawn again with $preview, the text as members will see it (admin.documents.body), above the fields.
+    drawn again with $preview, the text as members will see it (<x-version-body>), above the fields.
     The form carries $idempotencyKey, so a second press creates no second document and publishes no second
     version; an edit carries $etag, the version tag of the document it was drawn with
     (App\Support\Admin\RecordTags). Where someone else changed the document since, the refusal is drawn in
@@ -58,7 +58,7 @@
             <section class="card mb-3" aria-labelledby="pagePreviewTitle" data-testid="pagePreview">
                 <div class="card-header"><h2 class="card-title" id="pagePreviewTitle">Preview: {{ $input->title }}</h2></div>
                 <div class="card-body">
-                    @include('admin.documents.body', ['blocks' => $preview, 'files' => $files, 'address' => $address])
+                    <x-version-body :body="$preview" :files="$files" :address="$address" empty="The document has no text, only its title and its files." />
                 </div>
             </section>
         @endif

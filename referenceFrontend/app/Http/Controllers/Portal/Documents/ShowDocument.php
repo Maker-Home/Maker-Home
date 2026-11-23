@@ -8,14 +8,15 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\DocumentFile;
 use App\ApiClient\Refusal;
 use App\Services\Portal\PortalAnswers;
-use App\Support\Portal\DocumentMarks;
+use App\Support\Portal\VersionBody;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Response;
 
 /**
  * `GET /portal/documents/{documentId}`: one document the person may read (docs/design.md POR-15, CNT-7,
- * SEC-19, `readDocument`), one call: its title, its text drawn from the server's marks into markup of the
- * frontend's own, never as markup the writer typed, so a script typed into a document shows as text, and
+ * SEC-19, `readDocument`), one call: its title, its text drawn as its version is drawn, by its `bodyFormat`
+ * ({@see VersionBody}), into markup of the frontend's own, never as markup the writer typed, so a script
+ * typed into a document shows as text, and
  * its files, each a link that saves it. A picture the text names is drawn from the frontend's own address
  * for the file, one more call each as the browser fetches it. A document the person is not among those it
  * is for is refused in the API's words, which name who it is for.
@@ -47,7 +48,7 @@ final readonly class ShowDocument
 
         return new Response($this->views->make('portal.documents.show', [
             'document' => $document,
-            'blocks' => DocumentMarks::blocks($document->body ?? '', array_map(static fn (DocumentFile $file): string => $file->id, $document->files ?? [])),
+            'text' => VersionBody::of($document->body ?? '', $document->bodyFormat, array_map(static fn (DocumentFile $file): string => $file->id, $document->files ?? [])),
             'files' => array_column(array_map(static fn (DocumentFile $file): array => ['id' => $file->id, 'file' => $file], $document->files ?? []), 'file', 'id'),
         ])->render());
     }

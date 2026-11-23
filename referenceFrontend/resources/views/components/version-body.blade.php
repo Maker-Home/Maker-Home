@@ -11,6 +11,13 @@
     nothing where that is null. With `links` false, a link and a file are drawn as their text alone,
     so a page left at a door, a check-in tablet's signing page, has nothing a touch could follow.
 
+    One written in Markdown (`body->nodes`, App\Support\Portal\DocumentMarkdown) is drawn node by node by
+    one view that draws each node's own nodes (documents.nodes), under the same rules: every value written
+    escaped, a heading a level under `level`, a file drawn from `address`, and with `links` false a link
+    and a file drawn as their text alone. This component draws every format, on every page that shows a
+    document's text: the admin's document and version pages and the form's Preview, the member's page of
+    a document, and every page that shows or signs an agreement.
+
     A version given as a PDF (`body->pdf`, App\Support\Portal\VersionPdf) is drawn before any other branch,
     in the place of the text, as one block: the version's title in bold, "PDF" and its size, and a plain
     link styled as a button, "Open the agreement (PDF)" or, for a document that is not an agreement, "Open
@@ -54,6 +61,8 @@
     @if ($empty !== null)
         <p class="text-secondary mb-0" data-testid="pageEmpty">{{ $empty }}</p>
     @endif
+@elseif ($body->nodes !== null)
+    @include('documents.nodes', ['nodes' => $body->nodes, 'tight' => false, 'files' => $files, 'fetched' => $fetched, 'level' => $level, 'links' => $links])
 @elseif ($body->plain())
     @foreach ($body->paragraphs as $paragraph)
         <p @class(['mb-0' => $loop->last])>{{ $paragraph }}</p>

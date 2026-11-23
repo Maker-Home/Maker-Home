@@ -75,6 +75,26 @@ final class MemberDocumentsTest extends PortalTestCase
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/documents/'.A::id('page')));
     }
 
+    public function test_a_document_in_markdown_is_drawn_by_its_format_through_the_one_component(): void
+    {
+        $this->signInAsMember();
+        $body = "# Before you start\n\nRead **all** of it.\n\n2. Wear [glasses](https://example.org/glasses)\n3. Ask\n\n> Fire can start in seconds.\n\n---\n\n"
+            ."<script>alert('typed')</script> [this](javascript:alert(1))\n\n![the map](file:".A::id('mapFile').")\n";
+        $this->api->answerWithAValueAdded('GET', '/api/v1/documents/'.A::id('page'), 200, ['etag' => '"r02a1af81bbaeee927bbf17ba46163165"', 'bodyFormat' => 'markdown', ...self::document($body)]);
+
+        $page = $this->get('/portal/documents/'.A::id('page'));
+
+        self::assertPortalPage($page);
+        $html = (string) $page->getContent();
+        $this->assertStringContainsString('<h2 class="mt-3">Before you start</h2>', $html, 'A heading of the text is a level under the document\'s title.');
+        $this->assertStringContainsString('<p>Read <strong>all</strong> of it.</p>', $html);
+        $this->assertStringContainsString('<ol start="2"><li>Wear <a href="https://example.org/glasses" rel="noopener noreferrer">glasses</a></li>', $html);
+        $this->assertStringContainsString('<blockquote class="blockquote"><p>Fire can start in seconds.</p>', $html);
+        $this->assertStringContainsString('&lt;script&gt;alert(&#039;typed&#039;)&lt;/script&gt; [this](javascript:alert(1))', $html, 'A script and a link of another scheme show as typed.');
+        $this->assertStringNotContainsString("<script>alert('typed')", $html);
+        $this->assertStringContainsString('<img class="img-fluid rounded" src="'.url('/portal/documents/'.A::id('page').'/files/'.A::id('mapFile')).'" alt="the map">', $html);
+    }
+
     public function test_a_document_for_others_is_refused_in_the_servers_words(): void
     {
         $this->signInAsMember();

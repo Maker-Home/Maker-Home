@@ -34,7 +34,7 @@
     const LINK_SCHEMES = /^(?:https?|mailto):/i;
 
     /** A link to a file of the document, with the file's id. */
-    const FILE_LINK = /^file:([A-Za-z0-9_-]+)$/;
+    const FILE_LINK = /^file:([A-Za-z0-9_-]+)$/i;
 
     /** The marks of a link that the editor writes back bare or in angle brackets, as its address. */
     const ADDRESS_MARKUPS = ['linkify', 'autolink'];

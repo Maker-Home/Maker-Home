@@ -1,5 +1,5 @@
 {
-    "about": "The Markdown a document holds, as one list of cases that the frontend's reader and the editor's browser spec both read. Each case is a Markdown text; subset says whether its construct is On or Off in a document; roundTrip is the text the editor gives back after the rich text and the Markdown are switched twice, or null where the editor's spec does not compare it; tree is the reader's tree of the text, which the reader's package writes. Files are the document's own, which a picture or a file link may name.",
+    "about": "The Markdown a document holds, as one list of cases that the frontend's reader and the editor's browser spec both read. Each case is a Markdown text; subset says whether its construct is On or Off in a document; roundTrip is the text the editor gives back after the rich text and the Markdown are switched twice, or null where the editor's spec does not compare it; tree is the reader's tree of the text, which the reader's test holds it to, and holds the reader's tree of roundTrip to as well. In a tree, text is a string, exactly as it is drawn, and every other node an object: its type, what that type needs (a heading's level, a list's start and whether it is tight, a link's address, a file's or a picture's fileId, a picture's text, a title where one was written) and its children. Files are the document's own, which a picture or a file link may name.",
     "files": [
         "sampleFloorPlan",
         "sampleShopRules"
@@ -11,7 +11,7 @@
             "subset": "On",
             "markdown": "One paragraph.\n\nAnother paragraph.",
             "roundTrip": "One paragraph.\n\nAnother paragraph.",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["One paragraph."]},{"type":"paragraph","children":["Another paragraph."]}]
         },
         {
             "name": "A line end inside a paragraph",
@@ -19,7 +19,7 @@
             "subset": "On",
             "markdown": "A line\nand the next line.",
             "roundTrip": "A line\nand the next line.",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["A line and the next line."]}]
         },
         {
             "name": "A line break by two spaces",
@@ -27,7 +27,7 @@
             "subset": "On",
             "markdown": "First line  \nsecond line.",
             "roundTrip": "First line  \nsecond line.",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["First line",{"type":"lineBreak"},"second line."]}]
         },
         {
             "name": "A line break by a backslash",
@@ -35,7 +35,7 @@
             "subset": "On",
             "markdown": "First line\\\nsecond line.",
             "roundTrip": "First line\\\nsecond line.",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["First line",{"type":"lineBreak"},"second line."]}]
         },
         {
             "name": "Heading 1",
@@ -43,7 +43,7 @@
             "subset": "On",
             "markdown": "# Heading one",
             "roundTrip": "# Heading one",
-            "tree": null
+            "tree": [{"type":"heading","level":1,"children":["Heading one"]}]
         },
         {
             "name": "Heading 2",
@@ -51,7 +51,7 @@
             "subset": "On",
             "markdown": "## Heading two",
             "roundTrip": "## Heading two",
-            "tree": null
+            "tree": [{"type":"heading","level":2,"children":["Heading two"]}]
         },
         {
             "name": "Heading 3",
@@ -59,7 +59,15 @@
             "subset": "On",
             "markdown": "### Heading three",
             "roundTrip": "### Heading three",
-            "tree": null
+            "tree": [{"type":"heading","level":3,"children":["Heading three"]}]
+        },
+        {
+            "name": "Heading with closing marks",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "## Heading two ##",
+            "roundTrip": null,
+            "tree": [{"type":"heading","level":2,"children":["Heading two"]}]
         },
         {
             "name": "Heading 4",
@@ -67,7 +75,7 @@
             "subset": "Off",
             "markdown": "#### Heading four",
             "roundTrip": "#### Heading four",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["#### Heading four"]}]
         },
         {
             "name": "Heading 6",
@@ -75,7 +83,7 @@
             "subset": "Off",
             "markdown": "###### Heading six",
             "roundTrip": "###### Heading six",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["###### Heading six"]}]
         },
         {
             "name": "Heading underlined with =",
@@ -83,7 +91,7 @@
             "subset": "On",
             "markdown": "Heading one\n===========",
             "roundTrip": "Heading one\n=",
-            "tree": null
+            "tree": [{"type":"heading","level":1,"children":["Heading one"]}]
         },
         {
             "name": "Heading underlined with -",
@@ -91,7 +99,7 @@
             "subset": "On",
             "markdown": "Heading two\n-----------",
             "roundTrip": "Heading two\n-",
-            "tree": null
+            "tree": [{"type":"heading","level":2,"children":["Heading two"]}]
         },
         {
             "name": "Bullet list with -",
@@ -99,7 +107,7 @@
             "subset": "On",
             "markdown": "- One\n- Two\n- Three",
             "roundTrip": "- One\n- Two\n- Three",
-            "tree": null
+            "tree": [{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"paragraph","children":["One"]}]},{"type":"item","children":[{"type":"paragraph","children":["Two"]}]},{"type":"item","children":[{"type":"paragraph","children":["Three"]}]}]}]
         },
         {
             "name": "Bullet list with *",
@@ -107,7 +115,7 @@
             "subset": "On",
             "markdown": "* One\n* Two",
             "roundTrip": "* One\n* Two",
-            "tree": null
+            "tree": [{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"paragraph","children":["One"]}]},{"type":"item","children":[{"type":"paragraph","children":["Two"]}]}]}]
         },
         {
             "name": "Bullet list with +",
@@ -115,7 +123,7 @@
             "subset": "On",
             "markdown": "+ One\n+ Two",
             "roundTrip": "+ One\n+ Two",
-            "tree": null
+            "tree": [{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"paragraph","children":["One"]}]},{"type":"item","children":[{"type":"paragraph","children":["Two"]}]}]}]
         },
         {
             "name": "Numbered list with .",
@@ -123,7 +131,7 @@
             "subset": "On",
             "markdown": "1. One\n2. Two\n3. Three",
             "roundTrip": "1. One\n2. Two\n3. Three",
-            "tree": null
+            "tree": [{"type":"numberedList","start":1,"tight":true,"children":[{"type":"item","children":[{"type":"paragraph","children":["One"]}]},{"type":"item","children":[{"type":"paragraph","children":["Two"]}]},{"type":"item","children":[{"type":"paragraph","children":["Three"]}]}]}]
         },
         {
             "name": "Numbered list with )",
@@ -131,7 +139,15 @@
             "subset": "On",
             "markdown": "1) One\n2) Two",
             "roundTrip": "1) One\n2) Two",
-            "tree": null
+            "tree": [{"type":"numberedList","start":1,"tight":true,"children":[{"type":"item","children":[{"type":"paragraph","children":["One"]}]},{"type":"item","children":[{"type":"paragraph","children":["Two"]}]}]}]
+        },
+        {
+            "name": "A line straight after a list item",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "- One\nand more of one",
+            "roundTrip": null,
+            "tree": [{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"paragraph","children":["One and more of one"]}]}]}]
         },
         {
             "name": "Emphasis with *",
@@ -139,7 +155,7 @@
             "subset": "On",
             "markdown": "Some *emphasis* here.",
             "roundTrip": "Some *emphasis* here.",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["Some ",{"type":"emphasis","children":["emphasis"]}," here."]}]
         },
         {
             "name": "Emphasis with _",
@@ -147,7 +163,7 @@
             "subset": "On",
             "markdown": "Some _emphasis_ here.",
             "roundTrip": "Some _emphasis_ here.",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["Some ",{"type":"emphasis","children":["emphasis"]}," here."]}]
         },
         {
             "name": "Strong with **",
@@ -155,7 +171,7 @@
             "subset": "On",
             "markdown": "Some **strong** text.",
             "roundTrip": "Some **strong** text.",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["Some ",{"type":"strong","children":["strong"]}," text."]}]
         },
         {
             "name": "Strong with __",
@@ -163,7 +179,7 @@
             "subset": "On",
             "markdown": "Some __strong__ text.",
             "roundTrip": "Some __strong__ text.",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["Some ",{"type":"strong","children":["strong"]}," text."]}]
         },
         {
             "name": "Emphasis holding a link",
@@ -171,7 +187,7 @@
             "subset": "On",
             "markdown": "*See [the manual](https://example.org/manual) first*",
             "roundTrip": "*See [the manual](https://example.org/manual) first*",
-            "tree": null
+            "tree": [{"type":"paragraph","children":[{"type":"emphasis","children":["See ",{"type":"link","address":"https://example.org/manual","children":["the manual"]}," first"]}]}]
         },
         {
             "name": "Link with a title",
@@ -179,7 +195,7 @@
             "subset": "On",
             "markdown": "A [link](https://example.org/page \"Page title\") here.",
             "roundTrip": "A [link](https://example.org/page \"Page title\") here.",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["A ",{"type":"link","address":"https://example.org/page","title":"Page title","children":["link"]}," here."]}]
         },
         {
             "name": "Link to an email address",
@@ -187,7 +203,15 @@
             "subset": "On",
             "markdown": "Write to [the desk](mailto:desk@example.org).",
             "roundTrip": "Write to [the desk](mailto:desk@example.org).",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["Write to ",{"type":"link","address":"mailto:desk@example.org","children":["the desk"]},"."]}]
+        },
+        {
+            "name": "Link with its scheme in capitals",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "A [link](HTTPS://example.org/page) here.",
+            "roundTrip": null,
+            "tree": [{"type":"paragraph","children":["A ",{"type":"link","address":"HTTPS://example.org/page","children":["link"]}," here."]}]
         },
         {
             "name": "Link by reference",
@@ -195,7 +219,7 @@
             "subset": "On",
             "markdown": "A [reference][docs] link.\n\n[docs]: https://example.org/docs",
             "roundTrip": "A [reference][docs] link.\n\n[DOCS]: https://example.org/docs",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["A ",{"type":"link","address":"https://example.org/docs","children":["reference"]}," link."]}]
         },
         {
             "name": "Address in angle brackets",
@@ -203,7 +227,7 @@
             "subset": "On",
             "markdown": "<https://example.org/page>",
             "roundTrip": "<https://example.org/page>",
-            "tree": null
+            "tree": [{"type":"paragraph","children":[{"type":"link","address":"https://example.org/page","children":["https://example.org/page"]}]}]
         },
         {
             "name": "Email address in angle brackets",
@@ -211,7 +235,7 @@
             "subset": "On",
             "markdown": "<desk@example.org>",
             "roundTrip": "[desk@example.org](mailto:desk@example.org)",
-            "tree": null
+            "tree": [{"type":"paragraph","children":[{"type":"link","address":"mailto:desk@example.org","children":["desk@example.org"]}]}]
         },
         {
             "name": "Picture of the document's own",
@@ -219,7 +243,7 @@
             "subset": "On",
             "markdown": "![Floor plan](file:sampleFloorPlan)",
             "roundTrip": "![Floor plan](file:sampleFloorPlan)",
-            "tree": null
+            "tree": [{"type":"paragraph","children":[{"type":"picture","fileId":"sampleFloorPlan","text":"Floor plan"}]}]
         },
         {
             "name": "Link to a file of the document's own",
@@ -227,7 +251,23 @@
             "subset": "On",
             "markdown": "The [shop rules](file:sampleShopRules) are attached.",
             "roundTrip": "The [shop rules](file:sampleShopRules) are attached.",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["The ",{"type":"file","fileId":"sampleShopRules","children":["shop rules"]}," are attached."]}]
+        },
+        {
+            "name": "Link to a file with its scheme in capitals",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "The [shop rules](FILE:sampleShopRules) are attached.",
+            "roundTrip": null,
+            "tree": [{"type":"paragraph","children":["The ",{"type":"file","fileId":"sampleShopRules","children":["shop rules"]}," are attached."]}]
+        },
+        {
+            "name": "Link to a file with no text",
+            "group": "subset",
+            "subset": "On",
+            "markdown": "See [](file:sampleShopRules).",
+            "roundTrip": null,
+            "tree": [{"type":"paragraph","children":["See ",{"type":"file","fileId":"sampleShopRules"},"."]}]
         },
         {
             "name": "Backslash escape",
@@ -235,7 +275,7 @@
             "subset": "On",
             "markdown": "Not \\*emphasis\\* at all.",
             "roundTrip": "Not \\*emphasis\\* at all.",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["Not *emphasis* at all."]}]
         },
         {
             "name": "Entities decoded to text",
@@ -243,7 +283,7 @@
             "subset": "On",
             "markdown": "Fish &amp; chips &#35;1",
             "roundTrip": "Fish & chips #1",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["Fish & chips #1"]}]
         },
         {
             "name": "Block quote",
@@ -251,7 +291,7 @@
             "subset": "On",
             "markdown": "> A fire can start in seconds.",
             "roundTrip": "> A fire can start in seconds.",
-            "tree": null
+            "tree": [{"type":"blockQuote","children":[{"type":"paragraph","children":["A fire can start in seconds."]}]}]
         },
         {
             "name": "Rule of dashes",
@@ -259,7 +299,7 @@
             "subset": "On",
             "markdown": "Above.\n\n---\n\nBelow.",
             "roundTrip": "Above.\n\n---\n\nBelow.",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["Above."]},{"type":"rule"},{"type":"paragraph","children":["Below."]}]
         },
         {
             "name": "Rule of stars",
@@ -267,7 +307,7 @@
             "subset": "On",
             "markdown": "Above.\n\n***\n\nBelow.",
             "roundTrip": "Above.\n\n***\n\nBelow.",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["Above."]},{"type":"rule"},{"type":"paragraph","children":["Below."]}]
         },
         {
             "name": "Inline code",
@@ -275,7 +315,7 @@
             "subset": "Off",
             "markdown": "Use `npm` here.",
             "roundTrip": "Use \\`npm\\` here.",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["Use `npm` here."]}]
         },
         {
             "name": "Fenced code",
@@ -283,7 +323,7 @@
             "subset": "Off",
             "markdown": "```\ncode\n```",
             "roundTrip": "\\`\\`\\`\ncode\n\\`\\`\\`",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["``` code ```"]}]
         },
         {
             "name": "Strikethrough",
@@ -291,7 +331,7 @@
             "subset": "Off",
             "markdown": "~~gone~~",
             "roundTrip": "\\~\\~gone\\~\\~",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["~~gone~~"]}]
         },
         {
             "name": "Table",
@@ -299,7 +339,7 @@
             "subset": "Off",
             "markdown": "| a | b |\n| - | - |\n| 1 | 2 |",
             "roundTrip": "| a | b |\n| - | - |\n| 1 | 2 |",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["| a | b | | - | - | | 1 | 2 |"]}]
         },
         {
             "name": "Inline HTML",
@@ -307,7 +347,7 @@
             "subset": "Off",
             "markdown": "<b>bold</b> text",
             "roundTrip": "\\<b\\>bold\\</b\\> text",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["<b>bold</b> text"]}]
         },
         {
             "name": "Spoiler",
@@ -315,7 +355,7 @@
             "subset": "Off",
             "markdown": ">! hidden",
             "roundTrip": null,
-            "tree": null
+            "tree": [{"type":"blockQuote","children":[{"type":"paragraph","children":["! hidden"]}]}]
         },
         {
             "name": "Tag link",
@@ -323,7 +363,7 @@
             "subset": "Off",
             "markdown": "[tag:laser]",
             "roundTrip": "\\[tag:laser\\]",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["[tag:laser]"]}]
         },
         {
             "name": "Keyboard, subscript and superscript tags",
@@ -331,7 +371,7 @@
             "subset": "Off",
             "markdown": "Press <kbd>Ctrl</kbd>, H<sub>2</sub>O, x<sup>2</sup>",
             "roundTrip": "Press \\<kbd\\>Ctrl\\</kbd\\>, H\\<sub\\>2\\</sub\\>O, x\\<sup\\>2\\</sup\\>",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["Press <kbd>Ctrl</kbd>, H<sub>2</sub>O, x<sup>2</sup>"]}]
         },
         {
             "name": "Script element",
@@ -339,7 +379,7 @@
             "subset": "Off",
             "markdown": "<script>alert(1)</script>",
             "roundTrip": null,
-            "tree": null
+            "tree": [{"type":"paragraph","children":["<script>alert(1)</script>"]}]
         },
         {
             "name": "Picture with onerror",
@@ -347,7 +387,7 @@
             "subset": "Off",
             "markdown": "<img src=x onerror=alert(1)>",
             "roundTrip": null,
-            "tree": null
+            "tree": [{"type":"paragraph","children":["<img src=x onerror=alert(1)>"]}]
         },
         {
             "name": "Style element",
@@ -355,7 +395,7 @@
             "subset": "Off",
             "markdown": "<style>body{display:none}</style>",
             "roundTrip": null,
-            "tree": null
+            "tree": [{"type":"paragraph","children":["<style>body{display:none}</style>"]}]
         },
         {
             "name": "HTML comment",
@@ -363,7 +403,7 @@
             "subset": "Off",
             "markdown": "<!-- a comment -->",
             "roundTrip": null,
-            "tree": null
+            "tree": [{"type":"paragraph","children":["<!-- a comment -->"]}]
         },
         {
             "name": "Link to javascript:",
@@ -371,7 +411,7 @@
             "subset": "Off",
             "markdown": "[x](javascript:alert(1))",
             "roundTrip": null,
-            "tree": null
+            "tree": [{"type":"paragraph","children":["[x](javascript:alert(1))"]}]
         },
         {
             "name": "Link to javascript: in mixed case",
@@ -379,7 +419,7 @@
             "subset": "Off",
             "markdown": "[x](JaVaScRiPt:alert(1))",
             "roundTrip": null,
-            "tree": null
+            "tree": [{"type":"paragraph","children":["[x](JaVaScRiPt:alert(1))"]}]
         },
         {
             "name": "Link to javascript: with an entity in the scheme",
@@ -387,7 +427,7 @@
             "subset": "Off",
             "markdown": "[x](jav&#x61;script:alert(1))",
             "roundTrip": null,
-            "tree": null
+            "tree": [{"type":"paragraph","children":["[x](javascript:alert(1))"]}]
         },
         {
             "name": "Link to javascript: with a tab in the scheme",
@@ -395,7 +435,7 @@
             "subset": "Off",
             "markdown": "[x](java\tscript:alert(1))",
             "roundTrip": null,
-            "tree": null
+            "tree": [{"type":"paragraph","children":["[x](java\tscript:alert(1))"]}]
         },
         {
             "name": "Address in angle brackets to javascript:",
@@ -403,7 +443,7 @@
             "subset": "Off",
             "markdown": "<javascript:alert(1)>",
             "roundTrip": null,
-            "tree": null
+            "tree": [{"type":"paragraph","children":["<javascript:alert(1)>"]}]
         },
         {
             "name": "Link to data:",
@@ -411,7 +451,7 @@
             "subset": "Off",
             "markdown": "[x](data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==)",
             "roundTrip": null,
-            "tree": null
+            "tree": [{"type":"paragraph","children":["[x](data:text/html;base64,PHNjcmlwdD5hbGVydCgxKTwvc2NyaXB0Pg==)"]}]
         },
         {
             "name": "Link to vbscript:",
@@ -419,7 +459,7 @@
             "subset": "Off",
             "markdown": "[x](vbscript:msgbox(1))",
             "roundTrip": null,
-            "tree": null
+            "tree": [{"type":"paragraph","children":["[x](vbscript:msgbox(1))"]}]
         },
         {
             "name": "Link by reference to javascript:",
@@ -427,7 +467,7 @@
             "subset": "Off",
             "markdown": "[x][evil]\n\n[evil]: javascript:alert(1)",
             "roundTrip": null,
-            "tree": null
+            "tree": [{"type":"paragraph","children":["[x](javascript:alert(1))"]}]
         },
         {
             "name": "Link title that closes its quote",
@@ -435,7 +475,7 @@
             "subset": "On",
             "markdown": "[x](https://example.org \"\\\" onmouseover=\\\"alert(1)\")",
             "roundTrip": null,
-            "tree": null
+            "tree": [{"type":"paragraph","children":[{"type":"link","address":"https://example.org","title":"\" onmouseover=\"alert(1)","children":["x"]}]}]
         },
         {
             "name": "Picture from another address",
@@ -443,7 +483,7 @@
             "subset": "Off",
             "markdown": "![x](https://elsewhere.example/picture.png)",
             "roundTrip": null,
-            "tree": null
+            "tree": [{"type":"paragraph","children":["![x](https://elsewhere.example/picture.png)"]}]
         },
         {
             "name": "Picture of a file not the document's",
@@ -451,23 +491,55 @@
             "subset": "Off",
             "markdown": "![x](file:notMine)",
             "roundTrip": null,
-            "tree": null
+            "tree": [{"type":"paragraph","children":["![x](file:notMine)"]}]
+        },
+        {
+            "name": "Link to a file not the document's",
+            "group": "security",
+            "subset": "Off",
+            "markdown": "[x](file:notMine)",
+            "roundTrip": null,
+            "tree": [{"type":"paragraph","children":["[x](file:notMine)"]}]
+        },
+        {
+            "name": "Link to a file id with a scheme after it",
+            "group": "security",
+            "subset": "Off",
+            "markdown": "[x](file:sampleShopRules/../javascript:alert(1))",
+            "roundTrip": null,
+            "tree": [{"type":"paragraph","children":["[x](file:sampleShopRules/../javascript:alert(1))"]}]
+        },
+        {
+            "name": "Bare address to javascript:",
+            "group": "security",
+            "subset": "Off",
+            "markdown": "See javascript:alert(1) here.",
+            "roundTrip": null,
+            "tree": [{"type":"paragraph","children":["See javascript:alert(1) here."]}]
+        },
+        {
+            "name": "Escaped markup in text",
+            "group": "security",
+            "subset": "Off",
+            "markdown": "Fish &lt;script&gt;alert(1)&lt;/script&gt; and \\<b\\>",
+            "roundTrip": null,
+            "tree": [{"type":"paragraph","children":["Fish <script>alert(1)</script> and <b>"]}]
         },
         {
             "name": "200 nested block quotes",
             "group": "security",
-            "subset": "Off",
+            "subset": "On",
             "markdown": "> > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > deep",
             "roundTrip": null,
-            "tree": null
+            "tree": [{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"blockQuote","children":[{"type":"paragraph","children":["> > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > > deep"]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]
         },
         {
             "name": "200 nested bullet lists",
             "group": "security",
-            "subset": "Off",
+            "subset": "On",
             "markdown": "- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - deep",
             "roundTrip": null,
-            "tree": null
+            "tree": [{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"paragraph","children":["- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - deep"]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]}]
         },
         {
             "name": "Tight list",
@@ -475,7 +547,7 @@
             "subset": "On",
             "markdown": "- One\n- Two",
             "roundTrip": "- One\n- Two",
-            "tree": null
+            "tree": [{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"paragraph","children":["One"]}]},{"type":"item","children":[{"type":"paragraph","children":["Two"]}]}]}]
         },
         {
             "name": "Loose list",
@@ -483,7 +555,7 @@
             "subset": "On",
             "markdown": "- One\n\n- Two",
             "roundTrip": "- One\n\n- Two",
-            "tree": null
+            "tree": [{"type":"bulletList","tight":false,"children":[{"type":"item","children":[{"type":"paragraph","children":["One"]}]},{"type":"item","children":[{"type":"paragraph","children":["Two"]}]}]}]
         },
         {
             "name": "Nested list",
@@ -491,7 +563,7 @@
             "subset": "On",
             "markdown": "- One\n  - Inner\n- Two",
             "roundTrip": "- One\n  - Inner\n- Two",
-            "tree": null
+            "tree": [{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"paragraph","children":["One"]},{"type":"bulletList","tight":true,"children":[{"type":"item","children":[{"type":"paragraph","children":["Inner"]}]}]}]},{"type":"item","children":[{"type":"paragraph","children":["Two"]}]}]}]
         },
         {
             "name": "Numbered list starting at 3",
@@ -499,7 +571,7 @@
             "subset": "On",
             "markdown": "3. Three\n4. Four",
             "roundTrip": "3. Three\n4. Four",
-            "tree": null
+            "tree": [{"type":"numberedList","start":3,"tight":true,"children":[{"type":"item","children":[{"type":"paragraph","children":["Three"]}]},{"type":"item","children":[{"type":"paragraph","children":["Four"]}]}]}]
         },
         {
             "name": "Rule of spaced dashes",
@@ -507,7 +579,7 @@
             "subset": "On",
             "markdown": "Above.\n\n- - -\n\nBelow.",
             "roundTrip": "Above.\n\n---\n\nBelow.",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["Above."]},{"type":"rule"},{"type":"paragraph","children":["Below."]}]
         },
         {
             "name": "A line indented four spaces after a blank line",
@@ -515,7 +587,7 @@
             "subset": "Off",
             "markdown": "Text.\n\n    indented line",
             "roundTrip": "Text.\n\nindented line",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["Text."]},{"type":"paragraph","children":["indented line"]}]
         },
         {
             "name": "Bare address in a sentence",
@@ -523,7 +595,7 @@
             "subset": "On",
             "markdown": "See https://example.org/page for more.",
             "roundTrip": "See https://example.org/page for more.",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["See ",{"type":"link","address":"https://example.org/page","children":["https://example.org/page"]}," for more."]}]
         },
         {
             "name": "Bare address before a full stop",
@@ -531,7 +603,7 @@
             "subset": "On",
             "markdown": "Read https://example.org/page.",
             "roundTrip": "Read https://example.org/page.",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["Read ",{"type":"link","address":"https://example.org/page","children":["https://example.org/page"]},"."]}]
         },
         {
             "name": "Bare address in brackets",
@@ -539,7 +611,15 @@
             "subset": "On",
             "markdown": "(see https://example.org/page)",
             "roundTrip": "(see https://example.org/page)",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["(see ",{"type":"link","address":"https://example.org/page","children":["https://example.org/page"]},")"]}]
+        },
+        {
+            "name": "Bare address with http",
+            "group": "agreement",
+            "subset": "On",
+            "markdown": "See http://example.org/page for more.",
+            "roundTrip": "See http://example.org/page for more.",
+            "tree": [{"type":"paragraph","children":["See ",{"type":"link","address":"http://example.org/page","children":["http://example.org/page"]}," for more."]}]
         },
         {
             "name": "www. with no scheme",
@@ -547,7 +627,7 @@
             "subset": "Off",
             "markdown": "Visit www.example.org today.",
             "roundTrip": "Visit www.example.org today.",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["Visit www.example.org today."]}]
         },
         {
             "name": "Picture description with an escape",
@@ -555,7 +635,7 @@
             "subset": "On",
             "markdown": "![C\\# logo](file:sampleFloorPlan)",
             "roundTrip": "![C# logo](file:sampleFloorPlan)",
-            "tree": null
+            "tree": [{"type":"paragraph","children":[{"type":"picture","fileId":"sampleFloorPlan","text":"C# logo"}]}]
         },
         {
             "name": "A definition no link uses",
@@ -563,7 +643,7 @@
             "subset": "On",
             "markdown": "Text.\n\n[unused]: https://example.org/unused",
             "roundTrip": "Text.",
-            "tree": null
+            "tree": [{"type":"paragraph","children":["Text."]}]
         }
     ]
 }
