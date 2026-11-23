@@ -22,9 +22,11 @@ use App\ApiClient\ToolSessionMode;
  * records share their facts but one each, so the Tools page and the Areas page, and a tool's page and an
  * area's, share their templates. A tool names the area it belongs to; an area names the area it is inside
  * and its address. A value taken from an area above names that area. Its requirements are the
- * certifications it lists or has attached, and those an area above marks as required (CERT-2). An area
- * read alone also lists what a person must have to be there, agreements signed and the ID check, its own
- * and those of each area above, naming that area (ACC-30). Its age lines are its own line for each band
+ * certifications it lists or has attached, and those an area above marks as required (CERT-2). A tool or
+ * an area read alone also lists what a person must have to be there, agreements signed and the ID check:
+ * an area's own and those of each area above, naming that area; a tool's, which lists none of its own,
+ * those of its area and each area above, or of the areas at the top for a tool in no area, each naming
+ * its area (ACC-30). Its age lines are its own line for each band
  * and the line in force there, with the area above that sets it (AGE-4). A tool also says whether it is
  * in use and how its sessions run (ACC-9). An area read alone gives its own weekly hours and those of
  * each area above it that has hours, the nearest first (ACC-16).
@@ -52,7 +54,7 @@ final readonly class PlaceShown
      * @param  ?int  $sessionSeconds  For a tool, how long a session runs, in seconds; null for an area.
      * @param  ?list<HoursPeriod>  $hours  For an area read alone, its own weekly hours, empty for every hour; null otherwise.
      * @param  ?list<AreaHoursAbove>  $hoursAbove  For an area read alone, each area above it that has hours, the nearest first, with those hours; null otherwise.
-     * @param  ?list<AreaRequirement>  $areaRequirements  For an area read alone, the agreements and the ID check it lists, its own first, then each from an area above, the nearest first; null otherwise.
+     * @param  ?list<AreaRequirement>  $areaRequirements  For a tool or an area read alone, the agreements and the ID check asked there: an area's own first, then each from an area above, the nearest first; a tool's each from its area, the nearest first; null otherwise.
      */
     public function __construct(
         public HardwareLocationType $type,
@@ -85,7 +87,8 @@ final readonly class PlaceShown
      */
     public static function ofTool(Tool $tool): self
     {
-        return new self(HardwareLocationType::Tool, $tool->id, $tool->name, $tool->area, null, null, $tool->inService, $tool->outOfServiceReason, $tool->outOfServiceSince, $tool->outOfServiceInheritedFrom, self::pieces($tool->hardware), $tool->retiredAt !== null, self::requirements($tool->certifications), self::ageLines($tool->ageLines), $tool->etag, $tool->inUse, $tool->sessionMode, $tool->sessionSeconds);
+        return new self(HardwareLocationType::Tool, $tool->id, $tool->name, $tool->area, null, null, $tool->inService, $tool->outOfServiceReason, $tool->outOfServiceSince, $tool->outOfServiceInheritedFrom, self::pieces($tool->hardware), $tool->retiredAt !== null, self::requirements($tool->certifications), self::ageLines($tool->ageLines), $tool->etag, $tool->inUse, $tool->sessionMode, $tool->sessionSeconds,
+            areaRequirements: self::areaRequirements($tool->requirements));
     }
 
     /**
@@ -138,7 +141,7 @@ final readonly class PlaceShown
     }
 
     /**
-     * The agreements and the ID check an area's read gave, each of its type.
+     * The agreements and the ID check a tool's or an area's read gave, each of its type.
      *
      * @param  ?array<mixed>  $requirements  As the client read them; null where they were left out.
      * @return ?list<AreaRequirement>

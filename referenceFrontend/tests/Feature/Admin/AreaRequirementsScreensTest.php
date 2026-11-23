@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Tests\Feature\Admin;
 
+use App\Http\Controllers\Admin\Certifications\RequirementRows;
+use App\Support\Admin\RequirementWords;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
@@ -12,12 +14,17 @@ use Tests\Support\Admin\ContractAnswers as A;
  * requirements opens a form of the area's own rows, offering an agreement signed and the ID check; its save
  * sends the rows whole with the area's certifications as they stand, through the reauthentication; a refused
  * row is drawn on that row in the server's words; and Edit requirements is drawn disabled for a person who
- * may not manage areas.
+ * may not manage areas. The save sends the rows only from a form that drew them, with the tag the form was
+ * drawn with; a save over a change made meanwhile, or by a person who may not manage the area, changes
+ * nothing. A tool's page lists what its area and each area above require, read only, with no form.
  */
 final class AreaRequirementsScreensTest extends AdminScreenTestCase
 {
     /** The version tag a form here is drawn with and sends back. */
     private const string TAG = '"r5d0e9f1a2b3c4d5e6f708192a3b4c5d6"';
+
+    /** A version tag the API gives after a change made meanwhile. */
+    private const string NEWER = '"r0c1d2e3f405162738495a6b7c8d9e0f1"';
 
     /** The permissions of a person who manages areas. */
     private const array MANAGER = ['access.area.view', 'access.area.manage'];
@@ -89,7 +96,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
         ], fallback: true);
 
         $this->sendThroughReauthentication('PUT', '/api/v1/areas/'.$id.'/requirements', 200, $area, '/admin/areas/'.$id.'/requirements/edit', 'PUT', '/admin/areas/'.$id.'/requirements',
-            ['etag' => self::TAG, 'requirements' => [
+            ['etag' => self::TAG, RequirementRows::DRAWN => '1', 'requirements' => [
                 0 => ['type' => 'identityCheck', 'documentId' => A::id('shop')],
                 3 => ['type' => 'agreement', 'documentId' => ''],
                 4 => ['type' => 'agreement', 'documentId' => A::id('lift')],
@@ -112,7 +119,7 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
             'requirements.1.documentId' => 'Each agreement is named once.',
         ]));
 
-        $answer = $this->put('/admin/areas/'.$id.'/requirements', ['etag' => self::TAG, 'requirements' => [
+        $answer = $this->put('/admin/areas/'.$id.'/requirements', ['etag' => self::TAG, RequirementRows::DRAWN => '1', 'requirements' => [
             2 => ['type' => 'agreement', 'documentId' => A::id('lift')],
             5 => ['type' => 'agreement', 'documentId' => A::id('lift')],
         ]]);
@@ -122,6 +129,100 @@ final class AreaRequirementsScreensTest extends AdminScreenTestCase
         $page->assertSee('data-testid="refusal"', false)->assertSee('Some of what you entered is not right.');
         $this->assertMatchesRegularExpression('/<select class="form-select is-invalid" id="areaRequirements-requirements-1-documentId"/', (string) $page->getContent());
         $page->assertSeeInOrder(['name="requirements[0][type]"', 'name="requirements[1][documentId]"', 'Each agreement is named once.'], false);
+    }
+
+    public function test_the_form_draws_its_hidden_field_and_keeps_an_own_agreement_no_longer_offered_for_signing(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $id = A::id('wood');
+        $this->answerArea([self::agreementRow('shop', 'Shop rules')]);
+        $this->api->answer('GET', '/api/v1/documents', 200, A::list([A::agreement('lift', 1, ['title' => 'Lifting rules'])]));
+
+        $form = $this->get('/admin/areas/'.$id.'/requirements/edit')->assertOk();
+
+        $form->assertSee('<input type="hidden" name="'.RequirementRows::DRAWN.'" value="1">', false);
+        $this->assertMatchesRegularExpression('#name="requirements\[0\]\[documentId\]".*?<option value="'.A::id('shop').'"\s*selected>Shop rules</option>#s', (string) $form->getContent());
+    }
+
+    public function test_a_post_without_the_hidden_field_leaves_the_list_as_it_is(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $id = A::id('wood');
+        $area = $this->answerArea([self::agreementRow('shop', 'Shop rules')], fallback: true);
+        $this->api->answer('PUT', '/api/v1/areas/'.$id.'/requirements', 200, $area);
+
+        $this->put('/admin/areas/'.$id.'/requirements', ['etag' => self::TAG])->assertRedirect('/admin/areas/'.$id);
+
+        $this->assertSame(['certifications' => []], $this->api->callsTo('PUT', '/api/v1/areas/'.$id.'/requirements')[0]['body']);
+    }
+
+    public function test_saving_sends_the_tag_the_form_was_drawn_with_and_not_the_tag_of_its_own_read(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $id = A::id('wood');
+        $area = ['etag' => self::NEWER] + $this->answerArea([], fallback: true);
+        $this->api->fallback('GET', '/api/v1/areas/'.$id, 200, $area);
+        $this->api->answer('PUT', '/api/v1/areas/'.$id.'/requirements', 200, $area);
+
+        $this->put('/admin/areas/'.$id.'/requirements', ['etag' => self::TAG, RequirementRows::DRAWN => '1', 'requirements' => [0 => ['type' => 'identityCheck', 'documentId' => '']]])
+            ->assertRedirect('/admin/areas/'.$id);
+
+        $this->assertSame(self::TAG, $this->api->callsTo('PUT', '/api/v1/areas/'.$id.'/requirements')[0]['headers']['If-Match'] ?? null);
+    }
+
+    public function test_a_save_over_a_change_made_meanwhile_is_drawn_again_with_the_rows_typed(): void
+    {
+        $this->signInHolding(self::MANAGER);
+        $id = A::id('wood');
+        $this->answerArea([], fallback: true);
+        $this->api->fallback('GET', '/api/v1/documents', 200, A::list([A::agreement('lift', 1, ['title' => 'Lifting rules'])]));
+        $this->api->answer('PUT', '/api/v1/areas/'.$id.'/requirements', 412, A::refusal('changedSinceRead', self::CHANGED_SINCE));
+
+        $this->put('/admin/areas/'.$id.'/requirements', ['etag' => self::TAG, RequirementRows::DRAWN => '1', 'requirements' => [0 => ['type' => 'agreement', 'documentId' => A::id('lift')]]])
+            ->assertRedirect('/admin/areas/'.$id.'/requirements/edit');
+
+        $form = $this->get('/admin/areas/'.$id.'/requirements/edit')->assertOk();
+        $form->assertSee('data-testid="refusal"', false)->assertSee(self::CHANGED_SINCE);
+        $this->assertMatchesRegularExpression('#name="requirements\[0\]\[documentId\]".*?<option value="'.A::id('lift').'"\s*selected>Lifting rules</option>#s', (string) $form->getContent());
+        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/areas/'.$id.'/requirements'));
+    }
+
+    public function test_a_post_by_a_person_who_may_not_manage_the_area_changes_nothing(): void
+    {
+        $this->signInHolding(['access.area.view']);
+        $id = A::id('wood');
+        $this->answerArea([self::agreementRow('shop', 'Shop rules')], fallback: true);
+        $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
+        $this->api->answer('PUT', '/api/v1/areas/'.$id.'/requirements', 403, A::refusal('permissionMissing', 'You may not manage areas.', [], 'access.area.manage'));
+
+        $this->put('/admin/areas/'.$id.'/requirements', ['etag' => self::TAG, RequirementRows::DRAWN => '1', 'requirements' => []])
+            ->assertRedirect('/admin/areas/'.$id.'/requirements/edit');
+
+        $this->get('/admin/areas/'.$id.'/requirements/edit')->assertSee('You may not manage areas.');
+        $this->assertCount(1, $this->api->callsTo('PUT', '/api/v1/areas/'.$id.'/requirements'), 'The one write is refused by the server, and nothing else is written.');
+    }
+
+    public function test_a_tools_page_lists_what_its_areas_require_read_only_each_from_its_area(): void
+    {
+        $this->signInHolding(['access.tool.view', 'access.tool.manage']);
+        $id = A::id('saw');
+        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, ['hardware' => [], 'certifications' => [], 'requirements' => [
+            self::agreementRow('shop', 'Shop rules', 'wood', 'Wood shop'),
+            ['type' => 'identityCheck', 'document' => null, 'from' => self::areaSummary('main', 'Main building')],
+        ]] + PlaceScreensTest::tool('saw', 'Table saw', self::areaSummary('wood', 'Wood shop')));
+
+        $page = $this->get('/admin/tools/'.$id)->assertOk();
+
+        $page->assertSeeInOrder(['Requires', 'This tool requires no certification.', 'Requirements', 'Type', 'Agreement', 'From',
+            'Agreement signed', 'Shop rules', 'From', 'Wood shop', 'ID check', 'From', 'Main building', RequirementWords::AREA_RULE]);
+        $page->assertSee('<a href="http://localhost/admin/documents/'.A::id('shop').'">Shop rules</a>', false);
+        $page->assertSee('From <a href="http://localhost/admin/areas/'.A::id('main').'">Main building</a>', false);
+        $page->assertDontSee('Edit requirements')->assertDontSee('This area')->assertDontSee('/requirements/edit"', false);
+        $this->assertSame(2, substr_count((string) $page->getContent(), 'data-testid="areaRequirementFromAbove"'));
+
+        $none = A::id('lathe');
+        $this->api->answer('GET', '/api/v1/tools/'.$none, 200, ['hardware' => [], 'certifications' => [], 'requirements' => []] + PlaceScreensTest::tool('lathe', 'Lathe'));
+        $this->get('/admin/tools/'.$none)->assertOk()->assertSee('<p class="mb-2" data-testid="areaRequirementsNone">None</p>', false);
     }
 
     /**

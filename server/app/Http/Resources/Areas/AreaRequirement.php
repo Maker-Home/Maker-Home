@@ -8,15 +8,15 @@ use App\Enums\Requirements\RequirementType;
 use App\Http\Resources\Documents\DocumentSummary;
 
 /**
- * One thing a person must have to be in an area or to use anything inside it, as the area's read names it
- * (docs/design.md ACC-30): its type, the agreement for an agreement, and the area above that lists it.
+ * One thing a person must have to be in an area or to use anything inside it, as an area's read or a tool's
+ * names it (docs/design.md ACC-30): its type, the agreement for an agreement, and the area that lists it.
  */
 final readonly class AreaRequirement
 {
     /**
      * @param  RequirementType  $type  What it asks: an agreement the person is current in, or an ID check on record.
      * @param  ?DocumentSummary  $document  The agreement, at the version it stands at; null for the ID check.
-     * @param  ?AreaSummary  $from  The area above that lists it; null for the area's own.
+     * @param  ?AreaSummary  $from  The area that lists it: in an area's read, an area above it, and null for the area's own; in a tool's read, always named, the tool's area, one above it, or for a tool in no area an area at the top.
      */
     public function __construct(
         public RequirementType $type,

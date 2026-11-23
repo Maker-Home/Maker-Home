@@ -6,7 +6,7 @@
     ID check, the agreement chosen from $agreements; after a refusal, or a press of Add or Remove with
     script off, what was typed. A fault the server names on one row is drawn on that row, and one on the
     whole list above the rows, in its words. The form carries $etag, the area's version tag it was drawn
-    with (App\Support\Admin\RecordTags). Save sends the rows whole, with the area's certifications as they
+    with (App\Support\Admin\RecordTags). Its hidden field says it drew the rows, and Save sends them whole only where it came, with the area's certifications as they
     stand (App\Http\Controllers\Admin\Places\SetAreaRequirements). It is a form's own page
     (<x-modal-page>): the area's page opens it in a modal, and loads formFits.js, which shows each row's
     Agreement only for its type.
@@ -31,6 +31,7 @@
         <x-slot:line>What a person must have to be in {{ $place->name }} or to use anything inside it.</x-slot:line>
         <fieldset class="mb-3" data-testid="areaRequirementsField">
             <legend class="form-label">Requirements</legend>
+            <input type="hidden" name="{{ RequirementRows::DRAWN }}" value="1">
             @if ($listFault !== null)
                 <div class="invalid-feedback d-block mb-2" id="{{ $form }}-requirements-error">{{ $listFault }}</div>
             @endif

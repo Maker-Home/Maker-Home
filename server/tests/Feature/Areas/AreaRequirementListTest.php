@@ -22,7 +22,8 @@ use Tests\Support\Agreements\TestAgreements;
  * An area's list of requirements (docs/design.md ACC-30): what a person must have to be in it or to use anything
  * inside it, an agreement signed or the ID check, set whole by the write that sets what the area requires and
  * answered by the area's read and the write's answer, its own first in order, then what each area above lists,
- * the nearest first, each agreement and the ID check once. Certifications sent alone leave it unchanged, and
+ * the nearest first, each agreement and the ID check once. A tool's read answers what its area and each area
+ * above list, or for a tool in no area what the top areas list, each row naming its area. Certifications sent alone leave it unchanged, and
  * empty clears it; each row is audited. A retired area takes none. Each rule of the list is refused once, a
  * credential among them, while a certification's list still takes one. An agreement an area lists is neither
  * retired nor cleared of its signing until it is off the list or the area is retired. The clock stands still.
@@ -89,6 +90,33 @@ final class AreaRequirementListTest extends AreasTestCase
             ['agreement', $waiver->public_id, $middle],
             ['identityCheck', null, $top],
         ], array_map(static fn (array $item): array => [$item['type'], $item['document']['id'] ?? null, $item['from']['id'] ?? null], (array) $read->json('requirements')));
+    }
+
+    public function test_a_tool_reads_what_its_area_and_each_area_above_list_and_a_tool_in_no_area_what_the_top_areas_list_each_from_its_area(): void
+    {
+        $admin = $this->manager();
+        [$top, $shop] = $this->chain($admin['headers'], 2);
+        $otherTop = $this->area($admin['headers']);
+        $houseRules = $this->agreement();
+        $shopRules = $this->agreement();
+        $otherSite = $this->agreement();
+        $this->set($admin['headers'], $top, [['type' => 'agreement', 'documentId' => $houseRules->public_id], ['type' => 'identityCheck']])->assertStatus(200);
+        $this->set($admin['headers'], $shop, [['type' => 'agreement', 'documentId' => $shopRules->public_id], ['type' => 'agreement', 'documentId' => $houseRules->public_id]])->assertStatus(200);
+        $this->set($admin['headers'], $otherTop, [['type' => 'agreement', 'documentId' => $otherSite->public_id]])->assertStatus(200);
+        $asked = static fn (TestResponse $read): array => array_map(static fn (array $item): array => [$item['type'], $item['document']['id'] ?? null, $item['from']['id'] ?? null], (array) $read->json('requirements'));
+
+        $inShop = $this->callOperation('GET', '/api/v1/tools/'.$this->tool($admin['headers'], $shop), headers: $admin['headers'])->assertStatus(200);
+        $this->assertSame([
+            ['agreement', $shopRules->public_id, $shop],
+            ['agreement', $houseRules->public_id, $shop],
+            ['identityCheck', null, $top],
+        ], $asked($inShop), 'A tool lists none of its own: every row names the area it comes from, the nearest first, each once.');
+        $this->assertSame(['id' => $houseRules->public_id, 'title' => $this->titleOf($houseRules), 'mustBeSigned' => true, 'linkAddress' => null], self::withoutTags($inShop->json('requirements.1.document')));
+
+        $nowhere = $asked($this->callOperation('GET', '/api/v1/tools/'.$this->tool($admin['headers']), headers: $admin['headers'])->assertStatus(200));
+        $ours = array_values(array_filter($nowhere, static fn (array $each): bool => in_array($each[1], [$houseRules->public_id, $shopRules->public_id, $otherSite->public_id], true)));
+        $this->assertSame([['agreement', $houseRules->public_id, $top], ['agreement', $otherSite->public_id, $otherTop]], $ours, 'A tool in no area asks what every area at the top lists, each from its area.');
+        $this->assertNotContains(null, array_column($nowhere, 2), 'Every row of a tool names its area.');
     }
 
     public function test_each_rule_of_the_list_is_refused_with_its_code_and_field_and_a_certification_still_lists_a_credential(): void

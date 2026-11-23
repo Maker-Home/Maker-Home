@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\Places;
 
 use App\ApiClient\HardwareLocationType;
+use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\Http\Controllers\Admin\Certifications\RequirementRows;
 use App\Services\Admin\FormOutcome;
@@ -19,7 +20,8 @@ use Illuminate\Http\Request;
  * `PUT /admin/areas/{areaId}/requirements`: Save, on the form of an area's Edit requirements
  * (docs/design.md ACC-30, setAreaRequirements). The operation takes the area's certifications and its
  * requirements in one call, so the area is read and its own certifications sent as they stand, with the
- * rows whole, in their order ({@see RequirementRows}). Both go with the area's version tag the form was
+ * rows whole, in their order ({@see RequirementRows}), only where the form's hidden field says it drew them,
+ * so a post without it leaves the list as it is and never clears it. Both go with the area's version tag the form was
  * drawn with ({@see RecordTags}), so a list someone else changed meanwhile is refused in the API's words
  * and never undone. The API asks for a recent reauthentication, so the first answer may draw the dialog that
  * confirms it is you over the form's page, and its one answer sends the form again. A refusal of one row,
@@ -51,7 +53,7 @@ final readonly class SetAreaRequirements
     /**
      * Send it.
      *
-     * @param  Request  $request  The form, with the rows of `requirements` and the tag it was drawn with.
+     * @param  Request  $request  The form, with the rows of `requirements`, their hidden field, and the tag it was drawn with.
      */
     public function __invoke(Request $request): RedirectResponse
     {
@@ -61,9 +63,13 @@ final readonly class SetAreaRequirements
         if ($rows !== null) {
             return $rows;
         }
-        $sent = RequirementRows::sent($request);
-        // Numbered as they are sent, so a refusal the API names by a row's place is drawn on that row.
-        $request->merge([RequirementRows::FIELD => $sent]);
+        $requirements = Omitted::Field;
+        if ($request->request->has(RequirementRows::DRAWN)) {
+            $sent = RequirementRows::sent($request);
+            // Numbered as they are sent, so a refusal the API names by a row's place is drawn on that row.
+            $request->merge([RequirementRows::FIELD => $sent]);
+            $requirements = RequirementRows::inputs($sent);
+        }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'setAreaRequirements', self::FORM, $backTo);
@@ -72,7 +78,7 @@ final readonly class SetAreaRequirements
         if ($place instanceof Refusal) {
             return $this->outcome->refused($request, $place, 'readArea', self::FORM, $backTo);
         }
-        $set = $this->requirements->setRequirements(HardwareLocationType::Area, $areaId, PlaceRequirements::own($place), $etag, RequirementRows::inputs($sent));
+        $set = $this->requirements->setRequirements(HardwareLocationType::Area, $areaId, PlaceRequirements::own($place), $etag, $requirements);
         if ($set instanceof Refusal) {
             return $this->outcome->refused($request, $set, 'setAreaRequirements', self::FORM, $backTo, PlaceRequirements::pathParameters(HardwareLocationType::Area, $areaId));
         }

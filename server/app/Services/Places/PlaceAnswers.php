@@ -57,7 +57,9 @@ use Psr\Clock\ClockInterface;
  * is read for every tool of an answer in one statement (ACC-9). A read carries the line in force for every age band too, as the access decision reads it
  * ({@see AccessAgeLines}), so the screen and the decision read one thing (AGE-4). An area's read carries its
  * weekly hours and those of each area above it that has some, the nearest first, read for the whole chain in
- * one statement (ACC-16), and what a person must have to be in it, its own list and each area's above (ACC-30).
+ * one statement (ACC-16). An area's read and a tool's carry what a person must have to be there (ACC-30): an
+ * area's own list and each area's above; a tool's, which lists none, its area's and each area's above, or for a
+ * tool in no area what the areas at the top list.
  */
 final readonly class PlaceAnswers
 {
@@ -107,7 +109,7 @@ final readonly class PlaceAnswers
         $person = $caller->personId === null ? null : $this->people->find($caller->personId->value);
         $yours = $person === null ? null : ToolYours::of($this->decision->decide(AccessQuestion::atPlace($person, $now, $tool, $chain, $holder)));
 
-        return ToolAnswer::of($tool, $chain, $holder !== null, $this->located($caller, $tool, 'tool_id'), PlaceRequirement::list($this->requirements->ofTool($tool, $chain)), $yours, PlaceAgeLine::list($this->ageLines->inForceAt($tool, $chain)));
+        return ToolAnswer::of($tool, $chain, $holder !== null, $this->located($caller, $tool, 'tool_id'), PlaceRequirement::list($this->requirements->ofTool($tool, $chain)), $this->listed($chain, null), $yours, PlaceAgeLine::list($this->ageLines->inForceAt($tool, $chain)));
     }
 
     /**
@@ -143,18 +145,22 @@ final readonly class PlaceAnswers
             }
         }
 
-        return AccessArea::of($chain, $this->located($caller, $area, 'area_id'), PlaceRequirement::list($this->requirements->ofArea($chain)), $this->listed($chain), PlaceAgeLine::list($this->ageLines->inForceAt($area, $chain)), HoursPeriod::list($hours[$area->id] ?? null), $above);
+        return AccessArea::of($chain, $this->located($caller, $area, 'area_id'), PlaceRequirement::list($this->requirements->ofArea($chain)), $this->listed($chain, $area->id), PlaceAgeLine::list($this->ageLines->inForceAt($area, $chain)), HoursPeriod::list($hours[$area->id] ?? null), $above);
     }
 
     /**
-     * What a person must have to be in an area, as its read shows it: its own, in order, then what each area
-     * above lists, the nearest first, each agreement and the ID check once, each agreement at the version it
-     * stands at. Three statements at most: the lists, the agreements and their versions.
+     * What a person must have to be in a place, as its read shows it: what each area of its chain lists, the
+     * nearest first, or for a place in no area what every area at the top that is not retired lists, by the
+     * area's row key; each agreement and the ID check once, each agreement at the version it stands at. The
+     * rows are read as the access decision reads them ({@see AreaRequirements}), so a page and a door never
+     * disagree. Four statements at most: the lists, the agreements, their versions, and the areas at the top
+     * that list any, read only for a place in no area.
      *
-     * @param  AreaChain  $chain  The area and every area above it, the area first.
+     * @param  AreaChain  $chain  The place's area and every area above it, nearest first; empty for a place in no area.
+     * @param  ?int  $own  The row key of the area whose own rows name no area (`from` null): the area read; null for a tool, whose every row names one.
      * @return list<AreaRequirementAnswer>
      */
-    private function listed(AreaChain $chain): array
+    private function listed(AreaChain $chain, ?int $own): array
     {
         $listed = $this->areaRequirements->ofChains([$chain])[0] ?? [];
         $agreements = $this->lists->agreementsOf(array_map(static fn (AreaRequirement $each): Requirement => $each->requirement, $listed));
@@ -163,7 +169,12 @@ final readonly class PlaceAnswers
         foreach ($chain->areas as $each) {
             $byKey[$each->id] = $each;
         }
-        $own = $chain->areas[0]->id ?? null;
+        $missing = array_values(array_unique(array_filter(array_map(static fn (AreaRequirement $each): int => $each->areaKey, $listed), static fn (int $key): bool => ! isset($byKey[$key]))));
+        if ($missing !== []) {
+            foreach (Area::query()->whereIn('id', $missing)->get()->all() as $each) {
+                $byKey[$each->id] = $each;
+            }
+        }
 
         return array_map(static function (AreaRequirement $each) use ($agreements, $current, $byKey, $own): AreaRequirementAnswer {
             $agreement = $each->requirement->document_id === null ? null : $agreements[$each->requirement->document_id];
