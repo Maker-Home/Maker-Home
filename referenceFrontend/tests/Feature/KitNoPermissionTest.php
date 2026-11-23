@@ -6,7 +6,7 @@ namespace Tests\Feature;
 
 use App\ApiClient\PermissionKey;
 use App\Http\Controllers\Admin\ClassDemand\ClassDemandTabs;
-use App\Http\Controllers\Admin\People\ShowPrivatePhotoForm;
+use App\Http\Controllers\Admin\People\ShowEditDetails;
 use App\Support\Admin\AdminMenuEntry;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\Lists\ListBars;
@@ -23,7 +23,7 @@ final class KitNoPermissionTest extends TestCase
     public function test_one_sentence_is_said_and_no_part_holds_its_own(): void
     {
         $this->assertSame('You do not have permission for this.', NoPermission::WORDS);
-        foreach ([AdminMenuEntry::class, ListBars::class, ShowPrivatePhotoForm::class, ClassDemandTabs::class] as $class) {
+        foreach ([AdminMenuEntry::class, ListBars::class, ShowEditDetails::class, ClassDemandTabs::class] as $class) {
             $this->assertFalse(defined($class.'::NO_PERMISSION'), $class.' says the kit\'s sentence and holds none of its own.');
         }
     }

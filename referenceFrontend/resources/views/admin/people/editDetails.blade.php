@@ -12,12 +12,17 @@
     ($ownFields, from App\Http\Controllers\Admin\People\ShowEditDetails, or the refusal of their read
     drawn in their place), labelled with its name and starting from the value on record, drawn disabled
     so without $mayChangeContact (and then not sent), the form carrying the values they were drawn with.
+    Last, the groups Photo and Private photo (admin.people.photoFields), sent as files: a refusal of a file
+    alone is drawn beside its field and not above the form.
     It is a form's own page (<x-modal-page>): the Details card opens it in a modal, and it is a page of its
     own with script off. It carries $etag, the version tag of the person it was drawn with
-    (App\Support\Admin\RecordTags). A refusal comes back here with the server's words, what was typed, and what was
-    saved before it.
+    (App\Support\Admin\RecordTags). A refusal comes back here with the server's words; $othersSaved says a
+    later call of the save was refused after an earlier one saved (App\Support\Admin\SeveralCallSave): the
+    line that the other changes were saved stands above the fields.
 --}}
 @use('App\Http\Controllers\Admin\People\PersonInput')
+@use('App\Http\Controllers\Admin\People\PersonPhotoInput')
+@use('App\Support\Admin\SeveralCallSave')
 @use('App\Http\Controllers\Admin\People\ShowEditDetails')
 @use('App\Support\PersonNames')
 @php
@@ -30,15 +35,20 @@
         $locked => $acceptedOn !== null ? 'Accepted by an ID check on '.$acceptedOn.'.' : 'Accepted by an ID check.',
         default => PersonNames::LEGAL_HINT,
     };
+    $refusal = $faults->refusalFor('details');
+    $fileOnly = $refusal !== null && in_array($refusal->message, array_intersect_key($refusal->fields, [PersonPhotoInput::PHOTO_FIELD => true, PersonPhotoInput::PRIVATE_PHOTO_FIELD => true]), true);
 @endphp
 <x-layouts.admin :title="ShowEditDetails::TITLE" width="reading">
-    <x-modal-page :title="ShowEditDetails::TITLE" id="details" testid="detailsForm" save="Save"
+    <x-slot:scripts>
+        <script src="/assets/camera.js?v={{ (int) filemtime(public_path('assets/camera.js')) }}" defer></script>
+    </x-slot:scripts>
+    <x-modal-page :title="ShowEditDetails::TITLE" id="details" testid="detailsForm" save="Save" files
                   :back="route('admin.people.show', ['personId' => $person->id])"
                   :action="route('admin.people.details', ['personId' => $person->id])"
-                  :refusal="$faults->refusalFor('details')" :etag="$etag">
+                  :refusal="$fileOnly ? null : $refusal" :etag="$etag">
         <x-slot:line>{{ $person->displayName }}</x-slot:line>
-        @if ($faults->done !== null && $faults->refusalFor('details') !== null)
-            <div class="alert alert-success" role="status" data-testid="savedBefore">{{ $faults->done }}</div>
+        @if ($othersSaved)
+            <div class="alert alert-info" role="status" data-testid="othersSaved">{{ SeveralCallSave::OTHERS_SAVED }}</div>
         @endif
         @if ($person->legalName !== null)
             @if (! $imported)
@@ -69,5 +79,6 @@
                 @include('admin.shared.field', ['form' => 'details', 'field' => PersonInput::PROFILE_FIELDS.'.'.$own['field']->key, 'name' => PersonInput::PROFILE_FIELDS.'['.$own['field']->key.']', 'label' => $own['field']->name, 'autocomplete' => 'off', 'maxlength' => PersonInput::PROFILE_FIELD_MAX_LENGTH, 'value' => $own['value'], 'noPermission' => ! $mayChangeContact, 'hint' => null])
             @endforeach
         @endif
+        @include('admin.people.photoFields')
     </x-modal-page>
 </x-layouts.admin>

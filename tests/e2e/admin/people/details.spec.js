@@ -1,7 +1,7 @@
 // A person's photo and a value of a field the organization defines, on the Details card of their page
-// (docs/design.md ADM-2, MEM-13), at 360 pixels: the card says there is no photo and offers Add a photo,
-// whose form opens in the modal and keeps the picture chosen; Edit details takes a value of the sample
-// field Pronouns; the card then draws both, each redrawn in place with no load of the page.
+// (docs/design.md ADM-2, MEM-13), at 360 pixels: the card says there is no photo; the person's one Edit
+// opens in the modal and takes the picture chosen in its Photo group and a value of the sample field
+// Pronouns in one Save; the card then draws both, redrawn in place with no load of the page.
 
 import { checkAccessibility } from '../../helpers/accessibility.js';
 import { runFixture } from '../../helpers/fixtures.js';
@@ -26,21 +26,14 @@ test('an admin adds a person\'s photo and a value of a sample field and sees bot
     await page.evaluate(() => {
         window.mhNotLoaded = true;
     });
-    await card.getByRole('link', { name: 'Add a photo' }).click();
+    await card.getByRole('link', { name: 'Edit' }).click();
 
     const modal = page.getByTestId('modalDialog');
-    await expect(modal.getByTestId('personPhotoForm')).toBeVisible();
-    await checkNoSidewaysScroll(page);
-    await modal.getByLabel('Photo').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PIXEL });
-    await modal.getByRole('button', { name: 'Save the photo' }).click();
-    await expect(page.getByTestId('notice').filter({ hasText: 'The photo was saved.' })).toBeVisible();
-    await expect(card.getByTestId('personPicture')).toBeVisible();
-    await expect(card.getByRole('link', { name: 'Change the photo' })).toBeVisible();
-
-    await card.getByRole('link', { name: 'Edit' }).click();
     await expect(modal.getByTestId('detailsForm')).toBeVisible();
+    await checkNoSidewaysScroll(page);
     await expect(modal).toContainText('Leave a field empty to clear it.');
     await modal.getByLabel(FIELD).fill('they/them');
+    await modal.getByTestId('photoGroup').getByLabel('Picture').setInputFiles({ name: 'photo.png', mimeType: 'image/png', buffer: PIXEL });
     await modal.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByTestId('notice').filter({ hasText: 'The details were saved.' })).toBeVisible();
 

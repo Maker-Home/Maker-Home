@@ -77,7 +77,7 @@ final class PersonProfileFieldsTest extends AdminTestCase
         ])->assertRedirect('http://localhost'.$form);
         $again = $this->get($form)->assertOk();
 
-        $again->assertSee('data-testid="savedBefore">The contact details were saved.</div>', false);
+        $again->assertSee('data-testid="othersSaved">The other changes were saved.</div>', false);
         $again->assertSee('<div class="invalid-feedback" id="details-profileFields-tshirt-error">Write at most 1000 characters.</div>', false)->assertSee('value="Far too long"', false);
     }
 

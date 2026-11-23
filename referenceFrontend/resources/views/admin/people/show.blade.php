@@ -15,8 +15,8 @@
     $agreements and $identityChecks their own cards' reads, and $ownRecord whether the
     person is the caller; $personPhoto the person's photo's read, for the Details card; $privatePhoto the private photo's read; $refreshRun the run a refresh from the import source started;
     $emailLinkKey the idempotency key of the button that sends the confirming link again; $looksLike the
-    people a person just made looks like. The page loads public/assets/camera.js for the private photo's
-    form, which it opens in a modal.
+    people a person just made looks like. The page loads public/assets/camera.js for the photo fields of
+    the person's Edit, which it opens in a modal.
 
     Each card is a part of the page, drawn always, empty where it shows nothing, and each press and each
     modal's opener names the parts it changes, so it acts in place (public/assets/parts.js): the sets are
@@ -55,7 +55,7 @@
                 <div class="space-y">
                     @include('admin.people.detailsCard')
                     @include('admin.people.identityChecksCard', ['checks' => $identityChecks, 'mayCheck' => $mayCheckIdentity, 'own' => $ownRecord, 'zone' => $zone])
-                    @include('admin.people.privatePhotoCard', ['photo' => $privatePhoto, 'maySet' => $maySetPhoto])
+                    @include('admin.people.privatePhotoCard', ['photo' => $privatePhoto])
                 </div>
             </x-slot:side>
 

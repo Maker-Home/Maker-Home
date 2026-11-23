@@ -7,32 +7,48 @@ namespace App\Http\Controllers\Admin\People;
 use App\ApiClient\ApiClient;
 use App\ApiClient\ChangePersonDateOfBirthRequest;
 use App\ApiClient\Omitted;
+use App\ApiClient\PermissionKey;
+use App\ApiClient\Person;
 use App\ApiClient\Refusal;
 use App\ApiClient\SetPersonLegalNameRequest;
 use App\ApiClient\SetPersonProfileFieldsRequest;
 use App\ApiClient\SetPersonProfileFieldsRequestValues;
 use App\Services\Admin\AdminFeedback;
+use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\FormOutcome;
+use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\SeveralCallSave;
+use App\Support\Api\ShownRefusal;
+use App\Support\Kit\FileUploads;
 use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /admin/people/{personId}/details`: save Edit details (docs/design.md ADM-2, MEM-1, MEM-13, AGE-1).
- * It sends up to three calls, in this order, each only where its fields were typed otherwise than the
- * form was drawn with: setPersonLegalName, with the reason where one was typed (asked where an ID check
- * accepted the legal name, MEM-13), changePersonDateOfBirth (a date left empty is sent as none on
- * record), and changePerson with the display name and the parts of the contact details that changed
- * ({@see PersonInput::detailsChange()}). Last, setPersonProfileFields with every value of the fields the organization
- * defines that changed, an emptied one as none ({@see PersonInput::profileFieldsChange()}); a field it
- * finds at fault, which it names by its place in what was sent, is marked on its own input. A field the form did not send, one drawn disabled because the import source is in
- * charge of it (MIG-25) or one the caller may not change, is left out. The first refusal stops the rest:
- * the browser goes back to the form with the server's words and what was typed, and with a sentence that
- * says what was saved before it. Saved, it goes to the person's page. The first call goes with the
- * person's version tag the form was drawn with ({@see RecordTags}), so a person changed since the form
- * was opened is refused in the server's words and nothing is saved; each call after it goes with the tag
- * the call before it answered, the person as that call left them.
+ * `POST /admin/people/{personId}/details`: save the person's one Edit (docs/design.md ADM-2, MEM-1, MEM-13,
+ * MEM-18, AGE-1). None of its calls asks a reauthentication. It sends, in this order, each only where its
+ * fields were typed otherwise than the form was drawn with, or a file was chosen: setPersonLegalName, with the
+ * reason where one was typed (asked where an ID check accepted the legal name, MEM-13),
+ * changePersonDateOfBirth (a date left empty is sent as none on record), and changePerson with the display
+ * name and the parts of the contact details that changed ({@see PersonInput::detailsChange()}). Then
+ * setPersonProfileFields with every value of the fields the organization defines that changed, an emptied one
+ * as none ({@see PersonInput::profileFieldsChange()}); a field it finds at fault, which it names by its place
+ * in what was sent, is marked on its own input. A field the form did not send, one drawn disabled because the
+ * import source is in charge of it (MIG-25) or one the caller may not change, is left out. Last the files
+ * ({@see PersonPhotoInput}): the photo, set from the file chosen or removed by its tick, for a caller who may
+ * change the person's details, then the private photo, set from the file chosen, for a caller who may set it.
+ * A group the caller may not change is drawn disabled, so nothing of it arrives, and what is posted anyway is
+ * not read. A file that did not arrive, and a photo chosen with its removal ticked, are refused before anything
+ * is sent.
+ *
+ * The calls go as {@see SeveralCallSave} says: the first with the person's version tag the form was drawn
+ * with ({@see RecordTags}), so a person changed since the form was opened is refused in the server's words
+ * and nothing is saved, and each after it with the tag the call before it answered. A refusal with nothing
+ * saved yet goes back to the form with the server's words and what was typed, a file chosen asked for again.
+ * A refusal after an earlier call saved goes back with the refusal at its field and "The other changes were
+ * saved." above it: with what was typed where a call of the fields was refused, and drawn from the person as
+ * they now stand where a file was refused. Saved, it goes to the person's page.
  */
 final readonly class ChangePerson
 {
@@ -44,7 +60,10 @@ final readonly class ChangePerson
      * @param  PersonPages  $pages  The person's page.
      * @param  UrlGenerator  $urls  The form's page.
      * @param  FormOutcome  $outcome  Where the browser goes next.
-     * @param  AdminFeedback  $feedback  The sentence of what was saved before a refusal.
+     * @param  AdminFeedback  $feedback  The refusal of a later call, for the form's page.
+     * @param  RefusalsForPeople  $refusals  A refusal of a later call as a person reads it.
+     * @param  FileUploads  $uploads  The one reader of the files chosen.
+     * @param  CurrentPerson  $access  Whether the person may change the photo, and set the private photo.
      */
     public function __construct(
         private ApiClient $api,
@@ -52,6 +71,9 @@ final readonly class ChangePerson
         private UrlGenerator $urls,
         private FormOutcome $outcome,
         private AdminFeedback $feedback,
+        private RefusalsForPeople $refusals,
+        private FileUploads $uploads,
+        private CurrentPerson $access,
     ) {}
 
     /**
@@ -63,54 +85,126 @@ final readonly class ChangePerson
     public function __invoke(Request $request, string $personId): RedirectResponse
     {
         $form = $this->urls->route('admin.people.details.edit', ['personId' => $personId]);
+        $photos = [
+            PersonPhotoInput::photo($request, $this->access->holds(PermissionKey::MembersPersonUpdate), $this->uploads),
+            PersonPhotoInput::privatePhoto($request, $this->access->holds(PermissionKey::MembersPrivatePhotoSet), $this->uploads),
+        ];
+        foreach ($photos as $photo) {
+            $early = $photo->refusedBeforeSending();
+            if ($early !== null) {
+                return $this->backWithFiles($this->outcome->refused($request, $early, 'changePerson', self::FORM, $form), $photos);
+            }
+        }
         $etag = RecordTags::sent($request);
         if ($etag === null) {
             return $this->outcome->untagged($request, 'changePerson', self::FORM, $form);
         }
         $input = new PersonInput($request);
-        $saved = [];
-        if ($input->changed('legalName')) {
-            $reason = $input->text('reason');
-            $named = $this->api->setPersonLegalName($personId, new SetPersonLegalNameRequest($input->text('legalName'), trim($reason) === '' ? Omitted::Field : $reason), $etag);
-            if ($named instanceof Refusal) {
-                return $this->outcome->refused($request, $named, 'setPersonLegalName', self::FORM, $form);
-            }
-            $etag = $named->etag;
-            $saved[] = 'legal name';
-        }
-        if ($input->changed('dateOfBirth')) {
-            $born = $this->api->changePersonDateOfBirth($personId, new ChangePersonDateOfBirthRequest($input->textOrNone('dateOfBirth')), $etag);
-            if ($born instanceof Refusal) {
-                $this->savedBefore($saved);
-
-                return $this->outcome->refused($request, $born, 'changePersonDateOfBirth', self::FORM, $form);
-            }
-            $etag = $born->etag;
-            $saved[] = 'date of birth';
-        }
+        $reason = $input->text('reason');
+        $name = $input->changed('legalName') ? new SetPersonLegalNameRequest($input->text('legalName'), trim($reason) === '' ? Omitted::Field : $reason) : null;
+        $birth = $input->changed('dateOfBirth') ? new ChangePersonDateOfBirthRequest($input->textOrNone('dateOfBirth')) : null;
         $change = $input->detailsChange();
-        if ($change !== null) {
-            $changed = $this->api->changePerson($personId, $change, $etag);
-            if ($changed instanceof Refusal) {
-                $this->savedBefore($saved);
-
-                return $this->outcome->refused($request, $changed, 'changePerson', self::FORM, $form);
-            }
-            $etag = $changed->etag;
-            $saved[] = 'contact details';
-        }
         $values = $input->profileFieldsChange();
-        if ($values !== []) {
-            $set = $this->api->setPersonProfileFields($personId, new SetPersonProfileFieldsRequest($values), $etag);
-            if ($set instanceof Refusal) {
-                $this->savedBefore($saved);
-
-                return $this->outcome->refused($request, self::byField($set, $values), 'setPersonProfileFields', self::FORM, $form);
+        $calls = count(array_filter([$name, $birth, $change], static fn (?object $body): bool => $body !== null)) + ($values === [] ? 0 : 1);
+        $save = new SeveralCallSave($etag, $calls);
+        if ($name !== null) {
+            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setPersonLegalName($personId, $name, $tag)));
+            if ($refused !== null) {
+                return $this->refusedLater($request, $save, $refused, 'setPersonLegalName', $form, $photos);
             }
-            $saved[] = 'other details';
+        }
+        if ($birth !== null) {
+            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->changePersonDateOfBirth($personId, $birth, $tag)));
+            if ($refused !== null) {
+                return $this->refusedLater($request, $save, $refused, 'changePersonDateOfBirth', $form, $photos);
+            }
+        }
+        if ($change !== null) {
+            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->changePerson($personId, $change, $tag)));
+            if ($refused !== null) {
+                return $this->refusedLater($request, $save, $refused, 'changePerson', $form, $photos);
+            }
+        }
+        if ($values !== []) {
+            $refused = $save->call(fn (string $tag): Refusal|string => self::tagOf($this->api->setPersonProfileFields($personId, new SetPersonProfileFieldsRequest($values), $tag), $values));
+            if ($refused !== null) {
+                return $this->refusedLater($request, $save, $refused, 'setPersonProfileFields', $form, $photos);
+            }
+        }
+        $done = [];
+        foreach ($photos as $place => $photo) {
+            $sent = $photo->sendChosen($personId, $save->etag(), $this->api, $this->refusals);
+            if ($sent instanceof ShownRefusal) {
+                $back = $save->refusedAfterSaving($request, $this->feedback, $sent, self::FORM, $form);
+                if ($back === null) {
+                    $this->feedback->refused($sent, self::FORM);
+                    $request->flashExcept(['_token']);
+                }
+
+                return $this->backWithFiles($back ?? new RedirectResponse($form, 303), array_slice($photos, $place + 1));
+            }
+            if ($sent !== null) {
+                $save->savedOutside($sent['etag']);
+                $done[] = $sent['words'];
+            }
         }
 
-        return $this->outcome->done($request, $this->pages->person($personId), $saved === [] ? 'Nothing was changed.' : 'The details were saved.');
+        return $this->outcome->done($request, $this->pages->person($personId), match (true) {
+            $calls > 0 || count($done) > 1 => 'The details were saved.',
+            $done !== [] => $done[0],
+            default => 'Nothing was changed.',
+        });
+    }
+
+    /**
+     * Where a call of the fields is refused: back to the form, with "The other changes were saved." where an
+     * earlier call saved ({@see SeveralCallSave::refusedAfterSaving()}), and otherwise as any refusal; in both
+     * with what was typed, and each file chosen asked for again.
+     *
+     * @param  Request  $request  The form's request.
+     * @param  SeveralCallSave  $save  The calls made so far.
+     * @param  Refusal  $refused  The refusal, its fields named as the form names them.
+     * @param  string  $operation  The operation refused.
+     * @param  string  $form  The form's page.
+     * @param  list<PersonPhotoInput>  $photos  The picture groups, none sent yet.
+     */
+    private function refusedLater(Request $request, SeveralCallSave $save, Refusal $refused, string $operation, string $form, array $photos): RedirectResponse
+    {
+        $back = $save->refusedAfterSaving($request, $this->feedback, $this->refusals->forPerson($refused, $operation), self::FORM, $form)
+            ?? $this->outcome->refused($request, $refused, $operation, self::FORM, $form);
+
+        return $this->backWithFiles($back, $photos);
+    }
+
+    /**
+     * The way back to the form after a refusal, each file chosen that was not sent asked for again beside its field.
+     *
+     * @param  RedirectResponse  $back  The way back.
+     * @param  list<PersonPhotoInput>  $photos  The picture groups still to be sent.
+     */
+    private function backWithFiles(RedirectResponse $back, array $photos): RedirectResponse
+    {
+        foreach ($photos as $photo) {
+            $photo->chooseAgain($this->feedback, self::FORM);
+        }
+
+        return $back;
+    }
+
+    /**
+     * The version tag an answer carries, or its refusal, the values of the fields the organization defines at
+     * fault named as the form names them where they were sent.
+     *
+     * @param  Person|Refusal  $answer  The API's answer.
+     * @param  list<SetPersonProfileFieldsRequestValues>  $values  The values sent, in the order sent; empty for another call.
+     */
+    private static function tagOf(Person|Refusal $answer, array $values = []): Refusal|string
+    {
+        if ($answer instanceof Refusal) {
+            return $values === [] ? $answer : self::byField($answer, $values);
+        }
+
+        return $answer->etag;
     }
 
     /**
@@ -137,18 +231,5 @@ final readonly class ChangePerson
         $error['fields'] = $fields;
 
         return Refusal::fromArray([...$answer, 'error' => $error]);
-    }
-
-    /**
-     * Say beside the refusal what was saved before it, where anything was, "were" after a plural such as
-     * the contact details.
-     *
-     * @param  list<string>  $saved  What was saved, in the order it was sent.
-     */
-    private function savedBefore(array $saved): void
-    {
-        if ($saved !== []) {
-            $this->feedback->done('The '.implode(' and ', $saved).(count($saved) === 1 && ! str_ends_with($saved[0], 's') ? ' was saved.' : ' were saved.'));
-        }
     }
 }

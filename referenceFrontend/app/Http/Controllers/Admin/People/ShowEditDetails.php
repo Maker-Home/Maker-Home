@@ -13,10 +13,12 @@ use App\ApiClient\ProfileFieldValue;
 use App\ApiClient\ProfileFieldVisibility;
 use App\ApiClient\Refusal;
 use App\Services\Admin\AdminAnswers;
+use App\Services\Admin\AdminFeedback;
 use App\Services\Admin\CurrentPerson;
 use App\Services\Admin\OrganizationTime;
 use App\Services\Api\RefusalsForPeople;
 use App\Support\Admin\RecordTags;
+use App\Support\Admin\SeveralCallSave;
 use App\Support\Api\ShownRefusal;
 use App\Support\IdentityDocuments;
 use Illuminate\Contracts\View\Factory;
@@ -45,6 +47,15 @@ use Illuminate\Http\Response;
  * person the read gave the caller (MEM-13): the fields in use are read here (listProfileFields), not by
  * the person's page, and only where the read gave any such class. Each starts from the value on record,
  * and a field emptied is cleared. A refused read of the fields is drawn in their place.
+ *
+ * Last, two groups, each saved by the same Save after the fields ({@see ChangePerson}, {@see PersonPhotoInput}):
+ * Photo, for a caller who may change the person's details (`members.person.update`), and Private photo, for a
+ * caller who may set it (`members.privatePhoto.set`). Each shows the picture on record ({@see PersonPictures}),
+ * read only for a caller who may change it, the photo only where the read gave the contact details, which are
+ * of its class; then the kit's photo field, and under the photo, where the person gave one, the tick that removes
+ * it. Nothing removes a private photo. A group the caller may not change is drawn disabled with the kit's
+ * sentence, its picture neither read nor drawn. After a later call was refused once an earlier one saved, the
+ * form says so above its fields ({@see SeveralCallSave::othersSaved()}).
  */
 final readonly class ShowEditDetails
 {
@@ -61,6 +72,8 @@ final readonly class ShowEditDetails
      * @param  OrganizationTime  $time  The organization's time zone, which the check's day is in.
      * @param  RefusalsForPeople  $refusals  Makes a refused read of the fields fit to show.
      * @param  Factory  $views  Blade.
+     * @param  PersonPictures  $pictures  The photo and the private photo on record.
+     * @param  AdminFeedback  $feedback  Whether the other changes were saved before a later call was refused.
      */
     public function __construct(
         private ApiClient $api,
@@ -69,6 +82,8 @@ final readonly class ShowEditDetails
         private OrganizationTime $time,
         private RefusalsForPeople $refusals,
         private Factory $views,
+        private PersonPictures $pictures,
+        private AdminFeedback $feedback,
     ) {}
 
     /**
@@ -96,6 +111,12 @@ final readonly class ShowEditDetails
             'birthShown' => $this->access->holds(PermissionKey::MembersPersonViewAge),
             'mayChangeContact' => $this->access->holds(PermissionKey::MembersPersonUpdate),
             'ownFields' => $this->ownFields($person),
+            'othersSaved' => SeveralCallSave::othersSaved($this->feedback),
+            'mayChangePhoto' => $this->access->holds(PermissionKey::MembersPersonUpdate),
+            'photo' => $this->access->holds(PermissionKey::MembersPersonUpdate) && $person->contactPoints !== null ? $this->pictures->photo($person) : null,
+            'photoRemovable' => $this->access->holds(PermissionKey::MembersPersonUpdate) && $person->hasPhoto === true,
+            'maySetPrivatePhoto' => $this->access->holds(PermissionKey::MembersPrivatePhotoSet),
+            'privatePhoto' => $this->access->holds(PermissionKey::MembersPrivatePhotoSet) ? $this->pictures->privatePhoto($person) : null,
         ])->render());
     }
 

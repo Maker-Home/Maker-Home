@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Admin\People;
 
 use App\ApiClient\ApiClient;
-use App\ApiClient\FileAnswer;
 use App\ApiClient\ImportRun;
 use App\ApiClient\PermissionKey;
 use App\ApiClient\Person;
@@ -23,7 +22,6 @@ use App\Support\Admin\IncludeStatus;
 use App\Support\Admin\Lists\Stepping;
 use App\Support\Admin\PersonTabs;
 use App\Support\Api\ShownRefusal;
-use App\Support\Portal\PictureData;
 use Illuminate\Contracts\View\Factory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -40,7 +38,7 @@ use Illuminate\Http\Response;
  * them (listPersonRecurringItems), are read where the caller may see holdings (SVC-12). The person's private photo
  * (readPersonPrivatePhoto, MEM-13, MEM-18) is read where the caller may read people and the record
  * says there is one (`privatePhoto`), and drawn into the page as the member's own photo is
- * ({@see PictureData}). The person's own photo (readPersonPhoto, MEM-13), part of their profile, is read
+ * ({@see PersonPictures}). The person's own photo (readPersonPhoto, MEM-13), part of their profile, is read
  * where the read gave their contact details, which are of the same class, and says they have one
  * (`hasPhoto`), and drawn into the Details card alike. Where the record says there is no photo, none is
  * asked for, and a refusal of a photo asked for is drawn as any refused part is. Where the Sign-in card
@@ -62,6 +60,20 @@ use Illuminate\Http\Response;
  * (`refreshRun`) is read where the caller may refresh people. The button that sends the confirming link
  * again carries an idempotency key ({@see IdempotencyKeys}), so a press repeated after an unsure answer is
  * answered with the first. Times are shown in the organization's time zone.
+ *
+ * The person has one Edit (docs/codingStandards.md, Pages), on the Details card ({@see ChangePerson}): their
+ * names, date of birth, contact details, the fields the organization defines, their photo and their private
+ * photo. The page draws the photo and the private photo where it draws them, with no press of their own. What
+ * keeps a press of its own, and why:
+ *
+ * - The sign-in email (Add sign-in email, Change email): it asks the caller to confirm it is them, asks that an
+ *   ID was seen, and sends a link to the new address.
+ * - Resend confirmation email: it sends a message, and changes nothing of the record.
+ * - Check ID: it makes another record, the ID check.
+ * - Suspend, Reinstate, Merge and Reset second factor, in the head: acts on the whole person, each with an effect
+ *   of its own.
+ * - The cards' rows and the other records' cards (memberships, items, agreements, guardians, the badge, chat
+ *   accounts, roles, sign-ins and tokens, the import): each is another record, added or removed on its own.
  */
 final readonly class ShowPerson
 {
@@ -89,17 +101,14 @@ final readonly class ShowPerson
      */
     public const string SECOND_FACTOR = 'personHead personSignIn personSignIns';
 
-    /** Edit details: the Details card and the names in the head. */
-    public const string DETAILS = 'personDetails personHead';
+    /** Edit: the Details card, with the photo, the names in the head, and the Private photo card. */
+    public const string DETAILS = 'personDetails personHead personPrivatePhoto';
 
     /** Resend confirmation email: the Details card, which says whether the email address is confirmed. */
     public const string EMAIL = 'personDetails';
 
     /** Check ID: the ID check card and the legal name in the head, which a check accepts. */
     public const string IDENTITY = 'identityChecks personHead';
-
-    /** Add a photo and Replace: the Private photo card, and the head and the Details card, which carry the person's tag. */
-    public const string PHOTO = 'personPrivatePhoto personHead personDetails';
 
     /** Record a paper waiver and Attach the scan: the Agreements card. */
     public const string AGREEMENTS = 'personAgreements';
@@ -136,6 +145,7 @@ final readonly class ShowPerson
      * @param  PersonSignIns  $signIns  The person's sign-in sessions and personal tokens, for the Sign-ins and tokens card.
      * @param  Factory  $views  Blade.
      * @param  PersonPowers  $powers  What they can do, for the card of it.
+     * @param  PersonPictures  $pictures  The person's photo and private photo, drawn into the page.
      */
     public function __construct(
         private ApiClient $api,
@@ -148,6 +158,7 @@ final readonly class ShowPerson
         private PersonSignIns $signIns,
         private Factory $views,
         private PersonPowers $powers,
+        private PersonPictures $pictures,
     ) {}
 
     /**
@@ -195,8 +206,8 @@ final readonly class ShowPerson
             'agreements' => $agreements,
             'identityChecks' => self::included($person, PersonInclude::IdentityChecks, $person->included?->identityChecks),
             'ownRecord' => $ownRecord,
-            'personPhoto' => $person->contactPoints !== null ? $this->personPhoto($person) : null,
-            'privatePhoto' => $this->access->holds(PermissionKey::MembersPersonView) ? $this->privatePhoto($person) : null,
+            'personPhoto' => $person->contactPoints !== null ? $this->pictures->photo($person) : null,
+            'privatePhoto' => $this->access->holds(PermissionKey::MembersPersonView) ? $this->pictures->privatePhoto($person) : null,
             'refreshRun' => $this->refreshRun($request, $personId),
             'powers' => $person->roles === null ? null : $this->powers->of($person->roles, $person->included?->certificationHoldings),
             'emailLinkKey' => $this->keys->forForm($request, 'emailLink'),
@@ -258,9 +269,8 @@ final readonly class ShowPerson
             'mayReset' => $this->access->holds(PermissionKey::MembersSecondFactorReset),
             'mayMerge' => $this->access->holds(PermissionKey::MembersPersonList) && ($this->access->holds(PermissionKey::MembersPersonMerge) || $this->access->holds(PermissionKey::MembersPersonMergeWithSignIn)),
             'mayReviewMerge' => $this->access->holds(PermissionKey::MembersPersonMerge) || $this->access->holds(PermissionKey::MembersPersonMergeWithSignIn),
-            'mayEdit' => $this->access->holds(PermissionKey::MembersPersonUpdate) || $this->access->holds(PermissionKey::MembersPersonCorrect),
+            'mayEdit' => $this->access->holds(PermissionKey::MembersPersonUpdate) || $this->access->holds(PermissionKey::MembersPersonCorrect) || $this->access->holds(PermissionKey::MembersPrivatePhotoSet),
             'mayUpdate' => $this->access->holds(PermissionKey::MembersPersonUpdate),
-            'maySetPhoto' => $this->access->holds(PermissionKey::MembersPrivatePhotoSet),
             'mayAssignMembership' => $this->access->holds(PermissionKey::MembersMembershipAssign),
             'mayViewMemberships' => $this->access->holds(PermissionKey::MembersMembershipView),
             'mayListReferrals' => $this->access->holds(PermissionKey::MembersMembershipList),
@@ -273,38 +283,6 @@ final readonly class ShowPerson
             'mayRemoveGuardian' => $this->access->holds(PermissionKey::MembersGuardianManage),
             'mayRefresh' => $this->access->holds(PermissionKey::MembersPersonRefresh),
         ];
-    }
-
-    /**
-     * The person's photo as the Details card draws it: the picture as a `data:` address, false where the
-     * record says there is none, or the refusal of its read fit to show.
-     *
-     * @param  Person  $person  The person, as read.
-     */
-    private function personPhoto(Person $person): string|false|ShownRefusal
-    {
-        if ($person->hasPhoto !== true) {
-            return false;
-        }
-        $photo = $this->api->readPersonPhoto($person->id);
-
-        return $photo instanceof FileAnswer ? PictureData::of($photo) ?? false : $this->refusals->forPerson($photo, 'readPersonPhoto');
-    }
-
-    /**
-     * The person's private photo as its card draws it: the picture as a `data:` address, false where
-     * the record says there is none, or the refusal of its read fit to show.
-     *
-     * @param  Person  $person  The person, as read.
-     */
-    private function privatePhoto(Person $person): string|false|ShownRefusal
-    {
-        if ($person->privatePhoto === null) {
-            return false;
-        }
-        $photo = $this->api->readPersonPrivatePhoto($person->id);
-
-        return $photo instanceof FileAnswer ? PictureData::of($photo) ?? false : $this->refusals->forPerson($photo, 'readPersonPrivatePhoto');
     }
 
     /**
