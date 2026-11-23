@@ -64,14 +64,13 @@ final class PublicHomeTest extends TestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/checkoutState'));
     }
 
-    public function test_a_visitor_sees_the_organizations_logo_in_place_of_the_name_and_nothing_more_is_read(): void
+    public function test_a_visitor_sees_the_organizations_logo_beside_the_name_and_nothing_more_is_read(): void
     {
         $this->api->always('GET', '/api/v1/organization', 200, A::organization('UTC', A::organizationLogo()));
 
         $page = $this->get('/')->assertOk();
 
-        $page->assertSee('<img class="mh-header__logo" src="http://localhost/organization/logos/'.A::id('logo').'" alt="Sample organization" width="320" height="80" data-testid="organizationLogo">', false);
-        $page->assertDontSee('<span class="mh-header__name">', false);
+        $page->assertSee('<img class="mh-header__logo" src="http://localhost/organization/logos/'.A::id('logo').'" alt="" width="320" height="80" data-testid="organizationLogo"><span class="mh-header__name">Sample organization</span></a>', false);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/organization'), 'The logo comes from the one read of the organization.');
     }
 

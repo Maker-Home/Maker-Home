@@ -399,9 +399,107 @@ dialog.mh-confirm::backdrop {
     text-decoration: none;
 }
 
+/* The organization's name in the header, beside the logo or the mark, in the brand's font: Manrope, one
+   variable file the frontend serves itself (public/assets/vendor/manrope/). It holds the Latin letters,
+   so a name in another script is drawn in the kit's font, as the name is until the file has loaded. */
+@font-face {
+    font-family: "Manrope";
+    font-style: normal;
+    font-weight: 200 800;
+    font-display: swap;
+    src: url("vendor/manrope/manrope-latin-wght-normal.woff2") format("woff2");
+}
+
 .mh-header__name {
     overflow: hidden;
+    max-width: 16rem;
+    font-family: "Manrope", var(--tblr-font-sans-serif);
+    font-size: 1.125rem;
+    letter-spacing: -0.015em;
     text-overflow: ellipsis;
+}
+
+/* On a wide screen the brand is the last part of the bar to give way: the search box is at its
+   narrowest first (.mh-search), then the menu's entries wrap, and only then is the name cut short. */
+@media (min-width: 62rem) {
+    .mh-header__brand {
+        flex-shrink: 0.05;
+    }
+}
+
+/* Where the bar is short of room the name is drawn small, on two lines at most, beside the logo or the
+   mark: on a phone, where the bar and the brand also close up so that the name fits at 360 pixels, and on
+   a small laptop in the areas whose menu stands along the bar, up to a wider screen where the bar also
+   holds the switch between the areas. */
+@media (width < 36rem) {
+    .mh-header {
+        gap: 0.25rem;
+        padding-inline: 0.75rem;
+    }
+
+    .mh-header__brand {
+        gap: 0.4rem;
+    }
+
+    .mh-header__name {
+        display: -webkit-box;
+        max-width: 6.5rem;
+        font-size: clamp(0.78125rem, 3.47vw, 0.9375rem);
+        line-height: 1.15;
+        overflow-wrap: break-word;
+        white-space: normal;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+    }
+}
+
+@media (62rem <= width < 77.5rem) {
+    body:not(.mh-area-admin) .mh-header__name {
+        display: -webkit-box;
+        max-width: 6.5rem;
+        font-size: 0.8125rem;
+        line-height: 1.15;
+        overflow-wrap: break-word;
+        white-space: normal;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+    }
+}
+
+@media (77.5rem <= width < 87.5rem) {
+    body:not(.mh-area-admin) .mh-header:has(.mh-switch) .mh-header__name {
+        display: -webkit-box;
+        max-width: 6.5rem;
+        font-size: 0.8125rem;
+        line-height: 1.15;
+        overflow-wrap: break-word;
+        white-space: normal;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+    }
+}
+
+/* Where the bar has no room even for the small name beside a logo, the logo stands alone and the name is
+   still what a screen reader reads. Beside the mark, which says nothing by itself, the name stays. */
+@media (62rem <= width < 73.5rem) {
+    body:not(.mh-area-admin) .mh-header__logo + .mh-header__name {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        clip-path: inset(50%);
+    }
+}
+
+@media (73.5rem <= width < 83.5rem) {
+    body:not(.mh-area-admin) .mh-header:has(.mh-switch) .mh-header__logo + .mh-header__name {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        clip-path: inset(50%);
+    }
 }
 
 .mh-header__mark {
@@ -412,8 +510,8 @@ dialog.mh-confirm::backdrop {
     background: linear-gradient(135deg, var(--tblr-primary), color-mix(in oklab, var(--tblr-primary) 45%, #9d8cf5));
 }
 
-/* The organization's logo in place of the mark and the name: as tall as the mark, its own shape kept,
-   and no background of its own, so it stands on the header as the theme draws it. */
+/* The organization's logo in place of the mark, before the name: as tall as the mark, its own shape
+   kept, and no background of its own, so it stands on the header as the theme draws it. */
 .mh-header__logo {
     flex: none;
     height: 1.75rem;
@@ -3199,9 +3297,12 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
 }
 
 /* The search box in the header (<x-search-box>): after the brand and the menu, growing to 26rem and
-   never narrower than 14rem, with the kit's magnifier inside the field at its start. */
+   never narrower than 14rem, with the kit's magnifier inside the field at its start. It starts at its
+   narrowest and takes the room the bar has left, so the menu and the brand keep their width until the
+   box can give no more. */
 .mh-search {
-    flex: 0 1 26rem;
+    flex: 1000 0 14rem;
+    max-width: 26rem;
     min-width: 14rem;
 }
 

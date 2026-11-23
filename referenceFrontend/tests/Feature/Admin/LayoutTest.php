@@ -37,7 +37,7 @@ final class LayoutTest extends AdminScreenTestCase
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/organization'), 'The organization is read once for the page.');
     }
 
-    public function test_an_admin_page_draws_the_organizations_logo_in_place_of_the_mark_and_the_name_from_the_same_read(): void
+    public function test_an_admin_page_draws_the_organizations_logo_in_place_of_the_mark_beside_the_name_from_the_same_read(): void
     {
         $this->signedIn();
         $this->api->answer('GET', '/api/v1/organization', 200, A::organization('UTC', A::organizationLogo()));
@@ -45,7 +45,7 @@ final class LayoutTest extends AdminScreenTestCase
 
         $page = $this->get('/admin/roles')->assertOk();
 
-        $page->assertSee('data-testid="organizationName"><img class="mh-header__logo" src="http://localhost/organization/logos/'.A::id('logo').'" alt="Sample organization" width="320" height="80" data-testid="organizationLogo"></a>', false);
+        $page->assertSee('data-testid="organizationName"><img class="mh-header__logo" src="http://localhost/organization/logos/'.A::id('logo').'" alt="" width="320" height="80" data-testid="organizationLogo"><span class="mh-header__name">Sample organization</span></a>', false);
         $page->assertDontSee('mh-header__mark', false)->assertSee('<title>Roles · Sample organization</title>', false);
         $this->assertCount(1, $this->api->callsTo('GET', '/api/v1/organization'), 'The logo comes from the one read of the organization.');
     }

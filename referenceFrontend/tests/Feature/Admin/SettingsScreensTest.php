@@ -68,7 +68,7 @@ final class SettingsScreensTest extends SystemScreenTestCase
         $this->assertStringContainsString('PNG, JPEG or WebP, up to 1 MB. Shown in every page\'s header and on the sign-in pages.</div>', $card);
         $this->assertStringContainsString('Remove the logo?', $card);
         $this->assertStringNotContainsString('disabled', $card);
-        $this->assertStringContainsString('<img class="mh-header__logo" src="http://localhost/organization/logos/'.A::id('logo').'" alt="Sample organization" width="320" height="80"', InPlace::part($html, 'siteBrand'));
+        $this->assertStringContainsString('<img class="mh-header__logo" src="http://localhost/organization/logos/'.A::id('logo').'" alt="" width="320" height="80" data-testid="organizationLogo"><span class="mh-header__name">Sample organization</span>', InPlace::part($html, 'siteBrand'));
     }
 
     public function test_without_a_logo_the_card_says_the_header_shows_the_name_and_offers_no_remove(): void
