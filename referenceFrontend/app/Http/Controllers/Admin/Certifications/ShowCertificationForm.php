@@ -104,7 +104,7 @@ final readonly class ShowCertificationForm
             'certification' => $certification,
             'areas' => $areas,
             'courses' => $courses,
-            'agreements' => RequirementRows::choices($agreements->items, $certification),
+            'agreements' => RequirementRows::choices($agreements->items, $certification === null ? [] : $certification->requirements),
             'documentRows' => $certification === null ? null : $this->documents->rows($certification->documents, $request),
             'documentsCarried' => $certification === null ? '' : CarriedDocuments::carried($certification->documents),
             'idempotencyKey' => $certificationId === null ? $this->keys->forForm($request, SaveCertification::FORM) : null,

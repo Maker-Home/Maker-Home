@@ -4,10 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin\Certifications;
 
-use App\ApiClient\Certification;
+use App\ApiClient\AreaRequirement;
 use App\ApiClient\CredentialAccepts;
 use App\ApiClient\Document;
 use App\ApiClient\Omitted;
+use App\ApiClient\Requirement;
 use App\ApiClient\RequirementInput;
 use App\ApiClient\RequirementType;
 use App\Support\Admin\FormInput;
@@ -21,7 +22,8 @@ use Illuminate\Http\Request;
  * {@see DRAWN} says it drew them, so the list is sent whole only from a form that drew it. A row of an
  * agreement with none chosen is an empty row and is not sent; of every other row only the field its type
  * takes is sent, since with script off every field shows. Whether the list holds an agreement twice or a
- * second ID check is the server's to answer.
+ * second ID check is the server's to answer. An area's Requirements (ACC-30) are the same rows, offering
+ * two of the types, and their list is an area's own requirements.
  *
  *     RequirementRows::sent($request)  // [['type' => 'identityCheck', 'documentId' => '', 'accepts' => '']]
  */
@@ -91,15 +93,15 @@ final class RequirementRows
 
     /**
      * The rows the form draws, by their place: after a refusal or a press of Add or Remove with script off,
-     * what was typed; otherwise the certification's own, in order. None where it has none, and the list
-     * draws one empty row.
+     * what was typed; otherwise the record's own, in order. None where it has none, and the list draws one
+     * empty row.
      *
-     * @param  ?Certification  $certification  The certification edited, or null for a new one.
+     * @param  list<Requirement|AreaRequirement>  $requirements  The record's own requirements, as read: a certification's, or an area's own; empty for a new one.
      * @param  bool  $typed  Whether the form is drawn again with what was typed.
      * @param  array<array-key, mixed>  $old  The rows as they were typed, from the session; empty where none were.
      * @return array<int, array{type: string, documentId: string, accepts: string}>
      */
-    public static function rows(?Certification $certification, bool $typed, array $old): array
+    public static function rows(array $requirements, bool $typed, array $old): array
     {
         $rows = [];
         if ($typed) {
@@ -114,11 +116,12 @@ final class RequirementRows
 
             return $rows;
         }
-        foreach ($certification === null ? [] : $certification->requirements as $requirement) {
+        foreach ($requirements as $requirement) {
+            $accepts = $requirement instanceof Requirement ? $requirement->accepts : null;
             $rows[] = [
                 self::TYPE => $requirement->type instanceof RequirementType ? $requirement->type->value : $requirement->type,
                 self::DOCUMENT => $requirement->document === null ? '' : $requirement->document->id,
-                self::ACCEPTS => $requirement->accepts === null ? self::BLANK[self::ACCEPTS] : ($requirement->accepts instanceof CredentialAccepts ? $requirement->accepts->value : $requirement->accepts),
+                self::ACCEPTS => $accepts === null ? self::BLANK[self::ACCEPTS] : ($accepts instanceof CredentialAccepts ? $accepts->value : $accepts),
             ];
         }
 
@@ -127,14 +130,13 @@ final class RequirementRows
 
     /**
      * The agreements a row may name, by their document's id, by title: those that must be signed and are
-     * not retired, and any the certification requires now that is not among them, so that a row keeps its
-     * own.
+     * not retired, and any the record requires now that is not among them, so that a row keeps its own.
      *
      * @param  list<Document>  $agreements  The documents that must be signed, as listDocuments gives them.
-     * @param  ?Certification  $certification  The certification edited, or null for a new one.
+     * @param  list<Requirement|AreaRequirement>  $requirements  The record's own requirements, as read; empty for a new one.
      * @return array<string, string> Each title by its document's id.
      */
-    public static function choices(array $agreements, ?Certification $certification): array
+    public static function choices(array $agreements, array $requirements): array
     {
         $choices = [];
         foreach ($agreements as $agreement) {
@@ -142,7 +144,7 @@ final class RequirementRows
                 $choices[$agreement->id] = $agreement->title;
             }
         }
-        foreach ($certification === null ? [] : $certification->requirements as $requirement) {
+        foreach ($requirements as $requirement) {
             if ($requirement->document !== null && ! isset($choices[$requirement->document->id])) {
                 $choices[$requirement->document->id] = $requirement->document->title;
             }

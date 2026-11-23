@@ -7,8 +7,10 @@ namespace App\Services\Admin;
 use App\ApiClient\AccessArea;
 use App\ApiClient\ApiClient;
 use App\ApiClient\HardwareLocationType;
+use App\ApiClient\Omitted;
 use App\ApiClient\PlaceRequirement;
 use App\ApiClient\Refusal;
+use App\ApiClient\RequirementInput;
 use App\ApiClient\SetAreaRequirementsRequest;
 use App\ApiClient\SetAreaRequirementsRequestCertifications;
 use App\ApiClient\SetToolRequirementsRequest;
@@ -20,7 +22,9 @@ use App\Support\Admin\PlaceShown;
  * setToolRequirements, setAreaRequirements): the operations take the place's own list whole, so Add and
  * Remove each send the list the place's read gave with one certification added or taken away. A tool's
  * own certifications are each asked of everyone who uses it; an area's own each say whether the area
- * marks it as required. One from an area above is that area's to set, and is never sent.
+ * marks it as required. One from an area above is that area's to set, and is never sent. An area's
+ * agreements and ID check (ACC-30) go in the same call, whole, where its Requirements form sends them, and
+ * are left out, and so unchanged, where Add and Remove send the certifications alone.
  */
 final readonly class PlaceRequirements
 {
@@ -81,8 +85,9 @@ final readonly class PlaceRequirements
      * @param  string  $placeId  Its id.
      * @param  array<string, bool>  $own  Each certification it lists, by id, and for an area whether it marks it as required; ignored for a tool.
      * @param  string  $etag  The place's tag as the form sent it (App\Support\Admin\RecordTags::sent()).
+     * @param  list<RequirementInput>|Omitted  $areaRequirements  For an area, its agreements and ID check whole, in order; left out, they stay as they are. Ignored for a tool.
      */
-    public function setRequirements(HardwareLocationType $type, string $placeId, array $own, string $etag): Tool|AccessArea|Refusal
+    public function setRequirements(HardwareLocationType $type, string $placeId, array $own, string $etag, array|Omitted $areaRequirements = Omitted::Field): Tool|AccessArea|Refusal
     {
         if ($type === HardwareLocationType::Tool) {
             return $this->api->setToolRequirements($placeId, new SetToolRequirementsRequest(array_map('strval', array_keys($own))), $etag);
@@ -92,7 +97,7 @@ final readonly class PlaceRequirements
             $certifications[] = new SetAreaRequirementsRequestCertifications((string) $certificationId, $required);
         }
 
-        return $this->api->setAreaRequirements($placeId, new SetAreaRequirementsRequest($certifications), $etag);
+        return $this->api->setAreaRequirements($placeId, new SetAreaRequirementsRequest($certifications, $areaRequirements), $etag);
     }
 
     /**

@@ -11,11 +11,14 @@ use App\ApiClient\RequirementType;
 /**
  * What a certification requires before it is granted, in the words the admin screens show (docs/design.md
  * CERT-15): a requirement's type, which credential meets one, and a requirement as one short line of the
- * certification's page. A value a newer server sends that this frontend's client does not know reads as its
- * own words ({@see Words}).
+ * certification's page; and what an area's requirements ask, and where (ACC-30). A value a newer server
+ * sends that this frontend's client does not know reads as its own words ({@see Words}).
  */
 final class RequirementWords
 {
+    /** What an area's requirements ask, and where, said under them on its page and its form (docs/design.md ACC-30). */
+    public const string AREA_RULE = 'Every door and tool here, and in every area inside, asks each agreement of everyone. The ID check is asked before a certification marked as required here, or in an area inside, is granted, and never at a door or a tool.';
+
     /**
      * A requirement's type in words: `Agreement signed`, `ID check`, `Card or badge`.
      *

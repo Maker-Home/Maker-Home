@@ -11,6 +11,13 @@
     as it was read (App\Support\Admin\RecordTags), and Remove's refusal is drawn in it, in the server's words. Remove keeps its "are
     you sure", since what it takes away is added again only by another form. It is drawn empty where the
     read left the requirements out.
+
+    An area's card then lists its Requirements (ACC-30), where its read gave them: each with its type and,
+    for an agreement signed, the document's title linked to its page; its own first, "This area", then each
+    from an area above, read only, "From" and that area's name linked to its page; or None. Edit
+    requirements, for an area not deleted, opens admin.places.requirementsForm in a modal, whose save
+    redraws the card in place (ShowPlace::REQUIRES), and is drawn disabled, with the kit's sentence, where
+    $mayManage says the caller may not manage the area. A sentence under them says what they ask, and where.
 --}}
 @inject('access', 'App\Services\Admin\CurrentPerson')
 @use('App\ApiClient\HardwareLocationType')
@@ -18,6 +25,7 @@
 @use('App\Http\Controllers\Admin\Certifications\RemoveRequirement')
 @use('App\Services\Admin\PlaceRequirements')
 @use('App\Support\Admin\PlaceWords')
+@use('App\Support\Admin\RequirementWords')
 @if ($place->requirements !== null)
     @php
         $routes = PlaceWords::routes($place->type);
@@ -88,7 +96,45 @@
             </x-table>
         @endif
         @if ($area)
-            <div class="card-footer form-hint" data-testid="requiresRule">A person who holds one attached here, or to a tool or an area inside, may come in. A required one is asked of everyone.</div>
+            <div class="card-body pt-0 form-hint" data-testid="requiresRule">A person who holds one attached here, or to a tool or an area inside, may come in. A required one is asked of everyone.</div>
+        @endif
+        @if ($area && $place->areaRequirements !== null)
+            <div class="card-body border-top" data-testid="areaRequirements">
+                <div class="d-flex align-items-center mb-2">
+                    <h3 class="card-title mb-0" id="areaRequirementsTitle">Requirements</h3>
+                    @if ($changeable)
+                        <div class="ms-auto">
+                            <x-permitted-action :when="$mayManage" label="Edit requirements" testid="editAreaRequirements">
+                                <a class="btn btn-outline-primary" href="{{ route('admin.areas.requirements.edit', ['placeId' => $place->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Places\ShowPlace::REQUIRES }}" data-testid="editAreaRequirements">Edit requirements</a>
+                            </x-permitted-action>
+                        </div>
+                    @endif
+                </div>
+                @if ($place->areaRequirements === [])
+                    <p class="mb-2" data-testid="areaRequirementsNone">None</p>
+                @else
+                    <x-table label="Requirements" :headings="['Type', 'Agreement', 'From']">
+                        @foreach ($place->areaRequirements as $requirement)
+                            <tr data-testid="{{ $requirement->from === null ? 'ownAreaRequirement' : 'areaRequirementFromAbove' }}">
+                                <td>{{ RequirementWords::type($requirement->type) }}</td>
+                                <td>
+                                    @if ($requirement->document !== null)
+                                        <a href="{{ route('admin.documents.show', ['documentId' => $requirement->document->id]) }}">{{ $requirement->document->title }}</a>
+                                    @endif
+                                </td>
+                                <td data-testid="areaRequirementFrom">
+                                    @if ($requirement->from === null)
+                                        This area
+                                    @else
+                                        From <a href="{{ route('admin.areas.show', ['placeId' => $requirement->from->id]) }}">{{ $requirement->from->name }}</a>
+                                    @endif
+                                </td>
+                            </tr>
+                        @endforeach
+                    </x-table>
+                @endif
+                <div class="form-hint" data-testid="areaRequirementsRule">{{ RequirementWords::AREA_RULE }}</div>
+            </div>
         @endif
     </section>
 @else

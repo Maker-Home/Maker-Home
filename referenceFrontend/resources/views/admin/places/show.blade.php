@@ -14,7 +14,8 @@
     until when the session its key holds open runs, and under that card stands the Sessions card
     (admin.places.sessionsCard, from $sessions), ACC-9. The Requires card is
     admin.certifications.requiresCard's, and the Age rules card under it admin.places.ageRulesCard's. An
-    area's Hours card, after it, is admin.places.hoursCard's; a tool's page has none.
+    area's Hours card, after it, is admin.places.hoursCard's; a tool's page has none. An area's page loads
+    formFits.js for the rows of its Edit requirements, which it opens in a modal.
 
     Its presses act in place. The page's parts are its head (#placeHead) and everything under it
     (#placeBody), which Edit's save, Take out of service's save and Return to service redraw
@@ -38,6 +39,11 @@
     $tools = $place->type === HardwareLocationType::Tool;
 @endphp
 <x-layouts.admin :title="$place->name">
+    @if (! $tools)
+        <x-slot:scripts>
+            <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
+        </x-slot:scripts>
+    @endif
     <x-page-header :title="$place->name" id="placeHead" data-mh-part>
         {{ PlaceWords::noun($place->type) }}{{ $place->retired ? ', deleted' : '' }}.
         @if (! $place->retired)

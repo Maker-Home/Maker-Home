@@ -3,7 +3,8 @@
 /*
  * The admin pages of tools and areas (docs/design.md ACC-29, ACC-12): one set of controllers serves both,
  * each route saying which by its default `type`, and the acts of return to service and retire by `act`.
- * An area alone has weekly hours of its own (ACC-16).
+ * An area alone has weekly hours of its own (ACC-16), and its own requirements, agreements signed and the
+ * ID check, set whole beside its certifications (ACC-30).
  * A press made on the list or on one's page comes back to the page it was made on
  * (App\Http\Middleware\BackToPlaces).
  */
@@ -16,8 +17,10 @@ use App\Http\Controllers\Admin\Places\PlaceAct;
 use App\Http\Controllers\Admin\Places\SavePlace;
 use App\Http\Controllers\Admin\Places\SetAgeLines;
 use App\Http\Controllers\Admin\Places\SetAreaHours;
+use App\Http\Controllers\Admin\Places\SetAreaRequirements;
 use App\Http\Controllers\Admin\Places\ShowAgeLines;
 use App\Http\Controllers\Admin\Places\ShowAreaHours;
+use App\Http\Controllers\Admin\Places\ShowAreaRequirements;
 use App\Http\Controllers\Admin\Places\ShowMarkPlace;
 use App\Http\Controllers\Admin\Places\ShowPlace;
 use App\Http\Controllers\Admin\Places\ShowPlaceForm;
@@ -48,6 +51,8 @@ foreach (['tool' => 'tools', 'area' => 'areas'] as $type => $plural) {
         if ($type === 'area') {
             Route::get('/{placeId}/hours/edit', ShowAreaHours::class)->defaults('type', $type)->where('placeId', $id)->name('hours.edit');
             Route::put('/{placeId}/hours', SetAreaHours::class)->defaults('type', $type)->where('placeId', $id)->name('hours.set');
+            Route::get('/{placeId}/requirements/edit', ShowAreaRequirements::class)->defaults('type', $type)->where('placeId', $id)->name('requirements.edit');
+            Route::put('/{placeId}/requirements', SetAreaRequirements::class)->defaults('type', $type)->where('placeId', $id)->name('requirements.set');
         }
     });
 }

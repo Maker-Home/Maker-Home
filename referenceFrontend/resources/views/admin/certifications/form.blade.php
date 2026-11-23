@@ -43,7 +43,7 @@
     $byHand = $typed ? old('grantedByHand') === '1' : ($certification?->grantedByHand ?? true);
     $removesFromChannel = $typed ? old('removesFromCourseChannel') === '1' : ($certification?->removesFromCourseChannel ?? false);
     $drawnValidity = $certification === null || $certification->validityDays === null ? '' : (string) $certification->validityDays;
-    $requirementRows = RequirementRows::rows($certification, $typed, (array) old(RequirementRows::FIELD, []));
+    $requirementRows = RequirementRows::rows($certification === null ? [] : $certification->requirements, $typed, (array) old(RequirementRows::FIELD, []));
     $requirementsFault = $faults->fieldFor($form, RequirementRows::FIELD);
 @endphp
 <x-layouts.admin :title="$title" width="full">

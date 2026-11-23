@@ -6,6 +6,7 @@ namespace App\Support\Admin;
 
 use App\ApiClient\AccessArea;
 use App\ApiClient\AreaHoursAbove;
+use App\ApiClient\AreaRequirement;
 use App\ApiClient\AreaSummary;
 use App\ApiClient\Hardware;
 use App\ApiClient\HardwareLocationType;
@@ -21,10 +22,12 @@ use App\ApiClient\ToolSessionMode;
  * records share their facts but one each, so the Tools page and the Areas page, and a tool's page and an
  * area's, share their templates. A tool names the area it belongs to; an area names the area it is inside
  * and its address. A value taken from an area above names that area. Its requirements are the
- * certifications it lists or has attached, and those an area above marks as required (CERT-2). Its age
- * lines are its own line for each band and the line in force there, with the area above that sets it
- * (AGE-4). A tool also says whether it is in use and how its sessions run (ACC-9). An area read alone
- * gives its own weekly hours and those of each area above it that has hours, the nearest first (ACC-16).
+ * certifications it lists or has attached, and those an area above marks as required (CERT-2). An area
+ * read alone also lists what a person must have to be there, agreements signed and the ID check, its own
+ * and those of each area above, naming that area (ACC-30). Its age lines are its own line for each band
+ * and the line in force there, with the area above that sets it (AGE-4). A tool also says whether it is
+ * in use and how its sessions run (ACC-9). An area read alone gives its own weekly hours and those of
+ * each area above it that has hours, the nearest first (ACC-16).
  */
 final readonly class PlaceShown
 {
@@ -49,6 +52,7 @@ final readonly class PlaceShown
      * @param  ?int  $sessionSeconds  For a tool, how long a session runs, in seconds; null for an area.
      * @param  ?list<HoursPeriod>  $hours  For an area read alone, its own weekly hours, empty for every hour; null otherwise.
      * @param  ?list<AreaHoursAbove>  $hoursAbove  For an area read alone, each area above it that has hours, the nearest first, with those hours; null otherwise.
+     * @param  ?list<AreaRequirement>  $areaRequirements  For an area read alone, the agreements and the ID check it lists, its own first, then each from an area above, the nearest first; null otherwise.
      */
     public function __construct(
         public HardwareLocationType $type,
@@ -71,6 +75,7 @@ final readonly class PlaceShown
         public ?int $sessionSeconds = null,
         public ?array $hours = null,
         public ?array $hoursAbove = null,
+        public ?array $areaRequirements = null,
     ) {}
 
     /**
@@ -91,7 +96,7 @@ final readonly class PlaceShown
     public static function ofArea(AccessArea $area): self
     {
         return new self(HardwareLocationType::Area, $area->id, $area->name, $area->parent, $area->address, $area->addressInheritedFrom, $area->inService, $area->outOfServiceReason, $area->outOfServiceSince, $area->outOfServiceInheritedFrom, self::pieces($area->hardware), $area->retiredAt !== null, self::requirements($area->certifications), self::ageLines($area->ageLines), $area->etag,
-            hours: $area->hours, hoursAbove: $area->hoursAbove);
+            hours: $area->hours, hoursAbove: $area->hoursAbove, areaRequirements: self::areaRequirements($area->requirements));
     }
 
     /**
@@ -130,6 +135,17 @@ final readonly class PlaceShown
     private static function requirements(?array $requirements): ?array
     {
         return $requirements === null ? null : array_values(array_filter($requirements, static fn (mixed $one): bool => $one instanceof PlaceRequirement));
+    }
+
+    /**
+     * The agreements and the ID check an area's read gave, each of its type.
+     *
+     * @param  ?array<mixed>  $requirements  As the client read them; null where they were left out.
+     * @return ?list<AreaRequirement>
+     */
+    private static function areaRequirements(?array $requirements): ?array
+    {
+        return $requirements === null ? null : array_values(array_filter($requirements, static fn (mixed $one): bool => $one instanceof AreaRequirement));
     }
 
     /**
