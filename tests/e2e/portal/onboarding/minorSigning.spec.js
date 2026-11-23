@@ -1,4 +1,4 @@
-// A person under 18 signs their own part of the waiver and a parent or guardian signs theirs through the
+// A person under 18 signs their own part of an agreement and a parent or guardian signs theirs through the
 // one request (docs/design.md AGR-8, MEM-22, AGR-6), on two phones' widths. The admin answers Under 18 on
 // step 1 of onboarding, where no age is on record, and presses Show code to sign; on the person's own
 // phone the code's page says both sign, draws the text once and the two parts. The person signs theirs:

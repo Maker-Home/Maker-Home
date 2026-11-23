@@ -1,5 +1,5 @@
 {{--
-    The page a code or a link to sign the waiver leads to when it no longer works
+    The page a code or a link to sign leads to when it no longer works
     (App\Http\Controllers\Public\Signing\ShowSigningNotWorking): that it no longer works, and to ask the
     instructor for a new code.
 --}}

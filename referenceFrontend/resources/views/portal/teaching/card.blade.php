@@ -7,7 +7,7 @@
     its course carries that the server gives and then the class's own links, as one line "Documents:
     {title}, {title}", each a link (portal.documents.carried), the meetings as a choice by date
     ($meetings, for a class of several), and the summary ($summary, #cardFacts): "0 of 4 here" large,
-    the guests, how many wait on the waiver in amber, or wait to sign where the course asks more, how many completed, the person's own times muted;
+    the guests, how many wait to sign in amber, how many completed, the person's own times muted;
     once attendance is submitted, "Attendance submitted" in green with the counts in their place. Above
     it, the sentence that something was done; a check-in or Start class answered as too early ($early)
     draws there the kit's confirm box with the server's words and one button (admin.events.earlyCheckIn).
@@ -23,16 +23,17 @@
     script off, and, hidden, "The code could not be drawn. Reload the page.", which the script shows where
     the encoder cannot load; paying; used; or ended; and the line that counts people paying. Under it,
     while the class is not canceled and its attendance not submitted ($signing), the code panel of the
-    code to sign the waiver or an agreement of the course (#signingPanel), with its own lines, open,
-    signed or ended, drawn as the walk-in's is, saying the agreement's title where it asks one, and, once
+    code to sign (#signingPanel), with its own lines, open, signed or ended, drawn as the walk-in's is,
+    saying the title of the document it asks, and, once
     one is signed, what is still left ($signing['words']); its New code sends the hidden form #signingNewCode and Close sends #signingClose.
 
     The roster (#cardRoster): a refusal of it ($rosterRefused) in its place, and otherwise its groups
     ($groups), each <x-roster> with a heading and its count, each person a row of the kit
     (<x-roster.row>) with one button and More; a person waiting to sign has Show code to sign, one for each
     document where more than one is left, "Show code to sign {title}", each asking its document, and the
-    line of where their newest link went. The waiting group is "Waiting on the waiver", or "Waiting to
-    sign" where the course asks more, and each waiting row says what is left, from the server's `toSign`. Under it, Submit attendance ($submit) as the main button
+    line of where their newest link went. The waiting group is "Waiting to sign", and each waiting row
+    says what is left, from the server's `toSign`; a person who arrived with nothing left is under Not
+    here yet, with Check in. Under it, Submit attendance ($submit) as the main button
     behind a box that counts what is about to be submitted (#submitCounts). Under it the card of the
     check-in tablets (hardware.tablet.card, #checkInTablets), whose presses redraw it alone. At the very foot, under a rule
     and quiet: the notice of a request that waits ($pending) with its reason, the day it was asked and
@@ -183,7 +184,7 @@
                                 <span data-testid="summaryCompleted">{{ $summary['completed'] }} completed</span>
                             @endif
                             @if ($summary['waiting'] > 0)
-                                <span class="mh-teach__waiting" data-testid="summaryWaiting"><x-icon name="alert-triangle" /> {{ $summary['waiting'] }} {{ $summary['waitingWords'] ?? 'waiting on the waiver' }}</span>
+                                <span class="mh-teach__waiting" data-testid="summaryWaiting"><x-icon name="alert-triangle" /> {{ $summary['waiting'] }} waiting to sign</span>
                             @endif
                             @if ($summary['times'] !== null)
                                 <span class="mh-teach__times" data-testid="teachingTimeWords">{{ $summary['times'] }}</span>
@@ -284,7 +285,7 @@
                     @foreach ($groups as $group)
                         <x-roster :heading="$group['heading']" :count="count($group['rows'])" :testid="$group['testid']">
                             @foreach ($group['rows'] as $row)
-                                <x-roster.row :id="'rosterRow-'.$row['line']->registrationId" :name="$row['line']->name" :guests="$row['line']->guests" :waiver-signed="$row['line']->waiverSigned"
+                                <x-roster.row :id="'rosterRow-'.$row['line']->registrationId" :name="$row['line']->name" :guests="$row['line']->guests" :signed="$row['line']->signed"
                                               :checked-in-at="$row['line']->checkedInAt" :completed="$row['line']->completed" :no-show="$row['line']->noShow"
                                               :late="$row['line']->late" :left-early="$row['line']->leftEarly" :photo="$row['photo']" :editable="$editable"
                                               :check-in="$row['checkIn']" :key="$row['key']" :arrived="$row['line']->arrived"

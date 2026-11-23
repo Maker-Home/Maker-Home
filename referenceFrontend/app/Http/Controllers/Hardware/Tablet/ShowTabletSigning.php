@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /hardware/sign/{signatureRequestId}`: the waiver to sign, at a check-in tablet (docs/design.md
+ * `GET /hardware/sign/{signatureRequestId}`: a document to sign, at a check-in tablet (docs/design.md
  * HW-11, AGR-6, AGR-8): the frontend's one signing page ({@see ShowSignatureRequest}), its forms, a
  * person under 18's two parts and their words as they are, read with the code the tablet made for this
  * request alone, in the tablet's frame ({@see TabletSigningPlace}). The page's own read of itself while

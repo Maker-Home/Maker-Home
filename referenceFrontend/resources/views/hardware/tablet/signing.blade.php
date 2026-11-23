@@ -1,8 +1,8 @@
 {{--
-    The waiver to sign at a check-in tablet (App\Http\Controllers\Hardware\Tablet\ShowTabletSigning,
+    A document to sign at a check-in tablet (App\Http\Controllers\Hardware\Tablet\ShowTabletSigning,
     docs/design.md HW-11, AGR-6, AGR-8): the frontend's one signing page (public.signing.body), its forms
     and a person under 18's two parts as they are, in the tablet's own frame: on the page shell as a kiosk,
-    with no menu and nothing a touch could follow, a link in the waiver's text drawn as its text alone
+    with no menu and nothing a touch could follow, a link in the document's text drawn as its text alone
     ($textLinks). Under it Cancel ($cancel), a page of its own that forgets the code and goes back to
     check-in, which public/assets/parts.js sends by itself once the page has had nothing typed or
     pressed for $idleSeconds (data-mh-idle-send), a wait that does not run while the page is hidden (the

@@ -18,8 +18,8 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 /**
  * What one person's sheet of a roster draws (<x-roster.sheet>, docs/design.md POR-12, EVT-9, EVT-24), the
  * page More on their row opens, for any page that takes attendance: the line of their marks and each rare
- * act on them, by their state at the meeting. Not here yet: No-show, or Undo no-show once marked. Waiting
- * on the waiver: Undo, which takes back the arrival. Here: "Guests here" with Fewer and More where they
+ * act on them, by their state at the meeting. Not here yet: No-show, or Undo no-show once marked. Arrived
+ * and not checked in, waiting to sign or with nothing left: Undo, which takes back the arrival. Here: "Guests here" with Fewer and More where they
  * bring guests and the count may still change, Late and Left early, each drawn pressed while set and
  * sending the value it would change to, and Undo check-in. For a person waiting, above Undo, Email the link,
  * where the page gives where it sends ({@see self::email()}). Every act is one of the forms the row's marks
@@ -151,7 +151,7 @@ final readonly class RosterSheet
      */
     public function email(RosterLine $line, string $action, \Closure $keyFor, bool $permitted, FormFaults $faults): ?array
     {
-        if ($line->checkedInAt !== null || ! $line->arrived || $line->checkInId === null) {
+        if (! $line->waiting() || $line->checkInId === null) {
             return null;
         }
         $signs = $line->signs();
@@ -166,7 +166,7 @@ final readonly class RosterSheet
 
         return [
             'action' => $action, 'key' => $keyFor(TeachingSignatureRequests::emailForm($line->registrationId, $signs[0]['documentId'] ?? null)),
-            'hint' => $line->waiverAddressHint, 'guardian' => $line->waiverGuardianOnRecord,
+            'hint' => $line->emailHint, 'guardian' => $line->guardianOnRecord,
             'permitted' => $permitted, 'fault' => $fault, 'typed' => $typed, 'faulted' => $faulted === '' ? null : $faulted,
             'documents' => array_map(static fn (array $sign): array => [...$sign, 'key' => $keyFor(TeachingSignatureRequests::emailForm($line->registrationId, $sign['documentId']))], $signs),
         ];
@@ -174,7 +174,8 @@ final readonly class RosterSheet
 
     /**
      * The line of a person's marks under their name: where they stand at the meeting, and Completed. A
-     * person waiting on more than the waiver reads what is left ({@see RosterLine::waitingLine()}).
+     * person waiting reads what is left ({@see RosterLine::waitingLine()}); one who arrived with nothing
+     * left is not here yet, until a second Check in checks them in.
      *
      * @param  RosterLine  $line  The person.
      */
@@ -182,7 +183,7 @@ final readonly class RosterSheet
     {
         $said = match (true) {
             $line->checkedInAt !== null => 'Checked in '.$line->checkedInAt->setTimezone($this->organization->zone())->format('g:i').'.',
-            $line->arrived => $line->waiverAlone() ? 'Waiting on the waiver.' : $line->waitingLine().'.',
+            $line->waiting() => $line->waitingLine().'.',
             $line->noShow => 'No-show.',
             default => 'Not here yet.',
         };

@@ -10,9 +10,10 @@ use App\Services\Admin\AdminFeedback;
 /**
  * The answer a check-in tablet shows the person at it after a press (docs/design.md HW-11, EVT-9): one
  * line, in one of the scan panel's three tones, kept for the next page alone, and for a check-in that
- * waits on the waiver the check-in it is, so the line can offer Sign the waiver. It holds the name the
- * server answered and nothing else of a person, and never a code or a name typed. The screen shows it
- * for {@see SHOWN_SECONDS}, or {@see WAIVER_SECONDS} where it offers the waiver, and then clears it;
+ * waits to sign the check-in it is and the title of the first document left, so the line can offer
+ * Sign {title}. It holds the name the server answered and nothing else of a person, and never a code or
+ * a name typed. The screen shows it for {@see SHOWN_SECONDS}, or {@see SIGN_SECONDS} where it offers
+ * Sign, and then clears it;
  * any new scan, search or press clears it at once, since each redraws it.
  */
 final readonly class TabletAnswers
@@ -23,8 +24,8 @@ final readonly class TabletAnswers
     /** How long the screen shows an answer, in seconds. */
     public const int SHOWN_SECONDS = 5;
 
-    /** How long it shows one that offers the waiver, so there is time to press it, in seconds. */
-    public const int WAIVER_SECONDS = 15;
+    /** How long it shows one that offers Sign, so there is time to press it, in seconds. */
+    public const int SIGN_SECONDS = 15;
 
     /**
      * @param  AdminFeedback  $feedback  Where an answer is kept for the next page.
@@ -36,17 +37,18 @@ final readonly class TabletAnswers
      *
      * @param  string  $words  The line.
      * @param  ScanTone  $tone  Its tone.
-     * @param  ?string  $checkInId  The check-in that waits on the waiver, where the line offers it; null for none.
+     * @param  ?string  $checkInId  The check-in that waits to sign, where the line offers Sign; null for none.
+     * @param  ?string  $title  The title of the first document it has left to sign, which Sign names; null for none.
      */
-    public function keep(string $words, ScanTone $tone, ?string $checkInId = null): void
+    public function keep(string $words, ScanTone $tone, ?string $checkInId = null, ?string $title = null): void
     {
-        $this->feedback->keep(self::KEPT, ['words' => $words, 'tone' => $tone->value, 'checkInId' => $checkInId]);
+        $this->feedback->keep(self::KEPT, ['words' => $words, 'tone' => $tone->value, 'checkInId' => $checkInId, 'title' => $title]);
     }
 
     /**
      * The answer kept for this page.
      *
-     * @return ?array{words: string, tone: ScanTone, checkInId: ?string, seconds: int} Null where none was kept.
+     * @return ?array{words: string, tone: ScanTone, checkInId: ?string, title: ?string, seconds: int} Null where none was kept.
      */
     public function shown(): ?array
     {
@@ -57,7 +59,8 @@ final readonly class TabletAnswers
             return null;
         }
         $checkInId = $kept['checkInId'] ?? null;
+        $title = $checkInId === null ? null : ($kept['title'] ?? null);
 
-        return ['words' => $words, 'tone' => $tone, 'checkInId' => $checkInId, 'seconds' => $checkInId === null ? self::SHOWN_SECONDS : self::WAIVER_SECONDS];
+        return ['words' => $words, 'tone' => $tone, 'checkInId' => $checkInId, 'title' => $title, 'seconds' => $checkInId === null ? self::SHOWN_SECONDS : self::SIGN_SECONDS];
     }
 }

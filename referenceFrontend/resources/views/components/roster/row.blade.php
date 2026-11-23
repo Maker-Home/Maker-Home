@@ -5,22 +5,25 @@
     page's: the row calls nothing and works nothing out.
 
     The line says what the person's state needs said, each with its words and its icon, so the colour is
-    never the only sign. Not here yet: "with 3 guests" where they bring any (`guests`), "Waiver not signed"
-    in amber where they have not signed the waiver the event asks (`waiverSigned`), and "No-show" in amber
-    where they are marked one (`noShow`). Waiting on the waiver (`arrived`, a check-in with no time):
-    "Waiting on the waiver", or the page's line of what is left and who still signs it (`waitingLine`), in amber and, under it, "Ask them to sign it on their phone." until a link is
-    sent, then the page's line of where it went (`sent`), and the row has an amber edge. Here (`checkedInAt`, in the organization's time zone): the guests here
+    never the only sign. Not here yet: "with 3 guests" where they bring any (`guests`), "Not signed yet"
+    in amber where something the event asks is left for them to sign (`signed` false), and "No-show" in
+    amber where they are marked one (`noShow`). Waiting to sign (`arrived`, a check-in with no time, and
+    `signed` false): the page's line of what is left and who still signs it (`waitingLine`), or "Waiting
+    to sign" where it gives none, in amber and, under it, "Ask them to sign it on their phone." until a
+    link is sent, then the page's line of where it went (`sent`), and the row has an amber edge. A person
+    who arrived with nothing left to sign (`arrived`, `signed`) is drawn as not here yet. Here (`checkedInAt`, in the organization's time zone): the guests here
     (`guestsPresent` of `guests`), the time with the check icon in green, "Late" (`late`), "Left early"
     (`leftEarly`), and the certifications earned (`earned`, by name) where the page gives them.
 
     The one button, each a form of its own, so the row works with script off, and drawn only while the
     marks can be changed (`editable`): Check in, a POST to `checkIn` carrying the idempotency key `key`,
-    for a person not here yet, a no-show included, since a person may arrive after all; for a person here,
+    for a person not here yet, a no-show included, since a person may arrive after all, and one who arrived
+    and has nothing left to sign, whom it checks in; for a person here,
     where the page gives `completion` (the last meeting has started and the class grants a
     certification), Mark completed, a PUT there, or a link to the form that names the certifications
     (`completionForm`), which the modal opens, and once set "Completed" with the check icon, drawn pressed,
     which a press undoes as a DELETE; either carries the version tag of the person's row of the roster
-    that the page gives (`completionTag`), empty where it gives none. For a person waiting on the waiver, where the page gives `signing`
+    that the page gives (`completionTag`), empty where it gives none. For a person waiting to sign, where the page gives `signing`
     (its `action` and `key`), Show code to sign, a POST there with `delivery` `code`, the key and, where
     the page names what is left (`signing['documents']`, each its `documentId`, `title` and `key`), the
     first's `documentId`; where more than one is left, one such form for each, "Show code to sign {title}",
@@ -32,7 +35,7 @@
     is drawn for a person here, the time stands on the right in its place.
 
     On a class of an Onboarding course the page gives two more (App\Services\Portal\OnboardingRosterScreen).
-    `onboarded`: the line of a person not here yet whose waiver is signed says "Onboarded", and the line of a person here adds
+    `onboarded`: the line of a person not here yet with nothing left to sign says "Onboarded", and the line of a person here adds
     "· Onboarded" after the time. `onboard`, for a person here (its `href`, `permitted` and `onboarded`):
     Onboard, a link to the person's page of steps, or the quiet Open in its place once they are onboarded,
     drawn before Mark completed where the row offers that too, whether or not the marks can be changed,
@@ -54,21 +57,21 @@
     card (`data-mh-tour-target`, App\Support\Portal\TeachingCardTour), which lights the first on the page.
 
         <x-roster.row name="Sample Person" :check-in="$checkIn" :key="$key" :more="$sheet" />
-        <x-roster.row name="Waiting Person" :waiver-signed="false" :arrived="true" :signing="$signing" sent="Link sent to s•••@g•••.com at 9:58" :more="$sheet" />
+        <x-roster.row name="Waiting Person" :signed="false" :arrived="true" :signing="$signing" sent="Link sent to s•••@g•••.com at 9:58" :more="$sheet" />
         <x-roster.row name="Here Person" :guests="3" :guests-present="3" :checked-in-at="$at" :completion="$completion" :more="$sheet" />
         <x-roster.row name="Onboarding Person" :checked-in-at="$at" :onboard="['href' => $steps, 'permitted' => true, 'onboarded' => false]" :more="$sheet" />
 
     Classes: .mh-roster__row, .mh-roster__row--photo, .mh-roster__row--waiting, .mh-roster__photo,
-    .mh-roster__who, .mh-roster__name, .mh-roster__line, .mh-roster__waiver, .mh-roster__mark,
+    .mh-roster__who, .mh-roster__name, .mh-roster__line, .mh-roster__unsigned, .mh-roster__mark,
     .mh-roster__mark--in, .mh-roster__mark--done, .mh-roster__mark--absent, .mh-roster__mark--waiting,
     .mh-roster__hint, .mh-roster__aside, .mh-roster__form, .mh-roster__signs, .mh-roster__more.
 --}}
-@props(['name', 'checkIn' => null, 'completion' => null, 'more' => null, 'guests' => 0, 'waiverSigned' => true, 'checkedInAt' => null, 'completed' => false, 'key' => null, 'photo' => null, 'photoWidth' => null, 'photoHeight' => null, 'editable' => true, 'noShow' => false, 'late' => false, 'leftEarly' => false, 'arrived' => false, 'completionForm' => null, 'earned' => [], 'guestsPresent' => null, 'signing' => null, 'sent' => null, 'permitted' => true, 'refusal' => null, 'testid' => 'rosterRow', 'onboard' => null, 'onboarded' => false, 'waitingLine' => null, 'completionTag' => null])
+@props(['name', 'checkIn' => null, 'completion' => null, 'more' => null, 'guests' => 0, 'signed' => true, 'checkedInAt' => null, 'completed' => false, 'key' => null, 'photo' => null, 'photoWidth' => null, 'photoHeight' => null, 'editable' => true, 'noShow' => false, 'late' => false, 'leftEarly' => false, 'arrived' => false, 'completionForm' => null, 'earned' => [], 'guestsPresent' => null, 'signing' => null, 'sent' => null, 'permitted' => true, 'refusal' => null, 'testid' => 'rosterRow', 'onboard' => null, 'onboarded' => false, 'waitingLine' => null, 'completionTag' => null])
 @inject('organizationTime', 'App\Services\Admin\OrganizationTime')
 @php
     $checkedIn = $checkedInAt instanceof \DateTimeInterface;
     $guestCount = max(0, (int) $guests);
-    $waiting = ! $checkedIn && (bool) $arrived;
+    $waiting = ! $checkedIn && (bool) $arrived && ! $signed;
     $inAt = $checkedIn ? \DateTimeImmutable::createFromInterface($checkedInAt) : null;
     $hasPhoto = is_string($photo) && $photo !== '';
     $absent = ! $checkedIn && ! $waiting && (bool) $noShow;
@@ -95,7 +98,7 @@
         <span class="mh-roster__name" data-testid="{{ $testid }}Name">{{ $name }}</span>
         @if ($waiting)
             <span class="mh-roster__line" data-testid="{{ $testid }}State">
-                <span class="mh-roster__mark mh-roster__mark--waiting"><x-icon name="alert-triangle" /> {{ is_string($waitingLine) && $waitingLine !== '' ? $waitingLine : 'Waiting on the waiver' }}</span>
+                <span class="mh-roster__mark mh-roster__mark--waiting"><x-icon name="alert-triangle" /> {{ is_string($waitingLine) && $waitingLine !== '' ? $waitingLine : 'Waiting to sign' }}</span>
             </span>
             <span class="mh-roster__hint" data-testid="{{ $testid }}Hint">{{ is_string($sent) && $sent !== '' ? $sent : \App\Services\Portal\TeachingSignatureRequests::ASK }}</span>
         @elseif ($checkedIn)
@@ -122,16 +125,16 @@
                     <span class="mh-roster__mark" data-testid="{{ $testid }}Earned">{{ implode(', ', $earnedNames) }}</span>
                 @endif
             </span>
-        @elseif ($guestCount > 0 || ! $waiverSigned || $absent || ($onboardedShown && $waiverSigned))
+        @elseif ($guestCount > 0 || ! $signed || $absent || ($onboardedShown && $signed))
             <span class="mh-roster__line" data-testid="{{ $testid }}State">
-                @if ($onboardedShown && $waiverSigned)
+                @if ($onboardedShown && $signed)
                     <span class="mh-roster__mark" data-testid="{{ $testid }}Onboarded">Onboarded</span>
                 @endif
                 @if ($guestCount > 0)
                     <span>with {{ $guestCount }} {{ $guestCount === 1 ? 'guest' : 'guests' }}</span>
                 @endif
-                @if (! $waiverSigned)
-                    <span class="mh-roster__waiver"><x-icon name="alert-triangle" /> Waiver not signed</span>
+                @if (! $signed)
+                    <span class="mh-roster__unsigned"><x-icon name="alert-triangle" /> Not signed yet</span>
                 @endif
                 @if ($absent)
                     <span class="mh-roster__mark mh-roster__mark--absent"><x-icon name="alert-triangle" /> No-show</span>

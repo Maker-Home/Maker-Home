@@ -1,4 +1,4 @@
-// The pages that sign the waiver on a person's own phone (docs/design.md AGR-6, SEC-32), for a person not
+// The pages that sign a document on a person's own phone (docs/design.md AGR-6, SEC-32), for a person not
 // signed in, with script off: a code or a link whose secret does not work lands on the page that says it
 // no longer works, whose address holds no secret; and a request's page opened with nothing kept for it
 // leads there too and draws no button.

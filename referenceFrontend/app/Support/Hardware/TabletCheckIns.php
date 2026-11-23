@@ -23,20 +23,20 @@ use Psr\Clock\ClockInterface;
 /**
  * The presses at a check-in tablet (docs/design.md HW-11, EVT-9, AGR-6), each through the tablet's own
  * client, so the server decides what the tablet reaches: a check-in by a code scanned or by a name
- * pressed, and the request to sign the waiver for a check-in that waits on it. Each leaves one answer
+ * pressed, and the request to sign for a check-in that waits to sign. Each leaves one answer
  * for the screen ({@see TabletAnswers}) and goes back to the class's screen.
  *
  * A check-in is made at the meeting the tablet's own read of itself names (`pointedAt.checkIn`), read at
  * each press, so the server chooses the meeting on now or next, a private class's as any other, and a
  * tablet left on the screen across two days checks in at the right one. A tablet no longer pointed at the
  * class goes back to its idle page. It is never sent with `allowEarly`: nobody stands behind the tablet
- * to confirm. Taken, the screen says "Checked in. Welcome, {name}."; where the waiver is still to sign,
- * "{name}, sign the waiver to finish checking in." with Sign the waiver. Too early, it says when check-in
+ * to confirm. Taken, the screen says "Checked in. Welcome, {name}."; where something is still to sign,
+ * "{name}, sign {title} to finish checking in." with Sign {title}, the first document left. Too early, it says when check-in
  * opens, from the refusal's `opensAt`, with the day where it is not today. A check-in that may have gone through and
  * gave no answer says so. Any other refusal is the server's own words. A scan's code is passed on in the
  * call's body and kept nowhere, and its idempotency key is made for that one scan.
  *
- * Sign the waiver makes a request to sign by a code (`delivery: code`), keeps the code for the tablet's
+ * Sign {title} makes a request to sign by a code (`delivery: code`), which asks the first document left, keeps the code for the tablet's
  * signing page alone ({@see TabletSigning}) and opens that page. A key the server no longer takes is
  * forgotten, and the browser goes to the set-up page.
  */
@@ -91,8 +91,8 @@ final readonly class TabletCheckIns
     }
 
     /**
-     * Make the request to sign the waiver by a code for a check-in that waits on it, and open the tablet's
-     * signing page for it.
+     * Make the request to sign by a code for a check-in that waits to sign, which asks the first document
+     * left, and open the tablet's signing page for it.
      *
      * @param  string  $eventId  The class.
      * @param  string  $checkInId  The check-in.
@@ -161,9 +161,9 @@ final readonly class TabletCheckIns
             credential: $credential ?? Omitted::Field,
         ), $idempotencyKey === '' ? null : $idempotencyKey);
         if ($answer instanceof EventCheckIn) {
-            $waiting = $answer->checkedInAt === null || ($answer->waiverStillToSign ?? []) !== [];
-            $waiting
-                ? $this->answers->keep(TabletWords::waiver($answer->person->name), ScanTone::Warning, $answer->id)
+            $first = $answer->toSign[0] ?? null;
+            $first !== null
+                ? $this->answers->keep(TabletWords::toSign($answer->person->name, $first->title), ScanTone::Warning, $answer->id, $first->title)
                 : $this->answers->keep(TabletWords::checkedIn($answer->person->name), ScanTone::Accepted);
 
             return $this->back($eventId);

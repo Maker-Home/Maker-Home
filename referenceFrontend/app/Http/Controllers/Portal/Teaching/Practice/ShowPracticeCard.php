@@ -23,7 +23,7 @@ use Illuminate\Http\Response;
  * card's view and parts with the made-up values of {@see PracticeClass}, each control shown when a real
  * class would show it: its meeting started minutes ago, so Start class, Mark completed and Submit attendance
  * and end class are offered, to be tried in that order; Scan a code and Add a walk-in; the code panel of
- * the code to sign, once Show code to sign is pressed for the person waiting on the waiver; the roster in its
+ * the code to sign, once Show code to sign is pressed for the person waiting to sign; the roster in its
  * groups, each row with its one button and More, the person's sheet ({@see PracticeMarks::sheet()}); and
  * Ask to move and Ask to cancel. Once submitted, the card is drawn as submitted, with the roster in words.
  * Every form posts to a route of its own under the practice class, which changes the session and comes
@@ -141,14 +141,14 @@ final readonly class ShowPracticeCard
         return [
             'line' => $line,
             'photo' => null,
-            'checkIn' => $line->checkInId === null ? $this->person('checkIn', $id) : null,
+            'checkIn' => $line->checkedInAt === null && ! $line->waiting() ? $this->person('checkIn', $id) : null,
             'key' => null,
             'completion' => $open ? $this->person('completion', $id) : null,
             'completionForm' => null,
             'earned' => [],
             'more' => $this->person('person', $id),
-            'signing' => $open && $line->checkedInAt === null && $line->arrived ? ['action' => $this->person('signatureRequests', $id), 'key' => '', 'permitted' => true, 'sent' => null] : null,
-            'sent' => $line->checkedInAt === null && $line->arrived ? $this->practice->sentLine($id) : null,
+            'signing' => $open && $line->waiting() ? ['action' => $this->person('signatureRequests', $id), 'key' => '', 'permitted' => true, 'sent' => null] : null,
+            'sent' => $line->waiting() ? $this->practice->sentLine($id) : null,
         ];
     }
 
@@ -157,15 +157,15 @@ final readonly class ShowPracticeCard
      * each address under the practice class; never live.
      *
      * @param  list<RosterLine>  $lines  The roster.
-     * @return array{panel: ?array{state: CodePanelState, name: string, address: ?string, minutes: int}, newCode: ?array{action: string, key: string}, close: string, rows: array<string, mixed>, live: bool}
+     * @return array{panel: ?array{state: CodePanelState, name: string, address: ?string, minutes: int, documentId: string, title: string}, newCode: ?array{action: string, key: string}, close: string, rows: array<string, mixed>, live: bool}
      */
     private function signing(array $lines): array
     {
-        $waiting = array_any($lines, static fn (RosterLine $line): bool => $line->registrationId === PracticeClass::NO_WAIVER && $line->checkedInAt === null && $line->arrived);
+        $waiting = array_any($lines, static fn (RosterLine $line): bool => $line->registrationId === PracticeClass::NOT_SIGNED && $line->waiting());
 
         return [
             'panel' => $this->practice->signingCode(),
-            'newCode' => $waiting ? ['action' => $this->person('signatureRequests', PracticeClass::NO_WAIVER), 'key' => ''] : null,
+            'newCode' => $waiting ? ['action' => $this->person('signatureRequests', PracticeClass::NOT_SIGNED), 'key' => ''] : null,
             'close' => $this->route('signingCode.close'),
             'rows' => [],
             'live' => false,

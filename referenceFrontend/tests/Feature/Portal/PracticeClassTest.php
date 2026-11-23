@@ -102,7 +102,7 @@ final class PracticeClassTest extends PortalTestCase
 
         self::assertPortalPage($page);
         $html = (string) $page->getContent();
-        $page->assertSeeTextInOrder(['Practice class. These people are made up, and nothing here is saved, charged or sent.', 'Start over', 'Practice class', '0', 'of 3 here', '3 guests', 'Start class', 'Scan a code', 'Add a walk-in', 'Not here yet (3)', 'Person with guests', 'with 3 guests', 'Person without a waiver', 'Waiver not signed', 'Sample Person', 'Submit attendance and end class', 'Ask to move', 'Ask to cancel']);
+        $page->assertSeeTextInOrder(['Practice class. These people are made up, and nothing here is saved, charged or sent.', 'Start over', 'Practice class', '0', 'of 3 here', '3 guests', 'Start class', 'Scan a code', 'Add a walk-in', 'Not here yet (3)', 'Person with guests', 'with 3 guests', 'Person yet to sign', 'Not signed yet', 'Sample Person', 'Submit attendance and end class', 'Ask to move', 'Ask to cancel']);
         foreach (['startClass', 'scanPanelButton', 'addWalkIn', 'submitBox', 'askToMove', 'askToCancel', 'rosterRowCheckIn', 'rosterRowMore'] as $control) {
             $this->assertStringContainsString('data-testid="'.$control.'"', $html, $control.' is drawn.');
         }
@@ -142,7 +142,7 @@ final class PracticeClassTest extends PortalTestCase
         $this->post(self::CARD.'/attendanceSubmission')->assertRedirect(self::CARD);
         $page = $this->get(self::CARD);
         $html = (string) $page->getContent();
-        $page->assertSeeTextInOrder(['Attendance submitted', '1 checked in, 1 completed, 2 did not come.', 'Started', 'Ended', 'Here (1)', 'Sample Person', 'Completed', 'Did not come (2)', 'Person with guests', 'Person without a waiver']);
+        $page->assertSeeTextInOrder(['Attendance submitted', '1 checked in, 1 completed, 2 did not come.', 'Started', 'Ended', 'Here (1)', 'Sample Person', 'Completed', 'Did not come (2)', 'Person with guests', 'Person yet to sign']);
         $this->assertStringContainsString('data-testid="practiceStartOver"', $html);
         foreach (['scanPanelButton', 'addWalkIn', 'submitBox', 'rosterRowMore', 'rosterRowCheckIn', 'askToMove'] as $gone) {
             $this->assertStringNotContainsString('data-testid="'.$gone.'"', $html, $gone.' is gone once submitted.');
@@ -163,7 +163,7 @@ final class PracticeClassTest extends PortalTestCase
         $answers = [
             ['Sample Person is checked in.', 'accepted'],
             ['Sample Person was already checked in at 12:00 PM.', 'warning'],
-            ['Person without a waiver has arrived. They can\'t be checked in until they sign the waiver.', 'warning'],
+            ['Person yet to sign has arrived. They can\'t be checked in until they sign Shop safety agreement.', 'warning'],
             ['This pass is for another class, Sample Class, on '.$tomorrow.'.', 'refused'],
             ['That registration was canceled.', 'refused'],
             ['This person is not registered for this class.', 'refused'],
@@ -180,31 +180,31 @@ final class PracticeClassTest extends PortalTestCase
                 $this->assertStringContainsString('<time', $this->rowOf($html, 'Sample Person'));
             }
             if ($at === 2) {
-                $this->assertStringContainsString('Waiting on the waiver', $this->rowOf($html, 'Person without a waiver'));
+                $this->assertStringContainsString('Waiting to sign: Shop safety agreement', $this->rowOf($html, 'Person yet to sign'));
             }
         }
     }
 
-    public function test_the_person_without_a_waiver_waits_at_the_top_and_once_they_sign_moves_to_here(): void
+    public function test_the_person_yet_to_sign_waits_at_the_top_and_once_they_sign_moves_to_here(): void
     {
         $this->signInTeaching();
         $this->get(self::CARD)->assertOk();
 
-        $this->post(self::CARD.'/people/noWaiver/checkIn')->assertRedirect(self::CARD);
+        $this->post(self::CARD.'/people/notSigned/checkIn')->assertRedirect(self::CARD);
         $page = $this->get(self::CARD);
-        $page->assertSeeTextInOrder(['Person without a waiver has arrived. They can\'t be checked in until they sign the waiver.', '1 waiting on the waiver', 'Waiting on the waiver (1)', 'Person without a waiver', 'Ask them to sign it on their phone.', 'Not here yet (2)']);
-        $row = $this->rowOf((string) $page->getContent(), 'Person without a waiver');
+        $page->assertSeeTextInOrder(['Person yet to sign has arrived. They can\'t be checked in until they sign Shop safety agreement.', '1 waiting to sign', 'Waiting to sign (1)', 'Person yet to sign', 'Ask them to sign it on their phone.', 'Not here yet (2)']);
+        $row = $this->rowOf((string) $page->getContent(), 'Person yet to sign');
         $this->assertSame(1, substr_count($row, '<form'), 'Show code to sign alone, and More.');
         $this->assertStringContainsString('>Show code to sign<span', $row);
 
-        $sheet = $this->get(self::CARD.'/people/noWaiver')->assertOk();
-        $sheet->assertSee('data-mh-modal-body', false)->assertSeeTextInOrder(['Person without a waiver', 'Waiting on the waiver.', 'Undo', 'They signed it', 'Close']);
-        $this->put(self::CARD.'/people/noWaiver/waiver', ['fromSheet' => '1'])->assertRedirect(self::CARD);
+        $sheet = $this->get(self::CARD.'/people/notSigned')->assertOk();
+        $sheet->assertSee('data-mh-modal-body', false)->assertSeeTextInOrder(['Person yet to sign', 'Waiting to sign: Shop safety agreement.', 'Undo', 'They signed it', 'Close']);
+        $this->put(self::CARD.'/people/notSigned/signature', ['fromSheet' => '1'])->assertRedirect(self::CARD);
 
         $page = $this->get(self::CARD);
-        $page->assertSeeTextInOrder(['1', 'of 3 here', 'Not here yet (2)', 'Here (1)', 'Person without a waiver']);
-        $this->assertStringNotContainsString('Waiting on the waiver', strip_tags(self::withoutTour((string) $page->getContent())));
-        $this->assertStringContainsString('<time', $this->rowOf((string) $page->getContent(), 'Person without a waiver'));
+        $page->assertSeeTextInOrder(['1', 'of 3 here', 'Not here yet (2)', 'Here (1)', 'Person yet to sign']);
+        $this->assertStringNotContainsString('Waiting to sign', strip_tags(self::withoutTour((string) $page->getContent())));
+        $this->assertStringContainsString('<time', $this->rowOf((string) $page->getContent(), 'Person yet to sign'));
         $this->assertStringNotContainsString('They signed it', (string) $this->get(self::CARD.'/people/sample')->getContent(), 'Only the waiting row stands for signing.');
     }
 
@@ -212,20 +212,20 @@ final class PracticeClassTest extends PortalTestCase
     {
         $this->signInTeaching();
         $this->get(self::CARD)->assertOk();
-        $this->post(self::CARD.'/people/noWaiver/checkIn')->assertRedirect(self::CARD);
-        $this->assertStringContainsString('action="http://localhost/portal/teaching/practice/people/noWaiver/signatureRequests"', $this->rowOf((string) $this->get(self::CARD)->getContent(), 'Person without a waiver'));
+        $this->post(self::CARD.'/people/notSigned/checkIn')->assertRedirect(self::CARD);
+        $this->assertStringContainsString('action="http://localhost/portal/teaching/practice/people/notSigned/signatureRequests"', $this->rowOf((string) $this->get(self::CARD)->getContent(), 'Person yet to sign'));
 
-        $this->post(self::CARD.'/people/noWaiver/signatureRequests', ['delivery' => 'code'])->assertRedirect(self::CARD);
+        $this->post(self::CARD.'/people/notSigned/signatureRequests', ['delivery' => 'code'])->assertRedirect(self::CARD);
         $html = (string) $this->get(self::CARD)->assertOk()->getContent();
         $this->assertStringContainsString('<span data-mh-walk-in-code="Practice code to sign"></span>', $html);
-        $this->assertStringContainsString('<li>For Person without a waiver only. The code lasts 10 minutes.</li>', $html);
-        $this->assertStringContainsString('<form method="post" action="http://localhost/portal/teaching/practice/people/noWaiver/signatureRequests" id="signingNewCode" data-mh-target="'.ShowTeachingCard::ROSTER.'">', $html);
+        $this->assertStringContainsString('<li>For Person yet to sign only. The code lasts 10 minutes.</li>', $html);
+        $this->assertStringContainsString('<form method="post" action="http://localhost/portal/teaching/practice/people/notSigned/signatureRequests" id="signingNewCode" data-mh-target="'.ShowTeachingCard::ROSTER.'">', $html);
         $this->assertStringContainsString('<form method="post" action="http://localhost/portal/teaching/practice/signingCode" id="signingClose" data-mh-target="'.ShowTeachingCard::ROSTER.'">', $html);
         $this->assertStringNotContainsString('data-mh-read-again', $html, 'The practice card is never read again.');
 
-        $this->put(self::CARD.'/people/noWaiver/waiver', ['fromSheet' => '1'])->assertRedirect(self::CARD);
+        $this->put(self::CARD.'/people/notSigned/signature', ['fromSheet' => '1'])->assertRedirect(self::CARD);
         $page = $this->get(self::CARD)->assertOk();
-        $page->assertSeeText('Person without a waiver signed and is checked in.')->assertSeeTextInOrder(['Here (1)', 'Person without a waiver']);
+        $page->assertSeeText('Person yet to sign signed and is checked in.')->assertSeeTextInOrder(['Here (1)', 'Person yet to sign']);
         $this->assertStringNotContainsString('data-mh-walk-in-code="Practice code to sign"', (string) $page->getContent());
 
         $this->post(self::CARD.'/people/sample/checkIn')->assertRedirect(self::CARD);
@@ -236,17 +236,17 @@ final class PracticeClassTest extends PortalTestCase
     {
         $this->signInTeaching();
         $this->get(self::CARD)->assertOk();
-        $this->post(self::CARD.'/people/noWaiver/checkIn')->assertRedirect(self::CARD);
+        $this->post(self::CARD.'/people/notSigned/checkIn')->assertRedirect(self::CARD);
 
-        $this->get(self::CARD.'/people/noWaiver')->assertOk()->assertSeeTextInOrder(['Person without a waiver', 'Email the link', 'Send to p•••@e•••.com', 'Or another email address', 'Send', 'Undo', 'They signed it']);
-        $this->post(self::CARD.'/people/noWaiver/signatureRequests', ['delivery' => 'email', 'fromSheet' => '1'])->assertRedirect(self::CARD);
+        $this->get(self::CARD.'/people/notSigned')->assertOk()->assertSeeTextInOrder(['Person yet to sign', 'Email the link', 'Send to p•••@e•••.com', 'Or another email address', 'Send', 'Undo', 'They signed it']);
+        $this->post(self::CARD.'/people/notSigned/signatureRequests', ['delivery' => 'email', 'fromSheet' => '1'])->assertRedirect(self::CARD);
         $page = $this->get(self::CARD)->assertOk();
         $page->assertSeeText('Link sent.');
-        $this->assertStringContainsString('Link sent to p•••@e•••.com at '.$this->now->format('g:i'), $this->rowOf((string) $page->getContent(), 'Person without a waiver'));
+        $this->assertStringContainsString('Link sent to p•••@e•••.com at '.$this->now->format('g:i'), $this->rowOf((string) $page->getContent(), 'Person yet to sign'));
 
-        $this->post(self::CARD.'/people/noWaiver/signatureRequests', ['delivery' => 'email', 'email' => 'typed@example.org', 'fromSheet' => '1'])->assertRedirect(self::CARD);
-        $this->assertStringContainsString('Link sent to the address you typed at '.$this->now->format('g:i'), $this->rowOf((string) $this->get(self::CARD)->getContent(), 'Person without a waiver'));
-        $this->post(self::CARD.'/people/noWaiver/signatureRequests', ['delivery' => 'code'])->assertRedirect(self::CARD);
+        $this->post(self::CARD.'/people/notSigned/signatureRequests', ['delivery' => 'email', 'email' => 'typed@example.org', 'fromSheet' => '1'])->assertRedirect(self::CARD);
+        $this->assertStringContainsString('Link sent to the address you typed at '.$this->now->format('g:i'), $this->rowOf((string) $this->get(self::CARD)->getContent(), 'Person yet to sign'));
+        $this->post(self::CARD.'/people/notSigned/signatureRequests', ['delivery' => 'code'])->assertRedirect(self::CARD);
 
         $this->delete(self::CARD)->assertRedirect(self::CARD);
         $html = (string) $this->get(self::CARD)->assertOk()->getContent();
@@ -396,11 +396,11 @@ final class PracticeClassTest extends PortalTestCase
         $this->call('PATCH', self::CARD.'/people/guests/checkIn', ['late' => '1', 'fromSheet' => '1'], [], [], InPlace::fromModal($card))->assertNoContent();
         $this->assertStringContainsString('data-mh-notice data-testid="done">Person with guests is marked late.</div>', (string) $this->get(self::CARD)->getContent());
 
-        $waiting = self::CARD.'/people/'.PracticeClass::NO_WAIVER;
+        $waiting = self::CARD.'/people/'.PracticeClass::NOT_SIGNED;
         $this->post($waiting.'/checkIn');
         $this->get(self::CARD);
-        $this->call('PUT', $waiting.'/waiver', [], [], [], InPlace::fromModal($card))->assertNoContent();
-        $this->assertStringContainsString('data-mh-notice data-testid="done">Person without a waiver is checked in.</div>', (string) $this->get(self::CARD)->getContent(), 'They signed it says so as Check in does.');
+        $this->call('PUT', $waiting.'/signature', [], [], [], InPlace::fromModal($card))->assertNoContent();
+        $this->assertStringContainsString('data-mh-notice data-testid="done">Person yet to sign is checked in.</div>', (string) $this->get(self::CARD)->getContent(), 'They signed it says so as Check in does.');
     }
 
     public function test_the_practice_sheets_guests_steps_come_back_to_the_sheet(): void
@@ -430,9 +430,9 @@ final class PracticeClassTest extends PortalTestCase
         $sent = [
             ['GET', self::CARD], ['GET', self::CARD.'/tour'], ['PUT', self::CARD.'/start'], ['POST', self::CARD.'/scan'], ['GET', $person],
             ['POST', $person.'/checkIn'], ['PATCH', $person.'/checkIn', ['late' => '1']], ['DELETE', $person.'/checkIn'], ['PUT', $person.'/noShow'], ['DELETE', $person.'/noShow'],
-            ['PUT', $person.'/completion'], ['DELETE', $person.'/completion'], ['POST', self::CARD.'/people/noWaiver/checkIn'],
-            ['POST', self::CARD.'/people/noWaiver/signatureRequests', ['delivery' => 'code']], ['DELETE', self::CARD.'/signingCode'], ['GET', self::CARD.'/people/noWaiver'],
-            ['POST', self::CARD.'/people/noWaiver/signatureRequests', ['delivery' => 'email', 'email' => 'typed@example.org', 'fromSheet' => '1']], ['PUT', self::CARD.'/people/noWaiver/waiver'],
+            ['PUT', $person.'/completion'], ['DELETE', $person.'/completion'], ['POST', self::CARD.'/people/notSigned/checkIn'],
+            ['POST', self::CARD.'/people/notSigned/signatureRequests', ['delivery' => 'code']], ['DELETE', self::CARD.'/signingCode'], ['GET', self::CARD.'/people/notSigned'],
+            ['POST', self::CARD.'/people/notSigned/signatureRequests', ['delivery' => 'email', 'email' => 'typed@example.org', 'fromSheet' => '1']], ['PUT', self::CARD.'/people/notSigned/signature'],
             ['POST', self::CARD.'/walkInCodes'], ['DELETE', self::CARD.'/walkInCode'], ['GET', self::CARD.'/changeRequests/move'], ['GET', self::CARD.'/changeRequests/cancel'],
             ['POST', self::CARD.'/changeRequests', ['type' => 'cancel', 'reason' => 'Unwell.']], ['DELETE', self::CARD.'/changeRequests'], ['POST', self::CARD.'/attendanceSubmission'], ['DELETE', self::CARD],
         ];

@@ -60,13 +60,13 @@ final class TeachingCardTourTest extends PortalTestCase
         $this->assertSame(['teachingCard', 1], [$tour->name, $tour->version]);
         $this->assertSame([
             [null, 'This is a practice class. Nothing you press here is saved, charged or sent.'],
-            ['classSummary', 'How many people are here, the guests with them, and anyone still waiting on the waiver.'],
+            ['classSummary', 'How many people are here, the guests with them, and anyone still waiting to sign.'],
             ['startClass', 'Only on a class paid by the hours taught. Press it when you start.'],
             ['scanPanel', "Scan each person's badge or pass as they arrive. The answer shows here."],
             ['addWalkIn', 'A walk-in is a person at the door who is not on the roster. You can let them in even if the class is full or has started.'],
             ['walkInCode', 'They scan this code with their own phone, then register and pay there. You take no money. One code is one seat and lasts ten minutes.'],
             ['checkIn', 'Or press Check in beside a name.'],
-            ['waitingGroup', 'A person who has not signed the waiver waits here after you check them in. They are checked in once they sign.'],
+            ['waitingGroup', 'A person who has something left to sign waits here after you check them in. Show them a code to sign on their phone, or email them the link.'],
             ['signingCode', 'They scan this code with their own phone and sign there. Or send the link to their email from the three dots.'],
             ['rowMore', 'Late, Left early, No-show, the guests who came, and Undo for each.'],
             ['hereGroup', 'Everyone who is checked in.'],
@@ -93,7 +93,7 @@ final class TeachingCardTourTest extends PortalTestCase
                 $this->assertStringContainsString('data-mh-tour-target="'.$step->target.'"', $drawn, $step->target.' is drawn in the tour\'s state.');
             }
         }
-        $page->assertSeeTextInOrder(['This person is not registered for this class.', 'Add a walk-in', 'They scan this code with their phone.', 'Waiting on the waiver (1)', 'Person without a waiver', 'Not here yet (1)', 'Sample Person', 'Here (1)', 'Person with guests', 'Mark completed']);
+        $page->assertSeeTextInOrder(['This person is not registered for this class.', 'Add a walk-in', 'They scan this code with their phone.', 'Waiting to sign (1)', 'Person yet to sign', 'Not here yet (1)', 'Sample Person', 'Here (1)', 'Person with guests', 'Mark completed']);
         $this->assertStringContainsString('data-testid="startClass"', $drawn, 'Start class is not pressed.');
         $this->assertSame(1, substr_count($html, 'src="/assets/vendor/driver.js/driver.js.iife.js?v='));
         $this->assertSame(1, substr_count($html, 'src="/assets/tour.js?v='));

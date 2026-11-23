@@ -8,7 +8,8 @@
 
     The answer of the last press ($answer, #tabletAnswer), in the scan panel's tones, cleared by
     public/assets/parts.js after its seconds (data-mh-good-for and its empty template); a check-in that
-    waits on the waiver has Sign the waiver, a page of its own ($signAction).
+    waits to sign has Sign and the title of the first document left ($answer['title']), a page of its
+    own ($signAction).
 
     "Scan your badge or pass" (#tabletScan): the scan panel with the camera's view, drawn hidden for
     public/assets/portal/scan.js to show where the browser can open a camera, and the scan's form
@@ -58,7 +59,7 @@
                         <form method="post" action="{{ $signAction }}" class="mt-3" data-mh-page data-testid="tabletSignForm">
                             @csrf
                             <input type="hidden" name="{{ IdempotencyKeys::FIELD }}" value="{{ $signKey }}">
-                            <button type="submit" class="btn btn-primary btn-lg w-100" data-testid="tabletSign">{{ TabletWords::SIGN }}</button>
+                            <button type="submit" class="btn btn-primary btn-lg w-100" data-testid="tabletSign">{{ TabletWords::sign($answer['title'] ?? null) }}</button>
                         </form>
                     @endif
                 </div>

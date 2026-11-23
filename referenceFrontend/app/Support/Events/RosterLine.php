@@ -17,35 +17,27 @@ final readonly class RosterLine
      * @param  string  $registrationId  The registration's id.
      * @param  string  $name  The person's name.
      * @param  int  $guests  How many guests they bring.
-     * @param  bool  $waiverSigned  Whether they are current in the waiver, or the event asks none.
+     * @param  bool  $signed  Whether nothing is left for them to sign: `toSign` is empty.
      * @param  bool  $hasPhoto  Whether the server gives their photo.
      * @param  ?string  $checkInId  Their check-in at the meeting; null for none.
-     * @param  ?\DateTimeImmutable  $checkedInAt  When they were checked in there; null while not, or while the waiver waits.
+     * @param  ?\DateTimeImmutable  $checkedInAt  When they were checked in there; null while not, or while they wait to sign.
      * @param  bool  $late  Whether they came late.
      * @param  bool  $leftEarly  Whether they left before the meeting ended.
      * @param  bool  $noShow  Whether they are marked a no-show at the meeting.
      * @param  bool  $completed  Whether they are marked completed.
      * @param  bool  $attended  Whether they are checked in at any meeting of the event.
-     * @param  bool  $arrived  Whether they arrived at the meeting and wait on the waiver the event asks: a
-     *                         check-in there with no moment of being checked in.
+     * @param  bool  $arrived  Whether they arrived at the meeting and are not checked in there: a check-in
+     *                         there with no moment of being checked in.
      * @param  list<string>  $earned  The certifications they earned by completing it, by name; empty for none.
      * @param  ?int  $guestsPresent  How many of their guests came, as their check-in at the meeting says; null for no check-in there.
-     * @param  ?string  $waiverAddressHint  The address the link to sign the waiver goes to, in part; null where the waiver is current or no address is on record.
-     * @param  bool  $waiverGuardianOnRecord  Whether the link goes to a parent or guardian on record as well.
+     * @param  ?string  $emailHint  The address the link to sign goes to, in part; null where nothing is left to sign or no address is on record.
+     * @param  bool  $guardianOnRecord  Whether the link goes to a parent or guardian on record as well.
      * @param  ?string  $personId  The person's id; null where the page made the line up.
      * @param  ?bool  $onboarded  Whether they hold every certification required to enter (MEM-22); null where
      *                            the server does not show it to this person.
-     * @param  ?list<AgreementSigner|string>  $waiverStillToSign  Who still signs the waiver, as the server
-     *                                                            answers it: `person`, and `guardian` for a
-     *                                                            person under 18; null where the event asks none.
-     * @param  ?list<AgreementSigner|string>  $waiverSigners  The parts the waiver takes for the person, as the
-     *                                                        server answers it: `person` alone for an adult,
-     *                                                        and `guardian` beside it for a person under 18;
-     *                                                        null where the event asks none.
      * @param  list<CheckInToSign>  $toSign  Each document the event asks to be signed that they are not
-     *                                       current in now, as the server answers it, the waiver first
-     *                                       where it is among them, then each agreement its course asks,
-     *                                       with who still signs it; empty where nothing is left.
+     *                                       current in now, as the server answers it, in its order, with
+     *                                       who still signs it; empty where nothing is left.
      * @param  ?string  $checkInTag  The version tag of their check-in at the meeting, as the list of the
      *                               event's check-ins gives it, which Late, Left early, the guests and Undo
      *                               send back; null for no check-in.
@@ -57,7 +49,7 @@ final readonly class RosterLine
         public string $registrationId,
         public string $name,
         public int $guests,
-        public bool $waiverSigned,
+        public bool $signed,
         public bool $hasPhoto,
         public ?string $checkInId,
         public ?\DateTimeImmutable $checkedInAt,
@@ -69,48 +61,33 @@ final readonly class RosterLine
         public bool $arrived,
         public array $earned,
         public ?int $guestsPresent,
-        public ?string $waiverAddressHint = null,
-        public bool $waiverGuardianOnRecord = false,
+        public ?string $emailHint = null,
+        public bool $guardianOnRecord = false,
         public ?string $personId = null,
         public ?bool $onboarded = null,
-        public ?array $waiverStillToSign = null,
-        public ?array $waiverSigners = null,
         public array $toSign = [],
         public ?string $checkInTag = null,
         public ?string $registrationTag = null,
     ) {}
 
     /**
-     * Whether what is left to sign is the waiver alone, or nothing the server names: the row is then
-     * worded as it always was.
+     * Whether they arrived at the meeting and wait to sign: a check-in there with no moment of being
+     * checked in, and something left to sign. A person who arrived with nothing left is not waiting: a
+     * second check-in checks them in.
      */
-    public function waiverAlone(): bool
+    public function waiting(): bool
     {
-        return $this->toSign === [] || (count($this->toSign) === 1 && $this->isWaiver($this->toSign[0]));
+        return $this->checkedInAt === null && $this->arrived && $this->toSign !== [];
     }
 
     /**
-     * Whether a document left to sign is the waiver: the first of `toSign` where the server says someone
-     * still signs the waiver itself (`waiverStillToSign`), which it then names first. Where the class asks
-     * a waiver that is not set up, the server answers no one still signing it and leaves it out of
-     * `toSign`, so the first of `toSign` is then an agreement of the course and is named by its title.
-     *
-     * @param  CheckInToSign  $sign  One of `toSign`.
-     */
-    public function isWaiver(CheckInToSign $sign): bool
-    {
-        return ! $this->waiverSigned && ($this->waiverStillToSign ?? []) !== [] && ($this->toSign[0] ?? null)?->documentId === $sign->documentId;
-    }
-
-    /**
-     * Each document left to sign, in the server's order, by its id and what a person reads of it: "the
-     * waiver" for the waiver, and otherwise its title.
+     * Each document left to sign, in the server's order, by its id and its title.
      *
      * @return list<array{documentId: string, title: string}>
      */
     public function signs(): array
     {
-        return array_map(fn (CheckInToSign $sign): array => ['documentId' => $sign->documentId, 'title' => $this->isWaiver($sign) ? 'the waiver' : $sign->title], $this->toSign);
+        return array_map(static fn (CheckInToSign $sign): array => ['documentId' => $sign->documentId, 'title' => $sign->title], $this->toSign);
     }
 
     /**
@@ -126,21 +103,20 @@ final readonly class RosterLine
     }
 
     /**
-     * The line of a person waiting to sign. Where the waiver alone is left ({@see self::waiverAlone()}),
-     * the waiver's own line, as below. Where more is left, "Waiting to sign: " and each document left, by
-     * {@see self::signs()}, joined by "and", each followed, for a person whose part a parent or guardian
-     * signs too, by who of them still signs it: "Waiting to sign: the waiver (a parent or guardian still
-     * signs) and Laser safety rules".
+     * The line of a person waiting to sign: "Waiting to sign: " and each document left by its title,
+     * joined by "and", each followed, for a person whose part a parent or guardian signs too, by who of
+     * them still signs it: "Waiting to sign: Liability agreement (a parent or guardian still signs) and
+     * Laser safety rules". Null where nothing is left.
      */
-    public function waitingLine(): string
+    public function waitingLine(): ?string
     {
-        if ($this->waiverAlone()) {
-            return $this->waiverLine();
+        if ($this->toSign === []) {
+            return null;
         }
         $parts = [];
         foreach ($this->toSign as $sign) {
-            $who = $this->isWaiver($sign) ? $this->stillSigns($this->waiverStillToSign, $this->waiverSigners) : $this->stillSigns($sign->stillToSign, $sign->signers);
-            $parts[] = ($this->isWaiver($sign) ? 'the waiver' : $sign->title).($who === null ? '' : ' ('.$who.')');
+            $who = $this->stillSigns($sign->stillToSign, $sign->signers);
+            $parts[] = $sign->title.($who === null ? '' : ' ('.$who.')');
         }
 
         return 'Waiting to sign: '.self::joined($parts);
@@ -151,12 +127,12 @@ final readonly class RosterLine
      * guardian still signs", "{name} and a parent or guardian still sign" or "{name} still signs"; null
      * for an adult's, which only they sign.
      *
-     * @param  ?list<AgreementSigner|string>  $stillToSign  Who still signs it, as the server answers it.
-     * @param  ?list<AgreementSigner|string>  $signers  The parts it takes, as the server answers it.
+     * @param  list<AgreementSigner|string>  $stillToSign  Who still signs it, as the server answers it.
+     * @param  list<AgreementSigner|string>  $signers  The parts it takes, as the server answers it.
      */
-    private function stillSigns(?array $stillToSign, ?array $signers): ?string
+    private function stillSigns(array $stillToSign, array $signers): ?string
     {
-        $values = static fn (?array $parts): array => array_map(static fn (AgreementSigner|string $part): string => $part instanceof AgreementSigner ? $part->value : $part, $parts ?? []);
+        $values = static fn (array $parts): array => array_map(static fn (AgreementSigner|string $part): string => $part instanceof AgreementSigner ? $part->value : $part, $parts);
         $parts = $values($stillToSign);
         $guardian = in_array(AgreementSigner::Guardian->value, $parts, true);
         $person = in_array(AgreementSigner::Person->value, $parts, true);
@@ -168,19 +144,5 @@ final readonly class RosterLine
             $person && $takesGuardian => $this->name.' still signs',
             default => null,
         };
-    }
-
-    /**
-     * The line of a person waiting on the waiver, from who still signs it of the parts it takes: "Waiting
-     * on the waiver: a parent or guardian still signs" where the guardian's part alone is left, "Waiting
-     * on the waiver: Sample Child and a parent or guardian still sign" where both are, "Waiting on the
-     * waiver: Sample Child still signs" where the waiver takes the guardian's part and the person's own
-     * alone is left, and "Waiting on the waiver" otherwise, an adult's as it always was.
-     */
-    private function waiverLine(): string
-    {
-        $who = $this->stillSigns($this->waiverStillToSign, $this->waiverSigners);
-
-        return 'Waiting on the waiver'.($who === null ? '' : ': '.$who);
     }
 }

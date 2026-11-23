@@ -42,10 +42,7 @@ final class TabletWords
     /** What the screen says where nobody registered matches the name typed. */
     public const string NO_MATCH = 'No one registered by that name. Ask the instructor.';
 
-    /** The button that opens the waiver to sign. */
-    public const string SIGN = 'Sign the waiver';
-
-    /** What the screen says once the waiver is signed at the tablet. */
+    /** What the screen says once the last part is signed at the tablet. */
     public const string SIGNED = 'Signed. You are checked in.';
 
     /** What the screen says where a check-in may have been taken and no answer came. */
@@ -54,10 +51,10 @@ final class TabletWords
     /** What the screen says once it has not been answered for a while. */
     public const string STALE = 'Check-in is not working right now. Ask the instructor.';
 
-    /** The button that leaves the waiver unsigned and goes back to check-in. */
+    /** The button that leaves the document unsigned and goes back to check-in. */
     public const string CANCEL = 'Cancel';
 
-    /** The line under the waiver, which goes back to check-in by itself. */
+    /** The line under the document, whose page goes back to check-in by itself. */
     public const string GOES_BACK = 'This page goes back to check-in after a minute with nothing typed or pressed.';
 
     /** The card's title, on a class's page. */
@@ -104,14 +101,26 @@ final class TabletWords
     }
 
     /**
-     * What the screen says where the waiver is still to sign: "Sample Person, sign the waiver to finish
-     * checking in."
+     * What the screen says where something is still to sign, with the title of the first document left:
+     * "Sample Person, sign Shop safety agreement to finish checking in."
      *
      * @param  string  $name  The name the server answered.
+     * @param  string  $title  The title of the first document left to sign.
      */
-    public static function waiver(string $name): string
+    public static function toSign(string $name, string $title): string
     {
-        return $name.', sign the waiver to finish checking in.';
+        return $name.', sign '.$title.' to finish checking in.';
+    }
+
+    /**
+     * The button that opens the first document left to sign: "Sign Shop safety agreement", or "Sign"
+     * where no title is kept.
+     *
+     * @param  ?string  $title  Its title; null for none.
+     */
+    public static function sign(?string $title): string
+    {
+        return $title === null || $title === '' ? 'Sign' : 'Sign '.$title;
     }
 
     /**

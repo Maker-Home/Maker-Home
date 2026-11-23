@@ -1,5 +1,5 @@
 {{--
-    The page a code or a link to sign the waiver opens on the person's own phone
+    The page a code or a link to sign opens on the person's own phone
     (App\Http\Controllers\Public\Signing\ShowSignatureRequest), one column at the reading width: the
     agreement's name, and under it whom it is for with the class and its day. Under that, the part each
     Sign redraws in place (ShowSignatureRequest::PART): what the last press left ($done, with the success

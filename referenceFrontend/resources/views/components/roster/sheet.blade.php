@@ -10,7 +10,7 @@
     `guests['action']` carrying `guestsPresent` one lower or one higher, each drawn only where it has
     somewhere to go. Each is a step (data-mh-step): its answer comes back to this sheet, and in the modal
     the sheet stays open and is drawn again with the new count, so 3 to 1 is two presses; the parts its
-    opener names are redrawn when it closes. Every other act closes the sheet and has them redrawn. Then, for a person waiting on the waiver where the page gives `email`, Email the link:
+    opener names are redrawn when it closes. Every other act closes the sheet and has them redrawn. Then, for a person waiting to sign where the page gives `email`, Email the link:
     the heading, "Send to" the address on record in part (`email['hint']`) where there is one, the line
     that their parent or guardian on record gets it (`email['guardian']`), a field for another address,
     and Send, a POST to `email['action']` with `delivery` `email`, the address typed, the key

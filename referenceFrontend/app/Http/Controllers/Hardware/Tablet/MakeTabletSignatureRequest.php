@@ -11,12 +11,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `POST /hardware/tablet/{eventId}/checkIns/{eventCheckInId}/signatureRequests`: Sign the waiver, at a
- * check-in tablet, for a check-in that waits on it (docs/design.md HW-11, AGR-6): makes a request to
- * sign by a code, with the press's idempotency key, and opens the tablet's signing page for it
+ * `POST /hardware/tablet/{eventId}/checkIns/{eventCheckInId}/signatureRequests`: Sign {title}, at a
+ * check-in tablet, for a check-in that waits to sign (docs/design.md HW-11, AGR-6): makes a request to
+ * sign the first document left by a code, with the press's idempotency key, and opens the tablet's signing page for it
  * ({@see TabletCheckIns::startSigning()}); a refusal goes back to the class's screen in the server's words.
  */
-final readonly class SignWaiverAtTablet
+final readonly class MakeTabletSignatureRequest
 {
     /**
      * @param  TabletCheckIns  $checkIns  The tablet's presses.

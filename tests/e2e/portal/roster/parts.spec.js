@@ -2,7 +2,7 @@
 // passes axe, fits 360 pixels, carries the policy, sets one cookie and logs nothing. On a phone at 390
 // pixels each row is the name with its short line, one button at most and More on the same line, each at
 // least 2.75rem high, and no words run out of a button; a photo is 3rem square before the name; marks
-// that can no longer be changed have no button and no More; a person waiting on the waiver has Show code
+// that can no longer be changed have no button and no More; a person waiting to sign has Show code
 // to sign and More, the line saying where a link went once one was sent, and the button is drawn disabled
 // without the permission; and the scan panel's button is as wide as the panel, its view hidden while the panel is
 // closed and shown while it is open, and each answer drawn under it. More opens the person's sheet in the
@@ -29,14 +29,14 @@ test('on a phone a row is its name, one button and More on one line, each a thum
     await page.setViewportSize(PHONE);
     await openPage(page, '/components/roster');
 
-    const row = page.getByTestId('sampleRowWaiver');
-    await expect(row.getByTestId('sampleRowWaiverName')).toHaveText('A Fourth Person');
-    await expect(row.getByTestId('sampleRowWaiverState')).toContainText('Waiver not signed');
+    const row = page.getByTestId('sampleRowUnsigned');
+    await expect(row.getByTestId('sampleRowUnsignedName')).toHaveText('A Fourth Person');
+    await expect(row.getByTestId('sampleRowUnsignedState')).toContainText('Not signed yet');
     const checkIn = row.getByRole('button', { name: 'Check in A Fourth Person' });
     const more = row.getByRole('link', { name: 'More for A Fourth Person' });
     const checkInBox = await checkIn.boundingBox();
     const moreBox = await more.boundingBox();
-    const name = await row.getByTestId('sampleRowWaiverName').boundingBox();
+    const name = await row.getByTestId('sampleRowUnsignedName').boundingBox();
     expect(checkInBox.height, 'Check in is a thumb\'s height').toBeGreaterThanOrEqual(2.75 * REM);
     expect(moreBox.height, 'More is a thumb\'s height').toBeGreaterThanOrEqual(2.75 * REM);
     expect(checkInBox.x, 'the button stands right of the name').toBeGreaterThan(name.x);
@@ -59,7 +59,7 @@ test('on a phone a row is its name, one button and More on one line, each a thum
     expect(photoName.x, 'the name stands past the photo').toBeGreaterThan(photo.x + photo.width);
 
     const waiting = page.getByTestId('sampleRowArrived');
-    await expect(waiting).toContainText('Waiting on the waiver');
+    await expect(waiting).toContainText('Waiting to sign');
     await expect(waiting).toContainText('Ask them to sign it on their phone.');
     const signing = waiting.getByRole('button', { name: 'Show code to sign for A Third Person' });
     await expect(waiting.getByRole('button')).toHaveCount(1);

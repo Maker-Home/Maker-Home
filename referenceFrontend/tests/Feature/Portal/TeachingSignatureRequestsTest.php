@@ -67,7 +67,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->scriptRequests([]);
 
         $row = $this->waitingRow();
-        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($this->requestsAt(), '#').'" class="mh-roster__form" data-testid="rosterRowSigningCode" data-mh-target="'.ShowTeachingCard::ROSTER.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*<button type="submit" class="btn btn-primary" data-mh-tour-target="signingCode">Show code to sign<span class="visually-hidden"> for Zed Waiting</span></button>#', $row);
+        $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($this->requestsAt(), '#').'" class="mh-roster__form" data-testid="rosterRowSigningCode" data-mh-target="'.ShowTeachingCard::ROSTER.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="documentId" value="'.A::id('liability').'">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*<button type="submit" class="btn btn-primary" data-mh-tour-target="signingCode">Show code to sign<span class="visually-hidden"> for Zed Waiting</span></button>#', $row);
         $this->assertStringContainsString('data-testid="rosterRowHint">Ask them to sign it on their phone.</span>', $row);
 
         $this->scriptRequests([
@@ -80,21 +80,21 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->assertStringContainsString('data-testid="rosterRowHint">Link sent to the address you typed at 10:05</span>', $this->waitingRow());
     }
 
-    public function test_the_waiting_rows_line_says_who_still_signs_the_waiver_as_the_registration_answers_it(): void
+    public function test_the_waiting_rows_line_says_who_still_signs_each_document_as_the_registration_answers_it(): void
     {
         $this->signInTeaching();
         $this->scriptRequests([]);
         $lines = [];
         $minor = ['person', 'guardian'];
         foreach ([[['guardian'], $minor], [['person', 'guardian'], $minor], [['person'], $minor], [['person'], ['person']]] as [$stillToSign, $signers]) {
-            $this->scriptClass(['waiverStillToSign' => $stillToSign, 'waiverSigners' => $signers, 'toSign' => []]);
+            $this->scriptClass(['toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => $stillToSign, 'signers' => $signers]]]);
             $lines[] = $this->waitingRow();
         }
 
-        $this->assertStringContainsString('Waiting on the waiver: a parent or guardian still signs</span>', $lines[0]);
-        $this->assertStringContainsString('Waiting on the waiver: Zed Waiting and a parent or guardian still sign</span>', $lines[1]);
-        $this->assertStringContainsString('Waiting on the waiver: Zed Waiting still signs</span>', $lines[2], 'A minor whose parent or guardian has signed still signs their own part.');
-        $this->assertMatchesRegularExpression('#mh-roster__mark--waiting">.*?</svg>\s*Waiting on the waiver</span>#s', $lines[3], 'An adult\'s line is as it always was.');
+        $this->assertStringContainsString('Waiting to sign: Liability agreement (a parent or guardian still signs)</span>', $lines[0]);
+        $this->assertStringContainsString('Waiting to sign: Liability agreement (Zed Waiting and a parent or guardian still sign)</span>', $lines[1]);
+        $this->assertStringContainsString('Waiting to sign: Liability agreement (Zed Waiting still signs)</span>', $lines[2], 'A minor whose parent or guardian has signed still signs their own part.');
+        $this->assertMatchesRegularExpression('#mh-roster__mark--waiting">.*?</svg>\s*Waiting to sign: Liability agreement</span>#s', $lines[3], 'An adult\'s line names no one.');
     }
 
     public function test_the_card_reads_itself_again_while_a_link_is_open_and_not_with_neither_a_code_nor_a_link(): void
@@ -128,7 +128,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $html = (string) $page->getContent();
         $this->assertStringContainsString('<span data-mh-walk-in-code="'.e('http://localhost/sign?request='.A::id('first').'&secret='.self::SECRET).'"></span>', $html);
         $this->assertSeeInOrderIn($html, [
-            '<li>They scan this code with their phone.</li>', '<li>They read the waiver and sign it there.</li>', '<li>Once signed, they&#039;re checked in.</li>',
+            '<li>They scan this code with their phone.</li>', '<li>They read Liability agreement and sign it there.</li>', '<li>Once signed, they&#039;re checked in.</li>',
             '<li>For Zed Waiting only. The code lasts 10 minutes.</li>',
             '<button type="submit" form="signingNewCode" class="btn btn-outline-primary" data-testid="signingCodePanelNewCode">New code</button>',
             '<button type="submit" form="signingClose" class="btn btn-outline-secondary" data-testid="signingCodePanelClose">Close</button>',
@@ -163,7 +163,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
     public function test_email_the_link_from_the_sheet_closes_it_into_the_row_saying_where_the_link_went(): void
     {
         $this->signInTeaching();
-        $this->scriptClass(['waiverAddressHint' => 'z•••@e•••.org']);
+        $this->scriptClass(['emailHint' => 'z•••@e•••.org']);
         $this->api->answer('POST', $this->createPath(), 201, $this->request('mail', 'open', ['delivery' => 'email', 'addressHint' => 'z•••@e•••.org']));
 
         $this->call('POST', $this->requestsAt(), ['delivery' => 'email', 'email' => '', 'idempotencyKey' => str_repeat('d', 32), 'fromSheet' => '1'], [], [], InPlace::fromModal(self::card()))
@@ -180,6 +180,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->signInTeaching();
         $this->scriptClass();
         $this->makeCode('first', self::SECRET);
+        $this->scriptClass(['toSign' => []]);
         $this->scriptRequests([$this->request('first', 'signed')]);
 
         $html = (string) $this->get(self::card())->assertOk()->getContent();
@@ -216,9 +217,9 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
     {
         $this->signInTeaching();
         $cases = [
-            [['waiverAddressHint' => 'z•••@e•••.org'], 'Send to z•••@e•••.org', null, 'Or another email address'],
-            [['waiverAddressHint' => 'z•••@e•••.org', 'waiverGuardianOnRecord' => true], 'Send to z•••@e•••.org', 'Their parent or guardian on record gets it too.', 'Or another email address'],
-            [['waiverGuardianOnRecord' => true], null, 'It goes to their parent or guardian on record.', 'Or another email address'],
+            [['emailHint' => 'z•••@e•••.org'], 'Send to z•••@e•••.org', null, 'Or another email address'],
+            [['emailHint' => 'z•••@e•••.org', 'guardianOnRecord' => true], 'Send to z•••@e•••.org', 'Their parent or guardian on record gets it too.', 'Or another email address'],
+            [['guardianOnRecord' => true], null, 'It goes to their parent or guardian on record.', 'Or another email address'],
             [[], null, null, 'Email address'],
         ];
         foreach ($cases as [$fields, $hint, $guardian, $label]) {
@@ -234,7 +235,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
     public function test_send_emails_the_link_to_the_address_typed_with_the_forms_key_and_the_card_says_it_was_sent(): void
     {
         $this->signInTeaching();
-        $this->scriptClass(['waiverAddressHint' => 'z•••@e•••.org']);
+        $this->scriptClass(['emailHint' => 'z•••@e•••.org']);
         $this->scriptRequests([]);
         $key = str_repeat('d', 32);
         $this->api->answer('POST', $this->createPath(), 201, $this->request('mail', 'open', ['delivery' => 'email', 'addressHint' => 't•••@e•••.org', 'addressTyped' => true]));
@@ -318,7 +319,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
     }
 
     /**
-     * Script the class and its roster: Zed, who arrived and waits on the waiver.
+     * Script the class and its roster: Zed, who arrived and waits to sign the class's one agreement.
      *
      * @param  array<string, mixed>  $registrant  Zed's registration's fields in place of the defaults.
      * @param  array<string, mixed>  $fields  The class's fields in place of the defaults.
@@ -329,13 +330,13 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/events/'.$id, 200, $this->classAnswer($fields));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
             'id' => A::id('zed'),
-            'etag' => '"r5990c168679d5dcfe1044a27c7212f20"', 'person' => ['id' => A::id('zedP'), 'etag' => '"rddb51a62111df2f32c7992db10111f2e"', 'name' => 'Zed Waiting'], 'state' => 'confirmed', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [], 'guestCount' => 0,
+            'etag' => '"r5990c168679d5dcfe1044a27c7212f20"', 'person' => ['id' => A::id('zedP'), 'etag' => '"rddb51a62111df2f32c7992db10111f2e"', 'name' => 'Zed Waiting'], 'state' => 'confirmed', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]], 'guestCount' => 0,
             'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$registrant,
         ]]));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([[
             'id' => A::id('zedC'),
             'etag' => '"r0d3543d18102a771292b3afe65c2d4a2"', 'meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id('zed'), 'person' => ['id' => A::id('zedP'), 'etag' => '"rddb51a62111df2f32c7992db10111f2e"', 'name' => 'Zed Waiting'],
-            'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $this->now->format(C::MOMENT), 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [], 'late' => false, 'leftEarly' => false, 'credentialType' => null,
+            'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $this->now->format(C::MOMENT), 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]], 'late' => false, 'leftEarly' => false, 'credentialType' => null,
         ]]));
     }
 
@@ -375,7 +376,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
         return [
             'id' => A::id($word),
             'etag' => '"re4ab574e544cd0688b99d4f43a347e40"', 'status' => $status, 'expiresAt' => $this->now->addMinutes(10)->format(C::MOMENT),
-            'agreement' => ['documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 1, 'title' => 'Liability waiver', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain', 'pdf' => null], 'forName' => 'Zed Waiting', 'stillToSign' => ['person'], 'signers' => ['person'],
+            'agreement' => ['documentId' => A::id('liability'), 'versionNumber' => 1, 'title' => 'Liability agreement', 'body' => "You take part at your own risk.\n", 'bodyFormat' => 'plain', 'pdf' => null], 'forName' => 'Zed Waiting', 'stillToSign' => ['person'], 'signers' => ['person'],
             'event' => ['id' => A::id(self::CLASS_WORD), 'etag' => '"rf663c5f0090a15c1fe0052d024119071"', 'title' => 'Woodshop basics', 'startsAt' => $this->now->setTime(18, 0)->format(C::MOMENT)],
             'eventCheckInId' => A::id('zedC'), 'delivery' => 'code', 'createdBy' => ['id' => $this->personId, 'etag' => '"r7ee0a2efd63f4d629285c97271f219f5"', 'name' => 'Sample Member'],
             'createdAt' => $this->now->format(C::MOMENT), 'addressHint' => null, 'addressTyped' => false, 'signedAt' => null, ...$fields,

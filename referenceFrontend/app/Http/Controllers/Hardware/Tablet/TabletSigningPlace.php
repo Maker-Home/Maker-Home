@@ -16,14 +16,14 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\RedirectResponse;
 
 /**
- * The tablet as a place the waiver is signed (docs/design.md HW-11, AGR-6, AGR-8): the frontend's one
+ * The tablet as a place a document is signed (docs/design.md HW-11, AGR-6, AGR-8): the frontend's one
  * signing page, read with the code the tablet keeps for it alone ({@see TabletSigning}), at
  * /hardware/sign/{signatureRequestId}, drawn in the tablet's own frame (hardware.tablet.signing) with
  * Cancel, the mark its script sends when the page becomes hidden, and the line that it goes back by
  * itself. Every call the page makes is the tablet's: the
  * request's read and its Sign carry the tablet's key with the code's secret ({@see TabletSigning}), and
  * the organization's name and time zone are read on the tablet's client, never on a person's. A link in
- * the waiver's text is drawn as its text alone, so no touch leaves the kiosk. A request the tablet keeps
+ * the document's text is drawn as its text alone, so no touch leaves the kiosk. A request the tablet keeps
  * nothing for, or keeps no longer, leads back to check-in. Once the last part is signed, the class's
  * screen says "Signed. You are checked in."
  */

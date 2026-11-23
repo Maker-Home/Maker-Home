@@ -11,7 +11,7 @@ use Tests\Feature\Portal\PortalTestCase;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The base of the tests of the pages that sign the waiver on a person's own phone (docs/design.md AGR-6):
+ * The base of the tests of the pages that sign a document on a person's own phone (docs/design.md AGR-6):
  * the frontend whole, with the API faked by answers shaped as the contract describes them, one request,
  * which gives the version it asks with that version's text, and what a landing keeps for it.
  */
@@ -53,7 +53,7 @@ abstract class SigningTestCase extends PortalTestCase
         return [
             'id' => $this->requestId,
             'etag' => '"r8e147c6bc5b4703c3e51e1073a86d398"', 'status' => $status, 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format('Y-m-d\TH:i:s\Z'),
-            'agreement' => ['documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 2, 'title' => 'Sample waiver', 'body' => "First paragraph of the waiver.\n\nSecond paragraph of the waiver.", 'bodyFormat' => 'plain', 'pdf' => null],
+            'agreement' => ['documentId' => 'agreementxxxxxxxxxxxxx', 'versionNumber' => 2, 'title' => 'Sample agreement', 'body' => "First paragraph of the agreement.\n\nSecond paragraph of the agreement.", 'bodyFormat' => 'plain', 'pdf' => null],
             'forName' => 'Sample Person', 'stillToSign' => $signer === 'guardian' ? ['person', 'guardian'] : ['person'], 'signers' => $signer === 'guardian' ? ['person', 'guardian'] : ['person'],
             'event' => ['id' => A::id('event'), 'etag' => '"rf05e3a839b88131aa2641952239dbef1"', 'title' => 'Sample class', 'startsAt' => $this->startsAt->format('Y-m-d\TH:i:s\Z')],
             ...$fields,
@@ -112,6 +112,6 @@ abstract class SigningTestCase extends PortalTestCase
      */
     protected static function press(array $fields = []): array
     {
-        return ['idempotencyKey' => str_repeat('c', 32), 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => '2', 'agreed' => '1', 'nameAsSigned' => 'Sample Person', ...$fields];
+        return ['idempotencyKey' => str_repeat('c', 32), 'documentId' => 'agreementxxxxxxxxxxxxx', 'versionNumber' => '2', 'agreed' => '1', 'nameAsSigned' => 'Sample Person', ...$fields];
     }
 }

@@ -13,10 +13,10 @@ use Tests\Support\CalendarAnswers as C;
 use Tests\Support\InPlace;
 
 /**
- * The teaching card of a class whose course asks an agreement beside the waiver (docs/design.md AGR-5,
- * AGR-6, CNT-7, POR-12), with the client faked: the class's documents as one line under its head; the
- * waiting group named for what it waits on; each waiting row saying what is left from the server's
- * `toSign`, for an adult and for a minor; one Show code to sign for each document left, each asking its
+ * The teaching card of a class that asks the agreement of its place and one of its course (docs/design.md
+ * AGR-5, AGR-6, CNT-7, POR-12), with the client faked: the class's documents as one line under its head;
+ * the waiting group, Waiting to sign; each waiting row saying what is left from the server's `toSign`
+ * alone, each document by its title, for an adult and for a minor; one Show code to sign for each document left, each asking its
  * own; Email the link the same; and the code panel saying, once one is signed, what is still left. The
  * card decides nothing: it offers what the server names, and the check-in is the server's.
  */
@@ -57,7 +57,6 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
         $head = InPlace::part($html, 'cardHead');
         $this->assertStringContainsString('<span data-testid="classDocuments">Documents: <a href="http://localhost/portal/documents/'.A::id('handout').'" data-testid="classDocumentsLink">Laser handout</a>, <a href="http://localhost/portal/documents/'.A::id('laserRules').'" data-testid="classDocumentsLink">Laser safety rules</a></span>', $head);
         $this->assertStringContainsString('Waiting to sign', InPlace::part($html, 'cardRoster'));
-        $this->assertStringNotContainsString('Waiting on the waiver', InPlace::part($html, 'cardRoster'));
         $this->assertStringContainsString('1 waiting to sign', InPlace::part($html, 'cardFacts'));
     }
 
@@ -74,17 +73,43 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
             .'<a href="https://video.example.org/laser" target="_blank" rel="noopener noreferrer" data-testid="classDocumentsLink">Laser basics video</a> <span class="text-secondary small" data-testid="externalLinkHost">video.example.org, opens in a new tab</span></span>', $head);
     }
 
-    public function test_where_the_waiver_alone_is_left_the_group_and_the_row_are_worded_as_they_always_were(): void
+    public function test_where_one_is_left_the_group_is_waiting_to_sign_and_the_row_names_it_by_its_title(): void
     {
         $this->signInTeaching();
-        $this->scriptClass(['toSign' => [self::waiver(['person'], ['person'])]]);
+        $this->scriptClass(['toSign' => [self::agreement(['person'], ['person'])]]);
         $this->scriptRequests([]);
 
         $roster = InPlace::part((string) $this->get(self::card())->assertOk()->getContent(), 'cardRoster');
 
-        $this->assertStringContainsString('Waiting on the waiver', $roster);
-        $this->assertStringNotContainsString('Waiting to sign', $roster);
-        $this->assertSame(1, substr_count($roster, 'data-testid="rosterRowSigningCode"'), 'One button, as always.');
+        $this->assertStringContainsString('Waiting to sign (1)', $roster);
+        $this->assertStringContainsString('Waiting to sign: Liability agreement</span>', $roster);
+        $this->assertSame(1, substr_count($roster, 'data-testid="rosterRowSigningCode"'), 'One button.');
+        $this->assertStringContainsString('<input type="hidden" name="documentId" value="'.A::id('liability').'">', $roster);
+    }
+
+    public function test_a_person_who_arrived_and_has_nothing_left_is_under_not_here_yet_with_check_in_which_checks_them_in(): void
+    {
+        $this->signInTeaching();
+        $this->scriptClass(['waiverCurrent' => true, 'waiverStillToSign' => [], 'toSign' => []]);
+        $this->scriptRequests([]);
+
+        $html = (string) $this->get(self::card())->assertOk()->getContent();
+        $roster = InPlace::part($html, 'cardRoster');
+
+        $this->assertStringNotContainsString('waitingGroup', $roster);
+        $this->assertStringContainsString('Not here yet (1)', $roster);
+        $this->assertStringNotContainsString('Show code to sign', $roster);
+        $checkIn = self::card().'/registrations/'.A::id('zed').'/checkIn';
+        $this->assertStringContainsString('<form method="post" action="'.$checkIn.'" class="mh-roster__form" data-testid="rosterRowCheckIn"', $roster);
+        $this->assertSame(1, preg_match('#data-testid="rosterRowCheckIn"[^>]*>.*?name="idempotencyKey" value="([0-9a-f]{32})"#s', $roster, $key));
+        $this->api->answer('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns', 201, [
+            'id' => A::id('zedC'), 'etag' => '"r0d3543d18102a771292b3afe65c2d4a2"', 'meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id('zed'), 'person' => ['id' => A::id('zedP'), 'etag' => '"rddb51a62111df2f32c7992db10111f2e"', 'name' => 'Zed Waiting'],
+            'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $this->now->format(C::MOMENT), 'checkedInAt' => $this->now->format(C::MOMENT), 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'], 'toSign' => [], 'late' => false, 'leftEarly' => false, 'credentialType' => null,
+        ]);
+
+        $this->post($checkIn, ['idempotencyKey' => $key[1] ?? ''])->assertStatus(303)->assertRedirect(self::card());
+
+        $this->assertSame(['meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id('zed')], $this->api->callsTo('POST', '/api/v1/events/'.A::id(self::CLASS_WORD).'/checkIns')[0]['body']);
     }
 
     public function test_each_waiting_row_says_what_is_left_from_to_sign_for_an_adult_and_for_a_minor(): void
@@ -93,12 +118,12 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
         $this->scriptRequests([]);
         $minor = ['person', 'guardian'];
         $cases = [
-            [['waiverCurrent' => true, 'waiverStillToSign' => [], 'toSign' => [self::rules(['person'], ['person'])]], 'Waiting to sign: Laser safety rules</span>'],
-            [[], 'Waiting to sign: the waiver and Laser safety rules</span>'],
-            [['etag' => '"re7e9cab8d367461882c5e7e8efb1708a"', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => $minor, 'toSign' => [self::rules(['guardian'], $minor)]], 'Waiting to sign: Laser safety rules (a parent or guardian still signs)</span>'],
-            [['waiverStillToSign' => $minor, 'waiverSigners' => $minor, 'toSign' => [self::waiver($minor, $minor), self::rules(['person'], $minor)]],
-                'Waiting to sign: the waiver (Zed Waiting and a parent or guardian still sign) and Laser safety rules (Zed Waiting still signs)</span>'],
-            [['waiverStillToSign' => ['guardian'], 'waiverSigners' => $minor, 'toSign' => [self::waiver(['guardian'], $minor)]], 'Waiting on the waiver: a parent or guardian still signs</span>'],
+            [['toSign' => [self::rules(['person'], ['person'])]], 'Waiting to sign: Laser safety rules</span>'],
+            [[], 'Waiting to sign: Liability agreement and Laser safety rules</span>'],
+            [['toSign' => [self::rules(['guardian'], $minor)]], 'Waiting to sign: Laser safety rules (a parent or guardian still signs)</span>'],
+            [['toSign' => [self::agreement($minor, $minor), self::rules(['person'], $minor)]],
+                'Waiting to sign: Liability agreement (Zed Waiting and a parent or guardian still sign) and Laser safety rules (Zed Waiting still signs)</span>'],
+            [['toSign' => [self::agreement(['guardian'], $minor)]], 'Waiting to sign: Liability agreement (a parent or guardian still signs)</span>'],
         ];
         foreach ($cases as [$fields, $line]) {
             $this->scriptClass($fields);
@@ -115,7 +140,7 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
         $row = $this->waitingRow();
 
         $this->assertSame(2, substr_count($row, 'data-testid="rosterRowSigningCode"'));
-        foreach ([['waiverxxxxxxxxxxxxxxxx', 'the waiver'], [A::id('laserRules'), 'Laser safety rules']] as [$documentId, $title]) {
+        foreach ([[A::id('liability'), 'Liability agreement'], [A::id('laserRules'), 'Laser safety rules']] as [$documentId, $title]) {
             $this->assertMatchesRegularExpression('#<form method="post" action="'.preg_quote($this->requestsAt(), '#').'" class="mh-roster__form" data-testid="rosterRowSigningCode" data-mh-target="'.ShowTeachingCard::ROSTER.'">\s*<input type="hidden" name="_token" value="[^"]+"[^>]*>\s*<input type="hidden" name="delivery" value="code">\s*<input type="hidden" name="documentId" value="'.$documentId.'">\s*<input type="hidden" name="idempotencyKey" value="[0-9a-f]{32}">\s*<button type="submit" class="btn btn-primary"[^>]*>Show code to sign '.$title.'<span class="visually-hidden"> for Zed Waiting</span></button>#', $row);
         }
         preg_match_all('#name="idempotencyKey" value="([0-9a-f]{32})"#', $row, $keys);
@@ -145,27 +170,30 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
         $this->signInTeaching();
         $this->scriptClass();
         $this->makeCode('rules', self::SECRET);
-        $this->scriptClass(['toSign' => [self::waiver(['person'], ['person'])]]);
+        $this->scriptClass(['toSign' => [self::agreement(['person'], ['person'])]]);
         $this->scriptRequests([$this->request('rules', 'signed')]);
 
         $html = (string) $this->get(self::card())->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#<span class="mh-code__word visually-hidden">Used:</span>\s*Zed Waiting signed Laser safety rules\. Still to sign: the waiver\.</p>#', $html);
-        $this->assertStringContainsString('Waiting on the waiver', InPlace::part($html, 'cardRoster'), 'The row is the server\'s: still waiting.');
+        $this->assertMatchesRegularExpression('#<span class="mh-code__word visually-hidden">Used:</span>\s*Zed Waiting signed Laser safety rules\. Still to sign: Liability agreement\.</p>#', $html);
+        $this->assertStringContainsString('Waiting to sign: Liability agreement', InPlace::part($html, 'cardRoster'), 'The row is the server\'s: still waiting.');
     }
 
     public function test_the_sheet_offers_a_form_and_a_key_for_each_left_and_each_send_names_its_document(): void
     {
         $this->signInTeaching();
-        $this->scriptClass(['waiverAddressHint' => 'z•••@e•••.org']);
+        $this->scriptClass(['emailHint' => 'z•••@e•••.org', 'guardianOnRecord' => true]);
         $this->scriptRequests([]);
 
         $sheet = (string) $this->get(self::person('zed'))->assertOk()->getContent();
 
+        $this->assertStringContainsString('Send to z•••@e•••.org', $sheet);
+        $this->assertStringContainsString('Their parent or guardian on record gets it too.', $sheet);
+
         $this->assertSame(1, substr_count($sheet, 'Email the link'), 'One heading over both.');
         $this->assertSame(2, preg_match_all('#<form method="post" action="'.preg_quote($this->requestsAt(), '#').'" class="mb-[23]" data-testid="rosterSheetEmailLink">(.*?)</form>#s', $sheet, $forms));
         $keys = [];
-        foreach ([['waiverxxxxxxxxxxxxxxxx', 'Send the waiver'], [A::id('laserRules'), 'Send Laser safety rules']] as $at => [$documentId, $send]) {
+        foreach ([[A::id('liability'), 'Send Liability agreement'], [A::id('laserRules'), 'Send Laser safety rules']] as $at => [$documentId, $send]) {
             $this->assertSame(1, preg_match('#name="idempotencyKey" value="([0-9a-f]{32})"#', $forms[1][$at], $key));
             $keys[] = $key[1] ?? '';
             $this->assertSame(1, substr_count($forms[1][$at], 'name="documentId"'), 'Each form sends its own document and no other.');
@@ -174,7 +202,7 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
             $this->assertStringContainsString('data-testid="rosterSheetEmailSend">'.$send.'</button>', $forms[1][$at]);
         }
         $this->assertCount(2, array_unique($keys), 'Each Send carries a key of its own.');
-        $this->assertStringContainsString('Waiting to sign: the waiver and Laser safety rules.', $sheet);
+        $this->assertStringContainsString('Waiting to sign: Liability agreement and Laser safety rules.', $sheet);
         $this->api->answer('POST', $this->createPath(), 201, $this->request('mail', 'open', ['delivery' => 'email', 'addressHint' => 'z•••@e•••.org']));
 
         $this->post($this->requestsAt(), ['delivery' => 'email', 'email' => '', 'documentId' => A::id('laserRules'), 'idempotencyKey' => $keys[1], 'fromSheet' => '1'])->assertRedirect(self::card());
@@ -182,10 +210,10 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
         $this->assertSame(['delivery' => 'email', 'documentId' => A::id('laserRules')], $this->api->callsTo('POST', $this->createPath())[0]['body']);
     }
 
-    public function test_where_the_waiver_is_not_set_up_the_courses_one_agreement_is_named_by_its_title_everywhere(): void
+    public function test_where_the_courses_one_agreement_alone_is_left_it_is_named_by_its_title_everywhere(): void
     {
         $this->signInTeaching();
-        $this->scriptClass(['waiverStillToSign' => [], 'waiverSigners' => [], 'toSign' => [self::rules(['person'], ['person'])]]);
+        $this->scriptClass(['toSign' => [self::rules(['person'], ['person'])]]);
         $this->scriptRequests([]);
 
         $html = (string) $this->get(self::card())->assertOk()->getContent();
@@ -193,36 +221,32 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
         $sheet = (string) $this->get(self::person('zed'))->assertOk()->getContent();
 
         $this->assertStringContainsString('Waiting to sign: Laser safety rules</span>', $roster);
-        $this->assertStringContainsString('Waiting to sign', $roster);
-        $this->assertStringNotContainsString('Waiting on the waiver', $roster);
         $this->assertStringContainsString('1 waiting to sign', InPlace::part($html, 'cardFacts'));
         $this->assertStringContainsString('<input type="hidden" name="documentId" value="'.A::id('laserRules').'">', $this->waitingRow());
         $this->assertStringContainsString('Waiting to sign: Laser safety rules.', $sheet);
         $this->assertStringContainsString('<input type="hidden" name="documentId" value="'.A::id('laserRules').'">', $sheet);
-        $this->assertStringNotContainsString('the waiver', $sheet);
+        $this->assertStringNotContainsString('Liability agreement', $sheet);
         $this->makeCode('rules', self::SECRET);
         $this->scriptRequests([$this->request('rules', 'open')]);
 
         $codes = InPlace::part((string) $this->get(self::card())->assertOk()->getContent(), 'cardCodes');
 
         $this->assertStringContainsString('<li>They read Laser safety rules and sign it there.</li>', $codes);
-        $this->assertStringNotContainsString('the waiver', $codes);
     }
 
-    public function test_the_waiting_group_is_named_from_the_people_waiting_and_not_from_those_not_here_yet(): void
+    public function test_a_person_not_here_yet_with_something_to_sign_is_not_waiting_and_says_not_signed_yet(): void
     {
         $this->signInTeaching();
         $amy = ['id' => A::id('amy'), 'etag' => '"r2df4c5e9cb9d120d23c7550895dd764d"', 'person' => ['id' => A::id('amyP'), 'etag' => '"r9339867862e30fc52275e35c94e186ff"', 'name' => 'Amy Later'], 'state' => 'confirmed', 'waiverCurrent' => true, 'waiverStillToSign' => [], 'waiverSigners' => ['person'],
             'toSign' => [self::rules(['person'], ['person'])], 'guestCount' => 0, 'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => []];
-        $this->scriptClass(['toSign' => [self::waiver(['person'], ['person'])]], [], [$amy]);
+        $this->scriptClass(['toSign' => [self::agreement(['person'], ['person'])]], [], [$amy]);
         $this->scriptRequests([]);
 
         $html = (string) $this->get(self::card())->assertOk()->getContent();
         $roster = InPlace::part($html, 'cardRoster');
 
-        $this->assertStringContainsString('Waiting on the waiver', $roster);
-        $this->assertStringNotContainsString('Waiting to sign', $roster, 'Amy, who is not here yet, does not name the group.');
-        $this->assertStringContainsString('1 waiting on the waiver', InPlace::part($html, 'cardFacts'));
+        $this->assertSeeInOrderIn($roster, ['Waiting to sign (1)', 'Zed Waiting', 'Not here yet (1)', 'Amy Later', 'Not signed yet']);
+        $this->assertStringContainsString('1 waiting to sign', InPlace::part($html, 'cardFacts'));
     }
 
     public function test_a_document_the_server_refuses_is_drawn_beside_its_row_in_the_servers_words(): void
@@ -243,12 +267,12 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
     {
         $this->signInTeaching();
         $minor = ['person', 'guardian'];
-        $this->scriptClass(['waiverStillToSign' => ['guardian'], 'waiverSigners' => $minor, 'toSign' => [self::waiver(['guardian'], $minor), self::rules(['guardian'], $minor)]]);
+        $this->scriptClass(['toSign' => [self::agreement(['guardian'], $minor), self::rules(['guardian'], $minor)]]);
         $this->scriptRequests([]);
 
         $row = $this->waitingRow();
 
-        $this->assertStringContainsString('Waiting to sign: the waiver (a parent or guardian still signs) and Laser safety rules (a parent or guardian still signs)</span>', $row);
+        $this->assertStringContainsString('Waiting to sign: Liability agreement (a parent or guardian still signs) and Laser safety rules (a parent or guardian still signs)</span>', $row);
         $this->assertStringNotContainsString('Zed Waiting and', $row, 'Only the guardian\'s part is left.');
         $this->assertSame(2, substr_count($row, 'data-testid="rosterRowSigningCode"'));
         $this->api->answer('POST', $this->createPath(), 201, $this->request('rules', 'open', ['secret' => self::SECRET, 'stillToSign' => ['guardian'], 'signers' => $minor]));
@@ -256,25 +280,6 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
         $this->post($this->requestsAt(), ['delivery' => 'code', 'documentId' => A::id('laserRules'), 'idempotencyKey' => bin2hex(random_bytes(16))])->assertStatus(303);
 
         $this->assertSame(['delivery' => 'code', 'documentId' => A::id('laserRules')], $this->api->callsTo('POST', $this->createPath())[0]['body']);
-    }
-
-    public function test_where_the_server_names_nothing_left_the_one_code_asks_no_document(): void
-    {
-        $this->signInTeaching();
-        $this->scriptClass(['toSign' => []]);
-        $this->scriptRequests([]);
-
-        $row = $this->waitingRow();
-
-        $this->assertSame(1, substr_count($row, 'data-testid="rosterRowSigningCode"'));
-        $this->assertStringNotContainsString('name="documentId"', $row);
-        $this->assertStringContainsString('Waiting on the waiver', $row);
-        $this->api->answer('POST', $this->createPath(), 201, $this->request('waiver', 'open', ['secret' => self::SECRET]));
-        $this->assertSame(1, preg_match('#name="idempotencyKey" value="([0-9a-f]{32})"#', $row, $key));
-
-        $this->post($this->requestsAt(), ['delivery' => 'code', 'idempotencyKey' => $key[1] ?? ''])->assertStatus(303)->assertRedirect(self::card());
-
-        $this->assertSame(['delivery' => 'code'], $this->api->callsTo('POST', $this->createPath())[0]['body']);
     }
 
     public function test_without_the_permission_each_code_and_each_send_is_drawn_disabled_in_place_of_being_left_out(): void
@@ -286,7 +291,7 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
         $row = $this->waitingRow();
         $sheet = (string) $this->get(self::person('zed'))->assertOk()->getContent();
 
-        $this->assertStringContainsString('<button type="button" class="btn btn-outline-secondary" disabled title="You do not have permission for this." data-testid="rosterRowSigningCode">Show code to sign the waiver<span class="visually-hidden">, You do not have permission for this.</span></button>', $row);
+        $this->assertStringContainsString('<button type="button" class="btn btn-outline-secondary" disabled title="You do not have permission for this." data-testid="rosterRowSigningCode">Show code to sign Liability agreement<span class="visually-hidden">, You do not have permission for this.</span></button>', $row);
         $this->assertStringContainsString('<button type="button" class="btn btn-outline-secondary" disabled title="You do not have permission for this." data-testid="rosterRowSigningCode">Show code to sign Laser safety rules<span class="visually-hidden">, You do not have permission for this.</span></button>', $row);
         $this->assertStringNotContainsString('<form', $row);
         $this->assertSame(2, substr_count($sheet, 'disabled title="You do not have permission for this." data-testid="rosterSheetEmailSend"'));
@@ -321,8 +326,8 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
     }
 
     /**
-     * Script the class and its roster: Zed, who arrived and waits on the waiver and the course's
-     * agreement, unless the fields say otherwise.
+     * Script the class and its roster: Zed, who arrived and waits to sign the agreement of the class's
+     * place and the course's, unless the fields say otherwise.
      *
      * @param  array<string, mixed>  $registrant  Zed's registration's fields in place of the defaults.
      * @param  array<string, mixed>  $fields  The class's fields in place of the defaults.
@@ -334,13 +339,13 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
         $this->api->fallback('GET', '/api/v1/events/'.$id, 200, $this->classAnswer($fields));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/registrations', 200, A::list([[
             'id' => A::id('zed'),
-            'etag' => '"r5990c168679d5dcfe1044a27c7212f20"', 'person' => ['id' => A::id('zedP'), 'etag' => '"rddb51a62111df2f32c7992db10111f2e"', 'name' => 'Zed Waiting'], 'state' => 'confirmed', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [self::waiver(['person'], ['person']), self::rules(['person'], ['person'])], 'guestCount' => 0,
+            'etag' => '"r5990c168679d5dcfe1044a27c7212f20"', 'person' => ['id' => A::id('zedP'), 'etag' => '"rddb51a62111df2f32c7992db10111f2e"', 'name' => 'Zed Waiting'], 'state' => 'confirmed', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [self::agreement(['person'], ['person']), self::rules(['person'], ['person'])], 'guestCount' => 0,
             'passIssuedAt' => null, 'hasPhoto' => false, 'attendance' => null, 'checkedInAt' => null, 'completedAt' => null, 'earnedCertifications' => [], 'noShowMeetingIds' => [], ...$registrant,
         ], ...$others]));
         $this->api->fallback('GET', '/api/v1/events/'.$id.'/checkIns', 200, A::list([[
             'id' => A::id('zedC'),
             'etag' => '"r0d3543d18102a771292b3afe65c2d4a2"', 'meetingId' => A::id(self::CLASS_WORD.'m0'), 'eventRegistrationId' => A::id('zed'), 'person' => ['id' => A::id('zedP'), 'etag' => '"rddb51a62111df2f32c7992db10111f2e"', 'name' => 'Zed Waiting'],
-            'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $this->now->format(C::MOMENT), 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [self::waiver(['person'], ['person']), self::rules(['person'], ['person'])], 'late' => false, 'leftEarly' => false, 'credentialType' => null,
+            'guestCount' => 0, 'guestsPresent' => 0, 'arrivedAt' => $this->now->format(C::MOMENT), 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [self::agreement(['person'], ['person']), self::rules(['person'], ['person'])], 'late' => false, 'leftEarly' => false, 'credentialType' => null,
         ]]));
     }
 
@@ -449,15 +454,15 @@ final class TeachingCourseAgreementsTest extends PortalTestCase
     }
 
     /**
-     * The waiver, as a check-in names it left to sign.
+     * The agreement the class's place lists, as a check-in names it left to sign.
      *
      * @param  list<string>  $stillToSign  Who still signs it.
      * @param  list<string>  $signers  The parts it takes.
      * @return array<string, mixed>
      */
-    private static function waiver(array $stillToSign, array $signers): array
+    private static function agreement(array $stillToSign, array $signers): array
     {
-        return ['documentId' => 'waiverxxxxxxxxxxxxxxxx', 'title' => 'Liability waiver', 'stillToSign' => $stillToSign, 'signers' => $signers];
+        return ['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => $stillToSign, 'signers' => $signers];
     }
 
     /**

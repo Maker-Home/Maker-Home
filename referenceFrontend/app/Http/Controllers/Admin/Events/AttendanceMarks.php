@@ -146,13 +146,13 @@ final readonly class AttendanceMarks
 
     /**
      * Show code to sign, New code, or Send of Email the link: a signature request for the person waiting
-     * on the waiver, back to the roster; a refusal of the email goes back to the person's sheet.
+     * to sign, back to the roster; a refusal of the email goes back to the person's sheet.
      *
      * @param  Request  $request  The form, with its idempotency key.
      * @param  string  $eventId  The event.
      * @param  string  $meetingId  The meeting the roster shows.
      * @param  string  $eventRegistrationId  The registration.
-     * @param  string  $eventCheckInId  The check-in that waits on the waiver.
+     * @param  string  $eventCheckInId  The check-in that waits to sign.
      */
     public function requestSignature(Request $request, string $eventId, string $meetingId, string $eventRegistrationId, string $eventCheckInId): RedirectResponse
     {

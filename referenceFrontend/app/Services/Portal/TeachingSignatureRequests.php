@@ -25,7 +25,7 @@ use Illuminate\Http\Request;
 
 /**
  * The signature requests of a roster (docs/design.md AGR-6, POR-12, EVT-9): Show code to sign on the row of
- * a person waiting on the waiver, and Email the link on their sheet, each making a signature request
+ * a person waiting to sign, and Email the link on their sheet, each making a signature request
  * (`createSignatureRequest`) and coming back to the roster; the kit's code panel of the newest code this
  * browser made for the class, read from the class's requests (`listEventSignatureRequests`); and, for each
  * person waiting, the line that says where their newest link went. The teaching card and the admin's
@@ -40,7 +40,7 @@ use Illuminate\Http\Request;
  * session on a sign-out. The request's id, its check-in and the name it is for, which are no credential,
  * are kept beside it until the panel has shown that the code was signed or ended, or is closed.
  *
- * The class's requests are read only where someone waits on the waiver or a code is kept, so a roster
+ * The class's requests are read only where someone waits to sign or a code is kept, so a roster
  * with nobody waiting costs no call.
  */
 final readonly class TeachingSignatureRequests
@@ -140,12 +140,12 @@ final readonly class TeachingSignatureRequests
 
     /**
      * The lines of the open code panel: what the person does with the code, what they read and sign
-     * there, the waiver or the agreement by its title, when they are checked in, and whom it is for with
-     * how long it lasts.
+     * there, the document by its title, or "it" where none is given, when they are checked in, and whom
+     * it is for with how long it lasts.
      *
      * @param  string  $name  The name it is for.
      * @param  int  $minutes  How long the code lasts.
-     * @param  ?string  $title  The title of the agreement it asks; null for the waiver.
+     * @param  ?string  $title  The title of the document it asks; null where none is given.
      * @param  bool  $more  Whether more than this one is left to sign before they are checked in.
      * @return list<string>
      */
@@ -153,7 +153,7 @@ final readonly class TeachingSignatureRequests
     {
         return [
             'They scan this code with their phone.',
-            'They read '.($title ?? 'the waiver').' and sign it there.',
+            'They read '.($title ?? 'it').' and sign it there.',
             $more ? 'Once everything is signed, they\'re checked in.' : 'Once signed, they\'re checked in.',
             'For '.$name.' only. The code lasts '.$minutes.' minutes.',
         ];
@@ -214,7 +214,7 @@ final readonly class TeachingSignatureRequests
      * @param  Request  $request  The form, with its idempotency key, the document it asks and, for an email, the address typed.
      * @param  string  $eventId  The class.
      * @param  string  $registrationId  The registration, which names the form.
-     * @param  string  $checkInId  The check-in that waits on the waiver.
+     * @param  string  $checkInId  The check-in that waits to sign.
      * @param  string  $backTo  The roster's address.
      * @param  string  $sheetAt  The person's sheet, where a refusal of the email goes back to.
      */
@@ -267,8 +267,8 @@ final readonly class TeachingSignatureRequests
 
     /**
      * What a roster draws of the signature requests: the panel of the code kept, with the form New code
-     * sends, which asks the code's own document again, and the panel's words where they are not the
-     * waiver's ({@see self::words()}); for each person waiting, the form of Show code to sign and the line
+     * sends, which asks the code's own document again, and the panel's words where they say more than
+     * the plain ones ({@see self::words()}); for each person waiting, the form of Show code to sign and the line
      * of their newest link, and where more than one document is left to sign (their line's `toSign`), a
      * form for each, each with the document's id and a key of its own; and whether the page reads itself
      * again, while the code is open or a link to a person still waiting is open. Show code to sign, New
@@ -285,7 +285,7 @@ final readonly class TeachingSignatureRequests
      */
     public function of(Request $request, CalendarEvent $event, array $lines, \Closure $requestAt, string $close, bool $permitted): array
     {
-        $waiting = array_values(array_filter($lines, static fn (RosterLine $line): bool => $line->checkedInAt === null && $line->arrived && $line->checkInId !== null));
+        $waiting = array_values(array_filter($lines, static fn (RosterLine $line): bool => $line->waiting() && $line->checkInId !== null));
         $kept = $this->kept()[$event->id] ?? null;
         $requests = $waiting === [] && $kept === null ? [] : $this->requests($event->id);
         $panel = $this->panel($event->id, $kept, $requests);
@@ -317,11 +317,11 @@ final readonly class TeachingSignatureRequests
     }
 
     /**
-     * The panel's words where they are not the waiver's (`steps` and `used`, as the shared panel takes
-     * them): an open code that asks an agreement says its title, and where the person has more than that
-     * one left to sign, that they are checked in once everything is; a code signed through, where the
-     * roster still has the person waiting, says what they signed and what is left. Null where the waiver's
-     * own words stand.
+     * The panel's words where they say more than the plain ones (`steps` and `used`, as the shared panel
+     * takes them): an open code says the title of the document it asks, and where the person has more than
+     * that one left to sign, that they are checked in once everything is; a code signed through, where the
+     * roster still has the person waiting, says what they signed and what is left. Null where the plain
+     * words stand.
      *
      * @param  array{state: CodePanelState, name: string, address: ?string, minutes: int, documentId: ?string, title: ?string}  $panel  The panel of the code kept.
      * @param  ?RosterLine  $line  The person the code is for, as the roster reads them now; null where they are not on it.
@@ -339,13 +339,12 @@ final readonly class TeachingSignatureRequests
                     $asked = $sign;
                 }
             }
-            $title = $asked === null || $line->isWaiver($asked) ? null : $asked->title;
+            $title = $asked->title ?? $panel['title'];
             $more = count($line->toSign) > 1;
 
             return $title === null && ! $more ? null : ['steps' => self::steps($panel['name'], $panel['minutes'], $title, $more)];
         }
-        $waiting = $line->checkedInAt === null && $line->arrived && $line->toSign !== [];
-        if ($panel['state'] !== CodePanelState::Used || ! $waiting) {
+        if ($panel['state'] !== CodePanelState::Used || ! $line->waiting()) {
             return null;
         }
 

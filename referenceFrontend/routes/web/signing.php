@@ -1,11 +1,11 @@
 <?php
 
 /*
- * The pages that sign the waiver on the person's own phone while they wait at the door (docs/design.md
+ * The pages that sign a document on the person's own phone while they wait at the door (docs/design.md
  * AGR-6, SEC-32): the landing of the instructor's code at /sign, whose query carries the request's id and
  * the code's secret once, as the card draws it, which keeps the code; the landing of the emailed link at
  * /sign/open, whose query carries the link's secret once, which is exchanged; the request's page, which
- * shows the waiver and signs it; and the page that says a code or a link no longer works, which calls
+ * shows the document and signs it; and the page that says a code or a link no longer works, which calls
  * nothing. No route asks a sign-in: the code's secret or the link's token is the credential, and a call
  * from these pages carries it and never a signed-in person's token.
  */

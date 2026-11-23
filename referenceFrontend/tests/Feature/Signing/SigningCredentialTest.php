@@ -14,7 +14,7 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\TestCase;
 
 /**
- * Each call of the pages that sign the waiver carries its own credential alone (docs/design.md AGR-6,
+ * Each call of the pages that sign a document carries its own credential alone (docs/design.md AGR-6,
  * SEC-32), with a member signed in through the same browser: a code's read and its press carry the code's
  * secret and no token at all; a link's exchange carries no token, and its read and press carry the link's
  * token and no secret; the agreement's text is read with no token. None carries the member's token. The
@@ -41,7 +41,7 @@ final class SigningCredentialTest extends TestCase
         $request = [
             'id' => $this->requestId,
             'etag' => '"re513c680b267750987227be0645d15a8"', 'status' => 'open', 'expiresAt' => gmdate('Y-m-d\TH:i:s\Z', time() + 600),
-            'agreement' => ['documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 2, 'title' => 'Sample waiver', 'body' => 'The waiver.', 'bodyFormat' => 'plain', 'pdf' => null], 'forName' => 'Sample Person', 'stillToSign' => ['person'], 'signers' => ['person'],
+            'agreement' => ['documentId' => 'agreementxxxxxxxxxxxxx', 'versionNumber' => 2, 'title' => 'Sample agreement', 'body' => 'The agreement.', 'bodyFormat' => 'plain', 'pdf' => null], 'forName' => 'Sample Person', 'stillToSign' => ['person'], 'signers' => ['person'],
             'event' => ['id' => A::id('event'), 'etag' => '"rcde5de2ccdeb20559a70641f5b64aba0"', 'title' => 'Sample class', 'startsAt' => CarbonImmutable::now('UTC')->addDays(7)->format('Y-m-d\TH:i:s\Z')],
         ];
         Http::fake(function (SentRequest $sent) use ($personId, $request): PromiseInterface {
@@ -61,8 +61,8 @@ final class SigningCredentialTest extends TestCase
     public function test_a_codes_calls_carry_its_secret_and_no_token(): void
     {
         $this->get('/sign?request='.$this->requestId.'&secret='.self::SECRET)->assertRedirect('/sign/'.$this->requestId);
-        $this->get('/sign/'.$this->requestId)->assertOk()->assertSee('The waiver.');
-        $this->post('/sign/'.$this->requestId.'/signature', ['idempotencyKey' => str_repeat('c', 32), 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => '2', 'agreed' => '1', 'nameAsSigned' => 'Sample Person'])
+        $this->get('/sign/'.$this->requestId)->assertOk()->assertSee('The agreement.');
+        $this->post('/sign/'.$this->requestId.'/signature', ['idempotencyKey' => str_repeat('c', 32), 'documentId' => 'agreementxxxxxxxxxxxxx', 'versionNumber' => '2', 'agreed' => '1', 'nameAsSigned' => 'Sample Person'])
             ->assertRedirect('/sign/'.$this->requestId);
 
         $reads = $this->sentTo('GET', '/signatureRequests/'.$this->requestId);
@@ -81,8 +81,8 @@ final class SigningCredentialTest extends TestCase
     public function test_a_links_calls_carry_its_token_and_no_secret(): void
     {
         $this->get('/sign/open?secret=aSigningLinkSecretOfAtLeastOneHundredTwentyEightBitsWxyz012')->assertRedirect('/sign/'.$this->requestId);
-        $this->get('/sign/'.$this->requestId)->assertOk()->assertSee('The waiver.');
-        $this->post('/sign/'.$this->requestId.'/signature', ['idempotencyKey' => str_repeat('c', 32), 'documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => '2', 'agreed' => '1', 'nameAsSigned' => 'Sample Person'])
+        $this->get('/sign/'.$this->requestId)->assertOk()->assertSee('The agreement.');
+        $this->post('/sign/'.$this->requestId.'/signature', ['idempotencyKey' => str_repeat('c', 32), 'documentId' => 'agreementxxxxxxxxxxxxx', 'versionNumber' => '2', 'agreed' => '1', 'nameAsSigned' => 'Sample Person'])
             ->assertRedirect('/sign/'.$this->requestId);
 
         $this->assertFalse($this->sentTo('POST', '/linkExchanges')[0]->hasHeader('Authorization'), 'The exchange carries no token.');

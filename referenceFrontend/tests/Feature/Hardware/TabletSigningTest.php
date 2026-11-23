@@ -22,7 +22,7 @@ use Tests\Support\InPlace;
 use Tests\Support\VersionPdfs;
 
 /**
- * The waiver signed at a check-in tablet (docs/design.md HW-11, AGR-6, AGR-8), with the client faked and
+ * A document signed at a check-in tablet (docs/design.md HW-11, AGR-6, AGR-8), with the client faked and
  * the clock stopped: the frontend's one signing page in the tablet's frame, read with the code the
  * tablet keeps for that request alone, with nothing a touch could follow; a person under 18's two parts
  * drawn from `signers`; the last part signed goes back to check-in, which says the person is checked in,
@@ -55,7 +55,7 @@ final class TabletSigningTest extends SigningTestCase
 
         $page = $this->get(self::page())->assertOk()->assertHeader('Cache-Control', 'no-store, private');
 
-        $page->assertSeeInOrder(['Sample waiver', 'For Sample Person · Sample class', 'First paragraph of the waiver.', '>Sign</button>', TabletWords::CANCEL, TabletWords::GOES_BACK], false);
+        $page->assertSeeInOrder(['Sample agreement', 'For Sample Person · Sample class', 'First paragraph of the agreement.', '>Sign</button>', TabletWords::CANCEL, TabletWords::GOES_BACK], false);
         CheckInTabletTest::assertKiosk($page);
         $document = HTMLDocument::createFromString((string) $page->getContent(), LIBXML_NOERROR);
         $this->assertSame(self::page().'/signature', $document->querySelector('form[data-testid="signingForm"]')?->getAttribute('action'));
@@ -68,9 +68,9 @@ final class TabletSigningTest extends SigningTestCase
         $this->assertSame(['secret' => self::SECRET], $this->api->callsTo('GET', '/api/v1/signatureRequests/'.$this->requestId)[0]['query']);
     }
 
-    public function test_a_link_in_the_waivers_text_is_drawn_as_its_text_alone_at_the_tablet_and_as_a_link_on_the_phone(): void
+    public function test_a_link_in_the_documents_text_is_drawn_as_its_text_alone_at_the_tablet_and_as_a_link_on_the_phone(): void
     {
-        $agreement = ['documentId' => 'waiverxxxxxxxxxxxxxxxx', 'versionNumber' => 2, 'title' => 'Sample waiver', 'body' => "Read the [shop rules](https://example.org/rules) first.\n", 'bodyFormat' => 'marks', 'pdf' => null];
+        $agreement = ['documentId' => 'agreementxxxxxxxxxxxxx', 'versionNumber' => 2, 'title' => 'Sample agreement', 'body' => "Read the [shop rules](https://example.org/rules) first.\n", 'bodyFormat' => 'marks', 'pdf' => null];
         $this->scriptRequest('open', 'person', ['agreement' => $agreement]);
 
         $tablet = $this->get(self::page())->assertOk();

@@ -35,11 +35,11 @@ final class MinorSigningPageTest extends SigningTestCase
 
         $page = $this->get('/sign/'.$this->requestId)->assertOk();
 
-        $page->assertSeeInOrder(['Sample waiver', 'For Sample Child · Sample class', ShowSignatureRequest::minorLine('Sample Child'), 'First paragraph of the waiver.',
+        $page->assertSeeInOrder(['Sample agreement', 'For Sample Child · Sample class', ShowSignatureRequest::minorLine('Sample Child'), 'First paragraph of the agreement.',
             'Sample Child signs', ShowSignatureRequest::AGREE, ShowSignatureRequest::NAME_LABEL, '>Sign</button>',
             ShowSignatureRequest::GUARDIAN_SIGNS, ShowSignatureRequest::AGREE, ShowSignatureRequest::GUARDIAN_NAME_LABEL, '>Sign</button>'], false);
         $this->assertSame('For Sample Child. Sample Child signs, and a parent or guardian signs.', ShowSignatureRequest::minorLine('Sample Child'));
-        $this->assertSame(1, substr_count($page->getContent() ?: '', 'First paragraph of the waiver.'));
+        $this->assertSame(1, substr_count($page->getContent() ?: '', 'First paragraph of the agreement.'));
         $person = self::formOf($page->getContent() ?: '', 'person');
         $guardian = self::formOf($page->getContent() ?: '', 'guardian');
         $this->assertStringContainsString('name="signer" value="person"', $person);

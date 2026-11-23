@@ -59,31 +59,40 @@ final class KitRosterTest extends TestCase
         $this->assertStringNotContainsString(IdempotencyKeys::FIELD, $html);
     }
 
-    public function test_the_line_of_a_person_not_here_says_their_guests_a_waiver_not_signed_and_a_no_show_and_check_in_stays(): void
+    public function test_the_line_of_a_person_not_here_says_their_guests_not_signed_yet_and_a_no_show_and_check_in_stays(): void
     {
-        $html = (string) $this->blade('<x-roster.row name="Sample Person" :guests="3" :waiver-signed="false" :no-show="true" check-in="/a" more="/m" />');
+        $html = (string) $this->blade('<x-roster.row name="Sample Person" :guests="3" :signed="false" :no-show="true" check-in="/a" more="/m" />');
 
         $this->assertSeeInOrderIn($html, [
             '<span class="mh-roster__line" data-testid="rosterRowState">', '<span>with 3 guests</span>',
-            '<span class="mh-roster__waiver"><svg', 'Waiver not signed</span>',
+            '<span class="mh-roster__unsigned"><svg', 'Not signed yet</span>',
             '<span class="mh-roster__mark mh-roster__mark--absent"><svg', 'No-show</span>',
             'data-testid="rosterRowCheckIn"', 'Check in',
         ]);
         $this->assertStringContainsString('with 1 guest</span>', (string) $this->blade('<x-roster.row name="Sample Person" :guests="1" check-in="/a" />'));
     }
 
-    public function test_a_person_waiting_on_the_waiver_says_so_and_what_to_tell_them_with_nothing_to_press_but_more(): void
+    public function test_a_person_waiting_to_sign_says_so_and_what_to_tell_them_with_nothing_to_press_but_more(): void
     {
-        $html = (string) $this->blade('<x-roster.row name="Sample Person" :waiver-signed="false" :arrived="true" check-in="/a" completion="/c" more="/m" />');
+        $html = (string) $this->blade('<x-roster.row name="Sample Person" :signed="false" :arrived="true" check-in="/a" completion="/c" more="/m" />');
 
         $this->assertSeeInOrderIn($html, [
             '<li class="mh-roster__row mh-roster__row--waiting" data-testid="rosterRow">',
-            '<span class="mh-roster__mark mh-roster__mark--waiting"><svg', 'Waiting on the waiver</span>',
+            '<span class="mh-roster__mark mh-roster__mark--waiting"><svg', 'Waiting to sign</span>',
             '<span class="mh-roster__hint" data-testid="rosterRowHint">Ask them to sign it on their phone.</span>',
             'data-testid="rosterRowMore"',
         ]);
         $this->assertStringNotContainsString('<form', $html);
-        $this->assertStringNotContainsString('Waiver not signed', $html);
+        $this->assertStringNotContainsString('Not signed yet', $html);
+    }
+
+    public function test_a_person_who_arrived_with_nothing_left_to_sign_is_offered_check_in_and_no_signing(): void
+    {
+        $html = (string) $this->blade('<x-roster.row name="Sample Person" :arrived="true" check-in="/a" key="k" :signing="[\'action\' => \'/s\', \'key\' => \'\', \'permitted\' => true]" more="/m" />');
+
+        $this->assertSeeInOrderIn($html, ['<li class="mh-roster__row" data-testid="rosterRow">', 'action="/a"', 'data-testid="rosterRowCheckIn"', 'Check in']);
+        $this->assertStringNotContainsString('Show code to sign', $html);
+        $this->assertStringNotContainsString('mh-roster__row--waiting', $html);
     }
 
     public function test_a_person_here_shows_the_time_in_green_on_the_right_and_their_guests_and_marks_in_the_line(): void
@@ -364,19 +373,19 @@ final class KitRosterTest extends TestCase
             'data-testid="sampleCodePaying"', 'A person is paying.', 'form="sampleCodeLetIn"',
             'data-testid="sampleCodeUsed"', 'Sample Person is on the roster. Check them in.',
             'data-testid="sampleCodeEnded"', 'The code ran out. Nobody used it.',
-            'data-testid="sampleSigningOpen"', '<li>They scan this code with their phone.</li>', '<li>They read the waiver and sign it there.</li>',
+            'data-testid="sampleSigningOpen"', '<li>They scan this code with their phone.</li>', '<li>They read Shop safety agreement and sign it there.</li>',
             '<li>Once signed, they&#039;re checked in.</li>', '<li>For A Third Person only. The code lasts 10 minutes.</li>', 'form="sampleCodeNewCode"', 'form="sampleCodeClose"',
             'data-testid="sampleSigningUsed"', 'A Third Person signed and is checked in.',
             'data-testid="sampleSigningEnded"', 'The code ran out. A Third Person hasn&#039;t signed.',
             'data-testid="liveScan"',
             'data-testid="rosterParts"',
-            'data-testid="sampleWaitingGroupGroup"', 'Waiting on the waiver (3)', 'data-testid="sampleRowArrived"', 'Waiting on the waiver</span>', 'Ask them to sign it on their phone.', 'Show code to sign',
+            'data-testid="sampleWaitingGroupGroup"', 'Waiting to sign (3)', 'data-testid="sampleRowArrived"', 'Waiting to sign</span>', 'Ask them to sign it on their phone.', 'Show code to sign',
             'data-testid="sampleRowLinkSent"', 'Link sent to s•••@e•••.com at 9:58', 'Show code to sign',
             'data-testid="sampleRowSigningNoPermission"', 'disabled title="You do not have permission for this."', 'Show code to sign<span class="visually-hidden">, You do not have permission for this.</span>',
             'data-testid="sampleRosterGroup"', 'Not here yet (5)',
             'data-testid="sampleRowWaiting"', 'Check in',
             'data-testid="sampleRowGuests"', 'with 2 guests',
-            'data-testid="sampleRowWaiver"', 'Waiver not signed',
+            'data-testid="sampleRowUnsigned"', 'Not signed yet',
             'data-testid="sampleRowPhoto"', 'mh-roster__photo',
             'data-testid="sampleRowNoShow"', 'No-show</span>', 'Check in',
             'data-testid="sampleHereGroupGroup"', 'Here (5)',

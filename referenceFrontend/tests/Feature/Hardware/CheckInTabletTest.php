@@ -33,7 +33,7 @@ use Tests\TestCase;
  * the read again that turns it idle, and the one that leads it to its class; the search from the third
  * letter, none under it, the line for no match, each match a button with the name alone; a check-in by
  * scan and by name at the meeting of today, never with allowEarly, and its answer for its seconds; too
- * early; refusals in the server's words; Sign the waiver, which makes a code request and opens the
+ * early; refusals in the server's words; Sign {title}, which makes a code request and opens the
  * tablet's signing page with the secret kept for it alone; and the code and the name typed kept in no
  * page, session, log line or address.
  */
@@ -235,7 +235,7 @@ final class CheckInTabletTest extends TestCase
         $this->assertStringContainsString('value=""', $parts[ShowTabletClass::SEARCH], 'The name\'s field is drawn empty.');
         $this->assertSame('', trim(strip_tags($parts[ShowTabletClass::MATCHES])), 'The matches are cleared.');
         $this->assertNotNull(HTMLDocument::createFromString($html, LIBXML_NOERROR)->querySelector('template[data-mh-stale-for="'.ShowTabletClass::ANSWER.'"]'), 'The empty words it is cleared with stand beside it.');
-        foreach (['amyP', 'guest', 'waiver', 'photo', 'classPass', '11:02'] as $more) {
+        foreach (['amyP', 'guest', 'Sign', 'photo', 'classPass', '11:02'] as $more) {
             $this->assertStringNotContainsStringIgnoringCase($more, $parts[ShowTabletClass::ANSWER], "Nothing else of the person: {$more}.");
         }
     }
@@ -282,11 +282,11 @@ final class CheckInTabletTest extends TestCase
         $this->assertSame([], $this->api->callsTo('GET', '/api/v1/events/'.A::id(self::CLASS_WORD)), 'The class is not read: its own read names the meeting.');
     }
 
-    public function test_a_search_draws_no_answer_so_a_key_typed_clears_the_line_of_the_last_press_and_the_waiver_line_stays_fifteen_seconds(): void
+    public function test_a_search_draws_no_answer_so_a_key_typed_clears_the_line_of_the_last_press_and_the_line_that_offers_sign_stays_fifteen_seconds(): void
     {
         $this->scriptClass();
         foreach ([1, 2] as $scan) {
-            $this->api->answer('POST', self::path('checkIns'), 201, self::checkInAnswer(['etag' => '"r0a7bf17f643870b30f5368f715665f75"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => []]));
+            $this->api->answer('POST', self::path('checkIns'), 201, self::checkInAnswer(['etag' => '"r0a7bf17f643870b30f5368f715665f75"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]));
         }
 
         $this->post(self::screen().'/scan', ['credential' => self::CODE])->assertRedirect(self::screen());
@@ -334,10 +334,10 @@ final class CheckInTabletTest extends TestCase
         $this->assertCount(count($refusals), $this->api->callsTo('POST', self::path('checkIns')), 'No refused scan is sent again by itself.');
     }
 
-    public function test_a_check_in_that_waits_on_the_waiver_offers_sign_the_waiver_which_makes_a_code_request_and_opens_the_tablets_signing_page(): void
+    public function test_a_check_in_that_waits_to_sign_offers_sign_and_its_title_which_makes_a_code_request_and_opens_the_tablets_signing_page(): void
     {
         $this->scriptClass();
-        $this->api->answer('POST', self::path('checkIns'), 201, self::checkInAnswer(['etag' => '"r0a7bf17f643870b30f5368f715665f75"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => []]));
+        $this->api->answer('POST', self::path('checkIns'), 201, self::checkInAnswer(['etag' => '"r0a7bf17f643870b30f5368f715665f75"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]));
         $this->api->answer('GET', '/api/v1/integrationKeys/current', 200, self::current(self::pointedAt()));
         $this->api->answer('POST', '/api/v1/eventCheckIns/'.A::id('amyC').'/signatureRequests', 201, self::madeRequest());
 
@@ -345,13 +345,13 @@ final class CheckInTabletTest extends TestCase
         $document = self::document($this->get(self::screen())->assertOk());
 
         $answer = $document->getElementById(ShowTabletClass::ANSWER);
-        $this->assertStringContainsString(TabletWords::waiver('Amy Arrived'), (string) $answer?->textContent);
+        $this->assertStringContainsString(TabletWords::toSign('Amy Arrived', 'Liability agreement'), (string) $answer?->textContent);
         $this->assertSame('15', $answer?->getAttribute('data-mh-good-for'), 'It stays fifteen seconds, long enough to press.');
         $form = $document->querySelector('[data-testid="tabletSignForm"]');
         $this->assertNotNull($form);
         $this->assertTrue($form->hasAttribute('data-mh-page'), 'The signing page is a page of its own.');
         $this->assertSame(self::screen().'/checkIns/'.A::id('amyC').'/signatureRequests', $form->getAttribute('action'));
-        $this->assertSame(TabletWords::SIGN, trim((string) $form->querySelector('button')?->textContent));
+        $this->assertSame('Sign Liability agreement', trim((string) $form->querySelector('button')?->textContent));
 
         $key = (string) $form->querySelector('input[name="idempotencyKey"]')?->getAttribute('value');
         $this->post((string) $form->getAttribute('action'), ['idempotencyKey' => $key])->assertRedirect('/hardware/sign/'.A::id('request'));

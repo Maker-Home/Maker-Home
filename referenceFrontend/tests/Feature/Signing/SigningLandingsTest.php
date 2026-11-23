@@ -11,7 +11,7 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Support\Admin\ContractAnswers as A;
 
 /**
- * The two landings of the pages that sign the waiver (docs/design.md AGR-6, SEC-32), with the client's
+ * The two landings of the pages that sign a document (docs/design.md AGR-6, SEC-32), with the client's
  * answers scripted: a code open or signed already is kept and goes on to the request's page, whose
  * address holds no secret; a code ended, a wrong secret, or one over-long or missing goes to the page that
  * says it no longer works, keeping nothing; a link is exchanged and its token kept, and a link of another

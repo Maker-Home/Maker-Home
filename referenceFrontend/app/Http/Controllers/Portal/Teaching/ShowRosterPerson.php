@@ -25,7 +25,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * its attendance is the class's own answer (`yours.mayTakeAttendance`), since an instructor holds that
  * permission for their own class alone: where it says they may not, each act is drawn disabled with the
  * kit's sentence, in place of being left out, and once its attendance is submitted the sheet shows
- * them the marks with no act. For a person waiting on the waiver, while the class is not
+ * them the marks with no act. For a person waiting to sign, while the class is not
  * canceled and its attendance not submitted, Email the link (`portal.teaching.signatureRequests`, AGR-6),
  * drawn disabled the same way.
  */

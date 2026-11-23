@@ -3748,8 +3748,8 @@ dialog.mh-badge-dialog::backdrop {
 /*
  * The roster: a list of rows, a line between each. A row is the photo, 3rem square, where there is one,
  * the name with its one short line under it, then on the right one button at most and More, a quiet
- * square button with three dots; every button is 2.75rem high in every area. A person waiting on the
- * waiver has an amber edge. A page draws one group of rows for each state, each under a small heading.
+ * square button with three dots; every button is 2.75rem high in every area. A person waiting to sign
+ * has an amber edge. A page draws one group of rows for each state, each under a small heading.
  */
 .mh-roster {
     margin: 0;
@@ -3819,21 +3819,21 @@ dialog.mh-badge-dialog::backdrop {
     font-size: 0.875rem;
 }
 
-.mh-roster__waiver,
+.mh-roster__unsigned,
 .mh-roster__mark {
     display: inline-flex;
     align-items: center;
     gap: 0.3rem;
 }
 
-.mh-roster__waiver,
+.mh-roster__unsigned,
 .mh-roster__mark--absent,
 .mh-roster__mark--waiting {
     color: var(--tblr-warning);
     font-weight: 600;
 }
 
-.mh-roster__waiver svg,
+.mh-roster__unsigned svg,
 .mh-roster__mark svg,
 .mh-roster__done svg {
     flex: none;

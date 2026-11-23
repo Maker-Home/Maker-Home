@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 /**
  * `POST /portal/teaching/{eventId}/meetings/{meetingId}/registrations/{eventRegistrationId}/checkIns/{eventCheckInId}/signatureRequests`:
  * Show code to sign and New code on a class's card, and Send of Email the link on a person's sheet
- * (docs/design.md AGR-6, POR-12): makes a signature request for the person waiting on the waiver, and goes
+ * (docs/design.md AGR-6, POR-12): makes a signature request for the person waiting to sign, and goes
  * back to the card at the meeting, or to the sheet with a refusal of the email
  * ({@see TeachingSignatureRequests::make()}).
  */
@@ -34,7 +34,7 @@ final readonly class MakeSignatureRequest
      * @param  string  $eventId  The class.
      * @param  string  $meetingId  The meeting the card shows.
      * @param  string  $eventRegistrationId  The registration.
-     * @param  string  $eventCheckInId  The check-in that waits on the waiver.
+     * @param  string  $eventCheckInId  The check-in that waits to sign.
      */
     public function __invoke(Request $request, string $eventId, string $meetingId, string $eventRegistrationId, string $eventCheckInId): RedirectResponse
     {

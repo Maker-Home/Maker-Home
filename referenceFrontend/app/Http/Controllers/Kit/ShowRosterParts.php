@@ -13,8 +13,8 @@ use Illuminate\Contracts\View\View;
 /**
  * `GET /components/roster`: the roster's parts, in the member's layout, with sample words: the scan
  * panel closed, open with a stand-in for the camera's view, and open under an answer in each of its
- * three tones; the roster in its groups, its row in each state, not here yet, with guests, with the
- * waiver not signed, with a photo, a no-show, waiting on the waiver, here with guests all or some, late,
+ * three tones; the roster in its groups, its row in each state, not here yet, with guests, with
+ * something not signed yet, with a photo, a no-show, waiting to sign, here with guests all or some, late,
  * left early, with Mark completed and Completed, and with marks that can no longer be changed; and a
  * person's sheet, which each row's More opens, taken from this page. Under the samples, a
  * live scan panel: the teaching card's own, with its script, whose form sends to an address of the kit

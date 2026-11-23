@@ -3,9 +3,9 @@
     words: the scan panel (<x-scan-panel>) closed, open with a stand-in for the camera's view, open
     under an answer in each of its three tones, and with its button sending a form of the page to $send; the code panel (<x-code-panel>) in each of its four
     states, open with a stand-in for the code, its buttons sending the page's own forms to $send, and with
-    the words of the code to sign the waiver, open, signed and ended; then the
-    roster (<x-roster>) in its groups with a row in each state: not here yet, with guests, with the waiver
-    not signed, with a photo, a no-show, waiting on the waiver with Show code to sign before and after a
+    the words of the code to sign, open, signed and ended; then the
+    roster (<x-roster>) in its groups with a row in each state: not here yet, with guests, with something
+    not signed yet, with a photo, a no-show, waiting to sign with Show code to sign before and after a
     link is sent, and with it drawn disabled, here with guests all or some, late, with
     Mark completed and Completed, and with marks that can no longer be changed; and a person's sheet
     (<x-roster.sheet>), which each row's More ($more) opens in the modal, taken from this page, and the
@@ -98,7 +98,7 @@
             <div class="mh-kit-sample">
                 <h3 class="mh-kit-sample__title">The code to sign, shown</h3>
                 <x-code-panel testid="sampleSigningOpen" :state="\App\Enums\CodePanelState::Open" new-code-form="sampleCodeNewCode" close-form="sampleCodeClose"
-                              :steps="\App\Services\Portal\TeachingSignatureRequests::steps('A Third Person', 10)">
+                              :steps="\App\Services\Portal\TeachingSignatureRequests::steps('A Third Person', 10, 'Shop safety agreement')">
                     <span class="mh-scan__stand-in"><x-icon name="qrcode" /> The code</span>
                 </x-code-panel>
             </div>
@@ -124,18 +124,18 @@
     <section class="mh-kit-part" aria-labelledby="rosterPartsTitle" data-testid="rosterParts">
         <h2 class="mh-kit-part__title" id="rosterPartsTitle">The roster</h2>
         <p class="mh-kit-part__line">Each button is a form of its own and works with script off. Nothing here is kept.</p>
-        <x-roster heading="Waiting on the waiver" :count="3" testid="sampleWaitingGroup">
-            <x-roster.row name="A Third Person" :waiver-signed="false" :arrived="true" :more="$more" testid="sampleRowArrived"
+        <x-roster heading="Waiting to sign" :count="3" testid="sampleWaitingGroup">
+            <x-roster.row name="A Third Person" :signed="false" :arrived="true" :more="$more" testid="sampleRowArrived"
                           :signing="['action' => $send, 'key' => 'sampleKeyCode', 'permitted' => true]" />
-            <x-roster.row name="A Thirteenth Person" :waiver-signed="false" :arrived="true" :more="$more" testid="sampleRowLinkSent"
+            <x-roster.row name="A Thirteenth Person" :signed="false" :arrived="true" :more="$more" testid="sampleRowLinkSent"
                           :signing="['action' => $send, 'key' => 'sampleKeyLink', 'permitted' => true]" sent="Link sent to s•••@e•••.com at 9:58" />
-            <x-roster.row name="A Fourteenth Person" :waiver-signed="false" :arrived="true" :editable="false" testid="sampleRowSigningNoPermission"
+            <x-roster.row name="A Fourteenth Person" :signed="false" :arrived="true" :editable="false" testid="sampleRowSigningNoPermission"
                           :signing="['action' => $send, 'key' => '', 'permitted' => false]" />
         </x-roster>
         <x-roster heading="Not here yet" :count="5" testid="sampleRoster">
             <x-roster.row name="Sample Person" :check-in="$send" :more="$more" key="sampleKeyOne" testid="sampleRowWaiting" />
             <x-roster.row name="Another Person" :guests="2" :check-in="$send" :more="$more" key="sampleKeyTwo" testid="sampleRowGuests" />
-            <x-roster.row name="A Fourth Person" :waiver-signed="false" :check-in="$send" :more="$more" key="sampleKeyThree" testid="sampleRowWaiver" />
+            <x-roster.row name="A Fourth Person" :signed="false" :check-in="$send" :more="$more" key="sampleKeyThree" testid="sampleRowUnsigned" />
             <x-roster.row name="A Fifth Person" :photo="$photo" :photo-width="$photoSize" :photo-height="$photoSize" :check-in="$send" :more="$more" key="sampleKeySix" testid="sampleRowPhoto" />
             <x-roster.row name="A Sixth Person" :no-show="true" :check-in="$send" :more="$more" key="sampleKeyTen" testid="sampleRowNoShow" />
         </x-roster>
@@ -161,8 +161,8 @@
                                 ]" />
             </div>
             <div class="mh-kit-sample" id="sampleWaitingSheet">
-                <h3 class="mh-kit-sample__title">The sheet of a person waiting on the waiver</h3>
-                <x-roster.sheet name="A Third Person" line="Waiting on the waiver." :back="$components" testid="sampleWaitingSheet" :level="4"
+                <h3 class="mh-kit-sample__title">The sheet of a person waiting to sign</h3>
+                <x-roster.sheet name="A Third Person" line="Waiting to sign: Shop safety agreement." :back="$components" testid="sampleWaitingSheet" :level="4"
                                 :email="['action' => $send, 'key' => 'sampleKeyEmail', 'hint' => 's•••@e•••.com', 'guardian' => true, 'permitted' => true, 'fault' => null, 'typed' => '']"
                                 :acts="[['words' => 'Undo', 'action' => $send, 'method' => 'DELETE', 'fields' => [], 'testid' => 'Undo']]" />
             </div>

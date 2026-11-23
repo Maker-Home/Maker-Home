@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Services\Portal;
 
+use App\ApiClient\AgreementSigner;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\CalendarMeeting;
 use App\ApiClient\CertificationSummary;
+use App\ApiClient\CheckInToSign;
 use App\ApiClient\EventAudience;
 use App\ApiClient\EventChangeRequestType;
 use App\ApiClient\WhoCanCome;
@@ -30,8 +32,9 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * The class is "Practice class": one meeting, today, which started minutes before the card was first
  * opened since Start over, so Start class, Mark completed and Submit attendance are each offered as a real
  * class offers them, and can be tried in that order. It is timed and grants one certification. Its people
- * are each named for the case they start in, and Walk-in Person joins by the event walk-in. Person without
- * a waiver arrives and waits on it; Show code to sign draws the code panel with a code of words, Email the
+ * are each named for the case they start in, and Walk-in Person joins by the event walk-in. Person yet to
+ * sign has the practice's own document left, {@see self::AGREEMENT}, and arrives and waits to sign it; Show
+ * code to sign draws the code panel with a code of words, Email the
  * link on their sheet sets the line of their row and sends nothing, and on their sheet, and on the
  * practice class alone, a press stands for them signing it on their phone, and they are then checked in,
  * the code panel saying so. A scan reads no code: each press gives the
@@ -59,6 +62,12 @@ final readonly class PracticeClass
     /** What the code to sign holds: words, and no address. */
     public const string SIGNING_CODE = 'Practice code to sign';
 
+    /** The title of the practice's own document, which Person yet to sign has left to sign. */
+    public const string AGREEMENT = 'Shop safety agreement';
+
+    /** The id of the practice's own document. */
+    public const string AGREEMENT_ID = 'practiceAgreement';
+
     /** The address on record, in part, the practice link would go to. */
     public const string ADDRESS_HINT = 'p•••@e•••.com';
 
@@ -75,24 +84,24 @@ final readonly class PracticeClass
     public const string WALK_IN = 'walkIn';
 
     /** The pattern of a person's id in an address. */
-    public const string PERSON_PATTERN = 'sample|guests|noWaiver|walkIn';
+    public const string PERSON_PATTERN = 'sample|guests|notSigned|walkIn';
 
-    /** The person who has not signed the waiver. */
-    public const string NO_WAIVER = 'noWaiver';
+    /** The person who has the practice's own document left to sign. */
+    public const string NOT_SIGNED = 'notSigned';
 
     /**
      * The people, in the roster's order, by name: each one's name, the guests they bring and whether they
-     * signed the waiver as they start.
+     * have nothing left to sign as they start.
      */
     private const array PEOPLE = [
-        'guests' => ['name' => 'Person with guests', 'guests' => 3, 'waiver' => true],
-        self::NO_WAIVER => ['name' => 'Person without a waiver', 'guests' => 0, 'waiver' => false],
-        'sample' => ['name' => 'Sample Person', 'guests' => 0, 'waiver' => true],
-        self::WALK_IN => ['name' => 'Walk-in Person', 'guests' => 0, 'waiver' => true],
+        'guests' => ['name' => 'Person with guests', 'guests' => 3, 'signed' => true],
+        self::NOT_SIGNED => ['name' => 'Person yet to sign', 'guests' => 0, 'signed' => false],
+        'sample' => ['name' => 'Sample Person', 'guests' => 0, 'signed' => true],
+        self::WALK_IN => ['name' => 'Walk-in Person', 'guests' => 0, 'signed' => true],
     ];
 
     /** The answers a scan gives, in order, then round again. */
-    private const array SCANS = ['checkedIn', 'already', 'waiver', 'otherClass', 'canceled', 'notRegistered', 'unknown'];
+    private const array SCANS = ['checkedIn', 'already', 'waiting', 'otherClass', 'canceled', 'notRegistered', 'unknown'];
 
     /** The server's words for a pass of another class (CheckInScans), with the made-up class's title and day. */
     private const string OTHER_CLASS = 'This pass is for another class, Sample Class, on %s.';
@@ -189,16 +198,17 @@ final readonly class PracticeClass
             }
             $marks = $state['people'][$id] ?? [];
             $in = $marks['in'] ?? null;
-            $signed = $person['waiver'] || ($marks['signed'] ?? false) === true;
+            $signed = $person['signed'] || ($marks['signed'] ?? false) === true;
             $checkedIn = is_int($in) ? (new \DateTimeImmutable('@'.$in)) : null;
             $completed = ($marks['completed'] ?? false) === true;
             $lines[] = new RosterLine(
-                registrationId: $id, name: $person['name'], guests: $person['guests'], waiverSigned: $signed, hasPhoto: false,
+                registrationId: $id, name: $person['name'], guests: $person['guests'], signed: $signed, hasPhoto: false,
                 checkInId: $checkedIn !== null || ($marks['arrived'] ?? false) === true ? $id : null, checkedInAt: $checkedIn,
                 late: ($marks['late'] ?? false) === true, leftEarly: ($marks['leftEarly'] ?? false) === true, noShow: ($marks['noShow'] ?? false) === true,
                 completed: $completed, attended: $checkedIn !== null, arrived: ($marks['arrived'] ?? false) === true,
                 earned: $completed ? [self::CERTIFICATION] : [], guestsPresent: $checkedIn !== null ? ($marks['guestsPresent'] ?? $person['guests']) : null,
-                waiverAddressHint: $signed ? null : self::ADDRESS_HINT,
+                emailHint: $signed ? null : self::ADDRESS_HINT,
+                toSign: $signed ? [] : [new CheckInToSign(self::AGREEMENT_ID, self::AGREEMENT, [AgreementSigner::Person], [AgreementSigner::Person])],
             );
         }
 
@@ -258,17 +268,18 @@ final readonly class PracticeClass
 
     /**
      * The code panel of the code to sign: null where none is drawn, and otherwise its state, the name it is
-     * for, the words its code holds while it is open, and its minutes.
+     * for, the words its code holds while it is open, its minutes, and the document it asks.
      *
-     * @return ?array{state: CodePanelState, name: string, address: ?string, minutes: int}
+     * @return ?array{state: CodePanelState, name: string, address: ?string, minutes: int, documentId: string, title: string}
      */
     public function signingCode(): ?array
     {
         $stage = CodePanelState::tryFrom($this->state()['signing'] ?? '');
 
         return $stage === null ? null : [
-            'state' => $stage, 'name' => self::PEOPLE[self::NO_WAIVER]['name'],
+            'state' => $stage, 'name' => self::PEOPLE[self::NOT_SIGNED]['name'],
             'address' => $stage === CodePanelState::Open ? self::SIGNING_CODE : null, 'minutes' => 10,
+            'documentId' => self::AGREEMENT_ID, 'title' => self::AGREEMENT,
         ];
     }
 
@@ -290,7 +301,7 @@ final readonly class PracticeClass
     }
 
     /**
-     * Show code to sign, or New code, for a person waiting on the waiver: the code panel open with a code
+     * Show code to sign, or New code, for a person waiting to sign: the code panel open with a code
      * of words.
      *
      * @param  string  $id  The person.
@@ -315,7 +326,7 @@ final readonly class PracticeClass
     }
 
     /**
-     * Send of Email the link, for a person waiting on the waiver: nothing is sent; their row says where
+     * Send of Email the link, for a person waiting to sign: nothing is sent; their row says where
      * it went and when, and the card says it was sent.
      *
      * @param  string  $id  The person.
@@ -374,8 +385,8 @@ final readonly class PracticeClass
      * Take the tour ({@see TeachingCardTour}): the class put in the one state in which every control the
      * tour lights is on the card at once, the tour to start as the card is next drawn. The meeting started minutes ago and Start class is not pressed; the scan panel shows the
      * answer that the person is not registered, with its Add a walk-in; the walk-in's code is open; Person
-     * with guests is here with all their guests, and may be marked completed; Person without a waiver
-     * arrived and waits on it; Sample Person is not here yet. What was pressed before is forgotten, and the
+     * with guests is here with all their guests, and may be marked completed; Person yet to sign
+     * arrived and waits to sign; Sample Person is not here yet. What was pressed before is forgotten, and the
      * next scan gives the first answer.
      */
     public function prepareTour(): void
@@ -385,7 +396,7 @@ final readonly class PracticeClass
             'opened' => $now, 'started' => null, 'submitted' => null, 'ended' => null,
             'people' => [
                 'guests' => ['in' => $now, 'guestsPresent' => self::PEOPLE['guests']['guests']],
-                self::NO_WAIVER => ['arrived' => true],
+                self::NOT_SIGNED => ['arrived' => true],
             ],
             'walkIn' => CodePanelState::Open->value, 'signing' => null, 'joined' => false, 'scans' => 0,
             'once' => ['scan' => ['answer' => self::NOT_REGISTERED, 'tone' => ScanTone::Refused->value, 'notRegistered' => true], 'tour' => true],
@@ -394,26 +405,26 @@ final readonly class PracticeClass
     }
 
     /**
-     * Check a person in, and say so as the real card does; a person who has not signed the waiver arrives
-     * and waits on it.
+     * Check a person in, and say so as the real card does; a person with something left to sign arrives
+     * and waits to sign it.
      *
      * @param  string  $id  The person.
      */
     public function checkIn(string $id): void
     {
         $state = $this->arrive($this->pressed(), $id);
-        $state['once']['done'] = RosterActions::acceptedLine(self::PEOPLE[$id]['name'], ! $this->signed($state, $id))[0];
+        $state['once']['done'] = RosterActions::acceptedLine(self::PEOPLE[$id]['name'], $this->left($state, $id))[0];
         $this->keep($state);
     }
 
     /**
-     * Stand for a person signing the waiver on their phone: they are signed, and where they arrived and
-     * waited on it, checked in now with all their guests, as the server checks them in once they sign, and
+     * Stand for a person signing on their phone what they have left: they are signed, and where they
+     * arrived and waited to sign, checked in now with all their guests, as the server checks them in once they sign, and
      * the card says so as Check in does.
      *
      * @param  string  $id  The person.
      */
-    public function signWaiver(string $id): void
+    public function sign(string $id): void
     {
         $state = $this->pressed();
         $marks = is_array($state['people'][$id] ?? null) ? $state['people'][$id] : [];
@@ -422,16 +433,16 @@ final readonly class PracticeClass
         if (($marks['arrived'] ?? false) === true) {
             $state['people'][$id]['arrived'] = false;
             $state = $this->arrive($state, $id);
-            if ($id === self::NO_WAIVER && $state['signing'] === CodePanelState::Open->value) {
+            if ($id === self::NOT_SIGNED && $state['signing'] === CodePanelState::Open->value) {
                 $state['signing'] = CodePanelState::Used->value;
             }
-            $state['once']['done'] = RosterActions::acceptedLine(self::PEOPLE[$id]['name'], false)[0];
+            $state['once']['done'] = RosterActions::acceptedLine(self::PEOPLE[$id]['name'], [])[0];
         }
         $this->keep($state);
     }
 
     /**
-     * Undo a check-in, or an arrival that waits on the waiver.
+     * Undo a check-in, or an arrival that waits to sign.
      *
      * @param  string  $id  The person.
      */
@@ -439,7 +450,7 @@ final readonly class PracticeClass
     {
         $state = $this->pressed();
         $state['people'][$id] = [...(is_array($state['people'][$id] ?? null) ? $state['people'][$id] : []), 'in' => null, 'arrived' => false, 'late' => false, 'leftEarly' => false, 'guestsPresent' => null];
-        if ($id === self::NO_WAIVER && $state['signing'] === CodePanelState::Open->value) {
+        if ($id === self::NOT_SIGNED && $state['signing'] === CodePanelState::Open->value) {
             $state['signing'] = CodePanelState::Ended->value;
         }
         $state['once']['done'] = RosterActions::UNDONE;
@@ -632,13 +643,13 @@ final readonly class PracticeClass
         $sample = self::PEOPLE['sample']['name'];
         if ($which === 'checkedIn') {
             $state = $this->arrive($state, 'sample');
-            [$words, $tone] = RosterActions::acceptedLine($sample, false);
+            [$words, $tone] = RosterActions::acceptedLine($sample, []);
 
             return [$state, ['answer' => $words, 'tone' => $tone->value]];
         }
-        if ($which === 'waiver') {
-            $state = $this->arrive($state, self::NO_WAIVER);
-            [$words, $tone] = RosterActions::acceptedLine(self::PEOPLE[self::NO_WAIVER]['name'], ! $this->signed($state, self::NO_WAIVER));
+        if ($which === 'waiting') {
+            $state = $this->arrive($state, self::NOT_SIGNED);
+            [$words, $tone] = RosterActions::acceptedLine(self::PEOPLE[self::NOT_SIGNED]['name'], $this->left($state, self::NOT_SIGNED));
 
             return [$state, ['answer' => $words, 'tone' => $tone->value]];
         }
@@ -655,8 +666,8 @@ final readonly class PracticeClass
     }
 
     /**
-     * A person arrives: checked in now, with all their guests, or waiting on the waiver they have not
-     * signed; a no-show mark is cleared. A person checked in already keeps their time.
+     * A person arrives: checked in now, with all their guests, or waiting to sign what they have left; a
+     * no-show mark is cleared. A person checked in already keeps their time.
      *
      * @param  array<string, mixed>  $state  The state.
      * @param  string  $id  The person.
@@ -678,18 +689,31 @@ final readonly class PracticeClass
     }
 
     /**
-     * Whether a person has signed the waiver: as they start, or by the practice press that stands for it.
+     * Whether a person has nothing left to sign: as they start, or by the practice press that stands for
+     * them signing.
      *
      * @param  array<string, mixed>  $state  The state.
      * @param  string  $id  The person.
      */
     private function signed(array $state, string $id): bool
     {
-        return self::PEOPLE[$id]['waiver'] || ($state['people'][$id]['signed'] ?? false) === true;
+        return self::PEOPLE[$id]['signed'] || ($state['people'][$id]['signed'] ?? false) === true;
     }
 
     /**
-     * Whether a person arrived and waits on the waiver they have not signed.
+     * What a person has left to sign, by title: the practice's own document until they sign it.
+     *
+     * @param  array<string, mixed>  $state  The state.
+     * @param  string  $id  The person.
+     * @return list<string>
+     */
+    private function left(array $state, string $id): array
+    {
+        return $this->signed($state, $id) ? [] : [self::AGREEMENT];
+    }
+
+    /**
+     * Whether a person arrived and waits to sign what they have left.
      *
      * @param  array<string, mixed>  $state  The state.
      * @param  string  $id  The person.

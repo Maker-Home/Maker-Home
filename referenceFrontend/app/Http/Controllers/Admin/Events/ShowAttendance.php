@@ -54,7 +54,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * what is about to be submitted and says where a walk-in is still paying; reading the event's walk-in codes
  * for that costs the page one call, made only where Submit is drawn and can be pressed.
  *
- * While the event is not canceled and its attendance not submitted, a person waiting on the waiver has
+ * While the event is not canceled and its attendance not submitted, a person waiting to sign has
  * Show code to sign on their row, under the line of where their newest link went, and Email the link on
  * their sheet, each drawn disabled where the admin may not take the attendance; the code panel of the code
  * this browser made last stands above the roster, public/assets/portal/walkIn.js draws it, and the panel
@@ -91,7 +91,7 @@ final readonly class ShowAttendance
      * @param  Factory  $views  Blade.
      * @param  TeachingWalkIns  $walkIns  How many walk-ins are still paying.
      * @param  Session  $session  What the last form left.
-     * @param  TeachingSignatureRequests  $signing  The signature requests of the people waiting on the waiver.
+     * @param  TeachingSignatureRequests  $signing  The signature requests of the people waiting to sign.
      * @param  EventChoices  $choices  The roster types, for the name of the class's.
      */
     public function __construct(
@@ -266,7 +266,7 @@ final readonly class ShowAttendance
      * @param  CalendarEvent  $event  The event.
      * @param  CalendarMeeting  $meeting  The meeting chosen.
      * @param  RosterLine  $line  The person.
-     * @param  ?array{action: string, key: string, permitted: bool, sent: ?string}  $signing  Show code to sign and the line of the newest link, for a person waiting on the waiver; null for none.
+     * @param  ?array{action: string, key: string, permitted: bool, sent: ?string}  $signing  Show code to sign and the line of the newest link, for a person waiting to sign; null for none.
      * @return array<string, mixed>
      */
     private function row(Request $request, CalendarEvent $event, CalendarMeeting $meeting, RosterLine $line, ?array $signing): array
@@ -277,7 +277,7 @@ final readonly class ShowAttendance
         return [
             'line' => $line,
             'photo' => $line->hasPhoto ? $this->urls->route('admin.events.attendance.photo', ['eventId' => $event->id, 'eventRegistrationId' => $line->registrationId]) : null,
-            'checkIn' => $line->checkInId === null ? $this->urls->route('admin.events.attendance.checkIn', $at) : null,
+            'checkIn' => $line->checkedInAt === null && ! $line->waiting() ? $this->urls->route('admin.events.attendance.checkIn', $at) : null,
             'completion' => $this->urls->route('admin.events.attendance.completion', $at),
             'completionForm' => count($granted) > 1 && ! $line->completed ? $this->urls->route('admin.events.attendance.completion.show', $at) : null,
             'earned' => $line->completed && count($line->earned) < count($granted) ? $line->earned : [],

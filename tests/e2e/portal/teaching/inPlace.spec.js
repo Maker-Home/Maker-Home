@@ -147,10 +147,10 @@ test.describe('at 360 pixels', () => {
 
     test('Show code to sign draws the code panel, scrolled into view and focused', async ({ page, request }) => {
         await openPractice(page, request);
-        await rowOf(page, 'Person without a waiver').getByRole('button', { name: 'Check in Person without a waiver' }).click();
+        await rowOf(page, 'Person yet to sign').getByRole('button', { name: 'Check in Person yet to sign' }).click();
         await expect(page.getByTestId('waitingGroup')).toContainText('Ask them to sign it on their phone.');
 
-        await page.getByTestId('waitingGroup').getByRole('button', { name: 'Show code to sign for Person without a waiver' }).click();
+        await page.getByTestId('waitingGroup').getByRole('button', { name: 'Show code to sign for Person yet to sign' }).click();
 
         const panel = page.locator('#signingCodePanel');
         await expect(panel).toBeInViewport();
@@ -176,13 +176,13 @@ test.describe('at 360 pixels', () => {
 
     test('They signed it on the sheet checks the person in and says so', async ({ page, request }) => {
         await openPractice(page, request);
-        await rowOf(page, 'Person without a waiver').getByRole('button', { name: 'Check in Person without a waiver' }).click();
-        await page.getByTestId('waitingGroup').getByRole('link', { name: 'More for Person without a waiver' }).click();
+        await rowOf(page, 'Person yet to sign').getByRole('button', { name: 'Check in Person yet to sign' }).click();
+        await page.getByTestId('waitingGroup').getByRole('link', { name: 'More for Person yet to sign' }).click();
         await page.getByTestId('modalDialog').getByRole('button', { name: 'They signed it' }).click();
 
         await expect(page.getByTestId('modalDialog')).toBeHidden();
-        await expect(page.getByTestId('notice').filter({ hasText: 'Person without a waiver is checked in.' })).toBeVisible();
-        await expect(page.getByTestId('hereGroup')).toContainText('Person without a waiver');
+        await expect(page.getByTestId('notice').filter({ hasText: 'Person yet to sign is checked in.' })).toBeVisible();
+        await expect(page.getByTestId('hereGroup')).toContainText('Person yet to sign');
         expect(await notLoaded(page)).toBe(true);
     });
 

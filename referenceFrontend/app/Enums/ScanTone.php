@@ -14,7 +14,7 @@ enum ScanTone: string
     /** The code was accepted: the person is checked in. */
     case Accepted = 'accepted';
 
-    /** Something to heed: a waiver not signed, or a person checked in already. */
+    /** Something to heed: something left to sign, or a person checked in already. */
     case Warning = 'warning';
 
     /** The code was refused. */

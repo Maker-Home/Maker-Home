@@ -25,7 +25,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * form to the route the row's marks always had ({@see AttendanceMarks}, {@see RosterSheet}). The event is read
  * as the roster reads it (`readEvent`); the acts are offered as the roster offers its marks: where
  * the admin may take the attendance, and once it is submitted only to an admin who may manage events, and
- * the guests only while it is not submitted. For a person waiting on the waiver, while the event is not
+ * the guests only while it is not submitted. For a person waiting to sign, while the event is not
  * canceled and its attendance not submitted, Email the link (`admin.events.attendance.signatureRequests`,
  * AGR-6), drawn disabled where the admin may not take the attendance.
  */

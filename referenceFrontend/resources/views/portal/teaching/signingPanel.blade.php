@@ -1,5 +1,5 @@
 {{--
-    The code to sign the waiver on a roster (App\Services\Portal\TeachingSignatureRequests, AGR-6), on the
+    The code to sign on a roster (App\Services\Portal\TeachingSignatureRequests, AGR-6), on the
     teaching card under the walk-in and on the admin's attendance page above the roster: the hidden forms
     New code (#signingNewCode, a POST of `delivery` `code` with its key, for the person the code is for)
     and Close (#signingClose) send, each naming the parts of the page its answer redraws
@@ -47,7 +47,7 @@
      data-mh-walk-in-encoder="/{{ PortalShell::ENCODER }}?v={{ (int) filemtime(public_path(PortalShell::ENCODER)) }}"@isset($class) class="{{ $class }}"@endisset>
     @if ($signing['panel'] !== null)
         <x-code-panel testid="signingCodePanel" :state="$signing['panel']['state']" :name="$signing['panel']['name']"
-                      :steps="$words['steps'] ?? TeachingSignatureRequests::steps($signing['panel']['name'], $signing['panel']['minutes'])"
+                      :steps="$words['steps'] ?? TeachingSignatureRequests::steps($signing['panel']['name'], $signing['panel']['minutes'], $signing['panel']['title'] ?? null)"
                       :used="$words['used'] ?? TeachingSignatureRequests::usedWords($signing['panel']['name'])" :ended="$words['ended'] ?? TeachingSignatureRequests::endedWords($signing['panel']['name'])"
                       :new-code-form="$signing['newCode'] !== null ? TeachingSignatureRequests::NEW_CODE_FORM : null" :close-form="TeachingSignatureRequests::CLOSE_FORM"
                       id="signingCodePanel" :data-mh-reveal="$signing['panel']['state'] === \App\Enums\CodePanelState::Open">

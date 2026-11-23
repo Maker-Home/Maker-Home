@@ -14,7 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * `GET /sign/open?secret=…`: where the emailed link to sign the waiver lands (docs/design.md AGR-6,
+ * `GET /sign/open?secret=…`: where the emailed link to sign lands (docs/design.md AGR-6,
  * SEC-32). The link's secret is exchanged at once, in the body of a call that carries no person's token,
  * and the token it gives is kept in this browser's session ({@see LinkTokens}), apart from a signed-in
  * person's; the browser goes on to the request's page, whose address holds no secret. This address is

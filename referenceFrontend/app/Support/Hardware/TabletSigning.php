@@ -11,7 +11,7 @@ use Illuminate\Contracts\Session\Session;
 use Psr\Clock\ClockInterface;
 
 /**
- * The one code to sign the waiver that a check-in tablet made for the person at it (docs/design.md
+ * The one code to sign that a check-in tablet made for the person at it (docs/design.md
  * HW-11, AGR-6, SEC-18): the request's id and its secret, kept in the browser's session, on the
  * frontend's own server and encrypted, apart from the codes a person's own phone keeps, and used only
  * by the tablet's signing page. Beside them are kept when the request runs out, the class it was made
@@ -51,7 +51,7 @@ final readonly class TabletSigning implements SigningKeeper
     ) {}
 
     /**
-     * Keep the code a press of Sign the waiver made, in place of any kept before.
+     * Keep the code a press of Sign made, in place of any kept before.
      *
      * @param  string  $signatureRequestId  The request's id.
      * @param  string  $secret  The code's secret, which only the press that made it is answered with.

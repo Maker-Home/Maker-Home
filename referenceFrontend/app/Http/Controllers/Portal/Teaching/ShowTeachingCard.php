@@ -51,21 +51,22 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * The top, always: the title, one line of when the meeting chosen is and where ({@see self::whenWhere()}),
  * for a class of several meetings the meetings as a choice by date, the one on today chosen, or else the
  * next, or else the last ({@see MeetingChoice}), and the summary ({@see self::summary()}): how many of
- * the roster are here, the guests, how many wait on the waiver and how many completed, and, from the
+ * the roster are here, the guests, how many wait to sign and how many completed, and, from the
  * person's own time at the meeting for a timed class, when it started ({@see TeachingTime}); once
  * attendance is submitted, "Attendance submitted" with the counts in its place. Under it: Start class
  * for a timed class until it is pressed, End class at a meeting before the last once started, Scan a code (the scan panel, drawn hidden for public/assets/portal/scan.js
  * to show where the browser can open a camera, with the answer kept for this page,
  * {@see RosterActions::scanned()}), and Add a walk-in with its code panel and the line of people paying
  * ({@see TeachingWalkIns}); none of them once attendance is submitted. Under the walk-in, the code panel of
- * the code to sign the waiver this browser made last ({@see TeachingSignatureRequests}), while the class is
+ * the code to sign this browser made last ({@see TeachingSignatureRequests}), while the class is
  * not canceled and its attendance not submitted.
  *
  * Then the roster ({@see RosterReader}) in groups, each a heading with its count, so the next person is
- * near the top ({@see self::groups()}): Waiting on the waiver while anyone is, Not here yet, Here; once
+ * near the top ({@see self::groups()}): Waiting to sign while anyone is, Not here yet, Here; once
  * attendance is submitted, Here and Did not come. Each person is a row of the kit with one button: Show
- * code to sign for a person waiting on the waiver, under the line of where their newest link went, drawn
- * disabled where the person may not take the attendance; Check in for a person not here yet; for a person here, once the last meeting has started and the class grants
+ * code to sign for a person waiting to sign, under the line of where their newest link went, drawn
+ * disabled where the person may not take the attendance; Check in for a person not here yet, and for one
+ * who arrived and has nothing left to sign, whom the second check-in checks in; for a person here, once the last meeting has started and the class grants
  * a certification, Mark completed, or the form that names which were earned where it grants more than one,
  * where the screen offers it ({@see RosterScreen::offersCompletion()}); and More, the person's sheet ({@see ShowRosterPerson}), with the rare acts. Every press is a form that
  * posts to a route of this page and comes back to the roster at the same meeting ({@see RosterActions}).
@@ -102,7 +103,7 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * button: the class's instructors take nothing more once it is submitted (EVT-11).
  *
  * The walk-in costs the card one call, and the time one more, for a timed class's entries, and the
- * signature requests one more where someone waits on the waiver or a code to sign is kept; each read of
+ * signature requests one more where someone waits to sign or a code to sign is kept; each read of
  * the card drops the secret of a code kept past the moment it runs out ({@see TeachingWalkIns::dropRunOut()},
  * {@see TeachingSignatureRequests::dropRunOut()}).
  * Every press acts in place (public/assets/parts.js): each names the parts of the card its answer
@@ -173,7 +174,7 @@ final readonly class ShowTeachingCard
      * @param  RosterActions  $actions  The answer to the last scan.
      * @param  TeachingTime  $time  The person's own time at the meeting.
      * @param  TeachingWalkIns  $walkIns  The event walk-in.
-     * @param  TeachingSignatureRequests  $signing  The signature requests of the people waiting on the waiver.
+     * @param  TeachingSignatureRequests  $signing  The signature requests of the people waiting to sign.
      * @param  RosterScreens  $screens  The screen of each roster type.
      * @param  CheckInTabletsCard  $tablets  The card of the check-in tablets.
      * @param  CourseTextEntry  $courseText  Edit the course, among the rare acts of a class.
@@ -241,9 +242,9 @@ final readonly class ShowTeachingCard
         return new Response($this->views->make('portal.teaching.card', [
             'event' => $event,
             'whenWhere' => self::whenWhere($event, $meeting, $zone),
-            'summary' => self::summary($event, $meeting, $roster ? $lines : null, $time['line']['words'] ?? null, is_array($lines) && self::asksMore($lines)),
+            'summary' => self::summary($event, $meeting, $roster ? $lines : null, $time['line']['words'] ?? null),
             'meetings' => $meeting === null ? [] : $this->meetingChoices($event, $meeting, $zone),
-            'groups' => $roster ? self::groups($lines, $event->attendanceSubmittedAt !== null, fn (RosterLine $line): array => $this->row($request, $screen, $event, $meeting, $line, $completes, $signing['rows'][$line->checkInId ?? ''] ?? null), self::asksMore($lines)) : [],
+            'groups' => $roster ? self::groups($lines, $event->attendanceSubmittedAt !== null, fn (RosterLine $line): array => $this->row($request, $screen, $event, $meeting, $line, $completes, $signing['rows'][$line->checkInId ?? ''] ?? null)) : [],
             'rosterRefused' => is_array($lines) || $event->attendanceSubmittedAt !== null ? null : $lines,
             'editable' => $permitted || $event->attendanceSubmittedAt === null,
             'permitted' => $permitted,
@@ -363,7 +364,7 @@ final readonly class ShowTeachingCard
 
     /**
      * The summary at the top: how many of the roster are here of how many are on it, the guests (those
-     * here once anyone is, and otherwise those coming), how many wait on the waiver, how many completed,
+     * here once anyone is, and otherwise those coming), how many wait to sign, how many completed,
      * and the person's own times at the meeting where the class is timed. Where the roster could not be
      * read, the counts are the server's own for the class and the meeting. Once attendance is submitted,
      * `submitted` holds the words that count what was submitted, empty where the roster could not be read,
@@ -373,10 +374,9 @@ final readonly class ShowTeachingCard
      * @param  ?CalendarMeeting  $meeting  The meeting chosen; null where there is none.
      * @param  ?list<RosterLine>  $lines  The roster at the meeting; null where it could not be read.
      * @param  ?string  $times  What the person's own time entry says; null for none.
-     * @param  bool  $asksMore  Whether the people waiting have more than the waiver left to sign ({@see self::asksMore()}), so they are counted as "waiting to sign".
-     * @return array{here: ?int, of: ?int, guests: ?string, waiting: int, waitingWords: string, completed: int, times: ?string, submitted: ?string}
+     * @return array{here: ?int, of: ?int, guests: ?string, waiting: int, completed: int, times: ?string, submitted: ?string}
      */
-    public static function summary(CalendarEvent $event, ?CalendarMeeting $meeting, ?array $lines, ?string $times, bool $asksMore = false): array
+    public static function summary(CalendarEvent $event, ?CalendarMeeting $meeting, ?array $lines, ?string $times): array
     {
         $here = $lines === null ? null : array_values(array_filter($lines, static fn (RosterLine $line): bool => $line->checkedInAt !== null));
         $coming = $lines === null ? $event->registeredGuestCount : array_sum(array_map(static fn (RosterLine $line): int => $line->guests, $lines));
@@ -392,8 +392,7 @@ final readonly class ShowTeachingCard
             'here' => $here === null ? $meeting?->checkedInCount : count($here),
             'of' => $lines === null ? $event->registeredCount : count($lines),
             'guests' => $guests,
-            'waiting' => $lines === null ? 0 : count(array_filter($lines, static fn (RosterLine $line): bool => $line->checkedInAt === null && $line->arrived)),
-            'waitingWords' => $asksMore ? 'waiting to sign' : 'waiting on the waiver',
+            'waiting' => $lines === null ? 0 : count(array_filter($lines, static fn (RosterLine $line): bool => $line->waiting())),
             'completed' => $lines === null ? 0 : count(array_filter($lines, static fn (RosterLine $line): bool => $line->completed)),
             'times' => $times,
             'submitted' => $event->attendanceSubmittedAt === null ? null : ($lines === null ? '' : RosterActions::counts($lines)),
@@ -402,23 +401,22 @@ final readonly class ShowTeachingCard
 
     /**
      * The roster in groups, each with its heading and the rows the page gives for its people, by name, and
-     * each drawn only where it has anyone: Waiting on the waiver, or Waiting to sign where the people
-     * waiting have more than the waiver left ($asksMore), Not here yet and Here; once attendance is submitted, Here and Did
-     * not come. The practice class draws its own with it.
+     * each drawn only where it has anyone: Waiting to sign ({@see RosterLine::waiting()}), Not here yet,
+     * a person who arrived with nothing left to sign among them, and Here; once attendance is submitted,
+     * Here and Did not come. The practice class draws its own with it.
      *
      * @param  list<RosterLine>  $lines  The roster at the meeting.
      * @param  bool  $submitted  Whether attendance is submitted.
      * @param  \Closure(RosterLine): array<string, mixed>  $row  What one row is given.
-     * @param  bool  $asksMore  Whether the people waiting have more than the waiver left to sign ({@see self::asksMore()}).
      * @return list<array{heading: string, testid: string, rows: list<array<string, mixed>>}>
      */
-    public static function groups(array $lines, bool $submitted, \Closure $row, bool $asksMore = false): array
+    public static function groups(array $lines, bool $submitted, \Closure $row): array
     {
         $here = static fn (RosterLine $line): bool => $line->checkedInAt !== null;
-        $waiting = static fn (RosterLine $line): bool => $line->checkedInAt === null && $line->arrived;
+        $waiting = static fn (RosterLine $line): bool => $line->waiting();
         $sorted = $submitted
             ? [['Here', 'here', $here], ['Did not come', 'didNotCome', static fn (RosterLine $line): bool => ! $here($line)]]
-            : [[$asksMore ? 'Waiting to sign' : 'Waiting on the waiver', 'waiting', $waiting], ['Not here yet', 'notHereYet', static fn (RosterLine $line): bool => ! $here($line) && ! $waiting($line)], ['Here', 'here', $here]];
+            : [['Waiting to sign', 'waiting', $waiting], ['Not here yet', 'notHereYet', static fn (RosterLine $line): bool => ! $here($line) && ! $waiting($line)], ['Here', 'here', $here]];
         $groups = [];
         foreach ($sorted as [$heading, $testid, $belongs]) {
             $people = array_values(array_filter($lines, $belongs));
@@ -428,30 +426,6 @@ final readonly class ShowTeachingCard
         }
 
         return $groups;
-    }
-
-    /**
-     * Whether the people waiting (arrived and not yet checked in) have more than the waiver left to sign:
-     * a document left that is not the waiver, as a waiting person's `toSign` names it. People who have not
-     * arrived do not name the group, so a group whose waiting people have the waiver alone left is worded
-     * as the waiver's. The admin's attendance page asks it too.
-     *
-     * @param  list<RosterLine>  $lines  The roster at the meeting.
-     */
-    public static function asksMore(array $lines): bool
-    {
-        foreach ($lines as $line) {
-            if ($line->checkedInAt !== null || ! $line->arrived) {
-                continue;
-            }
-            foreach ($line->toSign as $sign) {
-                if (! $line->isWaiver($sign)) {
-                    return true;
-                }
-            }
-        }
-
-        return false;
     }
 
     /**
@@ -488,7 +462,7 @@ final readonly class ShowTeachingCard
      * @param  CalendarMeeting  $meeting  The meeting chosen.
      * @param  RosterLine  $line  The person.
      * @param  bool  $completes  Whether Mark completed is the button of a row here: the last meeting has started and the class grants a certification.
-     * @param  ?array{action: string, key: string, permitted: bool, sent: ?string}  $signing  Show code to sign and the line of the newest link, for a person waiting on the waiver; null for none.
+     * @param  ?array{action: string, key: string, permitted: bool, sent: ?string}  $signing  Show code to sign and the line of the newest link, for a person waiting to sign; null for none.
      * @return array<string, mixed>
      */
     private function row(Request $request, RosterScreen $screen, CalendarEvent $event, CalendarMeeting $meeting, RosterLine $line, bool $completes, ?array $signing): array
@@ -499,7 +473,7 @@ final readonly class ShowTeachingCard
         return [
             'line' => $line,
             'photo' => $line->hasPhoto ? $this->urls->route('portal.teaching.photo', ['eventId' => $event->id, 'eventRegistrationId' => $line->registrationId]) : null,
-            'checkIn' => $line->checkInId === null ? $this->urls->route('portal.teaching.checkIn', $at) : null,
+            'checkIn' => $line->checkedInAt === null && ! $line->waiting() ? $this->urls->route('portal.teaching.checkIn', $at) : null,
             'key' => $this->keys->forForm($request, RosterActions::form('checkIn', $line->registrationId)),
             'completion' => $completes ? $this->urls->route('portal.teaching.completion', $at) : null,
             'completionForm' => $completes && count($granted) > 1 && ! $line->completed ? $this->urls->route('portal.teaching.completion.show', $at) : null,

@@ -132,7 +132,7 @@ final class TeachingOnboardingTest extends PortalTestCase
     }
 
     /**
-     * The roster's people: one waiting on the waiver, one not here yet who is onboarded, one here, and one
+     * The roster's people: one waiting to sign, one not here yet who is onboarded, one here, and one
      * here who is onboarded.
      *
      * @param  bool  $shown  Whether the server shows who is onboarded.
@@ -141,12 +141,12 @@ final class TeachingOnboardingTest extends PortalTestCase
     private function people(bool $shown = true): array
     {
         $registrants = [
-            self::registrant('wes', 'Wes Waiting', $shown ? false : null, ['etag' => '"r6bd31be7ccb99ffb9fe2425c82e91249"', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => []]),
+            self::registrant('wes', 'Wes Waiting', $shown ? false : null, ['etag' => '"r6bd31be7ccb99ffb9fe2425c82e91249"', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]),
             self::registrant('nia', 'Nia Notyet', $shown ? true : null),
             self::registrant('hal', 'Hal Here', $shown ? false : null, ['attendance' => 'attended']),
             self::registrant('oli', 'Oli Olsen', $shown ? true : null, ['attendance' => 'attended']),
         ];
-        $checkIns = [$this->checkIn('wes', 'Wes Waiting', ['etag' => '"rb2d3240688c29fd76c112eb5f8c2c541"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => []]), $this->checkIn('hal', 'Hal Here'), $this->checkIn('oli', 'Oli Olsen')];
+        $checkIns = [$this->checkIn('wes', 'Wes Waiting', ['etag' => '"rb2d3240688c29fd76c112eb5f8c2c541"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]), $this->checkIn('hal', 'Hal Here'), $this->checkIn('oli', 'Oli Olsen')];
 
         return [$registrants, $checkIns];
     }
@@ -214,7 +214,7 @@ final class TeachingOnboardingTest extends PortalTestCase
         $html = (string) $this->get(self::card())->assertOk()->getContent();
         $roster = InPlace::part($html, 'cardRoster');
 
-        $this->assertMatchesRegularExpression('#Waiting on the waiver \(1\).*rosterRow-'.A::id('wes').'.*Not here yet \(1\).*rosterRow-'.A::id('nia').'.*Here \(2\).*rosterRow-'.A::id('hal').'.*rosterRow-'.A::id('oli').'#s', $roster);
+        $this->assertMatchesRegularExpression('#Waiting to sign \(1\).*rosterRow-'.A::id('wes').'.*Not here yet \(1\).*rosterRow-'.A::id('nia').'.*Here \(2\).*rosterRow-'.A::id('hal').'.*rosterRow-'.A::id('oli').'#s', $roster);
         $waiting = self::row($roster, 'wes');
         $this->assertStringContainsString('Show code to sign', $waiting);
         $this->assertStringNotContainsString('Onboard', $waiting);
@@ -236,18 +236,18 @@ final class TeachingOnboardingTest extends PortalTestCase
         $this->assertStringContainsString('data-testid="rosterRowMore"', $onboarded);
     }
 
-    public function test_a_person_waiting_on_the_waiver_or_with_it_not_signed_reads_no_onboarded_though_they_hold_what_entering_requires(): void
+    public function test_a_person_waiting_to_sign_or_not_signed_yet_reads_no_onboarded_though_they_hold_what_entering_requires(): void
     {
         $this->signInTeaching();
         $this->scriptRoster($this->tour(), [
-            self::registrant('wes', 'Wes Waiting', true, ['etag' => '"r6bd31be7ccb99ffb9fe2425c82e91249"', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => []]),
-            self::registrant('una', 'Una Unsigned', true, ['etag' => '"r6bd31be7ccb99ffb9fe2425c82e91249"', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => []]),
-        ], [$this->checkIn('wes', 'Wes Waiting', ['etag' => '"rb2d3240688c29fd76c112eb5f8c2c541"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => []])]);
+            self::registrant('wes', 'Wes Waiting', true, ['etag' => '"r6bd31be7ccb99ffb9fe2425c82e91249"', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]),
+            self::registrant('una', 'Una Unsigned', true, ['etag' => '"r6bd31be7ccb99ffb9fe2425c82e91249"', 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]),
+        ], [$this->checkIn('wes', 'Wes Waiting', ['etag' => '"rb2d3240688c29fd76c112eb5f8c2c541"', 'checkedInAt' => null, 'waiverCurrent' => false, 'waiverStillToSign' => ['person'], 'waiverSigners' => ['person'], 'toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]])]);
 
         $roster = InPlace::part((string) $this->get(self::card())->assertOk()->getContent(), 'cardRoster');
 
-        $this->assertStringContainsString('Waiting on the waiver (1)', $roster);
-        $this->assertStringContainsString('Waiver not signed', self::row($roster, 'una'));
+        $this->assertStringContainsString('Waiting to sign (1)', $roster);
+        $this->assertStringContainsString('Not signed yet', self::row($roster, 'una'));
         $this->assertStringNotContainsString('Onboarded', $roster);
     }
 

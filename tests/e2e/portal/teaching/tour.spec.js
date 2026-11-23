@@ -18,7 +18,7 @@ const AS_ADMIN = { fixture: 'adminScreens', method: 'admin' };
 /** The tour's steps' titles, in order. */
 const TITLES = [
     'Practice class', 'Who is here', 'Start class', 'Scan a code', 'Add a walk-in', "The walk-in's code", 'Check in',
-    'Waiting on the waiver', 'Show code to sign', 'More', 'Here', 'Mark completed', 'Submit attendance and end class',
+    'Waiting to sign', 'Show code to sign', 'More', 'Here', 'Mark completed', 'Submit attendance and end class',
     'Ask to move, Ask to cancel',
 ];
 

@@ -8,9 +8,9 @@ use App\Support\Hardware\TabletSigning;
 use Illuminate\Http\RedirectResponse;
 
 /**
- * `DELETE /hardware/sign/{signatureRequestId}`: Cancel, on the waiver at a check-in tablet
+ * `DELETE /hardware/sign/{signatureRequestId}`: Cancel, on a document at a check-in tablet
  * (docs/design.md HW-11, AGR-6): forgets the code the tablet keeps for the request and goes back to
- * check-in. The person stays arrived, waiting on the waiver, as the server holds them.
+ * check-in. The person stays arrived, waiting to sign, as the server holds them.
  */
 final readonly class CancelTabletSigning
 {

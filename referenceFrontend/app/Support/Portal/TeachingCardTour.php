@@ -38,13 +38,13 @@ final readonly class TeachingCardTour
     {
         return new Tour(self::NAME, self::VERSION, [
             new TourStep(null, 'Practice class', 'This is a practice class. Nothing you press here is saved, charged or sent.'),
-            new TourStep('classSummary', 'Who is here', 'How many people are here, the guests with them, and anyone still waiting on the waiver.'),
+            new TourStep('classSummary', 'Who is here', 'How many people are here, the guests with them, and anyone still waiting to sign.'),
             new TourStep('startClass', 'Start class', 'Only on a class paid by the hours taught. Press it when you start.'),
             new TourStep('scanPanel', 'Scan a code', "Scan each person's badge or pass as they arrive. The answer shows here."),
             new TourStep('addWalkIn', 'Add a walk-in', 'A walk-in is a person at the door who is not on the roster. You can let them in even if the class is full or has started.'),
             new TourStep('walkInCode', "The walk-in's code", 'They scan this code with their own phone, then register and pay there. You take no money. One code is one seat and lasts ten minutes.'),
             new TourStep('checkIn', 'Check in', 'Or press Check in beside a name.'),
-            new TourStep('waitingGroup', 'Waiting on the waiver', 'A person who has not signed the waiver waits here after you check them in. They are checked in once they sign.'),
+            new TourStep('waitingGroup', 'Waiting to sign', 'A person who has something left to sign waits here after you check them in. Show them a code to sign on their phone, or email them the link.'),
             new TourStep('signingCode', 'Show code to sign', 'They scan this code with their own phone and sign there. Or send the link to their email from the three dots.'),
             new TourStep('rowMore', 'More', 'Late, Left early, No-show, the guests who came, and Undo for each.'),
             new TourStep('hereGroup', 'Here', 'Everyone who is checked in.'),

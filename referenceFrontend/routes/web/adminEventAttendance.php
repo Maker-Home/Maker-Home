@@ -2,7 +2,7 @@
 
 /*
  * Taking an event's attendance on the admin's side (docs/design.md EVT-9, EVT-10): the roster at one
- * meeting, the photo of a person on it, a person's sheet that More on their row opens, each mark with its Undo, the form that names the certifications a person earned, a signature request for a person waiting on the waiver and Close of its code (AGR-6), and Submit attendance, each mark coming
+ * meeting, the photo of a person on it, a person's sheet that More on their row opens, each mark with its Undo, the form that names the certifications a person earned, a signature request for a person waiting to sign and Close of its code (AGR-6), and Submit attendance, each mark coming
  * back to the roster at the meeting it was made at, at the address of the roster it was pressed on
  * (App\Http\Middleware\BackToRoster); and the form that corrects when an instructor started and stopped a meeting (INS-2). The event's page leads here. Every route passes the
  * sign-in door, and the API says who may.

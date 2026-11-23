@@ -26,7 +26,7 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /sign/{signatureRequestId}`: the page a code or a link to sign the waiver opens on the person's own
+ * `GET /sign/{signatureRequestId}`: the page a code or a link to sign opens on the person's own
  * phone (docs/design.md AGR-1, AGR-2, AGR-6, AGR-8). It reads the request with what this browser keeps for
  * it alone ({@see SigningCredentials}), never with a signed-in person's token; the request gives the
  * version it asks, with its whole text and how that version is drawn. Its title is the agreement's title,
@@ -50,7 +50,7 @@ use Illuminate\Http\Response;
 final readonly class ShowSignatureRequest
 {
     /** The title where no request could be read for the agreement's name. */
-    public const string PLAIN_TITLE = 'Sign the waiver';
+    public const string PLAIN_TITLE = 'Sign an agreement';
 
     /** What the page says where the request was signed already. */
     public const string SIGNED_ALREADY = 'This was signed already.';

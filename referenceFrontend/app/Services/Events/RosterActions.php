@@ -8,6 +8,7 @@ use App\ApiClient\ApiClient;
 use App\ApiClient\CalendarEvent;
 use App\ApiClient\ChangeEventCheckInRequest;
 use App\ApiClient\CheckInRegistrationRequest;
+use App\ApiClient\CheckInToSign;
 use App\ApiClient\EventCheckIn;
 use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
@@ -213,8 +214,8 @@ final readonly class RosterActions
     /**
      * Check a person in at a meeting (`checkInRegistration`), with the form's idempotency key, and with
      * `allowEarly` where the form confirms it or the class was confirmed early already. Taken, the page
-     * says so in the scan panel's words: "{name} is checked in.", or that they arrived and wait on the
-     * waiver.
+     * says so in the scan panel's words: "{name} is checked in.", or that they arrived and wait to sign
+     * what is left. A person who arrived and has nothing left is checked in by it.
      *
      * @param  Request  $request  The form.
      * @param  string  $eventId  The event.
@@ -240,8 +241,8 @@ final readonly class RosterActions
      * Check a person in at a meeting by the code they showed (`checkInRegistration` with `credential`),
      * with an idempotency key made for this one scan, since a code scanned is sent once. The answer is
      * kept for the scan panel under {@see self::SCANNED}: accepted, "{name} is checked in."; a warning
-     * where the waiver waits, where the person was checked in already (at the time the refusal carries,
-     * else in the server's words), or where the server may have taken it and gave no answer; refused, in
+     * where something is left to sign, where the person was checked in already (at the time the refusal
+     * carries, else in the server's words), or where the server may have taken it and gave no answer; refused, in
      * the server's words, for any other refusal. A refusal that asks for the second factor, a
      * reauthentication or a new sign-in goes back as every mark's does ({@see FormOutcome}), and the code,
      * never kept, is not sent again. A scan too early is answered in the panel's line too, as a warning
@@ -494,27 +495,28 @@ final readonly class RosterActions
     }
 
     /**
-     * The panel's line for a check-in made: accepted, or a warning while the waiver waits.
+     * The panel's line for a check-in made: accepted, or a warning while something is left to sign.
      *
      * @param  EventCheckIn  $checkIn  The check-in.
      * @return array{string, ScanTone}
      */
     private static function accepted(EventCheckIn $checkIn): array
     {
-        return self::acceptedLine($checkIn->person->name, $checkIn->checkedInAt === null);
+        return self::acceptedLine($checkIn->person->name, $checkIn->checkedInAt === null ? array_map(static fn (CheckInToSign $sign): string => $sign->title, $checkIn->toSign) : []);
     }
 
     /**
-     * The panel's line for a person checked in by a scan: accepted, or a warning while the waiver waits.
-     * The practice class draws it with a made-up name.
+     * The panel's line for a person checked in by a scan: "{name} is checked in.", or, where something is
+     * left to sign, a warning that names each document left by its title: "{name} has arrived. They can't
+     * be checked in until they sign {title}." The practice class draws it with a made-up name.
      *
      * @param  string  $name  The person's name.
-     * @param  bool  $waiting  Whether they arrived and wait on the waiver.
+     * @param  list<string>  $left  The title of each document they have left to sign; empty where they are checked in.
      * @return array{string, ScanTone}
      */
-    public static function acceptedLine(string $name, bool $waiting): array
+    public static function acceptedLine(string $name, array $left): array
     {
-        return $waiting ? [$name.' has arrived. They can\'t be checked in until they sign the waiver.', ScanTone::Warning] : [$name.' is checked in.', ScanTone::Accepted];
+        return $left !== [] ? [$name.' has arrived. They can\'t be checked in until they sign '.RosterLine::joined($left).'.', ScanTone::Warning] : [$name.' is checked in.', ScanTone::Accepted];
     }
 
     /**

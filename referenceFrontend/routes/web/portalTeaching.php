@@ -7,7 +7,7 @@
  * (POR-22), a class's roster at one meeting, the photo of a person on it, a person's sheet that More
  * on their row opens, each mark of the roster with its Undo, the form that names the certifications a person
  * earned, a code scanned, Add a walk-in and Close of its code (EVT-40), a signature request for a person
- * waiting on the waiver and Close of its code (AGR-6), Start class, End class, and Submit attendance. Each mark and each press comes back to the roster at the meeting it was made at,
+ * waiting to sign and Close of its code (AGR-6), Start class, End class, and Submit attendance. Each mark and each press comes back to the roster at the meeting it was made at,
  * at the address of the roster it was pressed on (App\Http\Middleware\BackToRoster).
  * Schedule a class is its form and the press that sends it, which lands on the new class's roster.
  * Ask to move and Ask to cancel are each a form, which one press sends, and Withdraw takes back a request
@@ -15,7 +15,7 @@
  * the press that sends them whole, which lands on the class's roster. Point here and Release, on the card of the check-in
  * tablets (HW-11), point a tablet at the class and release it, and land there too.
  * The practice class (POR-21) is its card under `portal/teaching/practice`, with a person's sheet, one route
- * for each form the real card sends, the press that stands for a person signing the waiver, Start over, and
+ * for each form the real card sends, the press that stands for a person signing, Start over, and
  * Take the tour, which sets the class for its guided tour, a link; each changes the session alone, calls no operation, and comes back to the practice card.
  * Offer to teach is its form, for a course or a class that needs a teacher, and the press that sends it;
  * Withdraw takes back an offer still open, and Mark active or Mark not active marks the person for a
@@ -103,7 +103,7 @@ Route::prefix('portal/teaching')->middleware([RequireSignIn::ALIAS, BackToRoster
         Route::delete('/people/{person}/noShow', [PracticeMarks::class, 'clearNoShow'])->where($practicePerson)->name('.noShow.clear');
         Route::put('/people/{person}/completion', [PracticeMarks::class, 'markCompleted'])->where($practicePerson)->name('.completion');
         Route::delete('/people/{person}/completion', [PracticeMarks::class, 'clearCompleted'])->where($practicePerson)->name('.completion.clear');
-        Route::put('/people/{person}/waiver', [PracticeMarks::class, 'signWaiver'])->where($practicePerson)->name('.waiver');
+        Route::put('/people/{person}/signature', [PracticeMarks::class, 'sign'])->where($practicePerson)->name('.signature');
         Route::post('/people/{person}/signatureRequests', [PracticeMarks::class, 'requestSignature'])->where($practicePerson)->name('.signatureRequests');
         Route::post('/scan', [PracticePresses::class, 'scan'])->name('.scan');
         Route::post('/walkInCodes', [PracticePresses::class, 'makeWalkIn'])->name('.walkInCodes');
