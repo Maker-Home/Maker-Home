@@ -17,21 +17,24 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 
 /**
- * `GET /admin/directorySyncs`: the Channels page (docs/design.md SLK-4): a page of the directory syncs as
- * listDirectorySyncs answers them, each with the people it follows in the words listPeopleSets gives,
- * whether it removes people, when it last synced and its status, with Delete on each row. Add a channel
- * opens the form in a modal. Add and Delete are drawn disabled where the person may not manage channels.
- * A refused read of the channels is drawn in the list's place; a refused read of the sets names each set
- * by its key in words. The pager, a save and a delete redraw the list in place ({@see self::PART}).
+ * `GET /admin/directorySyncs`: the Directory sync page (docs/design.md SLK-4): a page of the directory
+ * syncs as listDirectorySyncs answers them, each with the part of the directory it follows, its channel
+ * named with its chat service, whether it removes people, when it last synced and its status, with Stop
+ * syncing on each row. Add a directory sync opens the form in a modal; it is drawn disabled where no chat
+ * plugin that syncs channels is enabled ({@see DirectorySyncTransports}). Add and Stop syncing are drawn
+ * disabled where the person may not manage directory syncs. A refused read of the syncs is drawn in the
+ * list's place; a refused read of the sets leaves a part the frontend does not know named by its key in
+ * words. The pager, a save and a stop redraw the list in place ({@see self::PART}).
  */
 final readonly class ListDirectorySyncs
 {
     /** The part of the page the pager, a save and a delete redraw: the list with its pager. */
-    public const string PART = 'channelsList';
+    public const string PART = 'directorySyncsList';
 
     /**
      * @param  ApiClient  $api  The API.
      * @param  MailingListChoices  $choices  The sets of people, in their words.
+     * @param  DirectorySyncTransports  $services  The chat services that sync channels.
      * @param  CurrentPerson  $access  What the person may do.
      * @param  RefusalsForPeople  $refusals  A refused read, as the page shows it.
      * @param  Factory  $views  Blade.
@@ -39,6 +42,7 @@ final readonly class ListDirectorySyncs
     public function __construct(
         private ApiClient $api,
         private MailingListChoices $choices,
+        private DirectorySyncTransports $services,
         private CurrentPerson $access,
         private RefusalsForPeople $refusals,
         private Factory $views,
@@ -51,12 +55,13 @@ final readonly class ListDirectorySyncs
      */
     public function __invoke(Request $request): Response
     {
-        $channels = $this->api->listDirectorySyncs(cursor: FormInput::query($request, 'cursor'));
+        $syncs = $this->api->listDirectorySyncs(cursor: FormInput::query($request, 'cursor'));
         $sets = $this->choices->sets();
 
         return new Response($this->views->make('admin.directorySyncs.index', [
-            'channels' => $channels instanceof Refusal ? $this->refusals->forPerson($channels, 'listDirectorySyncs') : $channels,
+            'syncs' => $syncs instanceof Refusal ? $this->refusals->forPerson($syncs, 'listDirectorySyncs') : $syncs,
             'sets' => $sets instanceof ShownRefusal ? [] : $sets,
+            'services' => $this->services->orNone(),
             'mayManage' => $this->access->holds(PermissionKey::MessagesDirectorySyncManage),
         ])->render());
     }

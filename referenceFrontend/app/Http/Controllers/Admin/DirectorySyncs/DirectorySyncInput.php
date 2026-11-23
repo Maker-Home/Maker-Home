@@ -22,18 +22,21 @@ use Illuminate\Contracts\Routing\UrlGenerator;
 use Illuminate\Http\Request;
 
 /**
- * What the form that adds a directory sync holds (docs/design.md SLK-4): an existing channel, chosen
- * by its chat plugin and the chat service's own id for it as listChatChannels gave them ({@see self::choice()}),
- * or a new one by its name, private or not, at the one plugin the listed channels come from; and the set
- * of people it follows, with the record a set of one plan, role, certification or event names, chosen in
- * the field of its type as the mailing list form has it. A form that cannot be sent at all (neither type
- * of channel, no channel chosen, no set, a set that names a record with none chosen) is answered here as
- * the API answers a malformed field, on that field; the API judges everything else.
+ * What the form that adds a directory sync holds (docs/design.md SLK-4): the chat service, by its plugin's
+ * id, chosen among those that sync channels or fixed where there is one; an existing channel of that
+ * service, chosen in that service's own select by the chat service's own id for it as listChatChannels
+ * gave it ({@see self::placeField()}), or a new one by its name, private or not; and the part of the
+ * directory it follows, with the record a part of one plan, role, certification, event or course names,
+ * chosen in the field of its type as the mailing list form has it. A form that cannot be sent at all
+ * (neither type of channel, no chat service, no channel chosen, no part, a part that names a record with
+ * none chosen) is answered here as the API answers a malformed field, on that field; the API judges
+ * everything else.
  *
- * The form can be opened with its set of people fixed, by the set's key and its record's id in the query
- * of its address, as its fields name them ({@see self::fixed()}): a course's page opens it so for the people
- * who completed the course. The fixed set is checked against the sets and records the form would offer,
- * and sent as hidden fields with {@see self::FIXED}, so its refusal opens the form fixed again.
+ * The form can be opened with its part of the directory fixed, by the set's key and its record's id in
+ * the query of its address, as its fields name them ({@see self::fixed()}): a course's page opens it so
+ * for the people who completed the course. The fixed part is checked against the sets and records the
+ * form would offer, and sent as hidden fields with {@see self::FIXED}, so its refusal opens the form fixed
+ * again.
  */
 final readonly class DirectorySyncInput
 {
@@ -46,33 +49,29 @@ final readonly class DirectorySyncInput
     /** The choice of a new channel. */
     public const string NEW = 'new';
 
-    /** The field of the existing channel chosen, as the operation names it in a refusal. */
+    /** The group of the existing channel chosen, one select for each chat service, and the field a refusal names. */
     public const string PLACE = 'place';
 
-    /** The field of a new channel's name. */
-    public const string NAME = 'name';
+    /** The field of a new channel's name, as the operation names it. */
+    public const string NAME = 'channelName';
 
-    /** The tick that makes a new channel private. */
-    public const string PRIVATE = 'private';
+    /** The tick that makes a new channel private, as the operation names it. */
+    public const string PRIVATE = 'channelPrivate';
 
-    /** The field of the plugin a new channel is made at, drawn only where the listed channels come from one. */
+    /** The field of the chat service, by its plugin's id: a radio for each where several sync channels, hidden where one does. */
     public const string PLUGIN = 'pluginId';
 
     /** The mark of a form sent with its set of people fixed. */
     public const string FIXED = 'fixed';
 
-    /** What stands between the plugin's id and the channel's in an existing channel's choice. */
-    private const string BETWEEN = ':';
-
     /**
-     * The value an existing channel is chosen by: its plugin's id, then the chat service's id for it.
+     * The name of the select of one chat service's channels.
      *
-     * @param  string  $pluginId  The chat plugin's id, as listChatChannels gave it.
-     * @param  string  $place  The chat service's own id for the channel, as listChatChannels gave it.
+     * @param  string  $pluginId  The chat plugin's id.
      */
-    public static function choice(string $pluginId, string $place): string
+    public static function placeField(string $pluginId): string
     {
-        return $pluginId.self::BETWEEN.$place;
+        return self::PLACE.'['.$pluginId.']';
     }
 
     /**
@@ -102,24 +101,23 @@ final readonly class DirectorySyncInput
             }
         }
         $peopleSet = new CreateDirectorySyncRequestPeopleSet($setKey, $recordId);
+        $pluginId = FormInput::filled($request, self::PLUGIN);
+        if ($pluginId === null) {
+            return self::malformed(self::PLUGIN, 'Choose a chat service.');
+        }
         if ($type === self::NEW) {
-            $pluginId = FormInput::filled($request, self::PLUGIN);
-            if ($pluginId === null) {
-                return self::malformed(self::CHANNEL, 'Choose an existing channel.');
-            }
-
             return new CreateDirectorySyncRequest($pluginId, $peopleSet, channelName: FormInput::text($request, self::NAME), channelPrivate: FormInput::ticked($request, self::PRIVATE));
         }
-        $chosen = explode(self::BETWEEN, FormInput::text($request, self::PLACE), 2);
-        if (count($chosen) !== 2 || $chosen[0] === '' || $chosen[1] === '') {
+        $place = FormInput::group($request, self::PLACE)[$pluginId] ?? null;
+        if (! is_string($place) || $place === '') {
             return self::malformed(self::PLACE, 'Choose a channel.');
         }
 
-        return new CreateDirectorySyncRequest($chosen[0], $peopleSet, place: $chosen[1]);
+        return new CreateDirectorySyncRequest($pluginId, $peopleSet, place: $place);
     }
 
     /**
-     * The set of people the form's address fixes, checked against what the form would offer: null where
+     * The part of the directory the form's address fixes, checked against what the form would offer: null where
      * the address fixes none; the set's key, the field and id of its record, and the words the form draws
      * where it is one the sets give and its record is one of that type's choices; otherwise the refusal the
      * form gives a set it does not offer, or the refusal of the read it could not be checked against.
@@ -143,7 +141,7 @@ final readonly class DirectorySyncInput
             return self::malformed(MailingListInput::SET_FIELD, 'Choose who is in the channel.');
         }
         if (! $set->recordType instanceof PeopleSetRecordType) {
-            return ['set' => $key, 'field' => null, 'recordId' => null, 'words' => MailingListWords::set($set)];
+            return ['set' => $key, 'field' => null, 'recordId' => null, 'words' => DirectorySyncWords::fixedPart($set, null)];
         }
         $field = MailingListInput::recordField($set->recordType);
         $choices = $records[$set->recordType->value] ?? [];
@@ -155,7 +153,7 @@ final readonly class DirectorySyncInput
             return self::malformed(MailingListInput::RECORD_FIELD, 'Choose the '.strtolower(MailingListWords::recordLabel($set->recordType)).'.');
         }
 
-        return ['set' => $key, 'field' => $field, 'recordId' => $recordId, 'words' => DirectorySyncWords::fixedPeople($set, $choices[$recordId])];
+        return ['set' => $key, 'field' => $field, 'recordId' => $recordId, 'words' => DirectorySyncWords::fixedPart($set, $choices[$recordId])];
     }
 
     /**
@@ -183,8 +181,8 @@ final readonly class DirectorySyncInput
     }
 
     /**
-     * Where an add or a delete goes back to: the page of the course it was sent for, where it was sent
-     * from that page, as its Referer says ({@see RefererPage}), so the course's Channel card is redrawn in
+     * Where an add or a stop goes back to: the page of the course it was sent for, where it was sent
+     * from that page, as its Referer says ({@see RefererPage}), so the course's Synced course directory card is redrawn in
      * place; the page given otherwise.
      *
      * @param  Request  $request  The form or the confirm sent, with the course's id where a course's page drew it.

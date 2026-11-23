@@ -1,8 +1,8 @@
 <?php
 
 /*
- * The admin pages of directory syncs (docs/design.md SLK-4): the Channels page, the form that makes a
- * channel a directory sync, and deleting one. App\Providers\AdminDirectorySyncsServiceProvider adds the menu entry.
+ * The admin pages of directory syncs (docs/design.md SLK-4): the Directory sync page, the form that adds
+ * a directory sync, and stopping one. App\Providers\AdminDirectorySyncsServiceProvider adds the menu entry.
  */
 
 declare(strict_types=1);

@@ -25,26 +25,29 @@
     the document's page with "Must be signed" beside each that must be, or, with none, a sentence
     of what the card is for; they are chosen in Edit, and the card draws no press of its own. The page
     loads public/assets/orderRows.js, which orders the documents ticked in Edit's modal. Then
-    its chat channel ($channel, App\Http\Controllers\Admin\Courses\CourseDirectorySyncCard): each directory
-    sync of the people who completed it, with Private where it is, Last synced and Status, and Delete,
-    the Channels page's confirm, which redraws the card; with none, "No channel." and Add a channel, on a course not
-    retired, which opens the Channels form in a modal with People fixed to this course and redraws the
-    card on its save. Both are drawn disabled where the admin may not manage channels, and the card says
-    "You can't see channels." in place of its rows where they may not see them. Then,
+    its Synced course directory ($channel, App\Http\Controllers\Admin\Courses\CourseDirectorySyncCard), whose
+    line under the title follows the syncs' removesPeople: each directory sync of the people who completed
+    it, its channel as "{chat service}: {channel}" with Private where it is, Last synced and Status, and
+    Stop syncing, the Directory sync page's confirm, which redraws the card; with none, "Not synced." and,
+    on a course not retired, a button named for the one chat service that syncs channels ("Sync to a
+    channel" for several, and drawn disabled, saying why, for none), which opens the Directory sync form in
+    a modal with its directory fixed to this course and redraws the card on its save. Both are drawn
+    disabled where the admin may not manage directory syncs, and the card says "You can't see directory
+    syncs." in place of its rows where they may not see them. Then,
     where $pay is given, how they are paid (admin/instructorPay/card.blade.php), set in Edit. Then its coming classes
     ($classes: the list, a ShownRefusal, or null for a person who may not see every event), each a link to
     its page, and, on a course not retired, Schedule a class, which opens the event form with the course
     chosen, drawn disabled where the person may not manage events ($maySchedule).
 
     Every press acts in place (public/assets/parts.js). The page's parts: its head (#courseHead) and
-    everything under it (#courseBody), which holds the instructors (#instructorsList), its chat channel
-    (#courseChannel) and how they are paid (#instructorPay). Edit's save and Delete redraw the head and
+    everything under it (#courseBody), which holds the instructors (#instructorsList), its directory syncs
+    (#courseDirectorySync) and how they are paid (#instructorPay). Edit's save and Delete redraw the head and
     the body (ShowCourse::WHOLE), Delete's refusal drawn at the top of the body; a row's Mark active, Mark
     not active and Remove redraw the instructors and the head (ShowCourse::INSTRUCTORS), their refusal
     drawn in the card. Add an instructor opens the page that finds a person in a modal, whose Add redraws
     the same parts. Schedule a class opens the event form in a modal, and its save goes on to the new
-    event's page. Add a channel's save and a channel's Delete redraw the channel's card
-    (CourseDirectorySyncCard::PART), a Delete's refusal drawn in the card.
+    event's page. The card's button's save and a row's Stop syncing redraw the card
+    (CourseDirectorySyncCard::PART), a Stop syncing's refusal drawn in the card.
 --}}
 @use('App\ApiClient\PeopleSetKey')
 @use('App\ApiClient\PeopleSetRecordType')
@@ -58,6 +61,7 @@
 @use('App\Support\Admin\RecordTags')
 @use('App\Support\Admin\Events\EventWords')
 @use('App\Support\Api\ShownRefusal')
+@use('App\Support\Kit\NoPermission')
 @php
     $description = rtrim($course->description, "\n");
 @endphp
@@ -226,45 +230,47 @@
                     @include('admin.documents.carriedList', ['documents' => $course->documents, 'empty' => 'No documents. Documents people get with this course, such as handouts or an agreement to sign, are listed here.'])
                 </div>
             </section>
-            <section id="courseChannel" data-mh-part class="card mt-3" aria-labelledby="courseChannelTitle" data-testid="courseChannel">
+            @php($syncs = $channel['list'] instanceof \App\ApiClient\DirectorySyncList ? $channel['list']->items : [])
+            <section id="courseDirectorySync" data-mh-part class="card mt-3" aria-labelledby="courseDirectorySyncTitle" data-testid="courseDirectorySync">
                 <div class="card-header">
                     <div>
-                        <h2 class="card-title" id="courseChannelTitle">{{ DirectorySyncWords::COURSE_TITLE }}</h2>
-                        <p class="card-subtitle mb-0">{{ DirectorySyncWords::COURSE_LINE }}</p>
+                        <h2 class="card-title" id="courseDirectorySyncTitle">{{ DirectorySyncWords::COURSE_TITLE }}</h2>
+                        <p class="card-subtitle mb-0">{{ DirectorySyncWords::courseLine($syncs) }}</p>
                     </div>
                 </div>
                 @if ($faults->refusalFor(RemoveDirectorySync::FORM) !== null)
-                    <div class="card-body pb-0" data-testid="courseChannelRefused"><x-refusal :refusal="$faults->refusalFor(RemoveDirectorySync::FORM)" /></div>
+                    <div class="card-body pb-0" data-testid="courseDirectorySyncRefused"><x-refusal :refusal="$faults->refusalFor(RemoveDirectorySync::FORM)" /></div>
                 @endif
                 @if ($channel['list'] === null)
-                    <x-empty testid="courseChannelHidden">{{ DirectorySyncWords::CANNOT_SEE }}</x-empty>
+                    <x-empty testid="courseDirectorySyncHidden">{{ DirectorySyncWords::CANNOT_SEE }}</x-empty>
                 @elseif ($channel['list'] instanceof ShownRefusal)
                     <div class="card-body"><x-refusal :refusal="$channel['list']" /></div>
-                @elseif ($channel['list']->items === [])
-                    <x-empty testid="noCourseChannel">
+                @elseif ($syncs === [])
+                    <x-empty testid="noCourseDirectorySync">
                         {{ DirectorySyncWords::COURSE_EMPTY }}
                         @if ($course->retiredAt === null)
+                            @php($addLabel = DirectorySyncWords::courseAdd($channel['services']))
                             <x-slot:action>
-                                <x-permitted-action :when="$channel['mayManage']" :label="DirectorySyncWords::ADD" testid="addCourseChannel">
-                                    <a class="btn btn-outline-primary" href="{{ route('admin.directorySyncs.new', [MailingListInput::SET => PeopleSetKey::CompletedCourse->value, MailingListInput::recordField(PeopleSetRecordType::Course) => $course->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Courses\CourseDirectorySyncCard::PART }}" data-testid="addCourseChannel">{{ DirectorySyncWords::ADD }}</a>
+                                <x-permitted-action :when="$channel['mayManage'] && $channel['services'] !== []" :label="$addLabel" testid="addCourseDirectorySync" :words="$channel['mayManage'] ? DirectorySyncWords::NO_SERVICE : NoPermission::WORDS">
+                                    <a class="btn btn-outline-primary" href="{{ route('admin.directorySyncs.new', [MailingListInput::SET => PeopleSetKey::CompletedCourse->value, MailingListInput::recordField(PeopleSetRecordType::Course) => $course->id]) }}" data-mh-modal data-mh-target="{{ \App\Http\Controllers\Admin\Courses\CourseDirectorySyncCard::PART }}" data-testid="addCourseDirectorySync">{{ $addLabel }}</a>
                                 </x-permitted-action>
                             </x-slot:action>
                         @endif
                     </x-empty>
                 @else
-                    <x-table label="{{ DirectorySyncWords::COURSE_TITLE }}" :headings="['Channel', 'Last synced', 'Status', 'Actions']" :actions="true">
-                        @foreach ($channel['list']->items as $row)
-                            <tr data-testid="courseChannelRow">
-                                <td>{{ $row->channelName }}@if ($row->channelPrivate) <span class="badge bg-secondary-lt ms-1" data-testid="courseChannelPrivate">Private</span>@endif</td>
-                                <td data-testid="courseChannelSynced">@if ($row->syncedAt !== null)<x-moment :at="$row->syncedAt" />@else {{ DirectorySyncWords::NOT_YET }} @endif</td>
-                                <td data-testid="courseChannelStatus">{{ DirectorySyncWords::status($row) }}</td>
+                    <x-table :label="DirectorySyncWords::COURSE_TITLE" :headings="['Channel', 'Last synced', 'Status', 'Actions']" :actions="true">
+                        @foreach ($syncs as $row)
+                            <tr data-testid="courseDirectorySyncRow">
+                                <td>{{ DirectorySyncWords::channel($row) }}@if ($row->channelPrivate) <span class="badge bg-secondary-lt ms-1" data-testid="courseChannelPrivate">Private</span>@endif</td>
+                                <td data-testid="courseDirectorySyncSynced">@if ($row->syncedAt !== null)<x-moment :at="$row->syncedAt" />@else {{ DirectorySyncWords::NOT_YET }} @endif</td>
+                                <td data-testid="courseDirectorySyncStatus">{{ DirectorySyncWords::status($row) }}</td>
                                 <td>
-                                    <x-permitted-action :when="$channel['mayManage']" label="Delete" testid="deleteCourseChannel" small>
-                                        <x-confirm-action :id="'deleteCourseChannel-'.$row->id" testid="deleteCourseChannel" label="Delete" :title="DirectorySyncWords::DELETE_TITLE" confirm="Delete"
+                                    <x-permitted-action :when="$channel['mayManage']" :label="DirectorySyncWords::STOP" testid="stopCourseDirectorySync" small>
+                                        <x-confirm-action :id="'stopCourseDirectorySync-'.$row->id" testid="stopCourseDirectorySync" :label="DirectorySyncWords::STOP" :title="DirectorySyncWords::stopTitle($row)" :confirm="DirectorySyncWords::STOP"
                                                           :action="route('admin.directorySyncs.remove', ['directorySyncId' => $row->id])" method="delete" small :target="\App\Http\Controllers\Admin\Courses\CourseDirectorySyncCard::PART"
                                                           :etag="old(RemoveDirectorySync::DIRECTORY_SYNC) === $row->id ? RecordTags::forForm(request(), RemoveDirectorySync::FORM, $row->etag) : $row->etag">
-                                            <x-slot:fields><input type="hidden" name="{{ RemoveDirectorySync::DIRECTORY_SYNC }}" value="{{ $row->id }}"><input type="hidden" name="{{ MailingListInput::recordField(PeopleSetRecordType::Course) }}" value="{{ $course->id }}"></x-slot:fields>
-                                            <p>{{ DirectorySyncWords::DELETE_SAYS }}</p>
+                                            <x-slot:fields><input type="hidden" name="{{ RemoveDirectorySync::DIRECTORY_SYNC }}" value="{{ $row->id }}"><input type="hidden" name="{{ RemoveDirectorySync::CHANNEL_NAME }}" value="{{ $row->channelName }}"><input type="hidden" name="{{ MailingListInput::recordField(PeopleSetRecordType::Course) }}" value="{{ $course->id }}"></x-slot:fields>
+                                            <p>{{ DirectorySyncWords::stopSays($row) }}</p>
                                         </x-confirm-action>
                                     </x-permitted-action>
                                 </td>

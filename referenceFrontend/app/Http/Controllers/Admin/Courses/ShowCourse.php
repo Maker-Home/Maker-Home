@@ -37,7 +37,7 @@ use Psr\Clock\ClockInterface;
  * page (listEvents for the course, from today), for a person who may see every event, and, on a
  * course not retired, Schedule a class, which opens the event form with the course chosen, drawn disabled
  * for one who may not manage events. Under its
- * certifications stand its instructors ({@see CourseInstructorCard}), then the chat channel of the people who
+ * certifications stand its instructors ({@see CourseInstructorCard}), then the directory syncs of the people who
  * completed it ({@see CourseDirectorySyncCard}), and, for a person who may read the pay of instructors, how they
  * are paid ({@see InstructorPayCard}). Its picture, which every class of it shows as its own, stands at
  * the head of its description, with a notice that stays where the course was just created and its
@@ -48,7 +48,7 @@ use Psr\Clock\ClockInterface;
  * Edit holds every field of the course, its documents (CNT-7) and how its instructors are paid (INS-3)
  * among them; it is enabled for a person who may manage courses or set the pay, and its form draws disabled
  * what the person may not change. The forms that stay apart, and why: each instructor is a row added and
- * removed one at a time, and an add grants a certification and asks a reauthentication; the chat channel and
+ * removed one at a time, and an add grants a certification and asks a reauthentication; a directory sync and
  * a class it schedules are other records; Delete is an act.
  */
 final readonly class ShowCourse
@@ -71,7 +71,7 @@ final readonly class ShowCourse
      * @param  ClockInterface  $clock  Now.
      * @param  RefusalsForPeople  $refusals  The list's refusal, as the page shows it.
      * @param  CourseInstructorCard  $instructors  The Instructors card.
-     * @param  CourseDirectorySyncCard  $channel  The Channel card.
+     * @param  CourseDirectorySyncCard  $channel  The Synced course directory card.
      * @param  InstructorPayCard  $pay  The Instructor pay card.
      * @param  ExpiringDemand  $expiring  Whether the Demand card draws the expiring holders.
      * @param  UrlGenerator  $urls  The tabs of Class demand the Demand card leads to.

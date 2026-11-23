@@ -13,12 +13,14 @@ use Tests\Support\Admin\ContractAnswers as A;
 use Tests\Support\InPlace;
 
 /**
- * A course's Channel card (docs/design.md SLK-4, SLK-12), with the client faked: the directory syncs of
- * the people who completed the course, read with the set and the course, each with Last synced and
- * Status, and Delete redrawing the card; with none, Add a channel, which opens the Channels form with
- * People fixed to the course, sends the set and the course, and redraws the card; a fixed set the form
- * does not offer refused; the card for a person who may not see channels, and its presses drawn disabled
- * for one who may not manage them.
+ * A course's Synced course directory card (docs/design.md SLK-4, SLK-12), with the client faked: the
+ * directory syncs of the people who completed the course, read with the set and the course, each with its
+ * channel named with its chat service, Last synced and Status, the line under the title following
+ * removesPeople, and Stop syncing redrawing the card; with none, the button named for the one chat service,
+ * or for several, or drawn disabled for none, which opens the Directory sync form with its directory fixed
+ * to the course, sends the set and the course, and redraws the card; a fixed set the form does not offer
+ * refused; the card for a person who may not see directory syncs, and its presses drawn disabled for one
+ * who may not manage them.
  */
 final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
 {
@@ -31,42 +33,73 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
     /** Where the directory syncs are. */
     private const string CHANNELS = '/api/v1/directorySyncs';
 
+    /** Where the chat services that sync channels are. */
+    private const string SERVICES = '/api/v1/directorySyncTransports';
+
     /** What a person who manages a course's channel holds. */
     private const array MANAGES = ['events.course.view', 'messages.directorySync.view', 'messages.directorySync.manage', 'messages.list.view', 'events.course.list'];
 
-    public function test_the_card_lists_each_channel_of_the_course_with_its_sync_and_status_read_with_the_set_and_the_course(): void
+    public function test_the_card_lists_each_sync_of_the_course_with_its_service_and_status_read_with_the_set_and_the_course(): void
     {
         $this->signInHolding(self::MANAGES);
         $this->scriptCourse([
             self::channel('laser', 'laser-cutting', private: true, syncedAt: A::MOMENT),
-            self::channel('stuck', 'laser-old', problem: 'The chat service did not allow people to be added. Check the app.'),
+            self::channel('stuck', 'laser-old', problem: 'Chat could not be reached. Nothing was changed, and the next sync tries again.'),
         ]);
 
         $page = $this->get($this->page());
 
         self::assertAdminPage($page);
         $card = InPlace::part((string) $page->getContent(), CourseDirectorySyncCard::PART);
-        $this->assertStringContainsString('Everyone who completes a class of this course is added. Nobody is removed.', $card);
-        $this->assertMatchesRegularExpression('#laser-cutting.*Private.*<time datetime="2030-01-15T09:30:00Z">.*OK.*Delete#s', $card);
-        $this->assertMatchesRegularExpression('#laser-old.*Not yet.*The chat service did not allow people to be added\. Check the app\.#s', $card);
-        $this->assertStringNotContainsString('data-testid="addCourseChannel"', $card);
+        $this->assertStringContainsString('Synced course directory', $card);
+        $this->assertStringContainsString('Everyone who completes a class of this course is added to the channel. Nobody is removed.', $card);
+        $this->assertMatchesRegularExpression('#Chat: laser-cutting.*Private.*<time datetime="2030-01-15T09:30:00Z">.*OK.*Stop syncing#s', $card);
+        $this->assertMatchesRegularExpression('#Chat: laser-old.*Not yet.*Chat could not be reached\. Nothing was changed, and the next sync tries again\.#s', $card);
+        $this->assertStringNotContainsString('data-testid="addCourseDirectorySync"', $card);
+        $this->assertSame([], $this->api->callsTo('GET', self::SERVICES));
         $call = $this->api->callsTo('GET', self::CHANNELS)[0];
         $this->assertSame('completedCourse', $call['query']['set']);
         $this->assertSame(A::id('course'), $call['query']['recordId']);
     }
 
-    public function test_a_course_with_no_channel_says_so_and_offers_add_a_channel_with_people_fixed(): void
+    public function test_the_line_under_the_title_says_people_are_removed_where_the_sync_removes_them(): void
+    {
+        $this->signInHolding(self::MANAGES);
+        $this->scriptCourse([['removesPeople' => true] + self::channel('laser', 'laser-cutting')]);
+
+        $card = InPlace::part((string) $this->get($this->page())->assertOk()->getContent(), CourseDirectorySyncCard::PART);
+
+        $this->assertStringContainsString('Everyone who completes a class of this course is added to the channel. A person whose certification expires or is revoked is removed and told.', $card);
+        $this->assertStringNotContainsString('Nobody is removed.', $card);
+    }
+
+    public function test_a_course_with_no_sync_says_so_and_offers_sync_to_the_one_service_with_its_directory_fixed(): void
     {
         $this->signInHolding(self::MANAGES);
         $this->scriptCourse([]);
 
         $card = InPlace::part((string) $this->get($this->page())->assertOk()->getContent(), CourseDirectorySyncCard::PART);
 
-        $this->assertStringContainsString('No channel.', $card);
-        $this->assertStringContainsString('href="http://localhost/admin/directorySyncs/new?set=completedCourse&amp;courseId='.A::id('course').'" data-mh-modal="" data-mh-target="courseChannel"', $card);
+        $this->assertStringContainsString('Not synced.', $card);
+        $this->assertStringContainsString('Everyone who completes a class of this course is added to the channel. Nobody is removed.', $card);
+        $this->assertStringContainsString('href="http://localhost/admin/directorySyncs/new?set=completedCourse&amp;courseId='.A::id('course').'" data-mh-modal="" data-mh-target="courseDirectorySync" data-testid="addCourseDirectorySync">Sync to Chat</a>', $card);
     }
 
-    public function test_add_opens_the_form_with_people_fixed_to_the_course(): void
+    public function test_the_button_says_sync_to_a_channel_for_several_services_and_is_disabled_for_none(): void
+    {
+        $this->signInHolding(self::MANAGES);
+        $this->scriptCourse([], [self::service('chatPlugin', 'Chat'), self::service('otherChat', 'Other chat')]);
+        $this->scriptCourse([], []);
+
+        $several = InPlace::part((string) $this->get($this->page())->assertOk()->getContent(), CourseDirectorySyncCard::PART);
+        $none = $this->get($this->page());
+
+        $this->assertStringContainsString('data-testid="addCourseDirectorySync">Sync to a channel</a>', $several);
+        $this->assertMatchesRegularExpression('#<button type="button" class="btn btn-outline-secondary" disabled title="You can&\#039;t add a directory sync until a chat plugin that syncs channels is enabled." data-testid="addCourseDirectorySync">Sync to a channel#', (string) $none->getContent());
+        $none->assertSee("You can't add a directory sync until a chat plugin that syncs channels is enabled.");
+    }
+
+    public function test_add_opens_the_form_with_its_directory_fixed_to_the_course(): void
     {
         $this->signInHolding(self::MANAGES);
         $this->scriptForm();
@@ -74,10 +107,11 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
         $form = $this->get('/admin/directorySyncs/new?set=completedCourse&courseId='.A::id('course'));
 
         self::assertAdminPage($form);
-        $form->assertSee('People: Completed Laser cutting')->assertSee('name="fixed" value="1"', false);
+        $form->assertSee('data-testid="directorySyncFixedPart">Course directory: Laser cutting</p>', false)->assertSee('name="fixed" value="1"', false);
         $form->assertSee('<input type="hidden" name="set" value="completedCourse">', false);
         $form->assertSee('<input type="hidden" name="courseId" value="'.A::id('course').'">', false);
-        $form->assertDontSee('data-testid="channelSets"', false)->assertDontSee('<select class="form-select" id="directorySync-courseId"', false);
+        $form->assertSee("People who complete a class of this course are added within ten minutes. They stay, unless the course's certification removes them when it expires or is revoked.");
+        $form->assertDontSee('data-testid="directorySyncParts"', false)->assertDontSee('<select class="form-select" id="directorySync-courseId"', false);
     }
 
     public function test_a_fixed_set_the_form_does_not_offer_is_refused_as_the_form_refuses_one(): void
@@ -88,8 +122,8 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
         $unknown = (string) $this->get('/admin/directorySyncs/new?set=everyoneEver&courseId='.A::id('course'))->assertOk()->getContent();
         $otherCourse = (string) $this->get('/admin/directorySyncs/new?set=completedCourse&courseId='.A::id('elsewhere'))->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#data-testid="channelFixedRefused".*Choose who is in the channel\.#s', $unknown);
-        $this->assertMatchesRegularExpression('#data-testid="channelFixedRefused".*Choose the course\.#s', $otherCourse);
+        $this->assertMatchesRegularExpression('#data-testid="directorySyncFixedRefused".*Choose who is in the channel\.#s', $unknown);
+        $this->assertMatchesRegularExpression('#data-testid="directorySyncFixedRefused".*Choose the course\.#s', $otherCourse);
         $this->assertStringNotContainsString('name="fixed"', $unknown.$otherCourse);
     }
 
@@ -101,7 +135,7 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
         $this->api->answer('POST', self::CHANNELS, 201, self::channel('laser', 'laser-cutting'));
         $this->scriptCourse([self::channel('laser', 'laser-cutting')]);
         $this->api->answer('POST', self::CHANNELS, 201, self::channel('laser', 'laser-cutting'));
-        $fields = ['channel' => 'existing', 'place' => A::id('chatPlugin').':C0LASER', 'fixed' => '1', 'set' => 'completedCourse', 'courseId' => A::id('course'), IdempotencyKeys::FIELD => self::KEY];
+        $fields = ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'place' => [A::id('chatPlugin') => 'C0LASER'], 'fixed' => '1', 'set' => 'completedCourse', 'courseId' => A::id('course'), IdempotencyKeys::FIELD => self::KEY];
 
         $this->call('POST', '/admin/directorySyncs', $fields, [], [], InPlace::fromModal($page))->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(CourseDirectorySyncCard::PART))->assertOk()->getContent();
@@ -111,7 +145,7 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
         $this->assertSame(['pluginId' => A::id('chatPlugin'), 'peopleSet' => ['set' => 'completedCourse', 'recordId' => A::id('course')], 'place' => 'C0LASER'], $sent[0]['body']);
         $this->assertSame(self::KEY, $sent[0]['headers']['Idempotency-Key']);
         $this->assertStringContainsString('laser-cutting', InPlace::part($html, CourseDirectorySyncCard::PART));
-        $this->assertStringContainsString('data-testid="done">The channel is synced now.</div>', $html);
+        $this->assertStringContainsString('data-testid="done">Chat channel laser-cutting is now synced.</div>', $html);
         $plain->assertRedirect($page);
     }
 
@@ -121,11 +155,11 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
         $this->api->fallback('GET', '/api/v1/peopleSets', 200, A::list(self::sets()));
         $this->api->answer('POST', self::CHANNELS, 409, A::refusal('channelAlreadySynced', 'That channel is synced already.'));
 
-        $this->from(url($this->page()))->post('/admin/directorySyncs', ['channel' => 'existing', 'place' => A::id('chatPlugin').':C0LASER', 'fixed' => '1', 'set' => 'completedCourse', 'courseId' => A::id('course'), IdempotencyKeys::FIELD => self::KEY], [AnswerModal::HEADER => '1'])
+        $this->from(url($this->page()))->post('/admin/directorySyncs', ['channel' => 'existing', 'pluginId' => A::id('chatPlugin'), 'place' => [A::id('chatPlugin') => 'C0LASER'], 'fixed' => '1', 'set' => 'completedCourse', 'courseId' => A::id('course'), IdempotencyKeys::FIELD => self::KEY], [AnswerModal::HEADER => '1'])
             ->assertRedirect('/admin/directorySyncs/new?set=completedCourse&courseId='.A::id('course'));
     }
 
-    public function test_delete_redraws_the_card_in_place(): void
+    public function test_stop_syncing_redraws_the_card_in_place(): void
     {
         $this->signInHolding(self::MANAGES);
         $page = url($this->page());
@@ -134,15 +168,16 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
         $this->scriptCourse([]);
 
         $card = InPlace::part((string) $this->get($page)->assertOk()->getContent(), CourseDirectorySyncCard::PART);
-        $this->call('DELETE', '/admin/directorySyncs/'.A::id('laser'), ['etag' => self::TAG, 'courseId' => A::id('course')], [], [], InPlace::pressed(CourseDirectorySyncCard::PART, $page))
+        $this->call('DELETE', '/admin/directorySyncs/'.A::id('laser'), ['etag' => self::TAG, RemoveDirectorySync::CHANNEL_NAME => 'laser-cutting', 'courseId' => A::id('course')], [], [], InPlace::pressed(CourseDirectorySyncCard::PART, $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $html = (string) $this->get($page, InPlace::read(CourseDirectorySyncCard::PART))->assertOk()->getContent();
 
-        $this->assertStringContainsString('Delete this directory sync?', $card);
-        $this->assertStringContainsString('data-mh-target="courseChannel"', $card);
+        $this->assertStringContainsString('Stop syncing laser-cutting?', $card);
+        $this->assertStringContainsString('The Chat channel and everyone in it stay. Nobody is added or removed any more.', $card);
+        $this->assertStringContainsString('data-mh-target="courseDirectorySync"', $card);
         $this->assertStringContainsString('<input type="hidden" name="courseId" value="'.A::id('course').'">', $card);
-        $this->assertStringContainsString('No channel.', InPlace::part($html, CourseDirectorySyncCard::PART));
-        $this->assertStringContainsString('data-testid="done">The channel is no longer synced.</div>', $html);
+        $this->assertStringContainsString('Not synced.', InPlace::part($html, CourseDirectorySyncCard::PART));
+        $this->assertStringContainsString('data-testid="done">Stopped syncing laser-cutting.</div>', $html);
     }
 
     public function test_each_rows_delete_sends_its_own_tag_and_after_a_change_since_only_the_refused_row_keeps_the_tag_it_sent(): void
@@ -167,18 +202,19 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
         $this->assertSame([$drawn, $other], [$rowTag($card, 'laser'), $rowTag($card, 'wood')], 'The refused row keeps the tag it sent; the other carries its own.');
     }
 
-    public function test_the_card_says_who_may_not_see_channels_cannot_and_reads_none(): void
+    public function test_the_card_says_who_may_not_see_directory_syncs_cannot_and_reads_none(): void
     {
         $this->signInHolding(['events.course.view']);
         $this->scriptCourse(null);
 
         $card = InPlace::part((string) $this->get($this->page())->assertOk()->getContent(), CourseDirectorySyncCard::PART);
 
-        $this->assertStringContainsString("You can't see channels.", $card);
+        $this->assertStringContainsString("You can't see directory syncs.", $card);
         $this->assertSame([], $this->api->callsTo('GET', self::CHANNELS));
+        $this->assertSame([], $this->api->callsTo('GET', self::SERVICES));
     }
 
-    public function test_add_and_delete_are_drawn_disabled_for_who_may_see_but_not_manage_channels(): void
+    public function test_sync_and_stop_syncing_are_drawn_disabled_for_who_may_see_but_not_manage_directory_syncs(): void
     {
         $this->signInHolding(['events.course.view', 'messages.directorySync.view']);
         $this->scriptCourse([]);
@@ -188,8 +224,8 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
         $empty = $this->get($this->page());
         $listed = $this->get($this->page());
 
-        self::assertControlDisabled($empty, 'addCourseChannel');
-        self::assertControlDisabled($listed, 'deleteCourseChannel');
+        self::assertControlDisabled($empty, 'addCourseDirectorySync');
+        self::assertControlDisabled($listed, 'stopCourseDirectorySync');
     }
 
     /**
@@ -203,23 +239,28 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
     /**
      * Script the reads of one drawing of the course's page.
      *
-     * @param  ?list<array<string, mixed>>  $channels  The channels listDirectorySyncs answers; null where the page reads none.
+     * @param  ?list<array<string, mixed>>  $channels  The syncs listDirectorySyncs answers; null where the page reads none.
+     * @param  ?list<array<string, mixed>>  $services  The chat services that sync channels, read where the course has no sync; one unless given.
      */
-    private function scriptCourse(?array $channels): void
+    private function scriptCourse(?array $channels, ?array $services = null): void
     {
         $this->api->answer('GET', '/api/v1/courses/'.A::id('course'), 200, self::course());
         $this->api->answer('GET', '/api/v1/courses/'.A::id('course').'/instructors', 200, A::list([]));
         if ($channels !== null) {
             $this->api->answer('GET', self::CHANNELS, 200, A::list($channels));
         }
+        if ($channels === []) {
+            $this->api->answer('GET', self::SERVICES, 200, A::list($services ?? [self::service('chatPlugin', 'Chat')]));
+        }
         $this->api->answer('GET', '/api/v1/rosterTypes', 200, EventsScreenTestCase::rosterTypes());
     }
 
     /**
-     * Script the reads the Channels form makes: one listed chat channel, the sets and the courses.
+     * Script the reads the Directory sync form makes: one chat service, one listed chat channel, the sets and the courses.
      */
     private function scriptForm(): void
     {
+        $this->api->fallback('GET', self::SERVICES, 200, A::list([self::service('chatPlugin', 'Chat')]));
         $this->api->fallback('GET', '/api/v1/chatChannels', 200, A::list([
             ['etag' => '"r08e550769dadff9dfa5584116dffe430"', 'pluginId' => A::id('chatPlugin'), 'pluginName' => 'Chat', 'place' => 'C0LASER', 'name' => 'laser-cutting', 'private' => false, 'directorySyncId' => null],
         ]));
@@ -238,6 +279,18 @@ final class CourseDirectorySyncScreensTest extends AdminScreenTestCase
             ['etag' => '"rf040e7c00ed6ed447163fe1e5dbac6b4"', 'set' => 'goodStandingOrGrace', 'recordType' => null, 'words' => 'members'],
             ['etag' => '"r40bce31639fc5671c0a549b404cfd9e3"', 'set' => 'completedCourse', 'recordType' => 'course', 'words' => 'the people who completed one course'],
         ];
+    }
+
+    /**
+     * A chat service that syncs channels, as listDirectorySyncTransports answers it.
+     *
+     * @param  string  $word  The word its plugin's id is made from.
+     * @param  string  $name  Its name.
+     * @return array<string, mixed>
+     */
+    private static function service(string $word, string $name): array
+    {
+        return ['etag' => '"r5e7a1c2b3d4e5f60718293a4b5c6d7e8"', 'pluginId' => A::id($word), 'name' => $name];
     }
 
     /**

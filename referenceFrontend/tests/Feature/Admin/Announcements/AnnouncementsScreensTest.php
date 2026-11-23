@@ -57,7 +57,7 @@ final class AnnouncementsScreensTest extends AdminScreenTestCase
         $offered = $this->get('/admin/announcements')->assertOk();
 
         self::assertMenuOffers($offered, 'Announcements');
-        $offered->assertSeeInOrder(['<span class="nav-link-title">Broadcasts</span>', '<span class="nav-link-title">Announcements</span>', '<span class="nav-link-title">Channels</span>'], false);
+        $offered->assertSeeInOrder(['<span class="nav-link-title">Broadcasts</span>', '<span class="nav-link-title">Announcements</span>', '<span class="nav-link-title">Directory sync</span>'], false);
         self::assertMenuEntryIn($offered, 'Announcements', 'Communications');
     }
 

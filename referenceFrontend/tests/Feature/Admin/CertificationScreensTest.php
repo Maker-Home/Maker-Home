@@ -113,7 +113,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $page->assertSee('data-testid="editCertification"', false)->assertSee('data-testid="deleteCertification"', false);
     }
 
-    public function test_a_certifications_page_names_its_course_s_channel_and_says_people_are_removed_from_it_where_they_are(): void
+    public function test_a_certifications_page_names_its_course_s_synced_channels_with_their_service_and_says_people_are_removed_from_it_where_they_are(): void
     {
         $this->signInHolding(['certifications.certification.view', 'messages.directorySync.view']);
         $id = A::id('laser');
@@ -124,11 +124,15 @@ final class CertificationScreensTest extends AdminScreenTestCase
             'id' => A::id('basicsChannel'), 'etag' => '"rffbeb1a2f010a2c7e38f588ae201048d"', 'pluginId' => A::id('chatPlugin'), 'pluginName' => 'Chat', 'place' => 'C0BASICS', 'channelName' => 'laser-basics', 'channelPrivate' => false,
             'peopleSet' => ['set' => 'completedCourse', 'record' => ['id' => A::id('basics'), 'etag' => '"r9655c4ed73af4eb60d53ba3688e9493b"', 'name' => 'Laser basics']],
             'removesPeople' => true, 'syncedAt' => null, 'problem' => null, 'createdAt' => A::MOMENT,
+        ], [
+            'id' => A::id('basicsCrew'), 'etag' => '"rffbeb1a2f010a2c7e38f588ae201048e"', 'pluginId' => A::id('otherChat'), 'pluginName' => 'Other chat', 'place' => 'C0CREW', 'channelName' => 'laser-crew', 'channelPrivate' => true,
+            'peopleSet' => ['set' => 'completedCourse', 'record' => ['id' => A::id('basics'), 'etag' => '"r9655c4ed73af4eb60d53ba3688e9493b"', 'name' => 'Laser basics']],
+            'removesPeople' => true, 'syncedAt' => null, 'problem' => null, 'createdAt' => A::MOMENT,
         ]]));
 
         $page = $this->get('/admin/certifications/'.$id);
 
-        $page->assertSeeInOrder(['Course', 'Laser basics', 'Course channel', 'laser-basics', 'People are removed from the channel when this certification expires or is revoked.']);
+        $page->assertSeeInOrder(['Course', 'Laser basics', 'Course directory synced to', 'Chat: laser-basics, Other chat: laser-crew', 'People are removed from the channel when this certification expires or is revoked.']);
         $this->assertSame(['set' => 'completedCourse', 'recordId' => A::id('basics'), 'limit' => '10'], $this->api->callsTo('GET', '/api/v1/directorySyncs')[0]['query']);
     }
 

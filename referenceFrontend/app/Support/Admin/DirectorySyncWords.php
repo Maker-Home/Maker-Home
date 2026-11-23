@@ -5,113 +5,229 @@ declare(strict_types=1);
 namespace App\Support\Admin;
 
 use App\ApiClient\DirectorySync;
+use App\ApiClient\DirectorySyncTransport;
 use App\ApiClient\MailingListPeopleSet;
 use App\ApiClient\PeopleSetKey;
 
 /**
- * What the Channels screen says (docs/design.md SLK-4): the people a directory sync follows, whether
- * it removes people, its status, and the sentences of the page and its form. Every word about a channel is
- * worked out from what the API answered, and decides nothing.
+ * What the Directory sync page, its form and a course's Synced course directory card say (docs/design.md
+ * SLK-4, SLK-12): the part of the directory a directory sync follows, its channel by the chat service's
+ * own name, whether it removes people, its status, and the sentences of the page, the form and the card.
+ * Every word about a sync is worked out from what the API answered, and decides nothing.
  */
 final readonly class DirectorySyncWords
 {
-    /** The page's title. */
-    public const string TITLE = 'Channels';
+    /** The page's title and its menu entry. */
+    public const string TITLE = 'Directory sync';
 
     /** The line under the title. */
-    public const string LINE = 'Chat channels that add and remove people by themselves.';
+    public const string LINE = 'Keeps chat channels in sync with the directory, or a part of it.';
 
-    /** The list with no channel. */
+    /** The card and the table of the page. */
+    public const string LIST_TITLE = 'Directory syncs';
+
+    /** The list with no directory sync. */
     public const string EMPTY = 'No directory syncs yet.';
 
-    /** The form's title. */
-    public const string ADD = 'Add a channel';
+    /** The page's button and the form's title. */
+    public const string ADD = 'Add a directory sync';
+
+    /** The form's save. */
+    public const string SAVE = 'Sync';
+
+    /** Why Add is drawn disabled where no chat plugin that syncs channels is enabled. */
+    public const string NO_SERVICE = "You can't add a directory sync until a chat plugin that syncs channels is enabled.";
+
+    /** A row's button and its confirm's button. */
+    public const string STOP = 'Stop syncing';
 
     /** The line under the form's fields. */
-    public const string WITHIN = 'People are added within ten minutes. People who no longer qualify are removed and told.';
+    public const string WITHIN = 'People are added within ten minutes. People who leave this part of the directory are removed from the channel and told.';
 
-    /** What "A new channel" says where it cannot be chosen. */
-    public const string CHOOSE_EXISTING = 'Choose an existing channel.';
+    /** The line under the form's fields where it is fixed to a course. */
+    public const string WITHIN_COURSE = "People who complete a class of this course are added within ten minutes. They stay, unless the course's certification removes them when it expires or is revoked.";
 
-    /** The done line of an add. */
-    public const string ADDED = 'The channel is synced now.';
+    /** What a person who may not see directory syncs reads in their place. */
+    public const string CANNOT_SEE = "You can't see directory syncs.";
 
-    /** The done line of a delete. */
-    public const string DELETED = 'The channel is no longer synced.';
-
-    /** The question of the confirm that deletes one. */
-    public const string DELETE_TITLE = 'Delete this directory sync?';
-
-    /** What deleting one keeps and stops. */
-    public const string DELETE_SAYS = 'The channel and the people in it stay. Nobody is added or removed any more.';
-
-    /** What a set's record that is gone reads. */
+    /** What a part's record that is gone reads. */
     public const string RECORD_GONE = 'No longer on record';
 
     /** The title of a course's card. */
-    public const string COURSE_TITLE = 'Channel';
+    public const string COURSE_TITLE = 'Synced course directory';
 
-    /** The line under the title of a course's card. */
-    public const string COURSE_LINE = 'Everyone who completes a class of this course is added. Nobody is removed.';
+    /** The line under the title of a course's card where nobody is removed, or with no sync. */
+    public const string COURSE_LINE = 'Everyone who completes a class of this course is added to the channel. Nobody is removed.';
 
-    /** A course's card with no channel. */
-    public const string COURSE_EMPTY = 'No channel.';
+    /** The line under the title of a course's card where its sync removes people. */
+    public const string COURSE_LINE_REMOVES = 'Everyone who completes a class of this course is added to the channel. A person whose certification expires or is revoked is removed and told.';
 
-    /** A course's card for a person who may not see channels. */
-    public const string CANNOT_SEE = "You can't see channels.";
+    /** A course's card with no sync. */
+    public const string COURSE_EMPTY = 'Not synced.';
 
-    /** The status of a channel that has not synced yet. */
+    /** A course's button where several chat services sync channels, or none does. */
+    public const string COURSE_ADD = 'Sync to a channel';
+
+    /** Last synced, before the first sync. */
     public const string NOT_YET = 'Not yet';
 
+    /** The words of each part of the directory, by the set's key. */
+    private const array PARTS = [
+        'goodStandingOrGrace' => 'Member directory',
+        'goodStanding' => 'Member directory: good standing',
+        'onPlan' => 'Plan directory',
+        'roleHolders' => 'Role directory',
+        'certificationHolders' => 'Certification directory',
+        'eventRegistrants' => 'Event directory',
+        'instructors' => 'Instructor directory',
+        'completedCourse' => 'Course directory',
+    ];
+
+    /** The parts of the directory that name a record, by the set's key. */
+    private const array NAMES_RECORD = ['onPlan', 'roleHolders', 'certificationHolders', 'eventRegistrants', 'completedCourse'];
+
     /**
-     * The people a form opened with its set fixed adds, after "People: ": "Completed {course}" for the
-     * people who completed a course, and the set's words with its record's name for any other.
+     * A part of the directory without its record, as the form's radios name it: the words of a set the
+     * frontend knows, or the API's words for one it does not, capitalized.
      *
-     * @param  MailingListPeopleSet  $set  The set, as listPeopleSets gave it.
-     * @param  string  $recordName  The name of the record it names, as the form's choices give it.
+     * @param  PeopleSetKey|string  $key  The set's key.
+     * @param  ?MailingListPeopleSet  $set  The set as listPeopleSets gave it; null where it did not.
      */
-    public static function fixedPeople(MailingListPeopleSet $set, string $recordName): string
+    public static function part(PeopleSetKey|string $key, ?MailingListPeopleSet $set): string
     {
-        return $set->set === PeopleSetKey::CompletedCourse ? 'Completed '.$recordName : MailingListWords::set($set).': '.$recordName;
+        $value = $key instanceof PeopleSetKey ? $key->value : $key;
+
+        return self::PARTS[$value] ?? ($set === null ? Words::of($value) : MailingListWords::set($set));
     }
 
     /**
-     * The people a channel follows: the set's words with its record's name, or with a sentence where the
-     * record it names is gone. A set the read of the sets does not give is named by its key in words.
+     * The part of the directory a form opened fixed to one follows, as one line: "Course directory:
+     * Laser cutting", or the part's words alone where it names no record.
      *
-     * @param  DirectorySync  $channel  The channel.
+     * @param  MailingListPeopleSet  $set  The set, as listPeopleSets gave it.
+     * @param  ?string  $recordName  The name of the record it names, as the form's choices give it; null for none.
+     */
+    public static function fixedPart(MailingListPeopleSet $set, ?string $recordName): string
+    {
+        $words = self::part($set->set, $set);
+
+        return $recordName === null ? $words : $words.': '.$recordName;
+    }
+
+    /**
+     * The part of the directory a sync follows: the part's words with its record's name, or with "No
+     * longer on record" where the record it names is gone.
+     *
+     * @param  DirectorySync  $sync  The directory sync.
      * @param  array<string, MailingListPeopleSet>  $sets  The sets listPeopleSets gave, by key; empty where it was refused.
      */
-    public static function people(DirectorySync $channel, array $sets): string
+    public static function directory(DirectorySync $sync, array $sets): string
     {
-        $chosen = $channel->peopleSet;
+        $chosen = $sync->peopleSet;
         $key = $chosen->set instanceof PeopleSetKey ? $chosen->set->value : $chosen->set;
         $set = $sets[$key] ?? null;
-        $words = $set === null ? Words::of($chosen->set) : MailingListWords::set($set);
+        $words = self::part($key, $set);
         if ($chosen->record !== null) {
             return $words.': '.$chosen->record->name;
         }
 
-        return $set !== null && $set->recordType !== null ? $words.': '.self::RECORD_GONE : $words;
+        return in_array($key, self::NAMES_RECORD, true) || $set?->recordType !== null ? $words.': '.self::RECORD_GONE : $words;
     }
 
     /**
-     * Whether a channel removes the people who leave its set, in a word.
+     * A sync's channel, named with its chat service, as "{chat service}: {channel}".
      *
-     * @param  DirectorySync  $channel  The channel.
+     * @param  DirectorySync  $sync  The directory sync.
      */
-    public static function removesPeople(DirectorySync $channel): string
+    public static function channel(DirectorySync $sync): string
     {
-        return $channel->removesPeople ? 'Yes' : 'No';
+        return $sync->pluginName.': '.$sync->channelName;
     }
 
     /**
-     * A channel's status: OK, or what stopped its last run, as the server wrote it.
+     * Whether a sync removes the people who leave its part of the directory, in a word.
      *
-     * @param  DirectorySync  $channel  The channel.
+     * @param  DirectorySync  $sync  The directory sync.
      */
-    public static function status(DirectorySync $channel): string
+    public static function removesPeople(DirectorySync $sync): string
     {
-        return $channel->problem ?? 'OK';
+        return $sync->removesPeople ? 'Yes' : 'No';
+    }
+
+    /**
+     * A sync's status: OK, or what stopped its last sync, as the server worded it.
+     *
+     * @param  DirectorySync  $sync  The directory sync.
+     */
+    public static function status(DirectorySync $sync): string
+    {
+        return $sync->problem ?? 'OK';
+    }
+
+    /**
+     * The title of the confirm that stops a sync.
+     *
+     * @param  DirectorySync  $sync  The directory sync.
+     */
+    public static function stopTitle(DirectorySync $sync): string
+    {
+        return 'Stop syncing '.$sync->channelName.'?';
+    }
+
+    /**
+     * What stopping a sync keeps and stops.
+     *
+     * @param  DirectorySync  $sync  The directory sync.
+     */
+    public static function stopSays(DirectorySync $sync): string
+    {
+        return 'The '.$sync->pluginName.' channel and everyone in it stay. Nobody is added or removed any more.';
+    }
+
+    /**
+     * The done line of a stop.
+     *
+     * @param  string  $channelName  The channel's name, as the confirm sent it; blank where it sent none.
+     */
+    public static function stopped(string $channelName): string
+    {
+        return $channelName === '' ? 'Stopped syncing.' : 'Stopped syncing '.$channelName.'.';
+    }
+
+    /**
+     * The done line of an add.
+     *
+     * @param  DirectorySync  $sync  The directory sync made.
+     */
+    public static function added(DirectorySync $sync): string
+    {
+        return $sync->pluginName.' channel '.$sync->channelName.' is now synced.';
+    }
+
+    /**
+     * The line under a course's card: whether its sync removes people, as the API answers it.
+     *
+     * @param  list<DirectorySync>  $syncs  The course's directory syncs; empty for none.
+     */
+    public static function courseLine(array $syncs): string
+    {
+        foreach ($syncs as $sync) {
+            if ($sync->removesPeople) {
+                return self::COURSE_LINE_REMOVES;
+            }
+        }
+
+        return self::COURSE_LINE;
+    }
+
+    /**
+     * The button of a course's card: "Sync to {chat service}" where one chat service syncs channels, "Sync
+     * to a channel" where several do, or none.
+     *
+     * @param  list<DirectorySyncTransport>  $services  The chat services that sync channels.
+     */
+    public static function courseAdd(array $services): string
+    {
+        return count($services) === 1 ? 'Sync to '.$services[0]->name : self::COURSE_ADD;
     }
 }

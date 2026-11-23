@@ -2,8 +2,8 @@
     One certification's page (App\Http\Controllers\Admin\Certifications\ShowCertification, CERT-1, CERT-4,
     CERT-6, CERT-9, CERT-13): $certification as readCertification gives it. Facts: the area it is managed
     from, how long a period lasts, when renewal opens and how long after its end it can be renewed, the ways
-    it renews, the course that grants it and the one that refreshes it, the channel of that course where
-    $courseChannels names one the caller may see, with whether people are removed from it when the
+    it renews, the course that grants it and the one that refreshes it, the channels of that course's directory
+    syncs where $courseChannels names one the caller may see ("{chat service}: {channel}"), with whether people are removed from it when the
     certification expires or is revoked, whether it may be granted by hand,
     its description as plain text and its status. Requirements (CERT-15) lists what a person must have
     before it is granted, in order, each in a few words (App\Support\Admin\RequirementWords), or None. Required by names the tools and the areas that require it,
@@ -83,7 +83,7 @@
             <dt class="col-5">Renews by</dt><dd class="col-7" data-testid="certificationRenewal">{{ CertificationWords::renewal($certification->renewalMethods) }}</dd>
             <dt class="col-5">Course</dt><dd class="col-7" data-testid="certificationCourse">{{ $certification->course?->name ?? 'None' }}</dd>
             @if ($courseChannels !== [])
-                <dt class="col-5">Course channel</dt>
+                <dt class="col-5">Course directory synced to</dt>
                 <dd class="col-7" data-testid="certificationCourseChannel">
                     {{ implode(', ', $courseChannels) }}
                     @if ($certification->removesFromCourseChannel)
