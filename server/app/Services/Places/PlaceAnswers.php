@@ -11,23 +11,30 @@ use App\Enums\Catalogue\Permission;
 use App\Http\Resources\Access\PlaceRequirement;
 use App\Http\Resources\Areas\AccessArea;
 use App\Http\Resources\Areas\AreaHoursAbove;
+use App\Http\Resources\Areas\AreaRequirement as AreaRequirementAnswer;
 use App\Http\Resources\Areas\AreaSummary;
 use App\Http\Resources\Areas\PlaceAgeLine;
+use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\Hardware\Hardware as HardwareAnswer;
 use App\Http\Resources\Hours\HoursPeriod;
 use App\Http\Resources\Tools\Tool as ToolAnswer;
 use App\Http\Resources\Tools\ToolYours;
 use App\Models\Areas\Area;
 use App\Models\Hardware\Hardware;
+use App\Models\Requirements\Requirement;
 use App\Models\Tools\Tool;
 use App\Services\Access\AccessDecision;
 use App\Services\Access\PlaceRequirements;
 use App\Services\Access\ToolSessions;
 use App\Services\Areas\AreaHours;
+use App\Services\Areas\AreaRequirements;
+use App\Services\Documents\DocumentVersions;
 use App\Services\Hardware\HardwareAnswers;
+use App\Services\Requirements\Requirements;
 use App\Support\Access\AccessQuestion;
 use App\Support\Api\Caller;
 use App\Support\Areas\AreaChain;
+use App\Support\Areas\AreaRequirement;
 use Illuminate\Database\Eloquent\Collection;
 use Psr\Clock\ClockInterface;
 
@@ -50,7 +57,7 @@ use Psr\Clock\ClockInterface;
  * is read for every tool of an answer in one statement (ACC-9). A read carries the line in force for every age band too, as the access decision reads it
  * ({@see AccessAgeLines}), so the screen and the decision read one thing (AGE-4). An area's read carries its
  * weekly hours and those of each area above it that has some, the nearest first, read for the whole chain in
- * one statement (ACC-16).
+ * one statement (ACC-16), and what a person must have to be in it, its own list and each area's above (ACC-30).
  */
 final readonly class PlaceAnswers
 {
@@ -67,6 +74,9 @@ final readonly class PlaceAnswers
      * @param  AccessAgeLines  $ageLines  The line in force for every band at a tool or an area.
      * @param  ToolSessions  $sessions  Who holds each tool now.
      * @param  AreaHours  $hours  The weekly hours of an area and of each area above it.
+     * @param  AreaRequirements  $areaRequirements  What an area and each area above it list.
+     * @param  Requirements  $lists  The agreements an area's list names.
+     * @param  DocumentVersions  $versions  The version each of those agreements stands at.
      */
     public function __construct(
         private HardwareAnswers $hardware,
@@ -78,6 +88,9 @@ final readonly class PlaceAnswers
         private AccessAgeLines $ageLines,
         private ToolSessions $sessions,
         private AreaHours $hours,
+        private AreaRequirements $areaRequirements,
+        private Requirements $lists,
+        private DocumentVersions $versions,
     ) {}
 
     /**
@@ -130,7 +143,37 @@ final readonly class PlaceAnswers
             }
         }
 
-        return AccessArea::of($chain, $this->located($caller, $area, 'area_id'), PlaceRequirement::list($this->requirements->ofArea($chain)), PlaceAgeLine::list($this->ageLines->inForceAt($area, $chain)), HoursPeriod::list($hours[$area->id] ?? null), $above);
+        return AccessArea::of($chain, $this->located($caller, $area, 'area_id'), PlaceRequirement::list($this->requirements->ofArea($chain)), $this->listed($chain), PlaceAgeLine::list($this->ageLines->inForceAt($area, $chain)), HoursPeriod::list($hours[$area->id] ?? null), $above);
+    }
+
+    /**
+     * What a person must have to be in an area, as its read shows it: its own, in order, then what each area
+     * above lists, the nearest first, each agreement and the ID check once, each agreement at the version it
+     * stands at. Three statements at most: the lists, the agreements and their versions.
+     *
+     * @param  AreaChain  $chain  The area and every area above it, the area first.
+     * @return list<AreaRequirementAnswer>
+     */
+    private function listed(AreaChain $chain): array
+    {
+        $listed = $this->areaRequirements->ofChains([$chain])[0] ?? [];
+        $agreements = $this->lists->agreementsOf(array_map(static fn (AreaRequirement $each): Requirement => $each->requirement, $listed));
+        $current = $this->versions->currentOf(array_values($agreements));
+        $byKey = [];
+        foreach ($chain->areas as $each) {
+            $byKey[$each->id] = $each;
+        }
+        $own = $chain->areas[0]->id ?? null;
+
+        return array_map(static function (AreaRequirement $each) use ($agreements, $current, $byKey, $own): AreaRequirementAnswer {
+            $agreement = $each->requirement->document_id === null ? null : $agreements[$each->requirement->document_id];
+
+            return new AreaRequirementAnswer(
+                $each->requirement->type,
+                $agreement === null ? null : DocumentSummary::of($agreement, $current[$agreement->id]),
+                $each->areaKey === $own ? null : AreaSummary::of($byKey[$each->areaKey] ?? null),
+            );
+        }, $listed);
     }
 
     /**

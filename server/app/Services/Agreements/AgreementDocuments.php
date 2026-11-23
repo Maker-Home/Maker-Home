@@ -10,6 +10,7 @@ use App\Models\Agreements\AgreementSignature;
 use App\Models\Documents\Document;
 use App\Models\Documents\DocumentVersion;
 use App\Models\People\Person;
+use App\Services\Areas\AreaRequirements;
 use App\Services\Documents\DocumentBook;
 use App\Services\Documents\DocumentVersions;
 use App\Services\Requirements\Requirements;
@@ -50,12 +51,14 @@ final readonly class AgreementDocuments
      * @param  CursorPager  $pager  Pages a person's agreements.
      * @param  SettingsReader  $settings  Which agreement events ask as the waiver.
      * @param  Requirements  $requirements  Which certification requires an agreement.
+     * @param  AreaRequirements  $areaRequirements  Which area requires an agreement.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private CursorPager $pager,
         private SettingsReader $settings,
         private Requirements $requirements,
+        private AreaRequirements $areaRequirements,
     ) {}
 
     /**
@@ -180,15 +183,16 @@ final readonly class AgreementDocuments
 
     /**
      * Why an agreement may not be retired now, or null where it may: it holds memberships, the setting that
-     * names the waiver events ask names it, or a certification not deleted requires it (MEM-6, AGR-4, CERT-15).
-     * Retired, it would ask nobody, so a membership, an event or a certification would stop asking it unseen.
+     * names the waiver events ask names it, or a certification not deleted or an area not retired requires it
+     * (MEM-6, AGR-4, CERT-15, ACC-30). Retired, it would ask nobody, so a membership, an event, a certification or
+     * a place would stop asking it unseen.
      *
      * @param  Document  $agreement  The agreement, locked to be written.
      */
     public function refusalToRetire(Document $agreement): ?Refusal
     {
         return $this->refusalWhileAsked($agreement, 'You can\'t delete it while it holds memberships. Stop holding memberships first.', 'You can\'t delete it while events ask it as the waiver.')
-            ?? $this->refusalWhileRequired($agreement, 'You can\'t delete it while %s requires it. Take it off that certification\'s requirements first.');
+            ?? $this->refusalWhileRequired($agreement, 'You can\'t delete it while %s requires it. Take it off that certification\'s requirements first.', 'You can\'t delete it while %s requires it. Take it off that area\'s requirements first.');
     }
 
     /**
@@ -196,32 +200,36 @@ final readonly class AgreementDocuments
      * waiver events ask names it (AGR-4). Cleared, it would be signed by nobody while the setting still named
      * it, and the doors, which ask the waiver, would refuse everyone. An agreement that holds memberships may be
      * cleared: clearing its signing ends the hold with it, so no membership is left waiting on it. Nor while a
-     * certification not deleted requires it (CERT-15): nobody could meet the requirement.
+     * certification not deleted or an area not retired requires it (CERT-15, ACC-30): nobody could meet the
+     * requirement.
      *
      * @param  Document  $agreement  The agreement, locked to be written.
      */
     public function refusalToClearSigning(Document $agreement): ?Refusal
     {
         return $this->refusalAsTheWaiver($agreement, 'You can\'t turn off signing for the waiver. Choose another waiver in the registration settings first.')
-            ?? $this->refusalWhileRequired($agreement, 'You can\'t turn off signing while %s requires it. Take it off that certification\'s requirements first.');
+            ?? $this->refusalWhileRequired($agreement, 'You can\'t turn off signing while %s requires it. Take it off that certification\'s requirements first.', 'You can\'t turn off signing while %s requires it. Take it off that area\'s requirements first.');
     }
 
     /**
      * The refusal `documentInUse` while a certification not deleted requires an agreement, naming the first by
-     * its name, in the words of the act refused, or null where none does. It is read under the agreement's lock,
-     * which a write of a certification's requirements waits on.
+     * its name, or else while an area not retired lists it (ACC-30), naming the first area by its name, in the
+     * words of the act refused; null where none does. It is read under the agreement's lock, which a write of a
+     * list of requirements waits on.
      *
      * @param  Document  $agreement  The agreement, locked to be written.
      * @param  string  $words  The words a person reads, with `%s` where the certification's name goes.
+     * @param  string  $areaWords  The words a person reads, with `%s` where the area's name goes.
      */
-    private function refusalWhileRequired(Document $agreement, string $words): ?Refusal
+    private function refusalWhileRequired(Document $agreement, string $words, string $areaWords): ?Refusal
     {
         $certification = $this->requirements->firstRequiring($agreement);
-        if ($certification === null) {
-            return null;
+        if ($certification !== null) {
+            return new Refusal(RefusalCode::DocumentInUse, sprintf($words, $certification->name), 'A certification not deleted requires the agreement.');
         }
+        $area = $this->areaRequirements->firstRequiring($agreement);
 
-        return new Refusal(RefusalCode::DocumentInUse, sprintf($words, $certification->name), 'A certification not deleted requires the agreement.');
+        return $area === null ? null : new Refusal(RefusalCode::DocumentInUse, sprintf($areaWords, $area->name), 'An area not retired requires the agreement.');
     }
 
     /**

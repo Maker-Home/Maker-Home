@@ -5,12 +5,16 @@ declare(strict_types=1);
 namespace App\Services\Access;
 
 use App\Enums\Catalogue\RefusalCode;
+use App\Enums\Requirements\CredentialAccepts;
+use App\Enums\Requirements\RequirementType;
 use App\Models\Areas\Area;
 use App\Models\Areas\AreaCertification;
 use App\Models\Certifications\Certification;
 use App\Models\Tools\Tool;
 use App\Models\Tools\ToolCertification;
+use App\Services\Areas\AreaRequirements;
 use App\Services\Certifications\Certifications;
+use App\Services\Requirements\Requirements;
 use App\Support\Access\PlaceRequirement;
 use App\Support\Api\StandardRefusals;
 use App\Support\Areas\AreaChain;
@@ -37,10 +41,14 @@ final readonly class PlaceRequirements
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  Certifications  $certifications  Each certification named, taken for update.
+     * @param  Requirements  $lists  Checks the agreements an area's list names.
+     * @param  AreaRequirements  $areaRequirements  Writes an area's list.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
         private Certifications $certifications,
+        private Requirements $lists,
+        private AreaRequirements $areaRequirements,
     ) {}
 
     /**
@@ -82,17 +90,21 @@ final readonly class PlaceRequirements
     }
 
     /**
-     * Set what an area requires. The caller has its actor set.
+     * Set what an area requires: the certifications attached to it, and, where it is sent, its list of
+     * requirements (ACC-30), whole, in one transaction under the area's lock, so a refusal of either writes
+     * nothing. The caller has its actor set.
      *
      * @param  Area  $area  The area the path named.
      * @param  list<array{certificationId: string, required: bool}>  $certifications  Each certification as
      *                                                                                sent, each once, ten at most.
+     * @param  ?list<array{type: RequirementType, documentId: ?string, accepts: ?CredentialAccepts}>  $requirements  The list as sent; null to leave it unchanged.
      * @return Area|Refusal The area, or a refusal with code `unknownReference` for a certification not
-     *                      found or deleted, or `notFound` for an area that is retired.
+     *                      found or deleted, or for an agreement not in use, or `notFound` for an area
+     *                      that is retired.
      */
-    public function setForArea(Area $area, array $certifications): Area|Refusal
+    public function setForArea(Area $area, array $certifications, ?array $requirements = null): Area|Refusal
     {
-        return $this->connections->connection()->transaction(function () use ($area, $certifications): Area|Refusal {
+        return $this->connections->connection()->transaction(function () use ($area, $certifications, $requirements): Area|Refusal {
             $locked = Area::query()->whereKey($area->id)->lockForUpdate()->first();
             if ($locked === null || $locked->retired_at !== null) {
                 return StandardRefusals::notFound();
@@ -100,6 +112,10 @@ final readonly class PlaceRequirements
             $found = $this->locked(array_column($certifications, 'certificationId'), static fn (int $index): string => "certifications.{$index}.certificationId");
             if ($found instanceof Refusal) {
                 return $found;
+            }
+            $listed = $requirements === null ? null : $this->lists->checked($requirements);
+            if ($listed instanceof Refusal) {
+                return $listed;
             }
             $required = [];
             foreach ($certifications as $index => $line) {
@@ -119,6 +135,9 @@ final readonly class PlaceRequirements
             }
             foreach ($required as $key => $isRequired) {
                 (new AreaCertification(['area_id' => $locked->id, 'certification_id' => $key, 'required' => $isRequired]))->save();
+            }
+            if ($listed !== null) {
+                $this->areaRequirements->set($locked, $listed);
             }
 
             return $locked;

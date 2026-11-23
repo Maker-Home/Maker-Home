@@ -80,7 +80,7 @@ final readonly class PlaceShown
      */
     public static function ofTool(Tool $tool): self
     {
-        return new self(HardwareLocationType::Tool, $tool->id, $tool->name, $tool->area, null, null, $tool->inService, $tool->outOfServiceReason, $tool->outOfServiceSince, $tool->outOfServiceInheritedFrom, self::pieces($tool->hardware), $tool->retiredAt !== null, self::requirements($tool->requirements), self::ageLines($tool->ageLines), $tool->etag, $tool->inUse, $tool->sessionMode, $tool->sessionSeconds);
+        return new self(HardwareLocationType::Tool, $tool->id, $tool->name, $tool->area, null, null, $tool->inService, $tool->outOfServiceReason, $tool->outOfServiceSince, $tool->outOfServiceInheritedFrom, self::pieces($tool->hardware), $tool->retiredAt !== null, self::requirements($tool->certifications), self::ageLines($tool->ageLines), $tool->etag, $tool->inUse, $tool->sessionMode, $tool->sessionSeconds);
     }
 
     /**
@@ -90,7 +90,7 @@ final readonly class PlaceShown
      */
     public static function ofArea(AccessArea $area): self
     {
-        return new self(HardwareLocationType::Area, $area->id, $area->name, $area->parent, $area->address, $area->addressInheritedFrom, $area->inService, $area->outOfServiceReason, $area->outOfServiceSince, $area->outOfServiceInheritedFrom, self::pieces($area->hardware), $area->retiredAt !== null, self::requirements($area->requirements), self::ageLines($area->ageLines), $area->etag,
+        return new self(HardwareLocationType::Area, $area->id, $area->name, $area->parent, $area->address, $area->addressInheritedFrom, $area->inService, $area->outOfServiceReason, $area->outOfServiceSince, $area->outOfServiceInheritedFrom, self::pieces($area->hardware), $area->retiredAt !== null, self::requirements($area->certifications), self::ageLines($area->ageLines), $area->etag,
             hours: $area->hours, hoursAbove: $area->hoursAbove);
     }
 

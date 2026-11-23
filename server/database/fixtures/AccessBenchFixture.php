@@ -89,7 +89,7 @@ use Illuminate\Database\ConnectionInterface;
  * as the development frontend's key is, and the services that take a given text refuse in production.
  *
  * Where the sample set's orientation is there, each sample person who does not hold it is granted it, at
- * each load, since the sample building marks it as required ({@see CertificationSamples}), their ID check
+ * each load, since the sample site and building mark it as required ({@see CertificationSamples}), their ID check
  * recorded first by the sample admin where the orientation requires one ({@see SampleIdentityChecks}). In
  * the same way, where a waiver is named, each sample person not current in it signs it at each load, since
  * every door asks it (AGR-4): the member under 16 with their guardian, both parts (AGR-8).

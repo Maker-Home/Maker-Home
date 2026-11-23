@@ -38,6 +38,7 @@ use App\Support\Audit\Actor;
 use App\Support\Registrations\RegistrationSettings;
 use Database\Fixtures\AccessBenchFixture;
 use Database\Fixtures\AccessCheckFixture;
+use Database\Fixtures\CallerFixture;
 use Database\Fixtures\SampleAdminFixture;
 use Database\Fixtures\Samples\CertificationSamples;
 use Database\Fixtures\Samples\SampleAgreements;
@@ -52,7 +53,9 @@ use Tests\ApiTestCase;
  * The sample set's certifications (docs/design.md CERT-1, CERT-6, OPS-37), as `mh db load-samples` loads
  * the small set in a test run: every certification the set names, the deleted one deleted, the shops'
  * managed from the access bench's areas; and holdings of them that stand today in every state, worked out
- * by the server. A second load grants nothing more. The building marks the orientation as required,
+ * by the server. A second load grants nothing more. The site and the building mark the orientation as
+ * required, so it is required to enter, and the site lists the liability waiver and the ID check, which the
+ * building asks from it,
  * the machines list their own, the jointer class requires the wood shop safety that the woodshop safety
  * class grants, the bench people answer at the bench reader's place as their standing
  * says, and a member without the orientation is refused as not certified until it is granted. The
@@ -169,5 +172,23 @@ final class CertificationSamplesTest extends ApiTestCase
         $actors->actingAs($system, fn (): mixed => $this->app->make(IdentityChecks::class)->record($member, IdentityDocumentType::DrivingLicense, ActedBy::person($this->app->make(SampleAdminFixture::class)->sampleAdmin())));
         $actors->actingAs($system, fn (): mixed => $this->app->make(CertificationHoldings::class)->grant($member, $orientation, GrantMethod::Hand, ActedBy::system(), 'Walked through the building.'));
         $this->assertTrue($ask($member, $building)->allowed, 'Granted, the member is let in.');
+    }
+
+    public function test_the_site_lists_the_waiver_and_the_id_check_the_building_asks_them_from_the_site_and_the_orientation_is_required_to_enter(): void
+    {
+        $areas = $this->app->make(SampleAreas::class);
+        $site = $areas->site();
+        $building = $areas->named(AccessBenchFixture::READER_AREA);
+        $this->assertNotNull($site);
+        $this->assertNotNull($building);
+        $waiver = $this->app->make(SampleAgreements::class)->waiver();
+        $system = new Actor(origin: ActorOrigin::Job, type: ActorType::System, credentialType: CredentialType::None, requestId: null, cause: 'sampleData');
+        $admin = $this->app->make(ActorContext::class)->actingAs($system, fn (): array => $this->app->make(CallerFixture::class)->admin($this->app->make(SampleAdminFixture::class)->sampleAdmin()));
+
+        $listed = static fn (array $items): array => array_map(static fn (array $item): array => [$item['type'], $item['document']['id'] ?? null, $item['from']['id'] ?? null], $items);
+        $this->assertSame([['agreement', $waiver->public_id, null], ['identityCheck', null, null]], $listed((array) $this->callOperation('GET', '/api/v1/areas/'.$site->public_id, headers: $admin['headers'])->assertStatus(200)->json('requirements')));
+        $this->assertSame([['agreement', $waiver->public_id, $site->public_id], ['identityCheck', null, $site->public_id]], $listed((array) $this->callOperation('GET', '/api/v1/areas/'.$building->public_id, headers: $admin['headers'])->assertStatus(200)->json('requirements')));
+        $required = (array) $this->callOperation('GET', '/api/v1/certifications?limit=200&requiredToEnter=true', headers: $admin['headers'])->assertStatus(200)->json('items');
+        $this->assertContains(CertificationSamples::CERTIFICATIONS['orientation'][0], array_column($required, 'name'));
     }
 }

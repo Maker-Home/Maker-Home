@@ -9,7 +9,7 @@ use App\Enums\Requirements\RequirementType;
 use App\Models\Documents\Document;
 
 /**
- * One requirement of a certification as a write sends it (docs/design.md CERT-15), checked already: its type,
+ * One requirement of a holder as a write sends it (docs/design.md CERT-15), checked already: its type,
  * the agreement for an agreement, and which credential meets it for a credential.
  */
 final readonly class RequirementToSet

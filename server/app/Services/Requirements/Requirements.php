@@ -6,6 +6,7 @@ namespace App\Services\Requirements;
 
 use App\Enums\Catalogue\RefusalCode;
 use App\Enums\Requirements\CredentialAccepts;
+use App\Enums\Requirements\RequirementHolderType;
 use App\Enums\Requirements\RequirementType;
 use App\Models\Certifications\Certification;
 use App\Models\Documents\Document;
@@ -19,7 +20,7 @@ use App\Support\Requirements\RequirementToSet;
  * current in, an ID check on record, and a credential (an access card assigned, a badge enrolled and used, or
  * either). It names each agreement once, and asks an ID check and a credential once each. Here a list sent is
  * checked, the agreements a list names are read, and what requires an agreement is found; whether a person meets
- * each is {@see RequirementsMet}'s.
+ * each is {@see RequirementsMet}'s. Every holder's list is written here, the one way it is written.
  */
 final readonly class Requirements
 {
@@ -73,6 +74,68 @@ final readonly class Requirements
     }
 
     /**
+     * Write a holder's list whole, in the order given, inside the caller's transaction and under the holder's row
+     * lock, which the caller holds: each row kept at its new place, each one not given removed, and each new one
+     * added, every row through the audit path. A row that does not change is not written, so a list the same as
+     * the stored one writes nothing. A row is the same requirement while its type, and for an agreement its
+     * document, are the same; a credential's choice changes in its row.
+     *
+     * @param  RequirementHolderType  $holder  What holds the list.
+     * @param  int  $holderKey  The holder's row key, saved and locked.
+     * @param  list<RequirementToSet>  $requirements  The list, as {@see checked()} answered it.
+     */
+    public function write(RequirementHolderType $holder, int $holderKey, array $requirements): void
+    {
+        $column = self::column($holder);
+        $wanted = [];
+        foreach ($requirements as $index => $requirement) {
+            $wanted[self::identity($requirement->type->value, $requirement->document?->id)] = [$index + 1, $requirement];
+        }
+        /** @var list<Requirement> $rows */
+        $rows = array_values(Requirement::query()->where($column, $holderKey)->orderBy('id')->lockForUpdate()->get()->all());
+        $kept = [];
+        foreach ($rows as $row) {
+            if (! isset($wanted[self::identity($row->type->value, $row->document_id)])) {
+                $row->delete();
+
+                continue;
+            }
+            $kept[] = $row;
+        }
+        foreach ($kept as $row) {
+            $identity = self::identity($row->type->value, $row->document_id);
+            [$position, $requirement] = $wanted[$identity];
+            $row->position = $position;
+            $row->accepts = $requirement->accepts;
+            if ($row->isDirty()) {
+                $row->save();
+            }
+            unset($wanted[$identity]);
+        }
+        foreach ($wanted as [$position, $requirement]) {
+            (new Requirement([
+                $column => $holderKey,
+                'position' => $position,
+                'type' => $requirement->type,
+                'document_id' => $requirement->document?->id,
+                'accepts' => $requirement->accepts,
+            ]))->save();
+        }
+    }
+
+    /**
+     * What makes a row the same requirement within one list, or within lists taken together: its type, and for
+     * an agreement its document.
+     *
+     * @param  string  $type  Its type's value.
+     * @param  ?int  $documentKey  The agreement's row key; null for any other type.
+     */
+    public static function identity(string $type, ?int $documentKey): string
+    {
+        return $type.':'.($documentKey ?? '');
+    }
+
+    /**
      * The agreements some requirements name, in one statement.
      *
      * @param  list<Requirement>  $requirements  The requirements.
@@ -106,5 +169,18 @@ final readonly class Requirements
         return Certification::query()->whereNull('retired_at')
             ->whereIn('id', Requirement::query()->where('document_id', $agreement->id)->whereNotNull('certification_id')->select('certification_id'))
             ->orderBy('name')->orderBy('id')->first();
+    }
+
+    /**
+     * The column of a row that names its holder.
+     *
+     * @param  RequirementHolderType  $holder  What holds the list.
+     */
+    private static function column(RequirementHolderType $holder): string
+    {
+        return match ($holder) {
+            RequirementHolderType::Certification => 'certification_id',
+            RequirementHolderType::Area => 'area_id',
+        };
     }
 }

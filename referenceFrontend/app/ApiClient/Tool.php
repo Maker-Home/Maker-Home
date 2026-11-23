@@ -29,7 +29,7 @@ final readonly class Tool
      * @param  \DateTimeImmutable|null  $retiredAt  When it was retired; null while it is not. A retired tool takes no change.
      * @param  \DateTimeImmutable  $createdAt  When it was made.
      * @param  \DateTimeImmutable  $updatedAt  When it last changed.
-     * @param  list<PlaceRequirement>|null  $requirements  The certifications a person must hold to use it: those it lists, by name, then each one an area above marks as required, the nearest area first; at most ten of its own and ten from each area above. Given by the read alone.
+     * @param  list<PlaceRequirement>|null  $certifications  The certifications a person must hold to use it: those it lists, by name, then each one an area above marks as required, the nearest area first; at most ten of its own and ten from each area above. Given by the read alone.
      * @param  ToolYours|null  $yours  What it is to the caller now, as the access decision answers for them at it. Given by the read alone, and left out for a caller who is no person.
      * @param  list<PlaceAgeLine>|null  $ageLines  The line for every age band as the bands are set now, youngest first: its own, alone where it has none, and the line in force, the strictest of its own and of each area above it, since a line on an area holds for everything inside it. Given by the read alone.
      */
@@ -49,7 +49,7 @@ final readonly class Tool
         public ?\DateTimeImmutable $retiredAt,
         public \DateTimeImmutable $createdAt,
         public \DateTimeImmutable $updatedAt,
-        public ?array $requirements,
+        public ?array $certifications,
         public ?ToolYours $yours,
         public ?array $ageLines,
     ) {}
@@ -79,7 +79,7 @@ final readonly class Tool
             retiredAt: (Decode::field($data, 'retiredAt')) === null ? null : Decode::asMoment(Decode::field($data, 'retiredAt')),
             createdAt: Decode::asMoment(Decode::field($data, 'createdAt')),
             updatedAt: Decode::asMoment(Decode::field($data, 'updatedAt')),
-            requirements: ($data['requirements'] ?? null) === null ? null : array_map(static fn (mixed $item): PlaceRequirement => PlaceRequirement::fromArray(Decode::asObject($item)), Decode::asList($data['requirements'] ?? null)),
+            certifications: ($data['certifications'] ?? null) === null ? null : array_map(static fn (mixed $item): PlaceRequirement => PlaceRequirement::fromArray(Decode::asObject($item)), Decode::asList($data['certifications'] ?? null)),
             yours: ($data['yours'] ?? null) === null ? null : ToolYours::fromArray(Decode::asObject($data['yours'] ?? null)),
             ageLines: ($data['ageLines'] ?? null) === null ? null : array_map(static fn (mixed $item): PlaceAgeLine => PlaceAgeLine::fromArray(Decode::asObject($item)), Decode::asList($data['ageLines'] ?? null)),
         );
@@ -108,7 +108,7 @@ final readonly class Tool
         $fields['retiredAt'] = $this->retiredAt === null ? null : Decode::moment($this->retiredAt);
         $fields['createdAt'] = Decode::moment($this->createdAt);
         $fields['updatedAt'] = Decode::moment($this->updatedAt);
-        $fields['requirements'] = $this->requirements === null ? null : array_map(static fn (PlaceRequirement $item): array => $item->toArray(), $this->requirements);
+        $fields['certifications'] = $this->certifications === null ? null : array_map(static fn (PlaceRequirement $item): array => $item->toArray(), $this->certifications);
         $fields['yours'] = $this->yours === null ? null : $this->yours->toArray();
         $fields['ageLines'] = $this->ageLines === null ? null : array_map(static fn (PlaceAgeLine $item): array => $item->toArray(), $this->ageLines);
 

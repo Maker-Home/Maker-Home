@@ -13,11 +13,12 @@ use App\Support\Api\Caller;
 use App\Support\Refusal;
 
 /**
- * Set what an area requires (docs/design.md CERT-2, ACC-2, MEM-5): the certifications attached to it, sent
- * whole, each saying whether the area marks it as required. From the next check on, a person comes into
- * the area only holding one attached to it or to anything inside it, and nobody comes in, or uses anything
- * inside it, without each one marked required. An admin presses Add or Remove in an area's Requires card.
- * A retired area takes no list.
+ * Set what an area requires (docs/design.md CERT-2, ACC-2, ACC-30, MEM-5): the certifications attached to it,
+ * sent whole, each saying whether the area marks it as required, and, where it is sent, its list of
+ * requirements, whole: the agreements and the ID check a person must have to be in it or to use anything
+ * inside it. From the next check on, a person comes into the area only holding one attached to it or to
+ * anything inside it, and nobody comes in, or uses anything inside it, without each one marked required. An
+ * admin presses Add or Remove in an area's Requires card. A retired area takes no list.
  */
 final readonly class SetAreaRequirements
 {
@@ -33,14 +34,14 @@ final readonly class SetAreaRequirements
     /**
      * Set it.
      *
-     * @param  SetAreaRequirementsRequest  $request  The certifications.
+     * @param  SetAreaRequirementsRequest  $request  The certifications, and the list of requirements where it is sent.
      * @param  Area  $areaId  The area the path named.
      * @return AccessArea|Refusal A refusal with code `unknownReference` for a certification not found or
-     *                            deleted, or `notFound` for an area that is retired.
+     *                            deleted or an agreement not in use, or `notFound` for an area that is retired.
      */
     public function __invoke(SetAreaRequirementsRequest $request, Area $areaId): AccessArea|Refusal
     {
-        $area = $this->requirements->setForArea($areaId, $request->certifications());
+        $area = $this->requirements->setForArea($areaId, $request->certifications(), $request->requirements());
 
         return $area instanceof Refusal ? $area : $this->answers->area($area, Caller::of($request));
     }

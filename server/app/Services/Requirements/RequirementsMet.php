@@ -41,7 +41,7 @@ final readonly class RequirementsMet
      * Whether each of some people meets each requirement at a moment, in a fixed number of statements however
      * many people and requirements: the agreements named, one for each agreement, and one for each of the checks,
      * the cards and the badges where any is asked. A person is judged as their whole record stands: where an
-     * agreement is asked and a person was loaded without their date of birth, those people are read again whole,
+     * agreement is asked and a person was loaded without their date of birth or their stated age, those people are read again whole,
      * in one statement more, so none is judged an adult for want of it.
      *
      * @param  list<Requirement>  $requirements  The requirements.
@@ -96,7 +96,8 @@ final readonly class RequirementsMet
     }
 
     /**
-     * The people as whole records: those loaded without their date of birth are read again, in one statement.
+     * The people as whole records: those loaded without their date of birth or their stated age are read again,
+     * in one statement.
      *
      * @param  list<Person>  $people  The people.
      * @return list<Person> The same people, in the same order.
@@ -105,7 +106,8 @@ final readonly class RequirementsMet
     {
         $partial = [];
         foreach ($people as $person) {
-            if (! array_key_exists('date_of_birth', $person->getAttributes())) {
+            $attributes = $person->getAttributes();
+            if (! array_key_exists('date_of_birth', $attributes) || ! array_key_exists('stated_age', $attributes)) {
                 $partial[$person->id] = $person->id;
             }
         }

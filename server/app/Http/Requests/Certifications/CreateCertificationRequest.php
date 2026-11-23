@@ -8,6 +8,7 @@ use App\Enums\Certifications\RenewalMethod;
 use App\Enums\Requirements\CredentialAccepts;
 use App\Enums\Requirements\RequirementType;
 use App\Http\Requests\ApiRequest;
+use App\Http\Requests\Requirements\RequirementFields;
 use App\Models\Certifications\Certification;
 use App\Support\Contract\Describes;
 use App\Support\Contract\Example;
@@ -38,10 +39,10 @@ use Illuminate\Validation\Validator;
 #[Describes(CertificationFields::COURSE_CHANNEL_WORDS, field: 'removesFromCourseChannel')]
 #[InputDefault('removesFromCourseChannel', false)]
 #[Describes(CertificationFields::REQUIREMENTS_WORDS.' Left out for none.', field: 'requirements', checkedBeyondRules: true)]
-#[Describes(CertificationFields::REQUIREMENT_TYPE_WORDS, field: 'requirements.*.type')]
-#[Describes(CertificationFields::REQUIREMENT_DOCUMENT_WORDS, field: 'requirements.*.documentId', checkedBeyondRules: true)]
-#[Describes(CertificationFields::REQUIREMENT_ACCEPTS_WORDS, field: 'requirements.*.accepts', checkedBeyondRules: true)]
-#[NamedInput('requirements.*', CertificationFields::REQUIREMENT_SCHEMA)]
+#[Describes(RequirementFields::TYPE_WORDS, field: 'requirements.*.type')]
+#[Describes(RequirementFields::DOCUMENT_WORDS, field: 'requirements.*.documentId', checkedBeyondRules: true)]
+#[Describes(RequirementFields::ACCEPTS_WORDS, field: 'requirements.*.accepts', checkedBeyondRules: true)]
+#[NamedInput('requirements.*', RequirementFields::SCHEMA)]
 #[Example(['name' => 'Table saw', 'description' => 'Safe use of the table saw: the guard, the riving knife and the push sticks.', 'areaId' => 'Kq7mZx2NvR9tLb4WpY8sHd', 'validityDays' => 365, 'renewalMethods' => ['refresherCourse', 'grant']])]
 final class CreateCertificationRequest extends ApiRequest
 {
@@ -63,7 +64,7 @@ final class CreateCertificationRequest extends ApiRequest
      */
     public function after(): array
     {
-        return CertificationFields::afterRequirements($this);
+        return RequirementFields::after($this, true);
     }
 
     /**
@@ -73,7 +74,7 @@ final class CreateCertificationRequest extends ApiRequest
      */
     public function requirements(): array
     {
-        return CertificationFields::requirements($this) ?? [];
+        return RequirementFields::requirements($this) ?? [];
     }
 
     /**

@@ -7,6 +7,7 @@ namespace Tests\Feature\Certifications;
 use App\Enums\Catalogue\Permission;
 use App\Models\Certifications\CertificationGrant;
 use App\Models\Certifications\CertificationHolding;
+use Illuminate\Support\Facades\DB;
 use Tests\Support\IntegrationKeys\KeyActs;
 use Tests\Support\IntegrationKeys\KeyColumnChecks;
 use Tests\Support\IntegrationKeys\KeysAlone;
@@ -17,7 +18,7 @@ use Tests\Support\IntegrationKeys\KeysAlone;
  * the key and no person, with the key as the audit entry's actor. A repeat of the grant grants once. The
  * key is given only to a reader who may see integration keys. A key without the permission is refused. A
  * person's grant names the person, and so does one by a personal token and one by the frontend's key beside
- * a person's token. Until the migration that keeps the key has run, a key is refused and a person's grant is
+ * a person's token. A key's grant is recorded as a key's read of personal data. Until the migration that keeps the key has run, a key is refused and a person's grant is
  * taken.
  */
 final class KeyCertificationGrantTest extends CertificationsTestCase
@@ -55,6 +56,18 @@ final class KeyCertificationGrantTest extends CertificationsTestCase
             ->assertJsonPath('lastGrant.grantedByIntegrationKeyId', $made->key->public_id)->assertJsonPath('revocation.revokedByIntegrationKeyId', $made->key->public_id)->assertJsonPath('lastGrant.grantedBy', null);
         $this->callOperation('GET', '/api/v1/certificationHoldings/'.$holdingId, headers: $keeper['headers'])->assertStatus(200)
             ->assertJsonMissingPath('lastGrant.grantedByIntegrationKeyId')->assertJsonMissingPath('revocation.revokedByIntegrationKeyId');
+    }
+
+    public function test_a_keys_grant_is_recorded_once_as_a_keys_read_of_personal_data(): void
+    {
+        $this->freezeTime();
+        $keeper = $this->keeper();
+        $id = $this->certification($keeper['headers']);
+        $made = KeysAlone::make($this->app, $this->people, self::GRANTING);
+
+        $this->grant(KeysAlone::headers($made), $this->people->person(), $id)->assertStatus(200);
+
+        $this->assertSame(1, DB::table('audit_entries')->where('type', 'sensitiveRead')->where('action', 'exported')->where('record_type', 'integrationKey')->where('record_public_id', $made->key->public_id)->count());
     }
 
     public function test_a_key_without_the_permission_is_refused_and_a_persons_grant_names_the_person(): void

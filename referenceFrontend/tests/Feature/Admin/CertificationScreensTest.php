@@ -395,7 +395,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.tool.view', 'access.tool.manage', 'certifications.certification.view']);
         $id = A::id('laser');
-        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, ['requirements' => [
+        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, ['certifications' => [
             ['certification' => ['id' => A::id('cert'), 'etag' => '"r53946b304c31266196d858c9c241c889"', 'name' => 'Laser cutter'], 'required' => true, 'area' => null],
             ['certification' => ['id' => A::id('orient'), 'etag' => '"rf5c4c50fcc59095aea7a57ebb8da8b86"', 'name' => 'Orientation'], 'required' => true, 'area' => ['id' => A::id('main'), 'etag' => '"r34eab55e5234f89710f40a65c3b5e0e9"', 'name' => 'Main building']],
         ]] + PlaceScreensTest::tool('laser', 'Laser cutter'));
@@ -414,7 +414,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.tool.view']);
         $id = A::id('laser');
-        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, ['requirements' => []] + PlaceScreensTest::tool('laser', 'Laser cutter'));
+        $this->api->answer('GET', '/api/v1/tools/'.$id, 200, ['certifications' => []] + PlaceScreensTest::tool('laser', 'Laser cutter'));
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, PlaceScreensTest::tool('laser', 'Laser cutter'));
         $page = $this->get('/admin/tools/'.$id);
         $page->assertSee('This tool requires no certification.')->assertDontSee('/requirements/new"', false);
@@ -427,7 +427,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.area.view', 'access.area.manage']);
         $id = A::id('wood');
-        $this->api->answer('GET', '/api/v1/areas/'.$id, 200, ['hardware' => [], 'requirements' => [
+        $this->api->answer('GET', '/api/v1/areas/'.$id, 200, ['hardware' => [], 'requirements' => [], 'certifications' => [
             ['certification' => ['id' => A::id('saw'), 'etag' => '"red454e0a4057fae18ccb8bb06cca4564"', 'name' => 'Table saw'], 'required' => false, 'area' => null],
             ['certification' => ['id' => A::id('shop'), 'etag' => '"r57f596c0fb51338789406c203a9062c0"', 'name' => 'Wood shop safety'], 'required' => true, 'area' => null],
             ['certification' => ['id' => A::id('orient'), 'etag' => '"rf5c4c50fcc59095aea7a57ebb8da8b86"', 'name' => 'Orientation'], 'required' => true, 'area' => ['id' => A::id('main'), 'etag' => '"r34eab55e5234f89710f40a65c3b5e0e9"', 'name' => 'Main building']],
@@ -446,7 +446,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.tool.view', 'access.tool.manage', 'certifications.certification.view']);
         $id = A::id('laser');
-        $tool = ['requirements' => [['certification' => ['id' => A::id('cert'), 'etag' => '"r53946b304c31266196d858c9c241c889"', 'name' => 'Laser cutter'], 'required' => true, 'area' => null]]] + PlaceScreensTest::tool('laser', 'Laser cutter');
+        $tool = ['certifications' => [['certification' => ['id' => A::id('cert'), 'etag' => '"r53946b304c31266196d858c9c241c889"', 'name' => 'Laser cutter'], 'required' => true, 'area' => null]]] + PlaceScreensTest::tool('laser', 'Laser cutter');
         $this->api->fallback('GET', '/api/v1/tools/'.$id, 200, $tool);
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([
             self::certification('cert', 'Laser cutter'), self::certification('fire', 'Fire safety'), ['retiredAt' => self::moment()] + self::certification('old', 'Old lathe'),
@@ -467,7 +467,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.area.view', 'access.area.manage', 'certifications.certification.view']);
         $id = A::id('main');
-        $area = ['requirements' => [['certification' => ['id' => A::id('shop'), 'etag' => '"r57f596c0fb51338789406c203a9062c0"', 'name' => 'Shop safety'], 'required' => false, 'area' => null]]] + PlaceScreensTest::area('main', 'Main building');
+        $area = ['requirements' => [], 'certifications' => [['certification' => ['id' => A::id('shop'), 'etag' => '"r57f596c0fb51338789406c203a9062c0"', 'name' => 'Shop safety'], 'required' => false, 'area' => null]]] + PlaceScreensTest::area('main', 'Main building');
         $this->api->fallback('GET', '/api/v1/areas/'.$id, 200, $area);
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('orient', 'Orientation')]));
 
@@ -485,7 +485,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['access.tool.view', 'access.tool.manage', 'certifications.certification.view']);
         $id = A::id('laser');
-        $this->api->fallback('GET', '/api/v1/tools/'.$id, 200, ['requirements' => []] + PlaceScreensTest::tool('laser', 'Laser cutter'));
+        $this->api->fallback('GET', '/api/v1/tools/'.$id, 200, ['certifications' => []] + PlaceScreensTest::tool('laser', 'Laser cutter'));
         $this->api->answer('PUT', '/api/v1/tools/'.$id.'/requirements', 422, A::refusal('unknownReference', 'That certification was not found.', ['certificationIds' => 'Choose another certification.']));
         $this->api->answer('GET', '/api/v1/certifications', 200, A::list([self::certification('fire', 'Fire safety')]));
 
@@ -608,8 +608,8 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->signInHolding(['access.tool.view', 'access.tool.manage', 'certifications.certification.view']);
         $id = A::id('laser');
         $page = 'http://localhost/admin/tools/'.$id;
-        $none = ['requirements' => []] + PlaceScreensTest::tool('laser', 'Laser cutter');
-        $fire = ['requirements' => [['certification' => ['id' => A::id('fire'), 'etag' => '"r1e3094d2aad3a1d8bb89ff52aa739287"', 'name' => 'Fire safety'], 'required' => true, 'area' => null]]] + PlaceScreensTest::tool('laser', 'Laser cutter');
+        $none = ['certifications' => []] + PlaceScreensTest::tool('laser', 'Laser cutter');
+        $fire = ['certifications' => [['certification' => ['id' => A::id('fire'), 'etag' => '"r1e3094d2aad3a1d8bb89ff52aa739287"', 'name' => 'Fire safety'], 'required' => true, 'area' => null]]] + PlaceScreensTest::tool('laser', 'Laser cutter');
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, $none);
         $this->api->answer('GET', '/api/v1/tools/'.$id, 200, $fire);
         $this->api->answer('PUT', '/api/v1/tools/'.$id.'/requirements', 200, $fire);

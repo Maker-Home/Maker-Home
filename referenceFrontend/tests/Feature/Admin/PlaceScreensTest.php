@@ -173,7 +173,7 @@ final class PlaceScreensTest extends AdminScreenTestCase
 
     public function test_the_pages_of_tools_and_areas_drawn_with_the_view_permission_alone_leave_out_no_control(): void
     {
-        $tool = ['hardware' => [], 'requirements' => [['certification' => ['id' => A::id('cert'), 'etag' => '"ra322dfb8d2fbc8bf3239903efd153e92"', 'name' => 'Laser cutter'], 'required' => true, 'area' => null]]] + self::tool('laser', 'Laser cutter');
+        $tool = ['hardware' => [], 'certifications' => [['certification' => ['id' => A::id('cert'), 'etag' => '"ra322dfb8d2fbc8bf3239903efd153e92"', 'name' => 'Laser cutter'], 'required' => true, 'area' => null]]] + self::tool('laser', 'Laser cutter');
         $areas = A::list([self::area('main', 'Main building'), self::area('wood', 'Wood shop', parent: 'main')]);
         $script = function () use ($tool, $areas): void {
             $this->api->fallback('GET', '/api/v1/tools', 200, A::list([self::tool('laser', 'Laser cutter')]));

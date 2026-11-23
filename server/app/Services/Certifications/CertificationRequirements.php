@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Certifications;
 
+use App\Enums\Requirements\RequirementHolderType;
 use App\Models\Certifications\Certification;
 use App\Models\People\Person;
 use App\Models\Requirements\Requirement;
@@ -22,55 +23,23 @@ final readonly class CertificationRequirements
 {
     /**
      * @param  RequirementsMet  $met  Whether a person meets each requirement.
+     * @param  Requirements  $lists  Writes the list.
      */
-    public function __construct(private RequirementsMet $met) {}
+    public function __construct(
+        private RequirementsMet $met,
+        private Requirements $lists,
+    ) {}
 
     /**
      * Write a certification's list whole, in the order given, inside the caller's transaction and under the
-     * certification's row lock, which the caller holds: each row kept at its new place, each one not given
-     * removed, and each new one added, every row through the audit path. A row that does not change is not
-     * written, so a list the same as the stored one writes nothing. A row is the same requirement while its
-     * type, and for an agreement its document, are the same; a credential's choice changes in its row.
+     * certification's row lock, which the caller holds, as {@see Requirements::write()} writes every holder's.
      *
      * @param  Certification  $certification  The certification, saved and locked.
      * @param  list<RequirementToSet>  $requirements  The list, as {@see Requirements::checked()} answered it.
      */
     public function set(Certification $certification, array $requirements): void
     {
-        $wanted = [];
-        foreach ($requirements as $index => $requirement) {
-            $wanted[self::identity($requirement->type->value, $requirement->document?->id)] = [$index + 1, $requirement];
-        }
-        /** @var list<Requirement> $rows */
-        $rows = array_values(Requirement::query()->where('certification_id', $certification->id)->orderBy('id')->lockForUpdate()->get()->all());
-        $kept = [];
-        foreach ($rows as $row) {
-            if (! isset($wanted[self::identity($row->type->value, $row->document_id)])) {
-                $row->delete();
-
-                continue;
-            }
-            $kept[] = $row;
-        }
-        foreach ($kept as $row) {
-            $identity = self::identity($row->type->value, $row->document_id);
-            [$position, $requirement] = $wanted[$identity];
-            $row->position = $position;
-            $row->accepts = $requirement->accepts;
-            if ($row->isDirty()) {
-                $row->save();
-            }
-            unset($wanted[$identity]);
-        }
-        foreach ($wanted as [$position, $requirement]) {
-            (new Requirement([
-                'certification_id' => $certification->id,
-                'position' => $position,
-                'type' => $requirement->type,
-                'document_id' => $requirement->document?->id,
-                'accepts' => $requirement->accepts,
-            ]))->save();
-        }
+        $this->lists->write(RequirementHolderType::Certification, $certification->id, $requirements);
     }
 
     /**
@@ -138,16 +107,5 @@ final readonly class CertificationRequirements
         }
 
         return $unmet;
-    }
-
-    /**
-     * What makes a row the same requirement: its type, and for an agreement its document.
-     *
-     * @param  string  $type  Its type's value.
-     * @param  ?int  $documentKey  The agreement's row key; null for any other type.
-     */
-    private static function identity(string $type, ?int $documentKey): string
-    {
-        return $type.':'.($documentKey ?? '');
     }
 }

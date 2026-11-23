@@ -11,6 +11,7 @@ use App\Enums\Certifications\GrantMethod;
 use App\Enums\Certifications\RenewalMethod;
 use App\Enums\EventGround\AgeLine;
 use App\Enums\Permissions\GivenWithin;
+use App\Enums\Requirements\RequirementType;
 use App\Models\Certifications\Certification;
 use App\Models\Certifications\CertificationHolding;
 use App\Models\Courses\Course;
@@ -112,13 +113,17 @@ final readonly class CertificationSamples implements SampleChapter
     ];
 
     /**
-     * What the sample places require, by the certification's key: the building marks the orientation as
-     * required (MEM-5), the wood shop has its safety attached, and each machine lists its own.
+     * What the sample places require, by the certification's key: the site marks the orientation as
+     * required, so it is required to enter (MEM-5), and the building marks it too, so the building's door
+     * asks it in place of one of the certifications attached inside the building (CERT-2); the wood shop has
+     * its safety attached, and each machine lists its own. The areas' are set on every load, so a load over
+     * an older one marks the site too.
      *
      * @var array{areas: array<string, list<array{0: string, 1: bool}>>, tools: array<string, list<string>>}
      */
     public const array REQUIREMENTS = [
         'areas' => [
+            AccessBenchFixture::SITE => [['orientation', true]],
             AccessBenchFixture::READER_AREA => [['orientation', true]],
             'Wood shop' => [['woodSafety', false]],
         ],
@@ -241,7 +246,10 @@ final readonly class CertificationSamples implements SampleChapter
     public function start(SampleContext $context): int
     {
         $first = self::CERTIFICATIONS['orientation'][0];
-        if (array_filter($this->existing(), static fn (Certification $certification): bool => $certification->name === $first) !== []) {
+        $existing = $this->existing();
+        if (array_filter($existing, static fn (Certification $certification): bool => $certification->name === $first) !== []) {
+            $this->requireOfAreas($context, $this->inUse($existing), false);
+
             return 0;
         }
         $this->bench->places();
@@ -284,11 +292,8 @@ final readonly class CertificationSamples implements SampleChapter
      */
     private function require(SampleContext $context, array $byKey): void
     {
+        $this->requireOfAreas($context, $byKey, true);
         $of = static fn (string $key): string => ($byKey[$key] ?? throw new \LogicException("No sample certification {$key}."))->public_id;
-        foreach (self::REQUIREMENTS['areas'] as $areaName => $lines) {
-            $area = $this->sampleAreas->named($areaName) ?? throw new \LogicException("No sample area {$areaName}.");
-            self::accepted($this->requirements->setForArea($area, array_map(static fn (array $line): array => ['certificationId' => $of($line[0]), 'required' => $line[1]], $lines)));
-        }
         foreach (self::REQUIREMENTS['tools'] as $toolName => $lines) {
             $tool = $this->tools->named($toolName) ?? throw new \LogicException("No sample tool {$toolName}.");
             self::accepted($this->requirements->setForTool($tool, array_map($of, $lines)));
@@ -307,6 +312,68 @@ final readonly class CertificationSamples implements SampleChapter
                 $this->courseCertifications->setRequired($course, array_map(static fn (string $key): Certification => $byKey[$key] ?? throw new \LogicException("No sample certification {$key}."), $lines));
             }
         }
+    }
+
+    /**
+     * Put what the sample areas require on them, as {@see REQUIREMENTS} has it, and on the site its list of
+     * requirements (ACC-30): the liability waiver, then the ID check. Where a list is as it is already, nothing is
+     * written. On a load over an older one, an area that is gone or retired, or a line whose certification is
+     * gone, is passed over.
+     *
+     * @param  SampleContext  $context  The load, whose waiver the site lists.
+     * @param  array<string, Certification>  $byKey  The certifications in use, by their key in {@see Certifications}.
+     * @param  bool  $made  Whether this load made the areas and the certifications, when each is there.
+     *
+     * @throws \LogicException When a setting is refused, which the samples never ask.
+     */
+    private function requireOfAreas(SampleContext $context, array $byKey, bool $made): void
+    {
+        $waiver = $context->agreements[SampleAgreements::WAIVER] ?? null;
+        foreach (self::REQUIREMENTS['areas'] as $areaName => $lines) {
+            $area = $this->sampleAreas->named($areaName);
+            if ($area === null || $area->retired_at !== null) {
+                if ($made) {
+                    throw new \LogicException("No sample area {$areaName}.");
+                }
+
+                continue;
+            }
+            $certifications = [];
+            foreach ($lines as [$key, $required]) {
+                if (isset($byKey[$key])) {
+                    $certifications[] = ['certificationId' => $byKey[$key]->public_id, 'required' => $required];
+                } elseif ($made) {
+                    throw new \LogicException("No sample certification {$key}.");
+                }
+            }
+            $requirements = $areaName !== AccessBenchFixture::SITE || $waiver === null ? null : [
+                ['type' => RequirementType::Agreement, 'documentId' => $waiver->public_id, 'accepts' => null],
+                ['type' => RequirementType::IdentityCheck, 'documentId' => null, 'accepts' => null],
+            ];
+            self::accepted($this->requirements->setForArea($area, $certifications, $requirements));
+        }
+    }
+
+    /**
+     * The sample certifications in use, by their key, each the first in use of its name.
+     *
+     * @param  list<Certification>  $existing  The sample certifications there, deleted ones too.
+     * @return array<string, Certification>
+     */
+    private function inUse(array $existing): array
+    {
+        $byKey = [];
+        foreach (self::CERTIFICATIONS as $key => [$name]) {
+            foreach ($existing as $certification) {
+                if ($certification->name === $name && $certification->retired_at === null) {
+                    $byKey[$key] = $certification;
+
+                    break;
+                }
+            }
+        }
+
+        return $byKey;
     }
 
     /**

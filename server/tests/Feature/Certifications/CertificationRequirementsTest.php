@@ -82,14 +82,14 @@ final class CertificationRequirementsTest extends CertificationsTestCase
         $this->reauthentications->given = false;
         $this->requireOnTool($admin['headers'], $tool, [$saw])->assertStatus(403)->assertJsonPath('error.code', 'reauthenticationNeeded');
         $this->reauthentications->given = true;
-        $this->requireOnTool($admin['headers'], $tool, [$saw, $safety])->assertStatus(200)->assertJsonPath('requirements.0.certification.id', $safety);
-        $this->requireOnArea($admin['headers'], $building, [[$orientation, true]])->assertStatus(200)->assertJsonPath('requirements', [['certification' => ['id' => $orientation, 'name' => 'Door walk-through'], 'required' => true, 'area' => null]]);
+        $this->requireOnTool($admin['headers'], $tool, [$saw, $safety])->assertStatus(200)->assertJsonPath('certifications.0.certification.id', $safety);
+        $this->requireOnArea($admin['headers'], $building, [[$orientation, true]])->assertStatus(200)->assertJsonPath('certifications', [['certification' => ['id' => $orientation, 'name' => 'Door walk-through'], 'required' => true, 'area' => null]]);
         $this->requireOnArea($admin['headers'], $shop, [[$safety, false]])->assertStatus(200);
 
         $read = $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $admin['headers'])->assertStatus(200);
         $this->assertSame([[$safety, true, null], [$saw, true, null], [$orientation, true, $building]], self::requirements($read));
         $this->assertSame([[$safety, false, null], [$orientation, true, $building]], self::requirements($this->callOperation('GET', '/api/v1/areas/'.$shop, headers: $admin['headers'])->assertStatus(200)), 'An area\'s own, marked or not, then what is required above it.');
-        $this->assertArrayNotHasKey('requirements', (array) $this->callOperation('GET', '/api/v1/tools?areaId='.$shop, headers: $admin['headers'])->assertStatus(200)->json('items.0'), 'A row leaves it out.');
+        $this->assertArrayNotHasKey('certifications', (array) $this->callOperation('GET', '/api/v1/tools?areaId='.$shop, headers: $admin['headers'])->assertStatus(200)->json('items.0'), 'A row leaves it out.');
 
         $this->requireOnTool($admin['headers'], $tool, [$saw])->assertStatus(200);
         $this->assertSame([$this->key($saw)], $this->stored(ToolCertification::class)->where('tool_id', $this->toolKey($tool))->pluck('certification_id')->all(), 'The list sent replaces the one before.');
@@ -387,7 +387,7 @@ final class CertificationRequirementsTest extends CertificationsTestCase
      */
     private static function requirements(TestResponse $read): array
     {
-        $requirements = $read->json('requirements');
+        $requirements = $read->json('certifications');
 
         return array_values(array_map(static fn (array $line): array => [(string) $line['certification']['id'], (bool) $line['required'], isset($line['area']['id']) ? (string) $line['area']['id'] : null], is_array($requirements) ? $requirements : []));
     }

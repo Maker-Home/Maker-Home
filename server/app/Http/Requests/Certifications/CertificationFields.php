@@ -5,12 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Requests\Certifications;
 
 use App\Enums\Certifications\RenewalMethod;
-use App\Enums\Requirements\CredentialAccepts;
-use App\Enums\Requirements\RequirementType;
-use App\Http\Requests\ApiRequest;
-use App\Services\Requirements\Requirements;
+use App\Http\Requests\Requirements\RequirementFields;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Validator;
 
 /**
  * The fields of a certification as making it and changing it take them (docs/design.md CERT-1, CERT-6,
@@ -64,20 +60,8 @@ final class CertificationFields
     /** What requiring an identity check is for. */
     public const string ID_CHECK_WORDS = 'Whether it is granted only to a person whose ID check is on record, however it is granted: by hand, or by completing a class. Certifications brought in by an import are granted without it, and nobody who holds it already loses it.';
 
-    /** The name of the schema of a requirement sent, in the contract. */
-    public const string REQUIREMENT_SCHEMA = 'requirementInput';
-
     /** What the list of requirements is for. */
     public const string REQUIREMENTS_WORDS = 'What a person must have before it is granted to them, whole, in the order shown, up to 25: an agreement signed, an ID check on record, or a credential. Each agreement is named once, and an ID check and a credential are asked once each; a list that breaks this is refused with malformed. Empty for none.';
-
-    /** What a requirement's type is for. */
-    public const string REQUIREMENT_TYPE_WORDS = 'What it asks: an agreement the person is current in, an ID check on record, or a credential of theirs.';
-
-    /** What a requirement's agreement is for. */
-    public const string REQUIREMENT_DOCUMENT_WORDS = 'The agreement, by its document\'s id: sent with the type agreement and with no other. Any agreement in use may be named. One not on record, that need not be signed or that is retired is refused with unknownReference.';
-
-    /** What a requirement's credential is for. */
-    public const string REQUIREMENT_ACCEPTS_WORDS = 'Which credential meets it: an access card assigned to the person, a badge they enrolled that has been scanned and accepted, or either. Sent with the type credential and with no other.';
 
     /** What removing people from the course's channel is for. */
     public const string COURSE_CHANNEL_WORDS = 'Whether a person whose holding of it expires or is revoked is removed from the chat channel of the course that grants it, where the course has one. While it is false, that channel follows completion of the course alone and removes nobody.';
@@ -104,90 +88,8 @@ final class CertificationFields
             'grantedByHand' => ['sometimes', 'boolean:strict'],
             'requiresIdCheck' => ['sometimes', 'boolean:strict'],
             'removesFromCourseChannel' => ['sometimes', 'boolean:strict'],
-            Requirements::FIELD => ['sometimes', 'list', 'max:'.Requirements::MOST],
-            Requirements::FIELD.'.*' => ['array:type,documentId,accepts'],
-            Requirements::FIELD.'.*.type' => ['required', Rule::enum(RequirementType::class)],
-            Requirements::FIELD.'.*.documentId' => ['sometimes', 'string', self::ID_PATTERN],
-            Requirements::FIELD.'.*.accepts' => ['sometimes', Rule::enum(CredentialAccepts::class)],
+            ...RequirementFields::rules(),
         ];
-    }
-
-    /**
-     * The checks of the list of requirements the rules cannot state, each keyed by the field it can fail: an
-     * agreement names its document and no other type does, a credential says which it accepts and no other type
-     * does, each agreement is named once, and an ID check and a credential are asked once each.
-     *
-     * @param  ApiRequest  $request  The request, its input as sent.
-     * @return array<string, \Closure(Validator): void>
-     */
-    public static function afterRequirements(ApiRequest $request): array
-    {
-        $sent = $request->input(Requirements::FIELD);
-        $items = [];
-        foreach (is_array($sent) ? $sent : [] as $index => $item) {
-            if (is_array($item) && is_string($item['type'] ?? null) && RequirementType::tryFrom($item['type']) !== null) {
-                $items[Requirements::FIELD.".{$index}"] = [RequirementType::from($item['type']), $item];
-            }
-        }
-
-        return [
-            Requirements::FIELD => static function (Validator $validator) use ($items): void {
-                $types = [];
-                foreach ($items as [$type]) {
-                    if ($type !== RequirementType::Agreement) {
-                        $types[] = $type->value;
-                    }
-                }
-                if (count($types) !== count(array_unique($types))) {
-                    $validator->errors()->add(Requirements::FIELD, 'An ID check and a credential are each asked once.');
-                }
-            },
-            Requirements::FIELD.'.*.documentId' => static function (Validator $validator) use ($items): void {
-                $documents = [];
-                foreach ($items as $field => [$type, $item]) {
-                    if (array_key_exists('documentId', $item) !== ($type === RequirementType::Agreement)) {
-                        $validator->errors()->add("{$field}.documentId", $type === RequirementType::Agreement ? 'An agreement names its document.' : 'Only an agreement names a document.');
-                    } elseif (is_string($item['documentId'] ?? null)) {
-                        if (in_array($item['documentId'], $documents, true)) {
-                            $validator->errors()->add("{$field}.documentId", 'Each agreement is named once.');
-                        }
-                        $documents[] = $item['documentId'];
-                    }
-                }
-            },
-            Requirements::FIELD.'.*.accepts' => static function (Validator $validator) use ($items): void {
-                foreach ($items as $field => [$type, $item]) {
-                    if (array_key_exists('accepts', $item) !== ($type === RequirementType::Credential)) {
-                        $validator->errors()->add("{$field}.accepts", $type === RequirementType::Credential ? 'A credential says which it accepts.' : 'Only a credential says which it accepts.');
-                    }
-                }
-            },
-        ];
-    }
-
-    /**
-     * The list of requirements a body sent, in order; null where it sent none.
-     *
-     * @param  ApiRequest  $request  The request, validated.
-     * @return ?list<array{type: RequirementType, documentId: ?string, accepts: ?CredentialAccepts}>
-     */
-    public static function requirements(ApiRequest $request): ?array
-    {
-        $sent = $request->validated(Requirements::FIELD);
-        if (! is_array($sent)) {
-            return null;
-        }
-        $requirements = [];
-        foreach ($sent as $item) {
-            $item = (array) $item;
-            $requirements[] = [
-                'type' => RequirementType::from((string) $item['type']),
-                'documentId' => is_string($item['documentId'] ?? null) ? $item['documentId'] : null,
-                'accepts' => is_string($item['accepts'] ?? null) ? CredentialAccepts::from($item['accepts']) : null,
-            ];
-        }
-
-        return $requirements;
     }
 
     /**

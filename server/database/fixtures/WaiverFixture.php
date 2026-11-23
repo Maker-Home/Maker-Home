@@ -6,22 +6,27 @@ namespace Database\Fixtures;
 
 use App\Contracts\SettingsReader;
 use App\Enums\Agreements\AgreementSigningPlace;
+use App\Enums\Requirements\RequirementType;
+use App\Models\Areas\Area;
 use App\Models\Documents\Document;
 use App\Models\People\Person;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
+use App\Services\Areas\AreaRequirements;
+use App\Services\Areas\Areas;
 use App\Services\Registrations\RegistrationChecks;
 use App\Services\Settings\StoredSettings;
 use App\Support\Agreements\SignatureToRecord;
 use App\Support\Refusal;
 use App\Support\Registrations\RegistrationSettings;
+use App\Support\Requirements\RequirementToSet;
 use Illuminate\Database\ConnectionInterface;
 
 /**
  * Liability waivers for tests (docs/design.md AGR-3, AGR-4, AGR-8): a waiver of a test's own, and its
  * signatures, made through the agreements part's services as an operation would make them. Which agreement
  * is the waiver is the setting the caller names it in, or that {@see current()} names it in where none is
- * named. The caller sets who is acting.
+ * named, and an agreement listed on a test's own area ({@see requireOn()}). The caller sets who is acting.
  */
 final readonly class WaiverFixture
 {
@@ -33,6 +38,8 @@ final readonly class WaiverFixture
      * @param  RegistrationChecks  $checks  Which agreement is named as the waiver.
      * @param  SettingFixture  $settings  Names a waiver where none is named.
      * @param  SettingsReader  $reader  The settings read, read again once a waiver is named.
+     * @param  AreaRequirements  $areaRequirements  Lists agreements on an area.
+     * @param  Areas  $areas  Takes the area for update.
      */
     public function __construct(
         private ConnectionInterface $database,
@@ -42,6 +49,8 @@ final readonly class WaiverFixture
         private RegistrationChecks $checks,
         private SettingFixture $settings,
         private SettingsReader $reader,
+        private AreaRequirements $areaRequirements,
+        private Areas $areas,
     ) {}
 
     /**
@@ -103,6 +112,23 @@ final readonly class WaiverFixture
         }
 
         return $waiver;
+    }
+
+    /**
+     * List some agreements, in order, as a test's own area's whole list of requirements (docs/design.md ACC-30),
+     * in a transaction under the area's lock. The caller sets who is acting.
+     *
+     * @param  Area  $area  The area, saved.
+     * @param  Document  ...$agreements  The agreements, each signed and not retired.
+     *
+     * @throws \LogicException When the area is retired.
+     */
+    public function requireOn(Area $area, Document ...$agreements): void
+    {
+        $this->database->transaction(function () use ($area, $agreements): void {
+            $locked = $this->areas->inUseForUpdate($area->public_id) ?? throw new \LogicException('A test lists agreements on an area that is retired.');
+            $this->areaRequirements->set($locked, array_values(array_map(static fn (Document $agreement): RequirementToSet => new RequirementToSet(RequirementType::Agreement, $agreement), $agreements)));
+        });
     }
 
     /**
