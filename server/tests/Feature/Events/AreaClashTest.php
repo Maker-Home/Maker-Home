@@ -150,7 +150,7 @@ final class AreaClashTest extends EventsTestCase
         $category = $this->ground->category();
         $event = $this->events->event('Kept', [$category], EventFixture::area($area), $this->at(6, 10), ['registration' => EventRegistration::None], 120, publish: false);
         $other = $this->events->event('Also kept', [$category], EventFixture::area($area), $this->at(7, 10), ['registration' => EventRegistration::None], 120, publish: false);
-        $this->areaFixture->retire($area);
+        $this->areaFixture->retireStillNamed($area);
         $meeting = $this->stored(EventMeeting::class)->where('event_id', $event->id)->sole();
         $otherMeeting = $this->stored(EventMeeting::class)->where('event_id', $other->id)->sole();
         $place = ['type' => 'area', 'areaId' => $area->id];

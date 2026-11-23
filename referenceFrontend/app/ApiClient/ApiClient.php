@@ -11034,16 +11034,20 @@ final readonly class ApiClient
      * `DELETE /api/v1/areas/{areaId}`, permission access.area.manage.
      *
      * @param  string  $areaId  The area's id.
-     * @param  string|null  $moveTo  The area that takes the areas, the tools and the hardware inside this one, by its id, which the caller must manage too. Needed where anything that is not retired is inside; never the area itself or an area inside it.
+     * @param  string|null  $moveTo  The area that takes what uses this one, by its id, which the caller must manage too: the areas, the tools and the hardware inside it, the coming events held in it, the coming events and the courses whose access opens it, and the certifications managed from it. Needed where any of these is there; never the area itself or an area inside it. The age lines alone never need it.
+     * @param  bool|null  $allowDoubleBooking  `true` to move a coming event to the area that takes it although one of its meetings is at a time another event holds that area: the double booking stands. Left out or `false`, that is answered with areaClash and nothing moves.
      * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
      *
      * @throws UnexpectedAnswer When the answer is not what the contract says.
      */
-    public function retireArea(string $areaId, string $ifMatch, ?string $moveTo = null): AccessArea|Refusal
+    public function retireArea(string $areaId, string $ifMatch, ?string $moveTo = null, ?bool $allowDoubleBooking = null): AccessArea|Refusal
     {
         $query = [];
         if ($moveTo !== null) {
             $query['moveTo'] = $moveTo;
+        }
+        if ($allowDoubleBooking !== null) {
+            $query['allowDoubleBooking'] = $allowDoubleBooking ? 'true' : 'false';
         }
         $headers = [];
         $headers['If-Match'] = $ifMatch;
@@ -11167,6 +11171,25 @@ final readonly class ApiClient
         }
 
         return AccessArea::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
+     * Read what retiring an area would move.
+     *
+     * `GET /api/v1/areas/{areaId}/retirementPreview`, permission access.area.manage.
+     *
+     * @param  string  $areaId  The area's id.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function previewAreaRetirement(string $areaId): AreaRetirementPreview|Refusal
+    {
+        $response = $this->transport->send('GET', strtr('/api/v1/areas/{areaId}/retirementPreview', ['{areaId}' => rawurlencode((string) $areaId)]), [], null, []);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return AreaRetirementPreview::fromArray(Decode::asObject($response->object()));
     }
 
     /**

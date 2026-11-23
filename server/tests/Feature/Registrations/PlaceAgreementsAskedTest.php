@@ -160,7 +160,7 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
         $person = $this->people->withSignIn();
         $this->assertSame([$this->named($old)], $this->yoursToSign($event, $person));
 
-        $areas->retire($room);
+        $areas->retireStillNamed($room);
         $this->byHand($old, ['retired_at' => CarbonImmutable::now()]);
 
         $this->assertSame([], $this->yoursToSign($event, $person));
@@ -289,7 +289,7 @@ final class PlaceAgreementsAskedTest extends SignatureRequestsTestCase
         $person = $this->people->withSignIn();
         $this->assertSame([$this->named($old)], $this->yoursToSign($event, $person));
 
-        $areas->retire($room);
+        $areas->retireStillNamed($room);
         $this->byHand($old, ['signing' => false]);
 
         $this->assertSame([], $this->yoursToSign($event, $person));

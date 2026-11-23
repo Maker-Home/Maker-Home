@@ -154,7 +154,7 @@ final class CertificationPermissionsTest extends CertificationSourcesTestCase
         $this->assertNotSame([], $this->sources()->givings($byArea), 'Its area stands.');
         $this->assertNotSame([], $this->sources()->givings($byCourse), 'Its course stands.');
 
-        $fixture->retire($areaFacts);
+        $fixture->retireStillNamed($areaFacts);
         $this->app->make(Courses::class)->retire($course);
         $log = new MemoryLogger;
         $sources = $this->sources($log);

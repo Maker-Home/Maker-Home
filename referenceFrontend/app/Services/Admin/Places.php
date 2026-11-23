@@ -7,6 +7,7 @@ namespace App\Services\Admin;
 use App\ApiClient\AccessArea;
 use App\ApiClient\AgeLine;
 use App\ApiClient\ApiClient;
+use App\ApiClient\AreaRetirementPreview;
 use App\ApiClient\ChangeAreaRequest;
 use App\ApiClient\ChangeToolRequest;
 use App\ApiClient\CreateAreaRequest;
@@ -259,11 +260,23 @@ final readonly class Places
      * @param  HardwareLocationType  $type  A tool or an area.
      * @param  string  $id  Its id.
      * @param  string  $etag  The place's tag as the form sent it (App\Support\Admin\RecordTags::sent()).
-     * @param  ?string  $moveTo  For an area, the area that takes what is inside it; null for none.
+     * @param  ?string  $moveTo  For an area, the area that takes what uses it; null for none.
+     * @param  bool  $allowDoubleBooking  For an area, whether a coming event moved is saved although the area that takes it is held then.
      */
-    public function retirePlace(HardwareLocationType $type, string $id, string $etag, ?string $moveTo = null): PlaceShown|Refusal
+    public function retirePlace(HardwareLocationType $type, string $id, string $etag, ?string $moveTo = null, bool $allowDoubleBooking = false): PlaceShown|Refusal
     {
-        return self::answered($type === HardwareLocationType::Tool ? $this->api->retireTool($id, $etag) : $this->api->retireArea($id, $etag, $moveTo));
+        return self::answered($type === HardwareLocationType::Tool ? $this->api->retireTool($id, $etag) : $this->api->retireArea($id, $etag, $moveTo, $allowDoubleBooking ? true : null));
+    }
+
+    /**
+     * What deleting an area would move (previewAreaRetirement): whether it asks for the area that takes it,
+     * and each part with how many and those the person may read.
+     *
+     * @param  string  $id  The area's id.
+     */
+    public function retirementPreview(string $id): AreaRetirementPreview|Refusal
+    {
+        return $this->api->previewAreaRetirement($id);
     }
 
     /**

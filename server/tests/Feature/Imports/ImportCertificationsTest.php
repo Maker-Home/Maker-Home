@@ -131,7 +131,7 @@ final class ImportCertificationsTest extends ImportsTestCase
         $areaFacts = $fixture->area();
         $area = $this->stored(Area::class)->where('public_id', $areaFacts->id)->sole();
         $steward = $this->carry($this->app->make(Certifications::class)->create(new CertificationFacts('Shop steward '.$this->tail(), '', $area, 365, Certification::RENEWAL_OPENS_DAYS, Certification::RENEWABLE_DAYS_AFTER_EXPIRY, [RenewalMethod::Grant], null, null, true)), [Permission::AccessAreaView], PermissionsWithin::Area);
-        $fixture->retire($areaFacts);
+        $fixture->retireStillNamed($areaFacts);
         $this->mapGroups($source, ['g-shop' => [$steward]]);
         $this->held->hold($source->name(), self::group('g-shop', 'Shop crew'), self::personRecord('s2', 'Tansy Sample', [ImportFields::groupField(0) => 'g-shop']));
 

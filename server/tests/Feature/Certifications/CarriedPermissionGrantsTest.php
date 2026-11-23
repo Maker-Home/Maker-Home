@@ -203,7 +203,7 @@ final class CarriedPermissionGrantsTest extends CertificationSourcesTestCase
         $byCourse = $this->carrying([Permission::CertificationsHoldingRevoke], PermissionsWithin::Course);
         $course = $this->courseTaughtBy($byCourse);
         $unlimitable = $this->carrying([Permission::MembersPersonView], PermissionsWithin::Area, $this->area($fixture->area('Shop')->id));
-        $fixture->retire($areaFacts);
+        $fixture->retireStillNamed($areaFacts);
         $this->app->make(Courses::class)->retire($course);
         [$admin, $as] = $this->signedIn([Permission::SystemGlobalAdmin]);
 

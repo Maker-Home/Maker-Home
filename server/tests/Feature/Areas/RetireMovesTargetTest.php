@@ -15,6 +15,7 @@ use App\Services\Areas\RetireMoves;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\StandardRefusals;
+use App\Support\Areas\AreaRetirement;
 use App\Support\PublicId;
 use App\Support\Refusal;
 use Illuminate\Routing\Router;
@@ -33,11 +34,11 @@ final class RetireMovesTargetTest extends AreasTestCase
         [$shop, $moveTo] = $this->twoAreas();
         $tool = $this->stored(Tool::class)->where('public_id', $this->tool($this->manager()['headers'], $shop->public_id))->firstOrFail();
 
-        $refused = $this->moves(Permission::AccessToolManage, $moveTo)->check(Caller::nobody(), $shop, $moveTo)([], [$tool], []);
+        $refused = $this->moves(Permission::AccessToolManage, $moveTo)->check(Caller::nobody(), $shop, $moveTo)(self::moving([], [$tool], []));
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame([RefusalCode::PermissionMissing, Permission::AccessToolManage], [$refused->code, $refused->permission]);
-        $this->assertNull($this->moves(Permission::AccessToolManage, $shop)->check(Caller::nobody(), $shop, $moveTo)([], [$tool], []), 'Refused only where it goes, it moves.');
+        $this->assertNull($this->moves(Permission::AccessToolManage, $shop)->check(Caller::nobody(), $shop, $moveTo)(self::moving([], [$tool], [])), 'Refused only where it goes, it moves.');
     }
 
     public function test_the_permission_to_move_hardware_is_asked_of_the_area_that_takes_it(): void
@@ -48,10 +49,22 @@ final class RetireMovesTargetTest extends AreasTestCase
         $this->locate($admin['headers'], $reader['id'], 'area', $shop->public_id)->assertStatus(200);
         $piece = $this->stored(Hardware::class)->where('public_id', $reader['id'])->firstOrFail();
 
-        $refused = $this->moves(Permission::AccessHardwareManage, $moveTo)->check(Caller::nobody(), $shop, $moveTo)([], [], [$piece]);
+        $refused = $this->moves(Permission::AccessHardwareManage, $moveTo)->check(Caller::nobody(), $shop, $moveTo)(self::moving([], [], [$piece]));
 
         $this->assertInstanceOf(Refusal::class, $refused);
         $this->assertSame([RefusalCode::PermissionMissing, Permission::AccessHardwareManage], [$refused->code, $refused->permission]);
+    }
+
+    /**
+     * What a retiring moves: some areas, tools and hardware, and nothing else.
+     *
+     * @param  list<AreaRecord>  $areas  The areas.
+     * @param  list<Tool>  $tools  The tools.
+     * @param  list<Hardware>  $hardware  The hardware.
+     */
+    private static function moving(array $areas, array $tools, array $hardware): AreaRetirement
+    {
+        return new AreaRetirement($areas, $tools, $hardware, [], [], [], [], null, [], []);
     }
 
     /**

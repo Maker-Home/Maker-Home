@@ -129,7 +129,7 @@ final class AreaBusyTimesTest extends EventsTestCase
     {
         $area = $this->ground->area('Old shop');
         $this->events->privateBooking($area, $this->ground->category(), $this->at(3));
-        $this->app->make(AreaFixture::class)->retire($area);
+        $this->app->make(AreaFixture::class)->retireStillNamed($area);
 
         $this->assertSame([$area->name], array_map(static fn (array $item): string => $item['area']['name'], $this->busyIn($area->id, -1, 30)));
     }

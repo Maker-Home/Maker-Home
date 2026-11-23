@@ -24,9 +24,10 @@ use Illuminate\Http\Request;
  * or all under the page's head. A press from the list comes back to the list
  * (App\Http\Middleware\BackToPlaces).
  *
- * An area is deleted from its own dialog (ShowRetireArea), which sends the area that takes what is inside
- * it as `moveTo`, where it asks. A refusal goes back to that dialog, drawn in it, and once deleted the
- * browser goes to the area's page, which draws it deleted, or back to the list it was pressed on.
+ * An area is deleted from its own dialog (ShowRetireArea), which sends the area that takes what uses it as
+ * `moveTo`, where it asks, and, from Delete it anyway, that a double booking there is saved. A refusal goes
+ * back to that dialog, drawn in it, and once deleted the browser goes to the area's page, which draws it
+ * deleted, or back to the list it was pressed on.
  */
 final readonly class PlaceAct
 {
@@ -38,6 +39,9 @@ final readonly class PlaceAct
 
     /** The field that marks a press as sent from the dialog that deletes an area. */
     public const string DIALOG_FIELD = 'fromDialog';
+
+    /** The field Delete it anyway sends, which saves a double booking at the area that takes a coming event. */
+    public const string DOUBLE_BOOKING = 'allowDoubleBooking';
 
     /**
      * @param  Places  $places  The tools and areas.
@@ -95,7 +99,7 @@ final readonly class PlaceAct
         if ($etag === null) {
             return $this->outcome->untagged($request, 'retireArea', self::RETIRE_FORM, $backTo);
         }
-        $done = $this->places->retirePlace(HardwareLocationType::Area, $placeId, $etag, FormInput::filled($request, 'moveTo'));
+        $done = $this->places->retirePlace(HardwareLocationType::Area, $placeId, $etag, FormInput::filled($request, 'moveTo'), FormInput::sent($request, self::DOUBLE_BOOKING) !== null);
         if ($done instanceof Refusal) {
             return $this->outcome->refused($request, $done, 'retireArea', self::RETIRE_FORM, $backTo, ['areaId' => $placeId]);
         }

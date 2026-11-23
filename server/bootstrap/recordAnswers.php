@@ -21,6 +21,7 @@ return [
     'App\\Http\\Resources\\Announcements\\Announcement' => null,
     'App\\Http\\Resources\\AppData\\AppData' => null,
     'App\\Http\\Resources\\Areas\\AccessArea' => null,
+    'App\\Http\\Resources\\Areas\\AreaRetirementPreview' => null,
     'App\\Http\\Resources\\Areas\\AreaSummary' => null,
     'App\\Http\\Resources\\Audit\\AuditEntry' => null,
     'App\\Http\\Resources\\Audit\\AuditEntryList' => null,

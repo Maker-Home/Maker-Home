@@ -9,27 +9,35 @@ use App\Contracts\ReauthenticationVerifier;
 use App\Enums\Catalogue\Reauthentication;
 use App\Enums\Catalogue\RefusalCode;
 use App\Http\Controllers\Api\Areas\ChangeArea;
+use App\Http\Controllers\Api\Areas\SetAreaAgeLines;
+use App\Http\Controllers\Api\Certifications\ChangeCertification;
+use App\Http\Controllers\Api\Courses\ChangeCourse;
+use App\Http\Controllers\Api\Events\ChangeEvent;
+use App\Http\Controllers\Api\Events\SetEventMeetings;
 use App\Http\Controllers\Api\Hardware\SetHardwareLocation;
 use App\Http\Controllers\Api\Tools\ChangeTool;
 use App\Models\Areas\Area;
-use App\Models\Hardware\Hardware;
-use App\Models\Tools\Tool;
 use App\Support\Api\Caller;
 use App\Support\Api\OperationDeclaration;
 use App\Support\Api\OperationDeclarations;
 use App\Support\Api\StandardRefusals;
+use App\Support\Areas\AreaRetirement;
 use App\Support\Refusal;
 use Illuminate\Routing\Router;
 
 /**
- * Whether a caller may move what is inside an area as it is retired (docs/design.md ACC-29, HW-5, PRM-7,
- * P12): nobody does through retiring what they could not do by itself. Each type of thing that moves asks
- * what the operation that moves one of it by hand declares, read from that operation's own route and never
+ * Whether a caller may move what uses an area as it is retired (docs/design.md ACC-29, HW-5, PRM-7, P12):
+ * nobody does through retiring what they could not do by itself. Each type of thing that moves asks what
+ * the operation that moves one of it by hand declares, read from that operation's own route and never
  * copied: an area inside what changing an area declares, a tool what changing a tool declares, a piece of
- * hardware what locating it declares. Its permission is asked of each record that moves and of the area
- * that takes them, and its reauthentication is asked once where any of that type moves. A permission the
- * caller lacks for any of them is refused `permissionMissing`, naming it; a missing reauthentication is
- * refused `reauthenticationNeeded`.
+ * hardware what locating it declares, a coming event held there what giving an event its meetings and
+ * place declares, the access of an event what changing an event declares, the access of a course what
+ * changing a course declares, a certification what changing a certification declares, and the age lines
+ * the area that takes it is given what setting an area's age lines declares. Its permission is asked of
+ * each record that moves and of the area that takes them, the age lines' of that area alone, and its
+ * reauthentication is asked once where any of that type moves. A permission the caller lacks for any of
+ * them is refused `permissionMissing`, naming it; a missing reauthentication is refused
+ * `reauthenticationNeeded`.
  */
 final readonly class RetireMoves
 {
@@ -54,13 +62,22 @@ final readonly class RetireMoves
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Area  $retired  The area retired.
-     * @param  Area  $moveTo  The area that takes what is inside.
-     * @return \Closure(list<Area>, list<Tool>, list<Hardware>): ?Refusal Null where the caller may move it all.
+     * @param  Area  $moveTo  The area that takes what uses it.
+     * @return \Closure(AreaRetirement): ?Refusal Null where the caller may move it all.
      */
     public function check(Caller $caller, Area $retired, Area $moveTo): \Closure
     {
-        return function (array $areas, array $tools, array $hardware) use ($caller, $retired, $moveTo): ?Refusal {
-            foreach ([ChangeArea::class => $areas, ChangeTool::class => $tools, SetHardwareLocation::class => $hardware] as $controller => $moving) {
+        return function (AreaRetirement $contents) use ($caller, $retired, $moveTo): ?Refusal {
+            $types = [
+                [ChangeArea::class, $contents->areas],
+                [ChangeTool::class, $contents->tools],
+                [SetHardwareLocation::class, $contents->hardware],
+                [SetEventMeetings::class, $contents->comingEvents],
+                [ChangeEvent::class, $contents->eventAccess],
+                [ChangeCourse::class, $contents->courseAccess],
+                [ChangeCertification::class, $contents->certifications],
+            ];
+            foreach ($types as [$controller, $moving]) {
                 if ($moving !== []) {
                     $refused = $this->mayMove($caller, $this->declared($controller), $moving, $moveTo, $retired);
                     if ($refused !== null) {
@@ -69,7 +86,8 @@ final readonly class RetireMoves
                 }
             }
 
-            return null;
+            // The lines are written on the area that takes them alone, and only where any are.
+            return $contents->ageLines === null ? null : $this->mayMove($caller, $this->declared(SetAreaAgeLines::class), [], $moveTo, $retired);
         };
     }
 

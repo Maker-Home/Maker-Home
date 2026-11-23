@@ -200,11 +200,14 @@ final readonly class EventBook
         if ($kept !== null) {
             return $kept;
         }
+        if ($place !== null) {
+            $this->holdNamedArea($place);
+        }
         $resolvedPlace = $place !== null ? $this->placeOf($place, null) : ($from !== null ? self::storedPlace($from) : null);
         if ($resolvedPlace instanceof Refusal) {
             return $resolvedPlace;
         }
-        if ($place === null && $resolvedPlace !== null && $resolvedPlace->areaKey !== null && ($this->areas->byKeys([$resolvedPlace->areaKey])[$resolvedPlace->areaKey] ?? null)?->retired !== false) {
+        if ($place === null && $resolvedPlace !== null && $resolvedPlace->areaKey !== null && $this->areas->hold($resolvedPlace->areaKey) && ($this->areas->byKeys([$resolvedPlace->areaKey])[$resolvedPlace->areaKey] ?? null)?->retired !== false) {
             return self::unknown('place.areaId', 'The previous event\'s area is retired: send a place.');
         }
         $class = $facts->courseKey === null ? null : ($this->courses->byKeys([$facts->courseKey])[$facts->courseKey] ?? null);
@@ -432,6 +435,7 @@ final readonly class EventBook
     {
         return $this->connections->connection()->transaction(function () use ($event, $schedule, $allowDoubleBooking, $readsEveryEvent): Event|Refusal {
             $locked = self::lock($event);
+            $this->holdNamedArea($schedule->place);
             $checked = $this->checkedSchedule($locked, $schedule);
             if ($checked instanceof Refusal) {
                 return $checked;
@@ -1277,6 +1281,21 @@ final readonly class EventBook
         }
 
         return null;
+    }
+
+    /**
+     * Take the area a place names for update before it is read, after the event's own row, so a save that
+     * puts an event in an area being retired waits for the retiring and then reads the area retired
+     * (ACC-29). A place that names no area on record takes no lock.
+     *
+     * @param  EventPlaceInput  $place  The place as sent.
+     */
+    private function holdNamedArea(EventPlaceInput $place): void
+    {
+        $area = $place->type === EventPlaceType::Area && $place->areaId !== null ? $this->areas->find($place->areaId) : null;
+        if ($area !== null) {
+            $this->areas->hold($area->key);
+        }
     }
 
     /**

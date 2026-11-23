@@ -84,7 +84,7 @@ final class RetireAreaMovesTest extends AreasTestCase
         $tool = $this->tool($admin['headers'], $shop);
 
         $refused = $this->retire($admin['headers'], $shop)->assertStatus(422)->assertJsonPath('error.code', 'stillInUse');
-        $this->assertSame('Something is still in this area. Choose the area that takes it, and delete it again.', $refused->json('error.message'));
+        $this->assertSame('Something still uses this area. Choose the area that takes it, and delete it again.', $refused->json('error.message'));
         $this->assertSame($shop, $this->callOperation('GET', '/api/v1/tools/'.$tool, headers: $admin['headers'])->json('area.id'));
         $empty = $this->area($admin['headers']);
         $this->assertNotNull($this->retire($admin['headers'], $empty, $target)->assertStatus(200)->json('retiredAt'));

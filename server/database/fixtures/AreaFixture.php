@@ -11,10 +11,12 @@ use App\Services\EventGround\EventAreas;
 use App\Support\EventGround\AreaFacts;
 use App\Support\People\PostalAddress;
 use App\Support\Refusal;
+use Carbon\CarbonImmutable;
 
 /**
  * Areas for tests (docs/codingStandards.md, Tests), made through the areas part's service as an
- * operation would make them, never by writing rows, and answered as the events part reads them.
+ * operation would make them, never by writing rows, and answered as the events part reads them; the one
+ * exception is an area retired with what still names it left on it ({@see retireStillNamed()}).
  *
  * An area's name is a placeholder with a random tail, so what one test makes never meets what another
  * made, and no name of a real place is written here. The caller sets who is acting.
@@ -68,6 +70,28 @@ final readonly class AreaFixture
         $record = $this->areas->record($area->id) ?? throw new \LogicException('The area is not on record.');
 
         return $this->facts(self::accepted($this->areas->retire($record)));
+    }
+
+    /**
+     * Retire an area this fixture made and leave on it what still names it: the coming events held in it,
+     * the access that opens it and the certifications managed from it, as an area retired before retiring
+     * moved them, or one a past event names, is left. Retiring through the service moves them, or refuses
+     * without an area to take them (ACC-29), so this marks the area itself, through its model and the
+     * audit path, for a test of how a reader treats a retired area that a record still names.
+     *
+     * @param  AreaFacts  $area  The area.
+     *
+     * @throws \LogicException When the area is not on record.
+     */
+    public function retireStillNamed(AreaFacts $area): AreaFacts
+    {
+        $record = $this->areas->record($area->id) ?? throw new \LogicException('The area is not on record.');
+        $record->getConnection()->transaction(static function () use ($record): void {
+            $record->retired_at = CarbonImmutable::now()->utc();
+            $record->save();
+        });
+
+        return $this->facts($record);
     }
 
     /**

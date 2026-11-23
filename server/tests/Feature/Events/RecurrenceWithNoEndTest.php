@@ -394,7 +394,7 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
         $category = $this->ground->category('Never retired category');
         $inCategory = $this->events->event('Never retired category night', [$category], self::elsewhere(), $this->at(2), ['registration' => EventRegistration::None]);
         $this->repeat($inCategory, $as)->assertStatus(201);
-        $this->app->make(AreaFixture::class)->retire($area);
+        $this->app->make(AreaFixture::class)->retireStillNamed($area);
         $this->app->make(EventCategoryFixture::class)->retire($category);
 
         $this->travelTo(CarbonImmutable::now()->addDays(7));

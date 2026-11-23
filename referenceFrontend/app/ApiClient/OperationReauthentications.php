@@ -473,6 +473,7 @@ final class OperationReauthentications
         'takeAreaOutOfService' => Reauthentication::None,
         'returnAreaToService' => Reauthentication::Recent,
         'setAreaRequirements' => Reauthentication::Recent,
+        'previewAreaRetirement' => Reauthentication::None,
         'listEventCategories' => Reauthentication::None,
         'createEventCategory' => Reauthentication::None,
         'changeEventCategory' => Reauthentication::None,

@@ -91,7 +91,7 @@ final class EventsJoinedTest extends EventsTestCase
             'meetings' => [['startsAt' => self::iso($this->at(3, 19)), 'endsAt' => self::iso($this->at(3, 21))]],
         ], $this->making($as))->assertStatus(409)->assertJsonPath('error.code', 'areaClash');
 
-        $this->areaFixture->retire($area);
+        $this->areaFixture->retireStillNamed($area);
         $this->callOperationFromRead('POST', '/api/v1/events', [
             'title' => 'In a retired area',
             'categoryIds' => [$categoryId],
