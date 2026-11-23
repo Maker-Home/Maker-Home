@@ -15,7 +15,7 @@ import { keptBadge, PHONE, placeTheReader, scan, shownCode } from './badgePages.
 test.describe('on a phone', () => {
     test.use({ viewport: PHONE });
 
-    test('the first page enrolls the phone once, and the badge page draws a code the reader takes once', async ({ page, request }) => {
+    test('the first page enrolls the phone once, and the badge button opens the badge over the page with a code the reader takes once', async ({ page, request }) => {
         test.setTimeout(30_000);
         await placeTheReader(request);
         const enrolling = [];
@@ -34,7 +34,8 @@ test.describe('on a phone', () => {
         await openPortalPage(page, '/portal/profile');
         await page.getByTestId('badgeButton').click();
 
-        await expect(page).toHaveURL(/\/portal\/badge$/);
+        await expect(page.getByTestId('badgeDialog')).toBeVisible();
+        await expect(page).toHaveURL(/\/portal\/profile$/);
         await expect(page.getByTestId('badgeName')).toHaveText(member.person.name);
         await expect(page.getByTestId('badgeTurn')).toHaveText(/^New code in [1-8] seconds?$/);
         await expect(page.locator('.mh-badge__drawing svg')).toHaveAttribute('data-modules', '49');
@@ -46,6 +47,10 @@ test.describe('on a phone', () => {
         expect(first).toMatchObject({ allowed: true, line2: 'New phone enrolled' });
         const again = await scan(request, code);
         expect(again).toMatchObject({ allowed: false, reason: 'badgeReplayed', line1: 'Code already used' });
+
+        await page.getByTestId('badgeDialogClose').click();
+        await expect(page.getByTestId('badgeDialog')).toBeHidden();
+        await expect(page).toHaveURL(/\/portal\/profile$/);
     });
 
     test('8 seconds on the page draws another code, which the reader takes', async ({ page, request }) => {

@@ -3562,6 +3562,38 @@ dialog.mh-modal .mh-modal__frame:has(> .mh-modal__event) {
     background: var(--tblr-active-bg);
 }
 
+/*
+ * The badge's dialog: the whole screen, in the page's own colours, with Close at the top right where the
+ * badge page has it, and the badge under it as on the badge page. It scrolls where a notice makes it
+ * taller than the screen.
+ */
+dialog.mh-badge-dialog {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    margin: 0;
+    padding: 0 1rem 1.5rem;
+    overflow-y: auto;
+    border: 0;
+    background: var(--tblr-body-bg);
+    color: var(--tblr-body-color);
+}
+
+dialog.mh-badge-dialog::backdrop {
+    background: var(--tblr-body-bg);
+}
+
+.mh-badge-dialog__bar {
+    display: flex;
+    justify-content: flex-end;
+    padding: 0.25rem 0 1.5rem;
+}
+
+.mh-badge-dialog .mh-badge__code {
+    width: min(100%, 32rem, max(14rem, 100svh - 15rem));
+}
+
 .mh-badge {
     display: flex;
     flex-direction: column;

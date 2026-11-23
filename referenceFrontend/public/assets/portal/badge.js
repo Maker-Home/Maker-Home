@@ -25,7 +25,13 @@
 // frontend's clock, and is always later than the last code's. A hidden page clears the code. While the
 // code is shown it asks the screen to stay awake. With the network it reads the frontend's time and
 // corrects the phone's clock, and asks whether the enrollment still stands. A browser with no key yet is
-// set up there and then, and one that cannot make the key is told so.
+// set up there and then, and one that cannot make the key is told so. Close goes back to the page the
+// badge was opened from, which the browser shows at once from its history; a badge page opened with no
+// page of this origin before it follows Close's own link, the portal's home.
+//
+// On a page of the portal or of the admin area (data-mh-badge="portal" or "dialog"), the badge button and
+// the badge tile open the badge's dialog over the page, full screen, and the code is drawn there just as
+// on the badge page. Close, Escape and Back close it, and the person is where they were.
 'use strict';
 
 (() => {
@@ -444,25 +450,33 @@
     };
 
     /**
-     * On the badge page: set the phone up where it needs it, and draw the code.
+     * Draw the badge in one place, the badge page or the badge's dialog: set the phone up where it needs
+     * it, and draw the code while the badge is in front.
      *
-     * @param {HTMLScriptElement} script This script's element, which carries the addresses.
-     * @returns {Promise<void>}
+     * @param {Document|HTMLElement} root The badge page's document, or the dialog.
+     * @param {Element} carrier The element that carries the addresses: this script's, or the dialog.
+     * @param {() => boolean} inFront Whether the badge is in front: always on the badge page, and while
+     *     the dialog is open.
+     * @returns {?{begin: () => Promise<void>, shown: () => void, hidden: () => void}} What starts the
+     *     badge, and what is told when it comes in front or leaves; null where its parts are missing.
      */
-    const onBadgePage = async (script) => {
-        const enrollAddress = script.getAttribute('data-enroll-address') || '';
-        const enrollmentAddress = script.getAttribute('data-enrollment-address') || '';
-        const timeAddress = script.getAttribute('data-time-address') || '';
-        const panel = document.querySelector('[data-testid="badgeCode"]');
-        const drawing = document.querySelector('.mh-badge__drawing');
-        const turn = document.querySelector('[data-testid="badgeTurn"]');
-        const heading = document.querySelector('[data-testid="badgeName"]');
-        const notices = document.querySelectorAll('[data-mh-badge-notice]');
-        const again = document.querySelector('[data-mh-badge-again]');
-        const network = document.querySelector('[data-mh-badge-network]');
+    const badgeIn = (root, carrier, inFront) => {
+        const enrollAddress = carrier.getAttribute('data-enroll-address') || '';
+        const enrollmentAddress = carrier.getAttribute('data-enrollment-address') || '';
+        const timeAddress = carrier.getAttribute('data-time-address') || '';
+        const panel = root.querySelector('[data-testid="badgeCode"]');
+        const drawing = root.querySelector('.mh-badge__drawing');
+        const turn = root.querySelector('[data-testid="badgeTurn"]');
+        const heading = root.querySelector('[data-testid="badgeName"]');
+        const notices = root.querySelectorAll('[data-mh-badge-notice]');
+        const again = root.querySelector('[data-mh-badge-again]');
+        const network = root.querySelector('[data-mh-badge-network]');
         if (panel === null || drawing === null || turn === null || heading === null) {
-            return;
+            return null;
         }
+
+        /** Whether a code may be drawn now: the page is shown and the badge is in front on it. */
+        const visible = () => document.visibilityState === 'visible' && inFront();
 
         let record = null;
         let shown = false;
@@ -563,7 +577,7 @@
                 return;
             }
             navigator.wakeLock.request('screen').then((lock) => {
-                if (document.visibilityState !== 'visible' || !shown) {
+                if (!visible() || !shown) {
                     lock.release().catch(() => {});
                     return;
                 }
@@ -589,7 +603,7 @@
                 notice('failed');
                 return;
             }
-            if (!shown || document.visibilityState !== 'visible') {
+            if (!shown || !visible()) {
                 return;
             }
             record.lastIssuedAt = issuedAt;
@@ -606,7 +620,7 @@
             notice(null);
             networkNotice();
             heading.textContent = record.name || heading.textContent;
-            if (document.visibilityState === 'visible') {
+            if (visible()) {
                 showCode();
                 keepAwake();
             }
@@ -705,22 +719,31 @@
             }
         };
 
-        document.addEventListener('visibilitychange', () => {
-            if (!shown) {
-                return;
-            }
-            if (document.visibilityState === 'visible') {
+        /** Draw the code again, where it is shown, now that the badge is in front. */
+        const shownAgain = () => {
+            if (shown && visible()) {
                 showCode();
                 keepAwake();
-            } else {
-                window.clearTimeout(nextCode);
-                nextCode = null;
-                drawing.replaceChildren();
-                turn.textContent = '';
-                if (wakeLock !== null) {
-                    wakeLock.release().catch(() => {});
-                    wakeLock = null;
-                }
+            }
+        };
+
+        /** Clear the code and let the screen sleep, now that the badge has left the front. */
+        const hidden = () => {
+            window.clearTimeout(nextCode);
+            nextCode = null;
+            drawing.replaceChildren();
+            turn.textContent = '';
+            if (wakeLock !== null) {
+                wakeLock.release().catch(() => {});
+                wakeLock = null;
+            }
+        };
+
+        document.addEventListener('visibilitychange', () => {
+            if (document.visibilityState === 'visible') {
+                shownAgain();
+            } else if (shown) {
+                hidden();
             }
         });
         if (again !== null) {
@@ -732,21 +755,114 @@
             navigator.storage.persist().catch(() => {});
         }
 
-        record = mayHoldABadge() ? await read() : null;
-        if (record !== null && record.revoked === true) {
-            notice('revoked');
-            return;
-        }
-        if (record !== null && typeof record.enrollmentId === 'string' && record.privateKey) {
-            clockNotice(record.correction || 0);
-            start();
-            if (navigator.onLine !== false) {
-                correctClock();
-                checkEnrollment();
+        /** Read what the phone keeps, and show the code, or set the phone up. */
+        const begin = async () => {
+            record = mayHoldABadge() ? await read() : null;
+            if (record !== null && record.revoked === true) {
+                notice('revoked');
+                return;
             }
+            if (record !== null && typeof record.enrollmentId === 'string' && record.privateKey) {
+                clockNotice(record.correction || 0);
+                start();
+                if (navigator.onLine !== false) {
+                    correctClock();
+                    checkEnrollment();
+                }
+                return;
+            }
+            await setUp(false);
+        };
+
+        return { begin, shown: shownAgain, hidden };
+    };
+
+    /**
+     * On the badge page: draw the badge at once. Close goes back to the page the badge was opened from,
+     * where the browser has one of this origin before it, and otherwise follows its own link.
+     *
+     * @param {HTMLScriptElement} script This script's element, which carries the addresses.
+     */
+    const onBadgePage = (script) => {
+        const close = document.querySelector('[data-testid="badgeClose"]');
+        if (close !== null) {
+            close.addEventListener('click', (event) => {
+                if (document.referrer !== '' && window.history.length > 1) {
+                    event.preventDefault();
+                    window.history.back();
+                }
+            });
+        }
+        const badge = badgeIn(document, script, () => true);
+        if (badge !== null) {
+            badge.begin();
+        }
+    };
+
+    /**
+     * On a page with the badge's dialog: a press of the badge button or the badge tile opens the dialog
+     * over the page, and the badge is drawn in it, set up at the first opening. Opening adds one step to
+     * the browser's history at the same address, so Back closes it, and Close and Escape take that step
+     * back. Closing clears the code and lets the screen sleep; the person stays on the page.
+     */
+    const onBadgeDialog = () => {
+        const dialog = document.querySelector('dialog[data-mh-badge-dialog]');
+        if (!(dialog instanceof HTMLDialogElement) || typeof dialog.showModal !== 'function') {
             return;
         }
-        await setUp(false);
+        const badge = badgeIn(dialog, dialog, () => dialog.open);
+        if (badge === null) {
+            return;
+        }
+        let begun = false;
+        let stepped = false;
+
+        /** Close the dialog as Back does: the step it added is taken back, and closing follows. */
+        const leave = () => {
+            if (stepped) {
+                window.history.back();
+            } else {
+                dialog.close();
+            }
+        };
+
+        document.addEventListener('click', (event) => {
+            const opener = event.target instanceof Element ? event.target.closest('a.mh-badge-button, a.mh-badge-tile') : null;
+            if (opener === null || dialog.open || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+                return;
+            }
+            event.preventDefault();
+            dialog.showModal();
+            window.history.pushState({ mhBadge: true }, '', window.location.href);
+            stepped = true;
+            if (begun) {
+                badge.shown();
+            } else {
+                begun = true;
+                badge.begin();
+            }
+        });
+        dialog.addEventListener('cancel', (event) => {
+            event.preventDefault();
+            leave();
+        });
+        dialog.addEventListener('close', () => badge.hidden());
+        const close = dialog.querySelector('[data-mh-badge-dialog-close]');
+        if (close !== null) {
+            close.addEventListener('click', leave);
+        }
+        window.addEventListener('popstate', () => {
+            if (stepped) {
+                stepped = false;
+                dialog.close();
+            }
+        });
+        window.addEventListener('pageshow', (event) => {
+            if (event.persisted && dialog.open) {
+                stepped = false;
+                dialog.close();
+            }
+        });
     };
 
     const script = document.currentScript;
@@ -757,8 +873,11 @@
     document.addEventListener('DOMContentLoaded', () => {
         if (role === 'page') {
             onBadgePage(script);
-        } else if (role === 'portal') {
+            return;
+        }
+        if (role === 'portal') {
             onPortalPage(script);
         }
+        onBadgeDialog();
     });
 })();

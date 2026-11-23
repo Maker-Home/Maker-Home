@@ -19,13 +19,18 @@
 
     The header holds the search box (<x-search-box>) and its magnifier for a phone (<x-search-link>), which sends its words to the admin area's results
     page, with its script, assets/search.js, ahead of the page's own `scripts`. On a phone it holds the
-    badge button (<x-badge-button>), first on the right, which leads to the badge page.
+    badge button (<x-badge-button>), first on the right, which opens the badge's dialog
+    (<x-badge-dialog>) over the page, drawn by the badge's script (public/assets/portal/badge.js) with the
+    QR code encoder; with script off it leads to the badge page.
 --}}
 @props(['title', 'scripts' => null, 'width' => 'full'])
 @inject('organization', 'App\Services\Admin\OrganizationTime')
+@inject('shell', 'App\Support\Portal\PortalShell')
 <x-layouts.page :title="$title" :site-name="$organization->name()" area="admin" :width="$width" :home="route('admin.home')">
     <x-slot:scripts>
         <script src="/assets/search.js?v={{ (int) filemtime(public_path('assets/search.js')) }}" defer></script>
+        <script src="{{ $shell->addressOf(\App\Support\Portal\PortalShell::ENCODER) }}" defer></script>
+        <script src="{{ $shell->addressOf(\App\Support\Portal\PortalShell::BADGE_SCRIPT) }}" data-mh-badge="dialog" defer></script>
         {{ $scripts }}
     </x-slot:scripts>
     <x-slot:search>
@@ -66,4 +71,5 @@
         </x-account-menu>
     </x-slot:actions>
     {{ $slot }}
+    <x-badge-dialog />
 </x-layouts.page>

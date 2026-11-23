@@ -39,7 +39,9 @@
     On a phone the header holds the badge button (<x-badge-button>), first on the right, on every page
     and on the offline page too, since the badge page works with no network. Every page but the offline
     page loads the badge's script (public/assets/portal/badge.js) with the person's id and name, so a
-    phone is enrolled quietly the first time the person opens the portal on it (ACC-26).
+    phone is enrolled quietly the first time the person opens the portal on it (ACC-26), and the QR code
+    encoder, and draws the badge's dialog (<x-badge-dialog>), which the badge button and the home's badge
+    tile open over the page. The offline page's badge button leads to the badge page.
 --}}
 @props(['title', 'offline' => false, 'scripts' => null, 'width' => 'full', 'lead' => null, 'head' => null])
 @inject('shell', 'App\Support\Portal\PortalShell')
@@ -62,6 +64,7 @@
         @unless ($offline)
             <script src="/assets/search.js?v={{ (int) filemtime(public_path('assets/search.js')) }}" defer></script>
             @if ($caller?->id() !== null)
+                <script src="{{ $shell->addressOf(\App\Support\Portal\PortalShell::ENCODER) }}" defer></script>
                 <script src="{{ $shell->addressOf(\App\Support\Portal\PortalShell::BADGE_SCRIPT) }}" data-mh-badge="portal" data-person-id="{{ $caller->id() }}" data-person-name="{{ $caller->name() }}" data-enroll-address="{{ route('portal.badge.enroll', [], false) }}" defer></script>
             @endif
         @endunless
@@ -127,4 +130,7 @@
         @endforeach
     @endunless
     {{ $slot }}
+    @if (! $offline && $caller?->id() !== null)
+        <x-badge-dialog />
+    @endif
 </x-layouts.page>
