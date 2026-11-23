@@ -25,7 +25,9 @@ use Illuminate\Http\Response;
  * it can still be renewed, the ways it renews, the course that grants it and the one that refreshes it,
  * and whether it may be granted by hand. The areas are offered as their tree (listAreas) where the caller
  * may see areas, and the courses not retired (listCourses) where the caller may see courses; otherwise the
- * choice is not drawn and the form leaves it as it is. An edit starts from the certification as
+ * choice is not drawn and the form leaves it as it is. Its Requirements offer the agreements: the
+ * documents that must be signed and are not retired (listDocuments, `signing`), with any the certification
+ * requires already ({@see RequirementRows::choices()}). An edit starts from the certification as
  * readCertification gives it. A new one's form carries an idempotency key ({@see IdempotencyKeys}). The
  * list and the certification's page open it in a modal, and it is a page of its own with script off.
  */
@@ -33,6 +35,9 @@ final readonly class ShowCertificationForm
 {
     /** How many courses are offered: the largest page the API gives. */
     private const int COURSES_READ = 200;
+
+    /** How many agreements are offered: the largest page the API gives. */
+    private const int AGREEMENTS_READ = 200;
 
     /**
      * @param  ApiClient  $api  The API.
@@ -84,11 +89,17 @@ final readonly class ShowCertificationForm
             $courses = array_values(array_filter($listed->items, static fn (Course $course): bool => $course->retiredAt === null));
         }
 
+        $agreements = $this->api->listDocuments(signing: true, limit: self::AGREEMENTS_READ);
+        if ($agreements instanceof Refusal) {
+            return $this->pages->refusedPage($agreements, 'listDocuments', $title);
+        }
+
         return new Response($this->views->make('admin.certifications.form', [
             'title' => $title,
             'certification' => $certification,
             'areas' => $areas,
             'courses' => $courses,
+            'agreements' => RequirementRows::choices($agreements->items, $certification),
             'idempotencyKey' => $certificationId === null ? $this->keys->forForm($request, SaveCertification::FORM) : null,
         ])->render());
     }

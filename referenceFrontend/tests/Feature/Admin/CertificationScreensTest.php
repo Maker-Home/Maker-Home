@@ -161,6 +161,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
     {
         $this->signInHolding(['certifications.certification.view', 'certifications.certification.manage', 'access.area.view']);
         $this->api->answer('GET', '/api/v1/areas', 200, A::list([PlaceScreensTest::area('main', 'Main building'), PlaceScreensTest::area('wood', 'Wood shop', parent: 'main')]));
+        $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
 
         $form = $this->get('/admin/certifications/new');
 
@@ -186,6 +187,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
     public function test_a_figure_that_is_not_a_whole_number_is_refused_on_its_field_and_nothing_is_sent(): void
     {
         $this->signInHolding(['certifications.certification.view', 'certifications.certification.manage']);
+        $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
 
         $answer = $this->from('/admin/certifications/new')->post('/admin/certifications', ['name' => 'Laser cutter', 'validityDays' => 'a year', 'idempotencyKey' => str_repeat('b', 32)]);
 
@@ -202,6 +204,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter', ['validityDays' => 365]));
         $this->api->answer('PATCH', '/api/v1/certifications/'.$id, 412, A::refusal('changedSinceRead', 'Someone changed this since you opened it. Open it again and make your change there.'));
         $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, ['etag' => '"r0000000000000000000000000000beef"'] + self::certification('laser', 'Laser cutter', ['validityDays' => 400]));
+        $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
 
         $this->get($page.'/edit')->assertOk()->assertSee('<input type="hidden" name="etag" value="'.e($drawn).'">', false);
         $this->call('PATCH', $page, ['name' => 'Laser cutter 2', 'validityDays' => '365', 'drawnValidityDays' => '365', 'grantedByHand' => '1', 'etag' => $drawn], [], [], InPlace::fromModal($page))
@@ -218,6 +221,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
         $this->signInHolding(['certifications.certification.view', 'certifications.certification.manage']);
         $id = A::id('laser');
         $this->api->answer('GET', '/api/v1/certifications/'.$id, 200, self::certification('laser', 'Laser cutter', ['validityDays' => 365, 'renewalMethods' => ['grant'], 'requiresIdCheck' => true, 'removesFromCourseChannel' => true]));
+        $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
 
         $form = $this->get('/admin/certifications/'.$id.'/edit');
 
@@ -248,6 +252,7 @@ final class CertificationScreensTest extends AdminScreenTestCase
             $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/people', 200, A::list([]));
             $this->api->fallback('GET', '/api/v1/automaticChannels', 200, A::list([]));
+            $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
         };
 
         $this->assertControlsDisabledNotLeftOut('/admin/certifications', [PermissionKey::CertificationsCertificationView], $script);

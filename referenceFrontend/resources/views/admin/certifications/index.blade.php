@@ -10,7 +10,8 @@
     a period lasts, whether it may be granted by hand, and its status. New certification opens its form in
     a modal, and is drawn disabled, with the kit's sentence, where $mayManage says the person lacks the
     permission to manage certifications; its save goes on to the new certification's page, so it names no
-    part of this one. On a phone the table is a stack of blocks.
+    part of this one; the page loads public/assets/formFits.js for that form's Requirements. On a phone the
+    table is a stack of blocks.
 --}}
 @use('App\Http\Controllers\Admin\Certifications\ListCertifications')
 @use('App\Support\Admin\CertificationWords')
@@ -20,6 +21,7 @@
 <x-layouts.admin :title="ListCertifications::TITLE">
     <x-slot:scripts>
         <script src="/assets/listBar.js?v={{ (int) filemtime(public_path('assets/listBar.js')) }}" defer></script>
+        <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
     <x-page-header :title="ListCertifications::TITLE">
         A certification is the record that a person is signed off on something, such as a tool.

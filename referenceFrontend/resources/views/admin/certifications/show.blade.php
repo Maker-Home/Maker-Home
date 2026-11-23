@@ -5,7 +5,8 @@
     it renews, the course that grants it and the one that refreshes it, the channel of that course where
     $courseChannels names one the caller may see, with whether people are removed from it when the
     certification expires or is revoked, whether it may be granted by hand,
-    its description as plain text and its status. Required by names the tools and the areas that require it,
+    its description as plain text and its status. Requirements (CERT-15) lists what a person must have
+    before it is granted, in order, each in a few words (App\Support\Admin\RequirementWords), or None. Required by names the tools and the areas that require it,
     each a link to its page, or None. Holders, drawn where $holders is given (the caller may see holdings): a page of who holds it,
     by name, under the list's bar ($bar, <x-list-bar>: Views and Status) with a refusal of a saved view's
     form above the bar, or a refusal in the server's words; Apply, a view, Clear all and the list's pages
@@ -22,10 +23,11 @@
     goes on to the new document's page, and Choose documents, which opens the form that ticks them in a
     modal and redraws the card with the page's head on its save (ShowCertification::DOCUMENTS_SAVED), each drawn disabled where
     the caller may not manage certifications ($mayManage), as an area's steward does for its own. The page
-    loads public/assets/orderRows.js, which orders the documents ticked in that modal.
+    loads public/assets/orderRows.js, which orders the documents ticked in that modal, and
+    public/assets/formFits.js, which shows each requirement's field for its type in Edit's modal.
 
-    Each press acts in place (ShowCertification's parts): Edit's save redraws the title, the facts and
-    the holders; Revoke's save redraws the holders, and so does a grant made from Grant, which opens the
+    Each press acts in place (ShowCertification's parts): Edit's save redraws the title, the facts, the
+    requirements and the holders; Revoke's save redraws the holders, and so does a grant made from Grant, which opens the
     search for the person in a modal; Delete's refusal is drawn in the title's part, beside
     it, and Delete done goes on to the list. The holders' part is always drawn, empty where the caller may
     not see holdings.
@@ -36,6 +38,7 @@
 @use('App\Http\Controllers\Admin\Certifications\ShowRevokeCertification')
 @use('App\Support\Admin\CertificationWords')
 @use('App\Support\Admin\MembershipWords')
+@use('App\Support\Admin\RequirementWords')
 @use('App\Support\Api\ShownRefusal')
 @php
     $deleted = $certification->retiredAt !== null;
@@ -44,6 +47,7 @@
 <x-layouts.admin :title="$certification->name">
     <x-slot:scripts>
         <script src="/assets/orderRows.js?v={{ (int) filemtime(public_path('assets/orderRows.js')) }}" defer></script>
+        <script src="/assets/formFits.js?v={{ (int) filemtime(public_path('assets/formFits.js')) }}" defer></script>
     </x-slot:scripts>
     <div id="certificationHead" data-mh-part>
         <x-page-header :title="$certification->name" :back="route('admin.certifications.index')" back-label="Certifications">
@@ -101,6 +105,17 @@
             </dd>
             <dt class="col-5">Status</dt><dd class="col-7" data-testid="certificationStatus">{{ $deleted ? 'Deleted '.$moments->show($certification->retiredAt) : 'Active' }}</dd>
         </dl>
+    </x-card>
+    <x-card title="Requirements" id="certificationRequirements" part="certificationRequirementsCard" testid="certificationRequirements">
+        @if ($certification->requirements === [])
+            <p class="mb-0" data-testid="certificationRequirementsNone">None</p>
+        @else
+            <ul class="list-unstyled mb-0">
+                @foreach ($certification->requirements as $requirement)
+                    <li data-testid="certificationRequirement">{{ RequirementWords::line($requirement) }}</li>
+                @endforeach
+            </ul>
+        @endif
     </x-card>
     @include('admin.certifications.givesCard')
     <section id="certificationDocuments" data-mh-part class="card" aria-labelledby="certificationDocumentsTitle" data-testid="certificationDocuments">

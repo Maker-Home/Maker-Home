@@ -32,6 +32,12 @@ use Illuminate\Http\Request;
  * that carries permissions, only a holder of the global admin permission changes how long it lasts or how
  * it is earned (PRM-7): the server refuses another's change, and the form draws that refusal in its words;
  * nothing on the form is disabled ahead.
+ *
+ * Its Requirements are sent whole, in their order, where the form drew them ({@see RequirementRows}), and
+ * the rows sent are kept for the form's next drawing numbered as the operation numbers them, so that a
+ * refusal of a row is drawn on that row. A press of "+ Add requirement" or a row's Remove sent with script
+ * off saves nothing and draws the form again with one row more or one row less
+ * ({@see FormOutcome::rowsChanged()}).
  */
 final readonly class SaveCertification
 {
@@ -66,13 +72,23 @@ final readonly class SaveCertification
     /**
      * Send it.
      *
-     * @param  Request  $request  The form: `name`, `description`, `areaId`, the three figures, `renewalMethods[]`, `courseId`, `refresherCourseId`, `grantedByHand`, `requiresIdCheck`, `removesFromCourseChannel`, the hidden fields above, and an edit's tag it was drawn with.
+     * @param  Request  $request  The form: `name`, `description`, `areaId`, the three figures, `renewalMethods[]`, `courseId`, `refresherCourseId`, `grantedByHand`, `requiresIdCheck`, `removesFromCourseChannel`, the rows of `requirements` with their hidden field, the hidden fields above, and an edit's tag it was drawn with.
      * @param  ?string  $certificationId  The certification edited, from the path; null for a new one.
      */
     public function __invoke(Request $request, ?string $certificationId = null): RedirectResponse
     {
         $backTo = $certificationId === null ? $this->urls->route('admin.certifications.new') : $this->urls->route('admin.certifications.edit', ['certificationId' => $certificationId]);
+        $rows = $this->outcome->rowsChanged($request, self::FORM, $backTo);
+        if ($rows !== null) {
+            return $rows;
+        }
         $operation = $certificationId === null ? 'createCertification' : 'changeCertification';
+        $requirements = Omitted::Field;
+        if ($request->request->has(RequirementRows::DRAWN)) {
+            $sent = RequirementRows::sent($request);
+            $request->merge([RequirementRows::FIELD => $sent]);
+            $requirements = RequirementRows::inputs($sent);
+        }
         $figures = self::figures($request);
         if ($figures instanceof Refusal) {
             return $this->outcome->refused($request, $figures, $operation, self::FORM, $backTo);
@@ -99,6 +115,7 @@ final readonly class SaveCertification
                 $byHand,
                 $idCheck,
                 $removesFromChannel,
+                $requirements,
             ), FormInput::filled($request, IdempotencyKeys::FIELD) ?? $this->keys->forForm($request, self::FORM));
         } else {
             $etag = RecordTags::sent($request);
@@ -119,6 +136,7 @@ final readonly class SaveCertification
                 $byHand,
                 $idCheck,
                 $removesFromChannel,
+                $requirements,
             ), $etag);
         }
         if ($saved instanceof Refusal) {

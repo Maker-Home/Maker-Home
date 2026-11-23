@@ -27,7 +27,7 @@ use Illuminate\Http\Response;
 
 /**
  * `GET /admin/certifications/{certificationId}`: one certification's page (docs/design.md CERT-1, CERT-4,
- * CERT-6, CERT-9, CERT-13, ADM-1): its Facts (readCertification), the Required by card, and its Holders, the
+ * CERT-6, CERT-9, CERT-13, CERT-15, ADM-1): its Facts (readCertification), its Requirements, the Required by card, and its Holders, the
  * list of its holdings ({@see CertificationHoldingList}), a page of listCertificationHoldings for it by the
  * person's name at a time by the kit's cursor, read where the caller may see holdings, under the list's
  * bar (Views, Status, Apply), each with where it stands today, its days,
@@ -58,10 +58,10 @@ final readonly class ShowCertification
     public const string HOLDERS = 'certificationHoldersList';
 
     /**
-     * The parts an edit redraws: the title, the facts, and the holders, whose Grant follows whether it is
-     * granted by hand.
+     * The parts an edit redraws: the title, the facts, the requirements, and the holders, whose Grant follows
+     * whether it is granted by hand.
      */
-    public const string EDITED = 'certificationHead certificationFactsCard certificationHoldersList';
+    public const string EDITED = 'certificationHead certificationFactsCard certificationRequirementsCard certificationHoldersList';
 
     /** The part that holds what it gives. */
     public const string GIVES = 'certificationGivesCard';

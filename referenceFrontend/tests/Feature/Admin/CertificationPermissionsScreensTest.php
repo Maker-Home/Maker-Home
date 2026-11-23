@@ -179,6 +179,7 @@ final class CertificationPermissionsScreensTest extends AdminScreenTestCase
         $this->api->answer('PATCH', '/api/v1/certifications/'.$id, 403, A::refusal('permissionMissing', 'You can\'t change how long Orientation instructor lasts: it carries permissions, so a system admin changes it.', permission: self::ADMIN));
         $this->api->fallback('GET', '/api/v1/certifications/'.$id, 200, self::certification('guide', 'Orientation instructor', ['levels' => self::levels(['members' => 'view'])]));
         $this->api->fallback('GET', '/api/v1/courses', 200, A::list([]));
+        $this->api->fallback('GET', '/api/v1/documents', 200, A::list([]));
 
         $answer = $this->from('/admin/certifications/'.$id.'/edit')->patch('/admin/certifications/'.$id, ['name' => 'Orientation instructor', 'validityDays' => '400', 'drawnValidityDays' => '', 'etag' => self::TAG]);
 
