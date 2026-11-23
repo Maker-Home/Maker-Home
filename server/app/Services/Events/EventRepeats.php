@@ -50,7 +50,8 @@ use Illuminate\Database\Query\Builder as QueryBuilder;
  * Each repeat of a general event begins with a copy of the event's picture, its own, read once and kept
  * under each repeat in the act that makes them (EVT-38); a class's picture is its course's, so its repeats
  * copy none. A repeat of a general event is given the tax classes its seat and its materials fee are set
- * apart in, with their advice, as it is given its prices (PAY-67); a class's are its course's.
+ * apart in, with their advice, as it is given its prices (PAY-67); a class's are its course's. Each repeat lists
+ * the links the event it copies lists (EVT-11), so a run's links stay within it.
  *
  * A recurrence that never ends keeps its events made a number of days ahead of today where the
  * organization is, a setting ({@see EventsSettings::RECURRENCE_DAYS_AHEAD}): a repeat makes those within
@@ -81,6 +82,7 @@ final readonly class EventRepeats
      * @param  EventInstructors  $instructors  Who teaches the event, named on each repeat.
      * @param  EventPictures  $pictures  The event's picture, copied to each repeat.
      * @param  EventTaxClasses  $taxClasses  The classes a general event's lines are set apart in, carried to each repeat.
+     * @param  EventLinks  $links  The links the event lists, carried to each repeat.
      * @param  SettingsReader  $settings  How many days ahead a recurrence that never ends keeps its events made.
      */
     public function __construct(
@@ -93,6 +95,7 @@ final readonly class EventRepeats
         private EventInstructors $instructors,
         private EventPictures $pictures,
         private EventTaxClasses $taxClasses,
+        private EventLinks $links,
         private SettingsReader $settings,
     ) {}
 
@@ -381,7 +384,7 @@ final readonly class EventRepeats
 
     /**
      * Make the repeats of an event, in the open transaction, under the run's locks: each taught by those who
-     * teach the event, given its tax classes and a copy of its picture. Nothing is written where one is
+     * teach the event, given its tax classes, its links and a copy of its picture. Nothing is written where one is
      * refused.
      *
      * @param  Event  $source  The event copied, read under the locks.
@@ -422,6 +425,7 @@ final readonly class EventRepeats
             $made[] = $repeat;
         }
         $this->instructors->nameOnNew($made, $teachers);
+        $this->links->carryToRepeats($source, $made);
 
         return $made;
     }

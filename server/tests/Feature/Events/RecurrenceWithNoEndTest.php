@@ -82,7 +82,7 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
         $this->endRun($night);
     }
 
-    public function test_the_next_date_copies_the_last_event_that_is_not_canceled_with_its_facts_instructors_place_and_access(): void
+    public function test_the_next_date_copies_the_last_event_that_is_not_canceled_with_its_facts_instructors_links_place_and_access(): void
     {
         [, $as] = $this->signedIn([Permission::EventsEventManage, Permission::EventsEventViewAll, Permission::MembersPersonView]);
         $night = $this->night('Never copied night');
@@ -91,6 +91,8 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
         $teacher = $this->people->person();
         $this->callOperationFromRead('PATCH', '/api/v1/events/'.$source, ['title' => 'Never copied, changed'], $as)->assertStatus(200);
         $this->callOperationFromRead('PUT', '/api/v1/events/'.$source.'/instructors', ['personIds' => [$teacher->public_id]], $as)->assertStatus(200);
+        $links = [['title' => 'Slides', 'address' => 'https://slides.example.com/never-night']];
+        $this->callOperationFromRead('PUT', '/api/v1/events/'.$source.'/links', ['links' => $links], $as)->assertStatus(200);
         $this->callOperationFromRead('PUT', '/api/v1/events/'.$source.'/access', ['areaIds' => [], 'tools' => [], 'startsBeforeSeconds' => 900, 'endsAfterSeconds' => 1200, 'instructorFirstAtOutsideDoors' => false], $as)->assertStatus(200);
         $meeting = (array) $made[2]['meetings'][0];
         $this->callOperationFromRead('PUT', '/api/v1/events/'.$source.'/meetings', ['meetings' => [['id' => $meeting['id'], 'startsAt' => $meeting['startsAt'], 'endsAt' => $meeting['endsAt']]], 'place' => ['type' => 'elsewhere', 'words' => 'The back yard'], 'reason' => 'The room is being painted.'], $as)->assertStatus(200);
@@ -108,6 +110,7 @@ final class RecurrenceWithNoEndTest extends EventsTestCase
         $this->assertSame([900, 1200], [$last->access_starts_before_seconds, $last->access_ends_after_seconds]);
         $this->assertSame([$teacher->id], $this->stored(EventInstructor::class)->where('event_id', $last->id)->pluck('person_id')->all());
         $this->assertSame('published', $answer->json('state'));
+        $this->assertSame($links, $answer->json('links'), 'The next date lists the links of the event it copies.');
 
         $this->endRun($night);
     }

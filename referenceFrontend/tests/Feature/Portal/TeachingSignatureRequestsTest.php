@@ -311,7 +311,7 @@ final class TeachingSignatureRequestsTest extends PortalTestCase
     {
         return C::event(self::CLASS_WORD, 'Woodshop basics', $this->now->setTime(18, 0), [
             'priceFor' => 'member',
-            'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'mayMoveOrCancel' => false, 'mayMessage' => false],
+            'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayTakeAttendance' => true, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false],
             'instructors' => [['id' => $this->personId, 'etag' => '"r7ee0a2efd63f4d629285c97271f219f5"', 'name' => 'Sample Member', 'hasPhoto' => false]],
             ...$fields,
         ]);

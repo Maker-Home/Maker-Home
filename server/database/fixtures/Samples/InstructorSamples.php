@@ -13,6 +13,7 @@ use App\Services\Courses\Courses;
 use App\Services\EventChangeRequests\ClassSignUps;
 use App\Services\Events\EventBook;
 use App\Services\Events\EventInstructors;
+use App\Services\Events\EventLinks;
 use App\Services\Events\EventLists;
 use App\Services\Events\EventRules;
 use App\Services\People\PersonPhotos;
@@ -20,6 +21,7 @@ use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
 use App\Support\EventGround\EventCategoryFacts;
 use App\Support\Events\CalendarFilter;
+use App\Support\Events\EventLinkInput;
 use App\Support\Refusal;
 
 /**
@@ -35,12 +37,21 @@ use App\Support\Refusal;
  * person is first put on the list of instructors of the class's course, as a class's instructors come from
  * it (CERT-11). Each person named on a load who has not given a photo is given one where a
  * store of files is in use, so a class's page shows it beside their name. Only the set's own classes, those
- * that name one of its categories, are looked at, so a class something else made is left as it is.
+ * that name one of its categories, are looked at, so a class something else made is left as it is. The
+ * next class the first of them teaches lists three links of its own, their slides, a video and plans, where
+ * it lists none yet (EVT-11).
  */
 final readonly class InstructorSamples implements SampleChapter
 {
     /** The roster numbers of the sample members who teach, each a member who signs in. */
     private const array TEACHERS = [0, 1, 2];
+
+    /** The links the instructor of the next class sets for it: each title and web address. */
+    private const array LINKS = [
+        ['Slides for this class', 'https://slides.example.com/class/intro-slides'],
+        ['Demonstration video', 'https://video.example.com/watch/class-demonstration'],
+        ['Practice project plans', 'https://files.example.com/class/practice-project.pdf'],
+    ];
 
     /** How many days back the last class that ended is looked for. */
     private const int DAYS_BACK = 10;
@@ -57,6 +68,7 @@ final readonly class InstructorSamples implements SampleChapter
      * @param  PersonPhotos  $photos  The photo each gives.
      * @param  ClassSignUps  $signUps  Which classes somebody is signed up for.
      * @param  EventRules  $rules  The categories each class names.
+     * @param  EventLinks  $links  The links of the next class the first sample member teaches.
      */
     public function __construct(
         private EventLists $lists,
@@ -67,6 +79,7 @@ final readonly class InstructorSamples implements SampleChapter
         private PersonPhotos $photos,
         private ClassSignUps $signUps,
         private EventRules $rules,
+        private EventLinks $links,
     ) {}
 
     /**
@@ -145,6 +158,7 @@ final readonly class InstructorSamples implements SampleChapter
                 $named[$person->id] = $person;
             }
         }
+        $made += $this->linked($coming, $teachers[0]);
         // Each person named now who has not given a photo is given one, where a store of files is in use.
         foreach ($named as $teacher) {
             if ($this->photos->recordOf($teacher) !== null) {
@@ -157,6 +171,36 @@ final readonly class InstructorSamples implements SampleChapter
         }
 
         return $made;
+    }
+
+    /**
+     * Give the first of some classes that names a person to teach it the links an instructor sets for their
+     * class, their slides and a video, where it lists none yet (EVT-11).
+     *
+     * @param  list<Event>  $classes  The classes to come, the first first.
+     * @param  Person  $teacher  The person whose class is given them.
+     * @return int How many rows were made.
+     */
+    private function linked(array $classes, Person $teacher): int
+    {
+        $taught = $this->instructors->of($classes);
+        foreach ($classes as $class) {
+            if (! in_array($teacher->id, array_map(static fn (Person $person): int => $person->id, $taught[$class->id] ?? []), true)) {
+                continue;
+            }
+            if (($this->links->of([$class->id])[$class->id] ?? []) !== []) {
+                return 0;
+            }
+            $links = array_map(static fn (array $link): EventLinkInput => new EventLinkInput(...$link), self::LINKS);
+            $set = $this->links->set($class, $links);
+            if ($set instanceof Refusal) {
+                throw new \LogicException('A sample class refused its links: '.$set->devMessage);
+            }
+
+            return count($links);
+        }
+
+        return 0;
     }
 
     /**

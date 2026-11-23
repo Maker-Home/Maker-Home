@@ -315,7 +315,7 @@ final class PanelCodeAndDonationTest extends PortalTestCase
             'prices' => ['member' => C::money($memberPrice), 'nonmember' => C::money(22000), 'materialsFee' => null],
             'yours' => [
                 'registration' => null, 'mayRegister' => true, 'missing' => null, 'toSign' => [],
-                'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'mayTakeAttendance' => false,
+                'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false,
             ],
         ]));
         $this->api->answer('GET', '/api/v1/people/'.$this->personId.'/paymentMethods', 200, A::list([[

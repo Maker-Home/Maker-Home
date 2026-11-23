@@ -11923,6 +11923,29 @@ final readonly class ApiClient
     }
 
     /**
+     * Set the links an event lists of its own.
+     *
+     * `PUT /api/v1/events/{eventId}/links`, permission events.eventText.edit.
+     *
+     * @param  string  $eventId  The event's id.
+     * @param  SetEventLinksRequest  $body  What the operation takes.
+     * @param  string  $ifMatch  The record's `etag` as it was read, asked of a caller who is given the record: the call is refused without it, and where the record has changed since.
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function setEventLinks(string $eventId, SetEventLinksRequest $body, string $ifMatch): CalendarEvent|Refusal
+    {
+        $headers = [];
+        $headers['If-Match'] = $ifMatch;
+        $response = $this->transport->send('PUT', strtr('/api/v1/events/{eventId}/links', ['{eventId}' => rawurlencode((string) $eventId)]), [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return CalendarEvent::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Give an event its meetings and its place.
      *
      * `PUT /api/v1/events/{eventId}/meetings`, permission events.event.manage.

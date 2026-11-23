@@ -1603,11 +1603,12 @@ enum Permission: string
     case EventsClassSchedule = 'events.class.schedule';
 
     /**
-     * Change the text about a general event and its picture, and nothing else of it: not its price, its
-     * seats, its refund terms, whether it is private or where it is posted. An instructor of the event holds
-     * it for that event alone. A class's text and picture are its course's.
+     * Change the text about a general event and its picture, and set the links an event lists of its own, and
+     * nothing else of it: not its price, its seats, its refund terms, whether it is private or where it is
+     * posted. An instructor of the event holds it for that event alone, while their powers over it last. A
+     * class's text and picture are its course's; its links are its own.
      *
-     * @summary Edit an event's text and picture
+     * @summary Edit an event's text, picture and links
      *
      * @see docs/design.md EVT-11, EVT-38, PRM-15
      */
@@ -2895,7 +2896,7 @@ enum Permission: string
             self::EventsDemandView => [Relationship::CourseInstructor],
             // A person reads what they may schedule, and an instructor of a course schedules a class of it.
             self::EventsClassSchedule => [Relationship::Own, Relationship::CourseInstructor],
-            // An instructor of a class changes its text and messages its registrants, for that class alone.
+            // An instructor of a class changes its text and links and messages its registrants, for that class alone.
             self::EventsEventTextEdit,
             self::EventsRegistrantMessageSend => [Relationship::Instructor],
             // A person on a course's list of instructors changes its description and picture, for that course alone.

@@ -5,7 +5,7 @@
  * who run events make them, change them, give them their meetings and place and what their registrations
  * open and who teaches them, publish, cancel and repeat them, read every one, drafts and private ones included, and list the
  * areas one can be held in; an instructor of a course schedules a class of it from the member's side; and
- * an instructor of a general event changes its text and picture, and an instructor of an event messages the people registered for it (EVT-11). Loaded under /api/v1 in the api group.
+ * an instructor of a general event changes its text and picture, an instructor of an event sets its links, and an instructor of an event messages the people registered for it (EVT-11). Loaded under /api/v1 in the api group.
  */
 
 declare(strict_types=1);
@@ -32,6 +32,7 @@ use App\Http\Controllers\Api\Events\ScheduleClass;
 use App\Http\Controllers\Api\Events\SendEventMessage;
 use App\Http\Controllers\Api\Events\SetEventAccess;
 use App\Http\Controllers\Api\Events\SetEventInstructors;
+use App\Http\Controllers\Api\Events\SetEventLinks;
 use App\Http\Controllers\Api\Events\SetEventMeetings;
 use App\Http\Controllers\Api\Events\SetEventPicture;
 use App\Http\Middleware\AnswerStatus;
@@ -107,6 +108,20 @@ Route::patch('/events/{eventId}/text', [ChangeEventText::class, '__invoke'])->mi
     CheckReauthentication::using(Reauthentication::None),
     CheckScope::using(TokenScope::Everything),
     DeclareRefusals::using(RefusalCode::EventCanceled, RefusalCode::SetOnTheCourse),
+    RequireIfMatch::of('eventId'),
+]);
+// The links an event lists of its own, set whole by whoever manages events and by an instructor of the event
+// through the relationship alone while their second factor is live, for each event a range names (EVT-11,
+// EVT-15). Nothing is announced.
+Route::put('/events/{eventId}/links', [SetEventLinks::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsEventTextEdit),
+    RateLimit::using(RateLimitClass::Admin),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::EventCanceled),
+    // The tag is the named event's alone. The other events of a range are named only through the range, and
+    // each is acted on as it stands under its lock, left as it is where it has started, is canceled or holds
+    // attendance (EVT-15).
     RequireIfMatch::of('eventId'),
 ]);
 // A message to the people registered for an event: one blast to the computed list of its registrants, sent

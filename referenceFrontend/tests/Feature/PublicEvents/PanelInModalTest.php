@@ -250,7 +250,7 @@ final class PanelInModalTest extends PortalTestCase
             'prices' => ['member' => C::money(2000), 'nonmember' => C::money(3500), 'materialsFee' => null],
             'yours' => [
                 'registration' => $state === null ? null : C::yoursRegistration(A::id('registration'), state: $state), 'mayRegister' => $state === null,
-                'missing' => null, 'toSign' => $toSign ? [['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'title' => 'Liability waiver']] : [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'mayTakeAttendance' => false,
+                'missing' => null, 'toSign' => $toSign ? [['documentId' => 'liabilityWaiverxxxxxxx', 'versionNumber' => 3, 'title' => 'Liability waiver']] : [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false,
             ],
         ]));
         if ($state === null) {

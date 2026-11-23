@@ -14,8 +14,10 @@ use App\Http\Resources\Events\EventRangeCounts;
 use App\Models\Events\Event;
 use App\Models\Events\EventMeeting;
 use App\Models\People\Person;
+use App\Support\Api\Caller;
 use App\Support\Api\StandardRefusals;
 use App\Support\Events\EventInput;
+use App\Support\Events\EventLinkInput;
 use App\Support\Events\EventRangeRefused;
 use App\Support\Events\EventSchedule;
 use App\Support\Events\EventsSettings;
@@ -27,7 +29,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
 /**
- * A cancel, a move, a change of facts or a setting of instructors of several events of a run as one act
+ * A cancel, a move, a change of facts or a setting of instructors or links of several events of a run as one act
  * (docs/design.md EVT-15, EVT-8, EVT-1, EVT-11), each event changed by the rules of one event: this event, this
  * and following events, or all events, the usual calendars' three choices. The run is the events that name
  * its first event, and that event. An event that keeps a recurrence is a run though no other event is made
@@ -74,6 +76,7 @@ final readonly class EventRanges
      * @param  AreaBook  $areas  The area a move names.
      * @param  RegisteredPeople  $people  How many people hold a registration on the events of each range.
      * @param  EventInstructors  $instructors  Who teaches each event of a range.
+     * @param  EventLinks  $links  The links each event of a range lists.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -83,6 +86,7 @@ final readonly class EventRanges
         private AreaBook $areas,
         private RegisteredPeople $people,
         private EventInstructors $instructors,
+        private EventLinks $links,
     ) {}
 
     /**
@@ -246,6 +250,30 @@ final readonly class EventRanges
     public function setInstructors(Event $event, EventRange $range, array $people): Event|Refusal
     {
         $set = fn (Event $one): Event|Refusal => ($refused = $this->instructors->set($one, $people)) instanceof Refusal ? $refused : $one;
+        if ($range === EventRange::ThisEvent) {
+            return $set($event);
+        }
+
+        return $this->eachOf($event, $range, $set);
+    }
+
+    /**
+     * Set the links of an event, or of each event of a range of its run, whole: each event's list is replaced by
+     * the links sent, by the rules of one event ({@see EventLinks::setBy()}), which asks the permission of each
+     * event, so a caller who may not set any one event of the range sets none. An event named that is canceled
+     * is refused as its own setting is.
+     *
+     * @param  Event  $event  The event named; it is given the stored values after the change.
+     * @param  EventRange  $range  Which events.
+     * @param  list<EventLinkInput>  $links  The links of each from now, in order, twenty at most.
+     * @param  Caller  $caller  Who sets them.
+     * @return Event|Refusal A refusal as {@see EventLinks::setBy()} gives one for any event of the range;
+     *                       `malformed` naming `range` for an event of no run, or a range of more than
+     *                       {@see MOST_EVENTS} events.
+     */
+    public function setLinks(Event $event, EventRange $range, array $links, Caller $caller): Event|Refusal
+    {
+        $set = fn (Event $one): Event|Refusal => ($refused = $this->links->setBy($caller, $one, $links, $one->id === $event->id)) instanceof Refusal ? $refused : $one;
         if ($range === EventRange::ThisEvent) {
             return $set($event);
         }

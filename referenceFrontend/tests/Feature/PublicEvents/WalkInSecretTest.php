@@ -174,7 +174,7 @@ final class WalkInSecretTest extends PortalTestCase
         $this->event = C::event('event', 'Sample class', $starts, [
             'priceFor' => 'member', 'prices' => ['member' => C::money(0), 'nonmember' => C::money(0), 'materialsFee' => null],
             'yours' => ['registration' => C::yoursRegistration(A::id('registration')), 'mayRegister' => false, 'missing' => null, 'toSign' => [],
-                'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'mayTakeAttendance' => false],
+                'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false],
         ]);
         $this->api->fallback('GET', '/api/v1/events/'.$this->eventId, 200, $this->event);
     }

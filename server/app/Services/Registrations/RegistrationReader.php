@@ -162,6 +162,29 @@ final readonly class RegistrationReader
     }
 
     /**
+     * Of some events, those some people are registered for at a moment, by the rule {@see registeredAt()} reads
+     * one event's people by: a registration confirmed by then and not canceled by then. Read in one statement.
+     *
+     * @param  list<int>  $personKeys  The people's row keys.
+     * @param  list<int>  $eventKeys  The events' row keys.
+     * @param  \DateTimeImmutable  $at  The moment.
+     * @return list<int> The events' row keys, each once.
+     */
+    public function eventsRegisteredForAt(array $personKeys, array $eventKeys, \DateTimeImmutable $at): array
+    {
+        if ($personKeys === [] || $eventKeys === []) {
+            return [];
+        }
+        $when = CarbonImmutable::instance($at)->utc()->format(self::MOMENT_FORMAT);
+        $query = Registration::query()->whereIn('event_id', $eventKeys)->whereIn('person_id', $personKeys)->where('confirmed_at', '<=', $when)
+            ->where(static function (Builder $query) use ($when): void {
+                $query->whereNull('canceled_at')->orWhere('canceled_at', '>', $when);
+            });
+
+        return array_values(array_unique(array_map(intval(...), $query->distinct()->pluck('event_id')->all())));
+    }
+
+    /**
      * The people registered for any class of some courses at a moment, by the rule {@see confirmedForClassesAt()}
      * states. Read in one statement.
      *

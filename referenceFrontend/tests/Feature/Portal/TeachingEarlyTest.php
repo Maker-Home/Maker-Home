@@ -225,7 +225,7 @@ final class TeachingEarlyTest extends PortalTestCase
         return ['etag' => '"r6d561c7278942078c659217badefff1f"', ...C::event($word, $title, $starts, [
             'etag' => '"rc1a104d1dc263dbd6ae2a8a8906257ca"',
             'priceFor' => 'member',
-            'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'mayTakeAttendance' => true],
+            'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => true],
             'instructors' => [['id' => $this->personId, 'etag' => '"rc4c254e34c9ed71a449e82a043c0f660"', 'name' => 'Sample Member', 'hasPhoto' => false]],
             'registeredCount' => 2,
         ]), ...$fields];

@@ -67,7 +67,7 @@ final class PracticeClassTest extends PortalTestCase
         $this->signInTeaching();
         $this->api->answer('GET', '/api/v1/events', 200, A::list([]));
         $this->api->answer('GET', '/api/v1/events', 200, A::list([C::event('woodClass', 'Woodshop basics', $this->now->setTime(18, 0), [
-            'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'mayTakeAttendance' => true],
+            'yours' => ['registration' => null, 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => true],
             'instructors' => [['id' => $this->personId, 'etag' => '"r2e938b241c1250ac8f734c79106e64bf"', 'name' => 'Sample Member', 'hasPhoto' => false]],
         ])]));
 

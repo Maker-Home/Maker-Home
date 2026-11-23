@@ -47,6 +47,7 @@ final readonly class Registration
      * @param  Money|null  $refundOwed  For one canceled with its event, or after it, what was paid for it and is not refunded yet: the treasurer refunds it (EVT-8). Null where nothing is owed back, a refund under way included. Given only to a caller who may see the person's money.
      * @param  list<DocumentSummary>|null  $documents  The documents its class's course carries, such as a handout, that the caller may read, in the course's order: given by the list of a person's registrations, as the portal reads it, for a class, and empty where there are none; null for a general event and in every other answer (CNT-7).
      * @param  list<CalendarToSign>|null  $toSign  What its event asks its person to sign that they are not current in now, worked out at the moment of the answer: the waiver where it asks it, then each agreement its course asks, each by its document, its current version and that version's title, as the event's own `yours.toSign` gives them to the person. For a person under 18 a document is named while either their own part or a guardian's is missing. Given by the list of a person's registrations, and only to a caller who may read that person's agreements, as the read of them decides it: the person, their guardian, and a role that reads agreements; for one not canceled whose event has not ended, and empty for any other there and where nothing is left. Null to any other caller, and in every other answer (AGR-5, CNT-7).
+     * @param  list<EventLink>|null  $links  The links its event lists of its own, such as an instructor's slides or a video, in order: given by the list of a person's registrations, as the portal reads it, to a caller given the event's links, as the event's own answer gives them, and empty where there are none; null to any other caller, a person whose registration for it is canceled among them, and in every other answer (EVT-11).
      */
     public function __construct(
         public string $id,
@@ -82,6 +83,7 @@ final readonly class Registration
         public ?Money $refundOwed,
         public ?array $documents,
         public ?array $toSign,
+        public ?array $links,
     ) {}
 
     /**
@@ -127,6 +129,7 @@ final readonly class Registration
             refundOwed: ($data['refundOwed'] ?? null) === null ? null : Money::fromArray(Decode::asObject($data['refundOwed'] ?? null)),
             documents: ($data['documents'] ?? null) === null ? null : array_map(static fn (mixed $item): DocumentSummary => DocumentSummary::fromArray(Decode::asObject($item)), Decode::asList($data['documents'] ?? null)),
             toSign: ($data['toSign'] ?? null) === null ? null : array_map(static fn (mixed $item): CalendarToSign => CalendarToSign::fromArray(Decode::asObject($item)), Decode::asList($data['toSign'] ?? null)),
+            links: ($data['links'] ?? null) === null ? null : array_map(static fn (mixed $item): EventLink => EventLink::fromArray(Decode::asObject($item)), Decode::asList($data['links'] ?? null)),
         );
     }
 
@@ -171,6 +174,7 @@ final readonly class Registration
         $fields['refundOwed'] = $this->refundOwed === null ? null : $this->refundOwed->toArray();
         $fields['documents'] = $this->documents === null ? null : array_map(static fn (DocumentSummary $item): array => $item->toArray(), $this->documents);
         $fields['toSign'] = $this->toSign === null ? null : array_map(static fn (CalendarToSign $item): array => $item->toArray(), $this->toSign);
+        $fields['links'] = $this->links === null ? null : array_map(static fn (EventLink $item): array => $item->toArray(), $this->links);
 
         return $fields;
     }

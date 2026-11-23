@@ -8,6 +8,7 @@ use App\Http\Requests\Courses\ChangeCourseTextRequest;
 use App\Http\Requests\Courses\SetCoursePictureRequest;
 use App\Http\Requests\Events\ChangeEventTextRequest;
 use App\Http\Requests\Events\SendEventMessageRequest;
+use App\Http\Requests\Events\SetEventLinksRequest;
 use App\Http\Requests\Events\SetEventPictureRequest;
 use App\Models\Blasts\Blast;
 use App\Models\Courses\Course;
@@ -32,7 +33,7 @@ use Tests\Support\Notifications\TransportOutbox;
 
 /**
  * The base of the tests of what an instructor of an event does to it beside its roster (docs/design.md
- * EVT-11, EVT-38, MSG-4): change a general event's text and its picture, change a course's description and
+ * EVT-11, EVT-38, MSG-4): change a general event's text and its picture, set an event's links, change a course's description and
  * picture, and message the people registered for an event, each through the API. One message transport of the test's own carries email and keeps what it carried in an
  * outbox, so nothing leaves the machine; the organization's postal address and the frontend's address are
  * set, as an email of a blast needs them. Pictures are kept on a local disk store of the test's own.
@@ -42,7 +43,7 @@ abstract class InstructorClassActsTestCase extends AttendanceTestCase
     use LocalStorageInTest;
 
     /** The form requests the operations bind, forgotten after each call. */
-    private const array FORM_REQUESTS = [ChangeEventTextRequest::class, SendEventMessageRequest::class, SetEventPictureRequest::class, ChangeCourseTextRequest::class, SetCoursePictureRequest::class];
+    private const array FORM_REQUESTS = [ChangeEventTextRequest::class, SendEventMessageRequest::class, SetEventPictureRequest::class, ChangeCourseTextRequest::class, SetCoursePictureRequest::class, SetEventLinksRequest::class];
 
     protected TransportOutbox $outbox;
 
@@ -145,6 +146,20 @@ abstract class InstructorClassActsTestCase extends AttendanceTestCase
     protected function changeText(Event $event, array $body, array $as): TestResponse
     {
         return $this->callOperationFromRead('PATCH', '/api/v1/events/'.$event->public_id.'/text', $body, $as);
+    }
+
+    /**
+     * Press Save on an event's links.
+     *
+     * @param  Event  $event  The event.
+     * @param  list<array{title: string, address: string}>  $links  The links, whole.
+     * @param  array<string, string>  $as  The caller's headers.
+     * @param  ?string  $range  Which events of its run; null to send none.
+     * @return TestResponse<Response>
+     */
+    protected function setLinks(Event $event, array $links, array $as, ?string $range = null): TestResponse
+    {
+        return $this->callOperationFromRead('PUT', '/api/v1/events/'.$event->public_id.'/links', ['links' => $links, ...($range === null ? [] : ['range' => $range])], $as);
     }
 
     /**

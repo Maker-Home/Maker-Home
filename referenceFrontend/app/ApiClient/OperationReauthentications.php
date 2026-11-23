@@ -502,6 +502,7 @@ final class OperationReauthentications
         'setEventAccess' => Reauthentication::None,
         'cancelEvent' => Reauthentication::None,
         'setEventInstructors' => Reauthentication::None,
+        'setEventLinks' => Reauthentication::None,
         'setEventMeetings' => Reauthentication::None,
         'sendEventMessage' => Reauthentication::None,
         'readEventNeighbors' => Reauthentication::None,

@@ -76,10 +76,10 @@ final class EventReadersTest extends EventsTestCase
     private const int VISITOR_STATEMENTS = 20;
 
     /** The statements one page of the list costs a key that reads every event, likewise. */
-    private const int KEY_STATEMENTS = 85;
+    private const int KEY_STATEMENTS = 86;
 
-    /** The statements one page costs a person who reads every event beyond what it costs a member, likewise. */
-    private const int HOLDER_OVER_MEMBER = 0;
+    /** The statements one page costs a person who reads every event beyond what it costs a member, likewise: fewer, since a member is asked which events they or a child of theirs is registered for or teaches, for the links they are given. */
+    private const int HOLDER_OVER_MEMBER = -2;
 
     /** Every fact that manages an event, given to a caller who reads every event alone. */
     private const array MANAGED = ['state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'recurrence', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance', 'payArrangement', 'listings', 'taxClasses'];

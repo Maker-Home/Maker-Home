@@ -115,7 +115,7 @@ final class NewPassTest extends PortalTestCase
     private function scriptPage(): void
     {
         $starts = (new \DateTimeImmutable('now', new \DateTimeZone('UTC')))->modify('+3 days')->setTime(18, 0);
-        $yours = static fn (string $word): array => ['yours' => ['registration' => C::yoursRegistration(A::id($word), mayCancel: false), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'mayTakeAttendance' => false], 'priceFor' => 'nonmember'];
+        $yours = static fn (string $word): array => ['yours' => ['registration' => C::yoursRegistration(A::id($word), mayCancel: false), 'mayRegister' => false, 'missing' => null, 'toSign' => [], 'paymentUnderWay' => false, 'waitlistEntry' => null, 'mayMoveOrCancel' => false, 'mayMessage' => false, 'maySetLinks' => false, 'mayTakeAttendance' => false], 'priceFor' => 'nonmember'];
         $this->api->answer('GET', '/api/v1/events', 200, A::list([
             C::event('comingEvent', 'Coming class', $starts, $yours('coming')),
             C::event('nopassEvent', 'No pass class', $starts->modify('+1 day'), $yours('nopass')),

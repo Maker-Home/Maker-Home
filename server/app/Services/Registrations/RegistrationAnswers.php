@@ -43,6 +43,7 @@ use App\Models\Registrations\Registration;
 use App\Services\Agreements\AgreementSignatures;
 use App\Services\Documents\AttachedDocumentAnswers;
 use App\Services\Events\EventBook;
+use App\Services\Events\EventLinks;
 use App\Services\Events\EventRules;
 use App\Services\Memberships\MembershipDays;
 use App\Services\Payments\PaymentsReader;
@@ -84,6 +85,7 @@ final readonly class RegistrationAnswers
      * @param  AgreementSignatures  $signatures  Who still signs what an event asks for each person.
      * @param  RegistrationReader  $reader  The lines of each registration canceled, for what is held of them as credit.
      * @param  AttachedDocumentAnswers  $documents  The documents each class's course carries.
+     * @param  EventLinks  $links  The links each event lists of its own, and who is given them.
      */
     public function __construct(
         private RegistrationChecks $checks,
@@ -107,6 +109,7 @@ final readonly class RegistrationAnswers
         private AgreementSignatures $signatures,
         private RegistrationReader $reader,
         private AttachedDocumentAnswers $documents,
+        private EventLinks $links,
     ) {}
 
     /**
@@ -143,8 +146,9 @@ final readonly class RegistrationAnswers
      * @param  bool  $byLink  Whether the caller holds the token of the link that manages one: it is given
      *                        who registered it as none, and who is registered as none while the address
      *                        its confirmation went to is not proven.
-     * @param  ?Caller  $presentedTo  The caller presented the documents of each class's course they may read, as
-     *                                the list of a person's registrations presents them; null for none.
+     * @param  ?Caller  $presentedTo  The caller presented the documents of each class's course they may read, and
+     *                                the links of each event they are given, as the list of a person's
+     *                                registrations presents them; null for none.
      * @return list<RegistrationAnswer>
      */
     public function registrations(array $registrations, bool $byLink = false, ?Caller $presentedTo = null): array
@@ -168,9 +172,12 @@ final readonly class RegistrationAnswers
         $owed = $this->refundsNotMade->owedOfEach($registrations);
         $courseKeys = array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, array_values($events->all())), static fn (?int $key): bool => $key !== null)));
         $documents = $presentedTo === null || $courseKeys === [] ? [] : $this->documents->ofCourses($courseKeys, $presentedTo);
+        // The links each event lists of its own, by the one rule of who is given them (EVT-11), read for the page at once.
+        $linked = $presentedTo === null ? [] : $this->links->givenTo($presentedTo, array_values($events->all()));
+        $links = $this->links->of($linked);
         $toSign = $presentedTo === null ? [] : $this->toSignOf($registrations, $events->all(), $people, $meetings, $presentedTo);
 
-        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign): RegistrationAnswer {
+        return array_map(static function (Registration $registration) use ($events, $people, $invoices, $titles, $byLink, $terms, $now, $passes, $attended, $onItsWay, $noShows, $keys, $owed, $documents, $presentedTo, $toSign, $linked, $links): RegistrationAnswer {
             $event = $events->get($registration->event_id);
             $person = $people[$registration->person_id] ?? null;
             if (! $event instanceof Event || $person === null) {
@@ -216,6 +223,7 @@ final readonly class RegistrationAnswers
                 $registration,
                 $presentedTo === null || $event->course_id === null ? null : $documents[$event->course_id] ?? [],
                 isset($toSign[$registration->id]) ? array_map(CalendarToSign::of(...), $toSign[$registration->id]) : null,
+                in_array($event->id, $linked, true) ? $links[$event->id] ?? [] : null,
             );
         }, $registrations);
     }

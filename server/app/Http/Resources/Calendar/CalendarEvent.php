@@ -17,6 +17,7 @@ use App\Http\Resources\Documents\DocumentSummary;
 use App\Http\Resources\EventChangeRequests\PendingChangeRequest;
 use App\Http\Resources\EventListings\EventListing;
 use App\Http\Resources\Events\EventAccess;
+use App\Http\Resources\Events\EventLink;
 use App\Http\Resources\Events\EventPicture;
 use App\Http\Resources\Events\EventRangeCounts;
 use App\Http\Resources\Events\EventRecurrence;
@@ -99,6 +100,7 @@ final readonly class CalendarEvent
      * @param  ?\DateTimeInterface  $teachingClosedAt  When the class closed to its instructors, its attendance not submitted: the organization's number of days after its last meeting ended, from which they read no roster and change no mark (EVT-11). Given to a caller named as one of its instructors once it has passed, while its attendance is not submitted; left out otherwise, and for any other caller.
      * @param  ?EventPicture  $picture  Its picture, which its page and the calendar show, read by its own operation as a file at the event's address: a general event's own, and a class's its course's, under the course picture's id; left out for none, and of the short answer.
      * @param  ?list<DocumentSummary>  $documents  The documents a class's course carries, such as a handout, that the caller may read, in the course's order, beside its course's picture: empty where there are none or the caller may read none; left out for a general event, and of the short answer (CNT-7).
+     * @param  ?list<EventLink>  $links  The links it lists of its own, such as an instructor's slides or a video, in order, after its course's documents: given to a person whose registration for it is confirmed and not canceled, the guardian of such a person under 18, the people named to teach it and a caller who reads every event, and once it is canceled to the last alone; empty where it lists none, and left out for every other caller and of the short answer (EVT-11).
      * @param  ?PendingChangeRequest  $pendingChangeRequest  The request to move or cancel it that waits for an admin, by its id and type, to an instructor of the class and an admin who runs events; left out where none waits, and for any other caller.
      * @param  ?list<CertificationSummary>  $requiredCertifications  The certifications a person must hold, current or due for renewal, before registering for a class: its course's, by name; empty for a general event, and left out of the short answer.
      * @param  ?list<CertificationSummary>  $grantedCertifications  The certifications completing a class grants: its course's, by name; empty for a general event or a course that grants none, and left out of the short answer.
@@ -162,6 +164,7 @@ final readonly class CalendarEvent
         #[MayBeLeftOut] #[Derived] public ?PendingChangeRequest $pendingChangeRequest = null,
         #[MayBeLeftOut] public ?EventPicture $picture = null,
         #[MayBeLeftOut] public ?array $documents = null,
+        #[MayBeLeftOut] public ?array $links = null,
         #[ShownWith(Permission::EventsEventViewAll, countsAsUse: false)] #[Derived] public ?EventState $state = null,
         #[ShownWith(Permission::EventsEventViewAll, countsAsUse: false)] public ?bool $private = null,
         #[ShownWith(Permission::EventsEventViewAll, countsAsUse: false)] public ?string $onlineLink = null,
