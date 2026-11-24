@@ -183,7 +183,7 @@ final class OnboardingCourseStepsTest extends PortalTestCase
         $this->call('PATCH', '/portal/onboarding/'.self::NEW_MEMBER.'/courseFields?course='.A::id('orientation'), ['etag' => self::MEMBER_TAG, 'field' => 'dateOfBirth', 'confirmed' => '1', 'dateOfBirth' => '2001-04-02'], [], [], InPlace::pressed(ShowOnboardingPerson::STEPS, $page))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, $page);
         $this->patch('/portal/onboarding/'.self::NEW_MEMBER.'/courseFields?course='.A::id('orientation'), ['etag' => self::MEMBER_TAG, 'field' => 'emergencyContact', 'confirmed' => '1', 'emergencyContact' => ['name' => 'Alex Sample', 'phone' => '+15555550100', 'relationship' => 'Parent']]);
-        $this->patch('/portal/onboarding/'.self::NEW_MEMBER.'/courseFields?course='.A::id('orientation'), ['etag' => self::MEMBER_TAG, 'field' => 'profileField:skills', 'confirmed' => '1', 'value' => 'Welding']);
+        $this->patch('/portal/onboarding/'.self::NEW_MEMBER.'/courseFields?course='.A::id('orientation'), ['etag' => self::MEMBER_TAG, 'field' => 'profileField:skills', 'confirmed' => '1', 'value' => ['type' => 'text', 'value' => 'Welding']]);
 
         $this->assertSame([
             ['course' => A::id('orientation'), 'dateOfBirth' => '2001-04-02'],
@@ -215,6 +215,43 @@ final class OnboardingCourseStepsTest extends PortalTestCase
 
         $this->assertSame(['course' => A::id('orientation'), 'emergencyContact' => ['name' => 'Riley Sample', 'phone' => '+15555550111']], $this->api->callsTo('PATCH', self::PERSON.'/courseFields')[0]['body']);
         $this->get($edit)->assertOk()->assertSee('The import keeps it.');
+    }
+
+    public function test_a_field_of_the_organizations_is_shown_confirmed_and_edited_by_its_type(): void
+    {
+        $this->scriptPage();
+        $student = ['profileFields' => [['fieldKey' => 'skills', 'name' => 'Skills', 'type' => 'multipleChoice', 'value' => ['Welding', 'Lathe']]]] + self::student();
+        $this->api->answer('GET', self::PERSON, 200, $student);
+        $this->api->answer('GET', self::PERSON, 200, $student);
+        $this->api->answer('GET', '/api/v1/profileFields', 200, A::list([['key' => 'skills', 'etag' => '"r4d7533d3649fbad0b8bd13d119433cab"', 'name' => 'Skills', 'type' => 'multipleChoice', 'choices' => ['Welding', 'Sewing'], 'visibility' => 'profile', 'inWebsiteDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT]]));
+        $this->api->answer('PATCH', self::PERSON.'/courseFields', 200, self::student());
+        $this->api->answer('PATCH', self::PERSON.'/courseFields', 200, self::student());
+        $this->api->answer('PATCH', self::PERSON.'/courseFields', 400, A::refusal('malformed', 'Some of what you entered is not right.', ['profileFields.0.value' => 'Choose only from the choices offered.']));
+        $set = '/portal/onboarding/'.self::NEW_MEMBER.'/courseFields?course='.A::id('orientation');
+        $edit = '/portal/onboarding/'.self::NEW_MEMBER.'/courseFields/profileField:skills/edit?course='.A::id('orientation');
+
+        $steps = InPlace::part((string) $this->get(self::PAGE)->assertOk()->getContent(), ShowOnboardingPerson::STEPS);
+        $form = (string) $this->get($edit)->assertOk()->getContent();
+        $this->patch($set, ['etag' => self::MEMBER_TAG, 'field' => 'profileField:skills', 'confirmed' => '1', 'value' => ['type' => 'multipleChoice', 'value' => ['Welding', 'Lathe']]]);
+        $this->patch($set, ['etag' => self::MEMBER_TAG, 'field' => 'profileField:skills', 'value' => ['type' => 'multipleChoice', 'value' => ['Sewing']]]);
+        $this->from($edit)->patch($set, ['etag' => self::MEMBER_TAG, 'field' => 'profileField:skills', 'value' => ['type' => 'multipleChoice', 'value' => ['Wood']]])->assertRedirect('http://localhost'.$edit);
+
+        $this->assertStringContainsString('data-testid="stepProfileFieldskillsLine">Welding, Lathe</span>', $steps);
+        $this->assertStringContainsString('<input type="hidden" name="value[type]" value="multipleChoice">', $steps);
+        $this->assertStringContainsString('<input type="hidden" name="value[value][1]" value="Lathe">', $steps);
+        $this->assertMatchesRegularExpression('#name="value\[value\]\[\]" value="Welding"\s*checked#', $form);
+        $this->assertMatchesRegularExpression('#name="value\[value\]\[\]" value="Sewing"\s*>#', $form);
+        $this->assertStringContainsString('Lathe (no longer offered)', $form);
+        $this->assertSame([
+            ['course' => A::id('orientation'), 'profileFields' => [['fieldKey' => 'skills', 'value' => ['Welding', 'Lathe']]]],
+            ['course' => A::id('orientation'), 'profileFields' => [['fieldKey' => 'skills', 'value' => ['Sewing']]]],
+            ['course' => A::id('orientation'), 'profileFields' => [['fieldKey' => 'skills', 'value' => ['Wood']]]],
+        ], array_column($this->api->callsTo('PATCH', self::PERSON.'/courseFields'), 'body'));
+        $this->api->answer('GET', self::PERSON, 200, $student);
+        $this->api->answer('GET', '/api/v1/profileFields', 200, A::list([['key' => 'skills', 'etag' => '"r4d7533d3649fbad0b8bd13d119433cab"', 'name' => 'Skills', 'type' => 'multipleChoice', 'choices' => ['Welding', 'Sewing'], 'visibility' => 'profile', 'inWebsiteDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT]]));
+        $again = (string) $this->get($edit)->assertOk()->getContent();
+        $this->assertStringContainsString('<div class="invalid-feedback d-block" id="onboardingCourseField-profileFields-0-value-error">Choose only from the choices offered.</div>', $again);
+        $this->assertMatchesRegularExpression('#value="Wood"\s*checked[^>]*>\s*<span class="form-check-label">Wood \(no longer offered\)</span>#', $again, 'What was sent comes back ticked.');
     }
 
     public function test_use_this_photo_keeps_the_photo_they_gave_as_their_private_photo(): void

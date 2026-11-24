@@ -8,9 +8,10 @@
     does not bring. Where an ID check accepted the legal name ($person->legalNameLocked), its hint says
     so, with the check's day where the read gave it ($acceptedOn), and Reason is asked under it, sent with
     a changed legal name; on the caller's own record ($ownRecord) the locked name is drawn disabled. The form carries the values it was drawn with, so a save sends only what was typed otherwise.
-    After them, one text field for each field the organization defines that the read gave the caller
+    After them, one input for each field the organization defines that the read gave the caller
     ($ownFields, from App\Http\Controllers\Admin\People\ShowEditDetails, or the refusal of their read
-    drawn in their place), labelled with its name and starting from the value on record, drawn disabled
+    drawn in their place), by the field's type (admin.shared.profileFieldInput), labelled with its name
+    and starting from the value on record, drawn disabled
     so without $mayChangeContact (and then not sent), the form carrying the values they were drawn with.
     Last, the groups Photo and Private photo (admin.people.photoFields), sent as files: a refusal of a file
     alone is drawn beside its field and not above the form.
@@ -75,8 +76,10 @@
         @elseif ($ownFields !== [])
             <p class="form-hint mb-3" data-testid="ownFieldsHint">Leave a field empty to clear it.</p>
             @foreach ($ownFields as $own)
-                <input type="hidden" name="{{ PersonInput::DRAWN }}[{{ PersonInput::PROFILE_FIELDS }}][{{ $own['field']->key }}]" value="{{ $own['value'] }}">
-                @include('admin.shared.field', ['form' => 'details', 'field' => PersonInput::PROFILE_FIELDS.'.'.$own['field']->key, 'name' => PersonInput::PROFILE_FIELDS.'['.$own['field']->key.']', 'label' => $own['field']->name, 'autocomplete' => 'off', 'maxlength' => PersonInput::PROFILE_FIELD_MAX_LENGTH, 'value' => $own['value'], 'noPermission' => ! $mayChangeContact, 'hint' => null])
+                @foreach (\App\Support\Admin\ProfileFieldInput::hidden(PersonInput::DRAWN.'['.PersonInput::PROFILE_FIELDS.']['.$own['field']->key.']', \App\Support\Admin\ProfileFieldInput::typeOf($own['field']->type), $own['value']) as $drawnName => $drawnValue)
+                    <input type="hidden" name="{{ $drawnName }}" value="{{ $drawnValue }}">
+                @endforeach
+                @include('admin.shared.profileFieldInput', ['form' => 'details', 'field' => PersonInput::PROFILE_FIELDS.'.'.$own['field']->key, 'name' => PersonInput::PROFILE_FIELDS.'['.$own['field']->key.']', 'definition' => $own['field'], 'value' => $own['value'], 'noPermission' => ! $mayChangeContact])
             @endforeach
         @endif
         @include('admin.people.photoFields')

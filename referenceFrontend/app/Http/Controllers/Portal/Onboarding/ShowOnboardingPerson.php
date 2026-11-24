@@ -34,6 +34,8 @@ use App\Services\Portal\OnboardingSignatureRequests;
 use App\Services\Portal\PortalAnswers;
 use App\Support\Admin\FormFaults;
 use App\Support\Admin\IdempotencyKeys;
+use App\Support\Admin\ProfileFieldInput;
+use App\Support\Admin\ProfileFieldWords;
 use App\Support\Api\ShownRefusal;
 use App\Support\Events\EditableFieldWords;
 use App\Support\IdentityDocuments;
@@ -656,9 +658,10 @@ final readonly class ShowOnboardingPerson
     }
 
     /**
-     * The step of one of the organization's fields: its value read in the list of its visibility, and its
-     * name from that value, or from the organization's fields in use where the person has none, read once
-     * for the page. Left out where the read gives no value of it and the caller may not set it, or the
+     * The step of one of the organization's fields: its value read in the list of its visibility, shown by
+     * its type ({@see ProfileFieldWords::shown()}) and sent by Confirm in its type's form
+     * ({@see ProfileFieldInput::hidden()}), and its name from that value, or from the organization's
+     * fields in use where the person has none, read once for the page. Left out where the read gives no value of it and the caller may not set it, or the
      * field cannot be named; where the organization's fields are refused, their refusal (`refused`) in
      * place of the step.
      *
@@ -704,9 +707,9 @@ final readonly class ShowOnboardingPerson
         }
         $definition = is_array($definitions) ? $definitions[$key] ?? null : null;
         $name = $value !== null ? $value->name : ($definition === null ? '' : $definition->name);
-        $shown = $value === null || ! is_string($value->value) || $value->value === '' ? null : $value->value;
+        $shown = $value === null ? '' : ProfileFieldWords::shown($value);
 
-        return $this->valueStep($token, $name, $shown, ['value' => $shown ?? ''], $permitted, $at, $faults);
+        return $this->valueStep($token, $name, $shown === '' ? null : $shown, $value === null ? [] : ProfileFieldInput::hidden(SetCourseField::VALUE, ProfileFieldInput::typeOf($value->type), $value->value), $permitted, $at, $faults);
     }
 
     /**

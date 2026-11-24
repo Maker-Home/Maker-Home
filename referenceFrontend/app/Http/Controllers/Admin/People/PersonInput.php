@@ -9,6 +9,7 @@ use App\ApiClient\EmergencyContactInput;
 use App\ApiClient\Omitted;
 use App\ApiClient\PostalAddressInput;
 use App\ApiClient\SetPersonProfileFieldsRequestValues;
+use App\Support\Admin\ProfileFieldInput;
 use Illuminate\Http\Request;
 
 /**
@@ -169,9 +170,11 @@ final readonly class PersonInput
     }
 
     /**
-     * The values of the fields the organization defines that were typed otherwise than the page was drawn
-     * with, each by its field's key, in the form's order; one emptied is sent as none
-     * (setPersonProfileFields). A field the form did not send, one drawn disabled among them, is left out.
+     * The values of the fields the organization defines that were sent otherwise than the page was drawn
+     * with, each by its field's key in its type's form ({@see ProfileFieldInput::fromForm()}), in the
+     * form's order; one emptied is sent as none (setPersonProfileFields). The value sent and the value
+     * drawn are compared once both are read so, the choices of a list whatever their order. A field the
+     * form did not send, one drawn disabled among them, is left out.
      *
      * @return list<SetPersonProfileFieldsRequestValues> Empty when none changed.
      */
@@ -184,15 +187,33 @@ final readonly class PersonInput
             return [];
         }
         $values = [];
-        foreach ($typed as $key => $value) {
-            $now = is_string($value) ? trim($value) : '';
-            $before = is_array($drawn) && is_string($drawn[$key] ?? null) ? trim($drawn[$key]) : '';
-            if (! is_array($drawn) || $now !== $before) {
-                $values[] = new SetPersonProfileFieldsRequestValues((string) $key, $now === '' ? null : $now);
+        foreach ($typed as $key => $field) {
+            if (! is_array($field)) {
+                continue;
+            }
+            $now = ProfileFieldInput::fromForm($field);
+            $before = is_array($drawn) && is_array($drawn[$key] ?? null) ? ProfileFieldInput::fromForm($drawn[$key]) : null;
+            if (! is_array($drawn) || self::compared($now) !== self::compared($before)) {
+                $values[] = new SetPersonProfileFieldsRequestValues((string) $key, $now);
             }
         }
 
         return $values;
+    }
+
+    /**
+     * A value as it is compared with the one drawn: a list of choices in one order.
+     *
+     * @param  string|int|float|bool|list<string>|null  $value  The value, in its type's form.
+     * @return string|int|float|bool|list<string>|null
+     */
+    private static function compared(string|int|float|bool|array|null $value): string|int|float|bool|array|null
+    {
+        if (is_array($value)) {
+            sort($value);
+        }
+
+        return $value;
     }
 
     /**

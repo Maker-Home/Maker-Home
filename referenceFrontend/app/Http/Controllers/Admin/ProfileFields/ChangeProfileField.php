@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Admin\ProfileFields;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\ChangeProfileFieldRequest;
+use App\ApiClient\Omitted;
 use App\ApiClient\Refusal;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
@@ -17,7 +18,8 @@ use Illuminate\Http\Request;
 /**
  * `PATCH /admin/profileFields/{profileFieldKey}`: change a profile field's name, who sees a person's value
  * and the website directory's tick (docs/design.md MEM-13, changeProfileField), and go back to the list.
- * The key is never sent: it does not change. A class that more people see is refused by the API while the
+ * The key and the type are never sent: they do not change. The choices are sent whole, as their list will
+ * stand, where the form drew them, as it does for a field of a choice type alone. A class that more people see is refused by the API while the
  * field has values (R480), and that refusal, as any, goes back to the form in the API's words with what
  * was chosen. It goes with the version tag of the field as the form drew it ({@see RecordTags}).
  */
@@ -40,7 +42,7 @@ final readonly class ChangeProfileField
     /**
      * Send it.
      *
-     * @param  Request  $request  The form, with `name`, `visibility` and `inWebsiteDirectory`.
+     * @param  Request  $request  The form, with `name`, `visibility`, `inWebsiteDirectory` and, for a choice type, `choices`.
      * @param  string  $profileFieldKey  The field's key, from the path.
      */
     public function __invoke(Request $request, string $profileFieldKey): RedirectResponse
@@ -58,6 +60,7 @@ final readonly class ChangeProfileField
             FormInput::text($request, 'name'),
             $visibility,
             FormInput::ticked($request, 'inWebsiteDirectory'),
+            FormInput::sent($request, 'choices') !== null ? CreateProfileField::choices($request) : Omitted::Field,
         ), $etag);
         if ($changed instanceof Refusal) {
             return $this->outcome->refused($request, $changed, 'changeProfileField', self::FORM, $form);

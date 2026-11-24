@@ -17,7 +17,8 @@
     press of its own: the photo is changed in Edit, which sets the private photo too, so Edit is enabled for
     a caller who may set that alone. After the emergency contact, the person's values
     of the fields the organization defines for itself, those seen wherever the name is, then those seen
-    as contact details are, then those admins keep, each list drawn where the read gave it.
+    as contact details are, then those admins keep, each list drawn where the read gave it, each value
+    shown by its field's type (App\Support\Admin\ProfileFieldWords::shown()).
 --}}
 @use('App\Support\Admin\IdempotencyKeys')
 @use('App\Support\Admin\PersonEmails')
@@ -35,7 +36,7 @@
             $separate !== null ? ['label' => 'Email for messages', 'testid' => 'messageEmail', 'address' => $separate, 'set' => true] : null,
         ]))
         : [['label' => 'Email', 'testid' => 'email', 'address' => $person->email, 'set' => true]];
-    $ownFields = array_values(array_filter([...($person->nameFields ?? []), ...($person->profileFields ?? []), ...($person->adminFields ?? [])], static fn (\App\ApiClient\ProfileFieldValue $value): bool => $value->value !== ''));
+    $ownFields = array_values(array_filter([...($person->nameFields ?? []), ...($person->profileFields ?? []), ...($person->adminFields ?? [])], static fn (\App\ApiClient\ProfileFieldValue $value): bool => \App\Support\Admin\ProfileFieldWords::shown($value) !== ''));
 @endphp
 <section id="personDetails" data-mh-part class="card" aria-labelledby="detailsTitle" data-testid="details">
     <div class="card-header">
@@ -123,7 +124,7 @@
             @endif
             @foreach ($ownFields as $value)
                 <dt>{{ $value->name }}</dt>
-                <dd data-testid="ownField">{{ $value->value }}</dd>
+                <dd data-testid="ownField">{{ \App\Support\Admin\ProfileFieldWords::shown($value) }}</dd>
             @endforeach
             @if ($person->createdAt !== null)
                 <dt>Created</dt>

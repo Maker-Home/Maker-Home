@@ -2,8 +2,8 @@
     Edit, on the step of a field a course lists (App\Http\Controllers\Portal\Onboarding\ShowCourseField,
     MEM-22, MEM-13), a form's own page (<x-modal-page>) that the person's page opens in the modal, made for
     a phone. $title is the field's name and $type which field it is: the date of birth, a date; the
-    emergency contact, its name, phone and relationship; or one of the organization's fields, its text,
-    of at most $maxLength characters. Each starts from the value on record ($person, $value), and an
+    emergency contact, its name, phone and relationship; or one of the organization's fields
+    ($definition), drawn by its type (admin.shared.profileFieldInput). Each starts from the value on record ($person, $value, typed as the API answered it), and an
     emptied one removes it. It sends $field, the field's token, to $action; $back is the person's page. A
     refusal comes back here in the server's words, on its field where it names one.
     It carries $etag, the version tag of the person it was drawn with (App\Support\Admin\RecordTags).
@@ -25,7 +25,7 @@
             @include('admin.shared.field', ['field' => 'emergencyContact.phone', 'name' => 'emergencyContact[phone]', 'label' => 'Phone', 'type' => 'tel', 'autocomplete' => 'off', 'value' => $contact?->phone ?? ''])
             @include('admin.shared.field', ['field' => 'emergencyContact.relationship', 'name' => 'emergencyContact[relationship]', 'label' => 'Relationship', 'autocomplete' => 'off', 'value' => $contact?->relationship ?? ''])
         @else
-            @include('admin.shared.field', ['field' => SetCourseField::VALUE, 'apiField' => 'profileFields.0.value', 'name' => SetCourseField::VALUE, 'label' => $title, 'autocomplete' => 'off', 'maxlength' => $maxLength, 'value' => $value])
+            @include('admin.shared.profileFieldInput', ['field' => 'profileFields.0.value', 'name' => SetCourseField::VALUE, 'definition' => $definition, 'value' => $value])
         @endif
     </x-modal-page>
 </x-layouts.portal>

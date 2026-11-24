@@ -15,6 +15,7 @@ use App\Services\Admin\FormOutcome;
 use App\Services\Api\RefusalsForPeople;
 use App\Services\Portal\PortalPerson;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\ProfileFieldInput;
 use App\Support\Admin\RecordTags;
 use App\Support\Api\ShownRefusal;
 use App\Support\Kit\FileUploads;
@@ -30,8 +31,8 @@ use Illuminate\Http\Request;
  * the emergency contact and Use my Gravatar go first, as one change (`changePerson`), each part as the form
  * holds it, a part left empty as none; the email of a person who signs in is not among them, since its
  * change and a separate address for messages each save apart ({@see ShowProfile}). Once they are saved, More about you, where the form drew any of
- * its fields: every value it held, each by its field's key, trimmed, an empty one cleared
- * (`setPersonProfileFields`), all set or none. Then the photo: a file chosen is kept as the person's photo
+ * its fields: every value it held, each by its field's key in its type's form
+ * ({@see ProfileFieldInput::fromForm()}), an empty one cleared (`setPersonProfileFields`), all set or none. Then the photo: a file chosen is kept as the person's photo
  * (`setPersonPhoto`), its bytes as they came, which the API reads the type of and refuses where it is no
  * picture it takes, or too large; or, where Remove my photo was ticked and no file chosen, the photo is
  * removed (`removePersonPhoto`). A file chosen with the tick set is kept: the new photo wins. The first
@@ -145,8 +146,8 @@ final readonly class UpdateProfile
     }
 
     /**
-     * The values of the fields the organization defines that the form held, each by its field's key; an
-     * empty one clears its value. None where the form drew none of them.
+     * The values of the fields the organization defines that the form held, each by its field's key in its
+     * type's form; an empty one clears its value. None where the form drew none of them.
      *
      * @param  Request  $request  The form.
      * @return list<SetPersonProfileFieldsRequestValues>
@@ -154,9 +155,10 @@ final readonly class UpdateProfile
     private static function values(Request $request): array
     {
         $values = [];
-        foreach (FormInput::named($request, self::VALUES_FIELD) as $key => $value) {
-            $value = trim($value);
-            $values[] = new SetPersonProfileFieldsRequestValues($key, $value === '' ? null : $value);
+        foreach (FormInput::group($request, self::VALUES_FIELD) as $key => $sent) {
+            if (is_array($sent)) {
+                $values[] = new SetPersonProfileFieldsRequestValues((string) $key, ProfileFieldInput::fromForm($sent));
+            }
         }
 
         return $values;

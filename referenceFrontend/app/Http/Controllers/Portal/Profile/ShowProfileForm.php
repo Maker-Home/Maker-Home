@@ -40,8 +40,8 @@ use Illuminate\Http\Response;
  * the locked field names. For a person who signs in, the email is drawn disabled and never sent, with a
  * link to the page that changes it, since the email is not one of the details (POR-9, MEM-21).
  *
- * Under the details, More about you (`listProfileFields`): one text field for each field in use whose
- * value a person sees of themselves, those seen wherever their name is and those seen as their contact
+ * Under the details, More about you (`listProfileFields`): one input for each field in use whose
+ * value a person sees of themselves, drawn by the field's type (`admin.shared.profileFieldInput`), those seen wherever their name is and those seen as their contact
  * details are, never the fields admins keep for their own work, each starting from the value on record;
  * where the list is refused, the group says so in the server's words and holds no field. Then the photo: the picture the person is shown by now, small (`readPersonPhoto`, read only
  * where their record says they have one); the field that gives a photo; Remove my photo wherever they have
@@ -128,16 +128,17 @@ final readonly class ShowProfileForm
     }
 
     /**
-     * The person's values of the organization's fields on record, by the field's key.
+     * The person's values of the organization's fields on record, by the field's key, each as the API
+     * answered it, in its type's form.
      *
      * @param  Person  $record  Their own record.
-     * @return array<string, string>
+     * @return array<string, string|int|float|bool|array<array-key, mixed>|\stdClass|null>
      */
     private static function values(Person $record): array
     {
         $values = [];
         foreach ([...($record->nameFields ?? []), ...($record->profileFields ?? [])] as $value) {
-            $values[$value->fieldKey] = is_string($value->value) ? $value->value : '';
+            $values[$value->fieldKey] = $value->value;
         }
 
         return $values;

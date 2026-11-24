@@ -15,6 +15,7 @@ use App\ApiClient\SetPersonCourseFieldsRequest;
 use App\ApiClient\SetPersonCourseFieldsRequestProfileFields;
 use App\Services\Admin\FormOutcome;
 use App\Support\Admin\FormInput;
+use App\Support\Admin\ProfileFieldInput;
 use App\Support\Admin\RecordTags;
 use App\Support\Events\EditableFieldWords;
 use App\Support\Portal\OnboardingFrom;
@@ -27,7 +28,7 @@ use Illuminate\Http\Request;
  * course lists (docs/design.md MEM-22, MEM-13, setPersonCourseFields): sets the one field named
  * ({@see FIELD}, its token) through the course the person's page was opened from ({@see OnboardingFrom}),
  * with the value sent: the date of birth, the emergency contact, or the value of one of the
- * organization's fields; a value emptied is sent as null, which removes it. Confirm sends the value on
+ * organization's fields, in its type's form ({@see ProfileFieldInput::fromForm()}); a value emptied is sent as null, which removes it. Confirm sends the value on
  * record as it is, which the person's history keeps as a set through the course. Saved, the browser goes
  * to the person's page, which redraws the step; refused, Confirm's refusal goes back to the step and
  * Edit's to its form, in the server's words. Either goes with the version tag of the person it was drawn
@@ -41,7 +42,7 @@ final readonly class SetCourseField
     /** The form field that says the press is Confirm, the value on record sent as it is. */
     public const string CONFIRMED = 'confirmed';
 
-    /** The form field of the value of one of the organization's fields. */
+    /** The form field of the value of one of the organization's fields: `value[type]` and `value[value]` ({@see ProfileFieldInput}). */
     public const string VALUE = 'value';
 
     /** The form of Edit, as its refusal names it. */
@@ -103,7 +104,7 @@ final readonly class SetCourseField
         return match ($field[0]) {
             InstructorEditableField::DateOfBirth => new SetPersonCourseFieldsRequest($courseId, dateOfBirth: self::orNull(FormInput::text($request, 'dateOfBirth'))),
             InstructorEditableField::EmergencyContact => new SetPersonCourseFieldsRequest($courseId, emergencyContact: self::contact($request)),
-            default => new SetPersonCourseFieldsRequest($courseId, profileFields: [new SetPersonCourseFieldsRequestProfileFields((string) $field[1], self::orNull(FormInput::text($request, self::VALUE)))]),
+            default => new SetPersonCourseFieldsRequest($courseId, profileFields: [new SetPersonCourseFieldsRequestProfileFields((string) $field[1], ProfileFieldInput::fromForm(FormInput::group($request, self::VALUE)))]),
         };
     }
 

@@ -43,13 +43,16 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
      * @param  string  $name  Its name.
      * @param  string  $visibility  Who sees a person's value.
      * @param  bool  $inWebsiteDirectory  Whether a member may show it in the website directory.
+     * @param  string  $type  Its type.
+     * @param  ?list<string>  $choices  Its choices, for a choice type.
+     * @param  ?int  $valueCount  How many people have a value, as a person who manages the fields is told.
      * @return array<string, mixed>
      */
-    private static function field(string $key, string $name, string $visibility = 'profile', bool $inWebsiteDirectory = false): array
+    private static function field(string $key, string $name, string $visibility = 'profile', bool $inWebsiteDirectory = false, string $type = 'text', ?array $choices = null, ?int $valueCount = 0): array
     {
         $now = CarbonImmutable::now('UTC')->format('Y-m-d\TH:i:s\Z');
 
-        return ['key' => $key, 'etag' => self::ETAG, 'name' => $name, 'visibility' => $visibility, 'inWebsiteDirectory' => $inWebsiteDirectory, 'createdAt' => $now, 'updatedAt' => $now];
+        return ['key' => $key, 'etag' => self::ETAG, 'name' => $name, 'type' => $type, 'choices' => $choices, 'visibility' => $visibility, 'inWebsiteDirectory' => $inWebsiteDirectory, 'valueCount' => $valueCount, 'createdAt' => $now, 'updatedAt' => $now];
     }
 
     /**
@@ -64,9 +67,9 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
     {
         $this->signInManagingFields();
         $this->api->answer('GET', self::FIELDS, 200, A::list([
-            self::field('skills', 'Skills', 'name', true),
-            self::field('tShirtSize', 'T-shirt size'),
-            self::field('notes', 'Admin notes', 'admin'),
+            self::field('skills', 'Skills', 'name', true, 'multipleChoice', ['Welding', 'Sewing'], 3),
+            self::field('tShirtSize', 'T-shirt size', 'profile', false, 'choice', ['S', 'M', 'L'], 1),
+            self::field('notes', 'Admin notes', 'admin', false, 'text', null, 0),
         ], 'fieldsNext'));
 
         $page = $this->get('/admin/profileFields');
@@ -74,13 +77,14 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
         self::assertAdminPage($page);
         self::assertMenuEntryIn($page, 'Profile fields', 'Ops Settings');
         $page->assertSee('Fields your organization adds to a person&#039;s profile. A member fills in their own on their profile, and an admin on the person&#039;s page.', false);
-        $page->assertSee('Fields in use')->assertSeeInOrder(['Name', 'Key', 'Visible to', 'Website directory', 'Actions']);
-        $page->assertSeeInOrder(['Skills', 'skills', 'Everyone who sees the person&#039;s name', 'Members can show it'], false);
-        $page->assertSeeInOrder(['T-shirt size', 'tShirtSize', 'The person, and admins who see contact details', 'Not shown']);
-        $page->assertSeeInOrder(['Admin notes', 'notes', 'Admins only', 'Not shown']);
+        $page->assertSee('Fields in use')->assertSeeInOrder(['Name', 'Key', 'Type', 'Visible to', 'Website directory', 'Values', 'Actions']);
+        $page->assertSeeInOrder(['Skills', 'skills', '>Multiple choice<', 'Everyone who sees the person&#039;s name', 'Members can show it', '>3<'], false);
+        $page->assertSeeInOrder(['T-shirt size', 'tShirtSize', '>Single choice<', 'The person, and admins who see contact details', 'Not shown', '>1<'], false);
+        $page->assertSeeInOrder(['Admin notes', 'notes', '>Text<', 'Admins only', 'Not shown', '>0<'], false);
         $page->assertSee('href="'.self::LIST.'/new" data-mh-modal data-mh-target="profileFieldsList" data-testid="newProfileField">New field</a>', false);
         $page->assertSee('href="'.self::LIST.'/skills/edit" data-mh-modal="" data-mh-target="profileFieldsList" data-testid="editProfileField">Edit</a>', false);
-        $page->assertSee('Delete Skills?')->assertSee("<p>Deleting it removes every person's value.</p>", false);
+        $page->assertSee('Delete Skills?')->assertSee('<p>3 people have a value for this field, and deleting it removes them all.</p>', false);
+        $page->assertSee('<p>1 person has a value for this field, and deleting it removes it.</p>', false)->assertSee('<p>Nobody has a value for this field.</p>', false);
         $page->assertSee("<code>skills</code> can't be used again. Courses that let instructors edit this field no longer list it.", false);
         $page->assertSee('>Delete the field</button>', false)->assertSee('<input type="hidden" name="name" value="Skills">', false);
         $page->assertSee('href="'.self::LIST.'?cursor=fieldsNext"', false);
@@ -141,12 +145,12 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
         $this->signInManagingFields();
         $this->api->answer('POST', self::FIELDS, 201, self::field('hamRadioCallSign', 'Ham radio call sign', 'name', true));
 
-        $this->from('/admin/profileFields')->post('/admin/profileFields', ['name' => 'Ham radio call sign', 'key' => 'hamRadioCallSign', 'visibility' => 'name', 'inWebsiteDirectory' => '1', IdempotencyKeys::FIELD => self::KEY], self::FROM_MODAL)
+        $this->from('/admin/profileFields')->post('/admin/profileFields', ['name' => 'Ham radio call sign', 'key' => 'hamRadioCallSign', 'type' => 'text', 'choices' => "Kept back\n", 'visibility' => 'name', 'inWebsiteDirectory' => '1', IdempotencyKeys::FIELD => self::KEY], self::FROM_MODAL)
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, self::LIST)->assertSessionHas(AdminFeedback::DONE, 'Created Ham radio call sign.');
 
         $sent = $this->api->callsTo('POST', self::FIELDS);
         $this->assertCount(1, $sent);
-        $this->assertSame(['key' => 'hamRadioCallSign', 'name' => 'Ham radio call sign', 'visibility' => 'name', 'inWebsiteDirectory' => true], $sent[0]['body']);
+        $this->assertSame(['key' => 'hamRadioCallSign', 'name' => 'Ham radio call sign', 'type' => 'text', 'visibility' => 'name', 'inWebsiteDirectory' => true], $sent[0]['body'], 'A text field is sent with no choices.');
         $this->assertSame(self::KEY, $sent[0]['headers']['Idempotency-Key']);
     }
 
@@ -155,7 +159,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
         $this->signInManagingFields();
         $this->api->answer('POST', self::FIELDS, 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['key' => 'That key is taken. Choose another.']));
 
-        $this->from('/admin/profileFields')->post('/admin/profileFields', ['name' => 'Skills', 'key' => 'skills', 'visibility' => 'profile', IdempotencyKeys::FIELD => self::KEY], self::FROM_MODAL)
+        $this->from('/admin/profileFields')->post('/admin/profileFields', ['name' => 'Skills', 'key' => 'skills', 'type' => 'text', 'visibility' => 'profile', IdempotencyKeys::FIELD => self::KEY], self::FROM_MODAL)
             ->assertRedirect(self::LIST.'/new');
         $again = $this->get('/admin/profileFields/new', self::FROM_MODAL);
 
@@ -168,7 +172,7 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
     {
         $this->signInManagingFields();
 
-        $this->from('/admin/profileFields')->post('/admin/profileFields', ['name' => 'Skills', 'key' => 'skills', IdempotencyKeys::FIELD => self::KEY], self::FROM_MODAL)
+        $this->from('/admin/profileFields')->post('/admin/profileFields', ['name' => 'Skills', 'key' => 'skills', 'type' => 'text', IdempotencyKeys::FIELD => self::KEY], self::FROM_MODAL)
             ->assertRedirect(self::LIST.'/new');
         $again = $this->get('/admin/profileFields/new', self::FROM_MODAL);
 
@@ -249,5 +253,82 @@ final class ProfileFieldsScreensTest extends AdminScreenTestCase
 
         $page->assertSee('That field was not found.');
         $this->assertStringContainsString('data-testid="retireRefused"', InPlace::part((string) $page->getContent(), 'profileFieldsList'));
+    }
+
+    public function test_new_field_offers_the_six_types_text_first_and_choices_only_for_a_choice_type(): void
+    {
+        $this->signInManagingFields();
+
+        $html = (string) $this->get('/admin/profileFields/new', self::FROM_MODAL)->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#name="type" data-testid="profileFieldType"[^>]*>\s*<option value="text"\s*selected>Text</option>\s*<option value="number"\s*>Number</option>\s*<option value="date"\s*>Date</option>\s*<option value="boolean"\s*>Yes or no</option>\s*<option value="choice"\s*>Single choice</option>\s*<option value="multipleChoice"\s*>Multiple choice</option>#', $html);
+        $this->assertStringContainsString('The type can&#039;t be changed later.', $html);
+        $this->assertStringContainsString('data-testid="profileFieldChoices"  data-mh-shown-when="type:choice multipleChoice"', $html);
+        $this->assertStringContainsString('One per line, in the order people see them.', $html);
+        $this->assertLessThan(strpos($html, 'name="type"'), strpos($html, 'name="key"'), 'Type comes after Key.');
+    }
+
+    public function test_a_new_choice_field_sends_its_choices_trimmed_with_empty_lines_dropped(): void
+    {
+        $this->signInManagingFields();
+        $this->api->answer('POST', self::FIELDS, 201, self::field('tShirtSize', 'T-shirt size', 'profile', false, 'choice', ['S', 'M', 'L']));
+
+        $this->from('/admin/profileFields')->post('/admin/profileFields', ['name' => 'T-shirt size', 'key' => 'tShirtSize', 'type' => 'choice', 'choices' => " S \r\n\r\nM\nL\n", 'visibility' => 'profile', IdempotencyKeys::FIELD => self::KEY], self::FROM_MODAL)
+            ->assertNoContent()->assertSessionHas(AdminFeedback::DONE, 'Created T-shirt size.');
+
+        $this->assertSame(['key' => 'tShirtSize', 'name' => 'T-shirt size', 'type' => 'choice', 'visibility' => 'profile', 'choices' => ['S', 'M', 'L'], 'inWebsiteDirectory' => false], $this->api->callsTo('POST', self::FIELDS)[0]['body']);
+    }
+
+    public function test_a_refusal_of_one_choice_is_drawn_on_choices_with_what_was_typed(): void
+    {
+        $this->signInManagingFields();
+        $this->api->answer('POST', self::FIELDS, 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['choices.1' => 'Write each choice once.']));
+
+        $this->from('/admin/profileFields')->post('/admin/profileFields', ['name' => 'Size', 'key' => 'size', 'type' => 'multipleChoice', 'choices' => "S\nS", 'visibility' => 'profile', IdempotencyKeys::FIELD => self::KEY], self::FROM_MODAL)
+            ->assertRedirect(self::LIST.'/new');
+        $html = (string) $this->get('/admin/profileFields/new', self::FROM_MODAL)->getContent();
+
+        $this->assertMatchesRegularExpression('#<textarea class="form-control is-invalid" id="profileField-choices" name="choices"[^>]*>S\nS</textarea>#', $html);
+        $this->assertStringContainsString('<div class="invalid-feedback" id="profileField-choices-error">Write each choice once.</div>', $html);
+        $this->assertMatchesRegularExpression('#<option value="multipleChoice"\s*selected>#', $html);
+    }
+
+    public function test_edit_draws_the_type_disabled_sends_the_choices_whole_and_disables_wider_classes_while_people_have_values(): void
+    {
+        $this->signInManagingFields();
+        $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('size', 'Size', 'profile', false, 'choice', ['S', 'M'], 2)]));
+        $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('size', 'Size', 'admin', false, 'choice', ['S', 'M'], 1)]));
+        $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('size', 'Size', 'admin', false, 'choice', ['S', 'M'], 0)]));
+        $this->api->answer('PATCH', self::FIELDS.'/size', 200, self::field('size', 'Size', 'profile', false, 'choice', ['M', 'L']));
+
+        $two = (string) $this->get('/admin/profileFields/size/edit', self::FROM_MODAL)->assertOk()->getContent();
+        $one = (string) $this->get('/admin/profileFields/size/edit', self::FROM_MODAL)->assertOk()->getContent();
+        $none = (string) $this->get('/admin/profileFields/size/edit', self::FROM_MODAL)->assertOk()->getContent();
+        $this->from('/admin/profileFields')->patch('/admin/profileFields/size', ['etag' => self::ETAG, 'name' => 'Size', 'type' => 'text', 'choices' => "M\nL", 'visibility' => 'profile'], self::FROM_MODAL)->assertNoContent();
+
+        $this->assertMatchesRegularExpression('#id="profileFieldChange-type" name="type"\s+value="Single choice"[^>]*disabled#', $two);
+        $this->assertStringContainsString('<div class="form-hint" id="profileFieldChange-type-hint">Can&#039;t be changed.</div>', $two);
+        $this->assertMatchesRegularExpression('#name="choices"[^>]*>S\nM</textarea>#', $two);
+        $this->assertStringContainsString('People who picked a choice you remove keep it until they change their answer.', $two);
+        $this->assertMatchesRegularExpression('#value="name"\s*disabled>#', $two);
+        $this->assertMatchesRegularExpression('#value="profile" checked\s*>#', $two);
+        $this->assertMatchesRegularExpression('#value="admin"\s*>#', $two, 'A narrower class stays open.');
+        $this->assertStringContainsString('2 people have a value. To show this field to more people, delete it and make a new one.', $two);
+        $this->assertMatchesRegularExpression('#value="name"\s*disabled>.*value="profile"\s*disabled>#s', $one);
+        $this->assertStringContainsString('1 person has a value. To show this field to more people, delete it and make a new one.', $one);
+        $this->assertDoesNotMatchRegularExpression('#name="visibility"[^>]*disabled#', $none);
+        $this->assertStringNotContainsString('data-testid="profileFieldWider"', $none);
+        $this->assertSame(['name' => 'Size', 'visibility' => 'profile', 'inWebsiteDirectory' => false, 'choices' => ['M', 'L']], $this->api->callsTo('PATCH', self::FIELDS.'/size')[0]['body'], 'The choices are sent whole, and the type never.');
+    }
+
+    public function test_edit_of_a_field_with_no_choices_draws_and_sends_none(): void
+    {
+        $this->signInManagingFields();
+        $this->api->answer('GET', self::FIELDS, 200, A::list([self::field('height', 'Height', 'profile', false, 'number')]));
+
+        $html = (string) $this->get('/admin/profileFields/height/edit', self::FROM_MODAL)->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#name="type"\s+value="Number"[^>]*disabled#', $html);
+        $this->assertStringNotContainsString('name="choices"', $html);
     }
 }

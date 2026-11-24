@@ -1,10 +1,12 @@
 {{--
     The organization's own profile fields (App\Http\Controllers\Admin\ProfileFields\ListProfileFields,
-    MEM-13): $fields is a page of the API's list, $cursor the page's cursor, and $mayManage whether the API
+    MEM-13): each field's name, key, type, who sees a value, the website directory and how many people
+    have a value (valueCount, which the API counts for a person who manages the fields alone). $fields is a
+    page of the API's list, $cursor the page's cursor, and $mayManage whether the API
     says the person may make, change and delete a field: those buttons are drawn disabled where it is
     false, and the list itself is public. New field and Edit open their form's own page in a modal; Delete
-    is an "are you sure" box that opens in place with script off, carrying the field's name for the
-    sentence that says it was deleted. On a phone the table is a stack of blocks. The list is the part
+    is an "are you sure" box that opens in place with script off, saying how many values it removes and
+    carrying the field's name for the sentence that says it was deleted. On a phone the table is a stack of blocks. The list is the part
     #profileFieldsList: New field's and Edit's saves and Delete redraw it in place, Delete's refusal drawn
     at its top.
 --}}
@@ -38,13 +40,15 @@
                 </x-empty>
             </div>
         @else
-            <x-table label="Fields in use" :headings="['Name', 'Key', 'Visible to', 'Website directory', 'Actions']" :actions="true">
+            <x-table label="Fields in use" :headings="['Name', 'Key', 'Type', 'Visible to', 'Website directory', 'Values', 'Actions']" :actions="true">
                 @foreach ($fields->items as $field)
                     <tr data-testid="profileField">
                         <td>{{ $field->name }}</td>
                         <td><code>{{ $field->key }}</code></td>
+                        <td>{{ ProfileFieldWords::type($field) }}</td>
                         <td>{{ ProfileFieldWords::visibleTo($field) }}</td>
                         <td>{{ ProfileFieldWords::websiteDirectory($field) }}</td>
+                        <td>{{ ProfileFieldWords::values($field) }}</td>
                         <td>
                             <div class="btn-list">
                                 <x-permitted-action :when="$mayManage" label="Edit" testid="editProfileField" small>
@@ -55,7 +59,7 @@
                                                       :action="route('admin.profileFields.retire', ['profileFieldKey' => $field->key])" method="delete" small target="profileFieldsList"
                                                       :etag="RecordTags::forForm(request(), RetireProfileField::FORM, $field->etag)">
                                         <x-slot:fields><input type="hidden" name="name" value="{{ $field->name }}"></x-slot:fields>
-                                        <p>Deleting it removes every person's value.</p>
+                                        <p>{{ ProfileFieldWords::valuesDeleted($field->valueCount) }}</p>
                                         <p class="mb-0">The key <code>{{ $field->key }}</code> can't be used again. Courses that let instructors edit this field no longer list it.</p>
                                     </x-confirm-action>
                                 </x-permitted-action>

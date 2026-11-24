@@ -43,7 +43,7 @@ final class PersonProfileFieldsTest extends AdminTestCase
         $form = $this->get(self::PAGE.'/details/edit')->assertOk();
 
         $form->assertSeeInOrder(['Emergency contact', 'Leave a field empty to clear it.', 'for="details-profileFields-pronouns">Pronouns</label>', 'value="they/them"', 'for="details-profileFields-skills">Skills</label>', 'value="Welding"', 'for="details-profileFields-tshirt">T-shirt size</label>', 'value=""', '>Save</button>'], false);
-        $form->assertDontSee('Cubby')->assertSee('name="drawn[profileFields][skills]" value="Welding"', false);
+        $form->assertDontSee('Cubby')->assertSee('name="drawn[profileFields][skills][value]" value="Welding"', false);
         $this->assertSame([['limit' => '100']], array_column($this->api->callsTo('GET', '/api/v1/profileFields'), 'query'));
     }
 
@@ -54,8 +54,8 @@ final class PersonProfileFieldsTest extends AdminTestCase
         $this->api->answer('PUT', self::PERSON.'/profileFields', 200, self::person(self::OTHER, ['nameFields' => [], 'profileFields' => []]));
 
         $this->post(self::PAGE.'/details', [
-            'displayName' => 'Sample Renamed', 'drawn' => ['displayName' => 'Sample Person', 'profileFields' => ['pronouns' => 'they/them', 'skills' => 'Welding', 'tshirt' => '']],
-            'profileFields' => ['pronouns' => '', 'skills' => 'Welding', 'tshirt' => 'Large'], 'etag' => self::PERSON_TAG,
+            'displayName' => 'Sample Renamed', 'drawn' => ['displayName' => 'Sample Person', 'profileFields' => ['pronouns' => self::text('they/them'), 'skills' => self::text('Welding'), 'tshirt' => self::text('')]],
+            'profileFields' => ['pronouns' => self::text(''), 'skills' => self::text('Welding'), 'tshirt' => self::text('Large')], 'etag' => self::PERSON_TAG,
         ])->assertRedirect('http://localhost'.self::PAGE)->assertSessionHas('admin.done', 'The details were saved.');
 
         $this->assertSame(['PATCH '.self::PERSON, 'PUT '.self::PERSON.'/profileFields'], array_values(array_filter(array_map(static fn (array $call): string => $call['method'].' '.$call['path'], $this->api->calls), static fn (string $call): bool => ! str_starts_with($call, 'GET '))));
@@ -72,13 +72,24 @@ final class PersonProfileFieldsTest extends AdminTestCase
         $form = self::PAGE.'/details/edit';
 
         $this->post(self::PAGE.'/details', [
-            'displayName' => 'Sample Renamed', 'drawn' => ['displayName' => 'Sample Person', 'profileFields' => ['skills' => 'Welding', 'tshirt' => '']],
-            'profileFields' => ['skills' => 'Welding', 'tshirt' => 'Far too long'], 'etag' => self::PERSON_TAG,
+            'displayName' => 'Sample Renamed', 'drawn' => ['displayName' => 'Sample Person', 'profileFields' => ['skills' => self::text('Welding'), 'tshirt' => self::text('')]],
+            'profileFields' => ['skills' => self::text('Welding'), 'tshirt' => self::text('Far too long')], 'etag' => self::PERSON_TAG,
         ])->assertRedirect('http://localhost'.$form);
         $again = $this->get($form)->assertOk();
 
         $again->assertSee('data-testid="othersSaved">The other changes were saved.</div>', false);
         $again->assertSee('<div class="invalid-feedback" id="details-profileFields-tshirt-error">Write at most 1000 characters.</div>', false)->assertSee('value="Far too long"', false);
+    }
+
+    /**
+     * A text field's input as the form sends it.
+     *
+     * @param  string  $typed  What was typed.
+     * @return array{type: string, value: string}
+     */
+    private static function text(string $typed): array
+    {
+        return ['type' => 'text', 'value' => $typed];
     }
 
     /**

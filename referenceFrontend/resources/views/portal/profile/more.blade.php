@@ -6,7 +6,8 @@
     one, their private photo ($privatePhoto, a data: address alike), labeled, or the API's refusal of its
     read ($privatePhotoRefused); with none, nothing. The photo is changed on the form of their details
     (portal.profile.edit), whose save redraws this card (ShowProfile::DETAILS). Then their values of the
-    fields the organization defines for itself ($fieldValues), to look at, with nothing to press: they are
+    fields the organization defines for itself ($fieldValues), each shown by its field's type
+    (App\Support\Admin\ProfileFieldWords::shown()), to look at, with nothing to press: they are
     changed on the same form, whose save redraws that card too.
 --}}
 <x-card title="Your photo" id="photoTitle" part="profilePhoto" testid="photo">
@@ -35,7 +36,7 @@
         <dl class="row mb-0">
             @foreach ($fieldValues as $value)
                 <dt class="col-12 col-sm-5">{{ $value->name }}</dt>
-                <dd class="col-12 col-sm-7" data-testid="profileFieldValue">{{ $value->value }}</dd>
+                <dd class="col-12 col-sm-7" data-testid="profileFieldValue">{{ \App\Support\Admin\ProfileFieldWords::shown($value) }}</dd>
             @endforeach
         </dl>
     @endif

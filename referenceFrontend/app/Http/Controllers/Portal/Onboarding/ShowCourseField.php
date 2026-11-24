@@ -6,9 +6,12 @@ namespace App\Http\Controllers\Portal\Onboarding;
 
 use App\ApiClient\ApiClient;
 use App\ApiClient\InstructorEditableField;
+use App\ApiClient\ProfileField;
+use App\ApiClient\ProfileFieldValue;
+use App\ApiClient\ProfileFieldVisibility;
 use App\ApiClient\Refusal;
-use App\Http\Controllers\Admin\People\PersonInput;
 use App\Services\Portal\PortalAnswers;
+use App\Support\Admin\ProfileFieldInput;
 use App\Support\Admin\RecordTags;
 use App\Support\Events\EditableFieldWords;
 use App\Support\Portal\OnboardingFrom;
@@ -23,9 +26,12 @@ use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
  * lists (docs/design.md MEM-22, MEM-13), a form's own page that the person's page opens in the modal,
  * made for a phone: the profile's own inputs for the field, the date of birth, the emergency contact or
  * one of the organization's fields, each starting from the value on record (`readPerson`), and Save,
- * which sets it through the course ({@see SetCourseField}). A field of the organization's is named by
- * the person's value of it, or by the fields in use (`listProfileFields`) where they have none. The form
- * carries the person's version tag as this page read it ({@see RecordTags}).
+ * which sets it through the course ({@see SetCourseField}). A field of the organization's is drawn by its
+ * type (`admin.shared.profileFieldInput`), from the fields in use (`listProfileFields`), which are always
+ * read for it, and named by the person's value of it, or by the fields in use where they have none. Where
+ * the list does not hold the field, as it leaves out the fields admins keep from a caller who does not see
+ * them of every person, the field is drawn from the person's value: its type, and the choices they hold.
+ * The form carries the person's version tag as this page read it ({@see RecordTags}).
  */
 final readonly class ShowCourseField
 {
@@ -65,17 +71,25 @@ final readonly class ShowCourseField
             return $this->answers->refusedPage($person, 'readPerson', EditableFieldWords::name($field, []));
         }
         $value = null;
+        $definition = null;
         $title = EditableFieldWords::name($field, []);
         if ($named[0] === InstructorEditableField::ProfileField) {
             foreach ([...($person->nameFields ?? []), ...($person->profileFields ?? []), ...($person->adminFields ?? [])] as $given) {
                 if ($given->fieldKey === $named[1]) {
-                    $value = $given->value;
-                    $title = $given->name;
+                    $value = $given;
                 }
             }
-            if ($value === null) {
-                $fields = $this->api->listProfileFields(null, self::PROFILE_FIELDS);
-                $title = EditableFieldWords::name($field, EditableFieldWords::choices($fields instanceof Refusal ? [] : $fields->items));
+            $fields = $this->api->listProfileFields(null, self::PROFILE_FIELDS);
+            if ($fields instanceof Refusal) {
+                return $this->answers->refusedPage($fields, 'listProfileFields', $value->name ?? $title);
+            }
+            foreach ($fields->items as $listed) {
+                $definition = $listed->key === $named[1] ? $listed : $definition;
+            }
+            $title = $value !== null ? $value->name : EditableFieldWords::name($field, EditableFieldWords::choices($fields->items));
+            $definition ??= $value !== null ? self::fromValue($value) : null;
+            if ($definition === null) {
+                throw new NotFoundHttpException('No such field.');
             }
         }
         $from = OnboardingFrom::query($request);
@@ -86,10 +100,26 @@ final readonly class ShowCourseField
             'type' => $named[0],
             'person' => $person,
             'etag' => RecordTags::forForm($request, SetCourseField::EDIT_FORM, $person->etag),
-            'value' => $value ?? '',
-            'maxLength' => PersonInput::PROFILE_FIELD_MAX_LENGTH,
+            'definition' => $definition,
+            'value' => $value?->value,
             'back' => $this->urls->route('portal.onboarding.person', ['personId' => $personId, ...$from]),
             'action' => $this->urls->route('portal.onboarding.courseFields.set', ['personId' => $personId, ...$from]),
         ])->render());
+    }
+
+    /**
+     * A field the list does not hold, drawn from the person's value of it: its name and type, and as its
+     * choices those the person holds.
+     *
+     * @param  ProfileFieldValue  $value  The person's value, as the read gave it.
+     */
+    private static function fromValue(ProfileFieldValue $value): ProfileField
+    {
+        // The list gives no moments for a field it does not hold, and nothing draws them.
+        $never = new \DateTimeImmutable('@0');
+        $type = ProfileFieldInput::typeOf($value->type);
+        $held = ProfileFieldInput::listOf(is_array($value->value) ? $value->value : [$value->value]);
+
+        return new ProfileField($value->fieldKey, '', $value->name, $type, in_array($type, ProfileFieldInput::WITH_CHOICES, true) ? $held : null, ProfileFieldVisibility::Admin, false, null, $never, $never);
     }
 }

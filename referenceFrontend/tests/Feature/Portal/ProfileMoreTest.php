@@ -6,6 +6,7 @@ namespace Tests\Feature\Portal;
 
 use App\Http\Controllers\Portal\Profile\ShowProfile;
 use App\Http\Middleware\AnswerModal;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Route;
 use Tests\Support\Admin\ContractAnswers as A;
@@ -286,7 +287,7 @@ final class ProfileMoreTest extends PortalTestCase
         $this->signInAsMember();
         $this->api->answer('PATCH', $this->person(), 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['phone' => 'This is not a phone number.']));
 
-        $this->call('PATCH', '/portal/profile', ['phone' => 'nine', 'values' => ['skills' => 'Welding'], 'removePhoto' => '1', 'etag' => self::MEMBER_TAG], [], ['photo' => UploadedFile::fake()->createWithContent('me.png', self::PICTURE)])
+        $this->call('PATCH', '/portal/profile', ['phone' => 'nine', 'values' => ['skills' => ['type' => 'text', 'value' => 'Welding']], 'removePhoto' => '1', 'etag' => self::MEMBER_TAG], [], ['photo' => UploadedFile::fake()->createWithContent('me.png', self::PICTURE)])
             ->assertRedirect('/portal/profile/edit');
 
         $this->assertSame([], $this->api->callsTo('PUT', $this->person().'/profileFields'));
@@ -305,7 +306,7 @@ final class ProfileMoreTest extends PortalTestCase
         $this->put('/portal/profile/photo', ['etag' => self::MEMBER_TAG])->assertMethodNotAllowed();
         $this->delete('/portal/profile/photo', ['etag' => self::MEMBER_TAG])->assertMethodNotAllowed();
         $this->put('/portal/profile/gravatar', ['useGravatar' => '1', 'etag' => self::MEMBER_TAG])->assertMethodNotAllowed();
-        $this->put('/portal/profile/fields', ['values' => ['skills' => 'Welding'], 'etag' => self::MEMBER_TAG])->assertMethodNotAllowed();
+        $this->put('/portal/profile/fields', ['values' => ['skills' => ['type' => 'text', 'value' => 'Welding']], 'etag' => self::MEMBER_TAG])->assertMethodNotAllowed();
         $this->assertFalse(Route::has('portal.profile.fields.edit'));
         $this->assertFalse(Route::has('portal.profile.fields.update'));
         $this->assertSame([], $this->api->callsTo('PATCH', $this->person()));
@@ -322,8 +323,9 @@ final class ProfileMoreTest extends PortalTestCase
 
         $this->assertStringContainsString('<legend class="form-label">More about you</legend>', $group);
         $this->assertStringContainsString('Skills', $group);
-        $this->assertMatchesRegularExpression('#<input type="text" class="form-control" id="details-values-skills" name="values\[skills\]"\s+value=""#', $group);
-        $this->assertMatchesRegularExpression('#<input type="text" class="form-control" id="details-values-shirt" name="values\[shirt\]"\s+value="M"#', $group);
+        $this->assertMatchesRegularExpression('#<input type="text"\s+class="form-control" id="details-values-skills" name="values\[skills\]\[value\]" value=""#', $group);
+        $this->assertMatchesRegularExpression('#<input type="text"\s+class="form-control" id="details-values-shirt" name="values\[shirt\]\[value\]" value="M"#', $group);
+        $this->assertStringContainsString('<input type="hidden" name="values[shirt][type]" value="text"', $group);
         $this->assertStringNotContainsString('Admin notes', $html);
         $this->assertStringNotContainsString('values[notes]', $html);
         $this->assertLessThan(strpos($html, 'data-testid="moreGroup"'), strpos($html, 'name="emergencyContact[name]"'), 'It comes after the details.');
@@ -348,7 +350,7 @@ final class ProfileMoreTest extends PortalTestCase
         $this->api->answer('PUT', $this->person().'/profileFields', 200, self::personAnswer($this->personId, ['etag' => $fieldsTag]));
         $this->api->answer('PUT', $this->person().'/photo', 200, self::personAnswer($this->personId, ['hasPhoto' => true]));
 
-        $this->call('PATCH', '/portal/profile', ['phone' => '+15555550199', 'values' => ['skills' => ' Welding ', 'shirt' => ''], 'etag' => self::MEMBER_TAG], [],
+        $this->call('PATCH', '/portal/profile', ['phone' => '+15555550199', 'values' => ['skills' => ['type' => 'text', 'value' => ' Welding '], 'shirt' => ['type' => 'text', 'value' => '']], 'etag' => self::MEMBER_TAG], [],
             ['photo' => UploadedFile::fake()->createWithContent('me.png', self::PICTURE)], InPlace::fromModal(url('/portal/profile')))
             ->assertNoContent()->assertHeader(AnswerModal::GO_HEADER, url('/portal/profile'));
 
@@ -372,7 +374,7 @@ final class ProfileMoreTest extends PortalTestCase
         $this->api->answer('PATCH', $this->person(), 200, self::personAnswer($this->personId, ['etag' => self::SAVED_TAG, 'phone' => '+15555550199']));
         $this->api->answer('PUT', $this->person().'/profileFields', 400, A::refusal('malformed', 'Some of what was entered needs another look.', ['values.1.value' => 'This is too long.']));
 
-        $this->call('PATCH', '/portal/profile', ['phone' => '+15555550199', 'values' => ['skills' => 'Typed here', 'shirt' => 'Far too long'], 'etag' => self::MEMBER_TAG], [],
+        $this->call('PATCH', '/portal/profile', ['phone' => '+15555550199', 'values' => ['skills' => ['type' => 'text', 'value' => 'Typed here'], 'shirt' => ['type' => 'text', 'value' => 'Far too long']], 'etag' => self::MEMBER_TAG], [],
             ['photo' => UploadedFile::fake()->createWithContent('me.png', self::PICTURE)])
             ->assertRedirect('/portal/profile/edit');
         $this->drawAfresh();
@@ -402,6 +404,58 @@ final class ProfileMoreTest extends PortalTestCase
         $this->assertStringContainsString('data-testid="profileFieldValue">Welding</dd>', $card);
         foreach (['<a ', '<button', '<form', '<input'] as $control) {
             $this->assertStringNotContainsString($control, $card, 'The fields\' card has no control of its own.');
+        }
+    }
+
+    public function test_the_form_draws_each_type_and_its_save_sends_every_value_in_its_types_form(): void
+    {
+        $this->signInAsMember(['profileFields' => [['fieldKey' => 'size', 'name' => 'Size', 'type' => 'choice', 'value' => 'XL'], ['fieldKey' => 'hasCar', 'name' => 'Has a car', 'type' => 'boolean', 'value' => false]]]);
+        $field = static fn (string $key, string $name, string $type, ?array $choices = null): array => ['key' => $key, 'etag' => '"r4d7533d3649fbad0b8bd13d119433cab"', 'name' => $name, 'type' => $type, 'choices' => $choices, 'visibility' => 'profile', 'inWebsiteDirectory' => false, 'createdAt' => A::MOMENT, 'updatedAt' => A::MOMENT];
+        $this->api->answer('GET', '/api/v1/profileFields', 200, A::list([$field('size', 'Size', 'choice', ['S', 'M']), $field('hasCar', 'Has a car', 'boolean'), $field('skills', 'Skills', 'multipleChoice', ['Welding', 'Wood']), $field('height', 'Height', 'number')]));
+
+        $group = (string) $this->get('/portal/profile/edit')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('#<option value="XL"\s*selected>XL \(no longer offered\)</option>#', $group);
+        $this->assertMatchesRegularExpression('#<option value="false"\s*selected>No</option>#', $group);
+        $this->assertMatchesRegularExpression('#type="checkbox" name="values\[skills\]\[value\]\[\]" value="Welding"#', $group);
+        $this->assertMatchesRegularExpression('#<input type="number"\s+class="form-control" id="details-values-height" name="values\[height\]\[value\]" value=""#', $group);
+
+        $this->drawAfresh();
+        $this->signInAsMember();
+        $this->api->answer('PATCH', $this->person(), 200, self::personAnswer($this->personId, ['etag' => self::SAVED_TAG]));
+        $this->api->answer('PUT', $this->person().'/profileFields', 200, self::personAnswer($this->personId));
+        $this->call('PATCH', '/portal/profile', ['phone' => '+15555550199', 'etag' => self::MEMBER_TAG, 'values' => [
+            'size' => ['type' => 'choice', 'value' => 'XL'],
+            'hasCar' => ['type' => 'boolean', 'value' => 'true'],
+            'skills' => ['type' => 'multipleChoice', 'value' => ['Welding', 'Wood']],
+            'height' => ['type' => 'number', 'value' => ' 3.5 '],
+            'note' => ['type' => 'text', 'value' => ' Hi '],
+            'joined' => ['type' => 'date', 'value' => ''],
+        ]])->assertRedirect('/portal/profile');
+
+        $this->assertSame(['values' => [
+            ['fieldKey' => 'size', 'value' => 'XL'],
+            ['fieldKey' => 'hasCar', 'value' => true],
+            ['fieldKey' => 'skills', 'value' => ['Welding', 'Wood']],
+            ['fieldKey' => 'height', 'value' => 3.5],
+            ['fieldKey' => 'note', 'value' => 'Hi'],
+            ['fieldKey' => 'joined', 'value' => null],
+        ]], $this->api->callsTo('PUT', $this->person().'/profileFields')[0]['body'], 'A choice no longer offered is sent back unchanged.');
+    }
+
+    public function test_the_card_shows_each_value_by_its_type(): void
+    {
+        $day = CarbonImmutable::now('UTC')->subYear();
+        $this->signInAsMember(['nameFields' => [['fieldKey' => 'joined', 'name' => 'Joined', 'type' => 'date', 'value' => $day->format('Y-m-d')]], 'profileFields' => [
+            ['fieldKey' => 'height', 'name' => 'Height', 'type' => 'number', 'value' => 12],
+            ['fieldKey' => 'hasCar', 'name' => 'Has a car', 'type' => 'boolean', 'value' => false],
+            ['fieldKey' => 'skills', 'name' => 'Skills', 'type' => 'multipleChoice', 'value' => ['Welding', 'Wood']],
+        ]]);
+
+        $card = InPlace::part((string) $this->get('/portal/profile')->assertOk()->getContent(), ShowProfile::FIELDS);
+
+        foreach ([$day->format('F j, Y'), '12', 'No', 'Welding, Wood'] as $shown) {
+            $this->assertStringContainsString('data-testid="profileFieldValue">'.$shown.'</dd>', $card);
         }
     }
 

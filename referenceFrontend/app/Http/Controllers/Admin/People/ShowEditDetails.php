@@ -43,8 +43,8 @@ use Illuminate\Http\Response;
  * which the read includes. On the caller's own record a locked legal name is drawn disabled, since
  * nobody changes their own after their ID check.
  *
- * After the emergency contact, one text field for each field the organization defines whose class of the
- * person the read gave the caller (MEM-13): the fields in use are read here (listProfileFields), not by
+ * After the emergency contact, one input for each field the organization defines whose class of the
+ * person the read gave the caller (MEM-13), drawn by the field's type (`admin.shared.profileFieldInput`): the fields in use are read here (listProfileFields), not by
  * the person's page, and only where the read gave any such class. Each starts from the value on record,
  * and a field emptied is cleared. A refused read of the fields is drawn in their place.
  *
@@ -122,10 +122,11 @@ final readonly class ShowEditDetails
 
     /**
      * The fields the organization defines that the form draws for this person, each with the value on
-     * record: those of a class the read gave, in the list's order; or the list's refusal fit to show.
+     * record as the API answered it, in its type's form, or null for none: those of a class the read gave,
+     * in the list's order; or the list's refusal fit to show.
      *
      * @param  Person  $person  The person as read.
-     * @return list<array{field: ProfileField, value: string}>|ShownRefusal
+     * @return list<array{field: ProfileField, value: string|int|float|bool|array<array-key, mixed>|\stdClass|null}>|ShownRefusal
      */
     private function ownFields(Person $person): array|ShownRefusal
     {
@@ -149,7 +150,7 @@ final readonly class ShowEditDetails
                 continue;
             }
             $held = array_values(array_filter($values, static fn (ProfileFieldValue $value): bool => $value->fieldKey === $field->key));
-            $drawn[] = ['field' => $field, 'value' => $held === [] || ! is_string($held[0]->value) ? '' : $held[0]->value];
+            $drawn[] = ['field' => $field, 'value' => $held === [] ? null : $held[0]->value];
         }
 
         return $drawn;
