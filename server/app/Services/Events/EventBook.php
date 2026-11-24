@@ -30,6 +30,7 @@ use App\Models\People\Person;
 use App\Services\Courses\CourseCertifications;
 use App\Services\EventChangeRequests\PendingChangeRequests;
 use App\Services\EventGround\AgeLineCheck;
+use App\Support\Api\RequestMemo;
 use App\Support\Api\StandardRefusals;
 use App\Support\EventGround\AgeLines;
 use App\Support\EventGround\CourseFacts;
@@ -130,6 +131,7 @@ final readonly class EventBook
      * @param  MeetingRemoval  $removal  Removes what is recorded of a meeting before the meeting is removed or given another start.
      * @param  EventPictures  $pictures  Copies a previous event's picture to the event started from it.
      * @param  ActorContext  $actors  Who acts, since only an import run brings an event.
+     * @param  RequestMemo  $memo  Keeps each event's meetings for a request that only reads, so the answer and the checks of registering read them once.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -150,6 +152,7 @@ final readonly class EventBook
         private MeetingRemoval $removal,
         private EventPictures $pictures,
         private ActorContext $actors,
+        private RequestMemo $memo,
     ) {}
 
     /**
@@ -925,13 +928,20 @@ final readonly class EventBook
      */
     public function meetingsOf(array $events): array
     {
-        $meetings = [];
         if ($events === []) {
+            return [];
+        }
+        $keys = array_values(array_unique(array_map(static fn (Event $event): int => $event->id, $events)));
+        $meetings = $this->memo->many(self::class.'::meetingsOf', $keys, static function (array $missing): array {
+            $meetings = [];
+            foreach (EventMeeting::query()->whereIn('event_id', $missing)->orderBy('starts_at')->orderBy('id')->get() as $meeting) {
+                $meetings[$meeting->event_id][] = $meeting;
+            }
+
             return $meetings;
-        }
-        foreach (EventMeeting::query()->whereIn('event_id', array_map(static fn (Event $event): int => $event->id, $events))->orderBy('starts_at')->orderBy('id')->get() as $meeting) {
-            $meetings[$meeting->event_id][] = $meeting;
-        }
+        });
+        // In the order one statement would give them: by each event's first meeting.
+        uasort($meetings, static fn (array $one, array $other): int => [$one[0]->starts_at, $one[0]->id] <=> [$other[0]->starts_at, $other[0]->id]);
 
         return $meetings;
     }

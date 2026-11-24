@@ -9,6 +9,7 @@ use App\Enums\Catalogue\RefusalCode;
 use App\Enums\People\ContactPointType;
 use App\Models\People\ContactPoint;
 use App\Models\People\Person;
+use App\Support\Api\RequestMemo;
 use App\Support\Api\StandardRefusals;
 use App\Support\Audit\RecordGone;
 use App\Support\People\DetailsChange;
@@ -61,6 +62,7 @@ final readonly class PersonRecordService implements PersonRecords
      * @param  LegalNameLocks  $locks  Whether a legal name is locked.
      * @param  LegalNameChangeReasonColumn  $reasonColumn  Whether a person keeps why their legal name changed yet.
      * @param  StatedAgeColumn  $statedAgeColumn  Whether a person keeps the age they stated yet.
+     * @param  RequestMemo  $memo  Keeps each person found by public id for a request that only reads, so its several steps read them once.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -70,6 +72,7 @@ final readonly class PersonRecordService implements PersonRecords
         private LegalNameLocks $locks,
         private LegalNameChangeReasonColumn $reasonColumn,
         private StatedAgeColumn $statedAgeColumn,
+        private RequestMemo $memo,
     ) {}
 
     /**
@@ -113,8 +116,15 @@ final readonly class PersonRecordService implements PersonRecords
         if (PublicId::fromText($publicId) instanceof Refusal) {
             return null;
         }
+        $read = static fn (): ?Person => Person::query()->where('public_id', $publicId)->whereNull('merged_into_person_id')->first();
+        $person = $this->memo->one(self::class.'::find', $publicId, $read);
+        // A record a step changed and did not save is never answered to the next: it is read again.
+        if ($person !== null && $person->isDirty()) {
+            $person = $read();
+            $this->memo->put(self::class.'::find', $publicId, $person);
+        }
 
-        return Person::query()->where('public_id', $publicId)->whereNull('merged_into_person_id')->first();
+        return $person;
     }
 
     /**

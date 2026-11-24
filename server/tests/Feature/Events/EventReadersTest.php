@@ -70,13 +70,13 @@ final class EventReadersTest extends EventsTestCase
     use LocalStorageInTest;
 
     /** The statements one page of the list costs a visitor, whatever the events on it number: what each event asks to be signed is read for the page at once. */
-    private const int VISITOR_STATEMENTS = 25;
+    private const int VISITOR_STATEMENTS = 21;
 
     /** The statements one page of the list costs a key that reads every event, likewise. */
-    private const int KEY_STATEMENTS = 91;
+    private const int KEY_STATEMENTS = 73;
 
-    /** The statements one page costs a person who reads every event beyond what it costs a member, likewise: fewer, since a member is asked which events they or a child of theirs is registered for or teaches, for the links they are given. */
-    private const int HOLDER_OVER_MEMBER = -2;
+    /** The statements one page costs a person who reads every event beyond what it costs a member, likewise: none, since what the member is asked for their links, which events they or a child of theirs is registered for or teaches, is what the request has read already. */
+    private const int HOLDER_OVER_MEMBER = 0;
 
     /** Every fact that manages an event, given to a caller who reads every event alone. */
     private const array MANAGED = ['state', 'private', 'onlineLink', 'lengthSeconds', 'recordedAt', 'createdAt', 'publishedAt', 'firstOfRunId', 'runEndsOn', 'recurrence', 'access', 'waitlistModeOwn', 'instructorsNotCertified', 'mayTakeAttendance', 'payArrangement', 'listings', 'taxClasses'];

@@ -18,7 +18,8 @@
  * rewriting of an answer at one of the two OAuth addresses into OAuth's terms, its id and log line, the origin rule (any origin may read a public operation's answer, and none another's), the time limit, no-store, the size limit, and the connection. Laravel's middleware that
  * trusts proxies, trims strings and turns empty strings into nulls is not in the list: input is checked
  * as sent, and only the caller-address function reads an address. Then, for an operation, in the order
- * of the priority list: who the caller is, the caller's address, the rate limit by the call's source,
+ * of the priority list: for an operation called with a safe method the request's memo of what it reads
+ * (App\Support\Api\RequestMemo), who the caller is, the caller's address, the rate limit by the call's source,
  * for an operation that is first-party only the first-party step (which holds the browser's session for
  * the rest), the scope, for an operation that changes how its caller's own person signs in or makes a
  * credential the closure of a personal token and a key alone, the permission, for an operation that does
@@ -54,6 +55,7 @@ use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\FirstPartyOnly;
 use App\Http\Middleware\IdentifyCaller;
 use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\KeepRequestMemo;
 use App\Http\Middleware\KeepsOwnTransactions;
 use App\Http\Middleware\LimitRequestSize;
 use App\Http\Middleware\LimitRequestTime;
@@ -111,6 +113,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             PreventRequestsDuringMaintenance::class,
         ]);
         $middleware->group(OperationDeclarations::GROUP, [
+            KeepRequestMemo::class,
             IdentifyCaller::class,
             ResolveCallerAddress::class,
             CheckKeyNetwork::class,
@@ -120,6 +123,7 @@ $app = Application::configure(basePath: dirname(__DIR__))
             WrapInTransaction::class,
         ]);
         $middleware->priority([
+            KeepRequestMemo::class,
             IdentifyCaller::class,
             ResolveCallerAddress::class,
             CheckKeyNetwork::class,

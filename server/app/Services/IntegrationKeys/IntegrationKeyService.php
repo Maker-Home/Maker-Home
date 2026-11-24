@@ -24,6 +24,7 @@ use App\Services\Permissions\RoleHoldings;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\Api\RequestMemo;
 use App\Support\Api\StandardRefusals;
 use App\Support\Database\RuntimeEnvironment;
 use App\Support\Dev\DevelopmentCredentials;
@@ -85,6 +86,9 @@ final readonly class IntegrationKeyService
     /** What a presented secret is compared with when its short id names no key, so both paths do the same work. */
     private const string NO_KEY_HASH = '0000000000000000000000000000000000000000000000000000000000000000';
 
+    /** The request's memo of each key found, by its public id. */
+    private const string FOUND_AREA = self::class.'::find';
+
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction of each change. Its default connection is asked at each call.
      * @param  RandomSource  $random  Makes each short id and secret.
@@ -99,6 +103,7 @@ final readonly class IntegrationKeyService
      * @param  KeySecretCheck  $secrets  Compares a presented secret with a hash.
      * @param  DevelopmentCredentials  $development  The development keys, refused outside development.
      * @param  ToolSessions  $sessions  Ends the open tool sessions of a key revoked.
+     * @param  RequestMemo  $memo  Keeps the key a call came with for a request that only reads, so a later step that finds it by its id reads it no more.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -114,6 +119,7 @@ final readonly class IntegrationKeyService
         private KeySecretCheck $secrets,
         private DevelopmentCredentials $development,
         private ToolSessions $sessions,
+        private RequestMemo $memo,
     ) {}
 
     /**
@@ -468,7 +474,15 @@ final readonly class IntegrationKeyService
      */
     public function find(string $publicId): ?IntegrationKey
     {
-        return IntegrationKey::query()->where('public_id', $publicId)->first();
+        $read = static fn (): ?IntegrationKey => IntegrationKey::query()->where('public_id', $publicId)->first();
+        $key = $this->memo->one(self::FOUND_AREA, $publicId, $read);
+        // A record a step changed and did not save is never answered to the next: it is read again.
+        if ($key !== null && $key->isDirty()) {
+            $key = $read();
+            $this->memo->put(self::FOUND_AREA, $publicId, $key);
+        }
+
+        return $key;
     }
 
     /**
@@ -569,6 +583,7 @@ final readonly class IntegrationKeyService
         if ($key === null || ! $matches || ! $key->isLiveAt($this->now()) || $this->development->refusesKey($presented)) {
             return null;
         }
+        $this->memo->put(self::FOUND_AREA, $key->public_id, $key);
 
         return $key;
     }

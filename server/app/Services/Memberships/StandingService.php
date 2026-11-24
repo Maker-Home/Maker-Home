@@ -16,6 +16,7 @@ use App\Models\Memberships\Plan;
 use App\Models\Memberships\PlanGracePeriod;
 use App\Models\People\Household;
 use App\Models\People\Person;
+use App\Support\Api\RequestMemo;
 use App\Support\Memberships\CoverStart;
 use App\Support\Memberships\GracePeriods;
 use App\Support\Memberships\MembershipFacts;
@@ -66,6 +67,7 @@ final readonly class StandingService implements MembershipStandings
      * @param  TermsGivenBack  $givenBack  The terms whose dues were given back, so that they are not paid.
      * @param  MembershipPlans  $plans  The plan each membership is on, on each day.
      * @param  GraceExtensions  $extensions  The admins' extensions of each membership's grace.
+     * @param  RequestMemo  $memo  Keeps each membership's facts, and the memberships that cover a person on a day, for a request that only reads, so the permission function and the answer read them once.
      */
     public function __construct(
         private MembershipDays $days,
@@ -76,6 +78,7 @@ final readonly class StandingService implements MembershipStandings
         private TermsGivenBack $givenBack,
         private MembershipPlans $plans,
         private GraceExtensions $extensions,
+        private RequestMemo $memo,
     ) {}
 
     /**
@@ -368,6 +371,29 @@ final readonly class StandingService implements MembershipStandings
         if ($memberships === []) {
             return [];
         }
+        $byKey = [];
+        foreach ($memberships as $membership) {
+            // A membership not yet saved, or changed and not saved, is read as it is given, and never kept.
+            if (! $membership->exists || $membership->isDirty()) {
+                return $this->readFacts($memberships);
+            }
+            $byKey[$membership->id] ??= $membership;
+        }
+
+        return $this->memo->many(self::class.'::factsOf', array_keys($byKey), fn (array $missing): array => $this->readFacts(array_map(static fn (int $key): Membership => $byKey[$key], $missing)));
+    }
+
+    /**
+     * The facts of each of some memberships, read ({@see factsOf()}).
+     *
+     * @param  list<Membership>  $memberships  The memberships.
+     * @return array<int, MembershipFacts>
+     */
+    private function readFacts(array $memberships): array
+    {
+        if ($memberships === []) {
+            return [];
+        }
         $ids = array_map(static fn (Membership $membership): int => $membership->id, $memberships);
         $timelines = $this->plans->timelines($memberships);
         $planIds = [];
@@ -614,7 +640,9 @@ final readonly class StandingService implements MembershipStandings
      */
     private function covering(Person $person, string $day): array
     {
-        return $this->coveringEach([$person->id], $day)[$person->id];
+        $read = fn (): array => $this->coveringEach([$person->id], $day)[$person->id];
+
+        return $person->exists ? $this->memo->one(self::class.'::covering', $person->id.'/'.$day, $read) : $read();
     }
 
     /**

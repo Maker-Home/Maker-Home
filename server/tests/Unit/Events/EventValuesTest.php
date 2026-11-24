@@ -7,6 +7,7 @@ namespace Tests\Unit\Events;
 use App\Enums\Events\EventAudience;
 use App\Enums\Events\EventPlaceType;
 use App\Enums\Events\EventRegistration;
+use App\Support\Api\RequestMemo;
 use App\Support\EventGround\AgeLines;
 use App\Support\EventGround\WhoCanCome;
 use App\Support\Events\EventFacts;
@@ -81,7 +82,7 @@ final class EventValuesTest extends TestCase
 
     public function test_the_seats_taken_are_the_sum_of_every_counter_never_below_none(): void
     {
-        $taken = new SeatsTaken;
+        $taken = new SeatsTaken(new RequestMemo);
         $this->assertSame([1 => 0, 2 => 0], $taken->of([1, 2]));
         $taken->add('one', static fn (array $keys): array => [1 => 2, 3 => 9], 1);
         $taken->add('two', static fn (array $keys): array => [1 => 1, 2 => -4], 2);

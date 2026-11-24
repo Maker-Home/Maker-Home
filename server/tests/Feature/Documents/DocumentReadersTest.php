@@ -62,13 +62,13 @@ final class DocumentReadersTest extends DocumentsTestCase
     private const string FIRST = '00000000000000000000000000000000';
 
     /** The statements one call of the list costs a member, whatever the documents of two audiences number. */
-    private const int LIST_STATEMENTS = 30;
+    private const int LIST_STATEMENTS = 29;
 
     /** The statements one call of the list costs a caller who reads every document, likewise. */
-    private const int LIST_STATEMENTS_FOR_EVERY = 26;
+    private const int LIST_STATEMENTS_FOR_EVERY = 18;
 
     /** The statements one read of a document costs a caller who reads every document, whatever its files number, with the two that read what carries it. */
-    private const int READ_STATEMENTS = 30;
+    private const int READ_STATEMENTS = 22;
 
     /** What each caller is answered for each document: read, refused for the audience or the scope, not found, or its credential refused. */
     private const array TABLE = [

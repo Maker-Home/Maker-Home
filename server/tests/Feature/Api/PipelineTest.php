@@ -25,6 +25,7 @@ use App\Http\Middleware\CheckScope;
 use App\Http\Middleware\DeclareRefusals;
 use App\Http\Middleware\IdentifyCaller;
 use App\Http\Middleware\KeepIdempotency;
+use App\Http\Middleware\KeepRequestMemo;
 use App\Http\Middleware\RateLimit;
 use App\Http\Middleware\ResolveCallerAddress;
 use App\Http\Middleware\ResolvePathRecords;
@@ -415,7 +416,7 @@ final class PipelineTest extends ApiTestCase
         $classes = array_map(static fn (string $middleware): string => explode(':', $middleware, 2)[0], $this->app['router']->gatherRouteMiddleware($route));
 
         $this->assertSame([
-            IdentifyCaller::class, ResolveCallerAddress::class, CheckKeyNetwork::class, RateLimit::class, CheckScope::class, CheckPermission::class,
+            KeepRequestMemo::class, IdentifyCaller::class, ResolveCallerAddress::class, CheckKeyNetwork::class, RateLimit::class, CheckScope::class, CheckPermission::class,
             ResolvePathRecords::class, CheckRecordPermission::class, CheckInput::class, KeepIdempotency::class,
             CheckReauthentication::class, WrapInTransaction::class, DeclareRefusals::class, AnswerStatus::class,
         ], $classes);

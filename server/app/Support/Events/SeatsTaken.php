@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Events;
 
+use App\Support\Api\RequestMemo;
 use Closure;
 
 /**
@@ -19,6 +20,11 @@ final class SeatsTaken
 
     /** @var array<string, int> The most statements each counter runs for any number of events, by its name. */
     private array $statements = [];
+
+    /**
+     * @param  RequestMemo  $memo  Keeps each counter's count of each event for a request that only reads, so the answer and the checks of registering count once.
+     */
+    public function __construct(private readonly RequestMemo $memo) {}
 
     /**
      * Add a counter.
@@ -69,8 +75,9 @@ final class SeatsTaken
     public function without(array $names, array $eventKeys): array
     {
         $taken = array_fill_keys($eventKeys, 0);
-        foreach (array_diff_key($this->counters, array_flip($names)) as $counter) {
-            foreach ($counter($eventKeys) as $key => $count) {
+        $unique = array_keys($taken);
+        foreach (array_diff_key($this->counters, array_flip($names)) as $name => $counter) {
+            foreach ($this->memo->many(self::class.'::'.$name, $unique, $counter) as $key => $count) {
                 if (isset($taken[$key])) {
                     $taken[$key] += max(0, $count);
                 }

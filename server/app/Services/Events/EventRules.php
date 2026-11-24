@@ -10,6 +10,7 @@ use App\Enums\Events\EventAudience;
 use App\Models\Events\Event;
 use App\Models\Events\EventAgeLine;
 use App\Models\Events\EventCategoryLink;
+use App\Support\Api\RequestMemo;
 use App\Support\EventGround\AgeLines;
 use App\Support\EventGround\WhoCanCome;
 use App\Support\Events\EventFacts;
@@ -35,8 +36,9 @@ final readonly class EventRules
     /**
      * @param  CourseBook  $courses  A class's course.
      * @param  SettingsReader  $settings  The organization's currency, for a price of zero.
+     * @param  RequestMemo  $memo  Keeps each event's rules for a request that only reads, so the answer, its checks and its prices read them once.
      */
-    public function __construct(private CourseBook $courses, private SettingsReader $settings) {}
+    public function __construct(private CourseBook $courses, private SettingsReader $settings, private RequestMemo $memo) {}
 
     /**
      * What each event is and who can come.
@@ -49,6 +51,26 @@ final readonly class EventRules
         if ($events === []) {
             return [];
         }
+        $byKey = [];
+        foreach ($events as $event) {
+            // An event not yet saved, or changed and not saved, is read as it is given, and never kept.
+            if (! $event->exists || $event->isDirty()) {
+                return $this->read($events);
+            }
+            $byKey[$event->id] ??= $event;
+        }
+
+        return $this->memo->many(self::class.'::of', array_keys($byKey), fn (array $missing): array => $this->read(array_map(static fn (int $key): Event => $byKey[$key], $missing)));
+    }
+
+    /**
+     * What each event is and who can come, read.
+     *
+     * @param  list<Event>  $events  The events.
+     * @return array<int, EventRuleSet> By the events' row keys.
+     */
+    private function read(array $events): array
+    {
         $own = array_values(array_filter($events, static fn (Event $event): bool => self::statesItsOwn($event)));
         $courses = $this->courses->byKeys(array_values(array_unique(array_filter(array_map(static fn (Event $event): ?int => $event->course_id, $events), static fn (?int $key): bool => $key !== null))));
         $categories = self::categoryKeysOf($own);

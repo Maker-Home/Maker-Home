@@ -45,6 +45,7 @@ use App\Support\Api\PhpRequestTimeLimit;
 use App\Support\Api\RecordTag;
 use App\Support\Api\RefusingHookAnnouncer;
 use App\Support\Api\RefusingPermissionAnswer;
+use App\Support\Api\RequestMemo;
 use App\Support\Api\SeenClasses;
 use App\Support\Contract\OutgoingWebhooks;
 use App\Support\SettingDeclaration;
@@ -53,7 +54,9 @@ use App\Support\Settings\ReencryptableStores;
 use App\Support\Settings\SettingChecks;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Routing\Contracts\ControllerDispatcher;
 use Illuminate\Support\Facades\RateLimiter;
@@ -83,6 +86,7 @@ final class ApiServiceProvider extends ServiceProvider
         $this->app->singleton(OperationDeclarations::class);
         $this->app->singleton(PathRecords::class);
         $this->app->singleton(SeenClasses::class);
+        $this->app->singleton(RequestMemo::class);
         $this->app->singleton(AnswerWriter::class);
         $this->app->singleton(RecordTag::class, static fn (Application $app): RecordTag => RecordTag::fromMap($app->make(ContractFiles::class)->recordAnswersPath(), $app->make(OutgoingWebhooks::class)));
         $this->app->singleton(ExceptionAnswers::class);
@@ -108,10 +112,15 @@ final class ApiServiceProvider extends ServiceProvider
     /**
      * Declare the layer's settings and their floors, refuse undeclared input in every form request, give each rate
      * limit class a limiter until the rate limits part defines its own, register the kept answers as a
-     * re-encryptable store, and schedule their daily purge.
+     * re-encryptable store, schedule their daily purge, and empty the request's memo whenever a record is
+     * written, since every record is written by saving or deleting its model (AUD-1), and whenever a
+     * transaction is rolled back, since what was read inside it may not stand.
      */
     public function boot(): void
     {
+        $this->app->make(Dispatcher::class)->listen(['eloquent.saved: *', 'eloquent.deleted: *', TransactionRolledBack::class], function (): void {
+            $this->app->make(RequestMemo::class)->forget();
+        });
         $this->callAfterResolving(Schedule::class, static function (Schedule $schedule): void {
             $schedule->job(PurgeIdempotencyKeys::class)->daily();
         });

@@ -18,6 +18,7 @@ use App\Services\Audit\WorkingStore;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\Api\RequestMemo;
 use App\Support\Database\BulkEnd;
 use App\Support\Database\BulkEndResult;
 use App\Support\Database\RuntimeEnvironment;
@@ -62,6 +63,9 @@ final readonly class SignInSessionService implements SignInSessions
     /** How a moment is written to a working table: with its microseconds and its offset. */
     public const string MOMENT_FORMAT = 'Y-m-d H:i:s.uP';
 
+    /** The request's memo of each session's working stamp, by the session's row key. */
+    private const string STAMP_AREA = self::class.'::stamp';
+
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  ClockInterface  $clock  The time now.
@@ -74,6 +78,7 @@ final readonly class SignInSessionService implements SignInSessions
      * @param  RuntimeEnvironment  $environment  Whether this is a developer's machine or a test run, where role powers may be lapsed by hand.
      * @param  SignInSessionTypes  $types  What keeps each type of session alive.
      * @param  BulkEnd  $bulkEnd  Ends everyone's, a session at a time.
+     * @param  RequestMemo  $memo  Keeps a session and its stamp for a request that only reads, so that its several questions read each once.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -87,6 +92,7 @@ final readonly class SignInSessionService implements SignInSessions
         private RuntimeEnvironment $environment,
         private SignInSessionTypes $types,
         private BulkEnd $bulkEnd,
+        private RequestMemo $memo,
     ) {}
 
     /**
@@ -190,9 +196,12 @@ final readonly class SignInSessionService implements SignInSessions
         if (! PublicId::fromText($publicId) instanceof PublicId) {
             return null;
         }
-        $session = SignInSession::query()->where('public_id', $publicId)->whereNull('ended_at')->first();
 
-        return $session !== null && $this->isLive($session) ? $session : null;
+        return $this->memo->one(self::class.'::live', $publicId, function () use ($publicId): ?SignInSession {
+            $session = SignInSession::query()->where('public_id', $publicId)->whereNull('ended_at')->first();
+
+            return $session !== null && $this->isLive($session) ? $session : null;
+        });
     }
 
     /**
@@ -310,6 +319,8 @@ final readonly class SignInSessionService implements SignInSessions
             ['sign_in_session_id'],
             ['last_used_at', 'powers_lapsed_at'],
         ));
+        // Kept as written, to the microsecond, so a later question of the request reads what reading it back would.
+        $this->memo->put(self::STAMP_AREA, $session->id, ['last_used_at' => self::asWritten($now), 'powers_lapsed_at' => $lapsed === null ? null : self::asWritten($lapsed)]);
     }
 
     /**
@@ -588,13 +599,25 @@ final readonly class SignInSessionService implements SignInSessions
      */
     private function stamp(SignInSession $session): array
     {
-        /** @var ?object{last_used_at: ?string, powers_lapsed_at: ?string} $row */
-        $row = $this->working->table(WorkingTable::SignInSessionUses)->where('sign_in_session_id', $session->id)->first(['last_used_at', 'powers_lapsed_at']);
+        return $this->memo->one(self::STAMP_AREA, $session->id, function () use ($session): array {
+            /** @var ?object{last_used_at: ?string, powers_lapsed_at: ?string} $row */
+            $row = $this->working->table(WorkingTable::SignInSessionUses)->where('sign_in_session_id', $session->id)->first(['last_used_at', 'powers_lapsed_at']);
 
-        return [
-            'last_used_at' => $row?->last_used_at === null ? null : CarbonImmutable::parse($row->last_used_at)->utc(),
-            'powers_lapsed_at' => $row?->powers_lapsed_at === null ? null : CarbonImmutable::parse($row->powers_lapsed_at)->utc(),
-        ];
+            return [
+                'last_used_at' => $row?->last_used_at === null ? null : CarbonImmutable::parse($row->last_used_at)->utc(),
+                'powers_lapsed_at' => $row?->powers_lapsed_at === null ? null : CarbonImmutable::parse($row->powers_lapsed_at)->utc(),
+            ];
+        });
+    }
+
+    /**
+     * A moment as the working table keeps it and reading it back gives it: to the microsecond, in UTC.
+     *
+     * @param  CarbonImmutable  $moment  The moment written.
+     */
+    private static function asWritten(CarbonImmutable $moment): CarbonImmutable
+    {
+        return CarbonImmutable::parse($moment->format(self::MOMENT_FORMAT))->utc();
     }
 
     /**

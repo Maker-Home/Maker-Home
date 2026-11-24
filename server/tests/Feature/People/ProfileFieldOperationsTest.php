@@ -235,7 +235,7 @@ final class ProfileFieldOperationsTest extends PersonProfileTestCase
         $this->callOperation('PATCH', "/api/v1/profileFields/{$counted->key}", ['name' => 'Renamed'], $this->withRowTagOf('/api/v1/profileFields', 'key', $counted->key, $manager))->assertStatus(200)->assertJsonPath('valueCount', 2);
         $few = $this->statementsOf(fn (): TestResponse => $this->callOperation('GET', '/api/v1/profileFields?limit=2', headers: $manager)->assertStatus(200));
         $more = $this->statementsOf(fn (): TestResponse => $this->callOperation('GET', '/api/v1/profileFields?limit=20', headers: $manager)->assertStatus(200));
-        $this->assertSame(26, $few, 'The statements of one page of fields.');
+        $this->assertSame(18, $few, 'The statements of one page of fields.');
         $this->assertSame($few, $more, 'The page counts its fields\' values in its own statement, however many fields and values it holds.');
     }
 

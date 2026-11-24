@@ -24,6 +24,7 @@ use App\Services\Events\ClassRecords;
 use App\Support\Api\CursorPager;
 use App\Support\Api\Page;
 use App\Support\Api\PageRequest;
+use App\Support\Api\RequestMemo;
 use App\Support\Courses\CourseChange;
 use App\Support\Courses\NewCourse;
 use App\Support\EventGround\AgeLines;
@@ -89,6 +90,7 @@ final readonly class Courses implements CourseBook
      * @param  RosterTypeColumn  $rosterTypeColumn  Whether a course keeps its roster type yet.
      * @param  RosterScopeColumn  $rosterScopeColumn  Whether a course keeps its roster scope yet.
      * @param  CourseClassChanges  $classChanges  Announces a change of the name or description to the classes that show it.
+     * @param  RequestMemo  $memo  Keeps each course read by its row key for a request that only reads, so a page's several readers read it once.
      */
     public function __construct(
         private ConnectionResolverInterface $connections,
@@ -106,6 +108,7 @@ final readonly class Courses implements CourseBook
         private RosterTypeColumn $rosterTypeColumn,
         private RosterScopeColumn $rosterScopeColumn,
         private CourseClassChanges $classChanges,
+        private RequestMemo $memo,
     ) {}
 
     /**
@@ -515,8 +518,10 @@ final readonly class Courses implements CourseBook
         if ($keys === []) {
             return [];
         }
+        $keys = array_values(array_unique($keys));
+        sort($keys);
 
-        return $this->facts(array_values(Course::query()->whereKey(array_values(array_unique($keys)))->orderBy('id')->get()->all()));
+        return $this->memo->many(self::class.'::byKeys', $keys, fn (array $missing): array => $this->facts(array_values(Course::query()->whereKey($missing)->orderBy('id')->get()->all())));
     }
 
     /**
