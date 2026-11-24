@@ -118,6 +118,7 @@ One repository, with a folder for each part that is deployed, named for its role
 
 ## API
 - **Many clients build against the contract, so it is exact** (`docs/design.md` D169, API-1). The reference frontend is the first-party example of a client and not the only one. Nothing in the API is shaped for it alone, and nothing about an operation is true in the code and missing from the contract.
+- **The API follows Google's API design guide,** the API Improvement Proposals at `https://google.aip.dev` (`docs/design.md` section 21). A resource, a path, a method, a name, a field, a list and an error are each designed as that guide has them, and a design is checked against it before it is checked against anything else. Where a rule of this document says otherwise, this document stands, and the rule says so.
 
 ### Designing an operation
 - **The API is designed for the people who build on it** (`docs/design.md` API-25). An operation exists because a client does something: it reads a record, lists records or performs an act. None exists because a table, a class or a field does. An operation's header says which client calls it and when. Where the answer is "a page that has just read the record", the thing is a field of that record or an include of it, and no operation is added. An include is a part of a record that a client asks for by name.

@@ -2763,6 +2763,7 @@ Where the facts about the hackerspace and about outside systems came from. Anyth
 | The reference reader checks the signature with Go's `crypto/ed25519` (HW-15, ACC-23) | https://pkg.go.dev/crypto/ed25519 |
 | A request for a range of a program from a byte to its end, answered 206 with `Content-Range`, or the whole with 200 (HW-15) | https://www.rfc-editor.org/rfc/rfc9110.html section 14.2 |
 | The names of a profile field's types and choices | https://developers.hubspot.com/docs/guides/api/crm/properties, https://shopify.dev/docs/apps/build/custom-data/metafields/list-of-data-types, https://shopify.dev/docs/apps/build/custom-data/metafields/list-of-validation-options, https://api.wildapricot.org/ui/swagger/publicAccess, https://help.salesforce.com/s/articleView?id=sf.fields_deactivate_reactivate_values.htm (to confirm) and https://gethelp.wildapricot.com/en/articles/149 (to confirm) |
+| How an API is designed: resources, standard methods, custom methods, names, fields, lists and errors | Google's API design guide, the API Improvement Proposals: https://google.aip.dev |
 
 Not yet checked against a vendor's own documentation:
 
