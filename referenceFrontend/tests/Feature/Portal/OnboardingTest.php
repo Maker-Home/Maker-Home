@@ -56,8 +56,9 @@ final class OnboardingTest extends PortalTestCase
         $home = $this->get('/portal')->assertOk();
 
         $home->assertSee('data-testid="utilitiesCard"', false)->assertSeeTextInOrder(['Utilities', 'Orientation', 'Roster']);
-        $home->assertSee('<a class="btn btn-sm mh-btn--soft" href="http://localhost/portal/onboarding" data-testid="utilitiesOrientation">Orientation</a>', false);
-        $home->assertSee('<button type="button" class="btn btn-outline-secondary btn-sm" disabled title="For instructors" data-testid="utilitiesRoster">Roster<span class="visually-hidden">, For instructors</span></button>', false);
+        $home->assertSee('<a class="mh-icon-tile" href="http://localhost/portal/onboarding" data-testid="utilitiesOrientation">', false);
+        $home->assertSee('<button type="button" class="mh-icon-tile" disabled title="For instructors" data-testid="utilitiesRoster">', false)
+            ->assertSee('<span>Roster<span class="visually-hidden">,</span></span><span class="mh-icon-tile__words">For instructors</span></button>', false);
         $this->assertSame([], array_filter($this->api->callsTo('GET', '/api/v1/events'), static fn (array $call): bool => isset($call['query']['instructorId'])), 'Roster asks nothing for one who teaches nothing.');
         $this->assertStringNotContainsString('Onboarding', self::barOf($home));
         $this->get('/portal/offline')->assertDontSee('<span class="nav-link-title">Onboarding</span>', false);
@@ -67,12 +68,16 @@ final class OnboardingTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#<a class="mh-page-header__back" href="http://localhost/portal">.*?</svg>\s*Home</a>#s', (string) $page->getContent());
     }
 
-    public function test_the_home_draws_no_utilities_card_for_a_person_who_may_use_neither_button(): void
+    public function test_the_homes_utilities_hold_only_the_badge_on_a_phone_for_a_person_who_may_use_neither_button(): void
     {
         $this->signInAsMember(permissions: ['members.person.identify', 'members.personList.view', 'members.person.view', 'members.personPhoto.view', 'members.privatePhoto.view', 'certifications.certificationHolding.view']);
         $this->api->fallback('GET', '/api/v1/queues', 200, A::list([]));
 
-        $this->get('/portal')->assertOk()->assertDontSee('data-testid="utilitiesCard"', false)->assertDontSeeText('Utilities');
+        $this->get('/portal')->assertOk()
+            ->assertSee('<section class="mh-icon-tiles mh-icon-tiles--phone" aria-labelledby="utilitiesTitle" data-testid="utilitiesCard">', false)
+            ->assertSee('data-testid="badgeTile"', false)
+            ->assertDontSee('data-testid="utilitiesOrientation"', false)
+            ->assertDontSee('data-testid="utilitiesRoster"', false);
     }
 
     public function test_without_the_permission_to_record_an_id_check_the_controls_are_disabled_and_nothing_is_called(): void

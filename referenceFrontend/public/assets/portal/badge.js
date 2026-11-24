@@ -827,7 +827,7 @@
         };
 
         document.addEventListener('click', (event) => {
-            const opener = event.target instanceof Element ? event.target.closest('a.mh-badge-button, a.mh-badge-tile') : null;
+            const opener = event.target instanceof Element ? event.target.closest('a.mh-badge-button, a.mh-badge-tile, a.mh-icon-tile--badge') : null;
             if (opener === null || dialog.open || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
                 return;
             }

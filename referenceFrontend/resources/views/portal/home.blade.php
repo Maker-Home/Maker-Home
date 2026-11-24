@@ -1,20 +1,20 @@
 {{--
     The member's home (App\Http\Controllers\Portal\Home\ShowHome): no title is drawn, and the page's one
     main heading, Home, is read only by a screen reader. The calendar stands at the centre with the cards
-    beside it on a wide screen, the membership and what is left to finish at the top of the side column. On
-    a phone, under 62rem, the page starts with the badge tile, what is left to finish, the calendar and the rest. There the membership card is hidden by the stylesheet and
-    stays in the markup for the portal's script; it is still shown while it offers Become a member, Join
-    again or Keep membership, which nothing else on the home offers. The badge tile leads to the badge
-    page and is drawn only once that page exists, that is once the route `portal.badge` is defined. Each
-    card shows what one operation answered, or the API's refusal in its own words; a card with nothing to
-    tell says so in a plain sentence, or is not drawn where the plan says it is not.
+    beside it on a wide screen, Utilities (portal.home.utilities), the membership and what is left to finish
+    at the top of the side column. On a phone, under 62rem, the page starts with Utilities, whose first tile
+    there is the membership's QR code, then what is left to finish, the calendar and the rest. There the
+    membership card is hidden by the stylesheet and stays in the markup for the portal's script; it is still
+    shown while it offers Become a member, Join again or Keep membership, which nothing else on the home
+    offers. Each card shows what one operation answered, or the API's refusal in its own words; a card with
+    nothing to tell says so in a plain sentence, or is not drawn where the plan says it is not.
 
     The Announcements card ($announcements, announcements.card) stands at the top, over the calendar, and
     is not drawn where there is none.
 
     The cards a person works from stand first with the membership and what is left to finish: the Admin
-    card, and the first cards later packages add (App\Support\Portal\PortalSlots::firstCards), as Utilities
-    and Teaching are. They are above the calendar on a phone and at the top of the side column on a wide
+    card, and the first cards later packages add (App\Support\Portal\PortalSlots::firstCards), as Teaching
+    is. They are above the calendar on a phone and at the top of the side column on a wide
     screen. The other cards stand below the calendar on a phone and under the month on a wide screen.
 
     The calendar is what the server lists for the person ($calendar, App\Support\Calendar\CalendarShown),
@@ -57,7 +57,6 @@
     $noShowRefused = $faults->refusalFor(ShowHome::NO_SHOW_FORM);
     $toFinish = $noShowWarning !== null || $noShowRefused !== null || $emailToConfirm !== null || $emailLinkRefused !== null || $secondFactorMissing || $agreementsDue !== [] || $agreementsRefused !== null;
     $offersMembership = $neverMember || $lapsedOrEnded || $toKeep !== null;
-    $badgePage = \Illuminate\Support\Facades\Route::has('portal.badge');
 @endphp
 <x-layouts.portal title="Home">
     <x-slot:scripts>
@@ -72,9 +71,7 @@
 
     <x-calendar :feed="$calendar" id="calendar" title="Upcoming" testid="calendar" views>
         <x-slot:first>
-            @if ($badgePage)
-                <x-badge-tile :href="route('portal.badge')" />
-            @endif
+            @include('portal.home.utilities')
             <div id="homeStanding" data-mh-part>
             @if ($recordRefused !== null)
                 <x-refusal :refusal="$recordRefused" />

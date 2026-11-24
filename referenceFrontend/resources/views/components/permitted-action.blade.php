@@ -14,15 +14,18 @@
     title and as words a screen reader reads after its label, the kit's one sentence, or `words` where a
     page names the permission it lacks. `testid` names the
     control in both states, so a test finds it either way; `small` draws the button of a row, and a class
-    given is added to the button's own.
+    given is added to the button's own. `icon` names the icon of a tile (.mh-icon-tile): the button is then
+    drawn as that tile, its icon above its label and the words shown under it.
 
         <x-permitted-action operation="closeRecoveryCase" label="Close" testid="close"><button ...>Close</button></x-permitted-action>
 --}}
-@props(['operation' => null, 'also' => null, 'relationships' => [], 'when' => true, 'label', 'testid', 'small' => false, 'words' => \App\Support\Kit\NoPermission::WORDS])
+@props(['operation' => null, 'also' => null, 'relationships' => [], 'when' => true, 'label', 'testid', 'small' => false, 'icon' => null, 'words' => \App\Support\Kit\NoPermission::WORDS])
 @php($mayCall = static fn (string $one): bool => app(\App\Services\Admin\CurrentPerson::class)->mayCallAs($one, $relationships))
 @php($callable = ($operation === null || array_any(explode('|', $operation), $mayCall)) && ($also === null || array_all(explode(',', $also), $mayCall)))
 @if ($when && $callable)
     {{ $slot }}
+@elseif ($icon !== null)
+    <button type="button" {{ $attributes->class(['mh-icon-tile']) }} disabled title="{{ $words }}" data-testid="{{ $testid }}"><x-icon :name="$icon" /><span>{{ $label }}<span class="visually-hidden">,</span></span><span class="mh-icon-tile__words">{{ $words }}</span></button>
 @else
     <button type="button" {{ $attributes->class(['btn', 'btn-outline-secondary', 'btn-sm' => $small]) }} disabled title="{{ $words }}" data-testid="{{ $testid }}">{{ $label }}<span class="visually-hidden">, {{ $words }}</span></button>
 @endif

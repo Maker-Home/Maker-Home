@@ -342,7 +342,7 @@ final class TeachingTest extends PortalTestCase
         $page = $this->get('/portal')->assertOk();
 
         $page->assertDontSee('data-testid="teachingCard"', false)
-            ->assertSee('<a class="btn btn-sm mh-btn--soft" href="http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'" data-testid="utilitiesRoster">Roster</a>', false);
+            ->assertSee('<a class="mh-icon-tile" href="http://localhost/portal/teaching/'.A::id(self::CLASS_WORD).'" data-testid="utilitiesRoster">', false);
         self::assertControlDisabled($page, 'utilitiesOrientation');
         $taught = [];
         foreach ($this->api->callsTo('GET', '/api/v1/events') as $call) {
@@ -375,7 +375,7 @@ final class TeachingTest extends PortalTestCase
             ->assertDontSeeText(PracticeClass::TITLE);
         // The list ahead is kept as the last answer, and holds two classes today.
         $this->get('/portal')->assertOk()
-            ->assertSee('<a class="btn btn-sm mh-btn--soft" href="http://localhost/portal/teaching/roster" data-mh-modal data-mh-page data-testid="utilitiesRoster">Roster</a>', false);
+            ->assertSee('<a class="mh-icon-tile" href="http://localhost/portal/teaching/roster" data-mh-modal data-mh-page data-testid="utilitiesRoster">', false);
     }
 
     public function test_roster_with_no_class_today_asks_and_says_when_there_is_no_class_to_teach(): void
@@ -391,7 +391,7 @@ final class TeachingTest extends PortalTestCase
     {
         $this->signInTeaching(false);
 
-        $this->get('/portal')->assertOk()->assertDontSee('data-testid="teachingCard"', false)->assertDontSee('data-testid="utilitiesCard"', false);
+        $this->get('/portal')->assertOk()->assertDontSee('data-testid="teachingCard"', false)->assertDontSee('data-testid="utilitiesRoster"', false);
 
         $this->assertSame([], array_filter($this->api->callsTo('GET', '/api/v1/events'), static fn (array $call): bool => isset($call['query']['instructorId'])));
     }

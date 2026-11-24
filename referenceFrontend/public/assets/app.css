@@ -1310,6 +1310,137 @@ body:has(.mh-menu:target) .mh-menu-button--close {
     color: var(--tblr-warning);
 }
 
+/* ---------- Icon tiles ---------- */
+
+/*
+ * A section of links drawn as tiles about half as tall as they are wide (a height of 3.5rem on a phone, 5rem
+ * from 36rem, where a tile is 10rem wide), each an icon above its name, under a small muted heading. On a phone three tiles fill a row; from 36rem each keeps a fixed size and the row
+ * starts at the left; from 62rem two fill the side column beside the calendar. More tiles go on in rows.
+ * A tile the person may not use is drawn muted, with the words why under its name
+ * (components/permitted-action), and the row grows to fit them. The badge's tile is filled with the main
+ * colour, as the header's badge button, and like it is drawn on a phone only; a section holding nothing
+ * else (.mh-icon-tiles--phone) is drawn on a phone only too.
+ */
+.mh-icon-tiles__title {
+    margin: 0 0 0.5rem;
+    color: var(--mh-muted);
+    font-size: 0.75rem;
+    font-weight: 400;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.mh-icon-tiles__grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.75rem;
+}
+
+@media (min-width: 36rem) {
+    .mh-icon-tiles__grid {
+        grid-template-columns: repeat(3, 10rem);
+        gap: 1rem;
+    }
+
+    .mh-icon-tiles__grid > .mh-icon-tile {
+        min-height: 5rem;
+    }
+}
+
+@media (min-width: 62rem) {
+    .mh-icon-tiles__grid {
+        grid-template-columns: repeat(2, 10rem);
+    }
+}
+
+.mh-icon-tile {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.3rem;
+    min-width: 0;
+    min-height: 3.5rem;
+    padding: 0.4rem 0.5rem;
+    background: var(--tblr-bg-surface);
+    border: 1px solid var(--mh-line);
+    border-radius: var(--mh-radius);
+    box-shadow: var(--tblr-shadow-card);
+    color: var(--tblr-body-color);
+    font: inherit;
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.2;
+    text-align: center;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.mh-icon-tile .icon {
+    flex: none;
+    width: 1.4rem;
+    height: 1.4rem;
+    color: var(--tblr-primary);
+}
+
+a.mh-icon-tile:hover {
+    border-color: var(--tblr-primary);
+    color: var(--tblr-body-color);
+    text-decoration: none;
+}
+
+.mh-icon-tile:focus-visible {
+    outline: 2px solid var(--tblr-primary);
+    outline-offset: 2px;
+}
+
+.mh-icon-tile:disabled {
+    box-shadow: none;
+    color: var(--mh-muted);
+    cursor: not-allowed;
+}
+
+.mh-icon-tile:disabled .icon {
+    color: var(--mh-muted);
+}
+
+.mh-icon-tile__words {
+    font-size: 0.7rem;
+    font-weight: 400;
+}
+
+.mh-icon-tile--badge,
+a.mh-icon-tile--badge:hover {
+    border-color: transparent;
+    background: var(--tblr-primary);
+    color: var(--tblr-primary-fg);
+}
+
+.mh-icon-tile--badge .icon {
+    color: var(--tblr-primary-fg);
+}
+
+a.mh-icon-tile--badge:hover {
+    background: color-mix(in oklab, var(--tblr-primary) 88%, #fff);
+}
+
+/* In the light theme the main colour is dark under white words, so a press darkens it. */
+[data-bs-theme="light"] a.mh-icon-tile--badge:hover {
+    background: color-mix(in oklab, var(--tblr-primary) 88%, #000);
+}
+
+.mh-icon-tile--badge:focus-visible {
+    outline-color: var(--tblr-body-color);
+}
+
+/* The rule that hides them comes after the rules that draw them. */
+@media (min-width: 62rem) {
+    .mh-icon-tiles--phone,
+    .mh-icon-tile--badge {
+        display: none;
+    }
+}
+
 /* ---------- What a card, a list or the calendar says when there is nothing ---------- */
 
 .mh-empty {

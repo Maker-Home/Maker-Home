@@ -87,13 +87,13 @@ final class HomeCardsTest extends PortalTestCase
         $this->assertMatchesRegularExpression('#class="mh-calendar__first">.*data-testid="toFinish".*data-testid="adminCard".*</div>\s*<div class="mh-calendar__main" id="calendarLines" data-mh-part >#s', $html);
     }
 
-    public function test_the_badge_tile_stands_first_on_the_page_and_leads_to_the_badge_page(): void
+    public function test_the_badge_tile_stands_first_on_the_page_in_utilities_and_leads_to_the_badge_page(): void
     {
         $this->signInAsMember(['emailConfirmed' => false], [self::membershipAnswer('good')]);
 
         $html = (string) $this->get('/portal')->assertOk()->getContent();
 
-        $this->assertMatchesRegularExpression('#data-testid="pageTitle".*<div class="mh-calendar__first">\s*<a class="mh-badge-tile" href="http://localhost/portal/badge" data-testid="badgeTile">.*Show my membership QR code.*Works with no signal\..*data-testid="standing".*data-testid="toFinish".*</div>\s*<div class="mh-calendar__main" id="calendarLines" data-mh-part >#s', $html);
+        $this->assertMatchesRegularExpression('#data-testid="pageTitle".*<div class="mh-calendar__first">\s*<section class="mh-icon-tiles mh-icon-tiles--phone" aria-labelledby="utilitiesTitle" data-testid="utilitiesCard">.*<a class="mh-icon-tile mh-icon-tile--badge" href="http://localhost/portal/badge" title="Show my membership QR code\. Works with no signal\." data-testid="badgeTile">.*icon-tabler-qrcode.*<span>My QR code</span></a>\s*</div>\s*</section>.*data-testid="standing".*data-testid="toFinish".*</div>\s*<div class="mh-calendar__main" id="calendarLines" data-mh-part >#s', $html);
         $this->assertSame(1, substr_count($html, 'data-testid="badgeTile"'));
     }
 
