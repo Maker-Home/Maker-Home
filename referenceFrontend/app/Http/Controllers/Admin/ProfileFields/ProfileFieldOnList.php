@@ -1,0 +1,56 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Controllers\Admin\ProfileFields;
+
+use App\ApiClient\ApiClient;
+use App\ApiClient\ProfileField;
+use App\ApiClient\Refusal;
+
+/**
+ * One profile field as the API's list answers it (listProfileFields), found by its key, for the form that
+ * changes it: the API reads no single field, so its pages are read in turn until the field is on one. A
+ * field on no page, a deleted one or a key that names none, is not found.
+ */
+final readonly class ProfileFieldOnList
+{
+    /** The largest page the API gives. */
+    private const int PAGE = 100;
+
+    /** The most pages read before the field is taken as not found. */
+    private const int PAGES = 50;
+
+    /**
+     * @param  ApiClient  $api  The API.
+     */
+    public function __construct(private ApiClient $api) {}
+
+    /**
+     * The field.
+     *
+     * @param  string  $profileFieldKey  Its key.
+     * @return ProfileField|Refusal|null The field; the API's refusal of the list; null when no page holds it.
+     */
+    public function find(string $profileFieldKey): ProfileField|Refusal|null
+    {
+        $cursor = null;
+        for ($read = 0; $read < self::PAGES; $read++) {
+            $fields = $this->api->listProfileFields($cursor, self::PAGE);
+            if ($fields instanceof Refusal) {
+                return $fields;
+            }
+            foreach ($fields->items as $field) {
+                if ($field->key === $profileFieldKey) {
+                    return $field;
+                }
+            }
+            $cursor = $fields->nextCursor;
+            if ($cursor === null) {
+                return null;
+            }
+        }
+
+        return null;
+    }
+}

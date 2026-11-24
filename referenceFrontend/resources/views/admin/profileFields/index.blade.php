@@ -1,0 +1,70 @@
+{{--
+    The organization's own profile fields (App\Http\Controllers\Admin\ProfileFields\ListProfileFields,
+    MEM-13): $fields is a page of the API's list, $cursor the page's cursor, and $mayManage whether the API
+    says the person may make, change and delete a field: those buttons are drawn disabled where it is
+    false, and the list itself is public. New field and Edit open their form's own page in a modal; Delete
+    is an "are you sure" box that opens in place with script off, carrying the field's name for the
+    sentence that says it was deleted. On a phone the table is a stack of blocks. The list is the part
+    #profileFieldsList: New field's and Edit's saves and Delete redraw it in place, Delete's refusal drawn
+    at its top.
+--}}
+@use('App\Http\Controllers\Admin\ProfileFields\RetireProfileField')
+@use('App\Support\Admin\ProfileFieldWords')
+@use('App\Support\Admin\RecordTags')
+<x-layouts.admin title="Profile fields">
+    <x-page-header title="Profile fields">
+        {{ ProfileFieldWords::LINE }}
+        <x-slot:actions>
+            <x-permitted-action :when="$mayManage" label="New field" testid="newProfileField">
+                <a class="btn btn-primary" href="{{ route('admin.profileFields.create') }}" data-mh-modal data-mh-target="profileFieldsList" data-testid="newProfileField">New field</a>
+            </x-permitted-action>
+        </x-slot:actions>
+    </x-page-header>
+    @include('admin.shared.done')
+    <section id="profileFieldsList" data-mh-part class="card" aria-labelledby="profileFieldsTitle" data-testid="profileFields">
+        <div class="card-header"><h2 class="card-title" id="profileFieldsTitle">Fields in use</h2></div>
+        @if ($faults->refusalFor(RetireProfileField::FORM) !== null)
+            <div class="card-body pb-0" data-testid="retireRefused"><x-refusal :refusal="$faults->refusalFor(RetireProfileField::FORM)" /></div>
+        @endif
+        @if ($fields->items === [])
+            <div class="card-body">
+                <x-empty testid="noProfileFields">
+                    {{ ProfileFieldWords::EMPTY }}
+                    <x-slot:action>
+                        <x-permitted-action :when="$mayManage" label="New field" testid="newProfileFieldEmpty">
+                            <a class="btn btn-primary" href="{{ route('admin.profileFields.create') }}" data-mh-modal data-mh-target="profileFieldsList" data-testid="newProfileFieldEmpty">New field</a>
+                        </x-permitted-action>
+                    </x-slot:action>
+                </x-empty>
+            </div>
+        @else
+            <x-table label="Fields in use" :headings="['Name', 'Key', 'Visible to', 'Website directory', 'Actions']" :actions="true">
+                @foreach ($fields->items as $field)
+                    <tr data-testid="profileField">
+                        <td>{{ $field->name }}</td>
+                        <td><code>{{ $field->key }}</code></td>
+                        <td>{{ ProfileFieldWords::visibleTo($field) }}</td>
+                        <td>{{ ProfileFieldWords::websiteDirectory($field) }}</td>
+                        <td>
+                            <div class="btn-list">
+                                <x-permitted-action :when="$mayManage" label="Edit" testid="editProfileField" small>
+                                    <a class="btn btn-sm btn-outline-secondary" href="{{ route('admin.profileFields.edit', ['profileFieldKey' => $field->key]) }}" data-mh-modal data-mh-target="profileFieldsList" data-testid="editProfileField">Edit</a>
+                                </x-permitted-action>
+                                <x-permitted-action :when="$mayManage" label="Delete" testid="retireProfileField" small>
+                                    <x-confirm-action :id="'retire-'.$field->key" testid="retireProfileField" label="Delete" :title="'Delete '.$field->name.'?'" confirm="Delete the field"
+                                                      :action="route('admin.profileFields.retire', ['profileFieldKey' => $field->key])" method="delete" small target="profileFieldsList"
+                                                      :etag="RecordTags::forForm(request(), RetireProfileField::FORM, $field->etag)">
+                                        <x-slot:fields><input type="hidden" name="name" value="{{ $field->name }}"></x-slot:fields>
+                                        <p>Deleting it removes every person's value.</p>
+                                        <p class="mb-0">The key <code>{{ $field->key }}</code> can't be used again. Courses that let instructors edit this field no longer list it.</p>
+                                    </x-confirm-action>
+                                </x-permitted-action>
+                            </div>
+                        </td>
+                    </tr>
+                @endforeach
+            </x-table>
+        @endif
+        <x-admin.pager target="profileFieldsList" footer :first="$cursor !== null ? route('admin.profileFields.index') : null" :next="$fields->nextCursor !== null ? route('admin.profileFields.index', ['cursor' => $fields->nextCursor]) : null" label="Pages of the profile fields" />
+    </section>
+</x-layouts.admin>

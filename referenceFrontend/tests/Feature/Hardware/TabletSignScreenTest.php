@@ -245,7 +245,7 @@ final class TabletSignScreenTest extends TestCase
      */
     public static function current(?array $pointedAt): array
     {
-        return ['permissionsHeld' => ['events.checkIn.make', 'events.signatureRequest.make'], ...array_diff_key(CheckInTabletTest::current($pointedAt), ['permissionsHeld' => true])];
+        return ['etag' => '"r515c590feef518563ec7d0db57422419"', 'permissionsHeld' => ['events.checkIn.make', 'events.signatureRequest.make'], ...array_diff_key(CheckInTabletTest::current($pointedAt), ['permissionsHeld' => true])];
     }
 
     /**
@@ -255,7 +255,7 @@ final class TabletSignScreenTest extends TestCase
      */
     public static function made(): array
     {
-        return [...CheckInTabletTest::madeRequest(), 'eventCheckInId' => null, 'place' => ['toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]];
+        return ['etag' => '"r90bfb829b2bb20d30623ef06e744a3ea"', ...CheckInTabletTest::madeRequest(), 'eventCheckInId' => null, 'place' => ['toSign' => [['documentId' => A::id('liability'), 'title' => 'Liability agreement', 'stillToSign' => ['person'], 'signers' => ['person']]]]];
     }
 
     /**

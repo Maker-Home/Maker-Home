@@ -36,6 +36,12 @@
 // hidden while every field of its form whose name is one of those, or starts with one of them and a
 // bracket, holds what it held when the element was first seen, and shown once one does not: a row added
 // with nothing typed in it is no change, and a row removed is one. With script off it stands as drawn.
+// One more fills a key from a name, as a profile field's key follows its name. A text field marked
+// data-mh-key-from="name" takes, as the field of that name in its form is typed in, a key made from it:
+// its words joined, the first in lower case and each later one with a capital, letters A to Z and digits
+// only, leading digits dropped, cut to the field's maxlength ("Ham radio call sign" gives
+// hamRadioCallSign), until the person types in the marked field itself. A key drawn with a value the name
+// would not give is taken as typed. With script off it stands as drawn.
 'use strict';
 
 (() => {
@@ -261,6 +267,56 @@
         }
     };
 
+    /**
+     * The key a name gives: its words joined, the first in lower case and each later one with a capital,
+     * letters A to Z and digits only, leading digits dropped, cut to a length.
+     *
+     * @param {string} name What the name's field holds.
+     * @param {number} length The most characters, or less than 1 for no limit.
+     * @returns {string}
+     */
+    const keyOf = (name, length) => {
+        const joined = name.normalize('NFD').replace(/[̀-ͯ]/g, '').split(/[^A-Za-z0-9]+/)
+            .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+            .join('')
+            .replace(/^[0-9]+/, '');
+        const key = joined.charAt(0).toLowerCase() + joined.slice(1);
+
+        return length > 0 ? key.slice(0, length) : key;
+    };
+
+    /**
+     * Fill each field marked data-mh-key-from under a root from its name, where the name was just typed in
+     * and the person has typed no key of their own. A key first seen with a value the name would not give
+     * is taken as typed.
+     *
+     * @param {ParentNode} root Where to look.
+     * @param {EventTarget|null} changed The field the person just typed in, or null.
+     */
+    const keys = (root, changed) => {
+        for (const key of root.querySelectorAll('input[data-mh-key-from]')) {
+            const name = key instanceof HTMLInputElement ? key.form?.elements.namedItem(key.getAttribute('data-mh-key-from') || '') : null;
+            if (!(key instanceof HTMLInputElement) || !(name instanceof HTMLInputElement)) {
+                continue;
+            }
+            if (key.dataset.mhKeySeen !== '1') {
+                key.dataset.mhKeySeen = '1';
+                if (key.value !== '' && key.value !== keyOf(name.value, key.maxLength)) {
+                    key.dataset.mhTyped = '1';
+                }
+            }
+            if (changed === name && key.dataset.mhTyped !== '1') {
+                key.value = keyOf(name.value, key.maxLength);
+            }
+        }
+    };
+
+    document.addEventListener('input', (event) => {
+        if (event.target instanceof HTMLInputElement && event.target.hasAttribute('data-mh-key-from')) {
+            event.target.dataset.mhTyped = '1';
+        }
+        keys(document, event.target);
+    });
     document.addEventListener('input', (event) => {
         if (event.target instanceof HTMLInputElement && event.target.hasAttribute('data-mh-value-by')) {
             event.target.dataset.mhTyped = '1';
@@ -280,9 +336,11 @@
         apply(document);
         follow(document, null);
         changes(document);
+        keys(document, null);
     }).observe(document.body, { childList: true, subtree: true });
     days(document);
     apply(document);
     follow(document, null);
     changes(document);
+    keys(document, null);
 })();
