@@ -692,7 +692,7 @@ final readonly class ReportEngine
         return new Refusal(
             RefusalCode::ExportPermissionNeeded,
             'This report holds personal data, so it needs the permission to export personal data.',
-            'A report that holds personal data leaves the system only for a holder of reports.personalData.export (REP-7, PRM-12).',
+            'A report that holds personal data leaves the system only for a holder of reports.reportRun.exportPersonalData (REP-7, PRM-12).',
         );
     }
 

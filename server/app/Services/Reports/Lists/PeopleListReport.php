@@ -185,14 +185,15 @@ final readonly class PeopleListReport implements ListReport, SortedReport
     }
 
     /**
-     * The permission that lists people.
+     * The permission that lists people, and its mine twin: an instructor lists their students, and nobody else,
+     * as each row is asked of its person (EVT-1).
      *
      * @return list<Permission>
      */
     #[\Override]
     public function permissions(): array
     {
-        return [Permission::MembersPersonListView];
+        return [Permission::MembersPersonListView, Permission::MembersPersonListMineView];
     }
 
     /**

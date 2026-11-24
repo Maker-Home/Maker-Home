@@ -81,7 +81,7 @@ final readonly class PersonCourseFilters
      * @param  PersonFilter  $filter  The filter as asked.
      * @param  array<string, ?Course>  $courses  The courses named, as {@see self::courses()} answers them.
      * @param  ?StudentSet  $among  The caller's students, for a caller who reaches only them; null otherwise.
-     * @return PersonFilter|Refusal A refusal with code `permissionMissing` naming certifications.holding.view,
+     * @return PersonFilter|Refusal A refusal with code `permissionMissing` naming certifications.certificationHolding.view,
      *                              or `secondFactorNeeded`, for a caller who may not ask who completed a course.
      */
     public function keptTo(Caller $caller, PersonFilter $filter, array $courses, ?StudentSet $among): PersonFilter|Refusal

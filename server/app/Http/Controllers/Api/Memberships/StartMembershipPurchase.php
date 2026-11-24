@@ -33,7 +33,7 @@ use App\Support\Refusal;
  * a phone, a postal address and an emergency contact. A person on record, signed in or on a screen handed over to them,
  * sends nothing and joins as themselves, but for their date of birth where their record holds none, which
  * is then asked of them and written to their record once paid; they sign the agreements on their own
- * record with `signAgreement`. This asks `members.joining.own` of them for their own record. Only a plan
+ * record with `signAgreement`. This asks `members.joining.mine.create` of them for their own record. Only a plan
  * the public can buy, and that needs no approval, is joined online: any other is answered as a plan that
  * does not exist.
  *

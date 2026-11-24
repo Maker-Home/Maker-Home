@@ -118,7 +118,7 @@ final readonly class KeyGrantRules
             return new Refusal(
                 RefusalCode::PermissionMissing,
                 'Only a person who may create API keys can have one created for them.',
-                'The person named does not hold system.integrationKey.manage by their roles.',
+                'The person named does not hold system.integrationKey.create by their roles.',
                 permission: Permission::SystemIntegrationKeyCreate,
             );
         }
@@ -208,7 +208,7 @@ final readonly class KeyGrantRules
             return new Refusal(
                 RefusalCode::ExportPermissionNeeded,
                 'An API key that reads personal data needs the permission to export personal data.',
-                'A key given a permission that reads personal data is made only by a holder of reports.personalData.export (PRM-12).',
+                'A key given a permission that reads personal data is made only by a holder of reports.reportRun.exportPersonalData (PRM-12).',
                 ['permissions' => 'This needs the permission to export personal data.'],
             );
         }

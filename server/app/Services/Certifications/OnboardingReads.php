@@ -148,11 +148,11 @@ final readonly class OnboardingReads
      * Whether the caller is shown whether a requirement is met. A caller who holds a step for every person is shown
      * each, but a narrowed personal token only those its choice gives the area of. A caller who reaches the
      * person only through a course is shown one only where they may act on its step for the person, within its
-     * choice: the ID check by `members.identityCheck.record`; an agreement by `members.agreement.recordPaper`,
+     * choice: the ID check by `members.identityCheck.create`; an agreement by `members.paperSignature.create`,
      * which both a signature request and a paper signature ask, and which no course limit reaches a person by, so
      * an instructor is shown an agreement's state only where a role gives it; a credential that accepts an access
-     * card, alone or either, by `access.accessCard.assign`, since whether it is met says whether the person holds
-     * a card; and one that accepts the badge alone by `members.person.list`, which Scan badge asks.
+     * card, alone or either, by `access.accessCard.create`, since whether it is met says whether the person holds
+     * a card; and one that accepts the badge alone by `members.personList.view`, which Scan badge asks.
      *
      * @param  Caller  $caller  Who reads.
      * @param  Person  $person  The person.

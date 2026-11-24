@@ -69,7 +69,7 @@ final readonly class BeginReauthentication
      */
     public function __invoke(BeginReauthenticationRequest $request): BegunReauthentication|Refusal
     {
-        $token = CurrentAccessToken::of($request) ?? throw new \LogicException('members.signIn.own is for a person: the permission step refuses a call without a token.');
+        $token = CurrentAccessToken::of($request) ?? throw new \LogicException('members.signIn.mine.create is for a person: the permission step refuses a call without a token.');
         $reauthentication = $this->reauthentications->request($token, $request->operationId(), $request->pathParameters());
         if ($reauthentication instanceof Refusal) {
             return $reauthentication;

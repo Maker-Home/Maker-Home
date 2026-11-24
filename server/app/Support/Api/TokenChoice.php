@@ -64,6 +64,39 @@ final readonly class TokenChoice
      */
     public static function refusal(Caller $caller, Permission $permission, bool $changes, bool $hasStudents = false): ?Refusal
     {
+        return self::refusalAsking($caller, $permission, $changes, self::needsRolePowers($permission) && ! ($hasStudents && self::givenToStudents($permission)));
+    }
+
+    /**
+     * Why a narrowed token does not reach an operation, as the step for scopes asks it, or null where it does and for
+     * every caller that is not a narrowed token: the area of its permission, and the admin work unless the operation
+     * is built in for someone a role does not make, read from what the operation declares and not from the other
+     * operations of its resource ({@see self::operationNeedsRolePowers()}).
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  OperationDeclaration  $declared  The operation, which asks a permission.
+     * @param  bool  $hasStudents  Whether the token's person has students now: an operation built in for the relationship `student` is then reached without the admin work, through that relationship alone.
+     *
+     * @throws \LogicException When the operation asks no permission.
+     */
+    public static function operationRefusal(Caller $caller, OperationDeclaration $declared, bool $hasStudents = false): ?Refusal
+    {
+        $permission = $declared->permission ?? throw new \LogicException("{$declared->operationId} asks no permission, so no token's choice decides it.");
+
+        return self::refusalAsking($caller, $permission, $declared->method !== 'GET', self::operationNeedsRolePowers($declared) && ! ($hasStudents && self::operationGivenToStudents($declared)));
+    }
+
+    /**
+     * The refusal of {@see self::refusal()} and {@see self::operationRefusal()}, once whether the admin work is asked
+     * is known.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Permission  $permission  What is asked, whose area the token must be given.
+     * @param  bool  $changes  Whether it changes, and does not only read.
+     * @param  bool  $rolePowers  Whether the admin work is asked beside the area.
+     */
+    private static function refusalAsking(Caller $caller, Permission $permission, bool $changes, bool $rolePowers): ?Refusal
+    {
         if (! self::isNarrowed($caller)) {
             return null;
         }
@@ -76,7 +109,7 @@ final readonly class TokenChoice
                 "The token's scopes do not include {$entry->value}, which this operation needs (API-24).",
             );
         }
-        if (self::needsRolePowers($permission) && ! in_array(TokenScope::RolePowers, $caller->scopes, true) && ! ($hasStudents && self::givenToStudents($permission))) {
+        if ($rolePowers && ! in_array(TokenScope::RolePowers, $caller->scopes, true)) {
             return new Refusal(
                 RefusalCode::ScopeExcludes,
                 'This token was not given '.self::name(TokenScope::RolePowers).'. Make a new token that includes it.',
@@ -185,6 +218,36 @@ final readonly class TokenChoice
 
         return ! $permission->heldInGoodStanding() && ! ($mine?->builtInForHolder(BuiltInHolder::GoodStanding->value) ?? false)
             && array_filter(self::builtInRelationshipsOf($permission), static fn (Relationship $relationship): bool => ! in_array($relationship, [Relationship::QueueRole, Relationship::AgreementManager, Relationship::CertificationSteward, Relationship::Student], true)) === [];
+    }
+
+    /**
+     * Whether an operation asks the admin work of a narrowed token beside its area, read from what it declares: it does
+     * unless it is built in for a member in good standing, for any person signed in, or for a relationship other than
+     * `queueRole`, `agreementManager`, `certificationSteward` and `student`, which only a role, a certification or an
+     * instructor's work gives (docs/design.md section 6). An operation that asks an every-record key alone asks it,
+     * whoever another operation of its resource is built in for.
+     *
+     * @param  OperationDeclaration  $declared  The operation.
+     */
+    public static function operationNeedsRolePowers(OperationDeclaration $declared): bool
+    {
+        if ($declared->heldInGoodStanding) {
+            return false;
+        }
+        $byRole = [Relationship::QueueRole->value, Relationship::AgreementManager->value, Relationship::CertificationSteward->value, Relationship::Student->value];
+
+        return array_diff([...$declared->builtInFor, ...array_values($declared->builtInForEach)], $byRole) === [];
+    }
+
+    /**
+     * Whether an operation is built in for the relationship `student`, so that a person with students reaches it
+     * without the admin work.
+     *
+     * @param  OperationDeclaration  $declared  The operation.
+     */
+    public static function operationGivenToStudents(OperationDeclaration $declared): bool
+    {
+        return in_array(Relationship::Student->value, [...$declared->builtInFor, ...array_values($declared->builtInForEach)], true);
     }
 
     /**

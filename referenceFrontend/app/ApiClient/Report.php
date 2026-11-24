@@ -24,7 +24,7 @@ final readonly class Report
      * @param  list<ReportColumnDefinition>  $columns  Its columns, in order.
      * @param  ReportPeriodType|string  $period  Whether it is run for a day or over a period.
      * @param  bool  $comparesPeriods  Whether a run may set the period before beside its own.
-     * @param  string  $permission  The permission it needs beside `reports.report.run`.
+     * @param  string  $permission  The permission it needs beside `reports.reportRun.create`.
      * @param  bool  $holdsPersonalData  Whether it holds the personal data of more than one person, so a key needs the permission to export personal data to run it and a download of it is a personal export.
      * @param  bool  $downloadable  Whether a done run of it is given as a file (`exportPersonalReportRun`): only the voting roll and the accounting export are, since each is read into another system.
      * @param  bool  $heavy  Whether it is worked in the background, its run read once it is done.

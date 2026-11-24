@@ -20,7 +20,7 @@ use App\Support\Metrics\MetricValue;
  * ({@see LedgerPeriods::totalsByMonth()}): the ledger's payments alone. Income by type gives the same net
  * for the same days over the ledger's accounts, and counts the sales read in from a register beside them. Only
  * money of the organization's currency counts, and no two currencies are added. The month before is read
- * in the same statements, for the value before. It is asked with `money.payment.list`, as the money
+ * in the same statements, for the value before. It is asked with `money.payment.view`, as the money
  * reports are.
  */
 final readonly class PaymentsCollectedMetric implements MetricSource

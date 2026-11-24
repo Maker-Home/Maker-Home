@@ -51,7 +51,7 @@ final readonly class SendReauthenticationLink
      */
     public function __invoke(Request $request, AskedReauthentication $reauthenticationId): RefusalResponse|Refusal|null
     {
-        $token = CurrentAccessToken::of($request) ?? throw new \LogicException('members.signIn.own is for a person: the permission step refuses a call without a token.');
+        $token = CurrentAccessToken::of($request) ?? throw new \LogicException('members.signIn.mine.create is for a person: the permission step refuses a call without a token.');
         $counted = $this->limits->byOwnSession($request, $token->session, $this->addresses->of($token->session->signedInPerson())?->value);
         if ($counted !== null) {
             return $counted;

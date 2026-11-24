@@ -111,7 +111,7 @@ Route::get('/people/{personId}/photo', [ReadPersonPhoto::class, '__invoke'])->mi
 ]);
 
 // Taken in person by the organization: by a role that gives it, or by an instructor whose student the person is through a
-// course that lists it (members.courseField.set within that course), and never by the person themselves; nothing removes it.
+// course that lists it (members.courseField.edit within that course), and never by the person themselves; nothing removes it.
 // Its answer is the person's record, given only to a caller who may see their name.
 Route::put('/people/{personId}/privatePhoto', [SetPersonPrivatePhoto::class, '__invoke'])->middleware([
     CheckPermission::byPath(),

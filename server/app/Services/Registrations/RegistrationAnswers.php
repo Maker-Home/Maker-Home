@@ -251,7 +251,7 @@ final readonly class RegistrationAnswers
     /**
      * What each registration's person has still to sign for its event, as the one decider gives it
      * ({@see RegistrationChecks::toSignOfEach()}), told only to a caller who may read that person's agreements,
-     * as the read of a person's agreements decides it (`members.agreement.view`: the person, their guardian, and
+     * as the read of a person's agreements decides it (`members.agreementSignature.view`: the person, their guardian, and
      * a role that holds it): what a person has and has not signed is theirs. Empty for a registration canceled or
      * whose event has ended. Each person is asked once, the permission and what is left alike, so a person's list
      * costs the same whatever the number of their registrations.

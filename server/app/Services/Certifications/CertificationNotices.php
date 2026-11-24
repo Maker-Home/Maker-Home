@@ -49,7 +49,7 @@ final class CertificationNotices
         HolderOfCertificationHook::DOCUMENTS => 'Sample procedure: https://members.example.org/portal/documents/h4Tq9ZsLw2RxK7nVb5McJp',
         HolderOfCertificationMoment::EXPIRES_ON => 'the last day it is valid',
         HolderOfCertificationMoment::RENEW_BY => 'the last day it can be renewed',
-        HolderOfCertificationMoment::CARRIES => 'When it runs out you also lose: events.event.manage.',
+        HolderOfCertificationMoment::CARRIES => 'When it runs out you also lose: events.event.edit.',
         HolderOfCertificationMoment::ROLES => 'Your role Sample role stops working when it runs out.',
         HolderOfCertificationMoment::REFRESHER => 'To renew it, take the refresher course Sample refresher. Its next class starts on the day and at the time it is scheduled: https://members.example.org/events/h4Tq9ZsLw2RxK7nVb5McJp',
     ];

@@ -26,7 +26,7 @@ use App\Support\Refusal;
  * out keeps the taxes it was worked out with, and a line already invoiced keeps the class it was priced in.
  *
  * Whether a course's lines are taxed is a decision of the tax table, so it is made under the tax table's
- * permission, `money.taxTable.manage`, with a standing reauthentication, and never by the operations that
+ * permission, `money.taxClass.edit`, with a standing reauthentication, and never by the operations that
  * make or change a course. It is made from the course as the caller read it, with the tag of that read, and
  * answers the course as reading it now gives it to the caller, with its new tag, so a client saves again
  * without reading (API-26). A keeper of the tax table the course's read does not give it to is refused as for a

@@ -20,7 +20,7 @@ use App\Support\Refusal;
  * already invoiced keeps the class it was priced in. A type is named only within the tax table, so the write
  * is made from the table as the caller read it (API-26), and answers the table, with its new tag.
  *
- * The tax table is kept under `money.taxTable.manage`, which the treasurer's role and the system admin hold, and
+ * The tax table is kept under `money.taxClass.edit`, which the treasurer's role and the system admin hold, and
  * each change asks for a reauthentication.
  */
 final readonly class SetLineTypeTaxClass

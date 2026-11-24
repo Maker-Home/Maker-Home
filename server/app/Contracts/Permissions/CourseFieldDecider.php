@@ -14,7 +14,7 @@ use App\Support\Permissions\CourseFieldReach;
  * Which of a person's fields a caller may set as their instructor through a course (docs/design.md EVT-1,
  * MEM-13, PRM-5), as the permission function answers it, the one decider: the person is the caller's
  * student through a course, the course lists the field, the caller is on its list of instructors, and
- * holds `members.courseField.set` within it, live. Every use asks it here: the read of the fields, the set
+ * holds `members.courseField.edit` within it, live. Every use asks it here: the read of the fields, the set
  * of the private photo and the set of the other fields. Which items of one course's list a caller may set
  * for a person, by teaching them or by the field's own set, is asked here too, by the read that names the
  * course and by the set through it, so the two never disagree.

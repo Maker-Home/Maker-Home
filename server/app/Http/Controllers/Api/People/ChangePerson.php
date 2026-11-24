@@ -26,13 +26,13 @@ use App\Support\Refusal;
  * Change a person's names, contact details and emergency contact (docs/design.md MEM-13, PRM-15): the
  * person changes their own, a guardian keeps their child's up to date, and an admin changes anyone's, as
  * the permission function says. The legal name is changed here by the person, a guardian, or an admin who
- * may also correct that person's record (`members.person.correct`), until an ID check accepts it: then
+ * may also correct that person's record (`members.legalName.edit`), until an ID check accepts it: then
  * nobody changes it here (MEM-13). Only the fields sent change, and the display name follows a new legal
  * name while the two were the same. While the import source is in charge of the person's details, a
  * change of a field the import brings, the legal name, the email address or the phone number, is
  * refused; the display name, a postal address and an emergency contact, which the import never brings,
  * are entered here (MIG-25). The age saved where no date of birth is known is changed here too, under the
- * permission that changes a date of birth (`members.person.correct`) and its rules: never on the caller's
+ * permission that changes a date of birth (`members.dateOfBirth.edit`) and its rules: never on the caller's
  * own record, nor while the import source is in charge, nor beside a date of birth (AGR-8, MEM-22, PRM-10).
  */
 final readonly class ChangePerson
@@ -107,7 +107,7 @@ final readonly class ChangePerson
 
     /**
      * Whether the caller may save the age of a person whose date of birth is not known: as a date of birth
-     * is changed, by `members.person.correct` for that record, and never on their own (PRM-10), nor by an
+     * is changed, by `members.dateOfBirth.edit` for that record, and never on their own (PRM-10), nor by an
      * integration key on its maker's own.
      *
      * @param  Caller  $caller  Who is calling.
@@ -132,7 +132,7 @@ final readonly class ChangePerson
 
     /**
      * Whether the caller may change the person's legal name here: the person and a guardian may, as the
-     * catalogue row of `members.person.update` reaches them; anyone else holds `members.person.correct`
+     * catalogue row of `members.person.mine.edit` reaches them; anyone else holds `members.legalName.edit`
      * for that record.
      *
      * @param  Caller  $caller  Who is calling.

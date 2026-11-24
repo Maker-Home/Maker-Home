@@ -23,7 +23,7 @@ use App\Support\Refusal;
  * invoiced keeps the class it was priced in.
  *
  * Whether an item's lines are taxed is a decision of the tax table, so it is made under the tax table's
- * permission, `money.taxTable.manage`, with a standing reauthentication,
+ * permission, `money.taxClass.edit`, with a standing reauthentication,
  * and never by the operations that make or change an item. It is made from the item as the caller read it
  * (API-26), with the tag of that read, which covers the class for a caller it is shown to
  * ({@see ItemRecordAnswer}), and answers the item as reading it now gives it to the caller, with its new tag, so

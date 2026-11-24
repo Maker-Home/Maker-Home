@@ -80,14 +80,16 @@ final readonly class PermissionCatalogue
     /**
      * The contract's three catalogues.
      *
-     * @param  list<OperationDeclaration>  $operations  Every operation.
+     * @param  list<OperationDeclaration>  $operations  Every operation, or those of a part of the routes.
+     * @param  bool  $whole  Whether they are every operation; false for a part, whose routes need not declare every
+     *                       key, resource and cell the facts name, and every other rule holds as for the whole.
      * @return array{permissions: array<string, array<string, mixed>>, permissionRows: list<array<string, mixed>>, verbs: list<array{name: string, label: string}>}
      *
      * @throws ContractError When the declarations and the facts break a rule, naming each.
      */
-    public function catalogues(array $operations): array
+    public function catalogues(array $operations, bool $whole = true): array
     {
-        return $this->cataloguesOf($this->work($operations));
+        return $this->cataloguesOf($this->work($operations, $whole));
     }
 
     /**
@@ -118,15 +120,16 @@ final readonly class PermissionCatalogue
      * Work out every key, every resource and the grid, or fail naming every problem.
      *
      * @param  list<OperationDeclaration>  $operations  Every operation.
+     * @param  bool  $whole  Whether they are every operation; false for a part of the routes ({@see self::catalogues()}).
      * @return array{keys: array<string, array{area: string, resource: ?string, action: ?string, mine: bool, group: string, builtIn: bool, holders: list<string|array{forEach: array<string, string>}>, goodStanding: bool, words: string, row: ?string, column: ?string, tick: ?string}>, resources: array<string, string>, rows: list<array{name: string, title: string, area: string, group: string, cells: array<string, string>, ticks: list<array{name: string, label: string, heading?: string, permissions: list<string>, sentence?: string}>}>}
      *
      * @throws ContractError When the declarations and the facts break a rule, naming each.
      */
-    private function work(array $operations): array
+    private function work(array $operations, bool $whole = true): array
     {
         $problems = [];
         $gathered = self::gather($operations, $problems);
-        $resources = self::resourceGroups($operations, $this->facts->groups, $problems);
+        $resources = self::resourceGroups($operations, $this->facts->groups, $problems, $whole);
         $keys = [];
         foreach ($gathered as $key => $found) {
             $parts = explode('.', $key);
@@ -151,7 +154,7 @@ final readonly class PermissionCatalogue
         foreach ($keys as $key => $entry) {
             $keys[$key]['words'] = $this->wordsOf($key, $entry);
         }
-        $this->factProblems($keys, $resources, $problems);
+        $this->factProblems($keys, $resources, $problems, $whole);
         foreach ($keys as $key => $entry) {
             foreach ($entry['holders'] as $holder) {
                 if (is_array($holder) && ! isset($this->facts->pairTitles[PermissionFacts::pairOf($holder['forEach'])])) {
@@ -165,7 +168,7 @@ final readonly class PermissionCatalogue
                 $problems[] = "the facts give a heading over the tick {$first}, which is no tick";
             }
         }
-        $rows = $this->grid($keys, $resources, $problems);
+        $rows = $this->grid($keys, $resources, $problems, $whole);
         if ($problems !== []) {
             throw new ContractError($problems);
         }
@@ -278,11 +281,12 @@ final readonly class PermissionCatalogue
      * @param  list<OperationDeclaration>  $operations  Every operation.
      * @param  array<string, string>  $factGroups  The facts' group of a resource no route places, by `area.resource`.
      * @param  list<string>  $problems  The problems met so far.
+     * @param  bool  $whole  Whether the operations are every operation: a part's routes need not declare all the facts name.
      * @return array<string, string> The tag, by `area.resource`.
      *
      * @param-out list<string> $problems
      */
-    public static function resourceGroups(array $operations, array $factGroups, array &$problems): array
+    public static function resourceGroups(array $operations, array $factGroups, array &$problems, bool $whole = true): array
     {
         $asked = [];
         $byRecord = [];
@@ -339,7 +343,7 @@ final readonly class PermissionCatalogue
                 $groups[$resource] = $group;
             }
         }
-        foreach (array_keys($factGroups) as $resource) {
+        foreach ($whole ? array_keys($factGroups) : [] as $resource) {
             if (! isset($asked[$resource])) {
                 $problems[] = "the facts' groups name the resource {$resource}, which no operation declares a key of";
             }
@@ -395,10 +399,11 @@ final readonly class PermissionCatalogue
      * @param  array<string, array<string, mixed>>  $keys  Every key.
      * @param  array<string, string>  $resources  The group of each resource some key is of.
      * @param  list<string>  $problems  The problems met so far.
+     * @param  bool  $whole  Whether the operations are every operation: a part's routes need not declare all the facts name.
      *
      * @param-out list<string> $problems
      */
-    private function factProblems(array $keys, array $resources, array &$problems): void
+    private function factProblems(array $keys, array $resources, array &$problems, bool $whole = true): void
     {
         $named = [
             'marks' => array_keys($this->facts->marks),
@@ -412,7 +417,7 @@ final readonly class PermissionCatalogue
         ];
         foreach ($named as $fact => $named) {
             foreach (array_unique($named) as $key) {
-                if (! isset($keys[$key])) {
+                if ($whole && ! isset($keys[$key])) {
                     $problems[] = "the facts' {$fact} name {$key}, which no operation declares";
                 }
             }
@@ -429,7 +434,7 @@ final readonly class PermissionCatalogue
         ];
         foreach ($byResource as $fact => $named) {
             foreach (array_unique($named) as $resource) {
-                if (! isset($declared[$resource])) {
+                if ($whole && ! isset($declared[$resource])) {
                     $problems[] = "the facts' {$fact} name the resource {$resource}, which no operation declares a key of";
                 }
             }
@@ -462,12 +467,13 @@ final readonly class PermissionCatalogue
      * @param  array<string, array{area: string, resource: ?string, action: ?string, mine: bool, group: string, builtIn: bool, holders: list<string|array{forEach: array<string, string>}>, goodStanding: bool, words: string, row: ?string, column: ?string, tick: ?string}>  $keys  Every key, placed here.
      * @param  array<string, string>  $resources  The group of each resource.
      * @param  list<string>  $problems  The problems met so far.
+     * @param  bool  $whole  Whether the operations are every operation: a part's routes need not declare all the facts name.
      * @return list<array{name: string, title: string, area: string, group: string, cells: array<string, string>, ticks: list<array{name: string, label: string, heading?: string, permissions: list<string>, sentence?: string}>}>
      *
      * @param-out array<string, array{area: string, resource: ?string, action: ?string, mine: bool, group: string, builtIn: bool, holders: list<string|array{forEach: array<string, string>}>, goodStanding: bool, words: string, row: ?string, column: ?string, tick: ?string}> $keys
      * @param-out list<string> $problems
      */
-    private function grid(array &$keys, array $resources, array &$problems): array
+    private function grid(array &$keys, array $resources, array &$problems, bool $whole = true): array
     {
         $secondNames = [];
         foreach ($this->facts->secondRows as $tag => $second) {
@@ -561,7 +567,7 @@ final readonly class PermissionCatalogue
         }
         foreach ($this->facts->cellSentences as $cell => $sentence) {
             [$row, $column] = array_pad(explode('.', $cell, 2), 2, '');
-            if (! isset($drawn[$row][$column])) {
+            if ($whole && ! isset($drawn[$row][$column])) {
                 $problems[] = "the cell {$cell} has a sentence and is not drawn";
             }
         }
@@ -569,7 +575,7 @@ final readonly class PermissionCatalogue
         foreach (array_keys($this->frame->tags) as $tag) {
             foreach ([$tag, ...(isset($secondNames[$tag]) ? [$secondNames[$tag]] : [])] as $name) {
                 if (! isset($drawn[$name])) {
-                    if ($name !== $tag) {
+                    if ($whole && $name !== $tag) {
                         $problems[] = "the second row {$name} of {$tag} has nothing under it";
                     }
 

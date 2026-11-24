@@ -22,7 +22,7 @@ use App\Support\Refusal;
  * Keep a person's private photo, in place of the one they had (docs/design.md MEM-13, MEM-18,
  * SEC-17, EVT-1): the picture taken by the organization in person, by a permission that stands apart,
  * held by a role, or given for one person by the permission function to an instructor whose student the
- * person is through a course that lists the photo (members.courseField.set within it). Nobody sets their own, whatever they hold, and an integration key never sets its
+ * person is through a course that lists the photo (members.courseField.edit within it). Nobody sets their own, whatever they hold, and an integration key never sets its
  * maker's, since it acts within its maker's authority; nothing removes one: a wrong one is replaced. Its type is read from its bytes, whatever it is said to
  * be, and it is kept encrypted. Who took it is kept with it, a replacement's taker in place of the one
  * before: a person, or the integration key that took it (API-22). Until the migration that keeps the key

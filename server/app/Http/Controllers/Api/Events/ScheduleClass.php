@@ -60,7 +60,7 @@ final readonly class ScheduleClass
         $personId = $caller->signedInPersonId();
         $person = $personId === null ? null : $this->people->find($personId->value);
         if ($person === null) {
-            throw new \LogicException('events.class.schedule is for a person: the permission step refuses a call without one.');
+            throw new \LogicException('events.event.mine.create is for a person: the permission step refuses a call without one.');
         }
         $event = $this->scheduling->schedule($person, CourseForAudience::courseOf($courseId), $request->areaId(), $request->meetings(), $request->allowDoubleBooking(), fn (): bool => $this->permissions->holdsForEveryRecord($caller, Permission::EventsEventView) === true);
 

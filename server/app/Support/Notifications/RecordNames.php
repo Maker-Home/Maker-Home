@@ -6,7 +6,7 @@ namespace App\Support\Notifications;
 
 /**
  * What a notice to a role calls the record its hook is about (docs/design.md D127, NTF-5): the board's
- * starting role has no level in system, so a holder cannot open a plugin, a key, a webhook or a role to
+ * starting role holds no permission of the System area, so a holder cannot open a plugin, a key, a webhook or a role to
  * learn which one an id is. Each part adds how its records are named, by the name the hook gives the id
  * (`pluginId`, `integrationKeyId`, `webhookSubscriptionId`, `roleId`), in its own service provider, and
  * a notice then names the record with its id beside it. A name is what an admin called the record, or for

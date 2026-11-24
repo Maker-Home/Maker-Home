@@ -31,7 +31,7 @@ use App\Support\Refusal;
  * none. Making a key is closed to a personal token and a key alone (PRM-14).
  *
  * A device is set up here (HW-3, HW-4): a key tied to a piece of hardware by `hardwareId`, which asks
- * `access.hardware.manage` for that piece, so a steward whose holding is limited to an area sets up the
+ * `access.hardware.edit` for that piece, so a steward whose holding is limited to an area sets up the
  * hardware there; a piece out of the maker's reach is answered as one not on record, and a piece that
  * holds a working key is refused. The page sends its hardware type's
  * preset; the server fills in nothing. The answer carries the key as text and as a QR code to hold up to

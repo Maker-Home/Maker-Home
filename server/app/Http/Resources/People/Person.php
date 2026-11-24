@@ -64,7 +64,7 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     public string $displayName;
 
     /** @var string The name as the person's government ID shows it, used on agreements, invoices and receipts. */
-    #[Visibility(VisibilityClass::Profile)] #[SeenBeyondClass('Also given, on the read of the person alone, to a caller who may record their ID check (members.identityCheck.record), as the check accepts the legal name.')]
+    #[Visibility(VisibilityClass::Profile)] #[SeenBeyondClass('Also given, on the read of the person alone, to a caller who may record their ID check (members.identityCheck.create), as the check accepts the legal name.')]
     public string $legalName;
 
     /** @var bool Whether an ID check accepted the legal name. Once it has, only an admin who may correct names changes it. Derived (MEM-13). */
@@ -88,7 +88,7 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     public ?PostalAddress $postalAddress;
 
     /** @var ?EmergencyContact Who to call in an emergency. */
-    #[Visibility(VisibilityClass::Profile)] #[SeenBeyondClass('Also given, on the read of the person alone, to an instructor whose student the person is through a course that lists it among the fields its instructors may set, and who may set it (members.courseField.set within that course).')]
+    #[Visibility(VisibilityClass::Profile)] #[SeenBeyondClass('Also given, on the read of the person alone, to an instructor whose student the person is through a course that lists it among the fields its instructors may set, and who may set it (members.courseField.edit within that course).')]
     public ?EmergencyContact $emergencyContact;
 
     /** @var list<ContactPoint> Each way the person can be reached and whether it works. Derived. */
@@ -126,7 +126,7 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     public bool $useGravatar;
 
     /** @var ?string The day of birth. */
-    #[Visibility(VisibilityClass::Age)] #[Format(StringFormat::Date)] #[SeenBeyondClass('Also given, on the read of the person alone, to an instructor whose student the person is through a course that lists it among the fields its instructors may set, and who may set it (members.courseField.set within that course).')]
+    #[Visibility(VisibilityClass::Age)] #[Format(StringFormat::Date)] #[SeenBeyondClass('Also given, on the read of the person alone, to an instructor whose student the person is through a course that lists it among the fields its instructors may set, and who may set it (members.courseField.edit within that course).')]
     public ?string $dateOfBirth;
 
     /** @var ?StatedAge The age saved where no date of birth is known, the answer given at onboarding: `adult` or `under18`. Null where none was saved. A date of birth, where one is on record, is read in its place (AGR-8, MEM-22). */
@@ -208,11 +208,11 @@ final readonly class Person implements PersonRecordSight, RowAnswer
     public ?array $nameFields;
 
     /** @var list<ProfileFieldValue> Their values of the fields the organization defines that are seen as their contact details are, in the fields' key order. */
-    #[Visibility(VisibilityClass::Profile)] #[ReadAlone] #[SeenBeyondClass('Also given, on the read of the person alone, to an instructor whose student the person is through a course that lists one of these fields among the fields its instructors may set, and who may set it (members.courseField.set within that course): then it holds the values of the fields so listed alone.')]
+    #[Visibility(VisibilityClass::Profile)] #[ReadAlone] #[SeenBeyondClass('Also given, on the read of the person alone, to an instructor whose student the person is through a course that lists one of these fields among the fields its instructors may set, and who may set it (members.courseField.edit within that course): then it holds the values of the fields so listed alone.')]
     public ?array $profileFields;
 
     /** @var list<ProfileFieldValue> Their values of the fields the organization defines that only admins who record for their own work see, in the fields' key order. */
-    #[Visibility(VisibilityClass::Admin)] #[ReadAlone] #[SeenBeyondClass('Also given, on the read of the person alone, to an instructor whose student the person is through a course that lists one of these fields among the fields its instructors may set, and who may set it (members.courseField.set within that course): then it holds the values of the fields so listed alone.')]
+    #[Visibility(VisibilityClass::Admin)] #[ReadAlone] #[SeenBeyondClass('Also given, on the read of the person alone, to an instructor whose student the person is through a course that lists one of these fields among the fields its instructors may set, and who may set it (members.courseField.edit within that course): then it holds the values of the fields so listed alone.')]
     public ?array $adminFields;
 
     /** @var bool Whether a text may be sent to them now: their consent stands at their own confirmed number, under the wording in force (MSG-9). What they consented to is the text consent's own read. */

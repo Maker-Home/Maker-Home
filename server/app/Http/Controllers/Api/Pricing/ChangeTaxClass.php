@@ -17,7 +17,7 @@ use App\Support\Refusal;
  * nothing by mistake; the audit trail records who did it. A new rate is added to a class by itself, and a rate
  * already in force is never changed here.
  *
- * The tax table is kept under `money.taxTable.manage`, which the treasurer's role and the system admin hold, and
+ * The tax table is kept under `money.taxClass.edit`, which the treasurer's role and the system admin hold, and
  * each change asks for a reauthentication.
  */
 final readonly class ChangeTaxClass

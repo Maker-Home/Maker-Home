@@ -146,7 +146,7 @@ final readonly class IntegrationKeyService
      * Make a key tied to a piece of hardware, a device's key (HW-3, HW-4): as {@see make()}, with the
      * piece's row locked in the same transaction, so of two makings at once for one piece one is refused.
      * What it is given, its pace, its end and its networks are what was sent; nothing is filled in. Its
-     * permissions have passed {@see KeyGrantRules}, and the caller's hold on `access.hardware.manage` for
+     * permissions have passed {@see KeyGrantRules}, and the caller's hold on `access.hardware.edit` for
      * the piece was asked; the caller has its actor set.
      *
      * @param  Hardware  $hardware  The piece, as read before the transaction.

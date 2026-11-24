@@ -105,7 +105,7 @@ use Psr\Log\LoggerInterface;
  *
  * The read of a reader's own state ({@see stateRead()}, EVT-39, HW-7) asks the decider's second question:
  * whether the area the hardware is located at is kept unlocked by itself now, and until when, at the read's
- * own moment. Only a key that holds the access check (`access.check.start`, which a reader's preset gives)
+ * own moment. Only a key that holds the access check (`access.access.check`, which a reader's preset gives)
  * is told: a key without it (a wall display at the same area, a reader whose key lost it) is answered
  * locked, so only a key whose read writes the entry is ever told to hold a latch. The access record's
  * unlock entry is written once for each key, area, event and moment the door is kept unlocked until. The

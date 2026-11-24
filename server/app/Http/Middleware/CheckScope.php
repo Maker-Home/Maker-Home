@@ -105,11 +105,10 @@ final readonly class CheckScope
         if (TokenChoice::isNarrowed($caller) && $route instanceof Route) {
             $operation = $this->operations->read($route);
             if (TokenChoice::decides($operation) && $operation->permission !== null) {
-                $changes = $operation->method !== 'GET';
-                $refusal = TokenChoice::refusal($caller, $operation->permission, $changes);
+                $refusal = TokenChoice::operationRefusal($caller, $operation);
                 // A person with students reaches them without the admin work, and their own students alone.
-                if ($refusal !== null && TokenChoice::givenToStudents($operation->permission) && $this->students->studentsOf($caller) !== null) {
-                    $refusal = TokenChoice::refusal($caller, $operation->permission, $changes, true);
+                if ($refusal !== null && TokenChoice::operationGivenToStudents($operation) && $this->students->studentsOf($caller) !== null) {
+                    $refusal = TokenChoice::operationRefusal($caller, $operation, true);
                 }
 
                 return $refusal;

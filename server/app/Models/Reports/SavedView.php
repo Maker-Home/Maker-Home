@@ -24,7 +24,7 @@ use Illuminate\Database\Eloquent\Model;
  * A saved view (docs/design.md REP-3): one person's named set of a report's own parameters, with the
  * column its rows are grouped by and the order of its list. It holds no day: a run of it is for the day
  * or period asked then. It belongs to the person who saved it, who alone changes it
- * (`reports.savedView.own`). Its maker shares it, to be read and not changed, with everyone who may open
+ * (`reports.savedView.mine.view`). Its maker shares it, to be read and not changed, with everyone who may open
  * its report's list ({@see SharedRecord}), unless they turn that off: whom that is, its report's own
  * permission, is a fact of the catalogue and not of the row, so it is set on a view as it is read
  * ({@see shareWith()}), and a view it is not set on is shared with nobody. Written only through

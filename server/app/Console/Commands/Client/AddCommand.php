@@ -35,7 +35,7 @@ use Illuminate\Database\ConnectionInterface;
  * It registers through the same service as registerClient, with the same rule for each return address
  * ({@see ReturnAddress}), and prints the client's id and its secret this once: the secret is kept only
  * as a hash. The write is made as the command line acting for the person named with `--for`, who must
- * be a system admin, one whose roles give `system.client.manage`, and who is not suspended; the audit
+ * be a system admin, one whose roles give `system.client.create`, and who is not suspended; the audit
  * trail records it as the command line's, on this host and account, for that person. The name and the
  * return addresses are asked for on a terminal when they are not given, and refused off one, and so is
  * `--for`.

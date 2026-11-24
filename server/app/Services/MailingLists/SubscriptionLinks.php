@@ -36,7 +36,7 @@ final readonly class SubscriptionLinks
     public const string MANAGE_PATH = '/lists/manage';
 
     /** The path, under the API's address, of the one-click unsubscribe a mail application sends. */
-    public const string ONE_CLICK_PATH = '/api/v1/oneClickUnsubscribes';
+    public const string ONE_CLICK_PATH = '/api/v1/addressSubscriptions/unsubscribe';
 
     /**
      * @param  SinglePurposeLinks  $links  Issues the links.

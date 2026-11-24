@@ -58,7 +58,7 @@ enum Relationship: string
     // The documents part.
 
     /**
-     * The record is a document that must be signed, and the caller holds `members.agreement.manage` for every
+     * The record is a document that must be signed, and the caller holds `messages.documentSigning.edit` for every
      * record: such a document is written by whoever manages agreements, and by nobody else (CNT-7). It holds as a
      * role's power holds: only while the caller's roles' powers are live.
      */
@@ -66,7 +66,7 @@ enum Relationship: string
 
     /**
      * The record is a document that goes with one certification or more and with no course, need not be signed
-     * and is not in the menu, and the caller holds `certifications.certification.manage` for every certification it goes with, as
+     * and is not in the menu, and the caller holds `certifications.certification.edit` for every certification it goes with, as
      * the permission function answers it for that certification, through a role or a certification that carries
      * it, whole or limited to an area or a course (PRM-5): such a document is written by its certifications'
      * stewards as well (CNT-7). It holds while the caller's roles' powers are live.

@@ -84,7 +84,7 @@ Route::get('/plans/{planId}', [ReadPlan::class, '__invoke'])->middleware([
     CheckScope::none(),
 ]);
 // Joining online (MEM-4, D224). Public: a visitor with no record calls it, and a person on record, signed in
-// or on a screen handed over to them, is the buyer and is asked members.joining.own for their own record by
+// or on a screen handed over to them, is the buyer and is asked members.joining.mine.create for their own record by
 // the operation. Every call is counted against the caller by a setting of its own, whatever it answers, so
 // one caller tries few addresses; the email typed is counted by the operation, under the count every mail
 // to a typed address shares (SEC-14).

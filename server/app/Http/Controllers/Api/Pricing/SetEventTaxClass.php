@@ -25,7 +25,7 @@ use App\Support\Refusal;
  * invoiced keeps the class it was priced in. A class's lines are its course's, set on the course.
  *
  * Whether an event's lines are taxed is a decision of the tax table, so it is made under the tax table's
- * permission, `money.taxTable.manage`, with a standing reauthentication, and never by the operations that
+ * permission, `money.taxClass.edit`, with a standing reauthentication, and never by the operations that
  * make or change an event. It is made from the event as the caller read it, with the tag of that read, and
  * answers the event as reading it now gives it to the caller, with its new tag, so a client saves again without
  * reading (API-26). A keeper of the tax table reads a published event as any caller does; a draft or a private

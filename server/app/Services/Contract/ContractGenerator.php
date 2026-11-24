@@ -14,6 +14,7 @@ use App\Support\Contract\OutgoingWebhooks;
 use App\Support\Contract\SchemaRegistry;
 use App\Support\Contract\SignInPages;
 use Illuminate\Routing\Route;
+use Illuminate\Routing\Router;
 
 /**
  * Writes the API contract from the code (docs/design.md API-1, D153, D171, R45): every operation of the
@@ -56,6 +57,7 @@ final readonly class ContractGenerator
      * @param  RecordIncludes  $includes  Every read's includes.
      * @param  ListFilterSchemas  $filters  Writes what each list's filters and orders ask.
      * @param  PermissionCatalogue  $permissions  Gathers the permissions the operations declare.
+     * @param  Router  $router  The application's routes, against which a contract of a part is told from the whole.
      */
     public function __construct(
         private OperationDeclarations $declarations,
@@ -66,6 +68,7 @@ final readonly class ContractGenerator
         private RecordIncludes $includes,
         private ListFilterSchemas $filters,
         private PermissionCatalogue $permissions,
+        private Router $router,
     ) {}
 
     /**
@@ -84,6 +87,18 @@ final readonly class ContractGenerator
         }
 
         return $operations;
+    }
+
+    /**
+     * Whether some operations are every operation the application's routes declare.
+     *
+     * @param  list<OperationDeclaration>  $operations  The operations.
+     */
+    private function isEveryOperation(array $operations): bool
+    {
+        $given = array_map(static fn (OperationDeclaration $operation): string => $operation->operationId, $operations);
+
+        return array_diff(array_map(static fn (OperationDeclaration $operation): string => $operation->operationId, $this->operationsOf($this->router->getRoutes()->getRoutes())), $given) === [];
     }
 
     /**
@@ -180,8 +195,11 @@ final readonly class ContractGenerator
         $catalogues = [];
         try {
             // The catalogues of the permissions are gathered from every operation, so a contract of some
-            // routes on purpose carries none of them.
-            $permissions = $everyWebhook ? $this->permissions->catalogues($this->operationsOf($routes)) : [];
+            // routes on purpose carries none of them. A contract of a part of the routes with every webhook is
+            // held to every rule of the catalogue but those that the whole's routes answer: a key, a resource or
+            // a cell the facts name that the part's routes do not declare is no fault of the part.
+            $operations = $this->operationsOf($routes);
+            $permissions = $everyWebhook ? $this->permissions->catalogues($operations, $this->isEveryOperation($operations)) : [];
             $catalogues = $this->catalogues->block($permissions);
         } catch (ContractError $error) {
             $problems = [...$problems, ...$error->problems];

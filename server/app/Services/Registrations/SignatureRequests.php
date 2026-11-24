@@ -333,7 +333,7 @@ final readonly class SignatureRequests
      * @param  ActedBy  $by  The tablet's key.
      * @return MadeSignatureRequest|Refusal A refusal `notFound`, as the permission step answers one, for a
      *                                      person merged away meanwhile, or a key that no longer holds
-     *                                      `events.signatureRequest.make`.
+     *                                      `events.signatureRequest.create`.
      */
     public function makeHardwareCode(Person $person, Document $agreement, AccessCredentialType $type, ActedBy $by): MadeSignatureRequest|Refusal
     {
@@ -372,7 +372,7 @@ final readonly class SignatureRequests
      * @param  Document  $agreement  The agreement to sign.
      * @param  ActedBy  $by  The admin who pressed, or the integration key that called.
      * @return ?Refusal `notFound` for a person merged away, or a maker suspended or no longer holding
-     *                  `members.agreement.recordPaper` by a role, or a key that no longer holds it, as the
+     *                  `members.signatureRequest.create` by a role, or a key that no longer holds it, as the
      *                  permission step answers one;
      *                  `alreadySigned` for a person current in it; `ageNeeded` for a person with no age
      *                  on record, neither a date of birth nor an age saved, so it is not known whether a
@@ -701,9 +701,9 @@ final readonly class SignatureRequests
      *
      * - `signed`: a signature names it that made its person current;
      * - `open`: it has not run out; its person is not merged away, and not current in its agreement; its
-     *   maker is not suspended and holds `members.agreement.recordPaper` by a role now, or, made by a key, the
+     *   maker is not suspended and holds `members.signatureRequest.create` by a role now, or, made by a key, the
      *   key holds it now; one made at a check-in tablet is open instead while the tablet's key holds
-     *   `events.signatureRequest.make` now, never by `members.agreement.recordPaper`; and, for a code, it is
+     *   `events.signatureRequest.create` now, never by `members.signatureRequest.create`; and, for a code, it is
      *   the newest code for that person and agreement among the requests made for a person, those of both
      *   places together, so a scan at a tablet ends an admin's code from onboarding for the same agreement,
      *   and the reverse;
@@ -906,7 +906,7 @@ final readonly class SignatureRequests
 
     /**
      * The makers who still may let a person sign at each of some classes: not suspended, and teaching the
-     * class or holding `events.checkIn.make` for every class by a role.
+     * class or holding `events.checkInSignatureRequest.create` for every class by a role.
      *
      * @param  list<int>  $makerKeys  The makers' row keys.
      * @param  list<int>  $eventKeys  The events' row keys.
@@ -932,7 +932,7 @@ final readonly class SignatureRequests
 
     /**
      * The makers who still may let a person sign at onboarding: not suspended, and holding
-     * `members.agreement.recordPaper` for everyone by a role, read once for all of them, whatever their
+     * `members.signatureRequest.create` for everyone by a role, read once for all of them, whatever their
      * number.
      *
      * @param  list<int>  $makerKeys  The makers' row keys.
@@ -960,7 +960,7 @@ final readonly class SignatureRequests
 
     /**
      * The integration keys that still may let a person sign: each live, and holding
-     * `members.agreement.recordPaper` as its permissions and its maker give it now, asked once for each key.
+     * `members.signatureRequest.create` as its permissions and its maker give it now, asked once for each key.
      *
      * @param  list<int>  $keyKeys  The keys' row keys.
      * @return array<int, true> By the keys' row keys.
@@ -979,7 +979,7 @@ final readonly class SignatureRequests
 
     /**
      * The integration keys that still may let a person sign through a request made at a check-in tablet:
-     * each live, and holding `events.signatureRequest.make` as its permissions and its maker give it now,
+     * each live, and holding `events.signatureRequest.create` as its permissions and its maker give it now,
      * asked once for each key.
      *
      * @param  list<int>  $keyKeys  The keys' row keys.
@@ -999,7 +999,7 @@ final readonly class SignatureRequests
 
     /**
      * The integration keys that still may let a person sign at a check-in of a class: each live, and
-     * holding `events.checkIn.make` at that class as its permissions and its maker give it now, which a
+     * holding `events.checkInSignatureRequest.create` at that class as its permissions and its maker give it now, which a
      * general key holds at every class and a check-in tablet's key only at the class its hardware reaches
      * now (HW-11), asked once for each key and class.
      *

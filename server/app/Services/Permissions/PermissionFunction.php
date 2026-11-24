@@ -152,13 +152,13 @@ use Psr\Clock\ClockInterface;
  *   classes, and reaches only the list of people and the read of a person. It holds as `instructor`
  *   holds: only while the roles' powers are live and with a token that reaches other people, a personal
  *   token's among them; while they are not live the answer is `secondFactorNeeded`.
- * - A course's fields (`members.courseField.set`) are given only within a course: held within one, it
+ * - A course's fields (`members.courseField.edit`) are given only within a course: held within one, it
  *   reaches the holder's students through that course, while the holder is on its list of instructors,
  *   and only the fields that course lists, as {@see courseFields()} answers, the one decider every use asks.
- *   The private photo's own set, `members.privatePhoto.set`, is given by it for one person, a student
+ *   The private photo's own set, `members.privatePhoto.edit`, is given by it for one person, a student
  *   whose course lists the photo, and nothing else of a role's permissions is. Held with no course limit,
  *   or by a key, it gives nothing. Whoever sets a field a course may list for every person by that
- *   field's own set (`members.person.correct`, `members.person.update`, `members.privatePhoto.set`), a key
+ *   field's own set (`members.dateOfBirth.edit`, `members.person.edit`, `members.privatePhoto.edit`), a key
  *   among them, reaches every person by it, and a course's list then gives them the items whose own set
  *   they hold, as {@see settableThrough()} answers: nobody sets through a course what they could not set
  *   without it, their own record and a key's maker's included. A set through the course by such a field
@@ -841,8 +841,8 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     }
 
     /**
-     * The answer, for a person, of `members.courseField.set`, and of the private photo's own set,
-     * `members.privatePhoto.set`, to a caller who holds `members.courseField.set` within a course: true where
+     * The answer, for a person, of `members.courseField.edit`, and of the private photo's own set,
+     * `members.privatePhoto.edit`, to a caller who holds `members.courseField.edit` within a course: true where
      * the person is their student through a course that lists a field, the photo for the photo's set
      * ({@see courseFields()}); the second factor where only the powers are not live; otherwise
      * `permissionMissing`, naming the permission, where the caller sees the person's name, and not found
@@ -873,7 +873,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     /**
      * What the caller may set of a person through courses, and so read (EVT-1, MEM-13): each field listed by
      * a course through which the person is the caller's student, where the caller is on that course's list
-     * of instructors, counting now, and holds `members.courseField.set` within it, with their roles' powers
+     * of instructors, counting now, and holds `members.courseField.edit` within it, with their roles' powers
      * live. Nothing for the caller's own record, a key, a token issued for one record or one that carries no
      * roles. A yes stamps the holdings that gave it and notes their courses for the request's writes.
      *
@@ -1041,7 +1041,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     }
 
     /**
-     * Whether the permission is `members.courseField.set` and the caller holds, for every person and live,
+     * Whether the permission is `members.courseField.edit` and the caller holds, for every person and live,
      * the own set of a field a course may list ({@see InstructorEditableField::ownSetPermission()}), so that
      * they reach every person by it as they do by that set, and the course's list gives them what that set
      * gives ({@see settableThrough()}). A yes stamps nothing, at either step: the set stamps the holding
@@ -2216,11 +2216,11 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     private static function secondFactorNeededToTeach(Permission $permission): Refusal
     {
         $what = match ($permission) {
-            Permission::EventsEventChangeRequestMineCreate, Permission::EventsEventChangeRequestMineDelete, Permission::EventsEventChangeRequestView => 'ask for a change to a class you teach',
-            Permission::EventsTimeEntryMineEnd, Permission::EventsTimeEntryMineStart, Permission::EventsTimeEntryView => 'record or read the times of a class you teach',
+            Permission::EventsEventChangeRequestMineCreate, Permission::EventsEventChangeRequestMineDelete, Permission::EventsEventChangeRequestMineView => 'ask for a change to a class you teach',
+            Permission::EventsTimeEntryMineEnd, Permission::EventsTimeEntryMineStart, Permission::EventsTimeEntryMineView => 'record or read the times of a class you teach',
             Permission::EventsEventWalkInCodeMineCreate => 'add a walk-in to an event you teach',
-            Permission::EventsEventTextEdit => 'edit an event you teach',
-            Permission::EventsEventMessage => 'message the people registered for a class you teach',
+            Permission::EventsEventTextMineEdit => 'edit an event you teach',
+            Permission::EventsEventMineMessage => 'message the people registered for a class you teach',
             default => 'take attendance for a class you teach',
         };
 
@@ -2236,8 +2236,8 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     private static function secondFactorNeededToSchedule(Permission $permission): Refusal
     {
         $what = match ($permission) {
-            Permission::EventsCourseInstructorEdit => 'mark yourself active or not active for a course you teach',
-            Permission::EventsCourseTextEdit => 'edit a course you teach',
+            Permission::EventsCourseInstructorMineEdit => 'mark yourself active or not active for a course you teach',
+            Permission::EventsCourseTextMineEdit => 'edit a course you teach',
             default => 'schedule a class of a course you teach',
         };
 

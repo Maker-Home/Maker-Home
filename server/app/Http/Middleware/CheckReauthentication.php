@@ -91,13 +91,15 @@ final readonly class CheckReauthentication
      */
     private function reachesAsOwn(Request $request, Route $route): bool
     {
-        $permission = $this->operations->read($route)->permission;
-        if ($permission === null) {
+        // A relationship gives the mine key the operation is open to beside its every-record key, or the mine key it
+        // asks alone: the two are asked together, as the step for records asks them.
+        $permissions = $this->operations->read($route)->permissions();
+        if ($permissions === []) {
             return false;
         }
         $caller = Caller::of($request);
         foreach (ResolvedPath::of($request)->records as $record) {
-            if (! $record instanceof CatalogueEntryInPath && $this->reach->reachedThrough($caller, $permission, $record) !== []) {
+            if (! $record instanceof CatalogueEntryInPath && $this->reach->reachedThrough($caller, $permissions, $record) !== []) {
                 return true;
             }
         }

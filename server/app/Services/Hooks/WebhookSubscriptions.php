@@ -151,7 +151,7 @@ final readonly class WebhookSubscriptions
         return new Refusal(
             RefusalCode::ExportPermissionNeeded,
             'A subscription that carries personal data needs the permission to export personal data.',
-            'carriesPersonalData: true needs reports.personalData.export (INT-8, REP-7).',
+            'carriesPersonalData: true needs reports.reportRun.exportPersonalData (INT-8, REP-7).',
             ['carriesPersonalData' => 'This needs the permission to export personal data.'],
         );
     }

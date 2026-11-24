@@ -71,7 +71,7 @@ final readonly class ReadCurrentToken
      */
     public function __invoke(Request $request): CurrentToken
     {
-        $token = CurrentAccessToken::of($request) ?? throw new \LogicException('members.signIn.own is for a person: the permission step refuses a call without a token.');
+        $token = CurrentAccessToken::of($request) ?? throw new \LogicException('members.signIn.mine.view is for a person: the permission step refuses a call without a token.');
         $session = $token->session;
         $personal = $session->isPersonalToken();
         $browser = $session->isBrowser();

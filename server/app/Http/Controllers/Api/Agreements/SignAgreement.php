@@ -87,7 +87,7 @@ final readonly class SignAgreement
                 throw new \LogicException('The caller\'s person is on file, as the permission function found them.');
             }
         } else {
-            throw new \LogicException('members.agreement.sign is reached through a relationship to the person alone.');
+            throw new \LogicException('members.agreementSignature.mine.create is reached through a relationship to the person alone.');
         }
         $toRecord = new SignatureToRecord($version, $personId, $request->nameAsSigned(), $place, $guardian);
         $signature = $this->signatures->alreadySigned($toRecord) ?? $this->signatures->record($toRecord);

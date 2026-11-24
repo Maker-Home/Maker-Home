@@ -26,7 +26,7 @@ use App\Support\Refusal;
  * Set a student's fields through their course (docs/design.md EVT-1, MEM-13, AGE-1, PRM-5): the date of
  * birth, the emergency contact and values of the organization's fields, each only where the course named
  * lists it and the caller may set it for the person: as their instructor, the person their student through
- * it and the caller holding members.courseField.set within it, or by the field's own set for every person,
+ * it and the caller holding members.courseField.edit within it, or by the field's own set for every person,
  * as the one decider answers ({@see CourseFieldDecider::takenThrough()}), the answer the person's read
  * gives for the course. Each is set through its own set's
  * service and rules, and audited as that field's change, naming the course, whoever sets it. Nobody sets their own: the
@@ -58,7 +58,7 @@ final readonly class SetPersonCourseFields
      *
      * @param  SetPersonCourseFieldsRequest  $request  The course and the fields.
      * @param  PersonRecord  $personId  The person the path names.
-     * @return Person|Refusal A refusal with code `permissionMissing` naming members.courseField.set for a
+     * @return Person|Refusal A refusal with code `permissionMissing` naming members.courseField.edit for a
      *                        field the course does not list, a person who is not the caller's student
      *                        through it, a course not theirs, or the caller's own record;
      *                        `inChargeElsewhere` for a date of birth while the import source keeps the

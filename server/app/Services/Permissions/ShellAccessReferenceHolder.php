@@ -25,7 +25,7 @@ use App\Support\SettingDeclaration;
  * nothing is written.
  *
  * Moving the mark changes a system setting, so a merge that would move it is a system admin's, as a
- * change of the setting is (PRM-14, SEC-59, PRM-7): a caller who does not hold `system.setting.manage`
+ * change of the setting is (PRM-14, SEC-59, PRM-7): a caller who does not hold `system.setting.edit`
  * for every record is refused it, and a merge nobody calls for is not.
  */
 final readonly class ShellAccessReferenceHolder implements PersonReferenceHolder
@@ -37,7 +37,7 @@ final readonly class ShellAccessReferenceHolder implements PersonReferenceHolder
     public function __construct(private SettingsStore $store, private PermissionAnswer $permissions) {}
 
     /**
-     * Refused where the merged person is on the list and the caller does not hold `system.setting.manage`
+     * Refused where the merged person is on the list and the caller does not hold `system.setting.edit`
      * for every record: with code `permissionMissing`, naming that permission, or the answer the
      * permissions part gives where the caller's roles give it and their powers are not live.
      *
@@ -64,7 +64,7 @@ final readonly class ShellAccessReferenceHolder implements PersonReferenceHolder
         return new Refusal(
             RefusalCode::PermissionMissing,
             'The record merged is on the list of who may have a shell on the server, a system setting, so a person who may change system settings merges them.',
-            'A merge of a person on the setting shellAccessPersonIds moves them on it, which needs system.setting.manage (PRM-14).',
+            'A merge of a person on the setting shellAccessPersonIds moves them on it, which needs system.setting.edit (PRM-14).',
             permission: Permission::SystemSettingEdit,
         );
     }

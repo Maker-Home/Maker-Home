@@ -85,7 +85,7 @@ interface ReportDefinition
     public function comparesPeriods(): bool;
 
     /**
-     * The permissions a caller needs to run it, beside `reports.report.run`: its every-record key, and its mine
+     * The permissions a caller needs to run it, beside `reports.reportRun.create`: its every-record key, and its mine
      * twin where a relationship also gives it, so a caller who holds it only that way sees only the rows of the
      * people it reaches.
      *

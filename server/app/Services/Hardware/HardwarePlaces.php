@@ -18,7 +18,7 @@ use App\Support\Refusal;
 /**
  * Where hardware goes, as an operation's body names it (docs/design.md HW-5, ACC-29, D126): a tool or an
  * area of a type the hardware's type allows, found, not retired, taken for update and reached by the
- * caller with `access.hardware.manage`; and whether the caller may leave a piece located nowhere, where
+ * caller with `access.hardware.create` or `access.hardware.edit`; and whether the caller may leave a piece located nowhere, where
  * it belongs to no area.
  */
 final readonly class HardwarePlaces

@@ -43,7 +43,7 @@ final readonly class WithdrawTeachingOffer
     {
         $signedIn = Caller::of($request)->signedInPersonId();
         $by = ($signedIn === null ? null : $this->people->find($signedIn->value))
-            ?? throw new \LogicException('events.teachingOffer.manage is for a person: the permission step refuses a call without one.');
+            ?? throw new \LogicException('events.teachingOffer.mine.delete is for a person: the permission step refuses a call without one.');
         $withdrawn = $this->offers->withdraw($teachingOfferId, $by);
 
         return $withdrawn instanceof Refusal ? $withdrawn : $this->answers->of([$withdrawn])[0];

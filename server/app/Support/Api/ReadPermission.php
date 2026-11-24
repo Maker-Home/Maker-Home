@@ -6,7 +6,6 @@ namespace App\Support\Api;
 
 use App\Contracts\PathRecordAnswer;
 use App\Contracts\PermissionAnswer;
-use App\Enums\Catalogue\Permission;
 use App\Http\Middleware\CheckScope;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
@@ -33,7 +32,8 @@ final readonly class ReadPermission
     ) {}
 
     /**
-     * Whether the caller holds the permission the read declares; true where the read is public.
+     * Whether the caller holds the permission the read declares, as the read's step for the operation asks it, over
+     * its every-record key and the mine key it is open to beside it; true where the read is public.
      *
      * @param  Caller  $caller  Who is calling.
      * @param  class-string  $readController  The read's controller, invoked whole.
@@ -42,9 +42,9 @@ final readonly class ReadPermission
      */
     public function holds(Caller $caller, string $readController): bool
     {
-        $permission = $this->permissionOf($readController);
+        $permissions = $this->operations->read($this->routeOf($readController))->permissions();
 
-        return $permission === null || ($this->reachedByToken($caller, $readController) && $this->permissions->forOperation($caller, $permission) === true);
+        return $permissions === [] || ($this->reachedByToken($caller, $readController) && $this->permissions->forOperation($caller, ...$permissions) === true);
     }
 
     /**
@@ -81,18 +81,6 @@ final readonly class ReadPermission
         $route = $this->routeOf($readController);
 
         return $this->scopes->refusal($caller, $this->operations->read($route)->scopes, $route) === null;
-    }
-
-    /**
-     * The permission the read declares; null where it is public.
-     *
-     * @param  class-string  $readController  The read's controller, invoked whole.
-     *
-     * @throws \LogicException When no route is the read's.
-     */
-    private function permissionOf(string $readController): ?Permission
-    {
-        return $this->operations->read($this->routeOf($readController))->permission;
     }
 
     /**

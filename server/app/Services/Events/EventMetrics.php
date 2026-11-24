@@ -19,7 +19,7 @@ use Illuminate\Database\Query\Builder;
 /**
  * The events' metric (docs/design.md REP-1, REP-4, QUE-1, EVT-6, P6): of the seats offered by the
  * published events that limit their seats and first meet this week, how many are taken, asked with
- * `events.event.viewAll`.
+ * `events.event.view`.
  *
  * The week is Monday to Sunday, in the organization's days, of the week holding today. An event counts
  * where it is published, not canceled, not private, its people register here, and its first meeting

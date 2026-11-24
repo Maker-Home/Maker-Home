@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 /**
  * The memberships' metrics (docs/design.md REP-1, MEM-6, P6): how many people stand good now, and how
- * many are in their grace period, both counted in one pass and asked with `members.membership.list`.
+ * many are in their grace period, both counted in one pass and asked with `members.membership.view`.
  *
  * A person counts as the list of people kept to that standing would keep them: standing is decided for
  * each by the one answer to where people stand ({@see MembershipStandings}), and a merged record counts

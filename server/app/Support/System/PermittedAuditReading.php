@@ -15,7 +15,7 @@ use App\Support\PublicId;
  * What one caller may see of the trail (docs/design.md AUD-7, AUD-9, PRM-11, SEC-6, SEC-10): a person's
  * field's kept-apart values where the caller may see that field on that person today, by the same
  * visibility class an answer would carry it under, and nothing more. No permission of its own exists
- * for it: holding `system.audit.view` lets a caller read the trail, and the permission function's
+ * for it: holding `system.auditEntry.view` lets a caller read the trail, and the permission function's
  * answer for the person says which values in it the caller reads.
  *
  * It asks the permission function once for each person a page names, and asks for the person kept

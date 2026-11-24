@@ -28,7 +28,7 @@ final readonly class RevokeCurrentToken
      */
     public function __invoke(Request $request): null
     {
-        $token = CurrentAccessToken::of($request) ?? throw new \LogicException('members.signIn.own is for a person: the permission step refuses a call without a token.');
+        $token = CurrentAccessToken::of($request) ?? throw new \LogicException('members.signIn.mine.delete is for a person: the permission step refuses a call without a token.');
         $this->sessions->revokeToken($token->id);
 
         return null;
