@@ -1,0 +1,10 @@
+asker	pair	answer
+changeCourseInstructor	courseInstructor@courseId	404:notFound
+changeCourseInstructor	courseInstructor@courseId+own@personId	200
+changeCourseInstructor	own@personId	404:notFound
+endClass	instructor@meetingId	404:notFound
+endClass	instructor@meetingId+own@personId	422:notTeachingTime
+endClass	own@personId	404:notFound
+startClass	instructor@meetingId	404:notFound
+startClass	instructor@meetingId+own@personId	422:notTeachingTime
+startClass	own@personId	404:notFound
