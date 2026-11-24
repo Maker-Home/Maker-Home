@@ -6,6 +6,7 @@ namespace Tests\Feature\Permissions;
 
 use App\Contracts\People\ContactDetailsCharge;
 use App\Contracts\SignIn\SignInSessions;
+use App\Enums\Catalogue\HoldingLimitType;
 use App\Enums\Catalogue\Permission;
 use App\Enums\Courses\InstructorEditableField;
 use App\Enums\IdentityChecks\IdentityDocumentType;
@@ -28,6 +29,7 @@ use App\Support\ActedBy;
 use App\Support\Courses\EditableFieldItem;
 use App\Support\Files\FileRefused;
 use App\Support\IntegrationKeys\MadeKey;
+use App\Support\Permissions\HoldingLimit;
 use App\Support\Refusal;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Testing\TestResponse;
@@ -301,6 +303,52 @@ final class PrivateDetailsTest extends RegistrationsTestCase
         $this->assertSame($given, $this->rosterPhoto($registration, $readsRoster)->assertStatus(200)->streamedContent());
     }
 
+    public function test_an_instructor_reads_a_students_private_photo_and_each_read_is_recorded(): void
+    {
+        [, $event] = $this->courseListing([]);
+        $student = $this->people->person();
+        $private = $this->privatePhoto($student);
+        $registration = $this->registrations->byAdmin($event, $student, $this->people->person());
+        $instructor = $this->people->withSignIn();
+        $this->teach($event, [$instructor]);
+        [, $as] = $this->holding([], $instructor);
+        $readings = static fn (): int => DB::table('audit_entries')->where('record_public_id', $student->public_id)->where('type', 'sensitiveRead')->count();
+        $before = $readings();
+
+        $this->assertSame($private, $this->readPrivatePhoto($student, $as)->assertStatus(200)->streamedContent());
+        $this->assertSame($before + 1, $readings(), 'The read of the private photo is recorded.');
+        $this->assertSame($private, $this->rosterPhoto($registration, $as)->assertStatus(200)->streamedContent());
+        $this->assertSame($before + 2, $readings(), 'The read on the roster is recorded.');
+    }
+
+    public function test_a_key_is_refused_its_makers_date_of_birth_through_a_course_the_maker_teaches_and_takes(): void
+    {
+        [$course, $event] = $this->courseListing([InstructorEditableField::DateOfBirth]);
+        [$maker] = $this->holding(self::everyPermissionARoleCanBeGiven());
+        $this->teach($event, [$maker]);
+        $this->registrations->byAdmin($event, $maker, $this->people->person());
+        $before = $this->fresh($maker)->date_of_birth;
+
+        $this->courseFields($maker, $course, $this->keyOf($maker))->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->assertEquals($before, $this->fresh($maker)->date_of_birth);
+    }
+
+    public function test_an_instructor_holding_only_the_courses_permission_sets_a_students_private_photo_and_never_their_own(): void
+    {
+        [$course, $event] = $this->courseListing([InstructorEditableField::PrivatePhoto]);
+        $instructor = $this->people->withSignIn();
+        $this->teach($event, [$instructor]);
+        $this->registrations->byAdmin($event, $instructor, $this->people->person());
+        $student = $this->people->person();
+        $this->registrations->byAdmin($event, $student, $this->people->person());
+        [, $as] = $this->holding([Permission::MembersCourseFieldEdit], $instructor, new HoldingLimit(HoldingLimitType::Course, $course->public_id));
+
+        $this->setPrivatePhoto($instructor, $as)->assertStatus(403)->assertJsonPath('error.code', 'permissionMissing');
+        $this->assertSame(0, $this->stored(PersonPrivatePhoto::class)->where('person_id', $instructor->id)->count());
+        $this->setPrivatePhoto($student, $as)->assertStatus(200);
+        $this->assertSame(1, $this->stored(PersonPrivatePhoto::class)->where('person_id', $student->id)->count());
+    }
+
     /**
      * The two callers no permission reaches past: a person given All permissions, and one given a role that
      * holds every permission a role can be given; each new, signed in with a second factor just proven.
@@ -320,14 +368,15 @@ final class PrivateDetailsTest extends RegistrationsTestCase
      *
      * @param  list<Permission>  $permissions  What the role holds; none for no role.
      * @param  ?Person  $person  Who; a new adult with a sign-in when null.
+     * @param  ?HoldingLimit  $limit  The limit the role is held under; null for none.
      * @return array{0: Person, 1: array<string, string>} The person, and the header that names them.
      */
-    private function holding(array $permissions, ?Person $person = null): array
+    private function holding(array $permissions, ?Person $person = null, ?HoldingLimit $limit = null): array
     {
         $made = $this->callers->signedIn($person);
         $this->app->make(SignInSessions::class)->prove($made['session'], SignInFactor::AuthenticatorCode);
         if ($permissions !== []) {
-            $this->givePermissions($made['person'], $permissions);
+            $this->givePermissions($made['person'], $permissions, $limit);
         }
 
         return [$made['person'], $made['headers']];

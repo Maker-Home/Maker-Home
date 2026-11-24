@@ -28,6 +28,9 @@ use App\Support\Contract\ClientType;
  *   never a method's arguments.
  * - `OperationReauthentications`: the reauthentication each operation asks, by its id, as the contract declares it, so a
  *   screen knows before it sends whether a reauthentication will be asked (D200).
+ * - `OperationPermissions`: what the contract states of each operation's permission, by its id
+ *   (`x-permission`, `x-builtIn`, `x-alsoAsks`), typed by the catalogues' enums, so a screen draws a
+ *   control disabled for a person who lacks what its operation asks (PRM-1, API-10).
  * - A field the contract marks `x-secret`, and every body that carries one, is a parameter marked
  *   `#[\SensitiveParameter]`, as is the body the transport sends, so a trace never prints a secret
  *   (LOG-3, R269).
@@ -106,7 +109,7 @@ final class ClientGenerator
     ];
 
     /** The names the client's own files take. */
-    private const array OWN = ['ApiTags', 'PermissionRows', 'ApiClient', 'ApiTransport', 'Decode', 'FileAnswer', 'OperationReauthentications', 'Omitted', 'UnexpectedAnswer'];
+    private const array OWN = ['ApiTags', 'PermissionRows', 'ApiClient', 'ApiTransport', 'Decode', 'FileAnswer', 'OperationPermissions', 'OperationReauthentications', 'Omitted', 'UnexpectedAnswer'];
 
     /** The type of a form body. */
     private const string FORM = 'application/x-www-form-urlencoded';
@@ -205,6 +208,7 @@ final class ClientGenerator
         $this->files['ApiTransport'] = $this->transport();
         $this->files['Decode'] = $this->decoder();
         $this->files['FileAnswer'] = $this->fileAnswer();
+        $this->files['OperationPermissions'] = $this->operationPermissions();
         $this->files['OperationReauthentications'] = $this->operationReauthentications();
         $this->files['Omitted'] = $this->omitted();
         $this->files['UnexpectedAnswer'] = $this->unexpectedAnswer();
@@ -1399,6 +1403,200 @@ final class OperationReauthentications
 }
 
 PHP);
+    }
+
+    /**
+     * The table of what each operation's permission is, in the contract's order: its `x-permission` (a
+     * key, `public`, or absent where it is built in alone), its `x-builtIn` (`for`, a list of relationships
+     * and built-in holders, or `forEach`, a relationship by path parameter) and its `x-alsoAsks`.
+     *
+     * @throws \LogicException When an operation names a value its catalogue does not hold.
+     */
+    private function operationPermissions(): string
+    {
+        $rows = [];
+        foreach ($this->operations() as $operation) {
+            $id = (string) ($operation['operationId'] ?? '');
+            $permission = $operation['x-permission'] ?? null;
+            $public = $permission === 'public';
+            $builtIn = is_array($operation['x-builtIn'] ?? null) ? $operation['x-builtIn'] : [];
+            $for = [];
+            foreach (is_array($builtIn['for'] ?? null) ? $builtIn['for'] : [] as $holder) {
+                $for[] = $this->holderCase($id, (string) $holder);
+            }
+            $forEach = [];
+            foreach (is_array($builtIn['forEach'] ?? null) ? $builtIn['forEach'] : [] as $parameter => $relationship) {
+                $forEach[] = var_export((string) $parameter, true).' => '.$this->catalogueCase($id, 'Relationship', (string) $relationship);
+            }
+            $alsoAsks = [];
+            foreach (is_array($operation['x-alsoAsks'] ?? null) ? $operation['x-alsoAsks'] : [] as $key) {
+                $alsoAsks[] = $this->catalogueCase($id, 'PermissionKey', (string) $key);
+            }
+            $key = $permission === null || $public ? 'null' : $this->catalogueCase($id, 'PermissionKey', (string) $permission);
+            $rows[] = '        '.var_export($id, true).' => [\'permission\' => '.$key.', \'public\' => '.($public ? 'true' : 'false')
+                .', \'for\' => ['.implode(', ', $for).'], \'forEach\' => ['.implode(', ', $forEach).'], \'alsoAsks\' => ['.implode(', ', $alsoAsks).']],';
+        }
+        $table = $rows === [] ? '[]' : "[\n".implode("\n", $rows)."\n    ]";
+
+        return $this->fixed($this->head().<<<PHP
+/**
+ * What the contract states of each operation's permission, by its id (docs/design.md PRM-1, API-10): the
+ * permission it asks for every record (`x-permission`), or that it is public; who it is built in for
+ * (`x-builtIn`), beside that permission or, where it names none, alone; and the permissions its own code
+ * also asks (`x-alsoAsks`). A screen reads it to draw a control disabled for a person who lacks what the
+ * control's operation asks.
+ *
+ * GENERATED
+ */
+final class OperationPermissions
+{
+    /**
+     * @var array<string, array{permission: ?PermissionKey, public: bool, for: list<Relationship|BuiltInHolder>, forEach: array<string, Relationship>, alsoAsks: list<PermissionKey>}> What every operation declares, by its id.
+     */
+    private const array OPERATIONS = {$table};
+
+    /**
+     * The permission an operation asks for every record. All permissions is `PermissionKey::SystemGlobalAdmin`.
+     *
+     * @param  string  \$operationId  The operation's id, as the contract names it.
+     * @return ?PermissionKey Null where the operation is public, or built in alone for the people `builtInFor()` or `builtInForEach()` name.
+     *
+     * @throws \OutOfBoundsException When the contract has no such operation.
+     */
+    public static function permission(string \$operationId): ?PermissionKey
+    {
+        return self::entry(\$operationId)['permission'];
+    }
+
+    /**
+     * Whether an operation is public: any caller may call it, with or without a person's token.
+     *
+     * @param  string  \$operationId  The operation's id, as the contract names it.
+     *
+     * @throws \OutOfBoundsException When the contract has no such operation.
+     */
+    public static function isPublic(string \$operationId): bool
+    {
+        return self::entry(\$operationId)['public'];
+    }
+
+    /**
+     * Whether an operation asks All permissions.
+     *
+     * @param  string  \$operationId  The operation's id, as the contract names it.
+     *
+     * @throws \OutOfBoundsException When the contract has no such operation.
+     */
+    public static function asksAllPermissions(string \$operationId): bool
+    {
+        return self::entry(\$operationId)['permission'] === PermissionKey::SystemGlobalAdmin;
+    }
+
+    /**
+     * Whether an operation is built in alone: it asks no permission a role, a certification or a key is
+     * given, and only the people `builtInFor()` or `builtInForEach()` name are answered. Where it is built
+     * in and this is false, those people are answered beside the holders of `permission()`.
+     *
+     * @param  string  \$operationId  The operation's id, as the contract names it.
+     *
+     * @throws \OutOfBoundsException When the contract has no such operation.
+     */
+    public static function isBuiltInOnly(string \$operationId): bool
+    {
+        \$entry = self::entry(\$operationId);
+
+        return \$entry['permission'] === null && ! \$entry['public'];
+    }
+
+    /**
+     * The people an operation is built in for, any one of whom is answered (`x-builtIn.for`).
+     *
+     * @param  string  \$operationId  The operation's id, as the contract names it.
+     * @return list<Relationship|BuiltInHolder> Empty where it is built in for nobody, or by record.
+     *
+     * @throws \OutOfBoundsException When the contract has no such operation.
+     */
+    public static function builtInFor(string \$operationId): array
+    {
+        return self::entry(\$operationId)['for'];
+    }
+
+    /**
+     * The relationship a caller must stand in to each record of an operation's path, all at once
+     * (`x-builtIn.forEach`).
+     *
+     * @param  string  \$operationId  The operation's id, as the contract names it.
+     * @return array<string, Relationship> By path parameter; empty where it is not built in by record.
+     *
+     * @throws \OutOfBoundsException When the contract has no such operation.
+     */
+    public static function builtInForEach(string \$operationId): array
+    {
+        return self::entry(\$operationId)['forEach'];
+    }
+
+    /**
+     * The permissions an operation's own code also asks, beside its own (`x-alsoAsks`).
+     *
+     * @param  string  \$operationId  The operation's id, as the contract names it.
+     * @return list<PermissionKey>
+     *
+     * @throws \OutOfBoundsException When the contract has no such operation.
+     */
+    public static function alsoAsks(string \$operationId): array
+    {
+        return self::entry(\$operationId)['alsoAsks'];
+    }
+
+    /**
+     * An operation's row.
+     *
+     * @param  string  \$operationId  The operation's id, as the contract names it.
+     * @return array{permission: ?PermissionKey, public: bool, for: list<Relationship|BuiltInHolder>, forEach: array<string, Relationship>, alsoAsks: list<PermissionKey>}
+     *
+     * @throws \OutOfBoundsException When the contract has no such operation.
+     */
+    private static function entry(string \$operationId): array
+    {
+        return self::OPERATIONS[\$operationId] ?? throw new \OutOfBoundsException("The contract has no operation {\$operationId}.");
+    }
+}
+
+PHP);
+    }
+
+    /**
+     * A built-in holder of `x-builtIn.for` as a case: a relationship, or a holder that is not one
+     * (`signedIn`, `goodStanding`).
+     *
+     * @param  string  $id  The operation's id.
+     * @param  string  $holder  The holder.
+     *
+     * @throws \LogicException When neither catalogue holds it.
+     */
+    private function holderCase(string $id, string $holder): string
+    {
+        return in_array($holder, $this->enums['BuiltInHolder'] ?? [], true)
+            ? $this->catalogueCase($id, 'BuiltInHolder', $holder)
+            : $this->catalogueCase($id, 'Relationship', $holder);
+    }
+
+    /**
+     * A value of a catalogue as its enum's case.
+     *
+     * @param  string  $id  The operation's id.
+     * @param  string  $enum  The catalogue's enum class.
+     * @param  string  $value  The value.
+     *
+     * @throws \LogicException When the catalogue does not hold it.
+     */
+    private function catalogueCase(string $id, string $enum, string $value): string
+    {
+        if (! in_array($value, $this->enums[$enum] ?? [], true)) {
+            throw new \LogicException("{$id}: {$value} is not in the contract's catalogue of {$enum}.");
+        }
+
+        return $enum.'::'.$this->caseName($value);
     }
 
     /**

@@ -374,8 +374,10 @@ final readonly class ListFilterSchemas
     }
 
     /**
-     * The `x-shownWith` of some permissions: the list of their keys, and null where there is none, or
-     * where the list's own permission is one of them.
+     * The `x-shownWith` of some permissions: the list of their keys for every record, and null where there
+     * is none, or where the list's own permission is one of them. A key only a relationship gives, for one's
+     * own record, is left out: a filter or an order runs across every row of the list, which no relationship
+     * to one record reaches.
      *
      * @param  list<Permission>  $permissions  The permissions, any one of them enough.
      * @param  ?string  $listPermission  The list's own permission.
@@ -383,7 +385,7 @@ final readonly class ListFilterSchemas
      */
     private static function shownWith(array $permissions, ?string $listPermission): ?array
     {
-        $keys = array_map(static fn (Permission $permission): string => $permission->value, $permissions);
+        $keys = array_values(array_map(static fn (Permission $permission): string => $permission->value, array_filter($permissions, static fn (Permission $permission): bool => ! $permission->isMine())));
         if ($keys === [] || in_array($listPermission, $keys, true)) {
             return null;
         }

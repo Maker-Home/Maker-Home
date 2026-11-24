@@ -31,11 +31,11 @@ use App\Support\Contract\ShownWith;
 #[Filter('planId', reads: 'plan')]
 #[Filter('suspended')]
 #[Filter('hasSignIn', reads: 'signInAddress')]
-#[Filter('savedMethod', shownWith: new ShownWith(Permission::MoneyPaymentMethodView, Permission::MoneyPaymentMethodMineView))]
-#[Filter('holdsCertificationsToEnter', shownWith: new ShownWith(Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView))]
+#[Filter('savedMethod', shownWith: new ShownWith(Permission::MoneyPaymentMethodView))]
+#[Filter('holdsCertificationsToEnter', shownWith: new ShownWith(Permission::CertificationsCertificationHoldingView))]
 #[Filter('registeredForCourseId', reads: 'id')]
-#[Filter('completedCourseId', shownWith: new ShownWith(Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView))]
-#[Filter('notCompletedCourseId', shownWith: new ShownWith(Permission::CertificationsCertificationHoldingView, Permission::CertificationsCertificationHoldingMineView))]
+#[Filter('completedCourseId', shownWith: new ShownWith(Permission::CertificationsCertificationHoldingView))]
+#[Filter('notCompletedCourseId', shownWith: new ShownWith(Permission::CertificationsCertificationHoldingView))]
 #[Filter('hasComingRegistration', shownWith: new ShownWith(Permission::EventsEventRegistrationView))]
 final class ReadPersonNeighborsRequest extends ApiRequest
 {

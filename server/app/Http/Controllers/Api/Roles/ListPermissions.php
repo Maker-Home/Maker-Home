@@ -10,11 +10,9 @@ use App\Http\Requests\PagedListRequest;
 use App\Http\Resources\Roles\BuiltInPermissionHolder;
 use App\Http\Resources\Roles\Permission;
 use App\Http\Resources\Roles\PermissionList;
-use App\Services\Contract\ContractGenerator;
-use App\Services\Contract\PermissionCatalogue;
+use App\Services\Contract\PermissionEntries;
 use App\Support\JobQueue\SectionPager;
 use App\Support\Refusal;
-use Illuminate\Routing\Router;
 
 /**
  * List the catalogue of permissions (docs/design.md PRM-1, PRM-8): every row of `x-catalogues.permissions`,
@@ -27,15 +25,11 @@ final readonly class ListPermissions
 {
     /**
      * @param  SectionPager  $pager  Pages the list.
-     * @param  PermissionCatalogue  $catalogue  Works out the catalogue from what the operations declare.
-     * @param  ContractGenerator  $generator  Reads what each operation declares.
-     * @param  Router  $router  The routes.
+     * @param  PermissionEntries  $entries  The catalogue's entries, worked out once for the process.
      */
     public function __construct(
         private SectionPager $pager,
-        private PermissionCatalogue $catalogue,
-        private ContractGenerator $generator,
-        private Router $router,
+        private PermissionEntries $entries,
     ) {}
 
     /**
@@ -46,7 +40,7 @@ final readonly class ListPermissions
      */
     public function __invoke(PagedListRequest $request): PermissionList|Refusal
     {
-        $entries = $this->catalogue->catalogues($this->generator->operationsOf($this->router->getRoutes()->getRoutes()))['permissions'];
+        $entries = $this->entries->all();
         $rows = [];
         foreach (PermissionKey::cases() as $key) {
             $entry = $entries[$key->value] ?? null;

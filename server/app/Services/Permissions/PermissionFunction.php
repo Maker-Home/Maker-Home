@@ -227,6 +227,12 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      */
     private const array ABOUT_A_PERSON = [Permission::MembersIdentityCheckCreate, Permission::MembersIdentityCheckView, Permission::AccessAccessCardView, Permission::AccessAccessCardCreate];
 
+    /** The words of the refusal to change a record shared with the caller to read, which only its maker changes. */
+    private const string SHARED_NOT_CHANGED = 'Only the person who saved this can change it. You can save a copy of your own.';
+
+    /** The words of the second factor asked of an instructor to reach the people of the classes they teach. */
+    private const string SECOND_FACTOR_FOR_STUDENTS = 'Verify with your second factor to see the people of the classes you teach, or set one up on the security page if you have none.';
+
     /**
      * @param  PersonRecords  $people  Finds the caller's person and the person whose fields are asked about.
      * @param  PersonRelationships  $relationships  The relationships of PRM-15 between two people.
@@ -305,8 +311,10 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      * The first yes among the answers of some keys, each asked in turn and none after a yes; where none is yes,
      * the refusal that stands first in the order of the step: the second factor needed, then the audience's
      * own refusal, then the missing permission, and last not found. Between two refusals of one rank the first
-     * stands, but for the missing permission of a record, where the later, the mine key's, stands: a shared
-     * record's refusal comes before a limited holding's.
+     * stands, but for a record where the later, the mine key's, is the shared record's refusal: it comes before
+     * a limited holding's; and before any record, where the later is the second factor asked of an instructor for
+     * their students: it comes before the role's own, as it did when one key was asked. Any other refusal of the
+     * mine key never stands over the every-record key's, so a refusal never names a key only a relationship gives.
      *
      * @param  list<\Closure(): (true|Refusal)>  $answers  Each key's answer, the every-record key's first.
      * @param  bool  $forRecord  Whether the answers are for one record.
@@ -324,7 +332,8 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
             }
             $rank = $ranks[$given->code->value] ?? 0;
             $was = $refused === null ? -1 : ($ranks[$refused->code->value] ?? 0);
-            if ($rank > $was || ($forRecord && $rank === $was && $given->code === RefusalCode::PermissionMissing)) {
+            $later = $forRecord ? self::SHARED_NOT_CHANGED : self::SECOND_FACTOR_FOR_STUDENTS;
+            if ($rank > $was || ($rank === $was && $given->message === $later)) {
                 $refused = $given;
             }
         }
@@ -2190,7 +2199,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
     {
         return new Refusal(
             RefusalCode::PermissionMissing,
-            'Only the person who saved this can change it. You can save a copy of your own.',
+            self::SHARED_NOT_CHANGED,
             'The record is shared with the caller to read; the operation requires the permission '.$permission->value.' for it, which only its maker holds.',
             permission: $permission,
         );
@@ -2252,7 +2261,7 @@ final readonly class PermissionFunction implements CourseFieldDecider, FieldsSho
      */
     private static function secondFactorNeededForStudents(Permission $permission): Refusal
     {
-        return new Refusal(RefusalCode::SecondFactorNeeded, 'Verify with your second factor to see the people of the classes you teach, or set one up on the security page if you have none.', "The relationship student gives {$permission->value} here only while the second factor is live in this session.");
+        return new Refusal(RefusalCode::SecondFactorNeeded, self::SECOND_FACTOR_FOR_STUDENTS, "The relationship student gives {$permission->value} here only while the second factor is live in this session.");
     }
 
     /**
