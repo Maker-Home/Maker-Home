@@ -96,8 +96,6 @@ enum Verb: string
 
     /**
      * Its row's label in x-catalogues.verbs, as the catalogue gives it.
-     *
-     * @return string
      */
     public function label(): string
     {

@@ -30,6 +30,7 @@ final readonly class ManagedEvent
      * @param  bool  $waitlistModeOwn  Whether it states how its waiting list works itself; false where it follows the organization's default.
      * @param  list<string>  $instructorsNotCertified  Its instructors whose holding of its course's instructor certification does not count now, expired, lapsed, revoked or ended, by name: the class keeps them (CERT-11). Empty for an event of no course, and for one all of whose instructors hold it.
      * @param  bool|null  $mayTakeAttendance  Whether the caller may take its attendance now, as the calendar answers it to a person: as one of its instructors, with their roles' powers live and a token that carries their roles, or by a role that takes every event's; false for a key. Left out for a caller who may not read its roster.
+     * @param  bool|null  $maySubmitAttendance  Whether the caller may submit its attendance now (`submitEventAttendance`), as the calendar answers it to a person; false for a key. Left out for a caller who may not read its roster.
      * @param  EventPayArrangement|null  $payArrangement  How its instructors are paid, as in force, with each one's share, and once its attendance is submitted as it was then; given only to a caller who holds the permission to read the pay of instructors or to set it.
      * @param  list<EventListing>|null  $listings  Where it is posted, one for each place it has, by the place's name: until it is published every place an event can be posted to now, each not posted yet; once published those of its run, written for each place in use as it is published, moments after it. A repeat answers its run's. Given by the read alone.
      * @param  list<LineTypeTaxClass>|null  $taxClasses  The lines of a general event set apart in a tax class of their own (PAY-67), its seat (`classSeat`) before its materials fee (`materialsFee`); empty where neither is, and null for a class, whose lines its course sets apart. Given only to a caller who holds the permission to read the tax table or to manage it.
@@ -51,6 +52,7 @@ final readonly class ManagedEvent
         public bool $waitlistModeOwn,
         public array $instructorsNotCertified,
         public ?bool $mayTakeAttendance,
+        public ?bool $maySubmitAttendance,
         public ?EventPayArrangement $payArrangement,
         public ?array $listings,
         public ?array $taxClasses,
@@ -82,6 +84,7 @@ final readonly class ManagedEvent
             waitlistModeOwn: Decode::asBool(Decode::field($data, 'waitlistModeOwn')),
             instructorsNotCertified: array_map(static fn (mixed $item): string => Decode::asString($item), Decode::asList(Decode::field($data, 'instructorsNotCertified'))),
             mayTakeAttendance: ($data['mayTakeAttendance'] ?? null) === null ? null : Decode::asBool($data['mayTakeAttendance'] ?? null),
+            maySubmitAttendance: ($data['maySubmitAttendance'] ?? null) === null ? null : Decode::asBool($data['maySubmitAttendance'] ?? null),
             payArrangement: ($data['payArrangement'] ?? null) === null ? null : EventPayArrangement::fromArray(Decode::asObject($data['payArrangement'] ?? null)),
             listings: ($data['listings'] ?? null) === null ? null : array_map(static fn (mixed $item): EventListing => EventListing::fromArray(Decode::asObject($item)), Decode::asList($data['listings'] ?? null)),
             taxClasses: ($data['taxClasses'] ?? null) === null ? null : array_map(static fn (mixed $item): LineTypeTaxClass => LineTypeTaxClass::fromArray(Decode::asObject($item)), Decode::asList($data['taxClasses'] ?? null)),
@@ -112,6 +115,7 @@ final readonly class ManagedEvent
         $fields['waitlistModeOwn'] = $this->waitlistModeOwn;
         $fields['instructorsNotCertified'] = $this->instructorsNotCertified;
         $fields['mayTakeAttendance'] = $this->mayTakeAttendance;
+        $fields['maySubmitAttendance'] = $this->maySubmitAttendance;
         $fields['payArrangement'] = $this->payArrangement === null ? null : $this->payArrangement->toArray();
         $fields['listings'] = $this->listings === null ? null : array_map(static fn (EventListing $item): array => $item->toArray(), $this->listings);
         $fields['taxClasses'] = $this->taxClasses === null ? null : array_map(static fn (LineTypeTaxClass $item): array => $item->toArray(), $this->taxClasses);

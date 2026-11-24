@@ -31,7 +31,7 @@ use App\Support\Contract\ContractError;
  * A value's meaning is its case's doc comment, and a case with none stops the generator: no meaning is
  * written empty. The block says what each value means for the catalogues {@see self::EXPLAINED} lists, and
  * this class is the one that answers which those are; the schema of any other catalogue enum (the areas,
- * the levels, what a limit is counted by, the hook names) says it value by value, as every other enum's
+ * the verbs, what a limit is counted by, the hook names) says it value by value, as every other enum's
  * does. A field typed by an enum is a reference to a schema named for the enum; the catalogues of
  * permissions, rate limit classes and refusal codes are long and grow, so a field of one is text that
  * names the catalogue, and the catalogue lists the values.

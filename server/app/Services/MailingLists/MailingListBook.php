@@ -163,8 +163,8 @@ final readonly class MailingListBook
     /**
      * Whether the caller reads every list whole: they hold the permission to view the lists, or to manage them,
      * for every record, by a role live now or a key's grant. A caller who may write a list reads it, since every
-     * write answers the list whole; a role that manages the lists holds the permission to view them by its
-     * levels, and a key that is given the one is given the other here. A link's token never does, and a token
+     * write answers the list whole, so a role or a key that holds the permission to edit every list is
+     * answered as one that views every list. A link's token never does, and a token
      * its owner narrowed does only where its choice gives the messages area, as it was given the whole list
      * before; otherwise it reads the lists that take a sign-up, as anyone may.
      *

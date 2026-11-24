@@ -3,7 +3,7 @@
 /*
  * The operations of the instructor pay tag (docs/design.md INS-3): how the instructors of a course's
  * classes, and of one class, are paid, and each instructor's share of a class. Setting one is a permission
- * apart from the levels, which the events role and the treasurer start with; a key holds none of it. The
+ * of its own, which the events role and the treasurer start with. The
  * arrangements are read on a course and on a class, by a caller who sees money or may set them. What each
  * instructor earned for a class is worked out when its attendance is submitted (INS-4): a role that sees
  * money lists every line and a person their own, and the treasurer approves a line or sets the figure an

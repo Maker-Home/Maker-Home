@@ -22,8 +22,6 @@ enum Area: string
 
     /**
      * Its row's title in x-catalogues.areas, as the catalogue gives it.
-     *
-     * @return string
      */
     public function title(): string
     {

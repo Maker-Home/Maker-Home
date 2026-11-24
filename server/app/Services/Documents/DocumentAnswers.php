@@ -69,7 +69,7 @@ final readonly class DocumentAnswers
         $inUse = $this->book->readsEvery($caller) ? $this->book->audienceInUse($audience) : null;
         $carriers = $this->attached->carriersOf($document);
 
-        return $this->answer($document, $current, $audience, $inUse, $this->book->mayChange($caller, $document), $current->body, $files, $current->body_format, [
+        return $this->answer($document, $current, $audience, $inUse, $this->yours($caller, $document), $current->body, $files, $current->body_format, [
             array_values(array_filter(array_map(CourseSummary::of(...), $carriers['courses']))),
             array_map(CertificationSummary::of(...), $carriers['certifications']),
         ], $this->pdfsOf([$current])[$current->id] ?? null);
@@ -78,7 +78,7 @@ final readonly class DocumentAnswers
     /**
      * Documents in a list, as its rows give them to the caller, without their bodies or files. Whether each
      * audience can still be chosen is worked out only for a caller who reads every document, once for each
-     * audience among them. Whether the caller may change a document hangs only on whether it must be signed and
+     * audience among them. Which acts the caller may take on a document hangs only on whether it must be signed and
      * whether it is retired, so the permission function is asked once for a document that must be signed and
      * once for one that need not; for a caller who does not manage documents, who may write some as a steward of
      * their certifications, it is asked of each document that need not be signed, and what those certifications are
@@ -93,7 +93,7 @@ final readonly class DocumentAnswers
         $current = $this->book->currentOf($documents);
         $everyDocument = $this->book->readsEvery($caller);
         $inUse = [];
-        $mayChange = [];
+        $yours = [];
         // A steward writes some documents and not others: each is asked, and what their certifications are is read
         // for the whole page at once, the first time the permission function asks, which it does only of a steward.
         $oneByOne = ! $this->book->changesAny($caller);
@@ -101,15 +101,31 @@ final readonly class DocumentAnswers
             $this->attached->readLaterTogether($documents);
         }
 
-        return array_map(function (Document $document) use ($caller, $current, $everyDocument, $oneByOne, &$inUse, &$mayChange): DocumentAnswer {
+        return array_map(function (Document $document) use ($caller, $current, $everyDocument, $oneByOne, &$inUse, &$yours): DocumentAnswer {
             $audience = $this->versions->audienceOf($document, $current[$document->id]);
             $audienceInUse = $everyDocument ? ($inUse[self::keyOf($audience)] ??= $this->book->audienceInUse($audience)) : null;
-            $changes = $document->retired_at === null && ($oneByOne && ! $document->mustBeSigned()
-                ? $this->book->mayChange($caller, $document)
-                : ($mayChange[$document->mustBeSigned() ? 'signed' : 'unsigned'] ??= $this->book->mayChange($caller, $document)));
+            $acts = $document->retired_at !== null ? new DocumentYours(false, false, false) : ($oneByOne && ! $document->mustBeSigned()
+                ? $this->yours($caller, $document)
+                : ($yours[$document->mustBeSigned() ? 'signed' : 'unsigned'] ??= $this->yours($caller, $document)));
 
-            return $this->answer($document, $current[$document->id], $audience, $audienceInUse, $changes, null, null);
+            return $this->answer($document, $current[$document->id], $audience, $audienceInUse, $acts, null, null);
         }, $documents);
+    }
+
+    /**
+     * Which acts the caller may take on a document, each asked of the permission function by its own pair: none
+     * on a retired document.
+     *
+     * @param  Caller  $caller  Who is calling.
+     * @param  Document  $document  The document.
+     */
+    private function yours(Caller $caller, Document $document): DocumentYours
+    {
+        return new DocumentYours(
+            $this->book->mayChange($caller, $document, ...DocumentBook::CHANGE),
+            $this->book->mayChange($caller, $document, ...DocumentBook::PUBLISH),
+            $this->book->mayChange($caller, $document, ...DocumentBook::RETIRE),
+        );
     }
 
     /**
@@ -119,14 +135,14 @@ final readonly class DocumentAnswers
      * @param  DocumentVersionRecord  $current  The version it stands at.
      * @param  ?PeopleSetChoice  $audience  Who may read it; null for everyone.
      * @param  ?bool  $audienceInUse  Whether the audience can still be chosen; null where it was not worked out.
-     * @param  bool  $mayChange  Whether the caller may change the document, retired or not.
+     * @param  DocumentYours  $yours  Which acts the caller may take on the document.
      * @param  ?string  $body  Its body; null for a row.
      * @param  ?list<DocumentFile>  $files  Its files; null for a row.
      * @param  ?DocumentBodyFormat  $bodyFormat  How its body is drawn; null for a row.
      * @param  ?array{0: list<CourseSummary>, 1: list<CertificationSummary>}  $carriers  The courses and the certifications it goes with; null for a row.
      * @param  ?DocumentVersionPdf  $pdf  The PDF of the version it stands at, where that is given as one; null for text and for a row.
      */
-    private function answer(Document $document, DocumentVersionRecord $current, ?PeopleSetChoice $audience, ?bool $audienceInUse, bool $mayChange, ?string $body, ?array $files, ?DocumentBodyFormat $bodyFormat = null, ?array $carriers = null, ?DocumentVersionPdf $pdf = null): DocumentAnswer
+    private function answer(Document $document, DocumentVersionRecord $current, ?PeopleSetChoice $audience, ?bool $audienceInUse, DocumentYours $yours, ?string $body, ?array $files, ?DocumentBodyFormat $bodyFormat = null, ?array $carriers = null, ?DocumentVersionPdf $pdf = null): DocumentAnswer
     {
         $retired = $document->retired_at !== null;
 
@@ -139,7 +155,7 @@ final readonly class DocumentAnswers
             ! $retired && $this->versions->inMenuOf($document),
             DocumentSigning::of($document),
             $document->retired_at,
-            new DocumentYours($mayChange && ! $retired),
+            $yours,
             $audienceInUse,
             $current->link_address,
             $body,

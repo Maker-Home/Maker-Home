@@ -7,15 +7,22 @@ namespace App\Http\Resources\Documents;
 use App\Support\Contract\Derived;
 
 /**
- * What a document is to the caller (docs/design.md CNT-1, CNT-7): whether they may change it.
+ * What a document is to the caller (docs/design.md CNT-1, CNT-7): which of its acts they may take, one flag for
+ * each act's permission, as the permission function answers for this document. Each is false for a retired
+ * document, which is changed no more. A document that must be signed is written by whoever manages agreements,
+ * and by nobody else; any other, by whoever holds the act's permission, and by a steward of a certification it
+ * goes with.
  */
 final readonly class DocumentYours
 {
     /**
-     * @param  bool  $mayChange  Whether the caller may change it, as the permission function answers for this
-     *                           document: true where they may write it and it is not retired. A document that must
-     *                           be signed is written by whoever manages agreements, and by nobody else; any other,
-     *                           by whoever manages documents.
+     * @param  bool  $mayChange  Whether the caller may change it (`changeDocument`).
+     * @param  bool  $mayPublish  Whether the caller may publish a new version of it (`publishDocumentVersion`).
+     * @param  bool  $mayRetire  Whether the caller may retire it (`retireDocument`).
      */
-    public function __construct(#[Derived] public bool $mayChange) {}
+    public function __construct(
+        #[Derived] public bool $mayChange,
+        #[Derived] public bool $mayPublish,
+        #[Derived] public bool $mayRetire,
+    ) {}
 }

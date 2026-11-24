@@ -619,7 +619,6 @@ final class CertificationSources implements HeldCertificationSources
 
     /**
      * The SQL condition of a certification that carries anything, for a query that reads `certifications`:
-     * a level above none in some area ({@see Certification::levels()}), or a permission apart.
      * a permission stored for it.
      *
      * @return literal-string

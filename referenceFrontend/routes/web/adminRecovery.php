@@ -30,10 +30,10 @@ Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(
     Route::get('/recoveryCases', ListRecoveryCases::class)->name('recoveryCases.index');
     Route::get('/recoveryCases/{recoveryCaseId}', ShowRecoveryCase::class)->where('recoveryCaseId', $id)->name('recoveryCases.show');
     Route::get('/recoveryCases/{recoveryCaseId}/close', ShowCloseRecoveryCase::class)->where('recoveryCaseId', $id)->name('recoveryCases.close');
-    Route::post('/recoveryCases/{recoveryCaseId}/close', CloseRecoveryCase::class)->where('recoveryCaseId', $id)->name('recoveryCases.closure');
+    Route::post('/recoveryCases/{recoveryCaseId}/closure', CloseRecoveryCase::class)->where('recoveryCaseId', $id)->name('recoveryCases.closure');
     Route::get('/recoveryCases/{recoveryCaseId}/contact', ShowLogContact::class)->where('recoveryCaseId', $id)->name('recoveryCases.contact');
     Route::post('/recoveryCases/{recoveryCaseId}/notes', AddRecoveryCaseNote::class)->where('recoveryCaseId', $id)->name('recoveryCases.notes');
-    Route::post('/recoveryCases/{recoveryCaseId}/sendReminder', SendRecoveryCaseReminder::class)->where('recoveryCaseId', $id)->name('recoveryCases.remind');
+    Route::post('/recoveryCases/{recoveryCaseId}/reminders', SendRecoveryCaseReminder::class)->where('recoveryCaseId', $id)->name('recoveryCases.remind');
     Route::get('/recoveryCases/{recoveryCaseId}/hold', ShowHoldRecoveryCase::class)->where('recoveryCaseId', $id)->name('recoveryCases.hold');
     Route::put('/recoveryCases/{recoveryCaseId}/hold', HoldRecoveryCase::class)->where('recoveryCaseId', $id)->name('recoveryCases.putHold');
     Route::delete('/recoveryCases/{recoveryCaseId}/hold', ReleaseRecoveryCase::class)->where('recoveryCaseId', $id)->name('recoveryCases.release');

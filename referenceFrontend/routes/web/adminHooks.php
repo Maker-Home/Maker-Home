@@ -37,10 +37,10 @@ Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(
 
     Route::get('/webhookDeliveries', ShowWebhookDeliveries::class)->name('webhookDeliveries');
     Route::get('/webhookDeliveries/{webhookDeliveryId}', ShowWebhookDelivery::class)->name('webhookDeliveries.show');
-    Route::post('/webhookDeliveries/{webhookDeliveryId}/replay', ReplayWebhookDelivery::class)->name('webhookDeliveries.replay');
+    Route::post('/webhookDeliveries/{webhookDeliveryId}/replays', ReplayWebhookDelivery::class)->name('webhookDeliveries.replay');
 
     Route::get('/incomingWebhooks', ShowIncomingWebhooks::class)->name('incomingWebhooks');
     Route::get('/incomingWebhooks/{incomingWebhookId}', ShowIncomingWebhook::class)->name('incomingWebhooks.show');
-    Route::post('/incomingWebhooks/{incomingWebhookId}/replay', ReplayIncomingWebhook::class)->name('incomingWebhooks.replay');
-    Route::post('/incomingWebhooks/{incomingWebhookId}/refuse', RefuseIncomingWebhook::class)->name('incomingWebhooks.refuse');
+    Route::post('/incomingWebhooks/{incomingWebhookId}/replays', ReplayIncomingWebhook::class)->name('incomingWebhooks.replay');
+    Route::post('/incomingWebhooks/{incomingWebhookId}/refusals', RefuseIncomingWebhook::class)->name('incomingWebhooks.refuse');
 });

@@ -109,13 +109,14 @@ final readonly class ImportSourcePage implements PluginPageSource
     #[\Override]
     public function section(InstalledPlugin $plugin, Caller $caller): PluginSection
     {
-        $runs = $this->permissions->forOperation($caller, Permission::SystemImportRunCreate, Permission::SystemImportLinkCreate, Permission::SystemImportLinkDelete, Permission::SystemImportRunSettleGoneRecord) === true;
         $finished = $plugin->recordId === null ? null : $this->runs->latestEnded($plugin->recordId, true);
 
         return PluginSection::ofImportRuns(new ImportRunsSection(
             $plugin->id,
-            $runs,
-            $runs,
+            $this->permissions->forOperation($caller, Permission::SystemImportRunCreate) === true,
+            $this->permissions->forOperation($caller, Permission::SystemImportLinkCreate) === true,
+            $this->permissions->forOperation($caller, Permission::SystemImportLinkDelete) === true,
+            $this->permissions->forOperation($caller, Permission::SystemImportRunSettleGoneRecord) === true,
             $this->permissions->forOperation($caller, Permission::MembersImportRefreshCreate) === true,
             $finished === null ? 0 : $this->runs->waitingForAPerson($finished),
         ));

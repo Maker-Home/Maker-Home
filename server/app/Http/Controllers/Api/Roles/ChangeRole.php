@@ -19,7 +19,7 @@ use App\Support\Refusal;
  * Change what a role may do (docs/design.md PRM-3, PRM-7, SEC-21, R58): only what is sent is changed, and
  * it takes effect on the next request of everyone who holds the role. Nobody raises what a role they
  * hold gives; lowering it is allowed. A role that carries the global admin permission has all
- * permissions whatever its levels, so a change of its levels is refused; its name still changes (D295).
+ * permissions whatever else it lists, so a change of its permissions is refused; its name still changes (D295).
  * What it needs is set whole (PRM-7), and the holders it stops stop at their next request.
  */
 final readonly class ChangeRole

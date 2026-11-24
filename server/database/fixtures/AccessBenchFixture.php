@@ -69,7 +69,7 @@ use Illuminate\Database\ConnectionInterface;
  * a camera or a 2D scanner reads.
  *
  * The reader is named Sample reader, added by the sample admin ({@see SampleAdminFixture}), and its key
- * holds the reader's shape, `access.check.start`, and is not marked as expected to call, so a machine with
+ * holds the reader's shape, `access.access.check`, and is not marked as expected to call, so a machine with
  * no reader announces no quiet key. When it is added it is given the words it shows while it waits, once,
  * so words an admin changes later are kept. The building's network is set to every private and loopback
  * range ({@see BUILDING_NETWORK}), where it lists nothing yet, so the bench reader is answered on the

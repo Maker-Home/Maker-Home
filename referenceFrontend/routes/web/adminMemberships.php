@@ -54,7 +54,7 @@ Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(
     Route::post('/memberships/{membershipId}/planChanges', ChangeMembershipPlan::class)->name('memberships.changePlan');
     Route::post('/memberships/{membershipId}/planChanges/{planChangeId}/remove', CancelPlanChange::class)->name('memberships.cancelPlanChange');
     Route::post('/memberships/{membershipId}/people', AddMembershipPerson::class)->name('memberships.people.add');
-    Route::post('/memberships/{membershipId}/people/{personId}/sendSetUpLink', SendMembershipPersonSetUpLink::class)->name('memberships.people.sendAgain');
+    Route::post('/memberships/{membershipId}/people/{personId}/setUpLinks', SendMembershipPersonSetUpLink::class)->name('memberships.people.sendAgain');
     Route::post('/memberships/{membershipId}/people/{personId}/remove', RemoveMembershipPerson::class)->name('memberships.people.remove');
     Route::post('/memberships/{membershipId}/invitations/{membershipInvitationId}/remove', CancelMembershipInvitation::class)->name('memberships.invitations.cancel');
     Route::get('/people/{personId}/memberships/new', ShowAssignMembership::class)->name('people.memberships.create');

@@ -23,7 +23,7 @@ $id = '[A-Za-z0-9]{22}';
 
 Route::prefix('portal/payments')->middleware(RequireSignIn::ALIAS)->name('portal.payments')->group(function () use ($id): void {
     Route::get('/', ShowPayments::class);
-    Route::post('/invoices/{invoiceId}/pay', PayWithSavedMethod::class)->where('invoiceId', $id)->name('.payWithSavedMethod');
+    Route::post('/invoices/{invoiceId}/savedMethodCharges', PayWithSavedMethod::class)->where('invoiceId', $id)->name('.payWithSavedMethod');
     Route::post('/invoices/{invoiceId}/checkouts', PayWithNewCard::class)->where('invoiceId', $id)->name('.payWithNewCard');
     Route::get('/charges/{chargeId}', ShowCharge::class)->where('chargeId', $id)->name('.charge');
     Route::post('/methodSaves', SaveMethod::class)->name('.saveMethod');

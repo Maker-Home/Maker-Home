@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Contract;
 
+use App\Enums\Catalogue\Relationship;
 use App\Enums\Catalogue\Verb;
 use App\Enums\Permissions\BuiltInHolder;
 use App\Http\Middleware\PermissionRoute;
@@ -618,11 +619,13 @@ final readonly class PermissionCatalogue
                 'meaning' => $this->facts->meanings[$key] ?? $entry['words'],
                 ...($marks['readsPersonalData'] ? ['readsPersonalData' => true] : []),
                 ...($marks['mayBeLimitedTo'] !== [] ? ['mayBeLimitedTo' => $marks['mayBeLimitedTo']] : []),
-                ...($entry['goodStanding'] ? ['heldInGoodStanding' => true] : []),
+                // Good standing gives an every-record key beside a role, and a mine key built in for it alone.
+                ...($entry['goodStanding'] || ($entry['mine'] && in_array(BuiltInHolder::GoodStanding->value, $entry['holders'], true)) ? ['heldInGoodStanding' => true] : []),
                 ...($entry['row'] !== null ? ['row' => $entry['row']] : []),
                 ...($entry['column'] !== null ? ['column' => $entry['column']] : []),
                 ...($entry['tick'] !== null ? ['tick' => $entry['tick']] : []),
                 ...($entry['builtIn'] ? ['builtIn' => true, 'builtInFor' => $this->titledHolders($entry['holders'])] : []),
+                ...($entry['builtIn'] && self::under18($entry['holders']) !== [] ? ['relationshipsUnder18' => self::under18($entry['holders'])] : []),
             ];
         }
 
@@ -631,6 +634,28 @@ final readonly class PermissionCatalogue
             'permissionRows' => $worked['rows'],
             'verbs' => array_map(static fn (Verb $verb): array => ['name' => $verb->value, 'label' => $verb->label()], Verb::cases()),
         ];
+    }
+
+    /**
+     * Of whom a built-in key is built in for, the relationships that hold only while a person is not known to be an
+     * adult (PRM-15, AGE-8), each once, in their order: what the page of age bands lists for the key.
+     *
+     * @param  list<string|array{forEach: array<string, string>}>  $holders  The people.
+     * @return list<string>
+     */
+    private static function under18(array $holders): array
+    {
+        $found = [];
+        foreach ($holders as $holder) {
+            foreach (is_string($holder) ? [$holder] : array_values($holder['forEach']) as $name) {
+                $relationship = Relationship::tryFrom($name);
+                if ($relationship !== null && $relationship->onlyUnder18() && ! in_array($relationship->value, $found, true)) {
+                    $found[] = $relationship->value;
+                }
+            }
+        }
+
+        return $found;
     }
 
     /**

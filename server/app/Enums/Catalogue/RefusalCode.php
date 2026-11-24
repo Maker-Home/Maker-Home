@@ -462,8 +462,8 @@ enum RefusalCode: string
     case LimitNotAllowed = 'limitNotAllowed';
 
     /**
-     * The role carries the global admin permission, so it has all permissions and its levels cannot be
-     * changed (D295).
+     * The role carries the global admin permission, so it has all permissions and the permissions it holds
+     * cannot be changed (D295).
      */
     case RoleHasAllPermissions = 'roleHasAllPermissions';
 

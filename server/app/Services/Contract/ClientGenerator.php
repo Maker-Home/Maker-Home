@@ -668,7 +668,10 @@ final class ClientGenerator
         $none = $missing ? '; null where its row has none' : '';
         $native = $text ? 'string' : 'array';
 
-        return "\n    /**\n     * Its row's {$field} in x-catalogues.{$key}, as the catalogue gives it{$none}.\n     *\n     * @return {$nullable}{$shape}\n     */\n"
+        // A return tag that only repeats the native type is left out, as the formatter leaves it out.
+        $returnTag = $shape === $native ? '' : "\n     *\n     * @return {$nullable}{$shape}";
+
+        return "\n    /**\n     * Its row's {$field} in x-catalogues.{$key}, as the catalogue gives it{$none}.{$returnTag}\n     */\n"
             ."    public function {$field}(): {$nullable}{$native}\n    {\n        return match (\$this) {\n".implode("\n", $arms)."\n        };\n    }\n";
     }
 

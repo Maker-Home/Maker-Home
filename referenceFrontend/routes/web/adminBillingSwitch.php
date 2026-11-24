@@ -25,7 +25,7 @@ Route::prefix('admin/billingSwitch')->middleware(RequireSignIn::ALIAS)->name('ad
     Route::get('/', ListBillerSwitches::class)->name('index');
     Route::get('/storage', ListStorageAtTheStore::class)->name('storage');
     Route::post('/people/{personId}/importRefresh', RefreshSwitchMember::class)->where('personId', $id)->name('refresh');
-    Route::put('/memberships/{membershipId}/switchBiller', SetMembershipBiller::class)->where('membershipId', $id)->name('membershipBiller');
-    Route::put('/recurringItems/{recurringItemId}/switchBiller', SetStorageBiller::class)->where('recurringItemId', $id)->name('storageBiller');
+    Route::put('/memberships/{membershipId}/biller', SetMembershipBiller::class)->where('membershipId', $id)->name('membershipBiller');
+    Route::put('/recurringItems/{recurringItemId}/biller', SetStorageBiller::class)->where('recurringItemId', $id)->name('storageBiller');
     Route::get('/shadowBilling', ListShadowCharges::class)->name('shadowBilling');
 });

@@ -61,4 +61,4 @@ Beside JSON, an operation's body or answer may be one of three other types, each
 
 An operation that is refused without an `Idempotency-Key` names the header as required among its parameters, and is refused `idempotencyKeyNeeded` without it.
 
-A permission's row in `x-catalogues` says how it is held: its area and level, the relationships on record that also give it on one record, whether it is for a person only, whether it reads the personal data of more than one person, whether a person holds it by being in good standing (`heldInGoodStanding`), and the types of record a holding of it may be limited to (`mayBeLimitedTo`).
+A permission's row in `x-catalogues` says how it is held: its area, resource and action, where a screen draws it (`row` and `column`, or `tick`), whether it is built in and for whom (`builtIn`, `builtInFor`, and `relationshipsUnder18` for those that hold only under 18), whether it reads the personal data of more than one person, whether a person holds it by being in good standing (`heldInGoodStanding`), and the types of record a holding of it may be limited to (`mayBeLimitedTo`).

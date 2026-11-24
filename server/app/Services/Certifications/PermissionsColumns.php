@@ -10,7 +10,7 @@ use Illuminate\Database\ConnectionResolverInterface;
 /**
  * Asks the database whether `certifications` keeps what a certification carries yet (docs/design.md PRM-3,
  * PRM-5), and keeps the answer once it is yes: a migration is never taken back, so the columns stay. The
- * migration adds `permissions_within` last, so that column says the levels are there too. Until it has
+ * migration adds `permissions_within` last, so that column says the rest is there too. Until it has
  * run, a certification is made without them and carries nothing, so a server whose code is newer than its
  * database keeps making certifications.
  */

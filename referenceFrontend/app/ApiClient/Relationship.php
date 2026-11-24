@@ -28,8 +28,6 @@ enum Relationship: string
 
     /**
      * Its row's title in x-catalogues.relationships, as the catalogue gives it.
-     *
-     * @return string
      */
     public function title(): string
     {

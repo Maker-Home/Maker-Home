@@ -79,7 +79,7 @@ final readonly class ListPermissions
             $holders[] = is_string($holder) ? new BuiltInPermissionHolder($holder, null, null)
                 : new BuiltInPermissionHolder(null, is_array($holder['forEach'] ?? null) ? array_map('strval', $holder['forEach']) : [], is_string($holder['title'] ?? null) ? $holder['title'] : '');
         }
-        $under18 = array_values(array_filter($key->builtInRelationships(), static fn (Relationship $relationship): bool => $relationship->onlyUnder18()));
+        $under18 = array_values(array_filter(array_map(static fn (mixed $name): ?Relationship => is_string($name) ? Relationship::tryFrom($name) : null, is_array($entry['relationshipsUnder18'] ?? null) ? $entry['relationshipsUnder18'] : [])));
 
         return new Permission(
             $key,
@@ -97,7 +97,7 @@ final readonly class ListPermissions
             $builtIn ? true : null,
             $builtIn ? $holders : null,
             $key->readsPersonalData() ? true : null,
-            $key->heldInGoodStanding() ? true : null,
+            ($entry['heldInGoodStanding'] ?? false) === true ? true : null,
             $key->mayBeLimitedTo() === [] ? null : $key->mayBeLimitedTo(),
             $builtIn && $under18 !== [] ? $under18 : null,
         );

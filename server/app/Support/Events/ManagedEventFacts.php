@@ -36,6 +36,7 @@ final readonly class ManagedEventFacts
      * @param  bool  $waitlistModeOwn  Whether it states how its waiting list works itself.
      * @param  list<PublicId>  $instructorsNotCertified  Its instructors not certified to teach it now.
      * @param  ?bool  $mayTakeAttendance  Whether the caller may take its attendance now; null for a caller who may not read its roster.
+     * @param  ?bool  $maySubmitAttendance  Whether the caller may submit its attendance now; null for a caller who may not read its roster.
      * @param  ?EventPayArrangement  $payArrangement  How its instructors are paid; null for none.
      * @param  ?list<EventListing>  $listings  Where it is posted; null for a row of a list, which is built without it.
      * @param  ?list<LineTypeTaxClass>  $taxClasses  The lines of a general event set apart in a tax class of their own; null for a class.
@@ -56,6 +57,7 @@ final readonly class ManagedEventFacts
         public bool $waitlistModeOwn,
         public array $instructorsNotCertified,
         public ?bool $mayTakeAttendance,
+        public ?bool $maySubmitAttendance,
         public ?EventPayArrangement $payArrangement,
         public ?array $listings,
         public ?array $taxClasses,

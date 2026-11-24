@@ -21,6 +21,7 @@ final readonly class CalendarYours
      * @param  bool  $paymentUnderWay  Whether a purchase of seats at this event that they started has a charge not settled; while it has, they may not register.
      * @param  WaitlistEntry|null  $waitlistEntry  Their place on the event's waitlist that has not ended; null for none.
      * @param  bool  $mayTakeAttendance  Whether they may take its attendance now: as one of its instructors, with their roles' powers live and a token that carries their roles, or by a role that takes every event's.
+     * @param  bool  $maySubmitAttendance  Whether they may submit its attendance now (`submitEventAttendance`), as they may take it: as one of its instructors, with their roles' powers live and a token that carries their roles, or by a role that submits every event's.
      * @param  bool  $mayMoveOrCancel  Whether any move or a cancel of it that they asked for now would be made at once: they may ask for one, as one of its instructors, nobody is signed up for it and no meeting of it has started. False where somebody is signed up, so any request would wait for an admin; where a meeting has started, so a cancel, or a move of its area or of a meeting that has started, would wait for an admin, while a move of the meetings still to come alone is made at once; and where they may make none.
      * @param  bool  $mayMessage  Whether they may send the people registered for it a message now, as the permission function answers it for this event: as one of its instructors while their reach over the class lasts, with their roles' powers live and a token that carries their roles, or by a role that messages every event's; false for a canceled event. Worked out at the moment of the answer.
      * @param  bool  $maySetLinks  Whether they may set its links now, as the permission function answers it for this event and as setting them asks it: as one of its instructors while their reach over the class lasts, with their roles' powers live and a token that carries their roles, or by a role that sets every event's; false for a canceled event. Worked out at the moment of the answer.
@@ -33,6 +34,7 @@ final readonly class CalendarYours
         public bool $paymentUnderWay,
         public ?WaitlistEntry $waitlistEntry,
         public bool $mayTakeAttendance,
+        public bool $maySubmitAttendance,
         public bool $mayMoveOrCancel,
         public bool $mayMessage,
         public bool $maySetLinks,
@@ -55,6 +57,7 @@ final readonly class CalendarYours
             paymentUnderWay: Decode::asBool(Decode::field($data, 'paymentUnderWay')),
             waitlistEntry: (Decode::field($data, 'waitlistEntry')) === null ? null : WaitlistEntry::fromArray(Decode::asObject(Decode::field($data, 'waitlistEntry'))),
             mayTakeAttendance: Decode::asBool(Decode::field($data, 'mayTakeAttendance')),
+            maySubmitAttendance: Decode::asBool(Decode::field($data, 'maySubmitAttendance')),
             mayMoveOrCancel: Decode::asBool(Decode::field($data, 'mayMoveOrCancel')),
             mayMessage: Decode::asBool(Decode::field($data, 'mayMessage')),
             maySetLinks: Decode::asBool(Decode::field($data, 'maySetLinks')),
@@ -76,6 +79,7 @@ final readonly class CalendarYours
         $fields['paymentUnderWay'] = $this->paymentUnderWay;
         $fields['waitlistEntry'] = $this->waitlistEntry === null ? null : $this->waitlistEntry->toArray();
         $fields['mayTakeAttendance'] = $this->mayTakeAttendance;
+        $fields['maySubmitAttendance'] = $this->maySubmitAttendance;
         $fields['mayMoveOrCancel'] = $this->mayMoveOrCancel;
         $fields['mayMessage'] = $this->mayMessage;
         $fields['maySetLinks'] = $this->maySetLinks;

@@ -84,6 +84,15 @@ final readonly class DocumentBook
     /** The most documents one call reads to fill a page of a list kept to what a caller may see. */
     private const int SCAN_LIMIT = 2000;
 
+    /** Changing a document, by its key for every record and its mine twin. */
+    public const array CHANGE = [Permission::MessagesDocumentEdit, Permission::MessagesDocumentMineEdit];
+
+    /** Publishing a version of a document, by its key for every record and its mine twin. */
+    public const array PUBLISH = [Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentVersionMineCreate];
+
+    /** Retiring a document, by its key for every record and its mine twin. */
+    public const array RETIRE = [Permission::MessagesDocumentDelete, Permission::MessagesDocumentMineDelete];
+
     /**
      * @param  ConnectionResolverInterface  $connections  The transaction every change runs in. Its default connection is asked at each call.
      * @param  CursorPager  $pager  Documents the lists.
@@ -541,10 +550,11 @@ final readonly class DocumentBook
      *
      * @param  Caller  $caller  Who is calling.
      * @param  Document  $document  The document.
+     * @param  Permission  ...$permissions  The acts asked, any one of which answers ({@see CHANGE}, {@see PUBLISH}, {@see RETIRE}): all three where none is named.
      */
-    public function mayChange(Caller $caller, Document $document): bool
+    public function mayChange(Caller $caller, Document $document, Permission ...$permissions): bool
     {
-        return $document->retired_at === null && $this->permissions->forRecord($caller, [Permission::MessagesDocumentEdit, Permission::MessagesDocumentMineEdit, Permission::MessagesDocumentVersionCreate, Permission::MessagesDocumentVersionMineCreate, Permission::MessagesDocumentDelete, Permission::MessagesDocumentMineDelete], $this->attached->readLater($document)) === true;
+        return $document->retired_at === null && $this->permissions->forRecord($caller, $permissions === [] ? [...self::CHANGE, ...self::PUBLISH, ...self::RETIRE] : array_values($permissions), $this->attached->readLater($document)) === true;
     }
 
     /**
@@ -670,9 +680,8 @@ final readonly class DocumentBook
     /**
      * Whether the caller reads every document, retired ones and those for any set included: they hold the
      * permission to read every document, or to manage documents, for every record, live now. A caller who may
-     * write a document reads it, since every write answers the document whole; a role that manages documents
-     * holds the permission to read every one by its levels, and a key that is given the one is given the other
-     * here.
+     * write a document reads it, since every write answers the document whole, and a role or a key that holds
+     * the permission to edit every document is answered as one that reads every one.
      *
      * @param  Caller  $caller  Who is calling.
      */

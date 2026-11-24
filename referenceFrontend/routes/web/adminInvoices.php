@@ -27,7 +27,7 @@ Route::prefix('admin')->middleware(RequireSignIn::ALIAS)->name('admin.')->group(
     Route::get('/invoices/{invoiceId}', ShowInvoice::class)->where('invoiceId', $id)->name('invoices.show');
     Route::post('/invoices/{invoiceId}/charge', ChargeInvoice::class)->where('invoiceId', $id)->name('invoices.charge');
     Route::get('/invoices/{invoiceId}/payment', ShowRecordPayment::class)->where('invoiceId', $id)->name('invoices.payment');
-    Route::post('/invoices/{invoiceId}/recordOutsidePayment', RecordOutsidePayment::class)->where('invoiceId', $id)->name('invoices.recordPayment');
+    Route::post('/invoices/{invoiceId}/outsidePayments', RecordOutsidePayment::class)->where('invoiceId', $id)->name('invoices.recordPayment');
     Route::get('/invoices/{invoiceId}/lines/{lineId}/adjust', ShowAdjustInvoice::class)->where(['invoiceId' => $id, 'lineId' => $id])->name('invoices.adjust');
     Route::post('/invoices/{invoiceId}/lines/{lineId}/adjustments', AdjustInvoice::class)->where(['invoiceId' => $id, 'lineId' => $id])->name('invoices.adjustments');
     Route::get('/people/{personId}/invoices/new', ShowRaiseInvoice::class)->where('personId', $id)->name('invoices.create');

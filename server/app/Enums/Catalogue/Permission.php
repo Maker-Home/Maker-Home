@@ -1322,7 +1322,7 @@ enum Permission: string
     /** View blocked addresses. */
     case SystemBlockedAddressView = 'system.blockedAddress.view';
 
-    /** State a caller's address. */
+    /** Pass on the network address of a signed-in person. */
     case SystemCallerAddressState = 'system.callerAddress.state';
 
     /** View checkout alerts. */
@@ -1346,7 +1346,7 @@ enum Permission: string
     /** View client apps. */
     case SystemClientView = 'system.client.view';
 
-    /** Global admin. */
+    /** All permissions. */
     case SystemGlobalAdmin = 'system.globalAdmin';
 
     /** Link an imported record to a person. */

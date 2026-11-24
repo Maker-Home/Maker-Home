@@ -52,10 +52,10 @@ final readonly class SavedView
      * @param  array<string, string>  $parameters  Its parameters the caller is given.
      * @param  ?string  $sort  Its order, where the caller is given it.
      * @param  ?PersonSummary  $madeBy  Its maker, where the caller may see their name.
-     * @param  bool  $mayChange  Whether the caller may change it.
+     * @param  SavedViewYours  $yours  Which of its acts the caller may take.
      */
-    public static function of(SavedViewRecord $view, array $parameters, ?string $sort, ?PersonSummary $madeBy, bool $mayChange): self
+    public static function of(SavedViewRecord $view, array $parameters, ?string $sort, ?PersonSummary $madeBy, SavedViewYours $yours): self
     {
-        return new self($view->publicId(), $view->report_key, $view->name, $view->group_by, $parameters, $sort, $view->shared ?? false, $madeBy, new SavedViewYours($mayChange), $view->created_at, $view->updated_at);
+        return new self($view->publicId(), $view->report_key, $view->name, $view->group_by, $parameters, $sort, $view->shared ?? false, $madeBy, $yours, $view->created_at, $view->updated_at);
     }
 }

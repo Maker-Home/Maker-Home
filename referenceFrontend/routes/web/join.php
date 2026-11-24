@@ -43,8 +43,8 @@ Route::prefix('join')->name('join')->group(function () use ($plan, $purchase, $a
     Route::match(['GET', 'POST'], '/purchases/{purchaseId}/agreements/{oldKey}/versions/{versionNumber}/{signature?}', MovedJoiningAgreement::class)
         ->where([...$purchase, 'oldKey' => MovedJoiningAgreement::OLD_KEY, 'versionNumber' => '[1-9][0-9]{0,8}', 'signature' => 'signature'])->name('.agreementMoved');
     Route::post('/purchases/{purchaseId}/checkouts', PayForJoining::class)->where($purchase)->name('.checkouts');
-    Route::post('/purchases/{purchaseId}/complete', CompleteJoining::class)->where($purchase)->name('.completion');
-    Route::post('/purchases/{purchaseId}/cancel', CancelJoining::class)->where($purchase)->name('.cancellation');
+    Route::post('/purchases/{purchaseId}/completion', CompleteJoining::class)->where($purchase)->name('.completion');
+    Route::post('/purchases/{purchaseId}/cancellation', CancelJoining::class)->where($purchase)->name('.cancellation');
     Route::post('/purchases/{purchaseId}/address', ChangeJoiningAddress::class)->where($purchase)->name('.address');
     Route::post('/purchases/{purchaseId}/done', FinishWithJoining::class)->where($purchase)->name('.done');
     Route::put('/purchases/{purchaseId}/discountCode', ApplyJoiningCode::class)->where($purchase)->name('.discountCode');
