@@ -289,7 +289,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
     {
         $this->holding(PermissionKey::EventsEventView);
         $instructor = ['id' => $this->personId, 'etag' => self::SAMPLE_TAG, 'name' => self::ACCOUNT_NAME, 'hasPhoto' => false];
-        $script = fn () => $this->scriptRoster(self::readable(true, self::at('-1 hour'), ['instructors' => [$instructor]]), [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended'])], [self::checkIn('amy', 'Amy Arrived')]);
+        $script = fn (): null => $this->scriptRoster(self::readable(true, self::at('-1 hour'), ['instructors' => [$instructor]]), [self::registrant('amy', 'Amy Arrived', ['attendance' => 'attended'])], [self::checkIn('amy', 'Amy Arrived')]);
         $script();
         $script();
         $this->api->fallback('GET', '/api/v1/events/'.self::EVENT.'/timeEntries', 200, A::list([]));
