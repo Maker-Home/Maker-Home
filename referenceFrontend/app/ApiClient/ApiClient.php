@@ -10441,6 +10441,30 @@ final readonly class ApiClient
     }
 
     /**
+     * Make a signature request at a check-in tablet from the badge or the class pass a person scans there.
+     *
+     * `POST /api/v1/hardware/current/signatureRequests`, permission events.signatureRequest.make.
+     *
+     * @param  CreateHardwareSignatureRequestRequest  $body  What the operation takes.
+     * @param  string|null  $idempotencyKey  A value of the caller's choosing, of printable ASCII characters and no space. A repeat of the call with the same value is answered with the first result (API-4).
+     *
+     * @throws UnexpectedAnswer When the answer is not what the contract says.
+     */
+    public function createHardwareSignatureRequest(#[\SensitiveParameter] CreateHardwareSignatureRequestRequest $body, ?string $idempotencyKey = null): SignatureRequest|Refusal
+    {
+        $headers = [];
+        if ($idempotencyKey !== null) {
+            $headers['Idempotency-Key'] = $idempotencyKey;
+        }
+        $response = $this->transport->send('POST', '/api/v1/hardware/current/signatureRequests', [], $body->toArray(), $headers);
+        if (! $response->successful()) {
+            return $this->refusal($response);
+        }
+
+        return SignatureRequest::fromArray(Decode::asObject($response->object()));
+    }
+
+    /**
      * Read a piece of hardware.
      *
      * `GET /api/v1/hardware/{hardwareId}`, permission access.hardware.view.

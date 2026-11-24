@@ -747,7 +747,8 @@ enum RefusalCode: string
 
     /**
      * The person is current in the agreement already, so no signature request is made for them to sign it
-     * at onboarding (MEM-22); or the part signed, the person's own or a parent's or guardian's, counts
+     * at onboarding (MEM-22), or is current in everything a check-in tablet's place requires, so a scan
+     * there asks nothing (HW-12); or the part signed, the person's own or a parent's or guardian's, counts
      * already for that version (AGR-8).
      */
     case AlreadySigned = 'alreadySigned';

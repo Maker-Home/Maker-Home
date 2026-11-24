@@ -65,7 +65,9 @@ use Psr\Log\LoggerInterface;
  * check-in, a check-in tablet's among them, makes a request for one person who waits at a class's check-in,
  * asking one document they still sign: an agreement its place requires, or one the class's course asks (CNT-7). At onboarding, an admin who records paper signatures by a
  * role makes one for a person to sign one agreement, with no check-in: a request made for a person, signed
- * at the place `onboarding`. A code's secret, 256 random bits, is shown once, in the
+ * at the place `onboarding`. A check-in tablet, pointed at a class or not, makes one too, with no check-in, from a
+ * badge or a class pass shown to it ({@see HardwareSignatureRequests}): a request made for a person, which keeps
+ * the type of credential shown and is signed at the place `checkInTablet`. A code's secret, 256 random bits, is shown once, in the
  * answer of the press alone, and kept only as a fingerprint, as an event walk-in code's is: its id alone
  * is no credential. A new code for the same check-in ends the one before it, by the rule of where a
  * request stands, with nothing stored.
@@ -319,6 +321,48 @@ final readonly class SignatureRequests
     }
 
     /**
+     * Make a code for a person to sign an agreement at a check-in tablet, with no check-in, from a credential
+     * shown there, inside the caller's transaction: the person's row held for update, and the key's after it,
+     * so that two scans for one person are taken one after the other and a key revoked meanwhile makes none.
+     * Nothing else is asked here: the caller found the person by the credential and the agreement as the
+     * first the tablet's place requires that they are not current in.
+     *
+     * @param  Person  $person  The person the credential names.
+     * @param  Document  $agreement  The agreement to sign.
+     * @param  AccessCredentialType  $type  The type of credential shown, a badge or a class pass.
+     * @param  ActedBy  $by  The tablet's key.
+     * @return MadeSignatureRequest|Refusal A refusal `notFound`, as the permission step answers one, for a
+     *                                      person merged away meanwhile, or a key that no longer holds
+     *                                      `events.signatureRequest.make`.
+     */
+    public function makeHardwareCode(Person $person, Document $agreement, AccessCredentialType $type, ActedBy $by): MadeSignatureRequest|Refusal
+    {
+        $stored = Person::query()->whereKey($person->id)->lockForUpdate()->first();
+        $key = $by->key;
+        if ($stored === null || $stored->isMerged() || $key === null || ! IntegrationKey::query()->whereKey($key->id)->lockForUpdate()->exists() || $this->keysWhoMaySignAtHardware([$key->id]) === []) {
+            return StandardRefusals::notFound();
+        }
+        $now = CarbonImmutable::instance($this->days->now());
+        $secret = rtrim(strtr(base64_encode($this->random->bytes(self::SECRET_BYTES)), '+/', '-_'), '=');
+        $request = new SignatureRequest([
+            'event_check_in_id' => null,
+            'person_id' => $stored->id,
+            'document_id' => $agreement->id,
+            'delivery' => SignatureRequestDelivery::Code,
+            ...$this->keyColumns->columns($by, 'signature_requests', 'made'),
+            'secret_fingerprint' => self::fingerprint($secret),
+            'sent_to_address' => null,
+            'address_typed' => false,
+            'credential_type' => $type,
+            'expires_at' => $now->addSeconds(max(RegistrationSettings::LEAST_SIGNATURE_REQUEST_CODE_SECONDS, $this->settings->integer(RegistrationSettings::SIGNATURE_REQUEST_CODE_SECONDS))),
+        ]);
+        $request->save();
+        $this->log->info('A signature request was made at a check-in tablet', ['signatureRequestId' => $request->public_id, 'personId' => $stored->public_id, 'agreementId' => $agreement->public_id]);
+
+        return new MadeSignatureRequest($request, $secret);
+    }
+
+    /**
      * Why no request may be made for a person to sign an agreement now, if none may, asked holding the
      * person's row and the maker's for update, the lower key first, so that two presses for one person, or
      * by one maker, are taken one after the other; a key that makes it is its maker, its row held after the
@@ -538,8 +582,9 @@ final readonly class SignatureRequests
 
     /**
      * Sign a request made for a person, locked and open, inside the transaction of {@see sign()}: in its own
-     * agreement, at its current version, at the place `onboarding`, naming the request, one part as
-     * {@see recordPart()} records it.
+     * agreement, at its current version, naming the request, one part as {@see recordPart()} records it. One
+     * made at a check-in tablet is signed at the place `checkInTablet`, with the type of credential shown and
+     * nobody who pointed the tablet; any other at the place `onboarding`.
      *
      * @param  SignatureRequest  $locked  The request, locked.
      * @param  string  $documentId  The id of the document that must be signed, the agreement signed.
@@ -559,11 +604,14 @@ final readonly class SignatureRequests
         if ($version === null) {
             return new Refusal(RefusalCode::UnknownReference, 'That agreement has no version with that number.', 'versionNumber names no version of the agreement.', ['versionNumber' => 'The agreement has no such version.']);
         }
-        $signed = $this->recordPart($locked, $version, $person, $nameAsSigned, AgreementSigningPlace::Onboarding, $signer);
+        $atHardware = $locked->credential_type;
+        $signed = $atHardware === null
+            ? $this->recordPart($locked, $version, $person, $nameAsSigned, AgreementSigningPlace::Onboarding, $signer)
+            : $this->recordPart($locked, $version, $person, $nameAsSigned, AgreementSigningPlace::CheckInTablet, $signer, $atHardware);
         if ($signed instanceof Refusal) {
             return $signed;
         }
-        $this->log->info('An agreement was signed through a signature request made for a person', ['signatureRequestId' => $locked->public_id, 'signatureId' => $signed->public_id]);
+        $this->log->info($atHardware === null ? 'An agreement was signed through a signature request made for a person' : 'An agreement was signed through a signature request made at a check-in tablet', ['signatureRequestId' => $locked->public_id, 'signatureId' => $signed->public_id]);
 
         return $locked;
     }
@@ -649,12 +697,16 @@ final readonly class SignatureRequests
      *   key still holds the class's check-in; and, for a code, it is the newest code of its check-in;
      * - `ended`: otherwise.
      *
-     * A request made for a person, at onboarding:
+     * A request made for a person, at onboarding or at a check-in tablet:
      *
      * - `signed`: a signature names it that made its person current;
-     * - `open`: it has not run out; its person is not merged away, and not current in its agreement; its maker is not suspended and holds `members.agreement.recordPaper` by a role now; and,
-     *   for a code, it is the newest code for that person and agreement among the requests made for a
-     *   person;
+     * - `open`: it has not run out; its person is not merged away, and not current in its agreement; its
+     *   maker is not suspended and holds `members.agreement.recordPaper` by a role now, or, made by a key, the
+     *   key holds it now; one made at a check-in tablet is open instead while the tablet's key holds
+     *   `events.signatureRequest.make` now, never by `members.agreement.recordPaper`; and, for a code, it is
+     *   the newest code for that person and agreement among the requests made for a person, those of both
+     *   places together, so a scan at a tablet ends an admin's code from onboarding for the same agreement,
+     *   and the reverse;
      * - `ended`: otherwise. No day rule.
      *
      * @param  list<SignatureRequest>  $requests  The requests.
@@ -717,7 +769,8 @@ final readonly class SignatureRequests
             $newest[(int) $row->person_id.':'.(int) $row->document_id] = (int) $row->newest;
         }
         $mayRecord = $this->makersWhoMayRecord(array_values(array_unique(array_filter(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_person_id, $requests)))), $now);
-        $keysMayRecord = $this->keysWhoMayRecord(array_values(array_unique(array_filter(array_map(static fn (SignatureRequest $request): ?int => $request->made_by_integration_key_id, $requests)))));
+        $keysMayRecord = $this->keysWhoMayRecord(array_values(array_unique(array_filter(array_map(static fn (SignatureRequest $request): ?int => $request->isMadeAtHardware() ? null : $request->made_by_integration_key_id, $requests)))));
+        $keysMaySign = $this->keysWhoMaySignAtHardware(array_values(array_unique(array_filter(array_map(static fn (SignatureRequest $request): ?int => $request->isMadeAtHardware() ? $request->made_by_integration_key_id : null, $requests)))));
 
         $statuses = [];
         foreach ($requests as $request) {
@@ -728,8 +781,12 @@ final readonly class SignatureRequests
                     && $request->expires_at > $now
                     && ! $person->isMerged()
                     && ($current[$request->document_id][$person->id] ?? false) === false
-                    && ($request->made_by_person_id !== null ? isset($mayRecord[$request->made_by_person_id]) : isset($keysMayRecord[$request->made_by_integration_key_id ?? 0]))
-                    && ($request->delivery !== SignatureRequestDelivery::Code || ($newest[$request->person_id.':'.$request->document_id] ?? null) === $request->id) => SignatureRequestStatus::Open,
+                    && match (true) {
+                        $request->made_by_person_id !== null => isset($mayRecord[$request->made_by_person_id]),
+                        $request->isMadeAtHardware() => isset($keysMaySign[$request->made_by_integration_key_id ?? 0]),
+                        default => isset($keysMayRecord[$request->made_by_integration_key_id ?? 0]),
+                    }
+                && ($request->delivery !== SignatureRequestDelivery::Code || ($newest[$request->person_id.':'.$request->document_id] ?? null) === $request->id) => SignatureRequestStatus::Open,
                 default => SignatureRequestStatus::Ended,
             };
         }
@@ -913,6 +970,26 @@ final readonly class SignatureRequests
         $may = [];
         foreach ($keyKeys === [] ? [] : IntegrationKey::query()->whereKey($keyKeys)->get() as $key) {
             if ($this->permissions->forOperation(new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->publicId()), Permission::MembersAgreementRecordPaper) === true) {
+                $may[$key->id] = true;
+            }
+        }
+
+        return $may;
+    }
+
+    /**
+     * The integration keys that still may let a person sign through a request made at a check-in tablet:
+     * each live, and holding `events.signatureRequest.make` as its permissions and its maker give it now,
+     * asked once for each key.
+     *
+     * @param  list<int>  $keyKeys  The keys' row keys.
+     * @return array<int, true> By the keys' row keys.
+     */
+    private function keysWhoMaySignAtHardware(array $keyKeys): array
+    {
+        $may = [];
+        foreach ($keyKeys === [] ? [] : IntegrationKey::query()->whereKey($keyKeys)->get() as $key) {
+            if ($this->permissions->forOperation(new Caller(CredentialType::IntegrationKey, integrationKeyId: $key->publicId()), Permission::EventsSignatureRequestMake) === true) {
                 $may[$key->id] = true;
             }
         }

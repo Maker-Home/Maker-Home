@@ -442,6 +442,7 @@ final class OperationReauthentications
         'reportHardwareHealth' => Reauthentication::None,
         'readHardwareReleaseProgram' => Reauthentication::None,
         'readHardwareReleaseStatement' => Reauthentication::None,
+        'createHardwareSignatureRequest' => Reauthentication::None,
         'readHardware' => Reauthentication::None,
         'changeHardware' => Reauthentication::None,
         'retireHardware' => Reauthentication::Recent,

@@ -7,9 +7,11 @@ namespace App\Services\Registrations;
 use App\Enums\Agreements\AgreementSigner;
 use App\Enums\Documents\DocumentBodyFormat;
 use App\Enums\Registrations\SignatureRequestStatus;
+use App\Http\Resources\Registrations\CheckInToSign;
 use App\Http\Resources\Registrations\SignatureRequest as SignatureRequestAnswer;
 use App\Http\Resources\Registrations\SignatureRequestAgreement;
 use App\Http\Resources\Registrations\SignatureRequestEvent;
+use App\Http\Resources\Registrations\SignatureRequestPlace;
 use App\Http\Resources\Roles\PersonSummary;
 use App\Models\Agreements\AgreementSignature;
 use App\Models\Documents\Document;
@@ -22,6 +24,7 @@ use App\Models\Registrations\Registration;
 use App\Models\Registrations\SignatureRequest;
 use App\Services\Agreements\AgreementDocuments;
 use App\Services\Agreements\AgreementSignatures;
+use App\Services\Areas\AreaRequirements;
 use App\Services\Documents\DocumentVersionPdfs;
 use App\Services\Events\EventBook;
 use App\Services\IntegrationKeys\IntegrationKeyService;
@@ -33,7 +36,8 @@ use Psr\Clock\ClockInterface;
  * statements for each event and each agreement: where each stands, the agreement it asks, whom it is for,
  * the parts its agreement takes for them and who still signs it, and the class with what it still asks the
  * person to sign, with the fields the staff are given beside them. A
- * request made for a person has no class and asks its own agreement.
+ * request made for a person has no class and asks its own agreement; one made at a check-in tablet gives
+ * what the tablet's place still asks, read now in a fixed number of statements for a page.
  */
 final readonly class SignatureRequestAnswers
 {
@@ -46,6 +50,8 @@ final readonly class SignatureRequestAnswers
      * @param  IntegrationKeyService  $keys  The integration key that made a request.
      * @param  DocumentVersionPdfs  $pdfs  The PDF of each version given as one.
      * @param  RegistrationChecks  $checks  What each class still asks its person to sign.
+     * @param  HardwareSignatureRequests  $hardwareRequests  The place of the tablet a request was made at.
+     * @param  AreaRequirements  $requirements  The agreements each place requires.
      */
     public function __construct(
         private SignatureRequests $requests,
@@ -56,6 +62,8 @@ final readonly class SignatureRequestAnswers
         private IntegrationKeyService $keys,
         private DocumentVersionPdfs $pdfs,
         private RegistrationChecks $checks,
+        private HardwareSignatureRequests $hardwareRequests,
+        private AreaRequirements $requirements,
     ) {}
 
     /**
@@ -112,6 +120,7 @@ final readonly class SignatureRequestAnswers
         $signedVersions = DocumentVersion::query()->whereKey(array_values(array_unique(array_map(static fn (AgreementSignature $signature): int => $signature->document_version_id, array_intersect_key($signatures, array_flip(array_map(static fn (SignatureRequest $request): int => $request->id, $requests)))))))->get(['id', 'document_id', 'number', 'title', 'body', 'body_format'])->keyBy('id')->all();
         $parts = $this->partsOf(array_map(static fn (SignatureRequest $request): array => [$people[$request->person_id], $agreements[$request->document_id]], $requests));
         $pdfs = $this->pdfs->of(self::givenAsPdf([...array_values($current), ...array_values($signedVersions)]));
+        $places = $this->placesOf($requests, $people);
 
         $answers = [];
         foreach ($requests as $index => $request) {
@@ -129,6 +138,7 @@ final readonly class SignatureRequestAnswers
                 $parts[$index]['stillToSign'],
                 $parts[$index]['signers'],
                 null,
+                $places[$request->id] ?? null,
                 $secret,
                 null,
                 $request->delivery,
@@ -209,6 +219,7 @@ final readonly class SignatureRequestAnswers
                 $parts[$index]['stillToSign'],
                 $parts[$index]['signers'],
                 new SignatureRequestEvent($event->publicId(), $titles[$event->id], $meetings[$checkIn->event_meeting_id]->starts_at, $toSign[$event->id][$person->id] ?? []),
+                null,
                 $secret,
                 $checkIn->publicId(),
                 $request->delivery,
@@ -223,6 +234,60 @@ final readonly class SignatureRequestAnswers
         }
 
         return $answers;
+    }
+
+    /**
+     * What the place of the check-in tablet each of some requests made for a person was made at still asks
+     * its person to sign now, for those made at a tablet, read in a fixed number of statements however many:
+     * the place of the tablet the request's key stands for, each agreement it requires that the person is not
+     * current in, in the place's order, with who still signs it, as a class's check-in gives it. A request
+     * whose key or tablet is gone asks nothing.
+     *
+     * @param  list<SignatureRequest>  $requests  The requests, each made for a person.
+     * @param  array<int, Person>  $people  Their people, by their row keys.
+     * @return array<int, SignatureRequestPlace> By the requests' row keys; one not made at a tablet is left out.
+     */
+    private function placesOf(array $requests, array $people): array
+    {
+        $atHardware = array_values(array_filter($requests, static fn (SignatureRequest $request): bool => $request->isMadeAtHardware()));
+        if ($atHardware === []) {
+            return [];
+        }
+        $chains = $this->hardwareRequests->chainsOfKeys(array_values(array_unique(array_map(static fn (SignatureRequest $request): int => (int) $request->made_by_integration_key_id, $atHardware))));
+        $keyKeys = array_keys($chains);
+        $each = $keyKeys === [] ? [] : $this->requirements->agreementsOfEach(array_values($chains));
+        $agreementsOf = [];
+        foreach ($keyKeys as $index => $keyKey) {
+            $agreementsOf[$keyKey] = $each[$index] ?? [];
+        }
+        $documents = [];
+        foreach ($agreementsOf as $agreements) {
+            foreach ($agreements as $agreement) {
+                $documents[$agreement->id] = $agreement;
+            }
+        }
+        $versions = $this->agreementBook->currentVersions(array_values($documents));
+        $asked = [];
+        $of = [];
+        foreach ($atHardware as $request) {
+            foreach ($agreementsOf[(int) $request->made_by_integration_key_id] ?? [] as $agreement) {
+                $of[] = [$request->id, $agreement];
+                $asked[] = [$people[$request->person_id], $agreement];
+            }
+        }
+        $parts = $this->signatures->partsOfEach($asked, $this->clock->now());
+        $toSign = [];
+        foreach ($of as $index => [$requestKey, $agreement]) {
+            if ($parts[$index]['stillToSign'] !== []) {
+                $toSign[$requestKey][] = new CheckInToSign($agreement->publicId(), $versions[$agreement->id]->title, $parts[$index]['stillToSign'], $parts[$index]['signers']);
+            }
+        }
+        $places = [];
+        foreach ($atHardware as $request) {
+            $places[$request->id] = new SignatureRequestPlace($toSign[$request->id] ?? []);
+        }
+
+        return $places;
     }
 
     /**

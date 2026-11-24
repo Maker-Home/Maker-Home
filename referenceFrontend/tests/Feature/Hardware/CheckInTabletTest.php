@@ -513,7 +513,7 @@ final class CheckInTabletTest extends TestCase
         return [
             'id' => A::id('request'),
             'etag' => '"r143ebccaf08183c1a45857197dee9330"', 'status' => 'open', 'expiresAt' => CarbonImmutable::now('UTC')->addMinutes(10)->format(C::MOMENT), 'agreement' => null,
-            'forName' => 'Amy Arrived', 'stillToSign' => ['person'], 'signers' => ['person'], 'event' => null, 'secret' => self::requestSecret(),
+            'place' => null, 'forName' => 'Amy Arrived', 'stillToSign' => ['person'], 'signers' => ['person'], 'event' => null, 'secret' => self::requestSecret(),
             'eventCheckInId' => A::id('amyC'), 'delivery' => 'code', 'createdBy' => null, 'createdAt' => CarbonImmutable::now('UTC')->format(C::MOMENT),
             'addressHint' => null, 'addressTyped' => false, 'signedAt' => null,
         ];

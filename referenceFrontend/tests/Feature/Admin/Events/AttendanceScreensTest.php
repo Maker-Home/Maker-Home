@@ -488,7 +488,7 @@ final class AttendanceScreensTest extends EventsScreenTestCase
         $this->scriptRoster(self::readable(), ...$waiting());
         $made = '/api/v1/eventCheckIns/'.A::id('zedC').'/signatureRequests';
         $at = self::person('zed').'/checkIns/'.A::id('zedC').'/signatureRequests';
-        $request = ['id' => A::id('code'), 'etag' => '"rc2c27e4185254871332ad297ae966443"', 'status' => 'open', 'expiresAt' => self::at('+10 minutes'), 'agreement' => null, 'forName' => 'Zed Waiting', 'stillToSign' => ['person'], 'signers' => ['person'],
+        $request = ['id' => A::id('code'), 'etag' => '"rc2c27e4185254871332ad297ae966443"', 'status' => 'open', 'expiresAt' => self::at('+10 minutes'), 'agreement' => null, 'place' => null, 'forName' => 'Zed Waiting', 'stillToSign' => ['person'], 'signers' => ['person'],
             'event' => ['id' => self::EVENT, 'etag' => '"r3ae85300dbe1d0344dc80149c42bcae6"', 'title' => 'Sample event', 'startsAt' => self::at('-1 hour'), 'toSign' => []], 'eventCheckInId' => A::id('zedC'), 'delivery' => 'code',
             'createdBy' => null, 'createdAt' => self::at('now'), 'addressHint' => null, 'addressTyped' => false, 'signedAt' => null];
         $this->api->answer('POST', $made, 201, ['etag' => '"rc1d266b18a9fd59fa8a01fda225c06c6"', ...$request, 'secret' => 'AdminSecretAdminSecretAdminSecretAdminSec1']);

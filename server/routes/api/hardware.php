@@ -7,7 +7,8 @@
  * integration keys. A check-in tablet is pointed at a class under the class's path, and asked of the
  * class as a check-in is, never of the hardware (HW-11). The releases hardware takes from the server, the
  * order for a piece to run one, the two reads a piece makes of the release it is ordered to run with its
- * own key, and its report of its own health (HW-15).
+ * own key, its report of its own health (HW-15), and a check-in tablet's signature request from a credential
+ * scanned at it (HW-12).
  */
 
 declare(strict_types=1);
@@ -22,6 +23,7 @@ use App\Http\Controllers\Api\Hardware\AddHardware;
 use App\Http\Controllers\Api\Hardware\ChangeHardware;
 use App\Http\Controllers\Api\Hardware\ClearHardwareDemonstration;
 use App\Http\Controllers\Api\Hardware\ClearHardwareLocation;
+use App\Http\Controllers\Api\Hardware\CreateHardwareSignatureRequest;
 use App\Http\Controllers\Api\Hardware\ListEventCheckInTablets;
 use App\Http\Controllers\Api\Hardware\ListHardware;
 use App\Http\Controllers\Api\Hardware\ListHardwareReleases;
@@ -190,6 +192,20 @@ Route::put('/hardware/current/health', [ReportHardwareHealth::class, '__invoke']
     DeclareRefusals::using(RefusalCode::NoCredential, RefusalCode::NotFound),
     RequireIfMatch::none(NoIfMatch::NamesNoRecord),
     AnswerStatus::using(204),
+]);
+// A check-in tablet's key makes a signature request from the badge or the class pass a person scans at it
+// (HW-12), pointed at a class or not: any other caller is answered as not found. Each refusal counts against
+// the key in the check-in class, shared with its check-ins, and a repeat answers the first request and its
+// secret.
+Route::post('/hardware/current/signatureRequests', [CreateHardwareSignatureRequest::class, '__invoke'])->middleware([
+    CheckPermission::using(Permission::EventsSignatureRequestMake),
+    RateLimit::using(RateLimitClass::CheckIn),
+    CheckReauthentication::using(Reauthentication::None),
+    CheckScope::using(TokenScope::Everything),
+    DeclareRefusals::using(RefusalCode::CredentialNotAccepted, RefusalCode::AlreadySigned, RefusalCode::NotFound),
+    KeepIdempotency::class,
+    AnswerStatus::using(201),
+    RequireIfMatch::none(NoIfMatch::MakesRecord),
 ]);
 // The check-in tablets a class's page points (HW-11): asked of the class, by whoever checks people in to it,
 // and the tablet in the path is resolved under the class, so seeing hardware is not asked.

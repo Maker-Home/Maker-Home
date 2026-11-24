@@ -38,7 +38,7 @@ final class SignatureRequestLinkTest extends SignatureRequestsTestCase
 
         $read = $this->read((string) $made->json('id'), null, $token)->assertStatus(200)->assertJsonPath('status', 'open')->assertJsonPath('forName', $at['person']->display_name);
         $this->assertStringContainsString('no-store', (string) $read->headers->get('Cache-Control'));
-        $this->assertSame(['id', 'etag', 'status', 'expiresAt', 'agreement', 'forName', 'stillToSign', 'signers', 'event'], array_keys((array) $read->json()), 'None of the roster\'s fields.');
+        $this->assertSame(['id', 'etag', 'status', 'expiresAt', 'agreement', 'forName', 'stillToSign', 'signers', 'event', 'place'], array_keys((array) $read->json()), 'None of the roster\'s fields.');
 
         $signed = $this->signByToken((string) $made->json('id'), $token)->assertStatus(200)->assertJsonPath('status', 'signed');
         $signed->assertJsonMissingPath('addressHint')->assertJsonMissingPath('createdAt');

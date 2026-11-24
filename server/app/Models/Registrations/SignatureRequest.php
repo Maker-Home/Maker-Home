@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models\Registrations;
 
 use App\Contracts\AuditedRecord;
+use App\Enums\Access\AccessCredentialType;
 use App\Enums\AuditClass;
 use App\Enums\Registrations\SignatureRequestDelivery;
 use App\Models\Concerns\Audited;
@@ -26,7 +27,8 @@ use Illuminate\Database\Eloquent\Model;
  * A signature request (docs/design.md AGR-6, MEM-22): an ask that one person sign one agreement on their
  * own phone, made by a press: the instructor's, for a person waiting to sign at a class's check-in,
  * or that of an admin who brings a person on at onboarding, for a request made for the person, with no
- * check-in. It names the person and the agreement, the waiting check-in where there is one, how
+ * check-in; or a scan at a check-in tablet, pointed at a class or not, also made for the person with no
+ * check-in, which keeps the type of credential shown. It names the person and the agreement, the waiting check-in where there is one, how
  * it reaches the person, who made it, the fingerprint of a code's secret, the address an email went to,
  * whether it was typed and the person it belongs to, and when it runs out. A code's secret is shown once
  * and never kept; an email's link keeps its own. Where it stands is worked out each time
@@ -45,12 +47,13 @@ use Illuminate\Database\Eloquent\Model;
  * @property ?string $sent_to_address The address an email went to; null for a code.
  * @property bool $address_typed Whether the sender typed the address an email went to; false for a code.
  * @property ?int $sent_to_person_id The person an email's link went to, the person waiting or a parent or guardian on record; null for a code and for a typed address.
+ * @property ?AccessCredentialType $credential_type The type of credential shown at a check-in tablet to make it, a badge or a class pass, never the credential; null for every request made anywhere else.
  * @property CarbonImmutable $expires_at When it runs out.
  * @property CarbonImmutable $created_at
  * @property CarbonImmutable $updated_at
  */
 #[Table('signature_requests')]
-#[Fillable(['event_check_in_id', 'person_id', 'document_id', 'delivery', 'made_by_person_id', 'made_by_integration_key_id', 'secret_fingerprint', 'sent_to_address', 'address_typed', 'sent_to_person_id', 'expires_at'])]
+#[Fillable(['event_check_in_id', 'person_id', 'document_id', 'delivery', 'made_by_person_id', 'made_by_integration_key_id', 'secret_fingerprint', 'sent_to_address', 'address_typed', 'sent_to_person_id', 'credential_type', 'expires_at'])]
 final class SignatureRequest extends Model implements AuditedRecord
 {
     use Audited;
@@ -86,6 +89,7 @@ final class SignatureRequest extends Model implements AuditedRecord
             'sent_to_address' => AuditClass::Sensitive,
             'address_typed' => AuditClass::Ordinary,
             'sent_to_person_id' => AuditClass::Ordinary,
+            'credential_type' => AuditClass::Ordinary,
             'expires_at' => AuditClass::Ordinary,
             'created_at' => AuditClass::Ordinary,
             'updated_at' => AuditClass::Ordinary,
@@ -112,11 +116,20 @@ final class SignatureRequest extends Model implements AuditedRecord
     }
 
     /**
-     * Whether it was made for a person, at onboarding, with no check-in.
+     * Whether it was made for a person, with no check-in: at onboarding, or at a check-in tablet not pointed
+     * at a class.
      */
     public function isForPerson(): bool
     {
         return $this->event_check_in_id === null;
+    }
+
+    /**
+     * Whether it was made at a check-in tablet from a credential shown there: it keeps the type shown.
+     */
+    public function isMadeAtHardware(): bool
+    {
+        return $this->credential_type !== null;
     }
 
     /**
@@ -155,6 +168,7 @@ final class SignatureRequest extends Model implements AuditedRecord
             'made_by_integration_key_id' => 'integer',
             'address_typed' => 'boolean',
             'sent_to_person_id' => 'integer',
+            'credential_type' => AccessCredentialType::class,
             'expires_at' => 'immutable_datetime',
             'created_at' => 'immutable_datetime',
             'updated_at' => 'immutable_datetime',
